@@ -1,6 +1,22 @@
 # `src/frontend/features/latex/LatexComments.tsx`
 
-Comments and questions on the built PDF of a LaTeX project: they go to the project's chat, named by their source lines.
+Comments and questions on a LaTeX project's built PDF, sent to its chat with their source lines
+
+Consumes:
+- The shared passage comment store, selection overlay and tray
+- SyncTeX lookups from a PDF spot to a source line, and the source files' text
+- The workbench's chat recipient, Neovim passage marking and saving of unsaved edits
+
+Provides:
+- Commenting on text selected in the PDF, and sending the collected comments
+- Marking a pointed comment's source lines in Neovim when they lie in the open file
+
+Invariants:
+- Before sending, unsaved edits are saved and each comment's text is located again in the saved source, as the PDF may lag behind
+
+Facts:
+- A comment keeps its page and full quote when SyncTeX finds no source, its ends lie in two files, or the lines no longer hold its words
+- A comment whose source text is not found on sending goes out marked as changed
 
 ## Directory
 

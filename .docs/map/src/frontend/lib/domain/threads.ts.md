@@ -1,38 +1,36 @@
 # `src/frontend/lib/domain/threads.ts`
 
-Types of agent threads and their live events, plus the agent, model, turn and transcript rules thread views share.
+Types of agent threads and their live events, plus the model and transcript rules that thread views share.
 
-An agent thread is a conversation with a coding agent run by a harness (an agent program) such as Pi. This file defines what the thread routes answer, what the live socket sends, and the harness-neutral transcript item that the desktop and the phone both render. It also holds the pure rules both must agree on: which agent name a thread shows, which model and thinking level a choice resolves to, where a turn starts and when it counts as in progress, and how loosely typed content in a transcript is read.
+An agent thread is a conversation with a coding agent run by a harness (an agent program) such as Pi. This file defines what the thread routes and the live socket send, the harness-neutral transcript item that views render, and the pure rules they must agree on, such as which model a thread can run and how tool output is read.
 
 Consumes:
 - The generated API schema for route answers and bodies
-- harness-bridge's contract (`packages/harness-bridge/src/contract.ts`), imported for types only: event and item types are derived from it as JSON carries them
+- harness-bridge's contract, imported for types only: event and item types are derived from it as JSON carries them
 
 Provides:
-- The socket protocol between browser and backend, including when a thread is read and which list to read again after each change frame
-- The transcript item every agent view renders
-- The agent name of a thread (`Coding` without an agent, none for a role or imported thread) and whether a place set the model so that the user's last model must not override it
-- The key of a turn: a turn starts at each user item, or at the transcript's first item
-- The rule that a thread waiting for an answer still has its turn in progress
-- Safe readers for shell runs, widgets, previews, process ends and codemode scripts: content without the required fields gives null
+- The frames of the thread socket, including what to read again after each change frame
+- The transcript item agent views render
+- Which agent name a thread shows, which model and thinking level a choice resolves to, where a turn starts and when it is in progress
+- Safe readers of loosely typed content (shell runs, widgets, previews, process ends, written notes, codemode scripts) that answer null without the required fields
+- Readable labels for injected context, other agents' messages and the factory's branch sync messages
 
 Invariants:
 - Differences between an engine type and its JSON form belong in the one `Wire` mapping, not in per-type copies
+- The pool message headings read here must match what harness-bridge's `messagePools/agentText.ts` writes
+- The branch sync patterns must match `syncMessage` and `conflictText` of agent-factory
 - Nested calls are listed parent before child: the depth computation relies on that order
 
 Facts:
-- `Wire` passes `Json` through unmapped: mapping its recursion fails the type check as infinitely circular
-- The derived types state the current contract; an older running engine service can still omit a field, such as the `startedAt` of running calls
-- A `subscribed` frame says the subscription stands, so reads made from then on miss no event; its `resumed` tells whether the `subscribe` carried a cursor
-- After a `resync` frame the cursor was refused as expired or invalid: subscribe without a cursor and read the items again once `subscribed`
-- A `tool_notice` is shown live and never stored, so a reload loses it
-- A stored model choice on the retired Claude harness maps to Pi's `anthropic/<model>`, or to null when Pi does not list it
-- That mapping drops the thinking level when the Pi model does not offer it, while a new choice is clamped to medium or the highest offered
-- The model id `default` is a harness's own pick and names no model: it is chosen only when the harness lists no other
-- The model pickers offer only available harnesses with models whose id ends in `-bare`; a new thread without a pick starts on the backend's default
-- A tool result's `card` is passed on unread; the tool's renderer checks its shape
-- A nested call without a result did not finish; one with an empty result succeeded
-- An imported thread with `continuable` false accepts no engine action
+- `Wire` passes `Json` through unmapped, because mapping its recursion does not terminate
+- A backend older than the page leaves `agent`, `harnessSessionId` and `isSupervisor` out of a thread summary
+- A thread waiting for an answer still has its turn in progress
+- A `tool_notice` is shown live and never stored
+- A long tool output arrives shortened, with its full length beside it
+- A stored model choice on the retired Claude harness maps to Pi's `anthropic/<model>`, or null when Pi does not list it; it drops a thinking level the model lacks, while a new choice is clamped to medium or the highest offered
+- The model id `default` names no model and is picked only when a harness lists no other
+- Selectable harnesses are the available ones with models whose id ends in `-bare`
+- A nested call without a result did not finish; a successful one has empty content
 
 ## Directory
 

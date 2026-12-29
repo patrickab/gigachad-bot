@@ -1,6 +1,27 @@
 # `src/frontend/hooks/useCameraGestures.ts`
 
-How a hand moves the camera of a surface that pans and zooms. Wheel, trackpad, two fingers and the find bar's hits are…
+Turns wheel, trackpad, touch and drag input into pan and zoom of a zoomable surface, with smooth motion.
+
+The host keeps the camera and offers reading, moving and clamping it. Wheel, two fingers and the find bar's hits are handled here; a drag is fed in by the host.
+
+Consumes:
+- The host's camera callbacks
+- The wheel and two-finger gesture hooks
+- The find bar's camera reveal event, which it takes by cancelling it
+
+Provides:
+- Drag start, move and end, with coasting after a flick
+- Stopping motion, and rescaling a running glide when the host scales its camera
+
+Invariants:
+- A new gesture ends a running glide or coast
+- With reduced motion, zooms and reveals apply at once and nothing coasts
+
+State:
+- Running motion and drag samples in refs
+
+Facts:
+- Steps of one wheel spin add up on a zoom target the camera glides to, its first step applied with the event
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `src/frontend/features/conversation/composer/draftStore.ts`
 
-Stores for what a composer holds unsent, one value per conversation, kept in `localStorage` and shared by every browser…
+Builds the stores that keep the message box's unsent content per conversation across reloads and browser tabs.
+
+Consumes:
+- Browser storage that falls back to memory when `localStorage` refuses a value
+
+Provides:
+- Writing an empty value removes the stored one
+- Subscribers hear writes of this tab and storage events of other tabs
+- A null draft key keeps the value in memory until the message box unmounts
+
+Invariants:
+- `read` returns the same object for the same stored text, as `useSyncExternalStore` needs
+- A format's `parse` answers its empty value for text it cannot read
+
+State:
+- Per store: in-memory values, the last parsed value per key and the listeners
 
 ## Directory
 

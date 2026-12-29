@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/answer-schemas.ts`
 
-The factory's answers as schemas, one per answer shape: the factory's own code uses their `Static` type.…
+Schemas of those factory answers that Python code or generated types need, the source both are generated from
+
+The backend is written in Python and clients must type-check the factory's answers without the factory's code, so these shapes are written once as schemas. A sync script generates the backend's Python models and `generated-answers.ts` from two name lists at the end of the file. It covers part of the answers only, among them workspaces, the work graph of a brainstorm and gate progress; `answers.ts` types the others by hand.
+
+Consumes:
+- The finding, earlier-finding, ruling and severity schemas of `agent-definitions/contracts`
+- The schema builders of `harness-bridge/schema`
+- The list of workspace actions in `answers.ts`
+
+Provides:
+- `PYTHON_MODELS`: the schemas the sync script turns into Python models, by class name
+- `PUBLISHED_TYPES`: the schemas it turns into published TypeScript types, by type name
+- The shape of `gate-progress/<id>.json` in the factory home, which says how far a landing's or full run's gates are
+- For registered repositories, due plans, listed tasks, a task's location and diff base, removed tasks and decisions: only the fields the backend reads
+
+Invariants:
+- After a change `scripts/sync-factory-answers.sh` is rerun, so the Python models and `generated-answers.ts` match
+- A type reaches Python or clients only when it is listed in `PYTHON_MODELS` or `PUBLISHED_TYPES`
+
+Facts:
+- The Python read models are narrower than the published view: the read workspace lacks owner, base, actions and cost, and the read sync answer holds only the conflict
+- No Python code reads the work graph: it is in `PUBLISHED_TYPES` only
+- A workspace view's `releasesAt` is always null and `lastActiveAt` always `createdAt`: removing a path would raise the answer's version, which an older client refuses
+- Many fields are optional only so that answers of older releases still fit
+- The schema descriptions become the comments of the generated types
 
 ## Directory
 

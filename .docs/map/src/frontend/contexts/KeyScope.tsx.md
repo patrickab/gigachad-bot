@@ -1,6 +1,28 @@
 # `src/frontend/contexts/KeyScope.tsx`
 
-Boxes beside the app, such as a canvas window over it, whose keys are their own, portalled menus and dialogs included.…
+Keeps keyboard shortcuts of floating boxes, such as canvas windows, apart from those of the app around them.
+
+A key scope is a box beside the app whose keys are its own, with its portalled menus and dialogs. A listener on the window or document asks here whether a key or press belongs to its box before it changes anything.
+
+Consumes:
+- The DOM: which box was last pressed or focused, and whether that box is still visible
+
+Provides:
+- A target inside a box, or inside a handle that names it, belongs to that box
+- A target that is the page itself belongs to the box pressed or focused last, while visible
+- A target outside all boxes and handles belongs to the box focused last, else to the app; a press alone does not count there
+- A box with `hasOwnKeys={false}` passes the outer scope through
+
+Invariants:
+- A window or document listener that changes something asks `useIsOwnKeyTarget`, or keys cross a box's edge
+
+State:
+- Module-wide variables hold the box used last and the box focused last
+
+Facts:
+- Each box registers its own capture listeners on `window`: one shared function would be registered once, and the first box to close would remove it for all
+- The window's capture listeners clear the last box before React's handlers set it again, which also covers events from a box's portals
+- Visibility includes opacity, because a collapsed side panel is only faded out
 
 ## Directory
 

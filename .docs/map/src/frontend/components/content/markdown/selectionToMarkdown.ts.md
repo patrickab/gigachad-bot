@@ -1,6 +1,19 @@
 # `src/frontend/components/content/markdown/selectionToMarkdown.ts`
 
-Turns a selection in rendered markdown back into markdown, with formulas as LaTeX and diagrams as their source.
+Turns a selection in rendered markdown back into markdown, so copied text keeps formulas, code and tables.
+
+Consumes:
+- Markers in rendered markdown: `data-markdown-root`, `data-code-language`, `data-markdown-source` and KaTeX's TeX annotation
+
+Provides:
+- Markdown of a selection inside a container
+- A document-wide copy handler for selections across several texts, which leaves editors alone
+
+Facts:
+- Turndown's escaping is off so that `snake_case` stays as written
+- A selection touching a formula takes the whole formula: part of one has no LaTeX source
+- A cut table gets its header back, as rows alone are no markdown table
+- Closed interface toggles such as reasoning or tool output are left out, toggles that are part of a text are kept
 
 ## Directory
 

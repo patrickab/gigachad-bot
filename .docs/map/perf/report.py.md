@@ -1,6 +1,22 @@
 # `perf/report.py`
 
-Answer where the app's time goes: `uv run python -m perf.report` ranks what took the most time among the recorded…
+Command that reports where the app's time goes, ranking bottlenecks from the performance records.
+Entry: `uv run python -m perf.report`: the performance reports
+
+It is the one front door to the reports: by default it ranks by total time and p95 against the period before, and its options show one trace, one moment, the slowest events or what users felt in the browser.
+
+Consumes:
+- Performance records and machine samples
+- The browser report and the machine-state reports of its sibling modules
+
+Provides:
+- Text reports over a range of UTC days, by default the last 7
+
+Facts:
+- `--trace` and `--at` take every instance; other views leave out previews and agents' browsers unless `--instance` names one
+- The machine counts as loaded when the CPU stalled share of a sample is at least 0.3
+- `--browser` refuses `--area`, `--trace`, `--at` and `--slowest`
+- `--at` takes Europe/Berlin clock time, while `--from` and `--to` are UTC days
 
 ## Directory
 

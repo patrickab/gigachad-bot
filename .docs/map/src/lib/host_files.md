@@ -16,9 +16,9 @@ These modules are how the app works with real files on the host's disk: the fold
 
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
-| [`__init__.py`](host_files/__init__.py.md)                           | ? |
+| [`__init__.py`](host_files/__init__.py.md)                           | Empty file that marks the folder for work on the host's files as a Python package. |
 | [`checkout_watch.py`](host_files/checkout_watch.py.md)               | Watches git checkouts and reports changes of their git state and further saves of changed files. |
-| [`disk_files.py`](host_files/disk_files.py.md)                       | Writes files in the mounted folders and records each change for the user's other devices. |
+| [`disk_files.py`](host_files/disk_files.py.md)                       | Writes files in the mounted folders and records each change so the user's other devices learn of it. |
 | [`file_roots.py`](host_files/file_roots.py.md)                       | The mounted host folders of a user: which they are, what lies in them and which paths may be read or written. |
 | [`file_roots_repository.py`](host_files/file_roots_repository.py.md) | Stores which folders a user has mounted and which they unmounted, as database rows per user. |
 | [`file_search.py`](host_files/file_search.py.md)                     | Fuzzy search over the names and paths of all mounted files, run on the host for clients that cannot rank them all. |
@@ -27,14 +27,14 @@ These modules are how the app works with real files on the host's disk: the fold
 | [`git_diff.py`](host_files/git_diff.py.md)                           | Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions. |
 | [`host_access.py`](host_files/host_access.py.md)                     | Decides which host files privileged logins may open outside their mounted folders: all but secrets and system folders. |
 | [`latex.py`](host_files/latex.py.md)                                 | Builds LaTeX documents with latexmk and finds the root document of a LaTeX project. |
-| [`latex_references.py`](host_files/latex_references.py.md)           | Repoints the references a LaTeX project holds to a file that was renamed. |
-| [`latex_templates.py`](host_files/latex_templates.py.md)             | LaTeX template sets in `templates/latex`: Beamer presentations with ready-made slides, and plain documents such as… |
+| [`latex_references.py`](host_files/latex_references.py.md)           | Updates the references in a LaTeX project's sources after a file they point to was renamed. |
+| [`latex_templates.py`](host_files/latex_templates.py.md)             | Reads the LaTeX template sets and their ready-made slides, and starts new documents from them. |
 | [`os_theme.py`](host_files/os_theme.py.md)                           | Turns the user's system-wide colour palette file into CSS that overrides the app's built-in colours |
-| [`project_folder.py`](host_files/project_folder.py.md)               | Which folder on disk is a project's: the one the user linked, else the mount named like the project's slug. |
-| [`pyproject.toml`](host_files/pyproject.toml.md)                     | ? |
-| [`synctex.py`](host_files/synctex.py.md)                             | SyncTeX lookups between a built PDF and its LaTeX sources, in both directions. |
-| [`tex_source.py`](host_files/tex_source.py.md)                       | Plain-text helpers for LaTeX sources: comments, beamer frames, image placeholders and words. Line numbers are 1-based. |
-| [`wiki_links.py`](host_files/wiki_links.py.md)                       | Turns Obsidian-style markdown into standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted… |
+| [`project_folder.py`](host_files/project_folder.py.md)               | Decides which folder on disk belongs to a project. |
+| [`pyproject.toml`](host_files/pyproject.toml.md)                     | Package manifest of the backend's library for reading and writing the host's files. |
+| [`synctex.py`](host_files/synctex.py.md)                             | Maps between places in a built LaTeX PDF and lines in its sources, in both directions. |
+| [`tex_source.py`](host_files/tex_source.py.md)                       | Text helpers for LaTeX sources: comments, slide (beamer frame) boundaries, image placeholders and words. |
+| [`wiki_links.py`](host_files/wiki_links.py.md)                       | Rewrites Obsidian-style embeds, wiki links and relative images in markdown to point at mounted files. |
 
 ## Imports from
 

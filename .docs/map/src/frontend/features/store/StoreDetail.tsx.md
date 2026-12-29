@@ -1,6 +1,21 @@
 # `src/frontend/features/store/StoreDetail.tsx`
 
-Shared parts of a store tab's detail view, so all tabs look alike: the entry's header and the titled parts below it.…
+Shared building blocks of the store's detail views, so all tabs look alike.
+
+Consumes:
+- A store entry's name, source, state and description
+
+Provides:
+- The entry header with facts, links, actions and status, and the titled sections, name chips and copyable command rows below
+- The store's button and compact number format
+
+Invariants:
+- Texts come from outside, so they have to wrap, also a word without a break
+
+Facts:
+- Status sits above the description, so a long one does not push a question or error out of sight
+- Link addresses are rendered as given: the caller decides which are safe
+- The button defaults to `type="button"`: a form needs `type="submit"`
 
 ## Directory
 

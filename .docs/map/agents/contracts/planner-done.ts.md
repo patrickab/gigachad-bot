@@ -1,6 +1,15 @@
 # `agents/contracts/planner-done.ts`
 
-What the planner ends its run with: what it did about the links between open plans, for the session that asked and the…
+Defines what the planner agent hands over: its changes to the links between open plans and what it left open.
+
+Consumes:
+- The hand-over contract type
+
+Provides:
+- The `planner_done` hand-over: a summary, proposals it did not or may not carry out, and contradicting goals for the owner to settle
+
+Facts:
+- That goal ids are specifications of the repository's brainstorm is not checked by the schema
 
 ## Directory
 

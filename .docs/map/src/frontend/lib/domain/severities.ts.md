@@ -1,6 +1,14 @@
 # `src/frontend/lib/domain/severities.ts`
 
-The severities of review findings: their names, their rank, which of them reject, and reading a recorded name.
+Defines the severities of review findings: their names, their order and which of them reject.
+
+Provides:
+- The severities most severe first with their display names
+- The rule that critical and high reject and medium does not
+- Reading a recorded severity name, null for a name that is none
+
+Facts:
+- The former names `blocker`, `major` and `minor` are still read, because cards recorded in sessions hold them
 
 ## Directory
 

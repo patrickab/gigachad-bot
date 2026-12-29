@@ -27,7 +27,7 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 | ----------------------------------------------------------------- | --- |
 | [`DocumentChat.tsx`](workbench/DocumentChat.tsx.md)               | The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads. |
 | [`FileChat.tsx`](workbench/FileChat.tsx.md)                       | The agent chat beside a file that is only viewed, such as a PDF or a canvas. |
-| [`InsertIntoDocument.tsx`](workbench/InsertIntoDocument.tsx.md)   | The workbench's "Insert" control: a saved plot or diagram goes below Neovim's cursor, or into the image placeholder of… |
+| [`InsertIntoDocument.tsx`](workbench/InsertIntoDocument.tsx.md)   | Inserts a saved plot or diagram into the workbench document being edited in Neovim. |
 | [`LazyWorkbench.ts`](workbench/LazyWorkbench.ts.md)               | Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle. |
 | [`MarkdownWorkbench.tsx`](workbench/MarkdownWorkbench.tsx.md)     | The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side. |
 | [`NotebookWorkbench.tsx`](workbench/NotebookWorkbench.tsx.md)     | The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat. |
@@ -36,7 +36,7 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 | [`WorkbenchFrame.tsx`](workbench/WorkbenchFrame.tsx.md)           | The layout of a workbench: editor page and rendered pane side by side, the chat drawer and the top bar controls. |
 | [`WorkbenchSplit.tsx`](workbench/WorkbenchSplit.tsx.md)           | Decides how a workbench splits editor and rendered file: the view switch, page sizes and drag-to-resize edges. |
 | [`quote.ts`](workbench/quote.ts.md)                               | Turns lines selected in Neovim into a quote for the chat draft, with file name and line range. |
-| [`snapWorkbenchView.tsx`](workbench/snapWorkbenchView.tsx.md)     | The workbench's document as a view that floats and snaps, while its chat fills the tab. |
+| [`snapWorkbenchView.tsx`](workbench/snapWorkbenchView.tsx.md)     | Lets the workbench's document float or snap aside while its chat fills the tab. |
 | [`usePreparedWorkbench.ts`](workbench/usePreparedWorkbench.ts.md) | Gets a file ready on disk before the workbench opens it, asking the backend only once per file. |
 | [`useWorkbenchNotice.ts`](workbench/useWorkbenchNotice.ts.md)     | Holds the single error notice a workbench shows when something beside the editor fails. |
 

@@ -1,6 +1,24 @@
 # `perf/report_parts.py`
 
-What the reports over performance records share: which records they take and compare, their figures, texts and tables.
+Shared rules of the performance reports: which records count, what they are compared with and how they print.
+
+Consumes:
+- The record scans of the store
+
+Provides:
+- Record selection with its baseline: the equally long period before, or a commit's records
+- Per area and name sums, percentiles and a mark for groups slow only under load
+- Common range arguments, tables and number formats
+
+Invariants:
+- Records with a count above 1 are sums and stay out of the percentiles
+- Days are UTC days, as the files are cut; clock times are shown in Europe/Berlin
+
+Facts:
+- Without `--instance`, previews and agents' browsers are left out; samples are left out unless the area asks for them
+- When today is in the range, the earlier period ends at the same hour
+- A commit baseline looks back 90 days before the range
+- A group is slow under load when its p95 is 1.5 times that without loaded events; 5 events are the minimum for percentiles
 
 ## Directory
 

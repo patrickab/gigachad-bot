@@ -28,7 +28,7 @@ A new deck starts from the skeleton and gets its own copy of the theme file, whi
 | Name                                                                         | Description |
 | ---------------------------------------------------------------------------- | --- |
 | [`primitives/`](presentation/primitives.md)                                  | Library of ready-made example slides for LaTeX presentations, grouped by what a slide has to show. |
-| [`STYLE.md`](presentation/STYLE.md.md)                                       | Guide for building slides in the presentation theme: which slide pattern to use when, and the design rules. |
+| [`STYLE.md`](presentation/STYLE.md.md)                                       | Guide to the presentation slide theme: which ready-made slide fits what, and how to use its macros. |
 | [`beamerthemepresentation.sty`](presentation/beamerthemepresentation.sty.md) | The polished slide theme: colours, fonts, agenda and chapter slides, and the macros every slide pattern uses. |
 | [`example.tex`](presentation/example.tex.md)                                 | Generated example deck that shows every slide pattern of the presentation theme once. |
 | [`skeleton.tex`](presentation/skeleton.tex.md)                               | Starting document of a new polished slide deck: title, agenda, two placeholder chapters and a closing sentence. |

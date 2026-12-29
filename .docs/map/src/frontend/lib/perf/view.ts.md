@@ -1,6 +1,23 @@
 # `src/frontend/lib/perf/view.ts`
 
-What the user has in front, as views report it: surface, size class, device and whether an answer streams.
+Keeps what the user has in front for performance records: surface, list size, device and whether an answer streams.
+
+A surface is a kind of screen, such as a chat, a canvas or a diff, which views report while they show it. Records and request headers take their description of the page from here.
+
+Consumes:
+- The page's path and the platform, to tell phone, desktop app and browser apart
+
+Provides:
+- Noting a surface as shown, with a release for when it goes
+- The surface, device and size class in front now
+
+State:
+- The stack of shown surfaces and the streaming flag, in module variables
+
+Facts:
+- The panels beside a session (plans, diff) count as in front even when the session was shown later; otherwise the latest shown surface does
+- While recording is off nothing is noted
+- List sizes enter records only as classes such as `10-99`, not as counts
 
 ## Directory
 

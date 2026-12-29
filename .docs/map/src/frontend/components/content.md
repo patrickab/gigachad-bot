@@ -29,21 +29,21 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
 | [`markdown/`](content/markdown.md)                      | Styles, rendering rules, copying and in-place editing for markdown shown in the app. |
-| [`passages/`](content/passages.md)                      | ? |
+| [`passages/`](content/passages.md)                      | Lets users ask about or comment on text selected in shown content, and sends the comments to an agent. |
 | [`pdf/`](content/pdf.md)                                | Building blocks of the app's PDF viewer: drawing pages, zooming, theme tinting, finding words, and a small preview. |
-| [`AppPreviewFrame.tsx`](content/AppPreviewFrame.tsx.md) | Frames a running preview of an app, filling the column it stands in. |
+| [`AppPreviewFrame.tsx`](content/AppPreviewFrame.tsx.md) | Sandboxed frame that shows a running preview of an app inside a column. |
 | [`AssistantChat.tsx`](content/AssistantChat.tsx.md)     | Reusable small assistant chat: streams model replies and shows the message list with a composer. |
 | [`HtmlFrame.tsx`](content/HtmlFrame.tsx.md)             | Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs. |
 | [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md)     | The app's markdown component: every surface renders markdown through it, loading the real renderer on first use. |
 | [`LazyPdfViewer.tsx`](content/LazyPdfViewer.tsx.md)     | Loads the PDF viewer and the PDF page preview on demand, in the browser only. |
 | [`MissingFile.tsx`](content/MissingFile.tsx.md)         | The shared "File missing" placeholder, with image and video elements that fall back to it. |
 | [`PdfViewer.tsx`](content/PdfViewer.tsx.md)             | The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF. |
-| [`PlotDraft.tsx`](content/PlotDraft.tsx.md)             | A plot draft as the image the model saw, kept small; a click opens the full image in a new tab. |
+| [`PlotDraft.tsx`](content/PlotDraft.tsx.md)             | Small image of a plot draft as the model saw it; a click opens it in full in a new tab. |
 | [`PlotElement.tsx`](content/PlotElement.tsx.md)         | Shows a Plotly chart from an agent, notebook or saved figure, with zoom, fullscreen, copy, save and download. |
 | [`VisualActions.tsx`](content/VisualActions.tsx.md)     | The Copy and Save buttons of a plot or diagram that a chat or agent thread produced. |
-| [`WholeOutput.tsx`](content/WholeOutput.tsx.md)         | Hands the whole text of a shortened tool output to its children, and the shortened one until it arrives or when the… |
+| [`WholeOutput.tsx`](content/WholeOutput.tsx.md)         | Fetches the full text of a shortened tool output and hands it to what displays it. |
 | [`plotTheme.ts`](content/plotTheme.ts.md)               | Decides the colors, height and layout defaults of the app's Plotly charts so they match the app's theme. |
-| [`visualFiles.ts`](content/visualFiles.ts.md)           | Tells saved plots and diagrams from other documents by the ending of their file name. |
+| [`visualFiles.ts`](content/visualFiles.ts.md)           | Tells saved plots and diagrams from other documents by their file name ending. |
 
 ## Imports from
 

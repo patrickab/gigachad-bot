@@ -1,6 +1,13 @@
 # `src/frontend/hooks/useRefreshed.ts`
 
-Polls a value that nothing reports changes of, keeping the last one while a read fails and saying why it failed.
+Polls a backend value that nothing announces changes of and reports why a read failed.
+
+Consumes:
+- The shared polling hook
+
+Provides:
+- The latest value and error while active; a failure keeps the earlier value of the same key, a success clears the error
+- A changed version reads again at once; another key shows nothing of the former one
 
 ## Directory
 

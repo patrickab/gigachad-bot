@@ -1,6 +1,15 @@
 # `packages/memory-store/ts/repo_map/explore/index.ts`
 
-The exploring passes of `repo-map populate` in the order they run: the one list a new pass is added to.
+Lists the code-exploring passes of `repo-map populate` in the order they run.
+
+Consumes:
+- The workflow, decoupling and explain passes
+
+Provides:
+- The one list a new exploring pass is added to, read by the populate run and its command
+
+Invariants:
+- The explain pass comes last, so that it sees what every finder of the run found
 
 ## Directory
 

@@ -1,6 +1,19 @@
 # `src/frontend/lib/perf/index.ts`
 
-Records what the user waits for in the page: views import this entry to mark when an interaction starts and what is…
+Entry to the web app's performance recording: views mark here when an interaction starts and what is on screen.
+
+Records what the user waits for in the page. The app starts recording once per page load, which wires up press listening, request timing, smoothness recording, sending and the `app_load` interaction.
+
+Consumes:
+- The data layer's API base address, to tell which requests count
+- The sibling modules of interactions, presses, request timings, smoothness, sending and view state
+
+Provides:
+- Starting the page's recording; a repeated call and the prerender change nothing
+- Marking interactions, the surface in front and whether an answer streams
+
+Facts:
+- Recording is off until started: surfaces shown before that are never noted, and records and request headers made before it are not produced
 
 ## Directory
 

@@ -1,6 +1,18 @@
 # `agents/contracts/submit-verdict.ts`
 
-What a reviewer ends its review with: the findings that decide over the change, what became of earlier ones, its checks…
+Defines the verdict a reviewer agent hands over: findings, earlier ones settled, UI checks and a user report.
+
+Consumes:
+- The shared severity and earlier finding shapes
+
+Provides:
+- The `submit_verdict` hand-over, where an empty findings list means the change is fine
+- Settling of earlier findings by id, separate from new findings
+- Results of UI checks in the running preview: passed, failed or not_checked
+
+Facts:
+- The conditional refusals (a rejecting finding without a failing scenario, a blank fix, a failed check without a screenshot) are not in the schema: the receiver enforces them
+- A failing UI check does not reject by itself: it also needs a critical finding
 
 ## Directory
 

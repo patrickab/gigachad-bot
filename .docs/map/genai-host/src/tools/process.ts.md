@@ -5,24 +5,27 @@ The agent tool for long-running and interactive terminal processes in tmux, tell
 An agent starts servers, builds or watchers here, and the user can attach to the same tmux window. The tool and its watcher run in genai-host; a small runner, this same file started inside each tmux window, runs the command, masks secrets in its output and records the exit code.
 
 Consumes:
-- tmux, mkfifo, bash and ps, and systemd-run where available
+- tmux, mkfifo, bash and ps, and systemd user scopes where available
 - Secrets resolved by name or handle for the calling role
 - The engine's context injection, with a wake line as fallback
 
 Provides:
 - Start, logs, send, keys, stop and list for the calling session's processes
 - Reports of an exit or of output matching a pattern, without the output itself
-- The last 20 masked output lines of an exit as a UI-only part for the user
+- The last 20 masked output lines of an exit as a UI-only part for the user, and an error notice for a non-zero exit
 - The number of running processes as the thread's status line
+- Where the running processes of a session can be attached to
+- The state directory of genai-host's tools (GIGACHAD_TOOLS_STATE_DIR)
 - The end of a deleted thread's processes and files
 - A process gets `MEMORY_STORE_SESSION`, so a finding recorded there names the session
 
 Invariants:
 - The runner is the only reader of a process's output and masks secrets before a byte reaches the log on disk
 - Secret values reach the runner only over a one-shot owner-only socket, never through argv, files or tmux's environment
-- A run is complete only when its `.exit` file exists, never because output went quiet
+- tmux and the commands get a child environment without genai-host's tokens and provider keys
+- A run is complete only when its `.exit` file exists, not because output went quiet
 - `stop` writes `.reported` before the process ends, else a pass reports the exit too; a stop that cannot close the window removes it again
-- Text injected or woken into the agent never holds process output; the output of an exit goes only into the user's `processExit` part
+- Text injected or woken into the agent does not hold process output; the output of an exit goes only into the user's `processExit` part
 - An injection with a key may wait as long as the agent's tool call, so neither a watcher pass nor a session's deletion may wait for it
 - A tmux that cannot list its windows is not one without windows: only its no-server answer means none, otherwise the pass judges nothing and the ops that need the listing fail
 - A run is recorded `lost` only when its window was open before tmux was asked, it is missing from the answer and the run is older than 5 seconds
@@ -34,7 +37,8 @@ State:
 - In memory: secret values, retry delays, refusal counts and first-refusal times, last reported counts, watched runs, starts and exit reports under way
 
 Facts:
-- The reported mark is written after the agent got the report or the report was given up; a report failing as `unavailable` or `outdated` is retried with doubling delays up to 60 s, and a restart reports unmarked exits again
+- The reported mark is written after the agent got the report or the report was given up; a report failing as `unavailable`, `outdated` or `client_outdated` is retried with doubling delays up to 60 s, and a restart reports unmarked exits again
+- A report failing with any other error is logged and given up at once
 - A report is dropped as refused for good only when it was refused at least 5 times as `unavailable` while the engine still answered for the session, since each try may start a failing turn, and the first of those refusals is `minRefusalSpanMs` old
 - `minRefusalSpanMs` is 5 minutes in the default options, so that a Pi that cannot start for a while does not lose the report; options that leave it out drop after the 5th refusal
 - genai-host also masks what it sends, which catches a value that escape sequences split in the log; those values are lost with a restart
@@ -45,6 +49,7 @@ Facts:
 - The status key `agent-proc` is read by the frontend's thread view and composer
 - Terminals outlive genai-host only in systemd user scopes; without one the `onClose` hook ends them
 - The tmux server is started in its own systemd scope, otherwise restarting the service would kill every process
+- A socket path too long for Linux moves tmux's socket into a short folder under the temp folder
 - A stopped process is not reported: its exit is in the result of the stop
 - A run is watched only once its window is open; while a start is under way, another `start` or a `stop` of the same name is refused
 

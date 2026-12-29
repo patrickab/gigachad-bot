@@ -1,6 +1,33 @@
 # `src/lib/threads/workspace_follow_up_store.py`
 
-Stores what the backend still has to do for a thread's workspace, and holds the locks its steps run under.
+Database records of the backend's unfinished work on a thread's workspace, and the locks that work runs under.
+
+A follow-up is what the backend still does by itself for a workspace: a review to hand over, a merge to finish or an agent to wake after it. Keeping it and a reading agent's request for a worktree in the database lets any backend worker continue it, one step at a time.
+
+Consumes:
+- The `thread_workspaces` table, with `thread_spares` to leave spare threads out
+- A psycopg connection pool, also used for Postgres advisory locks
+
+Provides:
+- At most one follow-up per workspace: storing a second raises `FollowUpPending`
+- Step changes as conditional updates, so of several callers one does the step
+- Follow-up, continuation and folder locks that hold across processes, with waiting variants that give up after 10 s
+- Holding, pausing, calling off and reinstating a merge, and turning a landed merge into the wake of its agent
+
+Invariants:
+- Acquire and release run on one worker thread in order, so a release also undoes an acquire whose caller was cancelled
+- Lock holders are tracked in process, because Postgres grants a session a lock it already has
+
+State:
+- The `follow_up`, `worktree_request` and `review_rounds` columns
+- Per process and pool: the held locks, all on one pooled connection that is returned when none is held
+
+Facts:
+- The stored kind `fix` is the merge itself, `continue` the wake of the agent after a landing
+- A broken lock connection frees every lock; the next use takes a new one and locks the held keys again
+- `insert_follow_up` also raises `FollowUpPending` when the thread has no row
+- A landed merge wakes the agent when `wake_notes` is not null, even if empty
+- A worktree request is not due while the thread has a follow-up or a merge of its workspace is starting or landing
 
 ## Directory
 

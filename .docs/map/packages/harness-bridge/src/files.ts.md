@@ -1,6 +1,20 @@
 # `packages/harness-bridge/src/files.ts`
 
-File helpers shared inside the package: writes that readers never see half done, reads that accept a missing file, and…
+File helpers of harness-bridge: replace-by-rename writes, reads that accept a missing file, and change detection.
+
+Consumes:
+- Node's file system calls
+
+Provides:
+- Writes that readers never see half done: a temporary file beside the target, then a rename, with missing parent directories created
+- Reads that answer `undefined` for a missing path, a path running through a file included; other errors are thrown
+- Change detection by inode, size and modification time in nanoseconds
+
+Facts:
+- Only the async write can sync to disk before the rename (`isSynced`) and set a mode; the sync variant does neither, so it is not safe against a power failure
+- A failed async write removes its temporary file; the sync variant has no such cleanup
+- Growth with the same inode is also a rewrite in place that made the file longer, not only an append
+- `isFile` answers false for any stat error, not only for a missing path
 
 ## Directory
 

@@ -1,6 +1,19 @@
 # `src/frontend/features/factory/panel/cardRuns.ts`
 
-Runs the owner's changes of a brainstorm card and keeps a failed one's message with the card until dismissed or a later…
+Runs the owner's actions on a factory card and keeps a failure's message with that card
+
+Consumes:
+- The action to run, as any promise
+
+Provides:
+- Whether an action succeeded, and per card the last failure until it is dismissed or a later action succeeds
+- Dropping the messages of cards that are gone
+
+State:
+- The messages by card id, in the hook of each component that uses it
+
+Facts:
+- Failures are returned as a `false` result, never thrown to the caller
 
 ## Directory
 

@@ -1,6 +1,15 @@
 # `agents/contracts/rule-on-findings.ts`
 
-What a wave's orchestrator decides on review findings whose rejection the reviewer did not accept.
+Defines how a wave's orchestrator rules on review findings whose rejection the reviewer did not accept.
+
+Consumes:
+- The shared finding ruling shape
+
+Provides:
+- The `rule_on_findings` hand-over: per disputed finding whether it must be fixed, with the reason
+
+Facts:
+- Code, not the orchestrator, then closes the finding or sends it back to be fixed, as the field describes
 
 ## Directory
 

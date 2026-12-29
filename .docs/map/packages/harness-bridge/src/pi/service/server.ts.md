@@ -11,30 +11,29 @@ Consumes:
 
 Provides:
 - One service per state directory, however many start at once: the others answer `already_running`
-- The interface session code uses to add methods, append events, write session files, ask whether a Pi outside the service holds one, report being busy and clean up
-- Replacement by a newer client, only while no part of the service reports being busy
+- The interface session code uses to add methods, append and publish events, write session files, ask whether a Pi outside the service holds one, report being busy and clean up
+- Replacement by a newer client, only while no busy check reports being busy
 - The fingerprint of the sources the service was started from, passed in by its starter, in the answer to a greeting
-- One performance record per answered call, under the caller's trace: `refused` for an engine error other than `unavailable`, `cancelled` when the caller's connection closed first
+- A performance record per call of a known method, under the caller's trace, except for methods that only wait for a turn or an ask: `refused` for an engine error other than `unavailable`, `cancelled` when the caller's connection closed first
 
 Invariants:
-- The ownership lock is taken before the socket file is touched and given up after the stop callbacks ran and the connections closed, so an ending service never removes its successor's socket
+- The ownership lock is taken before the socket file is touched and given up after the stop callbacks ran and the connections closed, so an ending service does not remove its successor's socket
 - Session code writes session files inside the session writer lock offered here, except a model change sent to a session's live Pi process; a run Pi starts by itself is already writing when it takes the lock
 - Frames that arrive early wait until every module is registered, so a client never sees a partial method set
 - A method name can be registered only once
-- A method that only waits for a turn has to be listed as such, else its waiting is recorded as the service's own time; one that waits for a model belongs into the list of model methods
+- A method that only waits has to be listed as such, else its waiting is recorded as the service's own time; one that waits for a model belongs into the list of model methods
 
 State:
 - Registered methods, open connections and their subscriptions, in memory
 - The ownership lock: an abstract socket named after the hash of the state directory's real path, freed by the kernel when the process dies
 
 Facts:
-- The lock is seen only within one network namespace; a service still listening on the socket file although the lock was free keeps the state directory
+- A service still listening on the socket file although the lock was free, such as one in another network namespace, keeps the state directory
 - A stop callback that never returns keeps the lock, so no other service can start until the process is ended
-- Closing a server removes the socket file by path, whoever listens there now: checking the owner at the stop would not protect a successor
 - While it stops, a greeting (`hello`) is refused `unavailable`, so the client looks for the next service
 - The socket and a newly created state directory are private to the user, but the process umask is left alone because Pi writes the user's workspaces with it
 - A socket file nobody listens on is taken over as a crashed service's
-- An unexpected error in a method is logged here and reaches the client as unavailable
+- An unexpected error in a method is logged here and reaches the client as `unavailable`
 - Closing a connection ends its subscriptions, not the service
 
 ## Directory

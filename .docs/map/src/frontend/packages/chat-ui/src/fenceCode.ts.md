@@ -1,6 +1,9 @@
 # `src/frontend/packages/chat-ui/src/fenceCode.ts`
 
-Puts code into a Markdown fence that no backticks in the code can end early.
+Wraps code in a markdown code fence that backticks inside the code cannot end early.
+
+Provides:
+- A fence longer than the longest backtick run in the code, at least three, with one trailing newline of the code dropped
 
 ## Directory
 

@@ -1,12 +1,12 @@
 # `packages/agent-factory/src/wave/wave-fixes.ts`
 
-Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings
+Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings.
 
-When a wave (a group of coding tasks sharing one branch) conflicts with its target or another branch it builds on, or its final review rejects it, it gets one more task instead of stopping. Syncs, the review and the merge ask here for a conflict's task. The wave's branch stays free of conflict markers meanwhile, because other coders work from it.
+When a wave (a group of coding tasks sharing one branch) conflicts with its target or a branch it builds on, or its reviewer asks for a fix, it gets one more task instead of stopping. The wave's branch stays free of conflict markers meanwhile, because other coders work from it. A plan's conflict with its target is prepared here too, for a wave the plan declares; the fix of a plan's landing stop is in `plan-landing.ts`.
 
 Consumes:
 - The wave's branch, the target's tip and the conflicting commit in git, merged without a worktree
-- The wave's log fold: earlier conflicts, fix count and existing task keys
+- The wave's fold: earlier conflicts, minors tasks, fix count and task keys
 - The protected paths in factory.yaml, of the target's tip and of the merge the task starts on
 
 Provides:
@@ -14,21 +14,22 @@ Provides:
 - How a conflict task starts: on the wave's branch with the conflicting commit merged in and the markers left
 - The refusal of a conflict task, naming the files, when a conflicting file is protected
 - Why a wave blocks for a conflict task that was cancelled
-- The conflict of a plan's branch with its target and the request for its fix, for a wave the plan declares: `planConflict`
+- The conflict of a plan's branch with its target and the request for its fix
+- The text a fix request says about a factory.yaml in conflict
+- The commit a carried minors task still waits for because the wave's branch lacks it
 
 Invariants:
 - A conflict's start commit is merged from all merge bases, as a sync merges
-- The start commit never holds factory.yaml with markers: in conflict it is the wave's version
+- The start commit never holds factory.yaml with markers: in conflict it is the central branch's version
 
 Facts:
 - The cap on conflict tasks of review and merge is counted per conflicting commit, so a target that moved starts a new count; a sync's do not count
-- A sync conflict that is none any more, the branch having moved, gives no task
+- A sync conflict that is none any more, the branch having moved, gives no task; a review's or merge's still gives one, naming the files the caller passed
 - A wave blocks for a cancelled conflict task once: a block for a conflict logged after that conflict lets the next look go on to the review
-- A protection only the wave itself adds also stops a conflict task, since its coder works by the factory.yaml it starts on
+- A protection only the merged factory.yaml adds also stops a conflict task, since its coder works by that file
 - A file one side deleted carries no conflict markers, so the task's request lists those files separately
 - No marker shows a conflict in factory.yaml, so the task's request names the commits of the other versions
 - Reviewer fix tasks are capped at 3 per wave and run on the small model tier unless one is given; the conflict cap lives with the task states
-- Rendered map files the globs do not match are no reason to refuse a conflict task
 
 ## Directory
 

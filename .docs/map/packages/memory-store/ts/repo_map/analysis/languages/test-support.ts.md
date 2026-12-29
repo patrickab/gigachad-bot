@@ -1,6 +1,17 @@
 # `packages/memory-store/ts/repo_map/analysis/languages/test-support.ts`
 
-Analyses one file's content for the language tests and reads edges, uses and definitions off the result.
+Test helpers that analyse one source file and read its imports, used names and definitions for the language tests.
+
+Consumes:
+- The source analysis of repo-map (`analyseFiles`)
+
+Provides:
+- Analysis of a given content as if it lay in a given file tree, without files on disk
+- Sorted, deduplicated import targets and the names taken from each
+
+Facts:
+- `definitionIn` does not fail for a missing definition: it answers kind `unknown` with line null
+- `usesOf` passes no configuration files, unlike `analyse` and `edgesOf`
 
 ## Directory
 

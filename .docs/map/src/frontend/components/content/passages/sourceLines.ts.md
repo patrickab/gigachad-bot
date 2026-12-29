@@ -1,6 +1,17 @@
 # `src/frontend/components/content/passages/sourceLines.ts`
 
-Finds where the source holds a passage selected in rendered Markdown.
+Finds where the markdown source holds a passage selected in the rendered view.
+
+Consumes:
+- The mapping of rendered blocks to source ranges
+
+Provides:
+- Source offsets and lines of a selection, or nothing when the blocks cannot be matched
+- A position as row and UTF-8 byte column, as editors count it
+
+Facts:
+- Matching compares letters and digits only, all that rendering keeps of the source
+- A passage not found inside its blocks, such as a formula, gets the place of the whole blocks
 
 ## Directory
 

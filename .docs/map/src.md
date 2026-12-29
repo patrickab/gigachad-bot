@@ -1,19 +1,19 @@
 # `src`
 
-The app's source: Python backend and its libraries, web frontend, native app and the diagram service.
+The app's source: Python backend and its libraries, web frontend, native app, diagram service and PDF parser.
 
 The user works in the web frontend, a set of static files shown by a browser or by the window of the native app for Linux, Windows and Android (`desktop/`). The user's data and live updates come from the backend.
 
-A request from the frontend reaches a route in `backend/`, which, apart from a few routes such as dictation, checks who is asking and leaves most of the work to `lib/`. There the rules are applied and most user data is stored in PostgreSQL, while the workbench's LaTeX and Markdown documents and mounted folders are files on disk; chat completions and agent threads go on to genai-host, a companion service outside this directory, and architecture diagrams to the small service in `c4/`. A stored change is announced by the database, and the backend passes it on to the user's open tabs. The settings that both the backend and its libraries read sit at this level.
+A request from the frontend reaches a route in `backend/`, which, apart from a few routes such as dictation, checks who is asking and leaves most of the work to `lib/`. There the rules are applied and most user data is stored in PostgreSQL, while the workbench's LaTeX and Markdown documents and mounted folders are files on disk. `lib/` hands model calls and agent threads (agent conversations) to genai-host, a companion service outside this directory, drives the agent factory (background coding tasks) through its command line tool, and reaches architecture diagrams through the small service in `c4/`; PDF parsing runs as a separate process from `heavy_jobs/`, unless a parsing server is configured. A stored change is announced by the database, and the backend passes it on to the user's open tabs. The settings that both the backend and its libraries read sit at this level.
 
 ## Boundaries
 
-- Most of the frontend's data types are generated from the backend's API schema: a schema change has to be regenerated there; the types of agent events are derived from harness-bridge's contract, those of architecture diagrams from `c4/wire.ts`
-- The diagram service writes nothing to disk and keeps a few recent answers in memory: the backend owns the diagrams
+- Most of the frontend's data types are generated from the backend's API schema, and a schema change has to be regenerated there (`AGENTS.md`); the types of agent events are derived from harness-bridge's contract, those of architecture diagrams from `c4/wire.ts`, and those of most factory answers are copied by a script into `frontend/lib/factory-answers`
+- The diagram service stores nothing apart from a cache of recent answers: the backend owns the diagrams
 
 ## Where to change
 
-- Add or change something the user does from screen to storage: `src/backend/routes`, `src/frontend/features`, `src/frontend/lib/client`, `src/lib`
+- Add or change something the user does, from screen to storage: `src/backend/routes`, `src/frontend/features`, `src/frontend/lib/client`, `src/lib`
 - Add a backend setting read from the environment: `src/config.py`
 
 ## Parent

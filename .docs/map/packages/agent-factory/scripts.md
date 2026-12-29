@@ -28,15 +28,17 @@ One regenerates the published sample answers of the factory, the samples of the 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
 | [`answer-samples.ts`](scripts/answer-samples.ts.md)     | Regenerates the published sample answers of the factory and the record of their shapes. |
-| [`generate-models.ts`](scripts/generate-models.ts.md)   | Generates the Python models and the published TypeScript types from the schemas of the `answer-schemas.ts` files and of… |
+| [`generate-models.ts`](scripts/generate-models.ts.md)   | Generates Python models and published TypeScript types from the schemas of agent and service answers. |
 | [`measure-follow.ts`](scripts/measure-follow.ts.md)     | Benchmark of what following an agent thread costs per new transcript entry as the transcript grows. |
 | [`measure-looks.ts`](scripts/measure-looks.ts.md)       | Benchmark of what a supervising session costs with a factory of real size, or with one running task when idle. |
-| [`quality-baseline.ts`](scripts/quality-baseline.ts.md) | Prints the quality figures of the factory's work in a time window, each with the number of cases it rests on: releases,… |
+| [`quality-baseline.ts`](scripts/quality-baseline.ts.md) | Command that prints the factory's quality figures for a time window: releases, rejections, rounds, cost, hand-overs. |
 | [`tool-sizes.ts`](scripts/tool-sizes.ts.md)             | Prints how much text each agent role's tool definitions take up, as a markdown report. |
 
 ## Entry points
 
 - [`packages/agent-factory/scripts/answer-samples.ts`](scripts/answer-samples.ts.md) — Command that regenerates the published sample answers
+- [`packages/agent-factory/scripts/generate-models.ts`](scripts/generate-models.ts.md) — Run by `scripts/sync-factory-answers.sh`, or with `--check` to find stale generated files
+- [`packages/agent-factory/scripts/quality-baseline.ts`](scripts/quality-baseline.ts.md) — Run by hand: `bun scripts/quality-baseline.ts --from <ISO time> --to <ISO time>`
 - [`packages/agent-factory/scripts/tool-sizes.ts`](scripts/tool-sizes.ts.md) — Command that reports the size of the tool definitions per agent role
 
 ## Imports from

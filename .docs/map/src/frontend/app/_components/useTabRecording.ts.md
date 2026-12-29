@@ -1,6 +1,20 @@
 # `src/frontend/app/_components/useTabRecording.ts`
 
-Tells the performance records what the tab in front shows, and once the first tab's content is there, that the app is…
+Reports to the performance records which screen the front tab shows and when the app has finished loading.
+
+Consumes:
+- The tab context, a thread's live state and the frontend's performance module
+
+Provides:
+- The shown surface while a tab is in front
+- One `app_load` timing per page load, when the first tab's content is there
+
+Invariants:
+- `main` is passed as state: it arrives in the commit that replaces the blank start tab, which never counts as loaded
+
+Facts:
+- Content counts as drawn once the workspace surface has children and no loading placeholder; a thread tab waits for its live state instead
+- A new kind of tab item needs a surface name here, unless its view names it itself
 
 ## Directory
 

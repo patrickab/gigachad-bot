@@ -1,6 +1,12 @@
 # `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx`
 
-A repository's `factory.yaml` setup form in a window over the page.
+Floating window holding the form that sets up a repository's `factory.yaml`
+
+Consumes:
+- The setup form and the shared floating window
+
+Provides:
+- The form as a window, with a caller-chosen quiet button in place of Cancel
 
 ## Directory
 

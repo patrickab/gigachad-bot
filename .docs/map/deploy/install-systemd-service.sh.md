@@ -1,23 +1,26 @@
 # `deploy/install-systemd-service.sh`
 
-Installs and enables the production system services, or on request the development one, without starting them.
-Entry: Service installation, run by hand, or by redeploy.sh while genai-host's former unit is still installed
+Installs and enables the production user services, or on request the development one, without starting them.
+Entry: Installing the app's systemd user services
 
 Consumes:
-- Without an argument: a synced production .venv holding uvicorn and executable launchers for the backend, genai-host, the Pi engine and the preview gate
+- Without an argument: the checkout's .venv holding uvicorn and executable launchers for the backend, genai-host, the Pi engine and the preview gate
 - With --development: an executable run.sh
 
 Provides:
-- The four production units, or with --development the development unit alone, copied into the user's systemd directory and enabled, with the start command printed
+- Without an argument: the backend, genai-host, Pi engine and preview gate services and the catch-up and backup timers, installed and enabled
+- The services the two timers start are installed but not enabled
+- With --development: the development stack's service alone
+- Unit files copied with mode 0644 into the user's systemd folder, a daemon reload and the start command printed
 
 Invariants:
 - Without --development the development unit is not installed: a production host must not get the development stack
-- A unit file beside the script is installed only when a `units` list names it
-- It never starts or restarts a service
+- A unit file beside the script is installed only when a `units` list or the loop over the timer-started services names it
+- It does not start or restart a service
 
 Facts:
-- The units name fixed checkouts (~/git/gigachad-bot-prod, for development ~/git/gigachad-bot): running the script from another worktree checks that worktree's launchers but installs units that run the fixed one
-- A changed unit file takes effect only after this script copied it again
+- The units run fixed checkouts (production ~/git/gigachad-bot-prod, development ~/git/gigachad-bot): running the script from another worktree checks that worktree's launchers but installs units that run the fixed one
+- A changed unit file in deploy/ reaches systemd only when this script copies it again
 
 ## Directory
 

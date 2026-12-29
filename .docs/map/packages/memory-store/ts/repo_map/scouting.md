@@ -29,10 +29,10 @@ A pass measures its files with Repomix and splits them into groups near a token 
 | [`job-log.ts`](scouting/job-log.ts.md)                 | The append-only log of agent jobs in a map's store, each open until its result is filled in. |
 | [`measure.ts`](scouting/measure.ts.md)                 | Runs Repomix on a repository's files, counts each file's tokens to group work for scouts, and applies a path scope. |
 | [`pack.ts`](scouting/pack.ts.md)                       | Writes the files a scout (read-only agent) is to read as parts small enough for one read each. |
-| [`report-lines.ts`](scouting/report-lines.ts.md)       | The lines the scouting passes word alike in a dry run's listing and in a run's report. |
+| [`report-lines.ts`](scouting/report-lines.ts.md)       | Words the report and dry-run lines that repo-map's scout passes share, such as groups, scout counts and cost. |
 | [`scout-rounds.ts`](scouting/scout-rounds.ts.md)       | Starts the factory's scouts for a pass, waits for them, checks what each did and retries missed work once. |
-| [`split.ts`](scouting/split.ts.md)                     | Splits measured files into scout groups near a token target, keeping files of a directory together. |
-| [`types.ts`](scouting/types.ts.md)                     | Types of the measured files, their groups and packs, and the run of a scout. |
+| [`split.ts`](scouting/split.ts.md)                     | Splits measured files into scout groups near a token target, keeping the files of a directory together. |
+| [`types.ts`](scouting/types.ts.md)                     | Types shared by repo-map's scout passes: measured files, their groups and packs, and the record of a scout run. |
 
 ## Imports from
 

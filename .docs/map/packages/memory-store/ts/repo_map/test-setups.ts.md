@@ -1,6 +1,26 @@
 # `packages/memory-store/ts/repo_map/test-setups.ts`
 
-The files the bun and vitest configurations of an import graph name for a test run, added to the graph for…
+Finds which files bun and vitest configurations load for a test run and adds them to the import graph.
+
+Setup files are loaded by a test run without any import naming them, so the graph behind affected-test selection gets them from the configurations. Configurations are read, never executed; one whose files cannot be told is marked unreadable.
+
+Consumes:
+- The import graph and its analyses from the caller, a resolver for imports by package name and a file reader
+- The TypeScript and JavaScript grammars for vitest configurations, Bun's TOML parser for `bunfig.toml`
+
+Provides:
+- `bunfig.toml` `preload` and `test.preload`, and vitest's file settings, added to the configuration's imports
+- `hasUnreadableSetup` for a configuration that loads files nobody can name
+- Which test runner a file configures by its name, and whether a path is a script
+
+Invariants:
+- A vitest setting whose value is no literal, list or recognised path-building expression makes the configuration unreadable rather than being skipped
+
+Facts:
+- Vitest settings are matched by name anywhere in the syntax tree, not by their place in the config object, so an unrelated `environment` or `runner` property can mark it unreadable
+- A built path is its string parts joined below the configuration's folder; a template string or an unknown identifier makes it unreadable
+- A name that resolves to no file and no package counts as unreadable only if it looks like a file path, else as a foreign package
+- `addTestSetups` changes the passed graph in place and follows scripts a configuration imports or extends
 
 ## Directory
 

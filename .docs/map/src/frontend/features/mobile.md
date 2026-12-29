@@ -2,23 +2,24 @@
 
 The phone UI's screens: agent sessions, chats, files, documents, canvases and factory work, built for touch.
 
-The pages under `/m` show these screens. They use the same backend data, thread state and chat history as the desktop, so work started on one device continues on the other. From the phone the user begins an agent session, a chat or a factory task (a background coding job), follows and steers it, and reviews its changes with comments. Text files can be edited in a plain text field; canvases and architecture diagrams are read-only.
+The pages under `/m` show these screens, which work on the same backend data, agent threads and chat history as the desktop, so work started on one device continues on the other. From the phone the user begins an agent session, a chat or a factory task (a background coding job), follows and steers agent and factory work, and reviews the changes of a session or task with comments. Text files can be edited in a plain text field, while canvases and architecture diagrams are read-only.
 
-`MobileClient.tsx`, which the layout of all `/m` pages renders, sets up the data layer and the performance recording as its module loads. The shared frame of a screen, `MobileScreen.tsx`, loads the user's settings (such as the default model and theme) with the first screen of an app start and offers the navigation between the root lists; Back returns to the phone screen before this one, which `screenTrail.ts` tracks. A list links to a page through the addresses in `routes.ts`, which carry the id in the query string because the app is a static export; the page reads the id back, and a hook or view from here loads the content. Agent threads, saved chats, new sessions and factory work share the message field in `MobileComposer.tsx`, while each screen decides what sending and stopping mean. Its drafts live in `drafts.ts` outside the screens, one per conversation: the text is also kept on the device, attached files only until the page is dropped. The field empties when a send starts, and a rejected send puts the message back in front of what was typed since, with the reason.
+The layout of the `/m` pages renders `MobileClient.tsx`, which sets up the data layer and performance recording, and each screen sits in the frame of `MobileScreen.tsx`, which loads the user's settings and backend config and leads Back to the phone screen visited before, else one level up. A list links to a page through the addresses in `routes.ts`, which carry ids in the query string because the app is a static export, and the page reads them back for its screen to load the content. Screens that send messages share `MobileComposer.tsx` and decide themselves what sending and stopping mean, while unsent messages live outside the screens in `drafts.ts`, their text also stored on the device and attached files only until the page is dropped. A rejected send puts the message back in front of what was typed since and shows why.
 
 ## Boundaries
 
-- The desktop's diagram editor may not be imported here; the phone draws diagrams with its own read-only view
-- A page that makes requests through these screens needs the data layer set up first; under `app/m` the layout does that for every page
+- Other features are imported only where the frontend's lint rules list it (src/frontend/eslint.config.mjs)
+- The phone draws architecture diagrams with its own read-only view instead of the desktop's diagram editor
+- Screens that make requests need the data layer set up first; under `app/m` the layout does that through `MobileClient.tsx`
 - Used by the phone pages under `app/m`, and by the desktop start page for the banner that offers the phone UI
-- Factory, review and thread logic is the desktop's, shared from its features; only the screens are the phone's own
 
 ## Where to change
 
 - Add a phone page or a parameter to an existing address: `src/frontend/features/mobile/MobileScreen.tsx`, `src/frontend/features/mobile/routes.ts`
-- Change how messages or tool calls look on the phone, in agent threads and saved chats alike: `src/frontend/features/mobile/thread`
-- Change how a file is displayed or edited: `src/frontend/features/mobile/files`
-- Change what happens to a draft or its attached files: `src/frontend/features/mobile/composerFiles.ts`, `src/frontend/features/mobile/drafts.ts`
+- Change where Back leads from a screen or a file view: `src/frontend/features/mobile/routes.ts`, `src/frontend/features/mobile/screenTrail.ts`
+- Change how messages or tool calls look, in agent threads and saved chats alike: `src/frontend/features/mobile/thread`
+- Change how a file, PDF or diagram is displayed or edited: `src/frontend/features/mobile/files`
+- Change what happens to a draft, its attached files or a rejected send: `src/frontend/features/mobile/MobileComposer.tsx`, `src/frontend/features/mobile/composerFiles.ts`, `src/frontend/features/mobile/drafts.ts`
 
 ## Parent
 
@@ -30,10 +31,10 @@ The pages under `/m` show these screens. They use the same backend data, thread 
 | ---------------------------------------------------- | --- |
 | [`canvas/`](mobile/canvas.md)                        | Drawing canvases on the phone: a list of canvases, without archived projects, and a read-only viewer with pan and zoom. |
 | [`chat/`](mobile/chat.md)                            | Saved chats on the phone: begin one, read the conversation, continue it with text and files, and choose the model. |
-| [`factory/`](mobile/factory.md)                      | ? |
+| [`factory/`](mobile/factory.md)                      | The phone's screens of the agent factory: a repository's overview, and single waves and tasks with their actions. |
 | [`files/`](mobile/files.md)                          | Files on the phone: browse mounted folders and projects, read a file full screen, and edit text files. |
-| [`new/`](mobile/new.md)                              | ? |
-| [`review/`](mobile/review.md)                        | ? |
+| [`new/`](mobile/new.md)                              | The phone screen that starts a new agent session, chat or factory task with its first message. |
+| [`review/`](mobile/review.md)                        | Shows a branch's changes at phone width, for reading and reviewing them file by file and line by line. |
 | [`sessions/`](mobile/sessions.md)                    | The phone's start list: agent sessions and chats in one list, newest first, searchable and with actions per row. |
 | [`thread/`](mobile/thread.md)                        | One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises. |
 | [`workbench/`](mobile/workbench.md)                  | Workbench documents on the phone: a list by project, and a page per document to read, edit its source and ask its agent. |
@@ -47,7 +48,7 @@ The pages under `/m` show these screens. They use the same backend data, thread 
 | [`routes.ts`](mobile/routes.ts.md)                   | The addresses of the phone UI's pages and the query parameters they carry. |
 | [`screenTrail.ts`](mobile/screenTrail.ts.md)         | Tracks which phone screens were walked through, so Back returns to the previous one. |
 | [`ui.tsx`](mobile/ui.tsx.md)                         | The phone screens' shared building blocks: sheets, list rows, choices, buttons, fields, notes and performance marks. |
-| [`useFollowBottom.ts`](mobile/useFollowBottom.ts.md) | Keeps a scrolling conversation at its newest line while the reader is there; scrolled up, the view stays put. |
+| [`useFollowBottom.ts`](mobile/useFollowBottom.ts.md) | Keeps a phone conversation scrolled to its newest line while the reader is at the bottom. |
 
 ## Imports from
 

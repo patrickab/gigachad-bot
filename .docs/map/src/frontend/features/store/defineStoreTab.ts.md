@@ -1,6 +1,18 @@
 # `src/frontend/features/store/defineStoreTab.ts`
 
-What a tab of the store window provides: a catalogue to search and a view of one entry. `Detail` and `compare` get the…
+Defines what a tab of the store window must provide: a searchable catalogue and a view of one entry.
+
+Provides:
+- The tab contract: paged search, optional sorts, filters and extra control, and a detail component
+- A helper that turns a tab with its own entry type into a generic one
+
+Invariants:
+- `search` may be called again at any time, so it changes nothing; it rejects with an `Error` whose message is shown
+- The window hands `Detail` and `compare` the very objects `search` returned: the helper's type cast rests on this
+- Entry ids are unique within a tab
+
+Facts:
+- The first sort and the first filter are the defaults
 
 ## Directory
 

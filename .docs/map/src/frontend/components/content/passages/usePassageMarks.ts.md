@@ -1,6 +1,20 @@
 # `src/frontend/components/content/passages/usePassageMarks.ts`
 
-Highlights the commented passages of a container and finds them again when its content changes, leaving its DOM as it…
+Highlights commented passages in a view and finds them again when its content changes.
+
+Consumes:
+- The browser's CSS Custom Highlight API
+- Passage anchors and the container's shown text
+
+Provides:
+- The ranges of the comments found, for highlighting and hit testing
+- Separate search per part of a container, such as the pages of a PDF
+
+Facts:
+- The DOM is left as it is
+- Searches pause 250 ms between runs because a streaming reply changes a long conversation on every frame
+- All containers share the page's one highlight per name
+- A comment without a mark is about text that changed or is not drawn
 
 ## Directory
 

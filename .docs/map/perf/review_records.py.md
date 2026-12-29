@@ -1,6 +1,24 @@
 # `perf/review_records.py`
 
-Keeps the agent factory's reviews and the app's translations of them, so that they can be judged and run again.
+Declares the lasting tables of code reviews and their translations, and tells what became of each finding.
+
+Reviews by the factory and of workspaces are kept so they can be judged and run again. The export command fills the tables and factory analysis reads them.
+
+Consumes:
+- The table storage of the factory records and the columns of its reviews table
+- The fields of the factory's `ReviewFindingRow` and `ReviewTextRow` (packages/agent-factory/src/answers.ts)
+
+Provides:
+- Tables for workspace reviews, findings, review texts, workspace rounds and translations
+- Per finding the last answer, settlement, ruling and point state, joined from wave and workspace sources
+
+Invariants:
+- A workspace round is named by workspace, number and start: a deleted round frees its number
+- Serving processes must not import it: polars costs memory and start time
+
+Facts:
+- Review texts are split by day, so frequent exports do not rewrite every stored prompt and patch
+- Outcomes of workspace findings come from the app's database rounds; the factory leaves them null
 
 ## Directory
 

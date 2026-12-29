@@ -1,6 +1,26 @@
 # `src/lib/content/architecture_service.py`
 
-Changes to a project's architecture: validates them, saves the outcome and tries again when another edit came first.
+Applies changes to a project's architecture diagram sources and saves them, retrying when another edit came first.
+
+A change is an optional rewrite of the source texts followed by editing operations that the local diagram service applies. The backend's architecture routes use it so that edits from several places do not fail on the first write conflict.
+
+Consumes:
+- The architecture workspace store: reads a snapshot and commits it, raising `StorageConflictError` when the workspace changed meanwhile
+- The diagram service client (`c4_service`), which applies the operations and reports parse errors
+
+Provides:
+- A change is read, applied and committed anew up to 3 times on a storage conflict; the third conflict is raised
+- An empty workspace is refused unless the caller passes a project check and it passes
+- A `strict` change is refused on any parse error, with a message naming the file, the line and, for a dangling reference, what still uses a deleted file
+- A `prune` change first removes what still names an element the source rewrite removed
+
+Invariants:
+- A change's `edit` function must be safe to run again, since each retry runs it on a fresh snapshot
+
+Facts:
+- New layouts and deletions are saved without a conflict check, per `apply`'s docstring: two devices changing them at once overwrite each other
+- The dangling-reference message depends on the wording of LikeC4's `Could not resolve reference to ... named 'x'` error
+- With `prune`, error lines are mapped from the pruned text back to the typed text before they are reported
 
 ## Directory
 

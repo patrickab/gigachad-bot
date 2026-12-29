@@ -6,17 +6,21 @@ Consumes:
 - The engine contract's error, capability, cursor and id types
 
 Provides:
-- Call, result, failure and event frames, with `EngineError` carried whole and byte arrays as tagged base64
-- The core methods by which a client recognises and replaces an older service
+- Call, subscribe, unsubscribe, result, failure and event frames, with `EngineError` carried whole and byte arrays as tagged base64
+- The core methods by which a client recognises, replaces and stops a service
+- The protocol version by which a client tells whether it or the service is too old
+- A line splitter for the incoming stream
 
 Invariants:
-- The core methods exist in every protocol version and never change shape
+- The core methods never change shape: clients of any version replace an older service through them
+- Removing a method or changing its shape or the events of a scope raises `PROTOCOL_VERSION`; a new method needs no raise
 - A `Set` or `Map` is refused on the wire
 
 Facts:
-- A change to an existing method's shape, the core methods or the events of a scope raises `PROTOCOL_VERSION`, since a running service may still answer the old shape; a new method needs no raise
-- No method name is removed or renamed, also one that only tests call or that exists twice: a connected client counts a service lacking one of its methods as older and replaces it, so an older client would stop a newer service
-- A field a service from before it does not send (`sessionsDir`, `sourceFingerprint`) must stay optional for the client: a busy older service is used as it is
+- A field an older service does not send (`sessionsDir`, `sourceFingerprint`) must stay optional for the client: a busy older service is used as it is
+- Any `Uint8Array`, a `Buffer` included, arrives as a plain `Uint8Array`
+- Frames are revived only when the line contains the bytes tag
+- A line that is no JSON decodes as `null`; empty lines are skipped
 
 ## Directory
 

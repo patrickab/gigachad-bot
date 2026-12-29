@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/pi/extension-test-kit.ts`
 
-The stand-in for Pi that the factory's extension (`index.ts`) is loaded into: the members of Pi's API and context the…
+Stand-in for Pi that loads the factory's Pi extension, so it can be sent events, tool calls and commands.
+
+It provides the members of Pi's API and context that the extension calls, with answers that do nothing, so the extension can run without Pi. Tests replace the members they want to record or answer.
+
+Consumes:
+- The factory's extension (`pi/index.ts`) and Pi's types, which the type checker compares each member with
+
+Provides:
+- The extension loaded for one session: its registered tools, and ways to emit an event, call a tool or run a command
+
+Invariants:
+- It is free of the test runner and other kits, since `scripts/tool-sizes.ts` uses it too
+
+Facts:
+- A member the extension newly calls fails as "not a function" until it is added to the stand-in's API or context type
+- It keeps one handler per event: a later registration replaces the earlier one
+- It ends no session: a test that starts one emits `session_shutdown`
 
 ## Directory
 

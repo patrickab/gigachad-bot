@@ -1,6 +1,14 @@
 # `packages/agent-factory/src/stats/insights-test-kit.ts`
 
-Builders for the tests of the `insights` sections: `insightWave`, `runFacts` and `launchFact` answer an empty value,…
+Test builders of empty waves, run facts and agent launches for the tests of the insights sections.
+
+A test names only the fields its case is about.
+
+Consumes:
+- The empty wave table of the view fixtures
+
+Provides:
+- Defaults with the given fields overridden: a running, resting wave of no plan; run facts without any fact; a coder's launch with unknown model, release and usage
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `packages/agent-factory/src/task/coder-messages.ts`
 
-What a pool message does to the task of its coder (contracts coder-pools and coder-build), pure and without I/O.
+Decides whether a message waiting for a resting task's coder starts a new run of that task.
+
+Consumes:
+- A pool message, its author data and pool, and the task's state, state time and open question
+
+Provides:
+- The one yes or no for a task at rest; whether the task's wave still takes work is the caller's to check
+
+Invariants:
+- This file must never be moved or renamed: a factory root without it counts as a release whose runners fetch no pool message, and newer releases tell by its path
+
+Facts:
+- A task not yet started or merging is not taken up, nor is any task by a message of the wave's pool (another coder or a reviewer)
+- A task waiting for an answer resumes on the answer or return of its question, or on the owner's or supervisor's message that answers no other question; a question asked before the pools takes any message
+- A done task of a wave is not resumed, nor a cancelled one by a message from before the cancel
+- A returned message resumes nothing but the question it returns
 
 ## Directory
 

@@ -30,7 +30,7 @@ The annotating viewer asks the backend for the key of the PDF's annotation docum
 | [`LazyPdfAssistant.ts`](pdf/LazyPdfAssistant.ts.md)             | Loads the PDF assistant on demand, in the browser only |
 | [`PdfAssistant.tsx`](pdf/PdfAssistant.tsx.md)                   | Adds an AI assistant to a PDF: a side chat, questions about selected text, and the extracted text view |
 | [`annotatedPdfExport.ts`](pdf/annotatedPdfExport.ts.md)         | Draws the annotations of a PDF into its pages as vector shapes, for the annotated download |
-| [`pdfInk.css`](pdf/pdfInk.css.md)                               | Annotation ink over PDF pages. z-index 1 keeps a stroke that spills into the margin or the next page above that page. |
+| [`pdfInk.css`](pdf/pdfInk.css.md)                               | Styles the annotation ink drawn over PDF pages. |
 | [`pdfInk.ts`](pdf/pdfInk.ts.md)                                 | Coordinates of PDF annotations: which page a stroke belongs to and where on that page |
 
 ## Imports from

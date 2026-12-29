@@ -8,14 +8,22 @@ Consumes:
 - The content search of the list's entry module, while a query is entered
 
 Provides:
-- Grouping and filtering by kind and project, done in the browser over the full lists
+- Grouping (needs you, working, pinned, then by age) and filtering by kind and project, done in the browser
+- Each row's actions in a bottom sheet
 - Starts `open_chat` or the session opening on a row's tap, records `search_sessions`
 
+State:
+- The picked project in a module variable: it outlives opening a session and coming back, not a reload
+
 Facts:
+- The header comment's decisions above the list are not rendered by this file
 - The full thread and chat lists are downloaded although rows are shown 60 at a time
-- Chats are read again on each foreground signal (window focus or page visible), aborting the read before
-- The list counts as read, so that a picked project may fall back to all, only once threads, chats, repositories and projects are all read
-- Arriving here cancels running session and chat records, which the left view can no longer end
+- Archived sessions are left out of the list and reachable through search
+- Search results are not grouped
+- Chats have no push: they are read again on each return to the foreground, aborting the read before
+- A picked project falls back to all only once threads, chats, repositories and projects are all read
+- Arriving here cancels the running session, chat and send interaction records, which the left view can no longer end
+- The server address button shows only where the platform is the native app (`desktop`)
 
 ## Directory
 

@@ -1,6 +1,15 @@
 # `src/frontend/components/content/AppPreviewFrame.tsx`
 
-Frames a running preview of an app, filling the column it stands in.
+Sandboxed frame that shows a running preview of an app inside a column.
+
+Consumes:
+- The preview's address
+
+Provides:
+- An iframe that may run scripts, submit forms, download, go fullscreen and open popups
+
+Facts:
+- Popups leave the sandbox because sign-in pages with a Cross-Origin-Opener-Policy are blocked in it
 
 ## Directory
 

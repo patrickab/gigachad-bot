@@ -1,6 +1,20 @@
 # `src/frontend/components/content/pdf/pdf.css`
 
-The look of PDF pages: paper and text take the theme's colors, images and presentation slides keep their own. Import it…
+Gives PDF pages the theme's paper and text colours while images and slides keep their own.
+
+Consumes:
+- Theme colour variables
+- react-pdf's class names
+
+Provides:
+- Page card styles, blend layers for light and dark theme, a light-paper mode and true colours for slides
+
+Invariants:
+- Imported after react-pdf's stylesheets, whose rules it overrides
+
+Facts:
+- The dark theme inverts the page canvas and inverts images back with a backdrop mask
+- The page is clipped by `clip-path` because `overflow: hidden` leaves a light rim in rounded corners
 
 ## Directory
 

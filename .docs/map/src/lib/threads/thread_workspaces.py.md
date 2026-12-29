@@ -1,31 +1,41 @@
 # `src/lib/threads/thread_workspaces.py`
 
-Ties agent threads to factory workspaces and decides in which folder, and whether, each turn may run.
+Binds agent threads to factory workspaces and decides where, and whether, turns, reviews and merges may run.
 
-A workspace is a git worktree on a branch of its own that the agent factory opens for a thread; without this file the backend would not know when to sync it, move a thread out of it or release it.
+A workspace is a git worktree on a branch of its own that the agent factory opens for a thread. This file records which thread works in which one, moves a thread between that folder and the repository's main checkout, tells the agent and the user about it, and schedules reviews, merges and releases.
 
 Consumes:
-- The factory's workspace actions
-- Workspace previews, the engine client and the follow-up store's locks
-- The workspace's stored review rounds: the findings the next review has to settle, and storing a fix report
+- The factory's workspace actions: open, read, sync, review, land, rename, release
+- The engine client to read, move, interrupt and inject into threads
+- The follow-up store for pending work and its locks, and the stored review rounds
+- Workspace previews, which give the agent an address of the worktree's app
 
 Provides:
-- Opening a workspace with its preview and context file, and releasing one no thread got
-- The place of a turn: the worktree, or the main checkout read-only while the work merges or after it landed
-- Refusing a repeated keyed message: for a thread with a workspace nothing changes before the continuation lock is held and the thread is found not to hold the key
-- Asking for, pausing, holding and starting a merge or review; a review is given the earlier findings and does not start while the user has to decide on one
+- Opening a workspace with its preview and context file; a failure after opening releases it again
+- The place of a turn: the worktree, or the main checkout read-only while the merge runs and after the landing
+- Requesting, pausing, holding and starting reviews and merges, and releasing or parking workspaces
+- The notes an agent is told about its folder and about a conflict, each marked told so it is not repeated
+- Which threads hold work their target branch lacks
+
+Invariants:
+- Locks are taken in the order continuation, then folder; the folder's holder may only try the continuation lock
+- A keyed message changes nothing before the continuation lock is held and the thread is found not to hold the key
+- Moving a reading thread back replaces its context file before the move, so a thread the move missed is still found reading
 
 State:
-- One row per bound thread in `thread_workspaces`; a context file per workspace under the XDG state folder
+- One row per bound thread in the `thread_workspaces` table; this file writes binding, branch, end, conflict-told and folder-told columns
+- One context file per workspace under `thread-workspaces` in the state folder
 
 Facts:
-- Reading a bound workspace (`reconciled_workspace_of`) also writes: it stores a renamed branch; on the first sight of an ended one it tells the thread, settles its follow-up and forgets the preview and context file; every read of an ended one tries to move an idle session still in it to the repository
-- Settling an ended workspace's follow-up ends it, except that a landed merge with notes for afterwards becomes the planned wake of the agent
-- A sync runs only when the workspace is behind its target or holds a conflict
-- Locks are taken in the order continuation, folder
-- Releasing for a delete or archive retries while the factory answers busy
-- A keyed message drops the planned turn only after the repeat check, so a repeat leaves that turn alone
-- A factory refusal escapes as `FactoryCallError`, and callers check who owns the thread
+- Reading a workspace (`reconciled_workspace_of`) also writes: it stores a renamed branch, and every read of an ended one tries to move an idle session to the main checkout
+- The first read of an end settles the follow-up, forgets preview and context file and tells the thread; if that fails the claim is undone
+- A released workspace is replaced by a fresh one on its branch at the next turn, but refuses a `!` command
+- A landed thread gets a fresh worktree only for work or a pending worktree request; other turns read the main checkout
+- A message drops the turn planned after a landing even when it is then refused
+- The engine refuses a turn that names a deleted context file, so moving to the main checkout removes it
+- The agent gets `MAX_REVIEWS` (3) reviews until the user has a say again
+- `land` skips gates by default; the merge scheduled after an approved review runs them
+- A factory refusal escapes as `FactoryCallError` unless a function handles it, and callers check who owns the thread
 
 ## Directory
 

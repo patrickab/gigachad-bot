@@ -1,6 +1,15 @@
 # `src/frontend/features/mobile/factory`
 
-?
+The phone's screens of the agent factory: a repository's overview, and single waves and tasks with their actions.
+
+With these screens the user follows and steers the agent factory's background coding work from the phone. A wave is a group of coding tasks that share one central branch.
+
+The overview at `/m/factory` shows one repository, the last one picked on this device, else the newest session's, else the first (FactoryHome.tsx), and lists what waits for the user or the supervisor and what works. Its rows lead to the wave screen, with goal, tasks, reviews and findings, or to the task screen, with session, brief, handoff and changes. Both screens have a header menu that offers retry and cancel.
+
+## Where to change
+
+- Change which repository the phone's factory shows: `src/frontend/features/mobile/factory/FactoryHome.tsx`
+- Change how a wave or task looks in a list: `src/frontend/features/mobile/factory/FactoryRows.tsx`
 
 ## Parent
 
@@ -10,11 +19,11 @@
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`FactoryHome.tsx`](factory/FactoryHome.tsx.md)         | The phone's factory page (`/m/factory`) of one repository: what waits for the user or the supervisor, what works, the… |
-| [`FactoryRows.tsx`](factory/FactoryRows.tsx.md)         | The rows of the phone's factory: a wave with its progress and a task, each leading to its own screen. |
-| [`TaskScreen.tsx`](factory/TaskScreen.tsx.md)           | One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with the actions the factory… |
-| [`WaveScreen.tsx`](factory/WaveScreen.tsx.md)           | One factory wave on the phone (`/m/wave`): its goal, tasks, reviews and their findings, with the actions the factory… |
-| [`retryCancelMenu.tsx`](factory/retryCancelMenu.tsx.md) | The menu of a factory task or wave on the phone: a header button and its sheet, offering the retry and cancel the… |
+| [`FactoryHome.tsx`](factory/FactoryHome.tsx.md)         | The phone's factory overview of one repository: what waits, what works, its supervisors and finished work. |
+| [`FactoryRows.tsx`](factory/FactoryRows.tsx.md)         | The phone factory's list rows: a wave with its progress and a task, each opening its own page. |
+| [`TaskScreen.tsx`](factory/TaskScreen.tsx.md)           | The phone's page of one factory task: session, brief, handoff and changes, with actions and messages. |
+| [`WaveScreen.tsx`](factory/WaveScreen.tsx.md)           | The phone's page of one factory wave: goal, tasks and reviews, with actions and a message field. |
+| [`retryCancelMenu.tsx`](factory/retryCancelMenu.tsx.md) | The phone's menu to retry or cancel a factory task or wave, as far as the factory accepts it now. |
 
 ## Imports from
 

@@ -1,6 +1,20 @@
 # `src/frontend/features/editor/canvas/ink/InkTools.tsx`
 
-Pen and highlighter settings and their toolbar controls, for the canvas and the PDF viewer.
+Pen, highlighter and eraser controls, with colour and width, for the drawing canvas and PDF viewer.
+
+Consumes:
+- The ink colours and stroke widths of the canvas
+
+Provides:
+- The ink settings, where `color` and `width` are what a new stroke gets
+- Pen and highlighter keep their own colour and share the size
+- Choosing the active tool again turns it off
+
+State:
+- Tool, size and colours in React state of the caller; recent colours in the picker
+
+Facts:
+- A press in the browser's native colour picker counts as outside, so the popover stays open while that input has focus
 
 ## Directory
 

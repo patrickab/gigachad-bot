@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/task/landing-commit.ts`
 
-Builds the commit a landing puts on the target from the gated head: a branch's merge commit or its one commit, with the…
+Builds the commit a landing puts on the target branch, with the module map and changelog rendered into it.
+
+A landing is the merge of finished work into its target. The commit is either a merge commit or the branch's one commit with the rendered pages folded in.
+
+Consumes:
+- The repo-map renderer and the changelog of memory-store
+- The gated head and the target commit it holds
+
+Provides:
+- Merge commits for branch and conflict-task landings, the rendered tree, a replacement of one commit with that tree, and the branch following it after it landed
+
+Invariants:
+- A render changes only rendered map pages under `.docs` and `CHANGELOG.md`, so no gate runs again
+- `onto` is the target tip the gated head holds, never the current one, so a target that moved during the gates fails the move
+
+Facts:
+- A failed map or changelog render does not stop the other or the landing; its reason is returned
+- A merge commit is made even when no file differs: who builds on the branch waits for a target that holds it
+- Folding a render throws when uncommitted changes in the checkout are in its way
+- A branch that moved meanwhile does not follow its landed render; this is only logged
+- A changelog the factory did not start is not written to
 
 ## Directory
 

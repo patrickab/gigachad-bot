@@ -37,13 +37,13 @@ An adapter's own tests pass in a subject: how to connect, which harness and mode
 | [`harnesses.ts`](conformance/harnesses.ts.md)               | Conformance tests for the engine's list of available harnesses, their models and capabilities. |
 | [`index.ts`](conformance/index.ts.md)                       | The conformance test kit: registers every test suite an engine adapter must pass to count as compatible. |
 | [`injectedContext.ts`](conformance/injectedContext.ts.md)   | Conformance tests for adding context to a session's agent that is not a user message. |
-| [`modelRequests.ts`](conformance/modelRequests.ts.md)       | Conformance suite of `modelRequests`: every request of a turn, also of a failed or interrupted one. |
+| [`modelRequests.ts`](conformance/modelRequests.ts.md)       | Conformance tests that an engine reports every model request of a turn, also of failed and interrupted ones. |
 | [`modelSwitch.ts`](conformance/modelSwitch.ts.md)           | Conformance tests for changing a session's model and thinking level, also while a turn runs. |
 | [`notices.ts`](conformance/notices.ts.md)                   | Conformance tests that a warning, error or info notice from a harness shows as a notice in the transcript. |
 | [`pendingMessages.ts`](conformance/pendingMessages.ts.md)   | Conformance tests for messages waiting to be read: queued follow-ups and steers sent into a running turn. |
 | [`removeTurn.ts`](conformance/removeTurn.ts.md)             | Conformance tests for removing a turn, and every later one, from a session. |
-| [`resourceUsage.ts`](conformance/resourceUsage.ts.md)       | Conformance suite: `resourceUsage` counts a session's own processes. Counting goes unchecked on a machine that cannot… |
-| [`runHooks.ts`](conformance/runHooks.ts.md)                 | Conformance tests for callbacks on a run: at its end, on token usage and before tool calls that can write. |
+| [`resourceUsage.ts`](conformance/resourceUsage.ts.md)       | Conformance tests that an engine counts a session's own processes, the children of its tools included. |
+| [`runHooks.ts`](conformance/runHooks.ts.md)                 | Conformance tests for the callbacks on a run's end and before tool calls. |
 | [`sessionDeletion.ts`](conformance/sessionDeletion.ts.md)   | Conformance tests for deleting a session while a turn runs, and what must survive the deletion. |
 | [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance tests for finding sessions: listing, paging, filtering, searching, renaming and their flags. |
 | [`setAgent.ts`](conformance/setAgent.ts.md)                 | Conformance tests for replacing the agent definition of an existing session. |

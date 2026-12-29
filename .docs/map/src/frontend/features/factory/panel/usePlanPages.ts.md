@@ -1,6 +1,18 @@
 # `src/frontend/features/factory/panel/usePlanPages.ts`
 
-What the pages of the factory (./FactoryItemPage, ./FactoryGraphPage) read of a repository's brainstorm: its cards, the…
+Reads a repository's brainstorm for the factory's plan pages: cards, plan graph inputs and open decisions
+
+Consumes:
+- The brainstorm read, only while the page is shown
+- The overview, decision and plan graph models that derive from it
+
+Provides:
+- Cards, sections, the work graph, facts per node and the loader for settled plans
+- The coder agent handle of a started task
+- The Local and Global plan scope options
+
+Invariants:
+- Work graph, graph nodes and settled plans keep their identity until their content changes, as the plan graph lays out anew for each new object
 
 ## Directory
 

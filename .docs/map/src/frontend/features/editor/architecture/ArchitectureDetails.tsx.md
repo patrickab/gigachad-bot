@@ -1,6 +1,17 @@
 # `src/frontend/features/editor/architecture/ArchitectureDetails.tsx`
 
-What the details panel of the architecture diagram says about the selected element or connection. Connections the open…
+Fills the architecture diagram's details panel for the selected element or connection.
+
+Consumes:
+- The diagram graph of the open view
+
+Provides:
+- An element's kind, bullet points and connections, each leading to the other element
+- A connection's label, both ends and number of relationships in the model
+- An element's title, or its id when the graph lacks it
+
+Facts:
+- Connections the open view does not show are not listed
 
 ## Directory
 

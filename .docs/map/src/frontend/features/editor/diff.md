@@ -28,7 +28,7 @@ For the folder diff, `useRootDiff.ts` reads the changed files when the view beco
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`DiffSurface.tsx`](diff/DiffSurface.tsx.md)             | The diff view: the changed files as a tree, in the app's sidebar where there is one, beside one section of diff and… |
+| [`DiffSurface.tsx`](diff/DiffSurface.tsx.md)             | The diff view: a tree of changed files beside each file's diff and its review comments. |
 | [`DiffViewer.tsx`](diff/DiffViewer.tsx.md)               | Folder diff view of a git checkout: live changes, line notes, copying the review, editing a file in Neovim. |
 | [`FileSection.tsx`](diff/FileSection.tsx.md)             | Renders one file of a diff, unified or side by side, with its review notes under their lines |
 | [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | Loads the code review views (folder diff, branch diff) on demand, in the browser only. |

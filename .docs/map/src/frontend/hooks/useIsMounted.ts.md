@@ -1,6 +1,9 @@
 # `src/frontend/hooks/useIsMounted.ts`
 
-Tells a late answer whether its component is still mounted.
+Tells a late asynchronous answer whether its component is still on screen.
+
+Provides:
+- A ref that is true while the component is mounted
 
 ## Directory
 

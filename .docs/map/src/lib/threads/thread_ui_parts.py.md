@@ -1,6 +1,22 @@
 # `src/lib/threads/thread_ui_parts.py`
 
-Output of an agent thread that people see beside its transcript: tool output, plots, widgets and `!` runs.
+Stores what people see beside an agent thread's transcript: tool output, plots, widgets and shell runs.
+
+Some parts, `!` shell runs and script errors of widgets (small pages the agent shows), are also marked to go to the agent with the next message.
+
+Consumes:
+- The `thread_ui_parts` table and its `NOTIFY` channel
+
+Provides:
+- `ThreadUiParts`: add and list parts, a plot's figure and a widget's newest version
+- Widget errors kept for the agent, and pending parts handed out once or put back
+
+Facts:
+- Callers check ownership
+- NUL characters are replaced, as PostgreSQL's `jsonb` refuses them
+- `parts` leaves out plot figures, which `figure` reads singly
+- A widget version keeps at most 3 distinct errors of 500 characters, so a failing loop cannot fill the agent's context
+- `told_context` excludes `!!` runs, whose `context` is false
 
 ## Directory
 

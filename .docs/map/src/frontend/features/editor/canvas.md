@@ -38,14 +38,14 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 | [`CanvasResizeHandle.tsx`](canvas/CanvasResizeHandle.tsx.md)       | The corner grip that resizes text notes and attachment windows on the canvas. |
 | [`CanvasTextNote.tsx`](canvas/CanvasTextNote.tsx.md)               | A text note on the canvas: rendered Markdown that turns into its source text while edited. |
 | [`CanvasToolbar.tsx`](canvas/CanvasToolbar.tsx.md)                 | The desktop canvas toolbar: add menu, ink tools, lasso and screenshot selection, undo, redo and zoom. |
-| [`CompanionCanvas.tsx`](canvas/CompanionCanvas.tsx.md)             | A stored canvas in a window or side panel beside the tab's surface. |
+| [`CompanionCanvas.tsx`](canvas/CompanionCanvas.tsx.md)             | Shows a stored drawing canvas in a window or side panel beside the tab's main content. |
 | [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file. |
 | [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | Loads the canvas editors on demand, so pages that only might show a canvas stay small. |
 | [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | The canvas a visitor sees and edits after opening a share link. |
-| [`canvas.css`](canvas/canvas.css.md)                               | The infinite canvas: its paper-like surface, with grain and a soft light, and its windows' title bars. |
-| [`canvasFailures.tsx`](canvas/canvasFailures.tsx.md)               | Failed user actions on the canvas: the one failure shown, the place it belongs to, and the line that shows it. |
+| [`canvas.css`](canvas/canvas.css.md)                               | Styles the drawing canvas's paper surface and the title bars of the windows on it. |
+| [`canvasFailures.tsx`](canvas/canvasFailures.tsx.md)               | Keeps the latest failed action of a drawing canvas and shows it where it belongs. |
 | [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI. |
-| [`oldScratch.ts`](canvas/oldScratch.ts.md)                         | Moves the one unsaved canvas older builds kept in `localStorage` into a stored canvas. |
+| [`oldScratch.ts`](canvas/oldScratch.ts.md)                         | Moves the unsaved scratch canvas that older builds kept in the browser into a stored canvas. |
 | [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | Undo and redo for one canvas, built so that undoing spares the edits other people make during or after the step. |
 | [`useCanvasPointer.ts`](canvas/useCanvasPointer.ts.md)             | Decides what a press on the canvas background does: pan, clear the selection or trigger the pen button's tools. |
 | [`useCanvasTextNotes.ts`](canvas/useCanvasTextNotes.ts.md)         | Creates and edits the canvas's text notes: typing on the bare canvas starts one at the pointer. |

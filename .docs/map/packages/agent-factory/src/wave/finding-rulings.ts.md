@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/wave/finding-rulings.ts`
 
-What the rulings of a wave's orchestrator on disputed findings make of the wave's reviews: which findings it still has…
+Decides what an orchestrator's rulings on disputed review findings mean for a wave's reviews.
+
+Whoever fixes may reject a reviewer's finding while the reviewer keeps it open; the wave's orchestrator (the agent that plans its tasks) then rules whether it must be fixed. The reviewer's verdict stays as given, so every step that asks whether a review passed has to come here to count the waived findings.
+
+Consumes:
+- The reviews in the wave's fold, with the fixer's answers, what the reviewer said of earlier findings and the rulings
+- The contract of the orchestrator's ruling hand-over and the check of finding ids
+
+Provides:
+- The one rule for whether a review counts as approved, and since when
+- Which disputed findings of a review the orchestrator still has to rule on
+- The findings a review leaves open, the rulings that hold for them, and the waived ones as a later review is told of them
+- The wave's last rejection that was recorded for a ruling and not yet acted on
+- The check that refuses a ruling hand-over unless it names each given finding exactly once
+
+Invariants:
+- A dispute is a rejecting finding that was rejected by the fixer, kept open by the reviewer and never ruled on for the same task or wave
+- A rejected review becomes an approval only when its ruling waived something and no rejecting finding is left
+
+Facts:
+- Only a wave with a goal and a plan has disputes to rule on, and a review already ruled on has none
+- A waiver removes a finding only from the review it was given on, while `rulingsOnStanding` also returns rulings given on earlier reviews
+- A rejection counts as acted on once a `stage` event follows the last `review` event
 
 ## Directory
 

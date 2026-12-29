@@ -1,6 +1,18 @@
 # `packages/agent-factory/src/base/pi-events.ts`
 
-The events of an agent's run in Pi's shapes, and what they say of the run's answers.
+Reads an agent run's event stream to recognise its answers and whether it ended on a provider's rate limit.
+
+The rate limit is recognised in one low place so that rerunning a run and recording a launch's provider events agree on it. Engine threads deliver their events in the same Pi shapes.
+
+Consumes:
+- Events in Pi's shapes
+
+Provides:
+- The event type, the test for the end of an assistant message and the rate-limit text pattern
+- The rate-limit error that ended a run, or null
+
+Invariants:
+- A run ends on a rate limit only if its last assistant message stopped on an error whose text matches the pattern
 
 ## Directory
 

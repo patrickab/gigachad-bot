@@ -7,36 +7,36 @@ Scenario tests use real git, the real background runners and the real Pi with th
 Consumes:
 - A real `pi` on the user's PATH
 - A script that answers each model request as coder, reviewer or wave orchestrator
-- The names of the hand-over contracts of `agents/contracts` and the prompt that asks for a missing hand-over, for scripted answers and to recognise the reviewer
+- The names of the hand-over contracts of `agent-definitions/contracts` and the prompt that asks for a missing hand-over, for scripted answers and to recognise the reviewer
 - The wording of an orchestrating prompt and of its brief's title line, to tell which wave an orchestrator is asked about
 
 Provides:
 - A case with a registered repository, factory actions, waits bounded by the test's deadline, received notices and recorded model calls
-- Ready replies for writing a file, running a command, a coder's pausing question to its supervisor, a review verdict and an orchestrator that adds one task and closes
+- Ready replies for writing a file, running a command, a coder's pausing question to its supervisor, a review verdict, an orchestrator that adds one task and closes, and a reviewed wave's texts
 - Shortcuts that write a brainstorm's plans and goals and find the waves and tasks made of them
 - A script names tools as Pi does, and the kit translates them into what a thread is offered
 
 Invariants:
 - Waits end 45 s before the test's timeout, so the cleanup (runners, tool server, engine service) runs before the timeout cuts it off
-- Scenarios wait only until the shared deadline, never for a shorter fixed time: files run in parallel, and one cold start of a runner and its `pi` passes 30 s on a busy machine
-- Cleanup order: wave runners, task runners, the test process's engine connection, the tool server, the engine service
-- The process environment is restored after each case; it is changed globally while a case runs, so scenarios of one file cannot run concurrently
+- Scenarios wait only until the shared deadline, never for a shorter fixed time: they run beside each other, and one cold start of a runner and its `pi` passes 30 s on a busy machine
+- Cleanup order: runners, the test process's engine connection, the tool server, the engine service
+- The process environment is changed globally while a case runs and restored afterwards, so two cases cannot run concurrently in one process
 
 State:
 - A temporary directory per case holding home, agent settings, engine state, memory stores and repositories
 
 Facts:
-- A coder whose script handed over nothing is asked for it: the kit answers that ask with a `coder_done` holding one open point, and neither request reaches the script or the recorded calls
+- A coder or orchestrator whose script handed over nothing is asked for it: the kit answers with a `coder_done` holding one open point, or with `CLOSING`, and neither request reaches the script or the recorded calls
+- The answer to the `CLOSING` call reaches `Setup.afterTool`, which must end the turn there (`isClosingAnswer`), else the orchestrator closes again and again
 - A scripted verdict is completed by the kit to settle every earlier finding its review was given, so a script cannot keep one open
-- A question to the supervisor reaches a case's notices twice: as the pool message and as the factory's own notice; `isPoolMessage` tells them apart
-- The test process keeps one engine connection, so it is closed after each case; else the next case would talk to a stopped engine
-- A request counts as the reviewer's when the `submit_verdict` tool is offered to it, as the orchestrator's when `contract_write` is, else as the coder's
+- A request counts as the reviewer's when `submit_verdict` is offered to it, as the orchestrator's when `contract_write` is, else as the coder's
 - A request that ends on a tool result does not reach the script and is not recorded: it is answered `done` unless the setup says otherwise
 - The answer to a `submit_verdict` call is always answered `done`, without asking `Setup.afterTool`
-- The fake model is declared as reasoning, since the scenarios' tiers ask for a thinking level
+- A question to the supervisor reaches a case's notices twice: as the pool message and as the factory's own notice; `isPoolMessage` tells them apart
+- The test process keeps one engine connection, so it is closed after each case; else the next case would talk to a stopped engine
 - `pi` is not taken from a version manager's shims, which choose by HOME, nor from `node_modules/.bin`, which holds the version the types are built against; loading the kit throws when no other `pi` is on PATH
 - agent-worktree is taken off PATH, so worktrees are made with plain git
-- Every model tier is set to the fake model in the repository's factory.yaml, since the defaults cannot be reached offline
+- Every model tier is set to the fake model in the repository's factory.yaml, since the defaults name models Pi cannot reach offline
 
 ## Directory
 

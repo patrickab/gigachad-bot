@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/notify/planner-report.ts`
 
-Tells each supervisor of the plans a planner run changed what changed there, why and how to object (contracts…
+Tells supervising sessions how a planner run changed the goals of their plans, why and how to object.
+
+The planner is an agent run that rearranges the goal graph across plans, so each affected supervisor has to hear of it. After a run, this file sends each one a message of the repository's pool from the planner's address.
+
+Consumes:
+- The specification log alone: writes by `planner` whose reason ends with the run's mark, as `plan/graph-apply.ts` writes them
+- Who supervises each live plan, and the link rules of `wave-graph/goal-links.ts`
+- The factory's message client to post into the pool
+
+Provides:
+- One message per supervisor with the net changes of its plans and their reasons
+- What cannot be told is logged and keeps nothing else from being told
+
+Invariants:
+- A change is the net difference the run's own writes made: what it changed back, and what others wrote, is none
+- Writes with consecutive seqs are compared as one, so a batch is judged on its end state
+- A message's id is derived from run and supervisor, so a repeated report stores none twice
+
+Facts:
+- Only moves between plans and changes of links are told; a goal that a group of writes adds or removes gets no line from that group
+- A moved goal is told to both plans
+- Plan names are not unique, so the latest live plan of a name is told; a plan without a supervising session is only logged
 
 ## Directory
 

@@ -1,6 +1,20 @@
 # `src/frontend/features/mobile/useFollowBottom.ts`
 
-Keeps a scrolling conversation at its newest line while the reader is there; scrolled up, the view stays put.
+Keeps a phone conversation scrolled to its newest line while the reader is at the bottom.
+
+Consumes:
+- A scrolling element and its content list, given the returned refs by the caller
+
+Provides:
+- A reader who scrolled up is left where they are
+- The view follows when the scroller or the content changes size, as when the keyboard opens or the message field grows
+
+Invariants:
+- The caller reports every scroll through `trackReader` and calls `followBottom` in a layout effect of the content
+
+Facts:
+- Both elements must be rendered when the hook's owner mounts: the size observer is attached once and not retried
+- Within 48 px of the end still counts as reading the newest line
 
 ## Directory
 

@@ -1,6 +1,18 @@
 # `src/frontend/features/editor/openDocuments.ts`
 
-Saves the unsaved text of open document editors. Call `saveOpenDocument` before taking a document out of its tab or…
+Saves an open editor's unsaved text before its document moves out of its tab or window.
+
+Consumes:
+- A save function from each open editor, which answers false and tells the user why when it could not store
+
+Provides:
+- Saving a path runs all its open editors and answers false when one failed; the document then has to stay where it is
+
+Invariants:
+- `saveOpenDocument` is called before a document is taken out of its tab or window, because the editor there reads the stored text
+
+State:
+- A module-wide map from document path to the save functions of its open editors
 
 ## Directory
 

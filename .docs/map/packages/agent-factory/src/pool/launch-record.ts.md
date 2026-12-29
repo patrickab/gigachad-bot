@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/pool/launch-record.ts`
 
-What one launch of an agent is made of and records.
+Records the facts of each agent launch: what it ran on, how long it waited and ran, and provider trouble.
+
+These run facts are what later statistics about agents are built from. The launch is recorded before the agent's first turn so that later facts of the session find their wave.
+
+Consumes:
+- The events of the agent's Pi session or engine thread
+- The run-facts store (`base/run-facts.ts`) and the release or git commit of the running factory code
+
+Provides:
+- A launch record to feed with each event and close at exit
+- A `launch` fact, spans for slot wait and agent runtime, and provider events (retry, abnormal stop, rate limit, overload, error, slow response)
+- The shapes of an assignment to an agent and of its end
+
+Invariants:
+- The `launch` fact is written and awaited before the agent's first turn
+
+Facts:
+- Spans are recorded only for agents of a wave
+- An event's own time `at` counts instead of its arrival, since engine events may arrive later
+- A response over 180 seconds counts as slow; after an automatic retry the clock starts after the retry delay
+- An `aborted` stop is the factory's own cancel and is not provider trouble
+- Later fact writes are awaited only at exit
+- The recorded release is the release folder's commit, else the checkout's HEAD, else null
 
 ## Directory
 

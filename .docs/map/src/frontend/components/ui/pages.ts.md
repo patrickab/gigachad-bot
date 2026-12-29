@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/pages.ts`
 
-The looks of the pages that editors and rendered documents lie on.
+Style classes of the pages that editors, previews and notebooks lie on.
+
+Provides:
+- Looks for the Neovim, markdown preview, notebook and framed pages
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `src/lib/factory_client/mounted_repositories.py`
 
-Registers the git repositories the user mounted with the factory, so that their setup form and board work at once.
+Registers the git repositories behind the user's mounted folders with the agent factory.
+
+Registration makes the factory's setup form and board work for a repository as soon as it is mounted. The backend calls it from its start-up and from the mount and thread routes.
+
+Consumes:
+- The factory actions `repos.list` and `repos.add`, and the list of actions the installed release offers
+- The main checkout that each folder lies in
+
+Provides:
+- `register`: True when done, False when the caller has to try again later; folders in no repository are skipped
+
+Facts:
+- A preview registers nothing, because it shares the user's real factory
+- Nothing is registered while the factory release lacks `config.form`: older releases refuse sessions in a registered repository without a `factory.yaml`
+- A failed `repos.add` is only logged and `register` still returns True, so the return value asks for no retry
+- Submodules are skipped: their main checkout path has no `.git` directory
 
 ## Directory
 

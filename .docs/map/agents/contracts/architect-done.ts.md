@@ -1,6 +1,17 @@
 # `agents/contracts/architect-done.ts`
 
-What the architect ends its turn with: its decisions and, per specification of the plan, the contracts it provides and…
+Defines what the architect agent hands over at the end: its decisions and each specification's contracts.
+
+Here a contract in the data is a named entry of the plan's store that a specification provides or consumes, not the hand-over shape this file defines.
+
+Consumes:
+- The shared decision shape and the hand-over contract type
+
+Provides:
+- The `architect_done` hand-over: at least one decision with its reason, and per specification the names of the contracts it provides and consumes
+
+Facts:
+- That every specification of the plan is listed and that named contracts exist is asked in descriptions, not enforced by the schema
 
 ## Directory
 

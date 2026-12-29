@@ -1,46 +1,39 @@
 # `packages/agent-factory/src/actions/thread-supervisors.ts`
 
-Delivers factory notices to engine threads from outside their Pi process, as context added to the thread
+Delivers factory notices and waiting agent messages to engine threads from outside their Pi process
 
-A supervisor in Pi watches for notices itself; a thread supervisor bound to the tool server has no extension to do so, and an engine session whose Pi process was closed has none any more. The tool server process therefore runs a notifier for each of them and hands the thread its news, starting a turn only when the news needs one.
+A supervisor in Pi watches for notices itself; a thread supervisor bound to the tool server has no extension to do so, and an engine session whose Pi process was closed has none any more. The tool server process therefore runs a notifier for each of them, and reacts to messages that wait for a supervisor, orchestrator or coder.
 
 Consumes:
-- The directory of supervisor binding files and that of delivery records, both owned by the tool server
+- The directories of supervisor binding files and of delivery records, both owned by the tool server
 - From its caller: how to wake a supervisor session, the engine to look up and inject into a session, and where errors go
-- The notifier's decision whether a notice starts a turn
-- The pool messages waiting for posts, and which session supervises a post, both asked through `notify/supervisor-inbox.ts`
+- The notifier, and its decision whether a notice starts a turn
+- The pool messages waiting for posts and which session supervises a post (`notify/supervisor-inbox.ts`)
 
 Provides:
-- One delivery per look that claimed notices: their briefs whole for the agent, one line of limited length for the transcript; notices of made retries get a delivery of their own
-- A delivery that asks for a turn only when the notifier starts one with any of its notices
-- A refused supervisor wake, or an injection refused as `conflict`, reported and followed by a delivery with the same notices at a later look
+- The notices of one look as one wake: their briefs whole for the agent, one line of at most 500 characters for the transcript, starting a turn when one of them does
+- A wake of its own for each pool message, keyed by the message, in order; one that failed holds back the later ones of its look
 - Delivery to engine sessions only while their own process is gone, no binding exists and the engine knows the session
-- A pool message is a wake of its own that starts a turn, keyed by the message, in the order they came; one that failed holds back the later ones of its look
-- A closed session gets a delivery record while a pool message waits for it, so that an engine session without a process is woken; not while a live process delivers any message to that session
-- A poke of the wave of an orchestrator for whom a waking message waits; a plain message pokes nothing
-- A coder's waiting message signals its live runner or starts one for a task at rest that it takes up (`wave/coder-delivery.ts`), on arrival and at each look
+- A delivery record for a session whose pool message waits, unless a live process is delivering to it
+- A poke of an orchestrating or building wave when its orchestrator's message arrives, or waits other than as a late return
+- On arrival and at each look, delivery to a coder: its runner is signalled, or a task at rest gets one (`wave/coder-delivery.ts`)
 
 Invariants:
-- A session's notifier starts once its file appears and can be read, and stops once the file is gone; a file rewritten in place keeps it
+- One notifier per session file: started when the file appears, stopped when it goes, kept when it is rewritten in place
 - Starts and stops run one after another, so a removal during a start is applied by the next pass
-- Claims of notices are given back only after a `conflict`, where the engine added nothing; a pool message is given back after any failure, as its key keeps the engine from adding it twice
+- In engine session delivery a failed injection gives claims back only after a `conflict`, where nothing was added, or for a keyed pool message, which the engine adds once; other failures are only reported
 - A delivery record is dropped once nothing of the session is open or the engine does not know the session
 
 State:
 - In memory: one notifier per served session, and the briefs of the look being sent
 
 Facts:
-- A look sends its notices synchronously, which is why collecting them until the next microtask yields one delivery; an asynchronous send would split it
-- Every notice of a look gets the same promise, so all of them fail or succeed together; pool messages each have their own
-- The transcript line must stay within the tool server's limit for wake lines, or the wake is refused
-- A wake already begun when the binding goes is not called back
-- A session whose file went stays listed until its notifier has stopped, so stopping the whole delivery meanwhile waits for it too
-- A supervisor whose workspace is outside a git repository gets no repository, silently; any other failure to find it is reported, and plans' waves without a declaring session then give it no notice
-- Engine session delivery watches no repository, so origin-less plan waves stay with the supervisors open there
-- The look at waiting messages runs 5 s after the start, the last arrived message or the 60 s tick, so that an open session's own notifier takes the message first; it delivers nothing to a session itself
-- A post whose supervisor cannot be found out is reported as an error at each look; the other posts are still served
-- A session the engine does not know loses its record at once and gets it again at the next check while its message stays due
-- A returned message counts as a question here, so it pokes the wave at each look until the runner fetched it: one turn too many is cheaper than a wave that rests for good
+- A look sends its notices synchronously, which is why collecting them until the next microtask yields one wake; an asynchronous send would split it
+- All notices of a look get the same promise, so they fail or succeed together
+- A supervisor workspace outside a git repository silently gets no repository; another lookup failure is reported, and plans' waves without a declaring session then give it no notice
+- Engine session delivery watches no repository, so plan waves without an origin stay with the supervisors open there
+- The look at waiting messages runs 5 s after the start, the last arrived message or the 60 s tick, so an open session takes a message first; arrivals are only a hint
+- A post that fails to be served is reported at each look; the others are still served
 
 ## Directory
 

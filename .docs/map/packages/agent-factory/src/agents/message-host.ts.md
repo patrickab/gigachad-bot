@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/agents/message-host.ts`
 
-The one holder of the machine's pool messages (contracts factory-pools and pools-build): harness-bridge's message pools…
+Holds the machine's one store of messages between agents and answers all requests about them.
+
+It opens harness-bridge's message pools over one store file and joins the factory's kinds of pools (repository, plan, wave and so on) into the single owner the pools ask who is in them. The tool server process or a test opens it.
+
+Consumes:
+- harness-bridge's message pools and the agent engine
+- The kinds of pools given by the opener; a pool belongs to the kind its name starts with
+
+Provides:
+- The message tool `intercom` for both tool servers
+- An answer for each request of the message client, every failure as a `FactoryError`
+- A hint for each stored message to a post, after its kind's first `onStored` call ended, also when that call failed
+
+Invariants:
+- `data.author` is stripped from what an agent sends through the tool, so a stored author was set by the factory
+- A kind that rejects, or a pool of no given kind, makes the call reject: nothing is sent back or shown as empty
+
+State:
+- The message store file under the given state folder, locked while open: a second host on it rejects until close
+
+Facts:
+- The arrival hint is not repeated after a restart and may be repeated when a kind's failed call is repeated
+- Among requests only the pool tool call would store twice if repeated
 
 ## Directory
 

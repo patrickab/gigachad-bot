@@ -1,6 +1,25 @@
 # `src/frontend/features/conversation/composer/useComposerDraft.ts`
 
-What a conversation's composer holds unsent, by draft key: its text, and what moves or goes together with it (chips,…
+Keeps the message box's unsent text and moves or drops it with its chips, attachments and comments.
+
+A draft key names one conversation's unsent content: by the chat's history file once it has one, before that by its tab.
+
+Consumes:
+- The stores of staged chips, draft attachments and passage comments
+
+Provides:
+- The draft keys of new and saved chats
+- Forgetting or moving a draft covers text, chips, attachments and comments; moved content goes behind what the target holds
+- The message text a composer would send now, chips and comments included, attachments not
+
+Invariants:
+- A new kind of unsent content has to be added to both forgetting and moving a draft
+
+State:
+- Text in `localStorage` under `gigachad:draft:<draftKey>`; a null draft key keeps it in memory
+
+Facts:
+- Moving can drop attachments the target's message box cannot send
 
 ## Directory
 

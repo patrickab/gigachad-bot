@@ -1,19 +1,28 @@
 # `src/frontend/features/factory/panel/FactorySidebar.tsx`
 
-The factory overview of a session: plans as a list or graph, what to decide and what was decided
+The factory overview in a sidebar: ideas, plans and fast-lane tasks, what to decide and what was decided
+
+Cards are grouped into Planning, Building and Landed; fast-lane tasks are those run without a plan. Whatever is clicked is opened by the caller, as a page beside the tab.
 
 Consumes:
-- One read of the brainstorm, handed to the overview, and the repository's fast-lane tasks
-- The open asks waiting on the owner
+- The repository's brainstorm and fast-lane tasks, and the session's id and further owner ids
+- The caller's `isShown`: a hidden overview does not read them
 
 Provides:
-- The overview with its release row, Tree and Graph views, Local and Global scopes, Decide inbox and "Decided for you"
-- Opening a document or page, which the caller shows
+- The overview with its release row, Local and Global scopes, Decide inbox, grouped cards and "Decided for you"
+- A caller's way to reveal one decision, which is expanded and scrolled to
+- The performance record `open_plans`, ended once the plans are drawn or cancelled when they cannot be read
+
+State:
+- The scope and the toggled groups are kept per device; section, inbox and decision toggles only while mounted
 
 Facts:
-- A hidden overview reads neither the brainstorm, the fast-lane tasks nor the open asks
-- Fast-lane cards use only tasks outside waves that the plan cards do not already show
-- The performance record `open_plans` ends once the plans are drawn
+- Without a brainstorm of its own a session gets no Local/Global switch and sees everything
+- Local narrows cards, decisions and fast-lane tasks to what the session ids own
+- Cards are sorted and built only for open groups, as drawing one builds its plan's tree
+- No group shows while loading, as empty groups would read as no plans
+- Card error messages are pruned during render, not in an effect, so none paints for a card already gone
+- The content is keyed by repository so that no state carries over to another brainstorm
 
 ## Directory
 

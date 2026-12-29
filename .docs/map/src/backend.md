@@ -34,14 +34,14 @@ The frontend reaches stored data, host files, agents and the agent factory throu
 | [`identity.py`](backend/identity.py.md)                 | Works out who sends a request and whether they may act on the host machine. |
 | [`install_deps.py`](backend/install_deps.py.md)         | Installs Node.js and the locked frontend packages, and repairs outdated lock files in development. |
 | [`jupyter_service.py`](backend/jupyter_service.py.md)   | Separate process that runs the Jupyter Server and its notebook kernels for all backend workers. |
-| [`machine_samples.py`](backend/machine_samples.py.md)   | Records regularly what the whole machine was doing, so that a slow moment can be explained by it. |
+| [`machine_samples.py`](backend/machine_samples.py.md)   | Samples what the whole machine is doing every few seconds, so that slow moments can be explained. |
 | [`plugin_service.py`](backend/plugin_service.py.md)     | Separate process that runs the servers of project plugins for all backend workers. |
 | [`preview_gate.py`](backend/preview_gate.py.md)         | Access gate in front of factory previews: lets only logins with host access reach a preview's running app. |
-| [`request_records.py`](backend/request_records.py.md)   | Records how the backend performs (requests, socket messages, event loop lag) and starts the jobs on stored records. |
+| [`request_records.py`](backend/request_records.py.md)   | Records how the backend performs and runs the hourly jobs that compact and export the stored records. |
 | [`reverse_proxy.py`](backend/reverse_proxy.py.md)       | Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser. |
 | [`server.py`](backend/server.py.md)                     | The backend application: puts together all routes, browser access rules, background services and the built web app. |
 | [`sync.py`](backend/sync.py.md)                         | Passes database change notifications on to each user's open browser tabs, so devices stay in sync. |
-| [`thread_feed.py`](backend/thread_feed.py.md)           | Serves the page's agent-thread socket: live events of subscribed threads and notices that threads or decisions changed. |
+| [`thread_feed.py`](backend/thread_feed.py.md)           | Serves the page's agent-thread socket: live events of subscribed threads and notices that something changed. |
 | [`ui.py`](backend/ui.py.md)                             | Serves the built web app's static files from the backend's own address and sets how long browsers keep them. |
 | [`websocket_origin.py`](backend/websocket_origin.py.md) | Decides under which host names the backend answers and which web pages may reach it, to stop hostile sites. |
 

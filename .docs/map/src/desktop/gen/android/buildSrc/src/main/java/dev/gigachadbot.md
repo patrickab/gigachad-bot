@@ -1,6 +1,6 @@
 # `src/desktop/gen/android/buildSrc/src/main/java/dev/gigachadbot`
 
-?
+Package folder for the code of the Android app's own Gradle build: a plugin for Rust and a build task.
 
 ## Parent
 
@@ -10,4 +10,4 @@
 
 | Name                         | Description |
 | ---------------------------- | --- |
-| [`app/`](gigachadbot/app.md) | ? |
+| [`app/`](gigachadbot/app.md) | Holds the code of the Android app's own Gradle build: a plugin for Rust and a build task. |

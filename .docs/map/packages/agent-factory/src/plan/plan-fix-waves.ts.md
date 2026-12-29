@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/plan/plan-fix-waves.ts`
 
-The fix waves `<plan name>/fix-<n>` of a plan, and the one that resolves a conflict of its central branch with its…
+Numbers a plan's fix waves and declares the one that resolves a conflict between the plan's branch and its target.
+
+The plan's central branch must stay free of conflict markers because other waves sync from it, so a conflict is solved in a wave of its own whose merge brings the target's commit in. Both a sync and the plan's landing go through here.
+
+Consumes:
+- The plan's waves and what each fix wave was declared for (`planConflictOf`, `plan-store.ts`), never the tag
+- The check for a real conflict (`wave/wave-fixes.ts`) and wave declaration (`wave/wave-declare.ts`)
+
+Provides:
+- `declareConflictWave`: the open conflict fix wave, or a new one for this conflict, or null
+- The tag `<plan name>/fix-<n>` for the next fix wave, one declaration at a time across processes
+- The session a new fix wave reports to: the plan's supervisor, the caller only when none is named
+
+Invariants:
+- One conflict with the target is worked on at a time: the sync after the fix wave merged meets the next
+- A commit that already had a fix wave (e.g. a cancelled one) gets no second one
+
+Facts:
+- Null also when the plan's work is cancelled or the two branches no longer conflict
+- A conflicting protected file makes the declaration throw `ProtectedConflictError`
+- The wave is declared by the running code, not through the release starter, because `waves.start` takes no conflict
+- The per-plan file lock waits without a time limit
 
 ## Directory
 

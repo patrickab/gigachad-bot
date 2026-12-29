@@ -1,29 +1,27 @@
 # `src/frontend/features/factory/panel/decideInbox.ts`
 
-Collects everything waiting for the owner's decision into one ordered inbox for the Factory sidebar
+Collects the open brainstorm questions and unapproved plans that wait on the owner into one ordered list
 
-The owner's decisions arise in several places: structured questions asked by agents, open brainstorm questions and plans awaiting approval. This pure model gathers them once each, the most blocking kind first and the longest-waiting on top.
+This display-free model gathers each once, questions before plan approvals and the longest-waiting first within a kind, and files them under the plan graph's nodes.
 
 Consumes:
 - The brainstorm overview's cards
-- The backend's open structured asks, each with exactly one recommended option
 - The nodes of the factory's work graph, to file items under them
 
 Provides:
-- The inbox items with a unique id, a title, their context and the time they have waited since
+- The decision items with a unique id, title, context, waiting-since time and Markdown text
+- The same items by plan graph node
 - The lettered options found in a question's text
-- The same items by the plan, wave or task each belongs to, for the plan graph
 
 Invariants:
-- Coder questions, blocked or interrupted tasks and orchestrator questions to the supervisor are not collected; a structured ask is listed whoever asked it, also a wave or a task
-- A question held by both an idea and its plan is one item naming both
+- A task that waits for an answer or is blocked belongs to the supervisor and is never listed
+- A question held by several cards is one item naming them all, ideas first
 
 Facts:
-- Only questions of cards whose dot is `needsYou` count, so those of parked cards stay out
-- A plan is not offered for approval when it has no specifications or is approved, started, cancelled or parked
+- Only questions of cards whose dot is `needsYou` count
+- A plan is offered for approval only with specifications and while not approved, started, cancelled or parked
 - Lettered options are recognised only as `(a) … (b) …` in order from `a`, at least two and at most up to `h`
-- An ask belongs to its task, else its wave; one that names only a session or a node outside the work graph is in the inbox alone
-- A brainstorm question is filed under every plan that lists it as open
+- A question is filed under every plan that lists it as open; an item without a node in the work graph is left out of the map by node
 
 ## Directory
 

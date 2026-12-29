@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/agents/thread-launch.ts`
 
-Starts a factory agent as an engine thread and records its launch, for every launch point: the read-only roles and…
+Starts a factory agent as a thread of the agent engine and records that launch, for every place that launches one.
+
+The read-only roles, scouts and task coders all start through it, so that each launch leaves the same records; what a run then does with its thread stays with them.
+
+Consumes:
+- The agent engine and the tool server, which grants the thread its factory tools
+- The finding categories committed in the repository's `factory.yaml` and the role's row in the role table
+
+Provides:
+- The context record, agent record and run facts of a launch, written before the first turn, plus the first answer's cache share
+- A new hidden thread started from a role with its first turn and added to its factory session
+- The thread record the tool server knows the thread by, written as its tool grant is bound
+- Ending what a dead launcher left on a thread, and attaching hooks to an existing thread
+
+Invariants:
+- A thread's finding categories, factory session and hand-over contracts are fixed at its start and kept by later writes of its record, so a later release lists and checks what the agent was shown
+- A failed start leaves no tool grant behind in the machine-wide tool server
+- Threads are created `hidden`, which keeps them out of the owner's session lists
+
+Facts:
+- On an engine service too old for hidden threads (`outdated`) the start retries without a time limit, until cancelled: listing the thread would show it to the owner, failing would lose the run
+- A release too old for the engine service (`client_outdated`) fails at once
+- A finding category declared both by the repository and the role fails the start
+- Whether a thread has an `afterStep` hook is fixed at its creation, so attaching falls back to hooks without it
 
 ## Directory
 

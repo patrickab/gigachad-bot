@@ -35,7 +35,7 @@ A message starts in the shared message box, which hands text and attachments to 
 | [`ChatPicker.tsx`](chat/ChatPicker.tsx.md)                 | The Alt+C picker: finds saved chats by title or content, with a preview, and opens them in the active tab. |
 | [`ChatPreview.tsx`](chat/ChatPreview.tsx.md)               | Shows the last turns of a saved chat read-only, as the preview inside the chat picker. |
 | [`ContextUsage.tsx`](chat/ContextUsage.tsx.md)             | Shows in the top bar how much of the model's context window the chat's last turn used. |
-| [`ToolsMenu.tsx`](chat/ToolsMenu.tsx.md)                   | The message box's menu that switches the tab's chat tools on and off; it stays open while toggling. |
+| [`ToolsMenu.tsx`](chat/ToolsMenu.tsx.md)                   | Menu of the chat's message box that switches the chat tools on and off. |
 | [`attachToComposer.ts`](chat/attachToComposer.ts.md)       | Attaches an existing file to the chat composer as a live reference to its source. |
 | [`attachments.ts`](chat/attachments.ts.md)                 | The chat's side of attachments: what the model reads of them, their URLs, the request and deleting uploads. |
 | [`chatStore.ts`](chat/chatStore.ts.md)                     | Holds one tab's chat messages and usage, and streams the model's reply into them. |
@@ -46,12 +46,12 @@ A message starts in the shared message box, which hands text and attachments to 
 | [`useChatConfig.ts`](chat/useChatConfig.ts.md)             | Gives every tab the available models and system prompts, and saves changes to the model setup. |
 | [`useChatPersistence.ts`](chat/useChatPersistence.ts.md)   | Saves a tab's chat to its history file: save-as, quick save and the save after each turn. |
 | [`useChatPicker.ts`](chat/useChatPicker.ts.md)             | Loads the chat picker's data: the login's listed chats and search hits in their content. |
-| [`useChatSkills.ts`](chat/useChatSkills.ts.md)             | The plain chat's own skills as the composer's `$&lt;name>` suggestions, not the skill library of agent sessions. |
+| [`useChatSkills.ts`](chat/useChatSkills.ts.md)             | Offers the plain chat's skills as `$name` suggestions in the message box. |
 | [`useChatTurns.ts`](chat/useChatTurns.ts.md)               | Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments. |
 | [`useEnabledTools.ts`](chat/useEnabledTools.ts.md)         | Keeps which tools the model may call in each tab's chat, starting new chats with the user's last choice. |
 | [`useFilePicker.ts`](chat/useFilePicker.ts.md)             | Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one. |
 | [`useProjectDocuments.ts`](chat/useProjectDocuments.ts.md) | Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message. |
-| [`useSeedModel.ts`](chat/useSeedModel.ts.md)               | The model a tab's chat starts with: the user's last used one, none when the catalog does not serve it. Never fall back… |
+| [`useSeedModel.ts`](chat/useSeedModel.ts.md)               | Gives a new chat tab the model the user used last, or none when the catalog does not serve it. |
 
 ## Imports from
 

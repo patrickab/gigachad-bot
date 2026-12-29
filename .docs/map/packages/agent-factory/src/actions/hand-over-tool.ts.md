@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/actions/hand-over-tool.ts`
 
-The tools an agent thread hands over its result with, one per contract of `agent-definitions/contracts`, and what only…
+The tools with which an agent thread hands over its result, such as a verdict or a finished task
+
+There is one tool per result contract of the agent definitions. Each call is checked against what the receiver of that contract requires beyond the schema, and an accepted result is stored with the session.
+
+Consumes:
+- The agent contracts of `agent-definitions/contracts`
+- The thread record, for the session, its values and the contract version it was started with
+- The receivers' checks in the plan, task, wave and scout code
+
+Provides:
+- One agent tool per contract, run in order, listed with the thread's own contract version
+- The table of receiver checks by contract name
+
+Invariants:
+- A thread is listed and checked with the contract version it was started with
+- A check no schema can express must stand in the checks table; a contract without an entry gets none
+
+Facts:
+- A call from a thread started without the tool is refused
 
 ## Directory
 

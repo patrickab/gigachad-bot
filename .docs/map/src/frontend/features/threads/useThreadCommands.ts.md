@@ -1,6 +1,21 @@
 # `src/frontend/features/threads/useThreadCommands.ts`
 
-The slash commands one agent thread offers, read only when asked for: reading them starts the thread's harness process.
+Reads the slash commands an agent thread offers, only once they are asked for.
+
+Reading them starts the thread's harness process (the agent program), so a mere view of the thread must not do it.
+
+Consumes:
+- The backend's command list of a thread
+
+Provides:
+- The commands, empty until read, with a loading flag
+- A request that reads once per thread, and an awaitable read that tries again after a failure
+
+State:
+- The latest request per hook instance; another thread id starts over
+
+Facts:
+- The fire-and-forget request does not retry a failed read, and the failure is not exposed to the caller
 
 ## Directory
 

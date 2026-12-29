@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/ToolbarButtons.tsx`
 
-Parts of an icon toolbar: separator, tool button, undo and redo.
+Parts of an icon toolbar: separator, tool button and undo and redo buttons.
+
+Provides:
+- A shared look for toolbar buttons with a selected state
 
 ## Directory
 

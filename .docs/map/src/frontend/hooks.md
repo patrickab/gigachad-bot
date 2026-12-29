@@ -2,13 +2,13 @@
 
 Reusable React hooks of the web frontend: loading, saving, following files, input handling and measuring for any screen
 
-Screens on desktop and phone need the same behaviour in many places: dropping answers that arrive too late, saving after a pause, reacting when an agent edits an open file, closing only the innermost overlay on Escape. Each hook solves one such problem once, so the feature views and shared components do not each repeat its pitfalls. Hooks that need backend data reach it through the frontend's data layer in `lib/client`, which also holds the data that several views share.
+Screens on desktop and phone need the same behaviour in many places: dropping answers that arrive too late, saving after a pause, reacting when an agent edits an open file, closing only the innermost overlay on Escape. These hooks solve such problems once, so feature views and shared components do not each repeat the pitfalls. Backend data comes through the frontend's data layer in `lib/client`, which also holds what several views share.
 
-Most hooks stand alone, and a few build on others. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and the changes this device announces itself, and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook then shows the new text unless there are unsaved edits, and runs the saves and reads of one file, reloads included, one at a time, so an older save never lands after a newer one. The build hook starts a new build, or queues one follow-up while a build runs. The open questions of agents (`useOpenAsks.ts`) are one shared read for every view of them. Beyond the calling component, state lives in the page-wide stack of Escape layers, in browser storage and, for those questions, in a store of their own module.
+Many hooks stand alone, and others build on them: repeating reads on `usePolling.ts`, and the pan and zoom of a surface (`useCameraGestures.ts`) on the wheel and two-finger hooks. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and the changes this device announces, and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook shows the new text unless there are unsaved edits, and runs the saves and reads of one file one at a time, so an older save does not land after a newer one; after a failed first read it saves nothing, unless the file is missing and the caller lets it start blank. The build hook starts a build, or queues one follow-up while a build runs. State shared beyond one component includes the page-wide stack of Escape layers and values kept in browser storage.
 
 ## Boundaries
 
-- Inside the frontend, imports only from `contexts/` and `lib/`, never from `components/`, `features/` or `app/`, which all use these hooks
+- Inside the frontend, imports reach only `contexts/` and `lib/`; `components/`, `features/` and `app/` use these hooks and are not imported by them
 - `contexts/` and `lib/settings/` import hooks from here while hooks import from `contexts/` and `lib/`, so a new import in either direction can close a cycle
 
 ## Where to change
@@ -17,8 +17,8 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 - Fix lost, repeated or out-of-order saves in an editor: `src/frontend/hooks/useDebouncedSave.ts`, `src/frontend/hooks/useRootFileDocument.ts`
 - Change how shared backend data is first loaded and how a failed load is shown or retried: `src/frontend/hooks/useResource.ts`
 - Fix a view that shows the answer of an earlier request or key: `src/frontend/hooks/useDebouncedSearch.ts`, `src/frontend/hooks/useLatestRequest.ts`, `src/frontend/hooks/useLoadWhile.ts`, `src/frontend/hooks/useLoaded.ts`
-- Change how menus, dialogs and overlays are dismissed: `src/frontend/hooks/useEscapeLayer.ts`, `src/frontend/hooks/useOutsidePress.ts`
-- Change touch zoom, palm rejection or how an embedded canvas keeps its centre: `src/frontend/hooks/useTwoFingerGesture.ts`, `src/frontend/hooks/useViewportReframe.ts`
+- Change how menus, dialogs and overlays are dismissed or kept above floating views: `src/frontend/hooks/useEscapeLayer.ts`, `src/frontend/hooks/useOutsidePress.ts`, `src/frontend/hooks/useTopLayer.ts`
+- Change wheel, trackpad or touch pan and zoom, palm rejection or how an embedded canvas keeps its centre: `src/frontend/hooks/useCameraGestures.ts`, `src/frontend/hooks/useTwoFingerGesture.ts`, `src/frontend/hooks/useViewportReframe.ts`, `src/frontend/hooks/useWheelGestures.ts`
 
 ## Parent
 
@@ -30,7 +30,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | ----------------------------------------------------------- | --- |
 | [`useAsyncAction.ts`](hooks/useAsyncAction.ts.md)           | React hook that runs an async action and tracks whether it is pending and why it last failed |
 | [`useBusyCount.ts`](hooks/useBusyCount.ts.md)               | React hook that reports busy while at least one of several overlapping async tasks is running |
-| [`useCameraGestures.ts`](hooks/useCameraGestures.ts.md)     | How a hand moves the camera of a surface that pans and zooms. Wheel, trackpad, two fingers and the find bar's hits are… |
+| [`useCameraGestures.ts`](hooks/useCameraGestures.ts.md)     | Turns wheel, trackpad, touch and drag input into pan and zoom of a zoomable surface, with smooth motion. |
 | [`useConnectionState.ts`](hooks/useConnectionState.ts.md)   | React hooks that tell components how healthy the backend connection is and whether the backend is down |
 | [`useDebouncedSave.ts`](hooks/useDebouncedSave.ts.md)       | React hooks that delay an action until input goes quiet, and autosave a value on that basis |
 | [`useDebouncedSearch.ts`](hooks/useDebouncedSearch.ts.md)   | React hook that runs a search once typing pauses and returns only the hits of the current query |
@@ -41,9 +41,9 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useEventListener.ts`](hooks/useEventListener.ts.md)       | React hook that listens to a DOM event on the window, the document or an element while active |
 | [`useFactoryNotices.ts`](hooks/useFactoryNotices.ts.md)     | Re-runs a view's own read when the agent factory reports a change of its topics, only while visible. |
 | [`useFactoryRead.ts`](hooks/useFactoryRead.ts.md)           | React hook through which a view reads a list of the agent factory and keeps it current while visible |
-| [`useFileOpening.ts`](hooks/useFileOpening.ts.md)           | Ends the `open_file` measurement of a view that shows the file at `path`: painted once its text shows, cancelled when… |
+| [`useFileOpening.ts`](hooks/useFileOpening.ts.md)           | Finishes the timing of opening a file once a view shows its content, or cancels it when loading fails. |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents |
-| [`useIsMounted.ts`](hooks/useIsMounted.ts.md)               | Tells a late answer whether its component is still mounted. |
+| [`useIsMounted.ts`](hooks/useIsMounted.ts.md)               | Tells a late asynchronous answer whether its component is still on screen. |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | React hook that lets only the newest of several overlapping requests deliver its answer |
 | [`useLatexBuild.ts`](hooks/useLatexBuild.ts.md)             | React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes |
 | [`useLoadWhile.ts`](hooks/useLoadWhile.ts.md)               | React hook that loads data each time a condition turns true and drops answers that arrive too late |
@@ -51,11 +51,11 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useNowMs.ts`](hooks/useNowMs.ts.md)                       | React hook that returns the current time and renews it at an interval so shown ages stay right |
 | [`useOutgoing.ts`](hooks/useOutgoing.ts.md)                 | Holds a message a document sends to its chat until the chat's thread can take it, or gives it back. |
 | [`useOutsidePress.ts`](hooks/useOutsidePress.ts.md)         | React hook that calls back when the user presses outside an element, for closing menus and popovers |
-| [`usePaletteKey.ts`](hooks/usePaletteKey.ts.md)             | Lets code that draws with the app's colors itself follow a change of the custom theme. |
-| [`usePlainKeys.ts`](hooks/usePlainKeys.ts.md)               | Shortcuts of a single key without a modifier. They are heard only while the tab is in front and for the caller's own… |
+| [`usePaletteKey.ts`](hooks/usePaletteKey.ts.md)             | Signals a change of the custom theme to code that draws with the app's colours itself. |
+| [`usePlainKeys.ts`](hooks/usePlainKeys.ts.md)               | Provides single-key shortcuts without modifiers that do not fire while the user types or a dialog is open. |
 | [`usePolling.ts`](hooks/usePolling.ts.md)                   | React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible |
-| [`usePreviewModels.ts`](hooks/usePreviewModels.ts.md)       | The models of a preview, whose calls run on one cheap model until somebody picks another: its menus show what runs… |
-| [`useRefreshed.ts`](hooks/useRefreshed.ts.md)               | Polls a value that nothing reports changes of, keeping the last one while a read fails and saying why it failed. |
+| [`usePreviewModels.ts`](hooks/usePreviewModels.ts.md)       | Makes model menus in a preview show the model that really runs and report the user's picks. |
+| [`useRefreshed.ts`](hooks/useRefreshed.ts.md)               | Polls a backend value that nothing announces changes of and reports why a read failed. |
 | [`useRequiredContext.ts`](hooks/useRequiredContext.ts.md)   | React hook that reads a context and throws a clear message when its provider is missing |
 | [`useResetOnChange.ts`](hooks/useResetOnChange.ts.md)       | React hooks that reset a component's state during render when a value changes or a dialog opens |
 | [`useResource.ts`](hooks/useResource.ts.md)                 | React hooks that subscribe components to shared backend data and trigger its first load |
@@ -71,7 +71,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useTwoFingerGesture.ts`](hooks/useTwoFingerGesture.ts.md) | React hook for two-finger pinch zoom and pan, shared by the drawing canvas, diagrams, plots and the phone's PDF view |
 | [`useUndoRedoKeys.ts`](hooks/useUndoRedoKeys.ts.md)         | React hook that binds the usual undo and redo keyboard shortcuts for a view |
 | [`useViewportReframe.ts`](hooks/useViewportReframe.ts.md)   | React hook that keeps a canvas view centred on the same point when its frame resizes or its host zooms |
-| [`useWheelGestures.ts`](hooks/useWheelGestures.ts.md)       | The wheel of a surface that pans and zooms: a mouse wheel zooms, a trackpad pans. |
+| [`useWheelGestures.ts`](hooks/useWheelGestures.ts.md)       | Interprets the wheel over a zoomable surface: a mouse wheel zooms, a trackpad pans. |
 
 ## Imports from
 

@@ -1,6 +1,25 @@
 # `src/frontend/features/settings/NetworkMap.tsx`
 
-The gigachad network as a read-only map: this host in the middle, workhorses left of it, other hosts right of it. A…
+Draws the user's machines as a read-only map showing each one's state and free resources.
+
+This host stands in the middle, workhorses (machines that take jobs) to the left and other hosts to the right. A card shows free cores, memory and GPUs where known and is selected by pressing it; the caller holds the selection.
+
+Consumes:
+- The machines with their state, tone and status figures, handed in by the caller
+- React Flow, used for panning and zooming only
+
+Provides:
+- The network map, which reports a pressed card, or null for a press on the empty pane
+- The column placement of machines, as a function on its own
+
+Invariants:
+- The card and line types stay module-level, else React Flow remounts every card on each render
+- Dragging, connecting and React Flow's own selection stay off: the cards' buttons take presses and keys
+
+Facts:
+- The view is framed again when the number of machines or the box size changes, not on new figures or a selection
+- A line is dashed unless its machine's tone is `done`
+- The columns assume the current machine is not a workhorse: one would be counted in two columns
 
 ## Directory
 

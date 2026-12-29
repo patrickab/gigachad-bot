@@ -24,9 +24,9 @@ The app's shell registers the view that `snapMemoryView.tsx` defines, which load
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
 | [`EditableText.tsx`](memory/EditableText.tsx.md)       | Text in the Memory window that becomes an input on click and saves in place. |
-| [`MemoryLibrary.tsx`](memory/MemoryLibrary.tsx.md)     | The user's memory as a library: an overview of its topics, and one topic as a page to edit. |
+| [`MemoryLibrary.tsx`](memory/MemoryLibrary.tsx.md)     | The Memory window's views: a searchable list of topics, and one topic's description and facts to edit |
 | [`memoryUtils.ts`](memory/memoryUtils.ts.md)           | Pure helpers for the Memory window's topic tree and facts: flattening, naming, inserting and sorting. |
-| [`snapMemoryView.tsx`](memory/snapMemoryView.tsx.md)   | Makes the user's memory, which reads as topics with facts, a tool of the left sidebar that opens a topic beside the tab… |
+| [`snapMemoryView.tsx`](memory/snapMemoryView.tsx.md)   | Registers the user's memory as a left sidebar tool whose topics open beside the tab in front |
 | [`useMemoryLibrary.ts`](memory/useMemoryLibrary.ts.md) | State of the Memory window: reads topics and facts and writes the user's hand edits back in order. |
 
 ## Imports from

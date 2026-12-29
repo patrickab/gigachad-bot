@@ -1,6 +1,13 @@
 # `src/frontend/lib/theme`
 
-?
+Turns the user's own theme into the app's colors and shows the stored theme before the page is first painted.
+
+A user's own theme is a few values: one hue, an accent strength, a tint and two surface levels per light and dark mode. The colors computed from them are applied to the running page, and the theme can be kept in the browser for the next start. Then a small script inlined into the page shows it before the first paint; where no theme is stored, that script shows the dark theme without glass.
+
+## Where to change
+
+- Add or change a ready-made theme or accent color, or how far the surfaces may be lightened or darkened: `src/frontend/lib/theme/customTheme.ts`
+- Change what a browser shows at start before the user's settings are cached there: `src/frontend/lib/theme/startupTheme.ts`
 
 ## Parent
 
@@ -10,8 +17,8 @@
 
 | Name                                          | Description |
 | --------------------------------------------- | --- |
-| [`customTheme.ts`](theme/customTheme.ts.md)   | The user's own theme: turns one hue, an accent strength, a tint and two surface levels per mode into the app's colors.… |
-| [`startupTheme.ts`](theme/startupTheme.ts.md) | Shows the user's stored theme before the first paint, as an inline script of the page. |
+| [`customTheme.ts`](theme/customTheme.ts.md)   | Derives the app's colors from the user's own theme choices and applies them to the page. |
+| [`startupTheme.ts`](theme/startupTheme.ts.md) | Shows the user's stored theme before the first paint, through a small script placed inline in the page. |
 
 ## Imports from
 

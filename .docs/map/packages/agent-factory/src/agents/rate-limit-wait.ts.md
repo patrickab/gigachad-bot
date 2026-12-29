@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/agents/rate-limit-wait.ts`
 
-The wait before an agent's rerun after the provider's rate limit, for the two places that rerun one: the role children…
+Decides how long an agent waits before running again after a model provider's rate limit, and does the waiting.
+
+A used-up subscription limit is waited out until it resets or until the model has quota or paid credit again; any other rate limit gets a growing wait with a limited number of retries. Both places that rerun an agent use it: the role children and a task's coder.
+
+Consumes:
+- genai-host's `GET /usage` and `GET /usage/credit` with its token file, its production address first, then development; `GIGACHAD_GENAI_HOST_URL` names another
+- `FACTORY_RATE_LIMIT_WAIT_MS`, which replaces the base wait of one minute
+
+Provides:
+- The next wait for a model, or null when the retries are used up
+- A cancellable sleep that checks for the cancel every second
+- A noted end of a child's wait, which views read so that a waiting agent does not look hung
+
+Invariants:
+- A wait for a reset uses up no retry; growing waits stop after 5, about 31 minutes in all
+- No wait is shorter than the first growing one, so a limit hit right after its reset does not loop without a pause
+- An unreadable quota never fails a run: it falls back to the growing wait
+
+State:
+- `<session dir>/<session id>.waits-until`, the noted end of the last wait; the wait itself lives in the waiting process, so one that dies leaves its work interrupted
+
+Facts:
+- A used-up limit without a reset ahead counts as not used up, also in the check that ends a wait early
+- Mistral's `api` window (pay-as-you-go budget) is ignored: agents draw on the subscription
+- A limit with a model label applies only to matching model ids; a label without a version covers every version
+- The default addresses are copies of `deploy/addresses.json`, which a factory release lacks
+- Waiting agents look at different random moments so they do not all start again at once
 
 ## Directory
 

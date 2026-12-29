@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/base/machine-usage.ts`
 
-Runs a heavy command such as a test run and records how much CPU time and memory it used
+Runs a heavy command such as a test run and records how much CPU time and memory it used.
 
 The factory shares a machine's cores among many agents and needs to know what their commands really cost. Each command runs in a systemd scope, a control group of its own, optionally with a limit on its cores, while its result stays that of a plain run. A command may also name the tests it ran, which are kept with its record.
 
@@ -17,21 +17,19 @@ Provides:
 
 Invariants:
 - Exit code, signals and process group are those of a plain run: `env`, `systemd-run` and the wrapper shell all exec
-- A holder process keeps the group alive until its figures are read; it is counted out of the process peak
+- A holder process keeps the group alive until its figures are read; it is counted out of the process peak and ends when the caller dies
 - Callers do not use it inside a command that is measured already
 - A missing or unreadable test report never changes the command's result
 
 Facts:
 - `systemd-run` needs `XDG_RUNTIME_DIR`: where the command's environment has it unset or empty, it is set for `systemd-run` and the wrapper makes it unset or empty again before the command
-- systemd sets `INVOCATION_ID` for a command in a scope
 - What the command left running gets 5 s to end, then the kernel kills it; without a scope it stays
 - That grace delays the answer but is in neither the figures nor the recorded end
-- A scope that did not start is told by the missing mark of the wrapper: only then does the command run again plainly
+- A scope that did not start is told by the missing mark of the wrapper: only then, and if not killed, does the command run again plainly
 - A core limit holds only where the group has the kernel's CPU controller; `limited` of the result and the fact tells
 - A custom `exec` that ignores `spawnAs` leaves the command unmeasured
 - Work handed to a service manager or container daemon runs outside the group, unseen
 - Report lines of another form are ignored; a report with no valid line leaves the fact without `tests`
-- `onRecorded` is called also when writing the fact failed, since that write never throws
 
 ## Directory
 

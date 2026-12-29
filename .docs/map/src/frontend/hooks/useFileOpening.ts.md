@@ -1,6 +1,12 @@
 # `src/frontend/hooks/useFileOpening.ts`
 
-Ends the `open_file` measurement of a view that shows the file at `path`: painted once its text shows, cancelled when…
+Finishes the timing of opening a file once a view shows its content, or cancels it when loading fails.
+
+Consumes:
+- The performance library's `open_file` interaction, started elsewhere
+
+Provides:
+- For a file view: a painted mark keyed by the file's path when shown, a cancel on failure
 
 ## Directory
 

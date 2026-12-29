@@ -1,6 +1,22 @@
 # `src/frontend/lib/client/api/perf.ts`
 
-The call that stores what the page measured about itself.
+Sends what the page measured about its own performance to the backend for storage.
+
+Consumes:
+- The backend route `/perf/records`
+
+Provides:
+- The shape of a browser performance record and its areas
+- Sending a batch of records, marked when an agent's browser measured them
+
+Invariants:
+- A batch holds 1 to 200 records, and one invalid record gets the whole batch refused
+- Numbers are finite and not negative, `bytes` and `count` whole, `count` at least 1; unknown values are left out
+
+Facts:
+- `age_ms` is relative: how long before the sending the event ended
+- A `keepalive` send outlives the page but is limited to 64 KiB
+- The record types are written here by hand, not taken from the generated API schema
 
 ## Directory
 

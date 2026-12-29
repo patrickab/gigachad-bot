@@ -2,24 +2,24 @@
 
 The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor.
 
-Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts import nothing from the features using them: the caller supplies the data and reacts to callbacks, with exceptions such as the connection status line and the dictation button, which read the connection state and record speech themselves through shared hooks. Usually the caller also holds the value or open state, while a part keeps only passing state such as a highlight or a running drag; menus, selects and disclosure rows keep their own open state, and the open branches of trees given a storage key and the chat column's width stay in browser storage.
+Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts import nothing from the features using them: the caller supplies the data and reacts to callbacks, with exceptions such as the connection status line and the dictation button, which read the connection state and record speech through shared hooks. Often the caller also holds the value or open state, while a part keeps passing state such as a highlight or a running drag. Some parts keep more: menus and selects hold their own open state, as do disclosure rows the caller does not control; the open branches of trees given a storage key and the chat column's width stay in browser storage, and the open floating or docked views in session storage.
 
-Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, which centers them in the app window. Pickers and selectors with a trigger button open through `PillPopover.tsx`, except the plain dropdown in `StyledSelect.tsx`, which draws its own list, and `CommandPicker.tsx` adds a floating window for its preview. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour. Views made of a searchable list of entries and the page of one share their look through `Library.tsx`, `ListRow.tsx` and `EditorPage.tsx`. `FindBar.tsx` is the app's own Ctrl+F, which the desktop app has no browser search for. `snap-view/` shows any content as a window floating over the app that snaps into the sidebar, the side panel or a tab.
+Larger parts are layered on smaller ones. Dialogs are floating windows (`FloatingWindow.tsx`) on `ModalBackdrop.tsx`, which centers them in the app window. The pickers and selectors with a trigger button open through `PillPopover.tsx`, except the plain dropdown in `StyledSelect.tsx`, which draws its own list, and `CommandPicker.tsx` adds a large preview window over the dimmed page. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour. Views made of a searchable list of entries and the page of one share their look through `Library.tsx`, `ListRow.tsx` and `EditorPage.tsx`. `FindBar.tsx` is the app's own find bar on Ctrl/Cmd+F, used in place of the browser's everywhere but in terminals. `snap-view/` shows content as a window floating over the app that snaps into the sidebar, the side panel or a tab, without remounting it on the way.
 
 ## Boundaries
 
 - Imports nothing from `features/` or `app/`; the message box's formulas take their single-dollar rule and KaTeX loading from `src/frontend/components/content/markdown`
-- Some state that several features read is defined here and supplied from outside: the top bar's fit is measured by `top-bar/TopBar.tsx` and provided by the app shell
+- Some state that several features read is defined here and supplied from outside: the top bar's fit is measured by `top-bar/TopBar.tsx` and also used by the app shell and the screens under the bar
 - Any feature, app page or content viewer of the frontend may use these parts
-- The data table's props are a contract with plugins already written: add to them, never rename
+- The data table's props are a contract with plugins already written: add to them, never rename (`DataTable.tsx`)
 
 ## Where to change
 
-- Change how the finders built on the shared picker highlight rows, handle keys or show their preview, and how those search that do not filter their rows themselves: `src/frontend/components/ui/CommandPicker.tsx`
+- Change how the finders built on the shared picker highlight rows, handle keys or show their preview, and how those that search without filtering their rows themselves do so: `src/frontend/components/ui/CommandPicker.tsx`
 - Change how floating views are dragged and snap into the sidebar, side panel or a tab: `src/frontend/components/ui/snap-view`
 - Change the send, stop or dictation button of the message box, or how its draft is edited and coloured: `src/frontend/components/ui/Composer.tsx`, `src/frontend/components/ui/ComposerEditor.tsx`, `src/frontend/components/ui/composerEditor`
 - Change nested lists: the sidebar, session and diff trees, or the factory's plan and docs trees, which are drawn separately: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
-- Change the top bar, its slots, how its controls collapse, or where pages below it start; the app shell sets a conversation's own offset: `src/frontend/components/ui/top-bar`
+- Change the top bar, its slots, how its controls collapse, or where pages below it start: `src/frontend/components/ui/top-bar`
 - Change the surface colours and depth of cards, panels and columns: `src/frontend/components/ui/ElevatedContainer.tsx`, `src/frontend/components/ui/PillPopover.tsx`, `src/frontend/components/ui/SidePanel.tsx`
 
 ## Parent
@@ -32,8 +32,8 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | ------------------------------------------------------ | --- |
 | [`composerEditor/`](ui/composerEditor.md)              | Editor extensions for markdown text fields: colours, rendered formulas and typing aids while text is written. |
 | [`file-tree/`](ui/file-tree.md)                        | The shared tree widget for projects, files, sessions and diffs, with its open branches and in-place renaming. |
-| [`snap-view/`](ui/snap-view.md)                        | ? |
-| [`top-bar/`](ui/top-bar.md)                            | ? |
+| [`snap-view/`](ui/snap-view.md)                        | Lets views float as windows or dock in the sidebar, side panel or a tab, keeping their content as they move. |
+| [`top-bar/`](ui/top-bar.md)                            | The floating toolbar over a tab's content, which shrinks or turns into a card so it does not cover the conversation. |
 | [`AmbientCopy.tsx`](ui/AmbientCopy.tsx.md)             | Shows the app's animated background inside a floating window, lined up with the background around it. |
 | [`ArchitectureIcon.tsx`](ui/ArchitectureIcon.tsx.md)   | The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style. |
 | [`BoardColumn.tsx`](ui/BoardColumn.tsx.md)             | A kanban board column: a framed header with title and count over a scrolling list of cards. |
@@ -41,49 +41,49 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`CommandPicker.tsx`](ui/CommandPicker.tsx.md)         | The search-list-and-preview picker behind the app's finders, opened by a button or a shortcut. |
 | [`Composer.tsx`](ui/Composer.tsx.md)                   | The message card users type prompts into, with its dictation and send/stop buttons. |
 | [`ComposerEditor.tsx`](ui/ComposerEditor.tsx.md)       | The text editor inside the desktop message composers: a growing markdown field with highlighting and live math. |
-| [`ComposerMicButton.tsx`](ui/ComposerMicButton.tsx.md) | The composer's dictation button with its live transcript, usable without loading the draft editor. |
+| [`ComposerMicButton.tsx`](ui/ComposerMicButton.tsx.md) | Dictation button of a message box, with the live transcript shown above it. |
 | [`ConnectionStatus.tsx`](ui/ConnectionStatus.tsx.md)   | Small status line telling the user the backend connection is connecting, reconnecting or offline. |
 | [`ContainerCard.tsx`](ui/ContainerCard.tsx.md)         | A collapsible card in a board column that groups other cards, with title, progress and meta line. |
 | [`DataTable.tsx`](ui/DataTable.tsx.md)                 | Sortable, filterable table over plain records, offered to plugin pages as their table. |
 | [`Dialog.tsx`](ui/Dialog.tsx.md)                       | A yes/no question in a small dialog window, asked before a destructive action. |
 | [`Disclosure.tsx`](ui/Disclosure.tsx.md)               | The app's fold-out row with a chevron, and a static row that lines up with it. |
 | [`DocumentLoadState.tsx`](ui/DocumentLoadState.tsx.md) | The loading placeholder and the load error with Retry that document views show. |
-| [`EditorPage.tsx`](ui/EditorPage.tsx.md)               | The page of one entry that is edited in place, e.g. a scheduled task: title with actions, one line per property,… |
+| [`EditorPage.tsx`](ui/EditorPage.tsx.md)               | Layout of a page for editing one entry in place: title, properties, sections and a notice. |
 | [`ElevatedContainer.tsx`](ui/ElevatedContainer.tsx.md) | A surface that gets a brighter fill the deeper it is nested, giving cards and panels consistent depth. |
 | [`ErrorBoundary.tsx`](ui/ErrorBoundary.tsx.md)         | Catches a crash while drawing a part of the app and shows a message with a reload button in its place. |
 | [`ErrorText.tsx`](ui/ErrorText.tsx.md)                 | Small red line for an error message, announced to screen readers; nothing when there is no error. |
 | [`Field.tsx`](ui/Field.tsx.md)                         | A form control with a small caption above it, in a regular and a compact spacing. |
-| [`FindBar.tsx`](ui/FindBar.tsx.md)                     | The app's find bar on Ctrl/Cmd+F, in place of the browser's, everywhere but in terminals. It paints the hits of the… |
+| [`FindBar.tsx`](ui/FindBar.tsx.md)                     | The app's own find-in-page bar on Ctrl or Cmd+F, which replaces the browser's. |
 | [`FloatingWindow.tsx`](ui/FloatingWindow.tsx.md)       | The app's modal window with its shared header, and the animated panel that gives floating windows their look. |
 | [`IconButton.tsx`](ui/IconButton.tsx.md)               | The app's small square icon-only button with hover, focus and disabled looks. |
 | [`InlineConfirm.tsx`](ui/InlineConfirm.tsx.md)         | One-line yes/no question shown in place of a dialog, e.g. before deleting a row. |
 | [`InlineText.tsx`](ui/InlineText.tsx.md)               | Text the user edits in place: click to edit, Enter or leaving saves, Escape cancels. |
-| [`Library.tsx`](ui/Library.tsx.md)                     | The look of a library: a searchable list of entries in sections, and the page of one. It fits the sidebar and a wide… |
-| [`ListRow.tsx`](ui/ListRow.tsx.md)                     | One entry of a sidebar list on a line: state dot, title, details, and icon buttons that take the details' place on… |
+| [`Library.tsx`](ui/Library.tsx.md)                     | Shared look of a searchable list of entries in folding sections, for the sidebar and wide windows. |
+| [`ListRow.tsx`](ui/ListRow.tsx.md)                     | One-line entry of a sidebar list with state dot, title, details and hover actions, also as a card head. |
 | [`MenuPopover.tsx`](ui/MenuPopover.tsx.md)             | A button with a dropdown menu that closes on an outside press or Escape and flips upward when space is short. |
-| [`Meter.tsx`](ui/Meter.tsx.md)                         | Hairline bar filled to `percent`, at most to its end. |
+| [`Meter.tsx`](ui/Meter.tsx.md)                         | Thin progress bar filled to a given percentage. |
 | [`ModalBackdrop.tsx`](ui/ModalBackdrop.tsx.md)         | The fading, dimmed full-window layer behind dialogs, floating windows and picker previews. |
 | [`PanelToggleButton.tsx`](ui/PanelToggleButton.tsx.md) | Icon button that opens or closes a side panel, its icon and name following side and state. |
 | [`PillPopover.tsx`](ui/PillPopover.tsx.md)             | A pill-shaped button that opens an animated panel above or below it; the base of the app's pickers. |
 | [`PillTabs.tsx`](ui/PillTabs.tsx.md)                   | A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs. |
 | [`PopoverSelector.tsx`](ui/PopoverSelector.tsx.md)     | A dropdown to pick one item from a list, with optional category tabs, footer and a settings view. |
 | [`SaveAsModal.tsx`](ui/SaveAsModal.tsx.md)             | Small dialog asking for one name, e.g. to save a chat; Enter submits. |
-| [`SelectionCard.tsx`](ui/SelectionCard.tsx.md)         | A floating card beside the selected text, closed by Escape or a press outside. |
-| [`SessionCard.tsx`](ui/SessionCard.tsx.md)             | One agent session or chat in a picker: its state and title, with age and place on a second line. |
+| [`SelectionCard.tsx`](ui/SelectionCard.tsx.md)         | Floating card beside selected text, closed by Escape or a press outside. |
+| [`SessionCard.tsx`](ui/SessionCard.tsx.md)             | Entry of one agent session or chat in a picker: state, title, age and place or search snippet. |
 | [`SidePanel.tsx`](ui/SidePanel.tsx.md)                 | The app's sidebar: a floating card at a window edge that eases open, can be dragged wider, and scrolls. |
-| [`SidebarTakeover.tsx`](ui/SidebarTakeover.tsx.md)     | Lets the view in front fill the app's left sidebar while it shows, e.g. a diff with its changed files. |
+| [`SidebarTakeover.tsx`](ui/SidebarTakeover.tsx.md)     | Lets the view in front fill the app's left sidebar while it is on screen, e.g. a diff with its file list. |
 | [`Skeleton.tsx`](ui/Skeleton.tsx.md)                   | Shimmering placeholder block shown where content is still loading. |
-| [`Spinner.tsx`](ui/Spinner.tsx.md)                     | Centered loading sign for a window's content. |
+| [`Spinner.tsx`](ui/Spinner.tsx.md)                     | Centred loading sign for a window's content. |
 | [`StatusDot.tsx`](ui/StatusDot.tsx.md)                 | The small coloured dot showing whether something is idle, working, waiting on the user, done or failed. |
 | [`StyledSelect.tsx`](ui/StyledSelect.tsx.md)           | The app's own dropdown select, as a boxed form field or as plain inline text. |
 | [`Switch.tsx`](ui/Switch.tsx.md)                       | The app's on/off switch for settings. |
-| [`ToolbarButtons.tsx`](ui/ToolbarButtons.tsx.md)       | Parts of an icon toolbar: separator, tool button, undo and redo. |
+| [`ToolbarButtons.tsx`](ui/ToolbarButtons.tsx.md)       | Parts of an icon toolbar: separator, tool button and undo and redo buttons. |
 | [`TreeGuides.tsx`](ui/TreeGuides.tsx.md)               | Drawing parts of the compact tree lists: connecting lines, row marks and aligned value columns. |
 | [`ViewSwitch.tsx`](ui/ViewSwitch.tsx.md)               | Segmented switch between a few views or modes, one pressed button per option. |
 | [`WorktreesIcon.tsx`](ui/WorktreesIcon.tsx.md)         | The icon for git worktrees: one node branching into three, drawn in lucide's style. |
 | [`columnResize.tsx`](ui/columnResize.tsx.md)           | Lets the user drag the chat column's width by the side edges of its cards and remembers it. |
-| [`controlClasses.ts`](ui/controlClasses.ts.md)         | Class strings that give form controls one look. |
-| [`pages.ts`](ui/pages.ts.md)                           | The looks of the pages that editors and rendered documents lie on. |
+| [`controlClasses.ts`](ui/controlClasses.ts.md)         | Style classes that give fields and buttons one look across the app. |
+| [`pages.ts`](ui/pages.ts.md)                           | Style classes of the pages that editors, previews and notebooks lie on. |
 
 ## Imports from
 

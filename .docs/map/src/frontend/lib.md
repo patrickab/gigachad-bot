@@ -4,13 +4,13 @@ The web frontend's shared code below its screens: backend access, data types, se
 
 Desktop, phone and share pages all build on this code, so that a file path, a pen stroke, a saved setting or a backend error does not need its own handling in each feature. The data layer in `client` is the way to the backend, except that the notebook editor, Neovim and the terminal open their own connections at addresses it gives them; `domain` names most of what it returns and the rules views agree on, and `platform` hides whether the app runs in a browser or in the Linux desktop app. The files directly in this directory are helpers that several screens need, such as running a chat turn, exporting a canvas as an image or parsing a diff.
 
-Every page that uses the data layer installs the adapter from `clientSetup.ts` before its first request through it; the root layout's inline scripts (`app/layout.tsx`) show the stored theme and ask the backend for the theme stylesheet before that, finding the backend by the same rules as the adapter. The adapter gives the data layer the backend address, browser storage and page signals, takes the address chosen in the desktop app from `platform`, and hands requests and stream messages to `perf` for the performance records. Screens then call or subscribe through `client`, which types most of its answers with `domain`. It keeps one shared copy of values that several views show, such as the project and document lists, and, while a view subscribes to one, keeps its old value when reading it again fails; other calls, such as loading a saved chat, ask the backend each time. Two flows shared by several screens sit on top: `chatTurn.ts` streams a model's reply into a message, writing a streaming failure into that message instead of throwing unless the caller takes the failure over, and saves a chat behind turns another device stored meanwhile, or refuses when that would change them; `workbenchLead.ts` writes the lines that tell a document chat's agent which file it is about.
+Every page that uses the data layer installs the adapter from `clientSetup.ts` before its first request through it; the root layout's inline scripts (`app/layout.tsx`) show the stored theme and ask the backend for the theme stylesheet before that, finding the backend by the same rules as the adapter. The adapter gives the data layer the backend address, browser storage and page signals, takes the address chosen in the desktop app from `platform`, and hands requests and stream messages to `perf` for the performance records. Screens then call, subscribe or follow a live connection through `client`, which types most of its answers with `domain`. It keeps one shared copy of values that several views show, such as the project and document lists, and, while a view subscribes to one, keeps its old value when reading it again fails; other calls, such as loading a saved chat, ask the backend each time. Two flows shared by several screens sit on top: `chatTurn.ts` streams a model's reply into a message, writing a streaming failure into that message instead of throwing unless the caller takes the failure over, and saves a chat behind turns another device stored meanwhile, or refuses when that would change them; `workbenchLead.ts` writes the lines that tell a document chat's agent which file it is about.
 
 ## Boundaries
 
-- Pages, features, components, contexts and hooks of the frontend may all import from here, but `client` only through its entry `@/lib/client`
+- Pages, features, components, contexts and hooks of the frontend may all import from here, but `client` only through its entry `@/lib/client` (`client/index.ts`)
 - The data layer in `client` must not import `utils.ts`; outside tests the linter refuses the path `@/lib/utils` there, but it does not catch a relative path
-- `client` does not use window, document, localStorage or the desktop app itself: it reaches them through the adapter from `clientSetup.ts`
+- `client` must not use React, DOM-only globals, Tauri or `platform`: platform features reach it through the adapter from `clientSetup.ts` (`client/index.ts`, `client/setup.ts`)
 - `factory-answers` is a copy of what the agent factory package publishes, written from the same checkout by `scripts/sync-factory-answers.sh`, so that the frontend does not depend on the package
 
 ## Where to change
@@ -36,7 +36,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`perf/`](lib/perf.md)                            | Measures what the user waits for in the web app and sends the timings to the backend as performance records. |
 | [`platform/`](lib/platform.md)                    | Hides the differences between web browser and Linux desktop app from the rest of the frontend. |
 | [`settings/`](lib/settings.md)                    | Defines the app's settings and stores them: per user on the server, or per browser on the device. |
-| [`theme/`](lib/theme.md)                          | ? |
+| [`theme/`](lib/theme.md)                          | Turns the user's own theme into the app's colors and shows the stored theme before the page is first painted. |
 | [`ambientCanvas.ts`](lib/ambientCanvas.ts.md)     | Shares the canvas of the app's animated background with windows that show the same picture |
 | [`answerSegments.ts`](lib/answerSegments.ts.md)   | Splits a stored chat answer into the model's reasoning and its answer text, in the order they were written. |
 | [`canvasExport.ts`](lib/canvasExport.ts.md)       | Draws a canvas's ink, text and images into a PNG or JPEG image for export and screenshots |
@@ -48,16 +48,16 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`download.ts`](lib/download.ts.md)               | Saves a generated file such as a PDF or Markdown to the user's device, in browser and desktop app |
 | [`drawing.ts`](lib/drawing.ts.md)                 | Freehand ink shared by every canvas: stroke data, outlines, bounds, colours and stored precision |
 | [`fileLinks.ts`](lib/fileLinks.ts.md)             | Recognises local file paths in agent answers and turns them into links that open the file |
-| [`findInPage.ts`](lib/findInPage.ts.md)           | Finds text in what the page shows, area by area, and scrolls to a hit. Hidden text is no hit, except in the collapsed… |
+| [`findInPage.ts`](lib/findInPage.ts.md)           | The search engine of find-in-page: finds text in what the page shows and scrolls or pans to a hit. |
 | [`fuzzy.ts`](lib/fuzzy.ts.md)                     | Fuzzy matching and ranking for the file pickers: scores how well a name or path fits typed letters |
-| [`hostHandoff.ts`](lib/hostHandoff.ts.md)         | Hands a composer's content to another host's gigachad when the user switches hosts in it. It travels in the address's… |
+| [`hostHandoff.ts`](lib/hostHandoff.ts.md)         | Carries a composer's typed text to another host's app when the user switches hosts. |
 | [`latexBuildQueue.ts`](lib/latexBuildQueue.ts.md) | Queue that runs LaTeX builds one at a time and merges requests made meanwhile into one more build |
 | [`models.ts`](lib/models.ts.md)                   | Helpers for model selectors: translate model ids, name models and group the catalog for every model picker. |
 | [`palette.ts`](lib/palette.ts.md)                 | Gives code that cannot use CSS, such as canvas drawing and exports, the active theme's colours |
 | [`pathTree.ts`](lib/pathTree.ts.md)               | Turns a flat list of file paths into a folder tree that opens where the paths first branch |
 | [`paths.ts`](lib/paths.ts.md)                     | Path helpers for the whole frontend: split, shorten, compare and classify file paths. |
 | [`pointer.ts`](lib/pointer.ts.md)                 | Helpers that follow a pointer drag until release, on a drag handle or on the whole window |
-| [`readerScroll.ts`](lib/readerScroll.ts.md)       | Scrolling done for the reader where the pointer cannot reach the content, e.g. in a picker's preview. A view that moves… |
+| [`readerScroll.ts`](lib/readerScroll.ts.md)       | Lets a view tell scrolling done on the user's behalf from the browser's own layout scrolling. |
 | [`retryImport.ts`](lib/retryImport.ts.md)         | Retries loading a lazy code chunk, so a rebuild or deploy does not break a page that is open. |
 | [`storage.ts`](lib/storage.ts.md)                 | Safe access to browser storage that never throws, even when storage is blocked, full or missing |
 | [`store.ts`](lib/store.ts.md)                     | Minimal shared store: one value outside React that tells its subscribers when it is replaced |

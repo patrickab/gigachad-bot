@@ -1,6 +1,13 @@
 # `src/frontend/features/threads/useThreadBranches.ts`
 
-The branches a new session in a folder can start from, for the desktop's and the phone's start screen.
+Gives the start screen the git branches a new agent session in a folder can start from.
+
+Consumes:
+- The backend's branch list of a folder
+
+Provides:
+- The branches with a way to read them again, needed after a refused start as they change behind an open screen
+- The branch to start from: the picked one while offered or while the list is unknown, else the current one
 
 ## Directory
 

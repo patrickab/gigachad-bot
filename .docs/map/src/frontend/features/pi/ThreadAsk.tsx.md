@@ -1,6 +1,22 @@
 # `src/frontend/features/pi/ThreadAsk.tsx`
 
-A question about a passage and its answer beside it, given by a hidden thread so that the chat stays untouched.
+Answers a question about a selected passage beside it, through a hidden thread that leaves the chat alone.
+
+Consumes:
+- A caller's way to make that thread; forking a chat through the side question endpoint is provided here
+- The data layer's send, interrupt, delete and live state of a thread, and the passage's ask card
+
+Provides:
+- The ask card for a passage, with follow-up questions and stop
+
+Invariants:
+- All questions of one card go to one thread, made on the first question and deleted when the card closes or unmounts
+
+Facts:
+- A failed delete stays unshown, as the thread left behind is in no thread list
+- A failure of the first question drops the thread, so the next try makes a new one
+- Only the first question carries the quoted passage with its page and lines
+- The answer shown is picked by the number of questions asked, because the transcript lags behind a new question
 
 ## Directory
 

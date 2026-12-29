@@ -1,6 +1,25 @@
 # `src/frontend/lib/perf/requestHeaders.ts`
 
-The two headers that mark every request of the data layer for the performance records. Never import the data layer…
+Builds the two headers that mark each backend request for performance records, and tells agent browsers apart.
+
+Each request of the data layer carries a trace id and a short description of the page, so that the backend's records can be joined with what the user waited for. The trace is that of the newest running interaction (a user action being timed), else a fresh one.
+
+Consumes:
+- Running interactions, recent presses, the view in front and whether recording is on
+
+Provides:
+- The `X-Trace-Id` and `X-Page` headers (cause;device;surface;size, plus `agent`); none while recording is off
+- Whether the current work counts as caused by the user or as background
+- Whether the page is a preview or driven by an agent
+
+Invariants:
+- Never import the data layer here: it calls this file, which runs before that is set up
+- Call it right before the request's `fetch`: request timings are matched to the trace handed out last before them
+- Both headers are always sent together: another set of headers would cost a cross-origin page a new preflight
+
+Facts:
+- Handing out an interaction's trace marks the interaction and adds the time spent here to its recording time
+- A browser is taken for an agent's when `navigator.webdriver` is set or the user agent says HeadlessChrome
 
 ## Directory
 

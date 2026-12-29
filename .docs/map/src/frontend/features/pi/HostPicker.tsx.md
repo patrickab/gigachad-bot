@@ -1,6 +1,21 @@
 # `src/frontend/features/pi/HostPicker.tsx`
 
-The host button of a new session's composer: opens another host's app with a copy of the draft's text, images stay…
+Button in a new session's composer that opens another host's app, taking the draft's text along.
+
+A host is another of the user's machines running the app; it opens its own checkout of the same repository name.
+
+Consumes:
+- The data layer's list of hosts, the composer draft and the hand-off address of a host
+- The platform, for the native app's change of server
+
+Provides:
+- The host switch
+- The shared trigger and panel styles of the composer row's pickers
+
+Facts:
+- It is hidden without host access, with fewer than two hosts or when none is marked current
+- A browser navigates to the other host with repository name and draft text, images stay behind; the native app only changes its server, as it keeps drafts itself
+- A host without an address to open shows as not reachable
 
 ## Directory
 

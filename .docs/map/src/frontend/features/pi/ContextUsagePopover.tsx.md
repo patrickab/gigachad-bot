@@ -1,8 +1,8 @@
 # `src/frontend/features/pi/ContextUsagePopover.tsx`
 
-Popover on the top bar's context readout that breaks down what fills a thread's context window.
+Popover on a thread's context readout that breaks down what fills its context window.
 
-When the window's size is known, it shows the window as a bar with free space and, if the breakdown names one, the reserve kept for auto-compaction, then the prompt and conversation parts with their token counts. Prompt parts unfold to single skills, context files and tools.
+When the window's size is known, it shows the window as a bar with free space and, if the breakdown names one, the reserve kept for auto-compaction, then the prompt and conversation parts with their token counts. A part with entries of its own unfolds to them.
 
 Consumes:
 - A context breakdown and its derived parts and bar segments from the context usage model
@@ -13,16 +13,16 @@ Provides:
 
 Invariants:
 - What shows depends only on the fields the breakdown carries, never on which harness ran the thread
-- An estimated count of a part, a tool group or a single row is marked with `~`; the screen reader label with "about" exists on parts that unfold, and the totals beside Prompt and Conversation carry no mark
-- Parts without tokens are not listed
+- An estimated count of a part, a tool group or a single entry is marked with `~`; the screen reader label with "about" exists on parts that unfold, and the totals beside Prompt and Conversation carry no mark
 
 State:
 - The highlighted part, shared so hovering a row or bar segment singles it out in both
 
 Facts:
-- The second bar shows the used part alone at full width, because in a large window the used share is only a sliver
+- Parts without tokens are not listed, and a part marked unmeasured reads "not measured"
+- The second bar shows the used part alone at full width, because in a large window the used share is too thin to read
 - Percentages of parts are of the parts' sum, while the headline percentage is used tokens of the window
-- Tools unfold by origin (built-in or MCP server) only when the breakdown lists an MCP server
+- A part with tool groups unfolds by origin, built-in or MCP server
 
 ## Directory
 

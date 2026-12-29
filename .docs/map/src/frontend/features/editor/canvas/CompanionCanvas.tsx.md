@@ -1,6 +1,21 @@
 # `src/frontend/features/editor/canvas/CompanionCanvas.tsx`
 
-A stored canvas in a window or side panel beside the tab's surface.
+Shows a stored drawing canvas in a window or side panel beside the tab's main content.
+
+Consumes:
+- The collaborative canvas editor for the canvas's path
+- Top bar slots of its own, since the tab's top bar belongs to the content underneath
+
+Provides:
+- A narrow canvas is shown scaled down, to no less than half, with tools floating over the drawing
+
+Invariants:
+- The host puts it in a `KeyScope`
+
+Facts:
+- Only the tools are zoomed by CSS; the drawing takes the scale as its own zoom, so the pen stays exact
+- The tools hide while an attachment fills the canvas, whose title bar would lie under them
+- A hidden element keeps its last scale
 
 ## Directory
 

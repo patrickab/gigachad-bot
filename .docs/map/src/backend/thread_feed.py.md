@@ -1,29 +1,35 @@
 # `src/backend/thread_feed.py`
 
-Serves the page's agent-thread socket: live events of subscribed threads and notices that threads or decisions changed.
+Serves the page's agent-thread socket: live events of subscribed threads and notices that something changed.
 
-Each browser page holds one socket. The backend checks ownership per subscription, relays the engine's events of that thread and tells the owner's sockets when a listed thread's summary changed, so lists re-read only what changed. It also tells every socket when the open decision asks or decided entries changed, so those views need no poll.
+Each page holds one socket. The backend checks ownership per subscription, relays the engine's events of that thread and tells the owner's sockets when a listed thread's summary changed, so lists re-read only what changed. It also tells every socket when the decided entries changed, so that view needs no poll.
 
 Consumes:
 - The engine's per-thread and all-threads event streams
-- Postgres notifications of thread, secret, UI part, tool status and decision changes
+- Postgres notifications of thread, secret, UI part, tool status, tool notice and decision changes
 
 Provides:
-- `subscribed`, `event`, `resync`, `error`, `threads_changed` and per-thread change frames
-- `asks_changed` and `decided_changed` frames without content, to every socket on every worker
-- Long tool outputs shortened in relayed events
+- `subscribed`, `event`, `resync`, `error`, `threads_changed`, per-thread change and `tool_notice` frames
+- A `decided_changed` frame without content, to every socket on every worker
+- Long tool outputs shortened and waiting messages shown as typed in relayed events
+- A close with 1012 when a change may have been missed, so the browser reconnects and reads again
 
 Invariants:
 - Only one task writes to a socket
-- A `subscribed` frame is sent only after the engine's event socket stands
+- For an engine thread, `subscribed` is sent only after its event stream stands; a read-only import gets it at once and no events
 
 State:
-- Open sockets per user, one LISTEN per change kind and one all-threads engine stream per backend process, held while any socket is open
+- Open sockets per user, in this process only
+- One listener per change kind and one all-threads engine stream per backend process, held while any socket is open
 
 Facts:
 - Relayed `item.added` and `item.updated` events carry the whole item, not a delta
 - The `subscribed` frame carries no cursor, only whether the subscription resumed from one
-- A lost LISTEN closes all sockets with 1012 once it stands again
+- A refused resume cursor becomes a `resync` frame
+- A thread's stream that ends without a failure posts an `error` frame unless the thread was deleted
+- After a gap the engine cannot replay, every listed thread of connected users is announced
+- A socket's outbox has no bound: a slow browser's frames pile up in memory
+- A client frame of unknown shape closes the socket
 
 ## Directory
 

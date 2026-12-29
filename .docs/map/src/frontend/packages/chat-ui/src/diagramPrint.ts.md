@@ -1,6 +1,18 @@
 # `src/frontend/packages/chat-ui/src/diagramPrint.ts`
 
-Draws a mermaid or markmap fence for paper: as SVG text in the light theme's colors on white, whatever theme is active.
+Draws a Mermaid diagram or mind map as SVG for printing, in light colors on white whatever theme is active.
+
+Consumes:
+- MermaidDiagram's render queue and MarkmapDiagram's loader, bounds and color roles
+- The light theme's role colors on white paper
+
+Provides:
+- From a whole markdown fence: the SVG text and its natural size; it rejects when the fence is no diagram or cannot be drawn
+- Mind maps drawn with every branch open
+
+Facts:
+- A mind map is drawn in an off-screen element on the page because markmap measures its texts, then removed
+- It waits 100 ms after setting the data because transitions of no length still end a frame later
 
 ## Directory
 

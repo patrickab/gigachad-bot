@@ -25,7 +25,7 @@ The app puts lines that name the document in front of the user's first message i
 | Name                                      | Description |
 | ----------------------------------------- | --- |
 | [`canvas.md`](workbench/canvas.md.md)     | Instructions for the agent that answers questions about a whiteboard canvas beside it. |
-| [`latex.md`](workbench/latex.md.md)       | Instructions for the agent that edits a LaTeX project beside its live PDF: papers, slide decks and letters. |
+| [`latex.md`](workbench/latex.md.md)       | Instructions for the agent beside a LaTeX project on what the workbench sends, shows and builds. |
 | [`markdown.md`](workbench/markdown.md.md) | Instructions for the agent that edits a Markdown document, Mermaid diagram or mind map beside it. |
 | [`notebook.md`](workbench/notebook.md.md) | Instructions for the agent that edits a Jupyter notebook while the user runs it in the browser. |
 | [`pdf.md`](workbench/pdf.md.md)           | Instructions for the agent that answers questions about a PDF from its extracted text. |

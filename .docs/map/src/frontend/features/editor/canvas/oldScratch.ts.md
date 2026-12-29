@@ -1,6 +1,19 @@
 # `src/frontend/features/editor/canvas/oldScratch.ts`
 
-Moves the one unsaved canvas older builds kept in `localStorage` into a stored canvas.
+Moves the unsaved scratch canvas that older builds kept in the browser into a stored canvas.
+
+Consumes:
+- `localStorage` key `scratch-canvas-doc`
+- Creation of a document on the server
+
+Provides:
+- A scratch canvas with content is stored as `Scratch <date>.canvas`
+
+Invariants:
+- The browser copy is removed only after the server stored it and if it is unchanged
+
+Facts:
+- A canvas without content is removed without being stored; unreadable text stays and the error is logged
 
 ## Directory
 

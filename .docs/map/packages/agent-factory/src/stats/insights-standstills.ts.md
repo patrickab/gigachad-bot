@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/stats/insights-standstills.ts`
 
-The `standstills` section of the `insights` answer (contract standstill): how often and how long waves stood still, per…
+Measures how often and how long waves stood still without meaning to, per plan, week and cause.
+
+It computes from a wave's event log and the recorded work spans and gate runs, never from a recorded duration, so waves of every release are measured alike.
+
+Consumes:
+- A wave's declaration and events, for its stages and open questions
+- The spans and gate runs of the run facts
+
+Provides:
+- The standstills section of the insights answer, the longest figure first, with counts of waves the run facts cover and do not cover
+- The standstill stretches of each covered wave, and what a wave's log says of its rests
+
+Invariants:
+- A standstill is at least 5 minutes without a span or gate and without a rest on purpose: queued, merge hold, reviewing, merging, an open question, or the wait for the gate proof of its base
+- The gate-proof wait ends at the first gate or non-orchestrator span after it
+
+Facts:
+- A stretch takes the cause in force for most of it, not the one at its start: the runner writes the cause just after the last work ended
+- A coder's question passed to the supervisor has no answer in the log: the coder's next span closes it
+- The last stretch of a live wave counts only when the wave is known to rest, since a span or gate is recorded only when it ends
+- Weeks are named by their Monday in UTC
 
 ## Directory
 

@@ -1,12 +1,12 @@
 # `perf`
 
-Records the app's timings and machine state, and reports and benchmarks where time goes.
+Records the app's timings, machine state and factory history, and reports and benchmarks where time goes.
 
 The measurements show which waits and sizes of the app are worth improving and how they change between commits. They lie outside the repository, in one folder per machine: raw lines per day, and for each compacted day a compressed file of records and one of daily summaries. A process of the app writes its own raw file once its start code turns recording on and names which instance of the app it is; without that nothing is recorded. Besides events, processes record samples, a state taken about every 10 seconds, such as the machine's load and processes, the lag of an event loop or which agent sessions run, so that a slow event can be explained by its moment.
 
 A recorded call only appends to memory, and about once a second the lines go to the process's file of the current day; what cannot be written is dropped and counted. The backend's recorder is in Python and genai-host's in TypeScript, and `record-cases.json` holds example events both must write the same way. The backend also records what the browser page measured, and marks what an agent's browser caused with an instance of its own, except in a preview. Compaction, a command the backend starts regularly, turns each finished day's raw files into the two compressed files, deletes the raw files only after both are in place, and removes the records of days beyond an age or total size limit while their summaries stay. Reading merges raw lines and compacted records, so a caller asks for dates and need not know which form a day has.
 
-On top of that, one report command ranks what took the most time, leaving samples out unless asked for, and another follows one figure over the commits; unless an instance is asked for, both leave out previews and agents' browsers, except that the report of one trace or one moment shows every instance. The parts they share lie in `report_parts.py`. To tell whether the machine was loaded, the ranking also reads the samples that the agent factory (the part that has coding agents build changes in the background) writes itself. With `--at` or `--slowest` the report puts events beside the samples of their time, and with `--browser` it shows what the user felt instead: it splits each wait into page, network, backend, engine and model by joining the page's record with the server records of the same trace. The benchmarks in `bench/` measure chosen waits and sizes on demand and record them like any other measurement; one of them instead drives a browser through the app and checks that the page's own records arrive. `reports/` holds written reports of performance rounds, and `README.md` explains how to use all of it and how to add a measurement.
+On top of that, one report command ranks what took the most time, leaving samples out unless asked for, and another follows one figure over the commits; unless an instance is asked for, both leave out previews and agents' browsers, except that the report of one trace or one moment shows every instance. The parts they share lie in `report_parts.py`. To tell whether the machine was loaded, the ranking also reads the samples that the agent factory (the part that has coding agents build changes in the background) writes itself. With `--at` or `--slowest` the report puts events beside the samples of their time, and with `--browser` it shows what the user felt instead: it splits each wait into page, network, backend, engine and model by joining the page's record with the server records of the same trace. The benchmarks in `bench/` measure chosen waits and sizes on demand and record them like any other measurement; one of them instead drives a browser through the app and checks that the page's own records arrive. `reports/` holds written reports of evaluation rounds on the app and the factory, and `README.md` explains how to use all of it and how to add a measurement.
 
 Apart from these records, what the factory did and what its reviews read and said is kept for good: figures on waves, tasks, agents, reviews and gates, review findings, the reviewers' prompts, patches and reports, and, from the app's database, what became of workspace review rounds and their translations. `factory_export.py`, which the backend runs at start and hourly outside a preview, asks the factory and the database for them; `factory_records.py` stores and reads the tables, those that may hold prompts, code or answers in a folder apart, and `review_records.py` declares the review tables. A part of the export that fails leaves its stored records whole and the other parts their turn, and after a failed or broken-off factory part the next export asks for everything again.
 
@@ -31,23 +31,30 @@ Apart from these records, what the factory did and what its reviews read and sai
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
 | [`bench/`](perf/bench.md)                          | Commands that measure one user-visible wait or size each on demand, to compare commits and instances. |
-| [`reports/`](perf/reports.md)                      | ? |
+| [`reports/`](perf/reports.md)                      | Dated written reports of evaluation rounds on the performance of the app and on the agent factory. |
 | [`README.md`](perf/README.md.md)                   | Explains the performance records and factory records: what is kept, where it lies, how to read, report and measure. |
-| [`browser_report.py`](perf/browser_report.py.md)   | Answer what the user felt: `uv run python -m perf.report --browser` shows the web page's waits, traffic, smoothness and… |
-| [`compact.py`](perf/compact.py.md)                 | Turn every finished day of raw performance records into Parquet and limit how much detail is kept. |
-| [`factory_export.py`](perf/factory_export.py.md)   | `python -m perf.factory_export [--all]` brings the tables of `perf.factory_records` and `perf.review_records` up to… |
-| [`factory_records.py`](perf/factory_records.py.md) | Keeps records of the agent factory for good, one table per kind of record, and reads them as polars frames. |
-| [`follow.py`](perf/follow.py.md)                   | Follow one figure over time and name the commits where it jumped: `uv run python -m perf.follow --area A --name N`. |
-| [`moment_report.py`](perf/moment_report.py.md)     | Answer what the machine was doing at a time: at a moment (`--at`) or at the end of the slowest events (`--slowest`). |
-| [`package.json`](perf/package.json.md)             | ? |
-| [`record-cases.json`](perf/record-cases.json.md)   | ? |
-| [`recorder.py`](perf/recorder.py.md)               | Records what the app's Python processes measure, one `PerfRecord` per JSON line. |
-| [`recorder.ts`](perf/recorder.ts.md)               | Records what the app's TypeScript processes measure, one `PerfRecord` per JSON line. |
-| [`report.py`](perf/report.py.md)                   | Answer where the app's time goes: `uv run python -m perf.report` ranks what took the most time among the recorded… |
-| [`report_parts.py`](perf/report_parts.py.md)       | What the reports over performance records share: which records they take and compare, their figures, texts and tables. |
-| [`review_records.py`](perf/review_records.py.md)   | Keeps the agent factory's reviews and the app's translations of them, so that they can be judged and run again. |
-| [`store.py`](perf/store.py.md)                     | Read performance records and daily summaries as polars frames with the columns of `RECORD_SCHEMA` and `SUMMARY_SCHEMA`. |
-| [`tsconfig.json`](perf/tsconfig.json.md)           | ? |
+| [`browser_report.py`](perf/browser_report.py.md)   | Reports what users felt in the web page: waits split by cause, traffic, smoothness, slow inputs and memory. |
+| [`compact.py`](perf/compact.py.md)                 | Turns finished days of raw performance records into Parquet with daily summaries and drops old detail. |
+| [`factory_export.py`](perf/factory_export.py.md)   | Command that copies the agent factory's figures and reviews and the app's workspace reviews into lasting records. |
+| [`factory_records.py`](perf/factory_records.py.md) | Stores records of the agent factory for good in Parquet tables, and reads them back as polars frames. |
+| [`follow.py`](perf/follow.py.md)                   | Command that follows one performance figure over days or weeks and names the commits where it jumped. |
+| [`moment_report.py`](perf/moment_report.py.md)     | Reports what the machine, its processes and agents were doing at a given time or during the slowest events. |
+| [`package.json`](perf/package.json.md)             | Makes the TypeScript performance recorder importable as the workspace package `perf`, with its type check. |
+| [`record-cases.json`](perf/record-cases.json.md)   | Shared test cases that hold the Python and TypeScript performance recorders to the same record line format. |
+| [`recorder.py`](perf/recorder.py.md)               | Records timings and sizes measured in the app's Python processes as one JSON line per event. |
+| [`recorder.ts`](perf/recorder.ts.md)               | Records timings, traces and event loop lag of the app's TypeScript processes as one JSON line per event. |
+| [`report.py`](perf/report.py.md)                   | Command that reports where the app's time goes, ranking bottlenecks from the performance records. |
+| [`report_parts.py`](perf/report_parts.py.md)       | Shared rules of the performance reports: which records count, what they are compared with and how they print. |
+| [`review_records.py`](perf/review_records.py.md)   | Declares the lasting tables of code reviews and their translations, and tells what became of each finding. |
+| [`store.py`](perf/store.py.md)                     | Reads the stored performance records and daily summaries as polars frames, raw and compacted alike. |
+| [`tsconfig.json`](perf/tsconfig.json.md)           | TypeScript type-check settings for the TypeScript files directly in `perf/`. |
+
+## Entry points
+
+- [`perf/compact.py`](perf/compact.py.md) — `python -m perf.compact`, run by the backend or by hand
+- [`perf/factory_export.py`](perf/factory_export.py.md) — `python -m perf.factory_export [--all]`
+- [`perf/follow.py`](perf/follow.py.md) — `uv run python -m perf.follow --area A --name N`
+- [`perf/report.py`](perf/report.py.md) — `uv run python -m perf.report`: the performance reports
 
 ## Imports from
 

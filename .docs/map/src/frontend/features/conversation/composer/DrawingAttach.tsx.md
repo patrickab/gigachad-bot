@@ -1,6 +1,19 @@
 # `src/frontend/features/conversation/composer/DrawingAttach.tsx`
 
-The composer's drawing dialog: a confirmed drawing becomes an attachment, or markdown read from it by the OCR panel.
+The message box's drawing dialog, which attaches a drawing as an image or as text read from it by OCR.
+
+Consumes:
+- The drawing pad, which uploads the drawing
+- The OCR model setting and the OCR panel
+
+Provides:
+- In `attach` mode the uploaded drawing goes to `onAttach`
+- In `ocr` mode the recognised text goes to `onUpload` as a markdown file
+- A failure while confirming shows in the drawing dialog, which stays open
+
+Facts:
+- In `ocr` mode the drawing is uploaded too, but not attached
+- The OCR panel is portalled to the page body
 
 ## Directory
 

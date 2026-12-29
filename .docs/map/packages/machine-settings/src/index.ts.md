@@ -1,6 +1,13 @@
 # `packages/machine-settings/src/index.ts`
 
-This machine's settings for TypeScript: values, their sources, the error of a refused file and whether it is scarce.
+Public import of the machine settings: their values and sources, the refused-file error and the scarcity check.
+Entry: TypeScript import of this machine's settings
+
+Consumes:
+- The reader of the machine file, the entry types and the scarcity rule of this package
+
+Provides:
+- What code outside the package gets when it imports `machine-settings`
 
 ## Directory
 

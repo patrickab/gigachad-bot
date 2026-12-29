@@ -22,8 +22,8 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 
 | Name                                                                       | Description |
 | -------------------------------------------------------------------------- | --- |
-| [`__init__.py`](factory_client/__init__.py.md)                             | ? |
-| [`factory_agent_sessions.py`](factory_client/factory_agent_sessions.py.md) | Finds the files and engine threads the factory recorded for an agent's session. Reads files: call it in a thread. |
+| [`__init__.py`](factory_client/__init__.py.md)                             | Empty file that marks the agent factory client folder as a Python package. |
+| [`factory_agent_sessions.py`](factory_client/factory_agent_sessions.py.md) | Looks up which session file and engine threads the agent factory recorded for one of its agents' sessions. |
 | [`factory_changes.py`](factory_client/factory_changes.py.md)               | Watches the agent factory's state on disk and tells listeners what changed, so the interface need not poll |
 | [`factory_cli.py`](factory_client/factory_cli.py.md)                       | Runs the agent factory's actions for the backend, one `factory` command process per call. |
 | [`factory_images.py`](factory_client/factory_images.py.md)                 | Stores images attached to a factory task or message where the coding agent can open them. |
@@ -31,10 +31,10 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`factory_supervisors.py`](factory_client/factory_supervisors.py.md)       | Finds which sessions started a factory wave or have a factory scout or explainer working for them |
 | [`factory_task_code.py`](factory_client/factory_task_code.py.md)           | Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree. |
 | [`factory_workspaces.py`](factory_client/factory_workspaces.py.md)         | The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release |
-| [`generated_models.py`](factory_client/generated_models.py.md)             | What the agent factory answers and its agents hand over. |
-| [`mounted_repositories.py`](factory_client/mounted_repositories.py.md)     | Registers the git repositories the user mounted with the factory, so that their setup form and board work at once. |
+| [`generated_models.py`](factory_client/generated_models.py.md)             | Generated Python models of what the agent factory answers and its agents hand over. |
+| [`mounted_repositories.py`](factory_client/mounted_repositories.py.md)     | Registers the git repositories behind the user's mounted folders with the agent factory. |
 | [`plan_starts.py`](factory_client/plan_starts.py.md)                       | Background sweep that lets the factory resume missed work: due plans and finding explainers. |
-| [`pyproject.toml`](factory_client/pyproject.toml.md)                       | ? |
+| [`pyproject.toml`](factory_client/pyproject.toml.md)                       | Package manifest of the backend's agent factory client, naming the packages it depends on. |
 
 ## Imports from
 

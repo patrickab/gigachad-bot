@@ -4,21 +4,22 @@ Building blocks shared by all screens of the web app: general interface parts, c
 
 Desktop screens, the phone UI and shared-link pages all use these components, so a control or document drawn with them looks and behaves the same on each. Some content goes around them: a shared file other than a canvas is drawn by the browser itself, and the phone has a message field of its own. Most parts serve several features, a few just one, and none imports a feature: usually the feature supplies the data and reacts to callbacks, while a few parts, such as the connection status, read app-wide state themselves.
 
-The parts divide by what they show. `ui/` holds the controls and frames around content, such as buttons, dialogs, pickers, sidebars and the message editor; `content/` shows the content itself, such as markdown, PDFs, charts and untrusted HTML; `diagram/` holds shared parts of diagrams of nested, connected cards, such as the nesting of cards, the routes of connections and the camera. Inside `ui/`, larger parts are layered on smaller ones, so a change to a shared base such as the modal backdrop or the pill popover reaches the dialogs or pickers built on it.
+The parts divide by what they show. `ui/` holds the controls and frames around content, such as buttons, dialogs, pickers, sidebars, the message editor and floating views that snap into the sidebar, side panel or a tab; `content/` shows the content itself, such as markdown, PDFs, charts and untrusted HTML; `diagram/` holds shared parts of diagrams of nested, connected cards, such as the nesting of cards, the routes of connections and the camera, and a frame for diagrams already drawn as pictures. Inside `ui/`, larger parts are layered on smaller ones, so a change to a shared base such as the modal backdrop or the pill popover reaches the dialogs or pickers built on it.
 
 ## Boundaries
 
 - Of the frontend's own code, imports only its contexts, hooks, `lib` and the chat-ui package, never a feature or an app page
 - Any feature, app page or phone screen of the frontend may use it
+- Users' plugins pass props and columns to the data table: add to them, never rename (`src/frontend/components/ui/DataTable.tsx`)
 
 ## Where to change
 
 - Change how markdown or formulas are rendered or edited in place: `src/frontend/components/content/LaTeXMarkdown.tsx`, `src/frontend/components/content/markdown`
 - Change PDF page rendering, zoom or jumping to a spot: `src/frontend/components/content/PdfViewer.tsx`, `src/frontend/components/content/pdf`
-- Change where dialogs and floating windows are centered or how they close: `src/frontend/components/ui/Dialog.tsx`, `src/frontend/components/ui/FloatingWindow.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
+- Change where dialogs and modal windows are centered or how they close: `src/frontend/components/ui/Dialog.tsx`, `src/frontend/components/ui/FloatingWindow.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
+- Change how floating views move, dock or snap into the sidebar, side panel or a tab: `src/frontend/components/ui/snap-view`
 - Change how the searchable pickers open, filter or preview entries: `src/frontend/components/ui/CommandPicker.tsx`, `src/frontend/components/ui/PillPopover.tsx`
 - Change the background shades of nested cards and columns: `src/frontend/components/ui/ElevatedContainer.tsx`
-- Change the indentation, guide lines or row look of trees: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
 
 ## Parent
 

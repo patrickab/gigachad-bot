@@ -13,7 +13,7 @@ Everything on a canvas, except a window shown fullscreen, is placed through the 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
 | [`CanvasDotGrid.tsx`](camera/CanvasDotGrid.tsx.md)   | The dotted background grid that moves and scales with the canvas. |
-| [`liveCamera.ts`](camera/liveCamera.ts.md)           | The camera as shown in this frame, outside React state, so that only its subscribers render while it moves. |
+| [`liveCamera.ts`](camera/liveCamera.ts.md)           | Types the drawing canvas's camera as shown in the current frame, held outside React state. |
 | [`useCanvasCamera.ts`](camera/useCanvasCamera.ts.md) | Pan and zoom of one desktop canvas by wheel, pointer drag and touch, and conversion from screen to canvas points. |
 
 ## Imports from

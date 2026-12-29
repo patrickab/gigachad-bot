@@ -1,6 +1,22 @@
 # `src/lib/assistant/chat_cleanup.py`
 
-Deletes what deleted chats leave behind: uploads, derived data and sandbox files.
+Cleans up after deleted chats: their uploads, derived data and sandbox files.
+
+A caller hands it the deletion itself, which records what it released; only after that succeeds are the leftovers removed. The backend's routes that delete chats or projects use it.
+
+Consumes:
+- The content package's record of released references and their release
+- The sandbox file store, to delete assets no chat uses anymore
+
+Provides:
+- Running a deletion off the event loop, then cleaning up what it released and returning its result
+
+Invariants:
+- A failing deletion cleans up nothing
+
+Facts:
+- A failure with sandbox files is only logged, since the chats are gone by then
+- A failure releasing references is not caught: the caller gets the error although the chats are already deleted
 
 ## Directory
 

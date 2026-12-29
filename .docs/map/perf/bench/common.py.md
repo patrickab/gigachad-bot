@@ -1,6 +1,22 @@
 # `perf/bench/common.py`
 
-What the benchmarks share: the backend they measure, timed reads of it, and their results as records and a table.
+Shared base of the benchmarks: finds the backend to measure, times requests and records and prints results.
+
+Consumes:
+- Backend addresses in `deploy/addresses.json`
+- The listening process of a port, found with `ss` and `/proc`, for its checkout and environment
+
+Provides:
+- The common arguments (instance, backend address, checkout, runs) and a timed client of the backend
+- Results recorded under `bench.<name>` and shown with p50, p95 and the first run
+
+Invariants:
+- A failed request ends the benchmark, so no table mixes failures into its times
+- Records carry the commit of the measured backend's checkout, not of the benchmark's
+
+Facts:
+- A preview has no fixed address and needs `--backend`; `--backend` needs `--instance`
+- The first run has a column of its own, since it often finds nothing cached
 
 ## Directory
 

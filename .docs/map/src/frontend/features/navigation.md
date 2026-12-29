@@ -28,8 +28,8 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`ArchiveSelector.tsx`](navigation/ArchiveSelector.tsx.md)             | Sidebar header popover that lists projects and directories and restores archived ones. |
 | [`BranchContext.tsx`](navigation/BranchContext.tsx.md)                 | Shares the saved chats, how they branch from each other, and the actions that branch, merge, move and delete them. |
 | [`ChatBranchPreview.tsx`](navigation/ChatBranchPreview.tsx.md)         | Draws the branch tree of the open chat above its sidebar row, with merge and delete per branch. |
-| [`ClaudeAccounts.tsx`](navigation/ClaudeAccounts.tsx.md)               | The Claude subscriptions of the usage section: a list of which one Pi uses (and so is billed), switching to another,… |
-| [`ClaudeApiKeyDialog.tsx`](navigation/ClaudeApiKeyDialog.tsx.md)       | The API key of one Claude account: entering, replacing and removing it. The stored key itself never comes back. |
+| [`ClaudeAccounts.tsx`](navigation/ClaudeAccounts.tsx.md)               | The Claude subscriptions in the usage display: switch, add, remove, set API keys and spend limit resets. |
+| [`ClaudeApiKeyDialog.tsx`](navigation/ClaudeApiKeyDialog.tsx.md)       | Dialog to enter, replace or remove a Claude account's API key with its monthly credit and renewal day. |
 | [`FileMountPicker.tsx`](navigation/FileMountPicker.tsx.md)             | Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link. |
 | [`ProviderUsage.tsx`](navigation/ProviderUsage.tsx.md)                 | Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset. |
 | [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed. |
@@ -38,7 +38,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`TabManager.tsx`](navigation/TabManager.tsx.md)                       | Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item. |
 | [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs. |
 | [`UsageDashboard.tsx`](navigation/UsageDashboard.tsx.md)               | Dashboard of token use and cost over time, by provider, model, day and project. |
-| [`formatReset.ts`](navigation/formatReset.ts.md)                       | Shows how long it takes until a usage limit resets. |
+| [`formatReset.ts`](navigation/formatReset.ts.md)                       | Writes the minutes until a usage limit resets in their two largest units, such as `2d 5h`. |
 | [`itemKinds.ts`](navigation/itemKinds.ts.md)                           | Defines, for each kind of thing a tab can show, how it is named and whether it counts as an open file. |
 | [`tabs.ts`](navigation/tabs.ts.md)                                     | The rules for tabs, free of UI: where an item opens, what moves and deletions do to tabs, and how tabs are restored. |
 | [`useArchivedDirectories.ts`](navigation/useArchivedDirectories.ts.md) | Remembers which code folders the user archived out of the sidebar, on this device. |

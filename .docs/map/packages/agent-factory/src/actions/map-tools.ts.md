@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/actions/map-tools.ts`
 
-The map tools of every agent over the `repo-map` package: `map_read` and `map_write`.
+The tools with which agents read and write the repository map, its notes on files and directory overviews
+
+`map_read` and `map_write` sit over the `repo-map` package and add what the factory knows about the caller: which commit to read, who writes, what it may write and what to log. The agent tool table and the Pi extension serve them.
+
+Consumes:
+- The `repo-map` library for views, usage, notes and overviews, including its reader and writer guidance
+- The caller's context: map store, checkout, commit, role, author, plan, session and a scout's allowed directories
+- The map-use log and a scout's written log
+
+Provides:
+- Both tool definitions for a full context, and a read-only `map_read` for supervisor sessions that logs nothing
+- The map context of a task's coder, read and checked at a snapshot commit of its worktree
+- Long answers in parts; an unknown path answered as unknown without failing the others
+
+Invariants:
+- Store, commit and author come from the caller's context, never from the model
+- A `map_write` call names exactly one mode's fields, else nothing is written
+- With `writes` in the context, overviews of other directories are refused; notes are not limited by it
+
+Facts:
+- The snapshot is needed because a coder never commits; an overview written against it is current once the same content merges
+- A batch is refused whole when empty, over 150 entries or naming a file twice; otherwise one refused note blocks no other
+- Only directory views are logged as reads, and only for the first part of an answer
+- Index reads of a directory missing from the index fall back to views, as it may hold tests
 
 ## Directory
 

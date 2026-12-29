@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/plan/link-changes.ts`
 
-What follows a change of links between goals, or of the plan a goal belongs to (contract wave-links): the factory acts…
+Makes the factory act at once when links between goals, or a goal's plan, change.
+
+Without it, a freed or newly blocked wave would only be noticed at the next sweep of due plans. It wraps writes of the brainstorm, wakes the runners and due plans concerned, and tells writer and supervisor about code that still lands or a plan that can no longer land.
+
+Consumes:
+- The specification records before and after a write
+- Waves of plan stores, plan states and git ancestry of merged commits
+- The due plans (`plan-due.ts`) and wave runners to wake
+
+Provides:
+- `withLinksChanged`: runs a write, then acts on the goals whose links or plan changed, also when the write throws after writing; returns notes for the writer
+- `linksChanged`: wakes the runners of the goals' open waves and the due plans; safe to repeat
+
+Invariants:
+- Nothing here undoes or fails the write: failures are recorded as tool failures of the factory
+- `linksChanged` only wakes what decides for itself, so a lost call is made up for by the sweep
+
+Facts:
+- In a sandbox call the open waves are not woken, only the due plans
+- A removed link from a merged wave takes no code back out: the branch is not rewritten, and the note names the code that still lands with the plan
+- That note is only given when the unlinked goal is of another plan and its merged code is in this wave's merge but not yet in the plan's target
+- A deleted goal that another goal links to holds that plan back; after its wave merged, no runner reports it, so it is told here with an attention card
+- If acting on the changes fails, the writer gets no notes
 
 ## Directory
 

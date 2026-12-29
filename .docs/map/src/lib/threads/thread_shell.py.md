@@ -1,6 +1,25 @@
 # `src/lib/threads/thread_shell.py`
 
-Shell commands the user runs in an agent thread with `!` or `!!`; the output of `!` goes to the agent with the next…
+Runs the shell commands a user types in an agent thread and passes their output on to the agent.
+
+A `!` command's output goes to the agent with the next message; a `!!` command's output does not.
+
+Consumes:
+- `bash -lc` with the user program environment
+- `bwrap` for read-only runs
+
+Provides:
+- `run_shell`: output and exit code, killed with its process group after 600 s
+- `with_context` and `split_context`: put pending output and widget errors before a message and take them off again
+
+Invariants:
+- `split_context` matches whole blocks as `with_context` writes them, and `may_hold_context` relies on their opening words
+
+Facts:
+- Output is cut to the last 2000 lines or 50 KiB
+- The pipe is made with `os.pipe`: with `asyncio` pipes, waiting would wait for the pipe's end instead of the shell's
+- The pipe is read to its end also after the run, since closing it would kill background processes
+- A read-only run raises `FileNotFoundError` without `bwrap`
 
 ## Directory
 

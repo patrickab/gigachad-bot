@@ -2,29 +2,30 @@
 
 Defines what a factory action is, plus the parameter schemas, helpers and help text all actions share
 
-An action is one command of the factory, such as starting a task, called by the command line, other programs or agents. This file is the common form every action is declared in, so that its schema, help text, execution and the card shown to people stay in one place. It also renders the action list and the full help of one action.
+An action is one command of the factory, such as starting a task, called by the command line, other programs or agents. This file is the common form every action is declared in, so that its schema, help text, execution and the card shown to people stay in one place.
 
 Consumes:
-- pi-schema property records: a parameter is required unless wrapped in opt()
+- pi-schema property records: a parameter is required unless wrapped in `opt()`
 - The git primary checkout lookup, to turn any path inside a repository into its main checkout
 - The task body fields of the task domain, merged into the schema of a wave task
 
 Provides:
 - Parameter, result and view types inferred from one declaration, on which the action name and result types are built
-- An action's help given as text or as a function that builds it each time it is read, not while the module loads
-- One shared description for each parameter key that several actions offered to a role describe differently, used in the merged schema of the agents' tool
+- An action's help given as text or as a function that builds it when it is read, not while the module loads
+- One shared description for each parameter key that two or more offered actions declare
 - A `repo` parameter resolved against the caller's directory: invalid when relative without one, not_found outside a git repository
+- A stricter repository lookup that also refuses a submodule or a bare repository, where git run in the folder above would act on the surrounding repository
+- The action list, and one action's full help with every parameter, as text for agents
 
 Invariants:
 - Run, view and cause reader are functions, so an action's JSON carries only its spec
 - A shared parameter description must be true for every action that declares the key
-- A key without a shared description shows the first action's own text in the merged schema, so a key described differently by two actions of a role needs one
 - The spec keeps the key order summary, help, params, mutates, repair, which clients print
 
 Facts:
 - An action without a view is never offered to an agent and prints as JSON
-- A repair action stays callable but is left out of the supervisor's tool
-- Params are checked once before the run by the dispatcher; a run checks only what the schema cannot express
+- A repair action stays callable but is left out of the supervisor's `factory` tool
+- Params are checked against the schema once before the run by `callAction`; a run checks only what the schema cannot express
 
 ## Directory
 

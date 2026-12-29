@@ -1,6 +1,29 @@
 # `perf/recorder.ts`
 
-Records what the app's TypeScript processes measure, one `PerfRecord` per JSON line.
+Records timings, traces and event loop lag of the app's TypeScript processes as one JSON line per event.
+
+It is the TypeScript counterpart of `perf/recorder.py`, imported as the package `perf` by genai-host and the Pi service. Both write the same files and line format.
+
+Consumes:
+- `GIGACHAD_PERF_INSTANCE` (unset and no instance given: nothing is recorded) and `GIGACHAD_PERF_DIR`
+- The commit of the checkout it lies in, `unknown` in a release without `.git`
+
+Provides:
+- Events, timed calls, periodic samples and event loop stalls in `raw/<UTC day>/<process>-<pid>-<random>.jsonl`
+- A trace that follows everything awaited within a call
+
+Invariants:
+- Recording neither throws nor blocks: what does not fit or cannot be written is dropped and counted
+- `area`, `name` and `detail` hold no user text, paths, queries or secrets
+- The line format matches the Python recorder (`perf/record-cases.json`)
+
+State:
+- One recorder per process with up to 10,000 buffered lines
+
+Facts:
+- `Bun.spawn` without `env` still hands a child the removed instance variable: pass `env: process.env`
+- A signal the process does not handle loses the last second of records
+- A stall's time is the gap between two ticks, up to 50 ms more than the stall itself
 
 ## Directory
 

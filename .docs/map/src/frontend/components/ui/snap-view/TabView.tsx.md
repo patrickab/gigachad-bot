@@ -1,6 +1,16 @@
 # `src/frontend/components/ui/snap-view/TabView.tsx`
 
-A view filling a tab: `navigateView` changes what the tab shows, `closeView` gives the tab back to its chat.
+Shows a floating view as the content of a tab.
+
+Consumes:
+- The view kind's render and title, the tab context and the open views registry
+
+Provides:
+- Navigating and closing the view in its tab, where closing gives the tab back to its chat
+
+Facts:
+- The view's name is stored on the tab item so that lists name it without mounting it
+- An item of a kind that no longer exists shows a notice
 
 ## Directory
 

@@ -28,7 +28,7 @@ When a file opens, `useTexProject.ts` asks the backend for its project, and `Lat
 | [`AddSlide.tsx`](latex/AddSlide.tsx.md)                   | Picker in the LaTeX workbench's top bar for adding a ready-made slide to a presentation, with a rendered preview. |
 | [`DownloadPdfButton.tsx`](latex/DownloadPdfButton.tsx.md) | Button in the LaTeX workbench that saves the built PDF under the document's own name. |
 | [`LatexBuildStatus.tsx`](latex/LatexBuildStatus.tsx.md)   | Top bar indicator of the LaTeX build: building, built or failed, with the TeX errors and log tail on click. |
-| [`LatexComments.tsx`](latex/LatexComments.tsx.md)         | Comments and questions on the built PDF of a LaTeX project: they go to the project's chat, named by their source lines. |
+| [`LatexComments.tsx`](latex/LatexComments.tsx.md)         | Comments and questions on a LaTeX project's built PDF, sent to its chat with their source lines |
 | [`LatexPdfPane.tsx`](latex/LatexPdfPane.tsx.md)           | PDF side of the LaTeX workbench: shows the built document and swaps in new builds without losing the reader's place. |
 | [`LatexRootPicker.tsx`](latex/LatexRootPicker.tsx.md)     | List shown in place of the PDF when a LaTeX file has candidates but no known root document, to choose which file builds. |
 | [`LatexWorkbench.tsx`](latex/LatexWorkbench.tsx.md)       | The desktop LaTeX workbench: Neovim over a project's files beside its live-built PDF, with a chat about the project. |

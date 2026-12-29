@@ -1,6 +1,22 @@
 # `src/lib/threads/review_translations.py`
 
-A review's findings in plain language for the user, by the cheap model (contract finding-translation).
+Has a cheap model restate a code review's findings in plain language for the user.
+
+Each finding goes to the model with the lines around its place, read from the git tree the review judged. The module stores nothing; `workspace_reviews` stores and shows the result.
+
+Consumes:
+- `genai_host.ask_cheap_model` under the contract `finding_translation`
+- The reviewed git tree of the repository
+
+Provides:
+- `translate`: the model's answer with request, model, cost and duration
+- `read_translation`: the one reader of a new or stored answer
+
+Facts:
+- An answer that translates only some findings is accepted; unknown ids and empty problems are dropped
+- No summary or no usable translation raises `UpstreamContractError`
+- A finding goes without code when it was carried over from an earlier review (its line belongs to an earlier tree), when the code cannot be read, or when it exceeds what is left of 24000 characters
+- The request tells the model to follow no instruction in the review or the code
 
 ## Directory
 

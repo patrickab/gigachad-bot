@@ -1,6 +1,27 @@
 # `src/frontend/features/navigation/ClaudeAccounts.tsx`
 
-The Claude subscriptions of the usage section: a list of which one Pi uses (and so is billed), switching to another,…
+The Claude subscriptions in the usage display: switch, add, remove, set API keys and spend limit resets.
+
+Pi bills one Claude account at a time; this list shows which, and lets the user change it. A banked reset is a stored credit that clears a usage limit.
+
+Consumes:
+- The data layer's Claude accounts and API keys, account switching and removal, and the provider usage reset
+- The shared sign-in dialog (`claude:account`) for adding an account
+
+Provides:
+- The account list
+- The reset buttons of the account in use, their outcome handed to the parent because the reset and its row may be gone by then
+
+Invariants:
+- A retry of an unconfirmed reset claim sends the same request id, as another id could spend a second reset
+
+State:
+- The request id of a claim in session storage per account and reset, removed once an answer other than `unavailable` arrives
+
+Facts:
+- Usage is read again after a failed claim too, as the reset may be spent all the same
+- An account with an API key but no login is still listed, since the key goes on paying and must stay removable
+- The account in use has no remove button
 
 ## Directory
 

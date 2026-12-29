@@ -1,6 +1,19 @@
 # `src/frontend/features/factory/panel/setup/setupValues.ts`
 
-What a field of the setup form shows for the file's value, and what it sends when changed.
+Translates between `factory.yaml` values and what the setup form's fields show and send
+
+Consumes:
+- The factory's field descriptions, current values and YAML sections, and the command line conversion
+
+Provides:
+- A field's shown input per control kind and the change to send for an edit
+- Detection of command values too complex for the form
+
+Invariants:
+- An emptied field or empty choice list sends null, which removes the key so its default holds again
+
+Facts:
+- YAML fields send their text as is for the factory to parse; a switch always sends a boolean
 
 ## Directory
 

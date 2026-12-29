@@ -1,6 +1,12 @@
 # `src/frontend/features/pi/ThreadPlot.tsx`
 
-A plot the thread's agent showed (tool `show_plot`), drawn in the transcript under its name.
+Draws a plot an agent showed with `show_plot` in the transcript, under its title.
+
+Consumes:
+- The figure of one thread's tool call from the backend and the shared plot element
+
+Provides:
+- The captioned plot with a loading placeholder and an error line
 
 ## Directory
 

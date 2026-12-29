@@ -1,6 +1,15 @@
 # `agents/contracts/submit-report.ts`
 
-What a scout or an explainer ends its run with: its report.
+Defines how a scout or explainer agent hands over its report, as one text.
+
+Consumes:
+- The hand-over contract type
+
+Provides:
+- The `submit_report` hand-over
+
+Facts:
+- The schema accepts a blank report, although the description forbids it
 
 ## Directory
 

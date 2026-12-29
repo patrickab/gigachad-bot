@@ -1,6 +1,17 @@
 # `src/frontend/features/factory/panel/planGraph/StateDot.tsx`
 
-The state dot in the plan graph's tones: each has a shape or sign besides its colour.
+The coloured state mark of the plan graph, with a distinct shape or sign per state
+
+Consumes:
+- The plan graph model's state tones and the shared status dot
+
+Provides:
+- One mark per tone, readable without colour
+- The set of tones that mean work is under way
+
+Facts:
+- A share of work done is drawn only for running, review and merging tones and when it is above zero
+- The `owner` tone is an exclamation mark drawn here, not a status dot
 
 ## Directory
 

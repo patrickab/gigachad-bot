@@ -1,6 +1,31 @@
 # `packages/merge-queue/src/queue.ts`
 
-Merges a branch into its target: waits for its turn in the target's queue, then prepares, checks, seals and lands it.…
+Runs one merge: waits its turn for the target branch, then prepares, checks, seals and lands it.
+
+The caller supplies what each step does; this file owns their order, the retries and the turn, which lasts until the caller's after-landing step has finished. A branch or target that moved during an attempt starts another one.
+
+Consumes:
+- The caller's callbacks: while waiting, prepare, checks, seal, refresh the target, before the move, after landing
+- The slot pool of `memory-store`, one slot per target under the git common dir
+- Batch sharing and the locked branch move of this package
+
+Provides:
+- `merge`, with a result that says landed, stopped by the caller, checks failed, cancelled, branch moved, or why the target was not moved
+- Turns per target in queue order; merges into different targets do not wait for each other
+
+Invariants:
+- A check result, pass or failure, does not count if the merged branch moved during the run
+- The queue folder name stays, because older factory releases queue there too
+
+State:
+- One queue folder per target: `factory-merge-pool/targets/<encoded branch>` in the git common dir
+
+Facts:
+- A commit that reaches the merged branch after the last look is not landed
+- The last attempt skips the looks before the move; the move itself still refuses a target that moved
+- A proven candidate or one covered by a batch verdict runs no checks, so `checked` is not called
+- `skipsQueue` takes no turn and is typed for merges without checks only
+- A throw from `landed` comes after the target has moved
 
 ## Directory
 

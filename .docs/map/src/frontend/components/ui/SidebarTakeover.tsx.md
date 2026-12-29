@@ -1,21 +1,24 @@
 # `src/frontend/components/ui/SidebarTakeover.tsx`
 
-Lets the view in front fill the app's left sidebar while it shows, e.g. a diff with its changed files.
+Lets the view in front fill the app's left sidebar while it is on screen, e.g. a diff with its file list.
 
 Consumes:
-- An IntersectionObserver to tell whether the claiming view is on screen
-- The sidebar component announcing that it exists
+- A mounted sidebar that offers itself
 
 Provides:
-- A claim with its own open state and the slot the content's DOM is moved into
+- A claim on the sidebar with open and covering state, its slot and its content bar
+- Uncovering a claimed sidebar
+
+Invariants:
+- `onClose` given to the claim is stable
 
 State:
-- The current claim in a module store; scroll positions of taken-out content in a weak map
+- The current claim and the number of mounted sidebars, in module stores
 
 Facts:
-- A released claim is cleared only after 60 ms, so the navigation does not flash while another view claims
-- A shut panel's content still intersects with no area, so the ratio decides
-- A claimed view's content stays in its own React tree and only its DOM lies in the sidebar, so its state outlives a tab switch
+- Release waits 60 ms so that the navigation does not flash between two claiming views
+- The user's own open or shut setting is untouched while a view claims the sidebar
+- Scroll positions are saved when the content leaves the page, as the browser forgets them
 
 ## Directory
 

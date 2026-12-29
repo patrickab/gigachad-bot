@@ -1,41 +1,39 @@
 # `packages/harness-bridge/src/pi/runHooks.ts`
 
-Runs a program's callbacks on a Pi session: at a run's end, as usage grows, before tool calls and between steps.
+Runs a program's callbacks on a Pi session: at a run's end, before tool calls and between steps.
 
-A program that embeds the engine can react to a session: send a follow-up when a run ends, stop a run that uses too much, or allow and deny tool calls. The callbacks live in the program's process, so this file follows the service's events and long polls and turns each callback's answer into an engine operation.
+A program that embeds the engine can react to a session: send a follow-up or stop when a run ends, allow or deny tool calls, and steer or stop between steps. The callbacks live in the program's process, so this file follows the service's events and long polls and turns each callback's answer into an engine operation.
 
 Consumes:
 - The session's event stream and transcript, through the engine itself
-- The service's long polls for run usage and for tool calls and steps waiting for a decision
+- The service's long polls for tool calls and steps waiting for a decision
 
 Provides:
-- At most one run-end call per `turn.ended` it receives, in order and one at a time; none when the follower was stopped before the call's turn came or the stored transcript needed for the final text cannot be read
+- At most one run-end call per `turn.ended` received, in order and one at a time; none when the follower was stopped before the call's turn came or the stored transcript needed for the final text cannot be read
 - An `onFollowLost` call when event following gives up because the service stays out of reach, after the run ends already received were handled
-- Usage calls that never overlap and skip to the latest update
-- Creating a session with its hooks registered: a failed registration tries to delete the new session and rethrows the failure; when that deletion fails too, it is logged and the session stays
+- Creating a session with its hooks registered: a failed registration tries to delete the new session and rethrows; when that deletion fails too, it is logged and the session stays
 - Tool call decisions, several at once, and step decisions
 
 Invariants:
 - A session keeps its tool gate and step hook for life: attaching requires `beforeTool` and `afterStep` exactly when it was created with them
-- A failing `beforeTool` hook denies the call; a failing `afterStep` continues; the other hooks fall back to doing nothing
+- A failing `beforeTool` denies the call, a failing `afterStep` continues, a failing `onRunEnd` counts as done
 
 State:
-- Per connection and session: one event follower, one tool call decider and one step decider, ended by close or the session's deletion, or when resuming fails for good; the follower also by a registration without run-end and usage hooks
+- Per connection and session: one event follower, one tool call decider and one step decider, ended by close or the session's deletion, or when resuming fails for good; the follower also by a registration without `onRunEnd`
 
 Facts:
-- Registering a run-end or usage hook counts as done once a call sent after the subscription on the same connection is answered: the service then holds the subscription
-- Event following resumes from the last cursor, at first the one taken when it subscribed, so a run end during the loss is still reported; after an expired cursor it goes on from now and misses those in between
-- A failed usage poll is logged and not retried: `onUsage` stays silent until the next turn starts or hooks are registered again, so a usage limit is not enforced for the rest of that run
-- Registering again on the same connection replaces the hooks and keeps the running follower, unless the new hooks have neither a run-end nor a usage hook
-- The first usage answer is only a baseline; updates from before the registration are not reported
-- Stopping at a run's end interrupts the session, which also drops its pending messages
-- The final text comes from the events when the follower saw the turn start, else from the stored transcript
-- No caller waits for follow-up actions, so their failures are only logged
-- A tool call or step this connection could not answer stays waiting in the service and is offered to the next poll of any connection
-- Event following and the deciders' polling resume after a lost connection and give up when more than 5 attempts in a row fail; reaching a service again ends the row, since services can be replaced several times without any event
+- The follower exists only with `onRunEnd`, so `onFollowLost` without it is never called
+- Registering `onRunEnd` counts as done once a call sent after the subscription on the same connection is answered: the service then holds the subscription
+- Event following resumes from the last cursor, so a run end during a loss is still reported; after an expired cursor it goes on from now and misses those in between
+- Registering again on the same connection replaces the hooks and keeps the running follower, unless the new hooks have no `onRunEnd`
+- `stop` at a run's end interrupts the session; `continue` queues its message when a turn already runs
+- The final text is the last non-blank assistant text, from the events when the follower saw the turn start, else from the stored transcript
+- A denial's reason is collapsed to one line
+- A tool call or step this connection could not answer stays waiting in the service and is offered to a later poll
+- Following and polling resume after a lost connection and give up when more than 5 attempts in a row fail; reaching the service again ends the row
 - Only the event follower calls `onFollowLost`; a decider that gives up alone only logs it
 - The polling goes on while a hook decides: the service reads it as the sign that a step's client is there
-- Failures are logged as `Pi session <id>: <what> failed:`; a hook's own error is always logged, while `not_found` from a service call and failed calls of a connection closed on purpose are not
+- Failures are logged as `Pi session <id>: <what> failed:`; `not_found` from a service call and failed calls after a stop are not
 
 ## Directory
 

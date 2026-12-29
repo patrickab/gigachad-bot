@@ -1,6 +1,23 @@
 # `src/frontend/features/factory/panel/FactoryDocs.tsx`
 
-The agent docs page: what an agent of the chosen role loads of the repository's map, as a directory tree with token…
+Page showing how much of the repository's map an orchestrator or coder agent loads, with token counts and texts
+
+The map is the repository's per-file and per-directory description that agents read. A third view embeds the map explorer's own web page in a frame.
+
+Consumes:
+- The map as an agent of a role sees it, read as parts with token counts, each always loaded or on demand
+- The URL of the repo map explorer for the repository
+
+Provides:
+- A directory tree of the map's parts with tokens summed per folder, and each part's text on expanding
+- A link that opens the explorer in a new tab
+
+State:
+- Chosen view, chosen role and the open tree rows, in component state
+
+Facts:
+- The explorer view keeps the last chosen role, and the role's map is read also while the explorer shows
+- The explorer is addressed by the repository folder's base name, not its path
 
 ## Directory
 

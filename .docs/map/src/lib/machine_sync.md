@@ -12,14 +12,14 @@ The user runs the app on several hosts of one private network. This package exch
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`__init__.py`](machine_sync/__init__.py.md)               | ? |
+| [`__init__.py`](machine_sync/__init__.py.md)               | Empty marker that makes this folder the Python package for keeping the user's machines in step. |
 | [`claude_accounts.py`](machine_sync/claude_accounts.py.md) | Switches, adds and removes the owner's Claude subscriptions, of which Pi uses one at a time. |
-| [`claude_api_keys.py`](machine_sync/claude_api_keys.py.md) | API keys of the owner's Claude accounts: their credits pay for calls once every subscription is used up. |
-| [`login_sync.py`](machine_sync/login_sync.py.md)           | Pi's logins, the same on every host of the network: the newest login of a provider wins. |
+| [`claude_api_keys.py`](machine_sync/claude_api_keys.py.md) | Keeps the API keys of the user's Claude accounts, whose credits pay once every subscription is used up. |
+| [`login_sync.py`](machine_sync/login_sync.py.md)           | Keeps Pi's sign-ins the same on all the user's machines and has a single machine renew them before they end. |
 | [`machines.py`](machine_sync/machines.py.md)               | Knows the user's machines and reserves one of them for a heavy task. |
-| [`pyproject.toml`](machine_sync/pyproject.toml.md)         | ? |
+| [`pyproject.toml`](machine_sync/pyproject.toml.md)         | Manifest of the machine-sync package: declares the libraries its modules need in the Python workspace. |
 | [`settings_sync.py`](machine_sync/settings_sync.py.md)     | Keeps a user's settings, model choices and system prompts the same on every host. |
-| [`usage_sync.py`](machine_sync/usage_sync.py.md)           | Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all. |
+| [`usage_sync.py`](machine_sync/usage_sync.py.md)           | Copies the other hosts' token usage records, so the usage dashboard counts all of the user's machines. |
 
 ## Imports from
 

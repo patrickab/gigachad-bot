@@ -30,13 +30,13 @@ Apart from workspaces, the directory holds the setup form of a repository's `fac
 
 | Name                                                                    | Description |
 | ----------------------------------------------------------------------- | --- |
-| [`config-form.ts`](workspace/config-form.ts.md)                         | The setup form of a repository's `factory.yaml`: what it shows (`readForm`) and what saving does (`saveForm`). |
+| [`config-form.ts`](workspace/config-form.ts.md)                         | The setup form of a repository's `factory.yaml`: what it shows and how saving commits it to the default branch. |
 | [`runner-test-kit.ts`](workspace/runner-test-kit.ts.md)                 | Test helper that runs the factory's background processes inside the test process, so tests need not boot them. |
 | [`target-moved-runner.ts`](workspace/target-moved-runner.ts.md)         | Background process started when a branch moved; syncs the plans, waves and workspaces that build on it. |
 | [`workspace-full-run.ts`](workspace/workspace-full-run.ts.md)           | Runs the repository's full checks after a workspace landed and starts a repair task when they fail. |
 | [`workspace-land-runner.ts`](workspace/workspace-land-runner.ts.md)     | Background process that lands one workspace on its target branch and then follows the full checks to their end. |
 | [`workspace-land.ts`](workspace/workspace-land.ts.md)                   | Lands a workspace's work on its target branch: checks, commit message, merge, push and release. |
-| [`workspace-review-log.ts`](workspace/workspace-review-log.ts.md)       | The review log of a workspace (contract `review-records`): one line per review whose reviewer ran to its end, the only… |
+| [`workspace-review-log.ts`](workspace/workspace-review-log.ts.md)       | Keeps the history of a workspace's code reviews, one line per finished review. |
 | [`workspace-review-runner.ts`](workspace/workspace-review-runner.ts.md) | Background process that lets the factory's reviewer agent judge one workspace's changes and records the outcome. |
 | [`workspace-review.ts`](workspace/workspace-review.ts.md)               | Starts the review of a workspace's changes by the factory's reviewer agent. |
 | [`workspace-sync.ts`](workspace/workspace-sync.ts.md)                   | Merges new commits of the target branch into a workspace's worktree without disturbing a running agent. |

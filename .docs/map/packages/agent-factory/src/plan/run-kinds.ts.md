@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/plan/run-kinds.ts`
 
-Who is in the message pools of agents that live for one run: `wave/<wave>`, where the reviewers, coders and the…
+Decides who can message whom in a wave's shared pool and between a plan's architect and its supervisor.
+
+Reviewers and architects live for one run only. The `wave/<wave>` pool lets coders, reviewers and the orchestrator of a wave reach each other directly, and `architect/<plan store>` connects a plan's architect with its supervisor.
+
+Consumes:
+- Who a session is and who supervises (`plan-supervisors.ts`)
+- Launch records of agents and the engine, which says whether a thread runs a turn
+- Wave and task records with each task's last recorded state
+
+Provides:
+- The `wave` and `architect` pool kinds, with variants that take the running check as a parameter
+- Reviewers and architects are reached only inside a running turn; a message to a finished one goes back
+
+Invariants:
+- A coder is a member until its task is final, dropped or removed
+- A reviewer or architect is listed only while its thread runs a turn, since a message to a finished one would start a turn whose result nobody reads
+- An engine that cannot be reached rejects instead of reading as nobody running
+
+Facts:
+- Reviewers and architects are addressed by their thread id; coders keep the address of their own coder pool, so their runner fetches these messages too
+- The orchestrator is listed here to reviewers and itself, not to coders, who reach it in their own pools
+- An orchestrator sees only itself and the reviewers here
+- A supervisor gets an architect seat only for plan stores where an architect runs now
 
 ## Directory
 

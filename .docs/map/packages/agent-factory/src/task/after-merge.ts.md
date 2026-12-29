@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/task/after-merge.ts`
 
-`hooks.after_merge` in the primary checkout: which changed files need them, running them, whether a run is owed.…
+Runs a repository's after-merge hooks, such as package installs, in the primary checkout when lockfiles changed.
+
+A merge, an upstream sync and a resume use it. A marker file records that a run is owed until all hooks passed, so a failed or cut-off install is run again.
+
+Consumes:
+- `hooks.after_merge` of the factory config and the list of lockfile names
+
+Provides:
+- Whether changed paths call for the hooks, a run that stops at the first failing command and answers its steps and failure, and whether a run is still owed
+
+Invariants:
+- One run at a time per repository over all its commands, so another run's success cannot clear what this one still owes
+- The names and shape of `factory-after-merge.pid` and `factory-after-merge.owed` stay: older releases read them
+
+State:
+- `factory-after-merge.pid` (lock) and `factory-after-merge.owed` (marker) in the git common dir
+
+Facts:
+- The lock is apart from the merge lock, so a long install holds up no move of the target
+- A repository without after-merge commands gets no marker
 
 ## Directory
 

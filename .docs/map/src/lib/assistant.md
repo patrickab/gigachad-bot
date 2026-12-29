@@ -12,16 +12,16 @@ A plain chat is a conversation with a language model, as opposed to an agent thr
 
 | Name                                                                | Description |
 | ------------------------------------------------------------------- | --- |
-| [`__init__.py`](assistant/__init__.py.md)                           | ? |
+| [`__init__.py`](assistant/__init__.py.md)                           | Empty file that marks the assistant folder as a Python package. |
 | [`agent_sandbox_adapter.py`](assistant/agent_sandbox_adapter.py.md) | Lets async backend code run Python scripts in the blocking native sandbox. |
-| [`chat_cleanup.py`](assistant/chat_cleanup.py.md)                   | Deletes what deleted chats leave behind: uploads, derived data and sandbox files. |
+| [`chat_cleanup.py`](assistant/chat_cleanup.py.md)                   | Cleans up after deleted chats: their uploads, derived data and sandbox files. |
 | [`chat_skills.py`](assistant/chat_skills.py.md)                     | Defines the `$name` skills of the plain chat and recognises a message that calls one. |
 | [`chat_tools.py`](assistant/chat_tools.py.md)                       | Offers the plain chat gigachad's tools for one turn and adds source citations and plot handling. |
 | [`image_paths.py`](assistant/image_paths.py.md)                     | Loads the images a user uploaded to a chat so they can be sent along with a prompt. |
 | [`non_user_prompts.py`](assistant/non_user_prompts.py.md)           | Holds the system prompt that makes a model transcribe an image into Markdown. |
 | [`plot_image.py`](assistant/plot_image.py.md)                       | Turns a Plotly figure or a drawn diagram into a still PNG or PDF with a headless Chrome. |
 | [`plots.py`](assistant/plots.py.md)                                 | Runs a model-written Python script in a sandbox and returns the Plotly figure it makes. |
-| [`pyproject.toml`](assistant/pyproject.toml.md)                     | ? |
+| [`pyproject.toml`](assistant/pyproject.toml.md)                     | Declares the assistant library as a package of the Python workspace, with what it depends on. |
 | [`sandbox_files.py`](assistant/sandbox_files.py.md)                 | Stores the figures and draft images of a chat's plots and deletes those no chat uses any more. |
 | [`toolcalling.py`](assistant/toolcalling.py.md)                     | Runs a chat turn in which the model may call tools, gets their results and finally answers in text. |
 

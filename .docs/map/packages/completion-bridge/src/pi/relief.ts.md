@@ -1,6 +1,21 @@
 # `packages/completion-bridge/src/pi/relief.ts`
 
-How a call goes on whose allowance is used up: another Claude account, an API key's credits, or Mistral's API budget.
+Decides how a model call goes on once its allowance is used up, and recognises refused Anthropic API keys.
+
+Anthropic cases are handed to the Claude credits service the caller passes in. Mistral moves to its paid API budget only when its usage report shows the plan used up and budget left.
+
+Consumes:
+- A reader of Mistral's usage report, whose limit windows include `api` for the paid budget
+- The Claude credits contract (another account or API key), if the caller has one
+
+Provides:
+- A desk that offers relief, says whether credit is left and records spend; providers other than Mistral and Anthropic get none
+- A Mistral relief lasts two minutes, after which the plan's allowance is tried again
+- Tests on Anthropic's error text for gone credits or spend limit, and for a refused key (those, or 401/403)
+
+Facts:
+- Mistral also answers 429 to too many calls at once, so a 429 alone does not move to paid calls
+- The refusal checks match error message wording, so a changed wording goes unrecognised
 
 ## Directory
 

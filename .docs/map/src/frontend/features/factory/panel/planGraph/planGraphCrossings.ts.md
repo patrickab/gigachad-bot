@@ -1,6 +1,20 @@
 # `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts`
 
-Cuts plan graph connections at the borders of open cards, as routing joins only cards of one frame, and joins the…
+Lets plan graph connections cross the borders of open cards by routing them in pieces and joining the routes
+
+Line routing joins only cards within one frame (an open card holding others). A connection is cut at each border it crosses, with a tiny port card on either side.
+
+Consumes:
+- The placed cards and connections of the graph layout, and the rightward routing's nudge spacing
+
+Provides:
+- The cards plus ports and the pieces to route, and each connection's piece ids from source to target
+- The joined route per connection
+
+Facts:
+- A connection with any piece unrouted is left out entirely
+- Connections sharing a stretch between the same two ends share one piece
+- A port sits level with the middle of the card it serves, pushed down where several would be level; the card next to the border keeps its middle
 
 ## Directory
 

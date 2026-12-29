@@ -1,6 +1,16 @@
 # `src/frontend/components/content/WholeOutput.tsx`
 
-Hands the whole text of a shortened tool output to its children, and the shortened one until it arrives or when the…
+Fetches the full text of a shortened tool output and hands it to what displays it.
+
+Consumes:
+- The backend's read of one tool call's output by thread and call id
+
+Provides:
+- The shortened text until the full one arrives, and when the read fails
+
+Facts:
+- It reads when it mounts, so it is rendered only once the user opened the row
+- The load key is split at its first space, so a thread id must contain none
 
 ## Directory
 

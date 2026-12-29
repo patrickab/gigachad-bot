@@ -35,12 +35,12 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 | [`AppEntry.tsx`](_components/AppEntry.tsx.md)                 | Decides at startup whether to show the app or, in a desktop app without a server, the server-address prompt. |
 | [`AppShell.tsx`](_components/AppShell.tsx.md)                 | The app's shell: holds the tabs, routes requests to open something to the right one, and runs the app-wide watchers. |
 | [`AppSidebar.tsx`](_components/AppSidebar.tsx.md)             | Connects the app's one sidebar to the tab in front, kept apart from the chat so streaming never re-renders it. |
-| [`FloatViewButton.tsx`](_components/FloatViewButton.tsx.md)   | The buttons that take what a tab shows out into a floating window. |
+| [`FloatViewButton.tsx`](_components/FloatViewButton.tsx.md)   | Buttons that move what a tab shows into a floating window, by clicking or dragging them out. |
 | [`TabContent.tsx`](_components/TabContent.tsx.md)             | The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog. |
 | [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | Picks what a tab shows (chat, agent, canvas, document, workbench, factory or plugin) and the top bar to match. |
 | [`deepLink.ts`](_components/deepLink.ts.md)                   | Reads the `?open=` link parameter that tells the app which chat or workspace item to show at startup. |
 | [`useTabChat.ts`](_components/useTabChat.ts.md)               | Runs one tab's chat: loads and saves its history, sends turns, handles attachments and keyboard shortcuts. |
-| [`useTabRecording.ts`](_components/useTabRecording.ts.md)     | Tells the performance records what the tab in front shows, and once the first tab's content is there, that the app is… |
+| [`useTabRecording.ts`](_components/useTabRecording.ts.md)     | Reports to the performance records which screen the front tab shows and when the app has finished loading. |
 
 ## Imports from
 

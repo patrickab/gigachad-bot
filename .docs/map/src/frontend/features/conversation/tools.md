@@ -36,7 +36,7 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | [`format.ts`](tools/format.ts.md)                   | Turns a tool call's name, arguments and run time into the category, preview, command and duration texts its row shows. |
 | [`patch.ts`](tools/patch.ts.md)                     | Parses diff text from tool results into paired left and right lines for the side-by-side diff view. |
 | [`renderers.ts`](tools/renderers.ts.md)             | The registry through which a feature gives a tool its own display in chat and agent transcripts. |
-| [`terminalText.ts`](tools/terminalText.ts.md)       | A tool's output as coloured lines: by its ANSI colours when it has any, else by meaning (errors, passes, paths, diffs). |
+| [`terminalText.ts`](tools/terminalText.ts.md)       | Turns a tool's text output into coloured spans, by its terminal colour codes or by what the words mean. |
 | [`tools.css`](tools/tools.css.md)                   | Styles for tool call rows, their expanded details and diffs, and the folded "Process details" line. |
 | [`types.ts`](tools/types.ts.md)                     | Defines the shape of a tool call and its result that tool rows in the chat and agent transcripts read. |
 

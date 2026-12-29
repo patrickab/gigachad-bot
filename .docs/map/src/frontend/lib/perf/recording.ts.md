@@ -1,6 +1,12 @@
 # `src/frontend/lib/perf/recording.ts`
 
-Whether this page load records performance at all; off until turned on.
+The switch saying whether this page load records performance; off until turned on.
+
+Provides:
+- Turning recording on and asking whether it is on
+
+State:
+- One module flag per page load, with no way to turn it off
 
 ## Directory
 

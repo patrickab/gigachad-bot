@@ -37,19 +37,20 @@ Provides:
 - When a changed source replaces a running service (`replaceOutdatedSources`), why only one client per state dir may ask for it, and why that client has to be restarted after an update
 - What the Pi engine's step hook does: how long a held step waits, what ends it and how `stop` ends a turn
 - What `toolLimit`, model requests and resource usage do on the Pi engine, and when resource figures are null
+- What codemode (Pi's script tool) shows of the calls a script makes, what is lost of them and how tool hooks see them
+- That hidden sessions are left out of a listing on request and are no access control
 - How a consumer renews a thread's definition without storing tokens itself: the tool server answers the grant last bound to a session, after a restart only when it was given a `statePath`
 - What `injectContext` with a `key` guarantees and what its caller does after a rejection: repeat the call with the same key
 - That a wake with a key can be repeated, and how a consumer whose tokens are bound to ids of its own has wakes reach the engine (`engineSessionOf`)
 - How a session the engine does not run reads pool messages from the event stream and confirms them
 
 Facts:
-- Its claim that only the `tools` entry, and `connectorKinds` and `connectorAt` when they first ask a server, load the MCP SDK holds for programs importing `harness-bridge` or `harness-bridge/pi`, not for `harness-bridge/conformance`, which loads it too; the Pi service process loads the SDK's JSON Schema validator
 - A project's place file counts only as committed on the default branch: uncommitted edits and other branches have no effect
 - `worktree` in a role or place is only reported; harness-bridge never creates a worktree
 - `agentDirCopies` of a role file becomes `agentDirFiles` only through `completedDefinition`; `runRole` does not resolve it
 - A fork calls the tool server with its source's token, so its tool calls resolve to the source's session
 - A fork of a session whose tool calls need approval (`beforeTool`) is not gated: its tool calls run without a decision
-- The `connectors` layer kind is made by `connectorKinds` and handed to the registry by its caller; the README's layer table and the login kinds section both say so
+- The `connectors` layer kind is not built in: a registry takes it from `connectorKinds`, else it reports the field as `unapplied`
 
 ## Directory
 

@@ -30,8 +30,8 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 | Name                                                             | Description |
 | ---------------------------------------------------------------- | --- |
-| [`agent-values.ts`](base/agent-values.ts.md)                     | The names of the values the factory hands to an agent's tools, hooks and shell, and their readers: from the file… |
-| [`base-test-kit.ts`](base/base-test-kit.ts.md)                   | The helpers any layer's tests share: it imports base/ alone, so a test that needs nothing above base/ is not picked for… |
+| [`agent-values.ts`](base/agent-values.ts.md)                     | Names the values the factory gives each agent, such as its role and task, and reads them for tools, hooks and shell. |
+| [`base-test-kit.ts`](base/base-test-kit.ts.md)                   | Test helpers shared by all of the factory's tests: git fixtures, a fake Pi engine, fake releases and fake quota. |
 | [`card.ts`](base/card.ts.md)                                     | Defines the card: the one data shape in which every factory event is shown to people and clients. |
 | [`config.ts`](base/config.ts.md)                                 | Reads and checks a repository's factory.yaml and its role prompts, the rules a factory task is held to. |
 | [`control-group.ts`](base/control-group.ts.md)                   | Reads from Linux control groups how much CPU and memory the factory's processes use, and names those groups |
@@ -40,19 +40,19 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`draft.ts`](base/draft.ts.md)                                   | Drafts a first factory.yaml for a repository from the shipped template. |
 | [`engine.ts`](base/engine.ts.md)                                 | Connects a factory process to the machine's Pi engine, the service that runs agent threads. |
 | [`factory.template.yaml`](base/factory.template.yaml.md)         | Commented starting point for a repository's factory.yaml: its checks, hooks and factory settings. |
-| [`git-rules.ts`](base/git-rules.ts.md)                           | Which `git` calls the `git` tool (`actions/git-tool.ts`) runs: read-only subcommands alone, with no argument that… |
-| [`git.ts`](base/git.ts.md)                                       | The factory's git layer: reads branches, diffs and task state, snapshots work and removes worktrees. |
-| [`home.ts`](base/home.ts.md)                                     | Where the factory keeps its machine state: its home, the folders and lock paths in it that several areas share, and the… |
+| [`git-rules.ts`](base/git-rules.ts.md)                           | Decides which git commands an agent's git tool may run: read-only ones, with no option that writes or starts a program. |
+| [`git.ts`](base/git.ts.md)                                       | The factory's git layer: reads branches, diffs and task state, snapshots and merges work and removes worktrees. |
+| [`home.ts`](base/home.ts.md)                                     | Says where the factory keeps its state on this machine and records which repositories are registered with it. |
 | [`job.ts`](base/job.ts.md)                                       | The shared lifecycle of detached background jobs: start, state, listing, stop and the runner's end. |
 | [`lock.ts`](base/lock.ts.md)                                     | Pid locks of the factory's background runners and the one way such a runner is started. |
 | [`machine-sampler-runner.ts`](base/machine-sampler-runner.ts.md) | Background process that records the machine's load at a fixed interval while the factory works |
 | [`machine-sampler.ts`](base/machine-sampler.ts.md)               | Defines what a sample of the machine's load holds and starts the one background process that takes them |
-| [`machine-usage.ts`](base/machine-usage.ts.md)                   | Runs a heavy command such as a test run and records how much CPU time and memory it used |
+| [`machine-usage.ts`](base/machine-usage.ts.md)                   | Runs a heavy command such as a test run and records how much CPU time and memory it used. |
 | [`models.ts`](base/models.ts.md)                                 | Keeps the user's list of models the factory may use, and the /factory models command that edits it. |
-| [`pi-events.ts`](base/pi-events.ts.md)                           | The events of an agent's run in Pi's shapes, and what they say of the run's answers. |
-| [`read-only-view.ts`](base/read-only-view.ts.md)                 | The way out of a session's read-only view of its workspace, for the factory's own work. |
+| [`pi-events.ts`](base/pi-events.ts.md)                           | Reads an agent run's event stream to recognise its answers and whether it ended on a provider's rate limit. |
+| [`read-only-view.ts`](base/read-only-view.ts.md)                 | Lets the factory's own commands leave a session's read-only view of its workspace by running them as a user service. |
 | [`release-call.ts`](base/release-call.ts.md)                     | Runs a factory action in a fresh process with the code of a chosen factory release |
-| [`release-roots.ts`](base/release-roots.ts.md)                   | Which release of the factory runs: the release links, the factory roots runners start from, the release that holds a… |
+| [`release-roots.ts`](base/release-roots.ts.md)                   | Tells which release of the factory runs, which one new runners start from and which commits it still lacks. |
 | [`release-users.ts`](base/release-users.ts.md)                   | Tracks which running processes use which published release of the factory, so none in use is deleted |
 | [`run-facts.ts`](base/run-facts.ts.md)                           | Records and reads the measurements of factory runs: launches, context sizes, gates, waits and machine use. |
 | [`run.ts`](base/run.ts.md)                                       | Runs the factory's external commands (gates, hooks, git) with timeouts, cancelling and a clean environment. |
@@ -61,7 +61,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`spawn.ts`](base/spawn.ts.md)                                   | Starts and stops the factory's background processes so that they survive their caller, and limits its browsers' CPU use. |
 | [`store-test-kit.ts`](base/store-test-kit.ts.md)                 | Test helper that fills and reads memory stores directly on disk and gives a test file a scratch home for them. |
 | [`store.ts`](base/store.ts.md)                                   | The factory's access to memory stores, where plans, briefs and their facts are kept. |
-| [`thread-record.ts`](base/thread-record.ts.md)                   | Where the record of an engine thread lies (contract factory-thread-agents) and the variable naming it to the thread's… |
+| [`thread-record.ts`](base/thread-record.ts.md)                   | Says where an engine thread's record file lies and which environment variable points an agent's commands to it. |
 | [`util.ts`](base/util.ts.md)                                     | Small helpers shared by the whole factory: its error type, undo reporting, id lookup, text formats and usage sums. |
 
 ## Entry points

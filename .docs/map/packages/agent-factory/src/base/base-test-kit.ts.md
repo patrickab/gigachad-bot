@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/base/base-test-kit.ts`
 
-The helpers any layer's tests share: it imports base/ alone, so a test that needs nothing above base/ is not picked for…
+Test helpers shared by all of the factory's tests: git fixtures, a fake Pi engine, fake releases and fake quota.
+
+It imports only the base layer, so that a test needing nothing above it is not selected for a change in a higher layer.
+
+Consumes:
+- `MEMORY_STORE_ROOT` and the factory home set by the test preload
+- harness-bridge's Pi service client and fake native Pi
+
+Provides:
+- Per-test serial ids, git with a fixed identity, repositories copied from a template built once per process
+- A fake current release, a fake Pi engine, stand-in commands on PATH and a fake genai-host quota answer
+- Running a command in the read-only view a session has, where the machine can do it
+- Cleanup that kills the processes holding a test's home and removes it
+
+Invariants:
+- Loading it throws unless the factory home and memory-store root lie in the temp dir, so fixtures do not leak into the real ones
+
+Facts:
+- A repository template's key must name its whole content, and its builder leaves no linked worktree or absolute path behind, as the copy lies elsewhere
+- The engine service outlives its starter: the test must stop it
+- A `caseTests` body keeps its serial even when it outlives its timeout and the next test has started
+- A fake release copies the package and agent definitions but links the checkout's `node_modules`
 
 ## Directory
 

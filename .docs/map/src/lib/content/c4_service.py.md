@@ -1,6 +1,19 @@
 # `src/lib/content/c4_service.py`
 
-Client for the local diagram service (`src/c4`), which parses, lays out and edits LikeC4 architecture sources.
+Client of the local diagram service that parses, lays out and edits architecture diagram sources (LikeC4).
+
+Consumes:
+- The service in `src/c4` over HTTP (`POST /model`, `POST /apply`), by default at the `development`/`c4` address; the client reads `C4_SERVICE_URL` for another one
+
+Provides:
+- Rendering sources and saved layouts to a laid-out model, and applying a batch of editing operations
+- HTTP 422 surfaces as `ArchitectureError`; an unreachable service or any other failed status as `C4ServiceUnavailable`
+- Both answers hold the complete set of layouts, and `apply_operations` also all sources, not only what changed
+
+Facts:
+- The read timeout is 60 s because the service parses again after each operation of a batch
+- Model fields other than parse errors pass through to the browser unchecked, so the client does not need to know them
+- Parse error lines are zero-based
 
 ## Directory
 

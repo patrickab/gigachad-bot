@@ -1,6 +1,24 @@
 # `packages/agent-factory/scripts/quality-baseline.ts`
 
-Prints the quality figures of the factory's work in a time window, each with the number of cases it rests on: releases,…
+Command that prints the factory's quality figures for a time window: releases, rejections, rounds, cost, hand-overs.
+Entry: Run by hand: `bun scripts/quality-baseline.ts --from <ISO time> --to <ISO time>`
+
+Each figure comes with the number of cases it rests on, and what the stored data cannot tell is printed as unknown.
+
+Consumes:
+- The factory's recorded run facts, agent launch logs and wave records, and the agent engine's transcripts
+- The derivations of the factory's statistics for rounds, run cost and hand-over counts
+
+Provides:
+- Releases with their launches, first-review rejection rates, rounds and cost per done task, and hand-overs per role and path
+- The window includes `from` and excludes `to`
+
+Invariants:
+- The prompt prefix of a refused answer and the number of correction turns agree with `src/agents/role-child.ts`, or derived hand-over counts are wrong
+
+Facts:
+- Hand-overs without a recorded fact are derived from transcripts; a coder's is free text, so without facts its counts are unknown
+- A prompt ending of earlier releases is still recognised to read their transcripts
 
 ## Directory
 

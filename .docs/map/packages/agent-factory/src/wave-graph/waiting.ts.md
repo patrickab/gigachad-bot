@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/wave-graph/waiting.ts`
 
-The pure rules of what waits and what is stuck (contracts work-graph and wave-links): how both follow along what a node…
+Rules that decide whether a wave, task or started plan reads as waiting or stuck, and word why.
+
+Waiting and stuck spread along what each node of the work graph waits for: behind something that will not go on by itself a dependent reads stuck, otherwise waiting. The caller says what holds a node back and judges a node by itself first.
+
+Consumes:
+- Upstreams and their lost, standing-still and wording rules
+- Each node's own judgement and the nodes or obstacles it awaits, from the caller
+
+Provides:
+- Cause precedence `dependency_lost`, then `dependency_stuck`, then `dependency`; only the last reads waiting, the others stuck
+- A node with no own judgement and nothing awaited reads waiting with cause `start_pending`
+- A plan's root upstreams: its own waves and goals that are merely held back are left out unless nothing else remains
+- A held plan's sentence names only the upstreams standing still when there are any, while its waited-for waves list all
+- The sentences for why a wave waits to start or merge, and what a supervisor is told of a lost upstream with the way out
+
+Invariants:
+- Every awaited node is itself among the dependents handed in
+
+Facts:
+- A lost upstream is a plain obstacle even when its wave is a node, so that node's own judgement does not decide
+- A cycle ends the walk with a provisional `start_pending` judgement; the code states that only a hand-edited log holds one
+- The way out named for a lost upstream differs: `graph.apply` for a wave that serves goals, `waves.update` or `waves.cancel` otherwise
 
 ## Directory
 

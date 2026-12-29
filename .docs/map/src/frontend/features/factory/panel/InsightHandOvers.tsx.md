@@ -1,6 +1,18 @@
 # `src/frontend/features/factory/panel/InsightHandOvers.tsx`
 
-The analytics page's hand-overs (contract hand-over-figures): per role, how the turns that hand over a result went.
+Table on the factory's analytics page of how agents' result hand-overs went, per role
+
+A hand-over is an agent's turn that delivers a result, either as text read as JSON or through a tool call.
+
+Consumes:
+- The hand-over counts of the `insights` answer, which may lack them
+
+Provides:
+- The roles that have recorded hand-overs, for the caller to decide whether to show the section, and their table
+
+Invariants:
+- A count the stored data cannot tell reads "unknown", never 0
+- A path without turns gets no line
 
 ## Directory
 

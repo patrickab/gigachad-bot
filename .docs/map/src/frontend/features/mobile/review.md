@@ -1,6 +1,8 @@
 # `src/frontend/features/mobile/review`
 
-?
+Shows a branch's changes at phone width, for reading and reviewing them file by file and line by line.
+
+The phone's task and thread screens use it to show what a branch changed. Each file is a card that opens to its unified diff with wrapped lines. The caller passes in the review that taps on lines work with, and says whether its receiver takes messages at the moment.
 
 ## Parent
 
@@ -10,7 +12,7 @@
 
 | Name                                     | Description |
 | ---------------------------------------- | --- |
-| [`DiffView.tsx`](review/DiffView.tsx.md) | A branch's changes at phone width: one card per file that opens to its unified diff, lines wrapped. A tap on a line… |
+| [`DiffView.tsx`](review/DiffView.tsx.md) | Shows a branch's changes at phone width and takes line comments that are sent together as one review. |
 
 ## Imports from
 

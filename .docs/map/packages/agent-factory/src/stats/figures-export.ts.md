@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/stats/figures-export.ts`
 
-The `figures.export` answer (contracts factory-figures-answer and review-records): one row per finished wave, its…
+Exports the factory's figures as rows for programs that keep them: waves, tasks, agents, reviews, gates and messages.
+
+This is the `figures.export` answer. It takes its figures from the same computations as the `insights` answer, from the waves' kept tables and from the workspaces' review logs.
+
+Consumes:
+- The stored waves, the run facts of all waves, the workspace review logs and the message history
+- The measures, runtime, parallelism, task-time and launch computations of the insights sections
+
+Provides:
+- Rows for finished waves with a kept record, their tasks, agents and reviews, plus workspace reviews, gate runs and messages; `from` limits them to a period
+- Lasting ids for review and gate rows, and the choice of waves and workspace reviews of a period, which the review records export reuses
+- Review rows give findings only as counts per severity
+
+Invariants:
+- The id of a review or gate row is a hash of recorded values: changing what is hashed gives every row a program already stored a second copy
+- A workspace review's id is its session id
+
+Facts:
+- An agent's launch figures are null for a wave the run facts do not cover
+- A gate fact names a wave's task by its key; the row gives the task's id, or the recorded value when the wave has no such task
+- A gate that did not pass counts as `failed` only when it was a failed check, else as `aborted`
 
 ## Directory
 

@@ -1,6 +1,25 @@
 # `src/frontend/features/conversation/ComposerDock.tsx`
 
-Floats the message box over its conversation: at the bottom, or lifted under a greeting while it is empty.
+Floats the message box over its conversation, raised under a greeting while the conversation is empty.
+
+Consumes:
+- The measured sizes of the conversation column and the message box
+- The ambient background (`deepfocus-ambient`), whose horizon and light are anchored to the raised box
+
+Provides:
+- The padding the scrolling turns need so the last one clears the message box
+- The greeting shows only once the raised position is measured, so it never flashes at the bottom
+
+Invariants:
+- The column given to `mountColumn` is `relative` and as tall as the conversation's area
+- The dock ignores pointer events, so every box inside it sets `pointer-events-auto`
+- A conversation that is still loading must not be passed as empty
+
+State:
+- The last non-zero height of the message box, kept while hidden so a returning tab does not jump
+
+Facts:
+- The elements are held in state through callback refs, not ref objects, because the layout is read during render
 
 ## Directory
 

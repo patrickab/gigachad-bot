@@ -1,6 +1,15 @@
 # `src/frontend/features/conversation/preview`
 
-?
+Shows what an attachment holds, in a card on hover or a full preview, and lets text attachments be edited.
+
+It lets the user look into an attachment from the chips above the message box, from sent messages and from staged text. Hovering shows a small scrollable card; the full preview opens images in a floating window and PDFs and text in the tab's file panel, with text editable in Neovim depending on the setting.
+
+An edit is stored through the preview's `onContentChange`, and a rejected one means the edit did not happen. Text shown with rewritten image paths is read-only, or those paths would be saved into the file (AttachmentView.tsx).
+
+## Where to change
+
+- Change how a kind of attachment (text, code, image, video, PDF) is drawn: `src/frontend/features/conversation/preview/AttachmentView.tsx`
+- Change the size or placement of the card shown on hover: `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx`
 
 ## Parent
 
@@ -13,7 +22,7 @@
 | [`AttachmentHoverCard.tsx`](preview/AttachmentHoverCard.tsx.md) | The peek card shown when hovering an attachment: a small scrollable preview above it. |
 | [`AttachmentPreview.tsx`](preview/AttachmentPreview.tsx.md)     | Opens the full preview of an attachment: images in a floating window, PDFs and text in the tab's file panel. |
 | [`AttachmentView.tsx`](preview/AttachmentView.tsx.md)           | The ways an attachment can be drawn: its icon, its text as formatted markdown, or the image, video or PDF itself. |
-| [`NeovimAttachment.tsx`](preview/NeovimAttachment.tsx.md)       | A text attachment edited in Neovim, stored through the preview's `onContentChange`. |
+| [`NeovimAttachment.tsx`](preview/NeovimAttachment.tsx.md)       | Lets a text attachment be edited in Neovim from its preview. |
 
 ## Imports from
 

@@ -1,6 +1,25 @@
 # `perf/browser_report.py`
 
-Answer what the user felt: `uv run python -m perf.report --browser` shows the web page's waits, traffic, smoothness and…
+Reports what users felt in the web page: waits split by cause, traffic, smoothness, slow inputs and memory.
+
+It is the `--browser` view of `perf.report`, built from the records the web page sends. It splits each wait into page, network, backend, engine and model time by joining it with the server records of the same trace, and compares waits with earlier records.
+
+Consumes:
+- Performance records of the areas `browser.*`, `http.request`, `engine.call`, `pi.call`, `session` and `model.*`, joined by trace; page figures lie in each record's `detail`
+- Record selection, baseline comparison and text formatting shared with the other reports
+
+Provides:
+- The whole browser report as text for a range of days, also against a commit
+- The table of the worst waits with time shares per part, which the general bottleneck report shows too
+
+Invariants:
+- Browser and server clocks are never compared: only durations from the browser and server records among each other
+- The parts of a split wait add up to the wait; an unknown network time (no `request_ms`) is contained in `page`
+
+Facts:
+- Server time counts to the innermost part: model before engine before backend; `engine` is engine and Pi calls plus `session` steps of `pi-service-` processes
+- Work that wakes an agent process (the `commands` call, process start steps) is ignored unless it lies within a request
+- Traffic counts only minutes with a page open, found from marked requests and socket messages regardless of the name filter
 
 ## Directory
 

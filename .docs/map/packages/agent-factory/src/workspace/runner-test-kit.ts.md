@@ -29,7 +29,6 @@ Facts:
 - After a rejected review the stand-in task rests `blocked`, not `reviewing`, since it fixes nothing
 - A runner the kit does not know starts as a real process
 - The wave runner, the architect job and the planner job are imported only when a test starts one
-- A gate proof ends within milliseconds here: a test that looks at what happens while it runs holds its gate with a file
 
 ## Directory
 

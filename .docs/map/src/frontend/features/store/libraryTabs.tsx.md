@@ -1,6 +1,18 @@
 # `src/frontend/features/store/libraryTabs.tsx`
 
-The store's tabs Agents, Skills and Connectors, which share one search and detail view.
+Defines the store's Agents, Skills and Connectors tabs and their source filters.
+
+Consumes:
+- The backend's paged item search by kind, source and query
+- The shared library detail view and the add-connector control
+
+Provides:
+- The three tab definitions, which differ in kind and filters
+
+Facts:
+- The source filters are listed here by catalogue id, so a new catalogue needs a line to be filterable
+- The first filter sends no source, so a new catalogue shows there by itself
+- The MCP registry is chosen on its own and marked as not curated
 
 ## Directory
 

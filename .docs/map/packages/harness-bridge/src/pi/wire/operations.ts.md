@@ -1,21 +1,24 @@
 # `packages/harness-bridge/src/pi/wire/operations.ts`
 
-Declares every method the Pi service answers, with its input, output and the abilities it gives.
+Declares the methods the Pi service answers, with their inputs, outputs and the abilities they give.
 
 Consumes:
 - The engine contract's types
 
 Provides:
 - One declaration per operation group, from which the client call, the service handler and the capabilities are typed
+- The list of methods a current service must answer and the capabilities of Pi's harness, extra groups included
+- The result of a turn left without an end that no process runs any more
 
 Invariants:
 - Loaded into every connecting program: imports nothing of the service
-- Changing the shape of a method raises `PROTOCOL_VERSION`
+- Removing a method or changing its shape raises `PROTOCOL_VERSION`
+- The core methods are declared in `protocol.ts`, not here
 
 Facts:
-- A client replaces a connected service that lacks a method name the client serves, once it is idle: after a name is removed or renamed, a client that still serves it counts a newer service as outdated
+- A client replaces an idle service of its own protocol version that lacks a method it serves; one of a higher version is kept, and a removed method then rejects `client_outdated`
 - Moving a session read-only has a method of its own, since an older service would ignore the flag as an unknown field and give write access
-- A group can declare a capability with no method, when the basic session methods carry it
+- A group can declare a capability with no method, when the basic session methods carry it or the group only works inside the service
 
 ## Directory
 

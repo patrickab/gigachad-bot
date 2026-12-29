@@ -1,6 +1,12 @@
 # `src/frontend/components/ui/EditorPage.tsx`
 
-The page of one entry that is edited in place, e.g. a scheduled task: title with actions, one line per property,…
+Layout of a page for editing one entry in place: title, properties, sections and a notice.
+
+Consumes:
+- The library box style
+
+Provides:
+- Page, property line and section layouts and field styles; the caller supplies and saves the fields
 
 ## Directory
 

@@ -1,6 +1,26 @@
 # `src/lib/content/share_links.py`
 
-Share links: a revocable secret granting one stored resource of its owner to whoever holds it.
+Creates, revokes and resolves public share links, secrets that grant one stored document or asset of their owner.
+
+The owner creates a link for a document or asset; a visitor's secret resolves to a grant that acts with the owner's authority. Canvases are shared for editing, everything else for viewing.
+
+Consumes:
+- The `share_links` table and the document and asset stores, read as the owner
+
+Provides:
+- At most one link per resource: creating again replaces the secret and ends the old one at once
+- The secret is returned once; the database holds its SHA-256 hash
+- `find_grant` answers None for an unknown, replaced or revoked secret, and needs no user scope
+- Creating and revoking announce `share_link` on the change channel
+- A missing resource raises `ShareTargetNotFound`
+
+Invariants:
+- The column names of the resource kinds go into SQL unescaped, so they must never come from user input
+- `find_grant` relies on the table setting exactly one target column per row
+
+Facts:
+- The header says a link follows its resource through renames and ends with it; this file does nothing on a rename or delete
+- An unsalted hash suffices because the secret has 256 random bits
 
 ## Directory
 

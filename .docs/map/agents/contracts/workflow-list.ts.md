@@ -1,6 +1,15 @@
 # `agents/contracts/workflow-list.ts`
 
-What the scout that lists a repository's workflows answers with.
+Defines how a scout hands over the list of a repository's workflows, from what triggers each to its result.
+
+Consumes:
+- The shared non-blank text shape
+
+Provides:
+- The `workflow_list` hand-over: at most 20 workflows, weightiest first, each with name, description and the files it runs through
+
+Facts:
+- Unique names and a path inside a limited scope are asked in descriptions, not enforced by the schema
 
 ## Directory
 

@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/plan/plan-notes.ts`
 
-The notes on a plan that its supervisor is told once, though the due plans' sweep and repeated landings meet the same…
+Makes sure a plan's supervisor is told about the same problem only once.
+
+The sweep of due plans and repeated landing attempts meet the same state again. Whether a note was already told is read from the wave logs that hold the notes.
+
+Consumes:
+- The events of the plan's wave logs
+- The most recently ended wave of the plan, which takes a new note
+
+Provides:
+- Writes a plan failure note unless a wave already carries it; writes nothing without an ended wave
+- The text of a store's failed landing and the check whether one was noted since a time
+
+Invariants:
+- A note is recognised by its writer and the beginning of its text
+
+Facts:
+- Rewording the beginning of a note tells every running plan once more
 
 ## Directory
 

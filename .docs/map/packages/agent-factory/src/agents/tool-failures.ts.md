@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/agents/tool-failures.ts`
 
-Tool calls that ended in an error, recorded by `recordToolFailure` for an engine thread by its follower…
+Logs the tool calls of agents and supervisors that ended in an error, and reads those logs back.
+
+Engine threads are recorded by their follower and a supervisor's Pi session by its own hook. The entry goes into the log of the agent's plan when known, else into the factory's own.
+
+Consumes:
+- The rules that tell a command's non-zero exit and a probe from a failure
+- The failure log of the run facts, and the memory-store folder of a plan
+
+Provides:
+- One log item per failed call with role, agent, tool, `action` argument and error text
+- The failures of one plan's log, or of the factory home's, oldest first
+
+Invariants:
+- Recording never throws: a failure to record is only printed
+
+State:
+- `<memory store root>/<plan store>/run/tool-failures.jsonl` when the plan is known and its folder exists, else `<factory home>/tool-failures.jsonl`
+
+Facts:
+- It does not check whether a call failed: the caller passes only calls that ended in an error
+- A bash command that ran and exited non-zero is its result and is not recorded unless it is a probe
+- Probes are recorded and told apart by readers from the stored error, which is cut at 2000 characters: a long probe loses its exit status line and reads as a failure
 
 ## Directory
 

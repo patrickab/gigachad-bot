@@ -20,13 +20,17 @@ Built with Tauri, a toolkit for native apps that show web pages, it ships the ex
 | Name                                                            | Description |
 | --------------------------------------------------------------- | --- |
 | [`capabilities/`](desktop/capabilities.md)                      | Permissions of the Linux desktop app: which native functions its own bundled page may call. |
-| [`gen/`](desktop/gen.md)                                        | ? |
+| [`gen/`](desktop/gen.md)                                        | Holds the Gradle project that builds the app's Android version, a native window around the web frontend. |
 | [`src/`](desktop/src.md)                                        | The native program of the app for Linux, Windows and Android: one window around the web frontend, with app updates. |
 | [`.gitignore`](desktop/.gitignore.md)                           | Keeps the desktop app's build output and generated Tauri schemas and permissions out of git. |
 | [`Cargo.toml`](desktop/Cargo.toml.md)                           | Rust package manifest of the app for Linux, Windows and Android: Tauri, its plugins and the release profile. |
-| [`build-appimage.sh`](desktop/build-appimage.sh.md)             | Builds the AppImage with the GStreamer plugins WebKitGTK needs: build-appimage.sh &lt;tauri CLI command> mise exec --… |
+| [`build-appimage.sh`](desktop/build-appimage.sh.md)             | Builds the Linux AppImage of the app with the media plugins its web view needs. |
 | [`build.rs`](desktop/build.rs.md)                               | Build step of the Tauri app: embeds its configuration and puts its own commands under access control. |
-| [`mise.toml`](desktop/mise.toml.md)                             | Pins the Rust and Tauri CLI versions the desktop app is built with, installed by `mise install`. |
-| [`tauri.android.conf.json`](desktop/tauri.android.conf.json.md) | ? |
-| [`tauri.conf.json`](desktop/tauri.conf.json.md)                 | Main configuration of the desktop app: window, bundled frontend, update source and Linux packages. |
-| [`tauri.windows.conf.json`](desktop/tauri.windows.conf.json.md) | ? |
+| [`mise.toml`](desktop/mise.toml.md)                             | Pins the tool versions the app is built with: Rust, the Tauri CLI and patchelf. |
+| [`tauri.android.conf.json`](desktop/tauri.android.conf.json.md) | Android's settings of the app: it opens on the phone UI and takes updates from its own release file. |
+| [`tauri.conf.json`](desktop/tauri.conf.json.md)                 | Main configuration of the app: its window, bundled frontend, update source and Linux packages. |
+| [`tauri.windows.conf.json`](desktop/tauri.windows.conf.json.md) | Windows settings of the app: a per-user installer and its own update release file. |
+
+## Entry points
+
+- [`src/desktop/build-appimage.sh`](desktop/build-appimage.sh.md) — Script that builds the AppImage: `build-appimage.sh <tauri CLI command>`

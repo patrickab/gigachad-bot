@@ -46,14 +46,14 @@ A turn's message goes from turn control to the sessions, which take the lock, ge
 | [`longPoll.ts`](service/longPoll.ts.md)               | The wait behind the Pi service's long polls: a poll sleeps until woken, at most ten seconds. |
 | [`main.ts`](service/main.ts.md)                       | Starts the background service that runs Pi sessions, as a process of its own. |
 | [`marks.ts`](service/marks.ts.md)                     | Archives and pins sessions, or takes the mark off again. |
-| [`modelRequests.ts`](service/modelRequests.ts.md)     | Pages through the model requests of a session's current conversation, also of turns that ran before this service. |
+| [`modelRequests.ts`](service/modelRequests.ts.md)     | Operation group of the Pi service that pages through the model requests of a session's current conversation. |
 | [`modelSwitch.ts`](service/modelSwitch.ts.md)         | Changes a session's model and thinking level, also while a turn runs. |
 | [`models.ts`](service/models.ts.md)                   | Knows which models Pi offers, with their context windows and thinking levels. |
 | [`moveSession.ts`](service/moveSession.ts.md)         | Moves an idle session to another working folder, writable or read-only. |
 | [`outsideWriters.ts`](service/outsideWriters.ts.md)   | Decides whether a Pi started outside the service, such as one in a terminal, has a session open. |
 | [`recordedChange.ts`](service/recordedChange.ts.md)   | Makes a change that Pi records in the session file, such as a new model or name, through whoever may write the file. |
-| [`rename.ts`](service/rename.ts.md)                   | Renames a session as Pi's own `/name` does: line breaks become spaces, and a blank name rejects `invalid_input`. |
-| [`resourceUsage.ts`](service/resourceUsage.ts.md)     | What a session's running Pi process and the processes it started used; `null` while the session has none. |
+| [`rename.ts`](service/rename.ts.md)                   | Operation group of the Pi service that renames a session as Pi's own `/name` command does. |
+| [`resourceUsage.ts`](service/resourceUsage.ts.md)     | Operation group of the Pi service that answers what a session's running Pi process and its children used. |
 | [`search.ts`](service/search.ts.md)                   | Finds the sessions whose conversation contains a text, newest first. |
 | [`sendOnce.ts`](service/sendOnce.ts.md)               | Sends a message to a Pi session at most once per caller's key, and answers which turn holds a key. |
 | [`server.ts`](service/server.ts.md)                   | Serves the Pi service's clients over a local socket and gives session code its shared basics. |
@@ -66,7 +66,7 @@ A turn's message goes from turn control to the sessions, which take the lock, ge
 | [`toolHooks.ts`](service/toolHooks.ts.md)             | Holds an agent's tool calls until a client allows or denies them. |
 | [`turnControl.ts`](service/turnControl.ts.md)         | Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt. |
 | [`visibility.ts`](service/visibility.ts.md)           | Offers the Pi service's method that changes whether an existing session is listed or hidden. |
-| [`waitingAsks.ts`](service/waitingAsks.ts.md)         | The asks of one kind of run hook that Pi waits on until a client decides them, offered to clients by long poll. An ask… |
+| [`waitingAsks.ts`](service/waitingAsks.ts.md)         | Holds the questions a Pi process waits on for one kind of run hook until a client decides them. |
 | [`writerLock.ts`](service/writerLock.ts.md)           | Makes those who write a session file under its lock take turns and refuses sessions open in another Pi. |
 
 ## Entry points

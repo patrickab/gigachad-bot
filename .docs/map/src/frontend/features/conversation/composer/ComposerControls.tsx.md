@@ -1,6 +1,17 @@
 # `src/frontend/features/conversation/composer/ComposerControls.tsx`
 
-The composer's "+" menu, and the panel look its action menus share.
+The message box's "+" menu for adding attachments, and the panel look its menus share.
+
+Consumes:
+- The menu items from the message box, each a label, icon and action
+- The shared popover menu
+
+Provides:
+- Choosing an item closes the menu before its action runs
+- `COMPOSER_MENU_CLASS`, the panel style of the message box's menus
+
+Facts:
+- The menu shows the items it is given unfiltered; the `useHostAccess` import is unused
 
 ## Directory
 

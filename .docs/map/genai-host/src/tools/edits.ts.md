@@ -1,6 +1,19 @@
 # `genai-host/src/tools/edits.ts`
 
-Exact text replacements by which an agent changes a text it wrote before instead of sending it again.
+Applies an agent's exact text replacements to a text it wrote earlier, so it need not send the whole text again.
+
+Used by the tools whose text an agent revises, the plot and widget tools. A refused edit answers with a message meant for the agent to repair its call from.
+
+Provides:
+- All or nothing: each `old` must occur exactly once, else nothing is changed
+- Whole lines that differ only by one consistent indentation shift also match, and `new` is indented like them
+- A refusal that names the lines of a repeated match, or shows the closest passage of a missing one
+- The input schema of the `edits` argument, read also when a model passes the list as JSON text
+
+Facts:
+- Edits apply in order, so a later one sees the result of the earlier ones
+- Above 200,000 compared line pairs there is neither the indentation match nor the closest passage, as the search would block the process
+- `hasEdits` treats an empty string or list as no edits, because some models fill every field of a call
 
 ## Directory
 

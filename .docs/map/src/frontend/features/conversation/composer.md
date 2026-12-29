@@ -1,6 +1,17 @@
 # `src/frontend/features/conversation/composer`
 
-?
+The message box of chats and agent threads: unsent drafts, attachments, chips, suggestions and drawings.
+
+Chats and agent threads share this one box, so writing to a model or an agent works the same way in both. What is typed and attached but not yet sent is kept per conversation, under a draft key, in the browser's localStorage.
+
+Other parts of the app can stage a chip, a labeled text appended to the next message, for a composer that need not be open. Sending hands the draft to the owner's `onSend`, which answers which parts it leaves out and how the send went: the box empties except for those parts, and a refused send puts the draft back (ChatInput.tsx). Running uploads live only in the mounted box and are lost when it unmounts, and every way of attaching must keep attachment names unique, since chips, removal and preview tell them apart by name (useDraftAttachments.ts).
+
+## Where to change
+
+- Add a way to attach a file, or change uploads and PDF handling: `src/frontend/features/conversation/composer/ChatInput.tsx`, `src/frontend/features/conversation/composer/useDraftAttachments.ts`
+- Change how unsent drafts are kept, moved between conversations or dropped: `src/frontend/features/conversation/composer/draftStore.ts`, `src/frontend/features/conversation/composer/useComposerDraft.ts`
+- Put text from elsewhere in the app into the next message: `src/frontend/features/conversation/composer/composerChips.ts`
+- Change suggestions while typing or a choice the draft filters: `src/frontend/features/conversation/composer/CompletionMenu.tsx`
 
 ## Parent
 
@@ -10,17 +21,17 @@
 
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
-| [`AttachmentChip.tsx`](composer/AttachmentChip.tsx.md)         | The attachment chips above the message box: the draft's own and those of earlier messages, which can be taken out of… |
+| [`AttachmentChip.tsx`](composer/AttachmentChip.tsx.md)         | Chips above the message box for the attachments of the draft and of earlier messages. |
 | [`ChatInput.tsx`](composer/ChatInput.tsx.md)                   | The message box shared by chats and agent threads: draft, attachments, chips, comments, completions and pickers. |
 | [`CompletionMenu.tsx`](composer/CompletionMenu.tsx.md)         | The menu above a message draft: suggestions while typing, or a choice the draft filters, with its keyboard handling. |
-| [`ComposerControls.tsx`](composer/ComposerControls.tsx.md)     | The composer's "+" menu, and the panel look its action menus share. |
-| [`DrawingAttach.tsx`](composer/DrawingAttach.tsx.md)           | The composer's drawing dialog: a confirmed drawing becomes an attachment, or markdown read from it by the OCR panel. |
-| [`DrawingCanvas.tsx`](composer/DrawingCanvas.tsx.md)           | The composer's drawing pad: pen and eraser strokes, confirmed as an uploaded image. A failed confirm says why and keeps… |
-| [`LazyDrawingCanvas.ts`](composer/LazyDrawingCanvas.ts.md)     | The message box's drawing canvas, loaded on demand to keep it out of the start page's bundle. |
-| [`TextChip.tsx`](composer/TextChip.tsx.md)                     | One staged text of the message box as a chip: hovering its label peeks at the text, a click edits it. |
-| [`composerChips.ts`](composer/composerChips.ts.md)             | Composer chips: labeled text staged above a conversation's draft and appended to its next message, e.g. a file… |
-| [`draftStore.ts`](composer/draftStore.ts.md)                   | Stores for what a composer holds unsent, one value per conversation, kept in `localStorage` and shared by every browser… |
-| [`useComposerDraft.ts`](composer/useComposerDraft.ts.md)       | What a conversation's composer holds unsent, by draft key: its text, and what moves or goes together with it (chips,… |
+| [`ComposerControls.tsx`](composer/ComposerControls.tsx.md)     | The message box's "+" menu for adding attachments, and the panel look its menus share. |
+| [`DrawingAttach.tsx`](composer/DrawingAttach.tsx.md)           | The message box's drawing dialog, which attaches a drawing as an image or as text read from it by OCR. |
+| [`DrawingCanvas.tsx`](composer/DrawingCanvas.tsx.md)           | Drawing pad of the message box, whose pen strokes are uploaded as an image on confirm. |
+| [`LazyDrawingCanvas.ts`](composer/LazyDrawingCanvas.ts.md)     | Loads the message box's drawing pad on demand, keeping it out of the start page's bundle. |
+| [`TextChip.tsx`](composer/TextChip.tsx.md)                     | Chip for one staged text of the message box: hover to peek at it, click to edit it. |
+| [`composerChips.ts`](composer/composerChips.ts.md)             | Holds the labelled texts, such as large pastes, staged above the message box for the next message. |
+| [`draftStore.ts`](composer/draftStore.ts.md)                   | Builds the stores that keep the message box's unsent content per conversation across reloads and browser tabs. |
+| [`useComposerDraft.ts`](composer/useComposerDraft.ts.md)       | Keeps the message box's unsent text and moves or drops it with its chips, attachments and comments. |
 | [`useDraftAttachments.ts`](composer/useDraftAttachments.ts.md) | Keeps the files a composer sends along: uploads, references and previews, stored with the conversation's draft. |
 
 ## Imports from

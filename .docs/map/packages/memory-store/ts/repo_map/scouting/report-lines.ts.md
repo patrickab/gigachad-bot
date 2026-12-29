@@ -1,6 +1,16 @@
 # `packages/memory-store/ts/repo_map/scouting/report-lines.ts`
 
-The lines the scouting passes word alike in a dry run's listing and in a run's report.
+Words the report and dry-run lines that repo-map's scout passes share, such as groups, scout counts and cost.
+
+Consumes:
+- The record of each scout run: id, failure and cost
+
+Provides:
+- Same wording across the exploring passes and the populate report
+
+Facts:
+- The count of scouts includes those collected from an earlier run, and leaves out runs without a scout
+- The cost line sums only runs that carried a cost and is absent when none did
 
 ## Directory
 

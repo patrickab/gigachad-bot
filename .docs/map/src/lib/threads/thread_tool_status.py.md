@@ -1,6 +1,18 @@
 # `src/lib/threads/thread_tool_status.py`
 
-What tool servers tell the user in an agent thread: status lines, which stay until replaced, and passing notices.
+Holds the status lines and passing notices that tool servers show the user in an agent thread.
+
+Consumes:
+- The `thread_tool_status` and `agent_threads` tables
+- PostgreSQL `NOTIFY` to reach all backend workers
+
+Provides:
+- `ThreadToolStatus`: set, remove and read status lines, announce notices, and follow both
+
+Facts:
+- Notices are not stored: only whoever listens at that moment gets one
+- A notice's text is cut to 1000 characters and further until the payload fits 7900 bytes, below the `NOTIFY` limit
+- A thread no user owns is refused; a user's ownership is for the caller to check
 
 ## Directory
 

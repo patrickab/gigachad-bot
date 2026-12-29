@@ -2,7 +2,7 @@
 
 Decides which events of tasks and waves a supervising session is told about, and how each notice reads.
 
-A supervisor starts work and goes on with other things; these rules turn state into the few messages it needs: a question, a block, a standstill, a merge, a long silence. They do no I/O. The look that calls them claims the notices, and a notifier delivers them, in the Pi plugin or in the tool server for bound supervisor threads.
+A supervisor starts work and goes on with other things; these rules turn state into the few messages it needs: a question, a block, a standstill, a merge, a long silence. They do no I/O: the notice look claims what they give, and the notifier delivers it.
 
 Consumes:
 - Views of tasks and waves with their event logs
@@ -11,33 +11,33 @@ Consumes:
 
 Provides:
 - All notices the current state gives, delivered or not; the caller filters out what was sent through `undeliveredNotices`
-- The key of the note that left a coder's present question to the supervisor, for the decision that answers it
-- Notes on other sessions' work that concerns this one: a moved target branch, a broken environment, a changed contract
+- The keys of the orchestrator's open question and of the note that passed a coder's question on, for the decisions that answer them
+- Notes on other sessions' work that concerns this one: a moved target branch, a wave blocked by the environment, a changed contract
 - Grouping of tasks blocked by one cause and folding of outdated information into one line per plan
 - When the first held group of blocked tasks is due, from the same grouping that holds it back
 
 Invariants:
-- A key names one event, with an exception: `waves.message` to an interrupted wave that reviews or merges gives the same interruption a new key
+- A key names one event; an interrupted wave's key holds its latest log event, so any appended event other than `update` and `contract` gives a new key
 - Event-based keys hold the event's position in the wave's log, so logs must stay append-only; a standstill's key holds its `since` instead, which stays the same from look to look
 - A notice's `covers` may hold no key already delivered, else claiming leaves the whole notice out: `undeliveredNotices` drops them
 - A wave's task has notices of its own only while the wave is in stage building; in an interrupted wave the interrupted tasks have none, the wave's notice names them
 - The tasks a wave's standstill names give no notice of their own, also while the orchestrator is still to be told and no wave notice is out
-- In an orchestrated wave a coder's question reaches the supervisor only as an orchestrator note in the wave's log; a note older than the task's present question belongs to an earlier one
-- A block after its rounds or at the output limit, a rejection and failed suites of an orchestrated wave await its orchestrator's ruling turn; left standing after it, or after two earlier rulings, they go to the supervisor
+- In an orchestrated wave a coder's question reaches the supervisor only as an orchestrator note in the wave's log
+- A rounds block, a rejection or failed suites of an orchestrated wave stay from the supervisor while the orchestrator is still to rule, as `wave-record.ts` judges it
 
 Facts:
 - A wave that stands still is told only once its view says `stuck`; the notice covers the block notices of the tasks it names
-- The end of a milestone starts a turn only for waves without a plan; a plan has its own landing note
-- A cancelled wave is told when its cancel carries a detail or ends a milestone of waves without a plan; `waves.cancel` writes no detail; the factory writes one when every task was cancelled
+- The end of a milestone makes a wave's notice start a turn only for waves without a plan; a plan has its own landing note, which starts a turn
+- A cancelled wave is told when its cancel carries a detail or ends a milestone of waves without a plan; a supervisor's cancel writes no detail
 - A blocked group waits up to three minutes, only while another task of its repository is at work
-- A task's agent or a wave's reviewer at work is reported silent after 20 minutes without a write, an orchestrator or scout is not; nothing is stopped
+- A task's agent or a wave's reviewer at work is reported silent after 20 minutes without a write; nothing is stopped
 - Work without an originating session goes to the given receiver, or to nobody when there is none
 - A test a coder repeats slowly without a pass is one notice per due report, only while the coder is at work; in an orchestrated wave the orchestrator is told instead of the supervisor
-- A pool message is a notice that starts a turn and asks for no decision; its brief is the pools' text, whole and not scrubbed of paths and ids as other briefs are
-- The notice of an orchestrator's question names `factory_message` only when the question came through the pools: the message tool cannot reply to any other
-- A wave whose upstream was cancelled or deleted gives one informing notice from its `upstream` note; it asks for no answer, since the wave keeps its work and waits
-- A wave whose older-release processes ignore keys of `factory.yaml` gives a notice from its `release` note with the note's whole text; it asks for no answer
-- A merged wave's notice takes the user summary of the wave's last `changelog` event; it starts no turn and is never folded, else the user would not get to read it
+- A pool message starts a turn unless it is a late return; its brief is the pools' text, whole and not scrubbed of paths and ids as other briefs are
+- An orchestrator's question asks to be answered with `waves.message`, a passed-on coder question with `tasks.message`, and stops needing an answer once closed, its task ended or its wave final
+- A wave whose upstream was cancelled or deleted gives one informing notice from its `upstream` note, since the wave keeps its work and waits
+- A wave running on an older release that ignores keys of `factory.yaml` gives a notice from its `release` note with the note's whole text
+- A merged wave's notice carries the user summary of the last `changelog` event and is never folded, else the user would not get to read it; it starts no turn unless it ends a plan-less milestone
 
 ## Directory
 

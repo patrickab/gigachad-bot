@@ -1,6 +1,29 @@
 # `src/frontend/lib/theme/customTheme.ts`
 
-The user's own theme: turns one hue, an accent strength, a tint and two surface levels per mode into the app's colors.…
+Derives the app's colors from the user's own theme choices and applies them to the page.
+
+The user picks a hue, an accent strength, a tint and two surface levels for dark and light mode. From these it computes surface, text, status and accent colors as CSS variables, moving lightness where needed so that text stays readable.
+
+Consumes:
+- The `custom_theme` user setting
+- The base palette values of packages/chat-ui/src/palette.css, copied into this file
+- startupTheme.ts, to set the variables on `<html>` and to name the browser's cache key
+
+Provides:
+- The theme's presets, accent hues, default and allowed level range for the settings page
+- CSS variables `--gc-dark-*` and `--gc-light-*` for both modes, and applying them at once
+- Caching the derived variables in the browser for the next start
+- Color helpers: gamut fitting, WCAG contrast and color space conversion
+
+Invariants:
+- The copied base values must match palette.css
+- Surface levels stay out of the middle grays, on which no text color reads well
+- Roles that are fainter on purpose keep at least the contrast they have in the app's own look
+
+Facts:
+- `data-palette` on `<html>` changes only after the colors rest for 150 ms, for views that redraw expensively
+- Chart grid and notebook paper are written as rgb and hex because Plotly and the Jupyter toolkit read no `oklch()`
+- The code color scheme is not rewritten: only lightness limits are published for CSS to hold it to
 
 ## Directory
 

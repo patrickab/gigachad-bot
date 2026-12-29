@@ -1,6 +1,13 @@
 # `src/frontend/components/content/passages/shownText.ts`
 
-The text a container shows, without the interface inside it, and the way between its offsets and DOM ranges.
+Reads the text a container shows and converts between text offsets and selections in the page.
+
+Provides:
+- The visible text without buttons, editor controls, KaTeX's hidden copy and passage UI
+- Offsets of a range, a range for offsets, and widening a range to whole words
+
+Facts:
+- Comment anchors are offsets and quotes in this text, so changing what is skipped moves where stored comments are found
 
 ## Directory
 

@@ -1,6 +1,26 @@
 # `src/lib/threads/thread_secrets.py`
 
-Secrets an agent thread asks the user for, answered with a reference into Bitwarden or 1Password or with a value.
+Handles an agent thread's requests for a secret from the user, fetched from Bitwarden or 1Password.
+
+Consumes:
+- The `thread_secret_requests` table and its `NOTIFY` channel
+- The `bw` and `op` command line tools on the server
+
+Provides:
+- `ThreadSecrets`: open, answer, decline and await requests, and fetch an answered one's value
+- `fetch_reference` for `bw://<item>/<field>` and `op://<vault>/<item>/<field>`
+
+Invariants:
+- No secret value is stored or logged: a reference is fetched at each use, a typed value is held by genai-host
+- A request given to the browser carries neither reference nor value
+- A caller must not wait longer than 3600 s, which this file does not enforce: reads decline open requests older than 3660 s
+- CLI errors that could carry secret output are raised `from None`
+
+Facts:
+- Callers check ownership
+- A reference is fetched once before it answers a request; a failing one leaves the request open
+- A request answered with a value has nothing to resolve and raises `SecretHandleUnusable`
+- `wait` starts listening before it reads the state, so no settlement is missed
 
 ## Directory
 

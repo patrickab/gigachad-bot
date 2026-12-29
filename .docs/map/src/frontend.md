@@ -4,16 +4,16 @@ The app's web frontend: the desktop workspace, the phone UI and shared-link page
 
 It is the part of the system the user sees and works in: chats, coding agents, editors and the screens of the agent factory (background coding tasks). A build produces plain files without a Node server, and both the browser deployment and the native app for Linux, Windows and Android show those same files; the user's data and live updates come from the Python backend.
 
-A page in `app/` gives an address its screen; before the first request the page itself or, on the phone, the layout of its pages (through `features/mobile/MobileClient.tsx`) sets up access to the backend. It then mounts views from `features/`, which hold the actual behaviour and are put together from the shared `components/`, `hooks/` and `contexts/`. Screens read, change and follow backend data through the data layer in `lib/client`, which keeps shared copies so that all views agree; the notebook editor, Neovim and the terminal open their own connections at addresses from it, and the script that loads the colour scheme before the first paint runs ahead of it. Most TypeScript types of that data are generated from the backend's API schema, so a schema change there has to be regenerated here; the types of agent events in `lib/domain/threads.ts` are derived from harness-bridge's contract, and those of most factory answers are copied by a script into `lib/factory-answers`.
+A page in `app/` gives an address its screen; before the first request the page itself or, for the phone pages, their shared layout (through `features/mobile/MobileClient.tsx`) sets up access to the backend. The page then mounts views from `features/` (on the main page through the app shell in `app/_components/`), which hold the screens' behaviour and are put together from the shared `components/`, `hooks/` and `contexts/`. Screens read, change and follow backend data through the data layer in `lib/client`, which keeps one shared copy of values that several views show; the notebook editor, Neovim and the terminal open their own connections at addresses from it, and the root layout's inline scripts, which show the stored theme before the first paint, reach the backend ahead of it. Most TypeScript types of that data are generated from the backend's API schema, so a schema change there has to be regenerated here; the types of agent events in `lib/domain/threads.ts` are derived from harness-bridge's contract (harness-bridge is the package that runs coding agents), and those of most factory answers are copied by a script into `lib/factory-answers`.
 
 ## Boundaries
 
-- Features import each other only where `eslint.config.mjs` lists the pair; any other import between folders fails lint unless a policy there allows it
-- Shared folders never import from `features/`, and `packages/` imports the app's modules only in its tests
-- App code reaches the data layer `lib/client` only through its entry, except that `lib/domain` imports the generated schema types; outside its tests the layer stays free of React and of page globals such as `window` and `localStorage`, though it uses `EventSource` and `WebSocket`
-- Only `lib/platform` may use Tauri, the native app's interface, and only `features/notebook` the Jupyter libraries
-- No Next.js server features such as rewrites, route handlers or cookies: the static export refuses them, in development too
-- Panels loaded on demand are never imported statically outside tests and other on-demand code; `eslint.config.mjs` lists them
+- Features import each other only where the lint rules list the pair; any other import between folders fails lint unless a policy allows it (`eslint.config.mjs`)
+- Shared folders never import from `features/`, and `packages/` imports the app's modules only in its tests (`eslint.config.mjs`)
+- App code reaches the data layer `lib/client` only through its entry, except that `lib/domain` imports the generated schema types, as types; outside its tests the layer stays free of React and of page globals such as `window` and `localStorage` (`eslint.config.mjs`)
+- Only `lib/platform` may use Tauri, the native app's interface (the inline theme script of `app/layout.tsx` reads its global as text lint does not see), and only `features/notebook` the Jupyter libraries (`eslint.config.mjs`)
+- No Next.js server features such as rewrites, route handlers or cookies: the static export refuses them, in development too (`next.config.mjs`)
+- Panels loaded on demand are not imported statically, apart from type imports, tests, the panels themselves and `features/factory/TaskView.tsx` (`eslint.config.mjs`)
 
 ## Where to change
 
@@ -43,7 +43,7 @@ A page in `app/` gives an address its screen; before the first request the page 
 | [`.npmrc`](frontend/.npmrc.md)                         | npm install policy of the web frontend: no dependency install scripts, only releases at least 7 days old. |
 | [`AGENTS.md`](frontend/AGENTS.md.md)                   | Tells coding agents to read the installed Next.js version's own docs before writing frontend code. |
 | [`CLAUDE.md`](frontend/CLAUDE.md.md)                   | Points Claude at the frontend's shared agent instructions in AGENTS.md. |
-| [`css-escape.d.ts`](frontend/css-escape.d.ts.md)       | Declares the `css.escape` package, which ships no types. |
+| [`css-escape.d.ts`](frontend/css-escape.d.ts.md)       | Type declaration for the `css.escape` package, which ships none. |
 | [`eslint.config.mjs`](frontend/eslint.config.mjs.md)   | Lint rules of the web frontend, including which folders may import from which. |
 | [`mathjax.d.ts`](frontend/mathjax.d.ts.md)             | Lets TypeScript accept the import of MathJax's prebuilt SVG bundle, which is declared here without types. |
 | [`next.config.mjs`](frontend/next.config.mjs.md)       | Build and dev-server configuration of the web frontend, exported as static files without a Node server. |

@@ -1,6 +1,12 @@
 # `packages/harness-bridge/bunfig.toml`
 
-A temp folder of the run's own, removed with it.
+Gives this package's test runs a temporary folder of their own, removed when the run ends.
+
+Consumes:
+- The test-run-folder preload of the machine-settings package, by relative path
+
+Provides:
+- Bun test runs of this package preload that module
 
 ## Directory
 

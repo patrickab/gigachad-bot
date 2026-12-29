@@ -1,6 +1,9 @@
 # `src/frontend/components/diagram/useDiagramDetail.ts`
 
-How much a diagram card should show at the current zoom.
+Defines how much a diagram card shows at the current zoom: full, compact or minimal.
+
+Provides:
+- The zoom thresholds (0.65 and 0.35) and a context with the surrounding surface's level, full outside one
 
 ## Directory
 

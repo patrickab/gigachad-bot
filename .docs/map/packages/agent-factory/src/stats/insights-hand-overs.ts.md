@@ -1,6 +1,16 @@
 # `packages/agent-factory/src/stats/insights-hand-overs.ts`
 
-The `handOvers` section of `insights`: the recorded hand-over turns of a scope counted per role and path (contract…
+Counts how well agents handed over their results, per role and per way of handing over (tool call or text).
+
+Consumes:
+- The recorded hand-over turns of the run facts
+
+Provides:
+- Per role and path: turns expected, accepted, missing, malformed, refused and failed; null for a path without a turn
+
+Facts:
+- A turn of an agent that works for no wave counts only in the scope of all waves
+- `failed` counts turns that required a hand-over and did not end accepted
 
 ## Directory
 

@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/workspace/config-form.ts`
 
-The setup form of a repository's `factory.yaml`: what it shows (`readForm`) and what saving does (`saveForm`).
+The setup form of a repository's `factory.yaml`: what it shows and how saving commits it to the default branch.
+
+The factory reads the file as committed on the default branch, so saving changes only the given values in the text (comments, order and other keys stay) and commits that file alone, without pushing. A repository without the file is shown a draft from a template and what the checkout reveals about its package manager and checks.
+
+Consumes:
+- The known keys and repository-scoped settings, which make up the form's fields
+- The factory's own parser of the file, which refuses a save it would not read
+- The merge lock under which landings move branches
+
+Provides:
+- Reading changes nothing in the repository
+- A save refuses when the file changed since the form was opened, or when the default branch is checked out in another worktree, exists only on the remote or has no commit
+- A branch moved during a save is retried a limited number of times, then refused
+- Staged and unstaged work of other files stays as it is; a save registers the repository with the factory
+- A YAML error or an alias without its anchor names the form field where it can
+
+Invariants:
+- The commit is built beside the index and the branch moves only from the commit that was read
+- A changed text is validated before anything is written
+
+Facts:
+- With the default branch in the primary checkout the form shows and commits the working copy, uncommitted edits of the file included
+- The index and working file are brought in line even when there is nothing to commit, because an earlier save may have failed there and the stale index would revert the file
+- A failure after the branch moved is reported as an error although the commit stays
+- The yaml parser gives a comment above the next key to the preceding block; the file re-attaches such comments, else editing that block would indent or drop them
+- A drafted file turns `push` off while the default branch holds unpushed commits, and drops an empty `merge_gates` list, since a merge would then run no checks
+- Section texts are cut from the file's own text, because printed alone an alias of an anchor elsewhere would not resolve
 
 ## Directory
 

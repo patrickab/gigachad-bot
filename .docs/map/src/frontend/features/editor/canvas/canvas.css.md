@@ -1,6 +1,16 @@
 # `src/frontend/features/editor/canvas/canvas.css`
 
-The infinite canvas: its paper-like surface, with grain and a soft light, and its windows' title bars.
+Styles the drawing canvas's paper surface and the title bars of the windows on it.
+
+Consumes:
+- The theme's ink colour
+
+Provides:
+- A surface with grain and a soft light
+- Window title bars and grips that show on hover or focus
+
+Facts:
+- On devices that cannot hover, title bars and resize grips stay visible
 
 ## Directory
 

@@ -1,23 +1,30 @@
 # `factory/preview_seed.py`
 
 Fills a claimed app with sample content before it starts, so that a UI check finds one example of each kind.
+Entry: on_claim step of factory.yaml for a claimed app
 
 An `on_claim` step of factory.yaml: it creates a git repository, a document, stored agent threads, a sample factory plan and a links.json with deep links to each.
 
 Consumes:
-- The preview's GIGACHAD_DATABASE_URL, GIGACHAD_BASE_DIR, GIGACHAD_DEV_USER, GIGACHAD_ENGINE_DIR and MEMORY_STORE_ROOT
+- The preview's GIGACHAD_DATABASE_URL, GIGACHAD_BASE_DIR, GIGACHAD_DEV_USER, GIGACHAD_ENGINE_DIR and MEMORY_STORE_ROOT, on an empty database without a schema
 - The files in factory/preview_samples/
 - preview_sample_plan.add_sample_plan
 
 Provides:
 - `links.json` in the data folder, the `?open=` links that src/frontend/app/_components/deepLink.ts reads
+- A finished, a failed and a very long thread, and one uncommitted change in the sample repository
 
 Invariants:
 - It calls no model and no network, as it runs at every claim
 - It writes only into the preview's database, data folder and engine folder; threads are owned with `ThreadOwners.adopt`, because `register` appends to the owner's record
+- Git runs without the owner's settings
 
 Facts:
 - Session files are written by hand in Pi's format, as packages/harness-bridge/src/pi/sessionFile.ts reads it
+- The names in FILE_LINKS must match files in factory/preview_samples/
+- The sample document is a workbench file on disk, since a stored document would move there when first opened and break its link
+- The sample repository holds a factory.yaml, without which the factory board shows no columns
+- A failed run needs no repair: the next claim or refresh starts on fresh data
 
 ## Directory
 

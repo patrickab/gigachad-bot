@@ -1,6 +1,12 @@
 # `src/frontend/features/store/storeTabs.ts`
 
-The tabs of the store window, in the order shown.
+Lists the tabs of the store window in the order shown.
+
+Consumes:
+- The tab definitions for agents, skills, connectors and Pi packages
+
+Provides:
+- The one list of store tabs; a new tab is added here
 
 ## Directory
 

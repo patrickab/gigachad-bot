@@ -1,6 +1,19 @@
 # `src/frontend/components/content/pdf/pdfPassages.ts`
 
-Finds and reads the text passages a user comments on in a PDF, each on one page.
+Reads selected passages of a PDF and finds commented ones again on its pages.
+
+Consumes:
+- Page elements carrying their number and width in points, and react-pdf's text layer
+- The shared passage selection and marking code
+
+Provides:
+- Page-by-page search scopes for comments
+- A selected passage with its page, when it lies on one page
+- The first and last word's position in PDF points
+
+Facts:
+- A passage moved by a rebuild is found on another page by its neighbouring characters
+- A page whose text is not drawn yet is not judged
 
 ## Directory
 

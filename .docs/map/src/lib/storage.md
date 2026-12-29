@@ -12,19 +12,19 @@ The backend and the other packages of the backend's library reach the database t
 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
-| [`__init__.py`](storage/__init__.py.md)                       | ? |
-| [`asset_store.py`](storage/asset_store.py.md)                 | Stores the app's binary content (uploads, PDFs, drawings) in PostgreSQL, addressed by a logical path. |
+| [`__init__.py`](storage/__init__.py.md)                       | Empty file that makes the data storage folder a Python package. |
+| [`asset_store.py`](storage/asset_store.py.md)                 | Stores each user's binary files, such as uploads, PDFs and drawings, in PostgreSQL under a logical path. |
 | [`changes.py`](storage/changes.py.md)                         | Records what changed in each user's data, so that the user's other devices can catch up. |
 | [`data_store.py`](storage/data_store.py.md)                   | Defines the storage contract for the app's files: what a store must offer, its errors and its key rules. |
 | [`database_copy.py`](storage/database_copy.py.md)             | Copies a PostgreSQL database under a new name on the same server, for previews that work on real data. |
-| [`db_schema.py`](storage/db_schema.py.md)                     | Apply checksum-protected PostgreSQL schema steps. |
+| [`db_schema.py`](storage/db_schema.py.md)                     | Creates and upgrades the PostgreSQL schema by applying numbered SQL files, each exactly once. |
 | [`identity_store.py`](storage/identity_store.py.md)           | Maps a trusted login name to its database user and keeps track of the user's browser devices. |
 | [`json_docs.py`](storage/json_docs.py.md)                     | Reads and writes JSON documents by storage key, with metadata kept beside them. |
 | [`postgres_data_store.py`](storage/postgres_data_store.py.md) | Keeps a user's documents as rows in PostgreSQL, behind the app's storage interface. |
-| [`postgres_pool.py`](storage/postgres_pool.py.md)             | The process's PostgreSQL connection pool, which records slow statements, and listening to a NOTIFY channel. |
-| [`pyproject.toml`](storage/pyproject.toml.md)                 | ? |
-| [`storage_namespace.py`](storage/storage_namespace.py.md)     | The storage keys of everything the app keeps in the database: one constant or function per kind of content. |
-| [`user_settings.py`](storage/user_settings.py.md)             | The settings that follow a user to every device. Only what the user changed is stored, the frontend knows the defaults. |
+| [`postgres_pool.py`](storage/postgres_pool.py.md)             | Provides the process's shared PostgreSQL connections, records slow statements and listens for notifications. |
+| [`pyproject.toml`](storage/pyproject.toml.md)                 | Manifest declaring the dependencies of the backend's data storage package. |
+| [`storage_namespace.py`](storage/storage_namespace.py.md)     | Defines where each kind of content is stored: the key scheme for chats, projects, attachments, PDFs and more. |
+| [`user_settings.py`](storage/user_settings.py.md)             | Defines and stores the settings that follow a user to every device, such as theme, last model and enabled tools. |
 
 ## Imports from
 

@@ -2,28 +2,30 @@
 
 Launches the tasks of a wave that are ready to start, on the right base commit, and records each start.
 
-The wave's background runner calls it on its building steps. Which tasks may start is decided in wave-tasks.ts; this file prepares their branches and launches their coders together.
+The wave's background runner calls it on its building steps. Which tasks may start is decided in wave-tasks.ts; this file prepares their base commits and specs and launches their coders together.
 
 Consumes:
-- The models, roles and round limit resolved when the wave was declared; later changes of these in the stored settings do not reach its tasks, but the output token limits are read from the stored settings at each launch
+- The models, roles and round limit resolved when the wave was declared; later changes of these in the stored settings do not reach its tasks
 - The wave's proof gate: nothing starts before it has passed
 - The task's spec as the log holds it at launch, since tasks.update may have changed it after the scheduler looked
+- The wave's contracts and those the task names, read from the plan
 
 Provides:
-- A task that waits for unmerged tasks that passed (their own review, or their round when they have none) starts on a commit stacking their changes; every other one but a conflict task on the wave branch's tip
+- A task stacked on tasks that passed but have not merged starts on a commit stacking their reviewed changes; another one, conflict tasks apart, on the wave branch's tip
 - A conflict task starts on the wave's branch with the conflicting commit merged in and the conflict markers left; the wave's branch stays
+- A carried minors task waits until the wave's branch holds the code it is about
 
 Invariants:
 - Only the wave's runner may call it, holding the runner's lock: that is what keeps a task from starting twice
 - Launches are prepared one after another; only the launches run in parallel
-- The stack commit is made before the launch event is recorded: that event makes tasks.cancel and tasks.update refuse the task while a runner lives
+- The stack commit is made before the launch event is recorded: that event makes tasks.cancel and tasks.update refuse the task
 - While a conflict of the wave is open only its own task starts; a task a dead runner launched is still adopted
 
 Facts:
 - Tasks start while the wave is building or orchestrating, although the function's comment names building only
 - A task record without its start event (a runner died in between) is adopted, found by the pending task's id
-- A task whose reviewed predecessors conflict with each other or with the wave branch's tip is skipped with nothing written to the log, stays pending and is tried again in a later step
-- One failed launch does not undo the others: it throws only after all ended, naming each failed task
+- A task whose stacked changes conflict is skipped with no launch event, stays pending and is tried again in a later step
+- One failed launch does not undo the others: it throws only after all ended, naming each failed task, as `refused` only when every failure was one
 - When the runner stops, launches in flight are undone and failures are not reported
 
 ## Directory

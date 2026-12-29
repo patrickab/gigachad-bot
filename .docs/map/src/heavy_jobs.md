@@ -17,6 +17,6 @@ MinerU, which turns PDFs into Markdown, pins many packages; an environment and l
 
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
-| [`.python-version`](heavy_jobs/.python-version.md) | ? |
+| [`.python-version`](heavy_jobs/.python-version.md) | Names Python 3.12 for the separate environment of the PDF parsing program. |
 | [`parse_pdf.py`](heavy_jobs/parse_pdf.py.md)       | Parses one PDF with MinerU in the heavy jobs' own Python environment. |
-| [`pyproject.toml`](heavy_jobs/pyproject.toml.md)   | The environment of the programs in this folder, apart from the app's, so that the pins of MinerU never hold the app's… |
+| [`pyproject.toml`](heavy_jobs/pyproject.toml.md)   | Declares the separate Python environment of the PDF parsing program, so its pins never hold the app back. |

@@ -1,6 +1,19 @@
 # `src/frontend/features/pi/factory/factoryPaths.ts`
 
-The `path` of a factory entry's page: which record or node, of which repository, and the thread it is changed from. The…
+Encodes and reads the path of a factory page: which entry, of which repository, changed from which thread.
+
+Consumes:
+- A brainstorm reference (repository and store) and a document target (entry, tab, view)
+
+Provides:
+- The path string, its parsing, a key that stays the same across tabs and views, and the id of the entry shown
+
+Invariants:
+- The thread is part of the path, so a page left open does not change plans as whatever thread is in front
+
+Facts:
+- The path is a JSON array; the view is stored only when it is `work`
+- `all-plans` is the entry id of the graph of all plans
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `src/frontend/components/ui/snap-view`
 
-?
+Lets views float as windows or dock in the sidebar, side panel or a tab, keeping their content as they move.
+
+Features of the desktop workspace, such as memory or plugins, use it so that the user can move their content around without losing what is in it. A feature describes its view once with `defineSnapView` and opens it from there; a new view that floats or docks is to be built on this, and the directory's README kept current with it (AGENTS.md).
+
+Opening a view records it in one store of open views, saved in sessionStorage so that it returns after a reload of the browser tab; without session storage it lasts only until the reload. A single content layer renders each open view's content and moves it between window, side panel and sidebar without remounting it, while content that a tab renders itself stays inside that tab's contexts. Dragging a view's handle pops it out as a window, and dropping a window on an edge docks it.
+
+## Boundaries
+
+- Imports no feature directory: features define their views here and depend on it
+
+## Where to change
+
+- Change where a dragged window lands and how edges pull at it: `src/frontend/components/ui/snap-view/SnapWindows.tsx`, `src/frontend/components/ui/snap-view/magnet.ts`
+- Change the tools with a button in the left sidebar's head, such as memory: `src/frontend/components/ui/snap-view/SidebarView.tsx`, `src/frontend/components/ui/snap-view/sidebarTools.ts`
+- Change what survives a reload or follows renamed and deleted files: `src/frontend/components/ui/snap-view/openViews.ts`
+- Change what picking an item in an overview opens beside the front tab: `src/frontend/components/ui/snap-view/content.ts`
 
 ## Parent
 
@@ -10,19 +25,19 @@
 
 | Name                                                  | Description |
 | ----------------------------------------------------- | --- |
-| [`README.md`](snap-view/README.md.md)                 | ? |
+| [`README.md`](snap-view/README.md.md)                 | Guide to floating views that snap into the sidebar, side panel or a tab, and how to add one. |
 | [`SidebarView.tsx`](snap-view/SidebarView.tsx.md)     | Shows the view docked in the left sidebar, under its bar, and lets it be dragged out again. |
-| [`SnapBar.tsx`](snap-view/SnapBar.tsx.md)             | The bar above a floating or sidebar view: its name, the view's controls, dock buttons and close. |
+| [`SnapBar.tsx`](snap-view/SnapBar.tsx.md)             | Title bar of a floating view or one docked in the left sidebar, used to drag and close it. |
 | [`SnapContent.tsx`](snap-view/SnapContent.tsx.md)     | Renders each open view's content once and moves it between window, side panel and sidebar without remounting. |
 | [`SnapWindows.tsx`](snap-view/SnapWindows.tsx.md)     | Draws the floating view windows and handles their dragging, resizing and snapping into docks. |
-| [`TabView.tsx`](snap-view/TabView.tsx.md)             | A view filling a tab: `navigateView` changes what the tab shows, `closeView` gives the tab back to its chat. |
-| [`content.ts`](snap-view/content.ts.md)               | Opens what is picked in an overview beside the tab in front, and tells which of it is on screen. |
-| [`defineSnapView.ts`](snap-view/defineSnapView.ts.md) | The kinds of views that float and snap: a feature describes its view once with `defineSnapView` and opens it with… |
+| [`TabView.tsx`](snap-view/TabView.tsx.md)             | Shows a floating view as the content of a tab. |
+| [`content.ts`](snap-view/content.ts.md)               | Opens an entry picked in an overview beside the front tab and tells which views are on screen. |
+| [`defineSnapView.ts`](snap-view/defineSnapView.ts.md) | Registry of the kinds of floating views, through which a feature defines and opens its view. |
 | [`detachDrag.ts`](snap-view/detachDrag.ts.md)         | Drags a view out of its tab, side panel or sidebar so that it pops free as a floating window. |
-| [`frame.ts`](snap-view/frame.ts.md)                   | The look of a view's frame. |
-| [`magnet.ts`](snap-view/magnet.ts.md)                 | Where a dragged view lands and how strongly the edges pull at it. |
+| [`frame.ts`](snap-view/frame.ts.md)                   | Shared sizes and styles of a floating view's frame. |
+| [`magnet.ts`](snap-view/magnet.ts.md)                 | Works out where a dragged view would land (tab, side panel or sidebar) and how strongly edges pull. |
 | [`openViews.ts`](snap-view/openViews.ts.md)           | Keeps which views are open beside the tabs, floating or docked, across reloads of the browser tab. |
-| [`sidebarTools.ts`](snap-view/sidebarTools.ts.md)     | The tools of the left sidebar: views with a button in its head, e.g. memory. Each is open at most once, and opens again… |
+| [`sidebarTools.ts`](snap-view/sidebarTools.ts.md)     | Opens, closes and places the left sidebar's tools, such as memory, each at most once. |
 
 ## Imports from
 

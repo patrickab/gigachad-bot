@@ -1,6 +1,13 @@
 # `packages/memory-store/ts/repo_map/scouting/types.ts`
 
-Types of the measured files, their groups and packs, and the run of a scout.
+Types shared by repo-map's scout passes: measured files, their groups and packs, and the record of a scout run.
+
+Provides:
+- The shapes passed between measuring, splitting, packing, running scouts and reporting
+
+Facts:
+- `ScoutRun.mayStillRun` marks a scout with no seen final state, which may still be running
+- A scout run's `report` is set only when it ended done; `failure` is null in that case
 
 ## Directory
 

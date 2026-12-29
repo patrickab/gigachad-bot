@@ -1,12 +1,12 @@
 # `src/frontend/lib/domain/factoryAnswers.ts`
 
-Checks the agent factory's answers before views use them, turning an unknown shape into one problem line
+Checks the agent factory's answers before views use them, turning an unknown shape into one problem line.
 
-The factory is released separately from this frontend, so an answer can be newer or older than the code reading it. The hooks and tabs that read an answer of a supported action, or a stored copy of one, pass it through this parser first; without it a changed shape would crash the rendering. Answers of other actions, such as `waves.get`, `tasks.get` and `tasks.timeline`, are read unchecked. It compares the version first, then walks the value against a table of expected fields.
+The factory is released apart from this frontend, so an answer can be newer or older than the code reading it, and a changed shape would otherwise crash the rendering. It compares the answer's version first, then walks the value against a table of expected fields.
 
 Consumes:
-- The factory release's published answer types and its lists of roles, gate kinds, context parts and wave list parts
-- The brainstorm record fields and the factory type aliases of this folder
+- The factory's published answer types and its lists of roles, gate kinds, context parts, runtime parts, provider event kinds and wave list parts
+- The brainstorm and factory type aliases of the domain
 
 Provides:
 - For each supported action either the typed answer or a readable problem naming the field; it never throws
@@ -14,20 +14,18 @@ Provides:
 - The `insights` type views read
 
 Invariants:
-- Every check table is typed after its answer type: a key added to the committed type copy fails the type check until the table names it
-- Only the kind of a value is checked: an unknown value of an enumeration passes, so views must tolerate it
-- Unknown keys are ignored and an unknown variant of a `kind` union is accepted
-- Of a wave list read with `parts` each part asked for must be there; read without, every part of the full answer but the workspaces, which no view reads, and `unknown`, which the answer of an older factory lacks
+- Every check table is typed after its answer type, so a field added to the type fails the type check until the table names it
+- Only the kind of a value is checked: an unknown enumeration value passes, so views must tolerate it
+- Unknown keys are ignored, and an unknown variant of a `kind` union is accepted
+- Of a wave list read with `parts` each named part must be there; read without, every part of the factory's full list but `workspaces`, which no view reads
 
 Facts:
-- The tables of `waves.list`, `brainstorm.get`, `brainstorm.details`, `plans.get` and `insights` require `version`, so an answer of these without one is refused as missing it; the version comparison itself lets an absent one pass
+- The tables of `waves.list`, `brainstorm.get`, `brainstorm.details`, `plans.get` and `insights` require `version`; the version comparison itself lets an absent one pass
 - A wave list part that was not asked for may be absent, but is checked when it is there
-- Unlike the rest of the domain types, this file imports runtime lists from the factory answers package, not only types
-- A field the factory may leave out must be marked optional: absent and null are different, and null fails an optional field that is not nullable
+- A field the factory may leave out must be marked optional: absent and null differ, and null fails a field that is not nullable
 - A `waves.list` answer also has its nested brainstorm's version checked
-- For `tasks.list` only the fields of a listed task's row are checked
-- A slim `brainstorm.get` answer passes the same check as a whole one: `settledPlans` and every item field but the meta are optional
-- A record by id (settled plans, details, provider counts) is checked value by value, whatever its keys
+- Of `brainstorm.get` item fields only id, seq, at and by are required, since an item written before a field existed lacks it
+- The answer handed back is the value itself, not a cleaned copy
 
 ## Directory
 

@@ -1,6 +1,24 @@
 # `packages/agent-factory/src/actions/calling-agent.ts`
 
-Who calls a graph action and which brainstorm the call is about (contract graph-agents), from the agent values or the…
+Works out who calls a graph action and which repository's brainstorm the call is about
+
+Architects, orchestrators and planners work in the brainstorm their plan belongs to, although their folder may be of another repository. The identity comes from the agent's values or the calling session, never from a parameter.
+
+Consumes:
+- The agent values of the running agent (role, plan, wave, run)
+- Plan stores, for the brainstorm repository of an architect's or orchestrator's plan
+
+Provides:
+- The brainstorm repository alone, for reads, which need no session
+- Repository and author of a change: a supervisor, architect, orchestrator or planner
+
+Invariants:
+- A factory agent that names a `repo` other than its own brainstorm's is refused
+
+Facts:
+- A caller without a role value counts as supervisor, which needs a session id to change something
+- An orchestrator is known by its role value before any session, since its call runs with its supervisor's origin
+- Other roles cannot change the graph, but the repository lookup for reads does not refuse them
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `src/frontend/hooks/useWheelGestures.ts`
 
-The wheel of a surface that pans and zooms: a mouse wheel zooms, a trackpad pans.
+Interprets the wheel over a zoomable surface: a mouse wheel zooms, a trackpad pans.
+
+Consumes:
+- The desktop app's attribute that marks an element as handling the wheel itself, so the app does not zoom along
+
+Provides:
+- Pan deltas, or a zoom factor at the pointer for pinch, ctrl+wheel or a mouse wheel
+
+Invariants:
+- The callbacks have to be stable: a new one re-attaches the listener and starts a new gesture
+
+Facts:
+- Mouse or trackpad is guessed at the start of a gesture and kept for it; a free-spinning mouse wheel counts as a trackpad
+- The listener is native, as React's wheel listeners are passive and cannot keep the page from zooming
+- It listens in the capture phase, so an outer surface sees the wheel first and must pass nested ones by with `ignoreTarget`
+- Without ctrl, a scrollable list inside a `nowheel` element keeps the wheel
 
 ## Directory
 

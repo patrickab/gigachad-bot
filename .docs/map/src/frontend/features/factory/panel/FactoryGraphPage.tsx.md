@@ -1,6 +1,18 @@
 # `src/frontend/features/factory/panel/FactoryGraphPage.tsx`
 
-The graph of a repository's plans with the links between them, opened from the factory overview's head.
+Page with the graph of all of a repository's plans and the links between them
+
+Consumes:
+- The brainstorm's plan cards and graph inputs, read only while shown
+- The page's session ids, to tell which plans are its own
+
+Provides:
+- A first press on a card selects it, a second opens a started task's coder agent or else the entry's page
+- A Local or Global choice of plans, kept per device
+
+Facts:
+- The Local/Global switch shows only when the sessions own a plan; without one all plans show whatever the stored choice
+- Without an agent window a started task opens as an entry page
 
 ## Directory
 

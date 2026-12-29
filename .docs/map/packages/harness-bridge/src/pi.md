@@ -40,7 +40,7 @@ A program connects through `index.ts`; `client.ts` starts the service if none ru
 | [`contextEdits.ts`](pi/contextEdits.ts.md)                           | Turns Pi's records of folded or pruned context into transcript items that show what was summarized away. |
 | [`definition.ts`](pi/definition.ts.md)                               | Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs. |
 | [`engine.ts`](pi/engine.ts.md)                                       | The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service. |
-| [`extraModules.ts`](pi/extraModules.ts.md)                           | Loads the extra modules a service launch names: more service modules and operation groups. |
+| [`extraModules.ts`](pi/extraModules.ts.md)                           | Loads the extra modules a Pi service launch names, which add service methods or operation groups. |
 | [`ids.ts`](pi/ids.ts.md)                                             | Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items. |
 | [`index.ts`](pi/index.ts.md)                                         | Public entry of the Pi adapter: connects a program to the Pi service and offers Pi's logins. |
 | [`launch.ts`](pi/launch.ts.md)                                       | Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources. |
@@ -48,9 +48,9 @@ A program connects through `index.ts`; `client.ts` starts the service if none ru
 | [`mcpAuthFile.ts`](pi/mcpAuthFile.ts.md)                             | Reads and writes the file of MCP logins that is shared with every Pi of the user's agent dir. |
 | [`piExtension.ts`](pi/piExtension.ts.md)                             | Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions. |
 | [`piProcess.ts`](pi/piProcess.ts.md)                                 | Runs one Pi process: sends it JSON commands, passes on its events, measures its resource use and shuts it down. |
-| [`properLockfile.d.ts`](pi/properLockfile.d.ts.md)                   | The part of `proper-lockfile` that `mcpAuthFile.ts` uses: the package ships no types. |
+| [`properLockfile.d.ts`](pi/properLockfile.d.ts.md)                   | Type declaration for the file locking library `proper-lockfile`, limited to what the MCP login file needs. |
 | [`providerLogins.ts`](pi/providerLogins.ts.md)                       | Signs the owner in to Pi's model providers, and to a further Claude subscription whose login goes to the caller. |
-| [`runHooks.ts`](pi/runHooks.ts.md)                                   | Runs a program's callbacks on a Pi session: at a run's end, as usage grows, before tool calls and between steps. |
+| [`runHooks.ts`](pi/runHooks.ts.md)                                   | Runs a program's callbacks on a Pi session: at a run's end, before tool calls and between steps. |
 | [`sessionFile.ts`](pi/sessionFile.ts.md)                             | Parses a Pi session file into its header and entries and picks out the conversation branch that is active. |
 | [`shellDescriptionExtension.ts`](pi/shellDescriptionExtension.ts.md) | Adds a short description input to the shell tool of engine sessions, so clients can title each command. |
 | [`structuredOutput.ts`](pi/structuredOutput.ts.md)                   | Lets a program get JSON of a given schema from a Pi agent: writes the request into the prompt and checks the answer. |

@@ -1,6 +1,17 @@
 # `src/frontend/features/zettelkasten/snapZettelkastenView.tsx`
 
-The zettelkasten as an overview in the left sidebar, and each note as content beside the tab.
+Places the zettelkasten in the app: an overview in the left sidebar, each note as content beside the tab.
+
+Consumes:
+- The overview and note page, loaded in the browser only when shown
+- The shared view system for sidebar tools and content beside a tab
+
+Provides:
+- The zettelkasten sidebar tool, whose `path` is the search
+- The note view, whose `path` is the note's name, and a function that opens a note
+
+Facts:
+- A pressed tag searches with a regular expression that leaves out longer tags; the tag goes in unescaped
 
 ## Directory
 

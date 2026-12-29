@@ -27,7 +27,7 @@ The analysis asks `index.ts` for the unit of a path by its last extension, runs 
 | [`index.ts`](languages/index.ts.md)               | Lists the programming languages repo-map can analyse and picks the right one for a file by its extension. |
 | [`python.ts`](languages/python.ts.md)             | Teaches source analysis to read Python: its definitions, imports, docstrings and module lookup. |
 | [`rust.ts`](languages/rust.ts.md)                 | Teaches source analysis to read Rust: its items, `use` and `mod` statements, doc comments and module lookup. |
-| [`test-support.ts`](languages/test-support.ts.md) | Analyses one file's content for the language tests and reads edges, uses and definitions off the result. |
+| [`test-support.ts`](languages/test-support.ts.md) | Test helpers that analyse one source file and read its imports, used names and definitions for the language tests. |
 | [`typescript.ts`](languages/typescript.ts.md)     | Teaches source analysis to read TypeScript and JavaScript, with JSX: exports, imports, doc comments, path aliases. |
 | [`unit.ts`](languages/unit.ts.md)                 | The contract a programming language must fulfil so that source analysis can read its files. |
 

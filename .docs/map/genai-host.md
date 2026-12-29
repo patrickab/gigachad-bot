@@ -21,7 +21,7 @@ A request is checked for its token and then answered by the model gateway, the a
 | ---------------------------------------------- | --- |
 | [`extensions/`](genai-host/extensions.md)      | Add-ons loaded into the app's agent threads for language models, what is remembered about the user, and notes. |
 | [`src/`](genai-host/src.md)                    | Source of genai-host, the local service that gives the Python backend models, agent threads, agent tools and memory. |
-| [`bunfig.toml`](genai-host/bunfig.toml.md)     | A temp folder of the run's own, removed with it. |
+| [`bunfig.toml`](genai-host/bunfig.toml.md)     | Bun settings for genai-host that give each test run a temporary folder of its own. |
 | [`package.json`](genai-host/package.json.md)   | Package manifest of genai-host: its dependencies and its start, test and type-check commands. |
 | [`tsconfig.json`](genai-host/tsconfig.json.md) | TypeScript settings for type-checking genai-host's source, tests and Pi extensions; nothing is compiled. |
 

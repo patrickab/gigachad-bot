@@ -1,6 +1,25 @@
 # `src/frontend/features/factory/panel/FactoryItemPage.tsx`
 
-The page of one entry of the factory overview, a plan, idea, wave or task: its document and state, or its plan's tree…
+Page of one plan, idea, wave or task of the factory: its document and state, or its plan's tree or graph
+
+Consumes:
+- The repository's brainstorm (plans, ideas and their work graph), kept current only while shown
+- An entry id with its document tab and view, all held by the caller
+
+Provides:
+- Reading and acting on a plan's or idea's document, and answering the node's open decisions
+- Tree, Graph and Details views of a plan, and opening the entry's coder or orchestrator agent
+
+Invariants:
+- The details view is hidden rather than unmounted, so a half-typed answer outlasts a look at the graph
+
+State:
+- The expanded decision and refused card actions in component state; tree or graph is remembered per device
+
+Facts:
+- Tree and Graph exist only for entries that belong to a plan and only in the `work` view
+- The graph has no specifications and shows one as its latest wave; the tree has no waves and shows one as its specification
+- An entry that is neither a document nor a work node reads as gone
 
 ## Directory
 

@@ -1,6 +1,19 @@
 # `src/frontend/features/factory/panel/setup/useSetupQuestion.ts`
 
-The setup form as a question before a session starts: `ask` waits until the user saved the form, put it off or closed…
+Asks the user to set up the factory before a session starts and waits for the answer
+
+Consumes:
+- Browser storage, to remember a declined repository
+
+Provides:
+- An `ask` that resolves to saved, later or cancelled, and the properties for the setup dialog
+
+State:
+- "Not now" is stored per repository in this browser; `ask` then answers later at once
+
+Facts:
+- Closing the dialog is `cancelled` and is not remembered
+- Unmounting or asking again resolves a pending question as cancelled
 
 ## Directory
 

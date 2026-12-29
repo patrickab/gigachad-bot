@@ -1,6 +1,27 @@
 # `src/frontend/features/store/LibraryDetail.tsx`
 
-The store's detail view of an agent, skill or connector: what it is and brings, with install, update and remove.…
+The store's detail view of an agent, skill or connector, with install, update and remove.
+
+It shows what the item is and brings: its sign-ins, skills, connectors, connection and the settings that have no effect here, plus how to use it once installed.
+
+Consumes:
+- The shared detail resource and running actions of library items
+- The sign-in control, for the logins an item needs
+- The store's shared detail parts
+
+Provides:
+- The detail view of the Agents, Skills and Connectors tabs
+- The conversion of a backend store item into a store list entry, and the id of the user's own catalogue
+
+Invariants:
+- Install and update stay disabled until the detail is read, and are hidden when reading failed
+- An installed item can be removed even when reading its detail failed
+- Only http and https addresses from outside become links
+
+Facts:
+- The user's own agents get no actions; the view points to the folder they live in
+- Trying again remounts the view, which reads anew
+- A change of a sign-in renews the composer's agents
 
 ## Directory
 

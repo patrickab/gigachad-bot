@@ -1,6 +1,17 @@
 # `src/frontend/features/factory/snapAgentView.tsx`
 
-A factory agent (coder, orchestrator, reviewer, architect, scout, ...) as a page beside the tab in front.
+Opens a factory agent's page as a view beside the tab in front
+
+Consumes:
+- The agent view's identity shared with the factory panel, and the lazily loaded agent page
+- The snap view system (floating or docked views) for showing and navigating
+
+Provides:
+- A way for any part of the app to show an agent by its handle
+- The view definition whose path is the handle `<role>:<id>` and whose title is the capitalised role
+
+Facts:
+- Stepping to another agent from the page navigates the same view instead of opening another one
 
 ## Directory
 

@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/workspace/workspace-review-log.ts`
 
-The review log of a workspace (contract `review-records`): one line per review whose reviewer ran to its end, the only…
+Keeps the history of a workspace's code reviews, one line per finished review.
+
+The workspace record holds only the latest review, so this log is where earlier ones remain, with their findings, cost and the commit reviewed against. A review is recorded once its reviewer ran to its end, and the reviews of all workspaces can be read together.
+
+Consumes:
+- The workspace's review folder, where the log and the reviewer sessions lie
+- The reviewer's way of naming the diff file of a session
+
+Provides:
+- Reviews of one workspace, oldest first
+- Reviews of every workspace, landed and released ones included, each tagged with its workspace
+- Where the diff a reviewer session was given lies
+
+Invariants:
+- Every workspace's review folder is a sibling under one parent, which reading all reviews lists
+
+State:
+- `reviews.jsonl` in the workspace's review folder, appended to; reviewer sessions and diffs under `session/` beside it
 
 ## Directory
 

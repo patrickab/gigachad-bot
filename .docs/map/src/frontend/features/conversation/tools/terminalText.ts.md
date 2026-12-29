@@ -1,6 +1,19 @@
 # `src/frontend/features/conversation/tools/terminalText.ts`
 
-A tool's output as coloured lines: by its ANSI colours when it has any, else by meaning (errors, passes, paths, diffs).
+Turns a tool's text output into coloured spans, by its terminal colour codes or by what the words mean.
+
+Consumes:
+- Raw tool output with ANSI escape sequences and carriage returns
+
+Provides:
+- Lines with ANSI colours become styled spans without background colours; other escape sequences are removed
+- A line rewritten with carriage returns keeps its last state
+- Plain lines can be coloured by meaning: errors, passes, warnings, paths, URLs, numbers, or as a diff
+
+Facts:
+- ANSI colours anywhere in the text make all its lines spans; without any, lines stay strings for colouring by meaning
+- Meaning alternatives are ordered: the first that matches at a place wins, so `0 errors` is dimmed, not red
+- Colouring by meaning leaves lines over 2000 characters plain, for cost
 
 ## Directory
 

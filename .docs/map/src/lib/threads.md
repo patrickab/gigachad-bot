@@ -2,7 +2,23 @@
 
 Manages agent threads: who owns them, how they are started and configured, their workspaces and chats beside files.
 
-A thread is one agent conversation; it runs in the agent engine behind genai-host, and this package is the backend's side of it. It records what the app adds to a thread, such as its owner, configuration, secrets, factory workspace and the reviews of that workspace, carries on a requested review or merge by itself, and runs scheduled tasks, which are prompts that go to a thread at set times. A user's message is sent with everything the app adds before its turn, and one that carries a key of the browser is taken only once, so it can be sent again after a lost answer.
+A thread is one agent conversation; it runs in the agent engine behind genai-host, and this package is the backend's side of it. The engine knows nothing of users, so the package records what the app adds, such as a thread's owner, configuration, secrets, factory workspace (a git worktree on a branch of its own) and the reviews of that workspace. It also runs scheduled tasks (prompts sent to a thread at set times) and keeps the decisions that the factory's supervisors took for the owner.
+
+A user's message or a due task goes through `thread_sends.py`, which adds what the app owes the turn (such as skills, workspace notes and shell output) and hands it to the engine through `engine.py`; a message carrying a key of the browser is taken once, so it can be sent again after a lost answer. A requested review or merge is stored as a follow-up, which background rounds in every backend worker carry on under a per-thread lock (`workspace_follow_ups.py`), retrying a step that raised. Records live mainly in PostgreSQL, and several modules, among them the engine client, leave the check that the user owns the thread to their caller (`thread_owners.py` holds that record).
+
+## Boundaries
+
+- The agent engine is reached through genai-host over HTTP, with `engine.py` as the backend's one client
+- The backend and its routes use it, as do `factory/` and `perf/`; no other package of `src/lib` imports it
+
+## Where to change
+
+- What is added to a user's message before its turn: `src/lib/threads/thread_sends.py`
+- The order of steps when a thread is started, forked or deleted: `src/lib/threads/spare_threads.py`, `src/lib/threads/user_threads.py`
+- In which folder a turn runs, or when a review or merge may start: `src/lib/threads/thread_workspaces.py`
+- What the backend does by itself after a review or merge was asked for: `src/lib/threads/workspace_follow_up_store.py`, `src/lib/threads/workspace_follow_ups.py`
+- What the next review is told about earlier findings and disputes: `src/lib/threads/workspace_reviews.py`
+- Why a terminal Pi session does or does not show in the user's thread list: `src/lib/threads/factory_sessions.py`, `src/lib/threads/thread_owners.py`
 
 ## Parent
 
@@ -12,31 +28,31 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 
 | Name                                                                      | Description |
 | ------------------------------------------------------------------------- | --- |
-| [`__init__.py`](threads/__init__.py.md)                                   | ? |
-| [`decisions.py`](threads/decisions.py.md)                                 | Decisions the factory's supervisors took for the owner, the same for every user. |
-| [`engine.py`](threads/engine.py.md)                                       | The backend's one client of the agent engine, which it reaches through genai-host over HTTP. |
+| [`__init__.py`](threads/__init__.py.md)                                   | Empty file that makes the agent threads folder a Python package. |
+| [`decisions.py`](threads/decisions.py.md)                                 | Lists the decisions factory supervisors took for the owner and sends the owner's correction back to them. |
+| [`engine.py`](threads/engine.py.md)                                       | The backend's one client of the agent engine, which it reaches through genai-host. |
 | [`factory_sessions.py`](threads/factory_sessions.py.md)                   | A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app. |
-| [`own_threads.py`](threads/own_threads.py.md)                             | Which threads this backend may change: a preview only those it created. |
+| [`own_threads.py`](threads/own_threads.py.md)                             | Keeps a preview of the app from changing agent threads it did not create itself. |
 | [`pi_pastes.py`](threads/pi_pastes.py.md)                                 | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
-| [`pyproject.toml`](threads/pyproject.toml.md)                             | ? |
+| [`pyproject.toml`](threads/pyproject.toml.md)                             | Manifest declaring the dependencies of the backend's agent threads package. |
 | [`repository_index.py`](threads/repository_index.py.md)                   | Keeps the list of folders on the host where a coding session may start. |
-| [`review_translations.py`](threads/review_translations.py.md)             | A review's findings in plain language for the user, by the cheap model (contract finding-translation). |
-| [`scheduled_tasks.py`](threads/scheduled_tasks.py.md)                     | Scheduled tasks: prompts that go to an agent thread on a cron schedule, at an interval or once. |
-| [`secret_allow_list.py`](threads/secret_allow_list.py.md)                 | The owner's file of secrets that agents' tools may use by name without asking; an edit applies at once. |
+| [`review_translations.py`](threads/review_translations.py.md)             | Has a cheap model restate a code review's findings in plain language for the user. |
+| [`scheduled_tasks.py`](threads/scheduled_tasks.py.md)                     | Stores users' scheduled agent prompts and their runs, and works out when each is next due. |
+| [`secret_allow_list.py`](threads/secret_allow_list.py.md)                 | Reads the owner's file of named secrets that agents' tools may use without asking. |
 | [`spare_threads.py`](threads/spare_threads.py.md)                         | Threads prepared ahead of use, so a new thread need not wait for its worktree and its agent's process. |
-| [`task_scheduler.py`](threads/task_scheduler.py.md)                       | Runs the scheduled tasks: starts what is due and follows each run's turn to its end. |
-| [`thread_configs.py`](threads/thread_configs.py.md)                       | Each agent thread's configuration record: its role, its agent and where it deviates from the defaults of its place. |
+| [`task_scheduler.py`](threads/task_scheduler.py.md)                       | Starts the scheduled agent tasks that are due and records how each run ends. |
+| [`thread_configs.py`](threads/thread_configs.py.md)                       | Stores each agent thread's role, agent and own changes to the default settings. |
 | [`thread_imports.py`](threads/thread_imports.py.md)                       | Serves threads imported from old Pi and OMP session files, and finds terminal sessions to adopt. |
 | [`thread_owners.py`](threads/thread_owners.py.md)                         | Records which user owns which agent thread and which threads the user's lists show. |
-| [`thread_secrets.py`](threads/thread_secrets.py.md)                       | Secrets an agent thread asks the user for, answered with a reference into Bitwarden or 1Password or with a value. |
+| [`thread_secrets.py`](threads/thread_secrets.py.md)                       | Handles an agent thread's requests for a secret from the user, fetched from Bitwarden or 1Password. |
 | [`thread_sends.py`](threads/thread_sends.py.md)                           | Sends a user's message or harness command to a thread after everything the app adds before its turn. |
-| [`thread_shell.py`](threads/thread_shell.py.md)                           | Shell commands the user runs in an agent thread with `!` or `!!`; the output of `!` goes to the agent with the next… |
-| [`thread_tool_status.py`](threads/thread_tool_status.py.md)               | What tool servers tell the user in an agent thread: status lines, which stay until replaced, and passing notices. |
-| [`thread_ui_parts.py`](threads/thread_ui_parts.py.md)                     | Output of an agent thread that people see beside its transcript: tool output, plots, widgets and `!` runs. |
-| [`thread_workspaces.py`](threads/thread_workspaces.py.md)                 | Ties agent threads to factory workspaces and decides in which folder, and whether, each turn may run. |
+| [`thread_shell.py`](threads/thread_shell.py.md)                           | Runs the shell commands a user types in an agent thread and passes their output on to the agent. |
+| [`thread_tool_status.py`](threads/thread_tool_status.py.md)               | Holds the status lines and passing notices that tool servers show the user in an agent thread. |
+| [`thread_ui_parts.py`](threads/thread_ui_parts.py.md)                     | Stores what people see beside an agent thread's transcript: tool output, plots, widgets and shell runs. |
+| [`thread_workspaces.py`](threads/thread_workspaces.py.md)                 | Binds agent threads to factory workspaces and decides where, and whether, turns, reviews and merges may run. |
 | [`user_threads.py`](threads/user_threads.py.md)                           | Creates, forks, archives and deletes a user's agent threads, in the order their records must be made and removed. |
-| [`workbench_chats.py`](threads/workbench_chats.py.md)                     | The agent chats beside a workbench file: opens, resumes and lists them, each an agent thread linked to its file. |
-| [`workspace_follow_up_store.py`](threads/workspace_follow_up_store.py.md) | Stores what the backend still has to do for a thread's workspace, and holds the locks its steps run under. |
+| [`workbench_chats.py`](threads/workbench_chats.py.md)                     | Opens and lists the agent chats beside a workbench document, each an agent thread linked to its file. |
+| [`workspace_follow_up_store.py`](threads/workspace_follow_up_store.py.md) | Database records of the backend's unfinished work on a thread's workspace, and the locks that work runs under. |
 | [`workspace_follow_ups.py`](threads/workspace_follow_ups.py.md)           | Background rounds that finish reviews and merges of thread workspaces, follow targets and park unused ones. |
 | [`workspace_reviews.py`](threads/workspace_reviews.py.md)                 | Keeps every review round of a session's workspace, what became of its findings and their plain-language version |
 

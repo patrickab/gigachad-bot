@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/controlClasses.ts`
 
-Class strings that give form controls one look.
+Style classes that give fields and buttons one look across the app.
+
+Provides:
+- Classes for fields, primary and quiet buttons and icon buttons
 
 ## Directory
 

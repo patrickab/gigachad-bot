@@ -1,6 +1,13 @@
 # `src/lib/host_files/project_folder.py`
 
-Which folder on disk is a project's: the one the user linked, else the mount named like the project's slug.
+Decides which folder on disk belongs to a project.
+
+Provides:
+- The folder the user linked, else the first mount whose name equals the project's slug, else None
+- A test whether a given folder belongs to a project
+
+Facts:
+- A linked project is never matched by name, also while its linked folder is not mounted
 
 ## Directory
 

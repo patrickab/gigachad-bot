@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/Meter.tsx`
 
-Hairline bar filled to `percent`, at most to its end.
+Thin progress bar filled to a given percentage.
+
+Provides:
+- A bar capped at 100 percent
 
 ## Directory
 

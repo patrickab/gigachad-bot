@@ -1,6 +1,28 @@
 # `src/lib/host_files/latex_templates.py`
 
-LaTeX template sets in `templates/latex`: Beamer presentations with ready-made slides, and plain documents such as…
+Reads the LaTeX template sets and their ready-made slides, and starts new documents from them.
+
+A template set is what a new document is copied from; a presentation set also offers slides the user can insert. The LaTeX and workbench routes, workbench chats and the template preview renderer use it.
+
+Consumes:
+- `templates/latex/<set>/`: `skeleton.tex`, `template.toml` and `primitives/<group>/<NN>-<name>.tex` with preview PNGs under `previews/`
+
+Provides:
+- The sets by name, the set whose theme a root document uses, and their slides ordered by group, then number
+- `populate`: writes `main.tex`, the set's files and an empty `imgs/` into a folder
+- A malformed set or slide is logged and skipped
+
+Invariants:
+- A slide file is a header line `% <Label>: <description>` followed by exactly one `frame` environment
+- A presentation set's folder name must equal its `\usetheme` name, else documents are not matched to it
+
+State:
+- Sets are cached by the manifest's mtime, each set's slides by the mtimes of slide files and previews
+
+Facts:
+- A set rejected for a missing listed file stays rejected until `template.toml` changes or the process restarts
+- `populate` raises `FileExistsError` for an existing `main.tex`, but also for an existing `imgs/`, after it has written the files
+- `populate` overwrites existing files named like the set's `files`
 
 ## Directory
 

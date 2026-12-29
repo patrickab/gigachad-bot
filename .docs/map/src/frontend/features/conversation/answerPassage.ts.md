@@ -1,6 +1,14 @@
 # `src/frontend/features/conversation/answerPassage.ts`
 
-The selected passage of an answer in a conversation.
+Reads the text a user selected inside an agent's answer, to ask about it or comment on it.
+
+Consumes:
+- Answers marked in the page as `.gc-turn-region[data-role="answer"]`
+- The shared reading of a passage's text
+
+Provides:
+- The selected passage, or null when the selection does not start in an answer or has no text
+- All answers count as one unreadable document, `your reply`, since the agent wrote them and finds the quote itself
 
 ## Directory
 

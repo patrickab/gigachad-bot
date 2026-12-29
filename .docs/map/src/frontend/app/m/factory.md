@@ -1,6 +1,6 @@
 # `src/frontend/app/m/factory`
 
-?
+The phone page `/m/factory`: the web address of the agent factory's screen in the phone UI.
 
 ## Parent
 
@@ -10,7 +10,11 @@
 
 | Name                              | Description |
 | --------------------------------- | --- |
-| [`page.tsx`](factory/page.tsx.md) | The phone's factory page, `/m/factory`. |
+| [`page.tsx`](factory/page.tsx.md) | The phone's factory page at `/m/factory`, which shows the factory's home screen. |
+
+## Entry points
+
+- [`src/frontend/app/m/factory/page.tsx`](factory/page.tsx.md) — Route `/m/factory`
 
 ## Imports from
 

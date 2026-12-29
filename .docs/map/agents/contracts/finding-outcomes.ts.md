@@ -1,6 +1,20 @@
 # `agents/contracts/finding-outcomes.ts`
 
-What an explainer answers with: what became of each finding it checked, with its rating and explanation.
+Defines how an explainer agent reports what became of each recorded finding it checked in the code.
+
+A finding is a recorded problem of the code; the outcome says whether it is real, a duplicate or to be closed, and can explain it in plain words with possible solutions.
+
+Consumes:
+- The shared impact levels and non-blank text shape
+
+Provides:
+- The `finding_outcomes` hand-over with one outcome and reason per finding
+- The closing outcomes: not-real, not-worth, fixed, outdated
+- The levels of gain, complexity and effort, and at most 3 solutions per explanation
+
+Facts:
+- `duplicate_of`, `gain`, `complexity` and `explanation` are required only by their descriptions: the schema accepts them absent or null
+- That `recommended` lies below the number of solutions is not checked by the schema
 
 ## Directory
 

@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/base/git.ts`
 
-The factory's git layer: reads branches, diffs and task state, snapshots work and removes worktrees.
+The factory's git layer: reads branches, diffs and task state, snapshots and merges work and removes worktrees.
 
 Tasks, waves and plans all work in git worktrees and need the same answers: what a task changed, what it is based on, whether a rebase is stuck. Keeping these here fixes one answer to each.
 
@@ -11,35 +11,33 @@ Consumes:
 
 Provides:
 - Snapshots of a working tree as a tree or commit without touching its index, branch or files: untracked files included by default, on request exactly the files of the index with their working tree edits, one deleted only on disk kept as staged unless it is unmerged
-- A task's base: the stack commit it started on while the branch builds on it, it is not on the target and no merge brought in newer target commits; else the merge base, for a conflict task with its conflicting commit merged in and the markers left
-- The latest commit of the target branch that a head holds
+- A task's base: the stack commit (a predecessor's work it started on) while the branch builds on it, it is not on the target and no merge brought in newer target commits; else the merge base, for a conflict task with its conflicting commit merged in and the markers left
 - The merge base of a branch and its target, a tree for a branch with a stack commit in its history, against which the predecessors' changes are none of the branch's
-- Diffs with lockfiles last and renames listed as two paths
-- A patch id that ignores line numbers: a rebase keeps it unless the lines around the change differ
-- Trees put together without a worktree: a merge with its conflicts, a tree with named files taken from another commit, deletions included, or a commit or tree with a caller's own change made in a scratch index
-- A merge without conflicts that takes one side's lines where both conflict, and that side's whole file where one side deleted it
-- The folders a factory release runs on: its package and its `workspace:` dependencies, direct and transitive, as a pathspec
-- A commit of two sides merged with conflict markers left, where factory.yaml in conflict is the first side's whole
+- Diffs with lockfiles last and renames listed as two paths, line counts per file and a patch id of a change
+- Trees and commits put together without a worktree: merges with or without conflicts, files taken from another commit, a caller's own change in a scratch index
+- The files whose added lines hold conflict markers
+- The folders a factory release runs on: its package and its `workspace:` dependencies, direct and transitive
 
 Invariants:
-- Snapshots stage in a scratch index, never the checkout's own; a task's merge stages into the checkout's own index with the arguments built here
-- The factory's code removes worktrees only through this file, so package snapshots are dropped first
+- Snapshots stage in a scratch index, never the checkout's own
+- No other code runs `git worktree remove` than the removal here, which drops package snapshots first
 - A repository's main working tree is never removed, and a task never runs in it
-- Cleaning here leaves ignored files alone; the reset of a pi-slot folder runs a clean of its own that deletes them but for the paths it keeps
+- Removing untracked files leaves ignored ones alone
 
 Facts:
+- Despite the header, besides removing untracked files, aborting a leftover rebase and removing a worktree also write a checkout
 - The scratch index of a snapshot must keep the original's mtime: with a fresh one git misses a same-size edit made within that time
 - `git add -u` stages deletions, so the index-only snapshot excludes the files deleted on disk by literal pathspec
 - An unmerged path is not excluded there: it has nothing staged, and `write-tree` fails while it stays unmerged
 - Untracked nested repositories are left out of staging: one without a commit makes `git add` fail, one with a commit would become a gitlink
-- A git call whose stdout exceeds 4 million characters throws, except the tree merge, whose list of conflicts is cut silently there, while a patch is silently cut at 1 million
+- The plain `git` call throws on more than 4 million characters of output; the tree merge's conflict list is cut silently there and a patch part silently at 1 million
 - Aborting a leftover rebase needs an executor that a cancel does not stop
 - A failed `git worktree remove` is not final: the folder is deleted and the entry pruned afterwards
-- The release pathspec follows only `dependencies` with a `workspace:` version, not dev or optional ones, and throws for one that is no workspace member
+- The release folders follow only `dependencies` with a `workspace:` version, not dev or optional ones, and it throws for one that is no workspace member
 - Workspace patterns are understood only as a folder or `<folder>/*`
-- Whether a task's stack commit still exists is asked only after the ancestry check failed: a pruned one answers null, any other failure throws
-- The bare tree merge, also when it prefers one side's lines, reports a file one side deleted and the other changed, and its tree holds the changed version whichever side is preferred
-- A conflict task's base is made anew on each call once its branch left the commit it started on: its tree is stable, its id is not
+- Preferring one side's lines does not settle a file that side or the other deleted: the merge preferring ours takes ours' whole file then
+- A conflict task's base is made as a new commit on each call once its branch left the commit it started on: compare its tree, not its id
+- Diff counts and commit titles answer null or empty when the repository or an object is gone
 
 ## Directory
 

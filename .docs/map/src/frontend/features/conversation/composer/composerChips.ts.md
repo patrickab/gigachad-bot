@@ -1,6 +1,20 @@
 # `src/frontend/features/conversation/composer/composerChips.ts`
 
-Composer chips: labeled text staged above a conversation's draft and appended to its next message, e.g. a file…
+Holds the labelled texts, such as large pastes, staged above the message box for the next message.
+
+A chip is a piece of text kept apart from the typed draft and appended to it when the message is sent.
+
+Consumes:
+- The draft store, per conversation
+
+Provides:
+- Text can be staged for a conversation whose message box is not open
+- The message is the draft followed by each chip's text verbatim, separated by blank lines
+- A paste over 2000 characters or 30 lines becomes a chip
+- Chips can be moved to another draft, or put back before those staged since a send
+
+State:
+- `localStorage` under `gigachad:chips:<draftKey>`; a null draft key keeps them in memory
 
 ## Directory
 

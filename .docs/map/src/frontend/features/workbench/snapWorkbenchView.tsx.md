@@ -1,6 +1,16 @@
 # `src/frontend/features/workbench/snapWorkbenchView.tsx`
 
-The workbench's document as a view that floats and snaps, while its chat fills the tab.
+Lets the workbench's document float or snap aside while its chat fills the tab.
+
+Consumes:
+- The shared view system and the tab's id, so each tab owns its own floating document
+
+Provides:
+- The `workbench` view kind, which as a tab item is the document's file
+- The view id of the current tab's document and whether it has left the tab
+
+Facts:
+- It counts as out of the tab also while the view is put away
 
 ## Directory
 

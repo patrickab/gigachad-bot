@@ -1,6 +1,31 @@
 # `src/lib/content/canvas_store.py`
 
-Stores canvases that several pages edit at once: applies their mutations and keeps the log others catch up from.
+Stores drawing canvases that several pages edit at once and keeps the change log others catch up from.
+
+A page sends mutations (upsert or delete of a stroke, frame, attachment or text note), which become numbered revisions of the canvas document. Other pages replay the revisions they missed, or load the whole canvas when the log no longer holds them.
+
+Consumes:
+- PostgreSQL tables `documents` and `canvas_mutations`, through the user's scope
+- The change record of the user scope, which announces a canvas write
+
+Provides:
+- Snapshot with revision, replay since a revision (None when the log is incomplete) and idempotent apply of mutations
+- A mutation id already in the log is not applied again; a mutation sent again after it was pruned (30 days) counts as new
+- `log_rewrite` logs entities changed by a rewrite of the stored content as one revision
+- A packed form of stroke points that makes a canvas smaller to send
+
+Invariants:
+- Revisions of a canvas are consecutive and pruning never removes the newest one: `replay` detects missing history by that
+- A revision is reserved only while the canvas's document row is locked `FOR UPDATE`
+- `log_rewrite` needs both contents to hold the same entities in the same order, and a caller that holds the row lock and records the change
+
+Facts:
+- Entities without an id get a deterministic one from their position and content; changing that formula renames the entities of old canvases between reads
+- Unknown top-level fields are kept, so a write does not drop what a newer version stored; a viewport that is no object is dropped
+- The earliest canvas format is refused rather than read, since reading it would lose its old lists
+- `meta.hosts` is carried over on write because it does not follow from the content
+- A canvas key is a storage key ending in `.canvas`
+- A stroke with finer precision than hundredths (x, y) or thousandths (pressure) keeps `points` instead of `packedPoints`
 
 ## Directory
 

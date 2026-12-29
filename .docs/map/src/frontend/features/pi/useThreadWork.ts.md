@@ -1,6 +1,19 @@
 # `src/frontend/features/pi/useThreadWork.ts`
 
-The factory work of an agent thread, merged over every id it may be recorded under.
+Merges an agent thread's factory work over every id it may be recorded under.
+
+Consumes:
+- The thread's live summary (harness session id, import source) and the factory work recorded per session id
+
+Provides:
+- The thread's waves, brainstorm, active agents and cost, with the origin id to act as
+- The list of the thread's session ids, the harness's own first
+
+Facts:
+- The origin is the harness's session id, else the thread id
+- The thread id is read too, for a brainstorm opened before the harness started, and an imported thread's Pi session id from its file name, for old waves
+- `isRead` holds only when every id was read without error; only then is a missing brainstorm known to be missing
+- Refresh reads only the origin's work again
 
 ## Directory
 

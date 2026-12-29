@@ -1,6 +1,17 @@
 # `src/frontend/features/editor/InsertVisual.tsx`
 
-The picker of saved plots and diagrams to insert into the edited text: those of its project and the global ones,…
+Picker that inserts a saved plot or diagram into the text being edited.
+
+Consumes:
+- The document lists of the edited text's project (without one, of all projects) and the global notes
+- The file viewer's text of a saved diagram
+
+Provides:
+- A picked plot goes to `onPlot`, a diagram to `onDiagram`, and failures to `onError`
+- A saved diagram reduced to its Mermaid or markmap fence, without the heading before it
+
+Facts:
+- Inserting takes a while, so the caller checks afterwards that the edited text is still the one shown
 
 ## Directory
 

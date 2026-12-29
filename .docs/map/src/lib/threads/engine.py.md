@@ -1,22 +1,30 @@
 # `src/lib/threads/engine.py`
 
-The backend's one client of the agent engine, which it reaches through genai-host over HTTP.
+The backend's one client of the agent engine, which it reaches through genai-host.
 
-Routes and thread modules call it to create, read, move and message threads; it turns engine refusals into the backend's own exceptions.
+Routes and thread modules call it to create, read, move, message and follow threads; it turns engine refusals into the backend's own exceptions.
 
 Consumes:
-- genai-host's `/engine/call` and `/engine/resolve` routes
+- genai-host's `/engine/call`, `/engine/resolve`, `/engine/agents`, `/engine/skills` and `/engine/images` routes
+- The `/engine/events` WebSocket for live thread events
 
 Provides:
 - Typed thread operations and summaries
 - A send at most once per caller's message key, and the turn such a key started; `EngineOutdated` while the running engine knows no keys
-- Engine errors as exceptions the routes map to answers
+- Engine errors as exceptions; `EngineUnreached` means the request had no effect and may be repeated
 - Transcript pages and live events for the browser, with long tool outputs shortened; unread Pi extension output is emptied in pages
 - The early start of a thread's agent process
 
+State:
+- After `start_directory`, thread summaries cached in memory and kept current by the events of all threads
+
 Facts:
-- A thread is always created with a role name: genai-host's null role means no tools and no extensions
 - Nothing here checks that a thread or image belongs to the user: callers do
+- `list_sessions` covers all users and reports a thread waiting on a dialog as `running`
+- The cache is dropped on each reconnect of the event stream; in a long outage `list_threads` answers from the last known state
+- `turn_outcome` asks `awaitTurn` only of a thread that runs no turn, since genai-host keeps each such call open until the turn ends
+- The resume cursor goes in the first socket frame: in the URL a long thread's is too long for genai-host
+- A thread is created with a role name, `coding` unless another is given
 - A model used in requests and answers that gets `json_schema_serialization_defaults_required` splits into `<Name>-Input` and `<Name>-Output` in the frontend's generated types, and so does every model used in both that holds it
 
 ## Directory

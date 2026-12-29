@@ -1,6 +1,19 @@
 # `genai-host/src/zettelkasten/routes.ts`
 
-The HTTP routes under `/zettelkasten/`, through which the app lists, searches, reads and changes notes, folders and…
+genai-host's HTTP routes for the user's notes: list, search, read and change notes, folders and images.
+
+Consumes:
+- The note store beside it (store.ts), which does the reading, checking and changing
+- The answer shape of answer-schemas.ts
+
+Provides:
+- The routes under /zettelkasten/; any other path is left to the caller
+- A refusal of the store as {code, message} with status 404, 409 or 400; other errors are thrown
+- A blank search query answers the full list
+
+Facts:
+- A body that is no JSON object, or a field that is no string, reaches the store as an empty string rather than failing here
+- Folder names are trimmed, note names, sources and image data are not
 
 ## Directory
 

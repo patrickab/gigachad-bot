@@ -2,23 +2,25 @@
 
 What chats and agent threads share: scrolling turns, tool calls, the message box and attachment views.
 
-A turn is one question with its answer. Chats and agent threads (sessions of a coding agent) both show their turns and take new messages through these parts, so scrolling, turn actions, search marks, drafts and attachments work alike in both. What only one side has comes in from its caller: the chat withholds editing while a reply streams and adds its tools menu to the message box.
+A turn is one question with its answer. Chats and agent threads (sessions of a coding agent) show their turns and take new messages through these parts, so that scrolling, turn actions, search marks, drafts and attachments work alike in both; what only one side has comes in from its caller.
 
-The calling view hands its turns and drawing functions to `ConversationColumn.tsx`, which mounts only the newest turns, adds earlier ones on demand and follows a streaming reply as long as the reader is near the end; `ComposerDock.tsx` floats the message box from `composer/` over it. A send goes back to the caller with the text and attachments, and so do edits and branches. `preview/` shows an attachment, and `attachments.ts` re-reads a referenced file and saves edits to its source. Through `useConversationRecording.ts` the calling view reports to the performance records when a sent message and its first answer are painted. Which turns are open lives in the column; unsent text and staged chips are kept in the browser per conversation. Settled turns must keep equal props on every streamed frame, or they are drawn again with each one.
+The calling view hands its turns and drawing functions to `ConversationColumn.tsx`, which mounts only the newest turns, adds earlier ones on demand and follows the end while the reader stays near it, and `ComposerDock.tsx` floats the message box from `composer/` over it. A send goes to the caller's `onSend`, which answers which parts it leaves out and how the send went, and a refused send puts the draft back; edits and branches go back to the caller too. `tools/` draws the answer's tool calls, `preview/` shows an attachment, and `attachments.ts` re-reads a referenced file and saves edits to its source. Which turns are open lives in the column and is lost on remount, while unsent text and staged chips are kept in the browser per conversation.
 
 ## Boundaries
 
-- Does not import the chat or agent thread view: their content and actions come in as turns, drawing functions, slots and callbacks
-- May import `src/frontend/features/editor` (attachment previews, drawing OCR), which must not import this directory
-- The chat, agent thread (`pi/`, `threads/`) and factory features build on it
-- The look of turn cards and turn regions belongs to `src/frontend/packages/chat-ui/`
+- Takes content and actions from the chat and agent thread views as turns, drawing functions, slots and callbacks, without importing those views
+- The chat, the agent thread view (`features/pi`) and the app shell build on it; features give a tool its own display through `tools/renderers.ts`
+- Imports `src/frontend/features/editor` for attachment previews and drawing OCR
+- Settled turns must keep equal props on every streamed frame, or they are drawn again with each one (ConversationTurnCard.tsx, TurnQuestion.tsx)
 
 ## Where to change
 
-- Change scrolling, loading of earlier turns or the keyboard shortcuts between turns: `src/frontend/features/conversation/ConversationColumn.tsx`
+- Change scrolling, loading of earlier turns or the keyboard movement between turns: `src/frontend/features/conversation/ConversationColumn.tsx`
 - Add or change an action on a question or an answer, such as copy, edit or branch: `src/frontend/features/conversation/TurnQuestion.tsx`
 - Give one tool's calls a display of their own: `src/frontend/features/conversation/tools/renderers.ts`
 - Change sending, pasting or attaching in the message box: `src/frontend/features/conversation/composer/ChatInput.tsx`
+- Change how search hits are marked and reached: `src/frontend/features/conversation/useTextHighlights.ts`
+- Change what is measured between sending a message and its answer: `src/frontend/features/conversation/useConversationRecording.ts`
 
 ## Parent
 
@@ -28,19 +30,19 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 
 | Name                                                                         | Description |
 | ---------------------------------------------------------------------------- | --- |
-| [`composer/`](conversation/composer.md)                                      | ? |
-| [`preview/`](conversation/preview.md)                                        | ? |
+| [`composer/`](conversation/composer.md)                                      | The message box of chats and agent threads: unsent drafts, attachments, chips, suggestions and drawings. |
+| [`preview/`](conversation/preview.md)                                        | Shows what an attachment holds, in a card on hover or a full preview, and lets text attachments be edited. |
 | [`tools/`](conversation/tools.md)                                            | Shows the tool calls of chats and agent threads: status rows, input, output, diffs, and tool-specific displays. |
-| [`ComposerDock.tsx`](conversation/ComposerDock.tsx.md)                       | Floats the message box over its conversation: at the bottom, or lifted under a greeting while it is empty. |
+| [`ComposerDock.tsx`](conversation/ComposerDock.tsx.md)                       | Floats the message box over its conversation, raised under a greeting while the conversation is empty. |
 | [`ConversationColumn.tsx`](conversation/ConversationColumn.tsx.md)           | The scrolling column that shows a conversation's turns as open or collapsed cards, for the chat and agent threads. |
 | [`ConversationTurnCard.tsx`](conversation/ConversationTurnCard.tsx.md)       | The card of one conversation turn, open or collapsed to a header with a preview. |
 | [`MessageAttachments.tsx`](conversation/MessageAttachments.tsx.md)           | Draws the attachments of a message as small image tiles and file chips, each opening a preview. |
 | [`TurnQuestion.tsx`](conversation/TurnQuestion.tsx.md)                       | The question and answer parts of a conversation turn, with their edit, copy and branch actions. |
 | [`TurnRail.tsx`](conversation/TurnRail.tsx.md)                               | Tick marks at a conversation's right edge, one per turn, that preview a turn on hover and jump to it on click. |
 | [`WideModeToggle.tsx`](conversation/WideModeToggle.tsx.md)                   | The top bar button that switches a conversation between its set column width and the full pane width. |
-| [`answerPassage.ts`](conversation/answerPassage.ts.md)                       | The selected passage of an answer in a conversation. |
-| [`attachments.ts`](conversation/attachments.ts.md)                           | Re-reads an attachment that references a source (`vaultPath`) and saves edits of an attachment's text. |
-| [`useAttachmentLabel.ts`](conversation/useAttachmentLabel.ts.md)             | The name an attachment is shown under, on chips, message tiles and previews. |
+| [`answerPassage.ts`](conversation/answerPassage.ts.md)                       | Reads the text a user selected inside an agent's answer, to ask about it or comment on it. |
+| [`attachments.ts`](conversation/attachments.ts.md)                           | Refreshes attachments that point at a source file and saves edits made to an attachment's text. |
+| [`useAttachmentLabel.ts`](conversation/useAttachmentLabel.ts.md)             | Chooses the name an attachment is shown under on chips, message tiles and previews. |
 | [`useConversationRecording.ts`](conversation/useConversationRecording.ts.md) | Reports the conversation in front to the performance records, including how long a sent message and its answer take. |
 | [`useTextHighlights.ts`](conversation/useTextHighlights.ts.md)               | Highlights search hits in a conversation's rendered text and scrolls to the one being shown. |
 

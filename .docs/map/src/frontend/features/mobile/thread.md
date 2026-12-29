@@ -24,7 +24,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | [`TranscriptList.tsx`](thread/TranscriptList.tsx.md)         | The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items |
 | [`shown.tsx`](thread/shown.tsx.md)                           | Opens what a phone agent session shows (widget, file, app preview) above the chat, through the page address |
 | [`transcriptParts.tsx`](thread/transcriptParts.tsx.md)       | How each kind of transcript entry looks on the phone: messages, reasoning, tool calls, notices and injected context. |
-| [`transcriptRows.ts`](thread/transcriptRows.ts.md)           | Turns a transcript's items into the phone's rows: a run of tool calls and thoughts becomes one row of steps. Items the… |
+| [`transcriptRows.ts`](thread/transcriptRows.ts.md)           | Groups a transcript's items into the phone's rows, one row of steps per run of tool calls and thoughts. |
 
 ## Imports from
 

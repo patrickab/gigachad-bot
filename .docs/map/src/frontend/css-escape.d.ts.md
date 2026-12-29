@@ -1,6 +1,9 @@
 # `src/frontend/css-escape.d.ts`
 
-Declares the `css.escape` package, which ships no types.
+Type declaration for the `css.escape` package, which ships none.
+
+Provides:
+- Types for importing `css.escape`
 
 ## Directory
 

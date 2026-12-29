@@ -1,6 +1,12 @@
 # `src/frontend/features/pi/factory/ThreadAnalytics.tsx`
 
-The factory's analytics with the waves of a thread to pick from.
+Gives the factory's analytics page the waves of one thread to pick from.
+
+Consumes:
+- The thread's factory work and the shared wave analytics
+
+Provides:
+- The analytics view; without a thread it offers no waves
 
 ## Directory
 

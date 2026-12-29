@@ -1,6 +1,12 @@
 # `src/frontend/hooks/usePaletteKey.ts`
 
-Lets code that draws with the app's colors itself follow a change of the custom theme.
+Signals a change of the custom theme to code that draws with the app's colours itself.
+
+Consumes:
+- The `data-palette` attribute of the document root, which the theme code is to set once colours rest, not on each slider step
+
+Provides:
+- A key that changes with that attribute, empty on the server
 
 ## Directory
 

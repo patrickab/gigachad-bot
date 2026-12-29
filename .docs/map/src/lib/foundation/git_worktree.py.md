@@ -1,18 +1,32 @@
 # `src/lib/foundation/git_worktree.py`
 
-Manages git clones and their worktrees: clone, list, create, remove, and delete branches.
+Clones git repositories and lists, creates and removes their worktrees and branches.
+
+It serves the backend's git and file routes, thread workspaces and the factory task code view. A worktree is a second checkout of a clone on its own branch.
 
 Consumes:
 - git, and the records under a clone's `.git/worktrees`
+- `GIGACHAD_WORKTREES_DIR` for another worktree root
 
 Provides:
-- Clone, worktree and branch operations and their status
+- Clone, worktree and branch operations, and how a worktree differs from a base branch
+- Which branches still hold work their target lacks: a squash-landed branch counts as merged, a vanished target or uncertainty as unmerged
+- The base branch of new work: `dev` when it exists, else the default branch, else the first known one
+- Refusals as `WorktreeError`, `WorktreeDirty` and `BranchNotMerged`; removing or deleting with lost work needs `force`
 
 Invariants:
-- Clones live in `~/git/<repository>`, the worktrees this module creates in `~/git/worktrees/<repository>/<name>`
+- Clones live in `~/git/<repository>`; worktrees made here in `<worktree root>/<repository>/<name>`, by default under `~/git/worktrees`
+- Creating a worktree or cloning refuses an existing branch or folder instead of reusing it
+
+State:
+- An in-process cache of whether merging a given commit would change a given target commit
 
 Facts:
-- The linked worktree paths used for file access checks are read from git's records without starting git
+- `create_worktree` first fetches and fast-forwards the local base branch, also in the checkout that holds it; `default_worktree` fetches nothing
+- `WorktreeDirty` and `BranchNotMerged` are recognised by the text of git's error message
+- SSH skips `/etc/ssh`, because in the service's user namespace ssh rejects those files; a set `GIT_SSH_COMMAND` wins
+- The linked worktree paths are read from git's records without starting a process
+- The factory places its worktrees beside the checkout (`factory_worktrees_folder`), not under this module's root
 
 ## Directory
 

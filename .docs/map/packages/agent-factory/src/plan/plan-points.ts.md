@@ -2,7 +2,7 @@
 
 Keeps a plan's list of open review remarks and hands the minor findings to tasks that fix them.
 
-Reviewers and coders note things nobody acts on at once: minor findings, risks, contract changes, handovers. When a wave merges, they go on its plan's list; open minor findings become a small extra task in the next wave or, for the plan's last wave, a closing task, so that they are fixed before the plan lands.
+Reviewers and coders note things nobody acts on at once: minor findings, risks, contract changes, handovers. When a wave merges, they go on its plan's list; open minor findings become a small extra task in a later wave of the plan or, for its last wave, a closing task, so that they are fixed before the plan lands.
 
 Consumes:
 - A merged wave's findings, notes and log events
@@ -11,27 +11,28 @@ Consumes:
 - Brainstorm `point` records linked to the plan record
 
 Provides:
-- The plan's points for reports, cards and `points.close`
+- The plan's points for reports and `points.close`, which refuses unknown or dropped ids
 - Counts of fixed, left and still open points after a wave merges
-- The closing task that the wave runner adds before the plan's last wave merges
+- The closing task for the plan's last wave; null while another wave of the store is not final
 - For the review export: the id a medium finding has on the list, and the state and why of every point by id, dropped ones included
 
 Invariants:
 - A point's id is computed from its content: the same point is stored once, and a dropped one never returns
 - A done fix task settles the points it was given: one answered `fixed` closes, any other stays open, with the reason of its answer or of a `left` note as its why
 - After a merge the points are stored first, then settled, then carried on, so what the wave fixed is not carried
+- A merged wave's minors are carried at most once: a wave that already holds its minors task blocks a second one
 
 State:
 - Point records in the repository's brainstorm; dropped ones stay there and are hidden from the list
 
 Facts:
 - A point the coder does not answer stays open without a why and counts as left; an earlier wave's point is not carried again, so only the closing task can still take it up
+- The carried task goes to the first wave of the store that has not begun its review and waits until that wave's branch holds the target's tip; without such a wave the points stay open
+- A failed poke of that wave's runner is noted to the supervisor and only delays the task
 - The closing task leaves out the points that done fix tasks of its own wave answered, and takes those they were given but did not answer
 - A point given to two done fix tasks of a wave settles once, by the last answer
 - A fix task whose record is gone has no answers: its points stay open, with a why only from `left` notes
-- Changing what goes into the id calculation makes known points appear as new ones, and the review export no longer matches findings to their points
-- A point with a reason is never given to a fix task again
-- A wave whose review has begun takes no carried task; without a suitable wave the points stay open
+- Changing what goes into the id calculation makes known points appear as new ones
 - The closing task asks for a review of its own, because no final review follows it
 - The caller checks that the wave has no closing task yet; without that check a second one is still not made, because its key is taken
 

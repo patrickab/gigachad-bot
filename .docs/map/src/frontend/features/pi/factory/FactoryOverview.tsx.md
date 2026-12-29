@@ -1,6 +1,20 @@
 # `src/frontend/features/pi/factory/FactoryOverview.tsx`
 
-The factory overview for the thread in front: its repository's plans, narrowed to what a planning thread owns. Only…
+The sidebar's factory overview for the thread in front: its repository's plans and links to factory pages.
+
+It links to the graph of all plans, the analytics and the agent docs, and lets the user start planning in the current chat.
+
+Consumes:
+- The front thread, its factory work and the shared factory sidebar
+- The `brainstorm.open` action, called with the thread's origin
+
+Provides:
+- The overview for a started thread, for a chat not started yet, or a note when no thread is in front
+
+Facts:
+- Only "Plan in this chat" makes a thread a planning session here; looking at the overview does not
+- It is offered only once every id of the thread was read, since opening earlier would point an existing brainstorm at the thread's folder
+- The `open_plans` record starts in a layout effect because cached plans end it in an effect of the same commit
 
 ## Directory
 

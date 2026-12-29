@@ -2,23 +2,24 @@
 
 Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events.
 
-Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them, unless it asked for a service of its own, which runs in its process group. Every engine connection goes through this client, which starts the service when none runs and, when it connects or calls a method the service lacks, swaps an outdated idle one for a new one. A client can also be told to use only a service that another process starts.
+Pi sessions run in a long-lived service process per state dir, so they outlive the program that started them, unless it asked for a service of its own, which runs in its process group. Engine connections go through this client, which starts the service when none runs and, when it connects or calls a method the service lacks, swaps an outdated idle one for a new one. A client can also be told to use only a service that another process starts.
 
 Consumes:
 - The service's frame protocol, socket path and entry script
 - Exit code 0 of a spawned service as the sign that another one still owns the state dir
 - The list of methods a current service must answer, including those of extra operation groups named in the launch
-- The fingerprint of the sources on disk, when `replaceOutdatedSources` is set: at the process's first such connect and whenever a service's fingerprint differs
+- The fingerprint of the sources on disk, when `replaceOutdatedSources` is set
 
 Provides:
 - Method calls whose failures arrive as the service's own `EngineError`
 - Event streams that can be resumed from a cursor
 - A closed connection reopened by the next call or event subscription, so a consumer can keep one client across service restarts
 - Stopping the service of a state dir and waiting until its process is gone
-- Method calls that carry the caller's current performance trace, so the service records its work under it
+- Method calls that carry the caller's current performance trace
 
 Invariants:
-- Without `replaceOutdatedSources` a service counts as older when its protocol version is lower or it lacks a method this client serves
+- Without `replaceOutdatedSources` a service counts as older when its protocol version is lower, or is equal and it lacks a method this client serves
+- A service with a higher protocol version is never replaced; a call of a method it lacks rejects `client_outdated`
 - A busy older service is used as it is; calls to a method it lacks reject `outdated` until it runs no turn
 - A client with `runningServiceOnly` starts and replaces no service, also at a reconnect: it waits for one, then fails `unavailable`, and uses an older one as it is
 - A service serving another agent dir or sessions dir is refused `invalid_input`
@@ -27,7 +28,7 @@ Invariants:
 - An iteration its consumer left is done at once and drops the events that had already arrived; one that ends otherwise yields them first
 - On an open connection, events without a cursor subscribe at the call, not at the first read, so none between the two are missed
 - With `replaceOutdatedSources` a service counts as older when its source fingerprint is missing or differs from this process's own, whatever its version and methods, and only while the sources on disk are still this process's
-- A process whose own sources changed on disk replaces nothing with that option, but starts a service when none runs; this also rules out a replacement at every connect
+- A process whose own sources changed on disk replaces nothing with that option, but starts a service when none runs
 
 State:
 - One socket connection with its pending calls and open event iterations; one refresh attempt at a time shared by waiting calls and subscriptions
@@ -38,18 +39,14 @@ Facts:
 - A replace request whose connection closes unanswered counts as granted: another client's request stopped that service
 - Stopping does not wait for a service whose shutdown has already closed its socket, since its process id is not known then
 - A service lives in the cgroup of the process that started it, so a process that must not own it has to connect with `runningServiceOnly`
-- With `runningServiceOnly`, a method the older service lacks stays `outdated` until another process replaces that service
 - Closing the connection from this side ends every open event iteration as done, a lost connection rejects them `unavailable`: a consumer sharing the connection cannot tell the first from a regular end
 - A busy service with only a lower protocol version, and no missing method, is called without any error or log line, also where a method changed shape
-- A service with a higher protocol version is accepted as long as it has every method this client serves
-- Method calls and event subscriptions reconnect a closed connection, unless this client was closed
 - A subscription on a closed connection is made once the service is reached: without a cursor, events before that are not delivered
 - Open event iterations are never moved to a new connection: a lost or replaced service ends them `unavailable`, and the consumer resumes from its cursor
-- An unread subscription stays open on the service until ended or the connection closes
-- Events wait in an unbounded queue until the consumer reads them
+- An unread subscription stays open on the service until ended or the connection closes, and its events wait in an unbounded queue
 - A frame that is no JSON closes the connection, with the same effect as losing it
-- A started service keeps the environment and Pi command of the client that started it, with the environment `ownService` adds
-- The service's output goes to `service.log` in the state dir; an error for a service that failed to start or to listen in time names that file
+- A started service keeps the environment and launch settings of the client that started it, with the environment `ownService` adds
+- The service's output goes to its log file in the state dir; an error for a service that failed to start or to listen in time names that file
 - Clients of different checkouts that both set `replaceOutdatedSources` replace each other's idle service in turns
 - The own fingerprint is taken at the first connect with `replaceOutdatedSources`, not when the module loads: a process that first connects long after its start can take newer sources for its own
 

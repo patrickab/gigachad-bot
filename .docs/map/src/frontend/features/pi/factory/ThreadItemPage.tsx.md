@@ -1,6 +1,18 @@
 # `src/frontend/features/pi/factory/ThreadItemPage.tsx`
 
-A factory entry's page as its thread sees it: changes run as the thread's session, and selected text is asked about in…
+Shows a plan's page or the graph of all plans on behalf of a thread, whose session makes the changes.
+
+Selected text on the page is asked about in a fork of the thread or commented on above the thread's composer.
+
+Consumes:
+- The page's path with its repository and thread, the thread's session ids and the shared factory item and graph pages
+
+Provides:
+- The content of a factory entry's page, with links to further entries
+
+Facts:
+- A page opened from a chat not started yet takes on a started thread of the same repository once one is in front
+- Without a thread the page has no origin and no discussion
 
 ## Directory
 

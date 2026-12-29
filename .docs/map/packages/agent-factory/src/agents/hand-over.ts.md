@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/agents/hand-over.ts`
 
-The hand-over an agent's turn expects and what the agent handed over, kept with its factory session, so that any…
+Records what result an agent's turn must hand over and what the agent handed in, checked against a schema.
+
+A hand-over is the structured result an agent submits through a tool call. It is kept with the agent's factory session, so that any process, also one after a crash, can read it.
+
+Consumes:
+- The shared agent contracts, for checking a written value and reading a stored one
+- The receiver's own check, which throws a `FactoryError` whose text the agent reads
+
+Provides:
+- Opening what a turn expects, taking each call of the agent, and reading the outcome: accepted, missing or refused
+- Counting of refusals by schema versus by check or effect
+- The prompt asking once for a required hand-over that is missing
+
+Invariants:
+- Only entries of the turn opened last count; late calls of an earlier turn are ignored
+- After 3 refusals in one turn (schema, check and effect together) no further call is taken
+- An accepted value that could not be applied is withdrawn and counts as a refusal, once per hand-over id
+- A call the opened turn does not expect stores and counts nothing
+
+State:
+- `<session dir>/hand-overs/<session id>.jsonl`, append only; a subfolder, because a `.jsonl` beside the session files would be found as a session
+
+Facts:
+- The value is stored as the agent sent it and read through the contract later, so values of older threads are read as the contract reads them now
+- The receiver's check must only read: it may run several times
+- An error of the check other than `FactoryError` propagates and records nothing
 
 ## Directory
 

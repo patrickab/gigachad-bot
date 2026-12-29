@@ -1,6 +1,12 @@
 # `src/frontend/components/content/PlotDraft.tsx`
 
-A plot draft as the image the model saw, kept small; a click opens the full image in a new tab.
+Small image of a plot draft as the model saw it; a click opens it in full in a new tab.
+
+Consumes:
+- The image's address and name
+
+Provides:
+- A lazily loaded thumbnail that handles a missing file through the shared file image
 
 ## Directory
 

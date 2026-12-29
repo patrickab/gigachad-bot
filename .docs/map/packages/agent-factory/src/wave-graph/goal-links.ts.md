@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/wave-graph/goal-links.ts`
 
-The pure rules of links between goals (contract wave-links): goal A needs the result of goal B. A goal is a…
+Rules of the "goal A needs goal B" links: reading them, refusing loops and saying which ones still hold work back.
+
+A goal is a specification record of a plan's brainstorm, and its field `after` stores one link per line, `<id>` or `<id>: <reason>`. The rules work on values alone (no store, no git): callers hand in the live records and how far each upstream is.
+
+Consumes:
+- Specification records with their `after`, `from` and `plan_name` fields
+- How far each linked upstream is and whether it lies in the dependent's repository and plan, as the caller found it
+
+Provides:
+- A record without `after` has as links the specifications of its own plan that its `from` names; an empty stored list means no links
+- Link faults (malformed, repeated, self or unknown links, loops of goals, loops of plans) only where a changed goal is involved, so an old fault elsewhere refuses nothing
+- Which links hold back a step: a start in the same repository passes once the upstream is built, merged or held; a land across plans of one repository passes only on held; every other case needs merged or held
+- The plan's goals in the order of their links, rejecting `invalid` on a cycle
+- Generic walks along a graph: chains up and down, a path between two nodes, the first loop
+
+Facts:
+- Reading the links of a record with a malformed line throws `invalid`; the fault check reads the raw lines and reports it instead
+- An upstream linked by several goals is listed once, with the first link's reason
 
 ## Directory
 

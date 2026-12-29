@@ -1,6 +1,22 @@
 # `packages/memory-store/ts/repo_map/scouting/split.ts`
 
-Splits measured files into scout groups near a token target, keeping files of a directory together.
+Splits measured files into scout groups near a token target, keeping the files of a directory together.
+
+Consumes:
+- Files with their token counts and a positive token target
+
+Provides:
+- Groups covering every file once, in tree order whatever the input order, each labelled with its directory parts
+- Grouping of consecutive items up to a target, for passes that need no tree
+
+Invariants:
+- Grouping is deterministic: names are ordered by code unit
+
+Facts:
+- A group can exceed 1.5 times the target without any single file that large, despite the doc comment: the sweep may add a part of up to 1.5 times the target to a small open group (target 100, parts 10, 150, 80 give a group of 160)
+- A directory is split only when it holds more than 1.5 times the target; its own files then form their own parts
+- A group below half the target stays when merging it with its smaller neighbour would pass 1.5 times the target
+- A duplicate input path or a target that is not positive throws
 
 ## Directory
 

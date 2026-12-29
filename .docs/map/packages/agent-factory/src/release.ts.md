@@ -1,7 +1,7 @@
 # `packages/agent-factory/src/release.ts`
 
-Promotes, rolls back and reports releases: which built version of the factory this machine actually runs.
-Entry: Release script: `bun src/release.ts promote | rollback | status <repo>`
+Promotes, rolls back and reports releases: which built version of the factory this machine actually runs
+Entry: Release script: `bun src/release.ts promote | rollback | status | dirs <repo>`
 
 The `factory` command, a newly loaded Pi plugin and each new wave runner run the release that the `current` link names, not the repository; a process that already runs keeps its own, and the task runners of a wave start from the release of the wave's live runner. Landing a change on the repository therefore changes nothing until a promotion reaches its commit. A promotion builds the commit in a folder of its own, runs the end-to-end scenarios, then the one-time scripts the commit range adds, checks that the release reads this machine's state, and only then switches the link.
 
@@ -14,13 +14,14 @@ Consumes:
 Provides:
 - A `current` release that was built whole and passed its checks, and a `previous` one to roll back to
 - The commits of the repository's `HEAD` waiting for a promotion; in a monorepo only those touching the factory's package or a workspace package it depends on
+- The folders the factory runs on in a commit (`dirs`), by which a deploy tells whether to promote
 - An old release stays while a running process names it in its command line or has marked it as in use
 
 Invariants:
 - A commit's release folder appears only by renaming a finished build, so an existing one is reused and never rebuilt
 - A promotion moves only to a descendant of the current release; otherwise the release is built but `current` stays
 - A link is switched by renaming a fresh symlink over it, so a reader never sees a mix
-- Promotion and rollback hold the same lock; status takes none
+- Promotion and rollback hold the same lock; status and `dirs` take none
 
 State:
 - `<factory home>/releases/`: one folder per commit, the links `current` and `previous`, `publish.lock`

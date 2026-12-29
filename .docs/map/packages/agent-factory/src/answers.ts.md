@@ -9,8 +9,9 @@ Consumes:
 
 Provides:
 - One type definition per published answer, shared by the factory's modules and outside clients, the task view, timeline, scout view, release status and resolved settings among them
+- The shapes of the insights answer (cost, run time, waiting, failures, machine use), the `factory.yaml` setup form, the findings explainer's state and an agent's view of the repository map
 - The published form of a task or wave review finding: file, line, severity and a Markdown `text`, with optional id, claim, failing scenario and fix
-- The row types of the figures export (`figures.export`): finished waves, tasks, agents, reviews, workspace reviews and gate runs, for programs that keep them
+- The row types of the figures export (`figures.export`): finished waves, tasks, agents, reviews, workspace reviews, gate runs and agent messages, for programs that keep them
 - The row types of the review exports: what reviews found and what became of it (`reviews.findings`), and the prompt, patch, tree and report behind a review (`reviews.texts`)
 - The data of each kind of timeline entry, which is also what the factory's task session entries of that kind hold, except that an entry can hold review findings in an older form
 - The version number of the versioned answers, by which a client recognises a break
@@ -39,7 +40,7 @@ Facts:
 - The answer of workspaces.get carries no `version` field although it is versioned; an answer without a version counts as version 1
 - A wave's parts of time can exceed its total because parallel tasks sum
 - `Usage.input` is uncached input only; cache reads and writes are counted beside it
-- The `summary`, `measures` and `comparison` of the insights answer are absent in the answer of an older release
+- The `summary`, `measures`, `comparison` and `handOvers` of the insights answer are absent in the answer of an older release
 
 ## Directory
 

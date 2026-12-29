@@ -9,7 +9,8 @@ Consumes:
 
 Provides:
 - The stable folder path of a session and the slot it last ran in
-- Rewriting of slot paths that are left in an older session file
+- Pointing that folder at a new slot and rewriting slot paths left in the session file
+- Removing the link when a session leaves its slot, so that what still runs there fails instead of reaching the next holder
 
 Invariants:
 - A path is replaced only where it stands as a whole prefix, so `slot-1` never matches inside `slot-10`

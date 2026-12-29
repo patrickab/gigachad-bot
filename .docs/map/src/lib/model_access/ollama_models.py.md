@@ -1,6 +1,25 @@
 # `src/lib/model_access/ollama_models.py`
 
-Makes the installed Ollama chat models known to Pi, whose provider `ollama` then serves them to chats.
+Registers the locally installed Ollama chat models with Pi, so that chats can use them.
+
+Consumes:
+- Ollama's `/api/tags` and `/api/show` at `OLLAMA_BASE_URL`
+- `pi_models_json.update` to rewrite the `ollama` provider in Pi's `models.json`
+
+Provides:
+- `sync_pi_provider`: brings Pi's provider level with the installed models and returns their tags
+
+State:
+- Process-wide cache of model details by digest
+
+Facts:
+- With Ollama not answering `/api/tags` it returns an empty list and leaves Pi's entry as it was
+- A model whose `/api/show` fails is left out of the written provider
+- Models without the `completion` capability, such as embedding models, are left out
+- The 3 s timeout is short because loading the model list waits on it
+- `apiKey` is a dummy: Pi lists a provider only with credentials
+- A thinking model maps `off` to `none`, as Ollama thinks unless told so
+- A `ModelsJsonError` is logged and the tags are still returned
 
 ## Directory
 

@@ -39,7 +39,7 @@ gigachad-bot and agent-factory use this library so that their code does not have
 | [`skills/`](src/skills.md)             | Looks up the user's personal skills on disk, so a person can list them and call one by name. |
 | [`tools/`](src/tools.md)               | The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP. |
 | [`contract.ts`](src/contract.ts.md)    | Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions. |
-| [`files.ts`](src/files.ts.md)          | File helpers shared inside the package: writes that readers never see half done, reads that accept a missing file, and… |
+| [`files.ts`](src/files.ts.md)          | File helpers of harness-bridge: replace-by-rename writes, reads that accept a missing file, and change detection. |
 | [`index.ts`](src/index.ts.md)          | Main entry of harness-bridge: what apps import to describe, configure and run agents, without any engine. |
 | [`values.ts`](src/values.ts.md)        | Small shared helpers of harness-bridge: checking values, lenient JSON parsing, error texts and paging through lists. |
 

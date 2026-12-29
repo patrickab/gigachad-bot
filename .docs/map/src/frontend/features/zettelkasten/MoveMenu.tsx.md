@@ -1,6 +1,13 @@
 # `src/frontend/features/zettelkasten/MoveMenu.tsx`
 
-Puts a note into another folder, from its card and from its page.
+The menu that moves a zettelkasten note into another folder.
+
+Consumes:
+- The zettelkasten library's folders and its move action
+
+Provides:
+- The move button and menu, used on a note's card and page
+- The shown name of a folder: the empty name is `Unsorted`
 
 ## Directory
 

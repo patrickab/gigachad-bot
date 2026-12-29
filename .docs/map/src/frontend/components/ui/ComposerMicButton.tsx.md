@@ -1,6 +1,17 @@
 # `src/frontend/components/ui/ComposerMicButton.tsx`
 
-The composer's dictation button with its live transcript, usable without loading the draft editor.
+Dictation button of a message box, with the live transcript shown above it.
+
+Consumes:
+- The speech input hook
+
+Provides:
+- Start and stop of dictation that appends to the given text on stop
+- The shared style of composer icon buttons
+
+Facts:
+- `disabled` blocks starting only, so a running recording can be stopped
+- The transcript panel is placed above the nearest positioned ancestor
 
 ## Directory
 

@@ -12,19 +12,19 @@ Backend routes and other modules of the app reach models through this package, s
 
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
-| [`__init__.py`](model_access/__init__.py.md)                         | ? |
+| [`__init__.py`](model_access/__init__.py.md)                         | Empty file that makes the language model access folder a Python package. |
 | [`completions.py`](model_access/completions.py.md)                   | Streams the backend's model calls through genai-host's OpenAI-compatible gateway and builds their messages and images. |
 | [`genai_host.py`](model_access/genai_host.py.md)                     | The backend's HTTP client of genai-host: its address and token and its typed calls of genai-host's routes. |
-| [`generated_models.py`](model_access/generated_models.py.md)         | What genai-host answers. |
+| [`generated_models.py`](model_access/generated_models.py.md)         | Generated Python types of what genai-host answers, such as memory, sign-in, store, notes and findings. |
 | [`model_provider_store.py`](model_access/model_provider_store.py.md) | Stores a user's model providers, default helper models and the order of the model tabs. |
-| [`ollama_models.py`](model_access/ollama_models.py.md)               | Makes the installed Ollama chat models known to Pi, whose provider `ollama` then serves them to chats. |
+| [`ollama_models.py`](model_access/ollama_models.py.md)               | Registers the locally installed Ollama chat models with Pi, so that chats can use them. |
 | [`pi_models.py`](model_access/pi_models.py.md)                       | Lists the models Pi serves through genai-host and translates stored model ids to theirs. |
 | [`pi_models_json.py`](model_access/pi_models_json.py.md)             | Safely edits the provider list in Pi's model configuration file, `models.json` |
 | [`pi_session_files.py`](model_access/pi_session_files.py.md)         | Reads Pi and OMP session files that are not threads and turns them into thread-view transcripts. |
-| [`prompt_store.py`](model_access/prompt_store.py.md)                 | The user's stored chat prompts: Markdown with YAML frontmatter, in which `{{name}}` includes a shared block. |
+| [`prompt_store.py`](model_access/prompt_store.py.md)                 | Stores the user's chat system prompts and fills the shared text blocks they include. |
 | [`provider_usage.py`](model_access/provider_usage.py.md)             | Answers how much of each model subscription's quota is used, from genai-host. |
-| [`pyproject.toml`](model_access/pyproject.toml.md)                   | ? |
-| [`reasoning_levels.py`](model_access/reasoning_levels.py.md)         | Which levels of reasoning effort a model accepts, and how a completion asks for one. |
+| [`pyproject.toml`](model_access/pyproject.toml.md)                   | Manifest declaring the dependencies of the backend's language model access package. |
+| [`reasoning_levels.py`](model_access/reasoning_levels.py.md)         | Says which reasoning effort levels a model accepts and how a chat completion asks for one. |
 | [`usage_report.py`](model_access/usage_report.py.md)                 | Counts tokens and cost from every coding harness's session files for the usage dashboard. |
 
 ## Imports from

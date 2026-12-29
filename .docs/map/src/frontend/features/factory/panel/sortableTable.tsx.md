@@ -1,6 +1,16 @@
 # `src/frontend/features/factory/panel/sortableTable.tsx`
 
-What the analytics page's tables share: cell classes, a head that sorts by its columns, and the sorting itself. A press…
+Shared cell styles, sortable column headers and row sorting for the factory's analytics tables
+
+Consumes:
+- Columns with a key and label, and a value per row and column
+
+Provides:
+- A table head where presses cycle ascending, descending and the answer's own order
+- Stable sorting with empty values last in both directions
+
+State:
+- The chosen sort is held by the calling table
 
 ## Directory
 

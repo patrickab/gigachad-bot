@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/central-worktree/central-test-kit.ts`
 
-Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three…
+Test kit that sets up central branches of all three kinds, recorded proofs and checkouts in a temporary repository.
+
+A central branch is the git branch where a plan, a wave or a workspace (kind `chat`) collects work. The kit lets one rule case run against all three kinds, and gives tests what forking, syncing, landing and a recorded gate proof need.
+
+Consumes:
+- Each kind's real record and its own builder of the central branch, so that a wrong builder fails the cases
+- The temporary case folder and repository templates of the core test kit
+
+Provides:
+- An open central branch of any kind, with commits on it, and the input a kind would supply to land it
+- Gate proofs and wave merges recorded without running anything
+- A repository with a coder's worktree for the cases of a worktree sync
+
+Invariants:
+- It is called inside tests of a file that set up `useCoreFixture()`, whose hooks remove what was made (stated in the header)
+
+Facts:
+- A wave is written into the wave store and not started: `waves.start` would run its runner beside the test
+- A recorded proof is written with a copy of the proof record's fields, which has to stay in step with `proof.ts`
+- A plan forks from the checked-out branch, so the kit checks the target out in the repository meanwhile, even when a worktree holds it
+- A sync run finds a plan only through waves that name it
 
 ## Directory
 

@@ -31,9 +31,9 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | Name                                                                     | Description |
 | ------------------------------------------------------------------------ | --- |
 | [`coder-delivery.ts`](wave/coder-delivery.ts.md)                         | Puts what is said to a coder into its message pool and gets the coder's task to take it up. |
-| [`coder-seat.ts`](wave/coder-seat.ts.md)                                 | Where a task's coder sits in the message pools: its pool, its address and its partner's (contract coder-build). |
+| [`coder-seat.ts`](wave/coder-seat.ts.md)                                 | Says where a task's coder sits in the message pools: its pool, its own address and whom it talks with. |
 | [`contracts.ts`](wave/contracts.ts.md)                                   | Reads and changes the contracts a wave's tasks work by, and tells the affected coders and orchestrators of each change. |
-| [`finding-rulings.ts`](wave/finding-rulings.ts.md)                       | What the rulings of a wave's orchestrator on disputed findings make of the wave's reviews: which findings it still has… |
+| [`finding-rulings.ts`](wave/finding-rulings.ts.md)                       | Decides what an orchestrator's rulings on disputed review findings mean for a wave's reviews. |
 | [`gates-prove-runner.ts`](wave/gates-prove-runner.ts.md)                 | The background process that runs one gate proof, a check of a branch's tip, and wakes whoever waits for its result. |
 | [`in-process-agents-test-kit.ts`](wave/in-process-agents-test-kit.ts.md) | Test helper that plays the factory's read-only agents as threads on a stand-in engine in the test process. |
 | [`orchestration-closing.ts`](wave/orchestration-closing.ts.md)           | Checks the closing an orchestrator hands over after a turn and stores its decisions. |
@@ -48,14 +48,14 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`wave-build.ts`](wave/wave-build.ts.md)                                 | Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns. |
 | [`wave-cancel.ts`](wave/wave-cancel.ts.md)                               | Cancels a wave and cleans up after it: its scouts and its tasks. |
 | [`wave-declare.ts`](wave/wave-declare.ts.md)                             | Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one |
-| [`wave-fixes.ts`](wave/wave-fixes.ts.md)                                 | Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings |
+| [`wave-fixes.ts`](wave/wave-fixes.ts.md)                                 | Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings. |
 | [`wave-kept.ts`](wave/wave-kept.ts.md)                                   | Saves a finished wave's agent runs, task facts and result table in its log, so later views need not recompute them |
 | [`wave-links.ts`](wave/wave-links.ts.md)                                 | Looks up which waves a wave or plan waits for and which wait for it, and how far each of them is. |
 | [`wave-map-update.ts`](wave/wave-map-update.ts.md)                       | Sends scouts to bring the repository map up to date with what a wave under review changed. |
-| [`wave-message.ts`](wave/wave-message.ts.md)                             | Delivers what the owner or a supervisor says to a wave's orchestrator, answering its open question if it has one |
+| [`wave-message.ts`](wave/wave-message.ts.md)                             | Delivers what the owner or a supervisor says to a wave's orchestrator, answering its open question if it has one. |
 | [`wave-process.ts`](wave/wave-process.ts.md)                             | Shared state and tools of the wave runner process: stop signal, stage changes, review worktree, background jobs |
 | [`wave-proof-gate.ts`](wave/wave-proof-gate.ts.md)                       | Holds back a wave's tasks until the checks passed on the commit they start from, and re-runs failed checks |
-| [`wave-questions.ts`](wave/wave-questions.ts.md)                         | Tells which questions of a wave's orchestrator and of its coders are open, and which messages wake the orchestrator |
+| [`wave-questions.ts`](wave/wave-questions.ts.md)                         | Tells which questions of a wave's orchestrator and of its coders are open, and records the orchestrator's. |
 | [`wave-queue.ts`](wave/wave-queue.ts.md)                                 | Handles what a wave waits for and builds on: when it leaves the queue, whose commits it takes in, who is told |
 | [`wave-record.ts`](wave/wave-record.ts.md)                               | Defines a wave's event log and how its current state is computed from it, with the rules of each stage. |
 | [`wave-remove.ts`](wave/wave-remove.ts.md)                               | Deletes waves: one with its tasks on request, or never-started ones silently while their goals are being changed |
@@ -63,7 +63,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`wave-review.ts`](wave/wave-review.ts.md)                               | Takes a built wave through its final checks and review and lands it on the target branch as one merge commit. |
 | [`wave-runner.ts`](wave/wave-runner.ts.md)                               | The background process that drives one wave, stage by stage, until nothing is left to do or someone must decide. |
 | [`wave-store.ts`](wave/wave-store.ts.md)                                 | Stores waves on disk: each wave's event log and state, the index of recent waves, and the poke that wakes its runner. |
-| [`wave-sync.ts`](wave/wave-sync.ts.md)                                   | What waves hand in for the syncs of their central branches (`central-worktree/sync.ts`; contracts target-sync and… |
+| [`wave-sync.ts`](wave/wave-sync.ts.md)                                   | Brings what landed elsewhere into a wave's branch and tells its orchestrator which tasks that affects. |
 | [`wave-table.ts`](wave/wave-table.ts.md)                                 | Computes a wave's statistics table: tokens, time and cost of every agent, sums per role, and how the work flowed. |
 | [`wave-task-start.ts`](wave/wave-task-start.ts.md)                       | Launches the tasks of a wave that are ready to start, on the right base commit, and records each start. |
 | [`wave-task-steps.ts`](wave/wave-task-steps.ts.md)                       | Finds a task by name and carries out the checked actions on it: start, message, retry, cancel and remove. |

@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/base/git-rules.ts`
 
-Which `git` calls the `git` tool (`actions/git-tool.ts`) runs: read-only subcommands alone, with no argument that…
+Decides which git commands an agent's git tool may run: read-only ones, with no option that writes or starts a program.
+
+Provides:
+- For a list of git arguments, the reason it is refused or null
+- The text naming the allowed subcommands
+
+Invariants:
+- `branch`, `tag`, `remote` and `worktree` pass only in their listing forms
+- Writing or program-starting long options are refused also as an abbreviated prefix, which git accepts
+
+Facts:
+- An argument holding `;`, `&`, `|`, `<`, `>`, a backtick, a newline or `$(` is refused, also a search pattern or format string
+- Every argument starting with `-O` is refused, whatever the subcommand
+- A bare `git branch`, or one with only `-v`, is refused: a listing flag is needed
 
 ## Directory
 

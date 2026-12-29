@@ -1,6 +1,18 @@
 # `src/frontend/features/factory/panel/InsightStandstills.tsx`
 
-The analytics page's standstills: how long waves stood still while nobody was asked, per week, then per plan and cause.…
+Analytics section on how long waves stood still while nobody was asked, by week, plan and cause
+
+Consumes:
+- The standstill figures and the counts of covered and uncovered waves from the factory's analytics answer
+
+Provides:
+- A stacked chart of standstill time per week and a table per week, plan and cause, newest week first
+
+Invariants:
+- Without a covered wave it reads "not recorded", never 0; uncovered waves are named
+
+Facts:
+- A new standstill cause of the factory needs a label here
 
 ## Directory
 

@@ -2,49 +2,43 @@
 
 Shares the machine's processor cores among heavy commands: each waits its turn, then runs on the cores it booked.
 
-Many agents and merges run tests on one machine at once; without a common budget they would slow each other down. There is no central scheduler: every waiting process looks at the shared bookings, and whichever gets the lock gives cores to all waiters that may start by the common rule. Test runs, gates (the checks before a merge) and the measured commands of agents pass through here; an agent whose test keeps failing slowly gets a hint here.
+Many agents and merges run tests on one machine at once; without a common budget they would slow each other down. There is no central scheduler: every waiting process looks at the shared bookings, and whichever gets the lock gives cores to all waiters that may start by the common rule. An agent whose test keeps failing slowly gets a hint here.
 
 Consumes:
 - The machine-settings package for the cores, the reserved cores, the size of a suite and how many suites run at once; read at every look
-- Recorded sizes for checks and probes; suites and measurements take the configured suite size
-- The measured runner, which records the wait and enforces the cores through a systemd user scope; where none can be started, the command runs without a limit
+- Recorded sizes for checks and probes (`core-sizes.ts`); suites and measurements take the configured suite size
+- The measured runner, which records the wait and enforces the cores; where it cannot, the command runs without a limit
 - The recorded command facts and the stuck-test rule of `test-streaks.ts`, for the hint
 
 Provides:
-- A command run on its booked cores, with the core count in `FACTORY_TEST_JOBS`
+- A command run on its booked cores, with the core count in its test-jobs environment variable
 - The same for a command line on the caller's own streams, answering its exit code or 128 plus the signal, with a line on stderr when the booked cores were not enforced
-- For that command line only, a line on stderr when its cores are not held at once (the cores, the commands holding cores and those ahead) and another when it got them
-- For that command line only, a test report file in `FACTORY_TEST_REPORT`, and one hint line on stderr after the run that makes a stuck-test report due
+- For that command line only, lines on stderr when it has to wait (naming holders and those ahead) and when it got its cores, and a hint after a run that makes a stuck-test report due
 - A pure decision on which waiters may start
 - Whether one of given processes, or a child of one, waits for cores now
 
 Invariants:
 - A booking gets its cores only under `budget.lock`, after the decision was made again there
-- A granter rewrites only bookings that still wait: a held one is removed without the lock, one that may still wait under it, else a granter that has read it could write it again
-- A command inside a booked one books nothing: waiting for cores its parent holds could deadlock
+- A granter rewrites only bookings that still wait: a held one is removed without the lock, a waiting one under it, else a granter that has read it could write it again
+- A command inside a booked one (`FACTORY_SLOT_HELD`) books nothing: waiting for cores its parent holds could deadlock
 - A measurement never starts beside another booked command, nor another command beside it
-- An older claim is never held up by a younger one that waited past its limit
+- A claim that waited past its limit is not delayed by a younger one; an older one may still pass it
 - The hint and facts that cannot be read never change the command's exit code
-- A command that starts at once writes nothing about cores, and nothing here writes to stdout
 
 State:
 - `<factory home>/core-budget/bookings/` holds one file per booking, waiting while its `gotAt` is null
 
 Facts:
-- A waiting booking without `takesGrants` comes from an older release whose process never reads a grant: it is granted nothing and left out of the order, and starts itself under the same lock
-- A wait that ends without cores while another live process keeps the lock removes its booking without the lock after 60 seconds, so `stop` can take that long to answer
-- A wait stopped or killed before its cores are granted records no command fact, so the facts do not show it
-- A booking of an older release has no `command`, so the wait line cannot name it
-- A granted waiter notices at its next look, up to a second later
 - Turns: checks first, then merges, then agents, the oldest first within each; a waiter that cannot start lets the next ones pass
-- After 1 minute of waiting for a suite, 10 minutes for any other use, nothing younger may start where that would delay the waiter, unless its booking lacks `takesGrants`
-- A nested command (`FACTORY_SLOT_HELD` set) runs at once, without a limit of its own, its usage figures are all null, and it gets no report file of its own
-- The line about unenforced cores comes after the command ended, since a scope can start and still lack the quota; a run that captures output has it in no output, only `limited` tells
-- An invalid machine file makes waiting and new commands fail, not fall back to the defaults, which are the machine-settings package's
+- The overtaking limit is 1 minute for a suite and 10 minutes for any other use
+- A wait that ends without cores while the lock stays busy removes its booking without the lock after 60 seconds, so `stop` can take that long to answer
+- A wait stopped before its cores are granted runs no command and records no command fact
+- A nested command runs at once without a limit of its own, and its usage figures are all null
+- The line about unenforced cores comes after the command ended, because only then is it known
+- An invalid machine file makes waiting and new commands fail instead of falling back to defaults
 - A request larger than the bookable cores is cut to them, so it does not wait forever
 - A booking belongs to a pid and its start time; whoever reads the bookings removes those of dead processes
 - Browsers book nothing and take no cores from commands
-- The hint needs a fact with a task, so a session that is no task's agent gets none
 
 ## Directory
 

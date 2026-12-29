@@ -1,6 +1,19 @@
 # `src/frontend/features/editor/canvas/canvasFailures.tsx`
 
-Failed user actions on the canvas: the one failure shown, the place it belongs to, and the line that shows it.
+Keeps the latest failed action of a drawing canvas and shows it where it belongs.
+
+Consumes:
+- The action's cause of failure, turned into a message
+
+Provides:
+- One failure at a time, placed at the canvas, the add menu or one attachment, with a dismiss button
+- A success clears only a failure that was already shown when the action began
+
+State:
+- The shown failure, per canvas, in React state
+
+Facts:
+- A failure reported while another action ran stays after that action succeeds, since the user may not have read it
 
 ## Directory
 

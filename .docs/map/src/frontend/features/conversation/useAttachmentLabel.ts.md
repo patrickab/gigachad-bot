@@ -1,6 +1,12 @@
 # `src/frontend/features/conversation/useAttachmentLabel.ts`
 
-The name an attachment is shown under, on chips, message tiles and previews.
+Chooses the name an attachment is shown under on chips, message tiles and previews.
+
+Consumes:
+- The display names of files and the project of the enclosing tab, if there is one
+
+Provides:
+- The project's display name of a referenced file, else the attachment's own name
 
 ## Directory
 

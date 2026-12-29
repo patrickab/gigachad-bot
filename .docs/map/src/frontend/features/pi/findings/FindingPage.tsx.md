@@ -1,6 +1,20 @@
 # `src/frontend/features/pi/findings/FindingPage.tsx`
 
-One finding to read and act on: what is wrong, what to do about it, and the proof. Evidence opens in the front thread's…
+The page of one finding: the problem, proposed solutions and evidence, with fix, dismiss and reopen.
+
+Consumes:
+- The finding's details from the backend, the front thread and the shared finding actions
+
+Provides:
+- The finding's page, telling its owner when it was dismissed or reopened
+
+Facts:
+- The details are read again every 30 s while shown
+- Fix works only when the front thread is in the finding's repository
+- Evidence files open in the front thread's file panel
+- Whether and why a finding is closed comes from the caller, as the details do not tell
+- With an explanation, the recommended solution comes first and the original report folds under "As reported"
+- Dismiss and reopen callbacks are not called once the page is gone
 
 ## Directory
 

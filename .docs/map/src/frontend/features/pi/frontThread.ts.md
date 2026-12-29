@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/frontThread.ts`
 
-The agent thread in front, for the left sidebar's overviews, which lie outside every tab. Another kind of tab leaves…
+Publishes the agent thread in front, so the left sidebar's overviews can follow it and act on it.
+
+Consumes:
+- The tab contexts and the tab's file panel
+
+Provides:
+- A store with the thread's id (null before it started), folder, insert into its composer and opening of a file beside it
+- A component a thread's tab renders to publish itself while active
+
+Invariants:
+- `insert` is stable: its identity tells which publisher may clear the store
+- The publisher is rendered inside the tab's file panel
+
+State:
+- The front thread in a module-wide store
+
+Facts:
+- Switching to another kind of tab keeps the last thread; it is cleared when its tab is gone or shows another thread
+- Opening a file first brings the thread's tab to the front
 
 ## Directory
 

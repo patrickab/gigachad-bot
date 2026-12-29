@@ -1,6 +1,25 @@
 # `skills/analyze-factory/frames.py`
 
-The stored factory records as polars frames for the commands of the skill analyze-factory.
+Loads the stored factory records as data frames for the analysis commands of the analyze-factory skill.
+
+The skill's Python blocks run after `from frames import *`, with `skills/analyze-factory` on `PYTHONPATH`, so they share one definition of periods, review outcomes and which runs count.
+
+Consumes:
+- The record tables of `perf.factory_records` and the review records and finding outcomes of `perf.review_records`
+
+Provides:
+- Frames of waves, tasks, agents, reviews, gate runs and messages, joined to their wave's tag and period
+- `periodMerged`, the merged tasks of a period, as the divisor for cost per merged task
+- Reviews that a reviewer ran for tasks, waves and workspaces, and each finding with its outcome
+
+Invariants:
+- Column and frame names must match the code blocks in the skill's section files and `open-measurements.md`, which use them through a star import
+
+Facts:
+- `recent` is waves begun in the last 7 days and `before` the 28 days ahead of them, relative to the time of the run; older waves have a null period
+- Gate runs are limited to waves with run facts and plan runs outside waves, as `factory insights` counts them
+- Reviews with no wall time are left out of all reviews: approvals carried over without a reviewer
+- Importing it reads all tables and changes polars' print settings
 
 ## Directory
 

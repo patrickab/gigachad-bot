@@ -43,8 +43,8 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`threadWorkspace.ts`](threads/threadWorkspace.ts.md)       | Gives components the state of an agent thread's workspace, its status label and actions, and the unmerged threads. |
 | [`useSupervisedWork.ts`](threads/useSupervisedWork.ts.md)   | Tells the session inbox which supervising sessions have factory waves building, reviewing or merging. |
 | [`useThread.ts`](threads/useThread.ts.md)                   | Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it. |
-| [`useThreadBranches.ts`](threads/useThreadBranches.ts.md)   | The branches a new session in a folder can start from, for the desktop's and the phone's start screen. |
-| [`useThreadCommands.ts`](threads/useThreadCommands.ts.md)   | The slash commands one agent thread offers, read only when asked for: reading them starts the thread's harness process. |
+| [`useThreadBranches.ts`](threads/useThreadBranches.ts.md)   | Gives the start screen the git branches a new agent session in a folder can start from. |
+| [`useThreadCommands.ts`](threads/useThreadCommands.ts.md)   | Reads the slash commands an agent thread offers, only once they are asked for. |
 | [`useThreadFollowUps.ts`](threads/useThreadFollowUps.ts.md) | Sends a view's message or holds it in the browser, and sends held ones one by one as the agent's turns end. |
 | [`useThreadSecrets.ts`](threads/useThreadSecrets.ts.md)     | Keeps the list of secrets an agent thread is asking for and sends the user's answers. |
 | [`useThreadShell.ts`](threads/useThreadShell.ts.md)         | Runs a shell command the user typed with `!` or `!!` in an agent thread's folder. |

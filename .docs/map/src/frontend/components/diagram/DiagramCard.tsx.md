@@ -1,6 +1,13 @@
 # `src/frontend/components/diagram/DiagramCard.tsx`
 
-The border, fill and state of one card in a diagram; it fills its React Flow node and does not clip its content. Who…
+The box of one card in a diagram: border, fill, header for frames, selection and highlighting.
+
+Provides:
+- A card or a frame holding other cards, filling its React Flow node
+
+Facts:
+- Whoever colours the border sets `--diagram-card-ink` to the same colour; `--diagram-card-weight` is the border width
+- A heavier border is drawn as an outer shadow so that content does not move
 
 ## Directory
 

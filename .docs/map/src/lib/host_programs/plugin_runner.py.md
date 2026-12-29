@@ -1,6 +1,30 @@
 # `src/lib/host_programs/plugin_runner.py`
 
-Runs one plugin's `server.py` in its project's Python, and checks a plugin folder from the command line.
+Runs one plugin's server code in its project's Python, and checks a plugin folder from the command line.
+Entry: Command line for checking a gigachad plugin folder and calling its actions
+
+A plugin is a small app of one project with a page (`page.tsx`) and backend actions (`server.py`). This script runs in the project's own interpreter, so the actions can use the project's packages and the plugin cannot bring down the backend process.
+
+Consumes:
+- A plugin folder: `plugin.json`, optionally `server.py` and `page.tsx`
+- `bun` on PATH to compile the page
+
+Provides:
+- The `gigachad_plugin` module that `server.py` imports: action registration with watch patterns, change signal, project and data folder
+- A JSON-lines protocol on stdin and stdout: readiness or load failure, change signals, and results or errors per call id
+- A page bundled into one CommonJS script that requires only the host's externals
+- A command-line check that loads the plugin, compiles the page and lists the actions, or runs one action
+
+Invariants:
+- Standard library only and Python 3.9+, because the project's interpreter runs it
+- The page externals must match what the frontend's `features/plugins/hostApi.ts` provides
+
+Facts:
+- The script removes its own folder from `sys.path`, else the backend's `jupyter.py` or `plugins.py` would shadow project packages
+- While serving, the plugin's prints and child processes go to stderr and its stdin is empty, so they cannot corrupt the protocol
+- Up to eight calls run in parallel threads, so actions must tolerate concurrency
+- The process exits hard when stdin closes, so threads the plugin started do not keep it alive
+- The page is compiled with `NODE_ENV=production`, since the development JSX runtime is not among the externals
 
 ## Directory
 

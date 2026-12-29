@@ -1,6 +1,29 @@
 # `src/frontend/features/schedules/ScheduledTasks.tsx`
 
-The user's scheduled tasks, also those agents made: an overview with a line per task, and one task as a page to edit…
+Lists the user's scheduled agent tasks and shows one as a page with its recent runs.
+
+A scheduled task is a prompt that an agent runs at set times. The overview groups tasks into active, paused and finished and offers running, pausing and deleting them; a task's page wraps the edit form with an on/off switch and the runs, each opening its agent thread.
+
+Consumes:
+- The backend's scheduled-task calls; the list and a task's runs are polled every 4 s while shown, as nothing announces changes
+- The task edit form, and its stored unsaved edits, which a deletion drops
+- The thread of a run, opened as an item beside the view
+
+Provides:
+- The overview, which reports the task to open, or a new one, to its host
+- The task page, which calls `onCreated` for a new task only while the page is still mounted
+
+Invariants:
+- A change made here goes through the shared change counter, so overview and open task page read again at once
+
+State:
+- A module-wide counter of successful changes
+
+Facts:
+- A task counts as finished when it is disabled and its single run time has passed; it gets no resume action or switch
+- Run now is disabled while the last run has no finish time
+- A failed read and a refused change are held apart: a good read does not clear why a change was refused
+- In the list, a change in progress blocks only its own row
 
 ## Directory
 

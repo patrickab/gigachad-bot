@@ -1,6 +1,20 @@
 # `src/lib/host_files/latex_references.py`
 
-Repoints the references a LaTeX project holds to a file that was renamed.
+Updates the references in a LaTeX project's sources after a file they point to was renamed.
+
+Consumes:
+- The `.tex` and `.bib` files under the project folder, rewritten through `rewrite_text`
+
+Provides:
+- `rewrite_references`: the list of files it rewrote; an unreadable or unwritable file is logged and skipped
+- A reference keeps its form (no extension, leading `./`) while it still finds the renamed file
+
+Facts:
+- Only `includegraphics`, `input`, `include`, `includeonly`, `bibliography`, `addbibresource` and `% !TEX root` comments are repointed; commented-out commands stay
+- Command paths are resolved against the project folder, `% !TEX root` paths against the file's own folder
+- Only renames of `.tex`, `.bib` and graphics files do anything, and only files whose text holds the old stem are rewritten
+- Hidden folders, `node_modules` and build output are not searched
+- It records no change for other devices and blocks on file locks
 
 ## Directory
 

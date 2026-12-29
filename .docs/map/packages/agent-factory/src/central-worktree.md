@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/central-worktree`
 
-?
+Manages the branches where plans, waves and workspaces collect work: creates, updates, tests and lands them.
+
+A central branch is the branch on which a plan, a wave (a batch of tasks) or a workspace (the long-lived folder of an agent outside the factory) collects its work. The three kinds share one implementation of its life, and one table of rules in `central.ts` says how they differ, for example which worktree a new branch gets and what a clean-up does with uncommitted work.
+
+`fork.ts` creates the branch with the checkout its kind prescribes and later cleans it up, keeping a branch whose commits the target (the branch it lands on) lacks, except a landed one of a kind without a checkout. `sync.ts` merges the target and the other branches it builds on into it. `proof.ts` runs the repository's merge gates (its checks) on a commit of a branch or target, as a detached job. `land.ts` lands the branch on its target and, for the kinds and cases that publish, pushes it and runs the after-landing hook. A failed fork leaves neither branch nor checkout behind, or its error names what could not be removed.
+
+## Boundaries
+
+- `central.ts` is the entry for the rest of the factory and passes on the steps implemented beside it (`central.ts`)
+- What only the records of waves and plans tell of commits is handed in by the caller (`sync.ts`, `proof.ts`)
+- Fork and clean-up take no lock: the caller holds its record's lock or claim around them (`fork.ts`)
+
+## Where to change
+
+- Change how plan, wave and workspace branches differ in worktree, clean-up or publishing: `packages/agent-factory/src/central-worktree/central.ts`
+- Change which checks must pass on a branch or target before its code is merged further: `packages/agent-factory/src/central-worktree/proof.ts`
+- Change what an agent is told when changes merged into its branch affect its files: `packages/agent-factory/src/central-worktree/sync.ts`
+- Change the push or hooks that follow a landing: `packages/agent-factory/src/central-worktree/land.ts`
 
 ## Parent
 
@@ -10,12 +27,12 @@
 
 | Name                                                             | Description |
 | ---------------------------------------------------------------- | --- |
-| [`central-test-kit.ts`](central-worktree/central-test-kit.ts.md) | Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three… |
+| [`central-test-kit.ts`](central-worktree/central-test-kit.ts.md) | Test kit that sets up central branches of all three kinds, recorded proofs and checkouts in a temporary repository. |
 | [`central.ts`](central-worktree/central.ts.md)                   | Defines what a central branch is and how the kinds that use one (plan, wave, chat workspace) differ. |
 | [`fork.ts`](central-worktree/fork.ts.md)                         | Creates and cleans up a central branch with its worktree, as plans, waves and workspaces need it. |
-| [`land.ts`](central-worktree/land.ts.md)                         | Lands a central branch on its target (contract central-branch), and does what follows a landing: tells what lands on… |
-| [`proof.ts`](central-worktree/proof.ts.md)                       | The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a… |
-| [`sync.ts`](central-worktree/sync.ts.md)                         | How a central branch follows its target and its sources (contracts central-branch, central-sources and target-sync),… |
+| [`land.ts`](central-worktree/land.ts.md)                         | Lands a central branch on its target, then pushes it, starts the after-land hook and updates dependent branches. |
+| [`proof.ts`](central-worktree/proof.ts.md)                       | Runs a repository's merge gates on a branch tip in the background and records whether that commit is green or red. |
+| [`sync.ts`](central-worktree/sync.ts.md)                         | Keeps central branches up to date with their target and source branches by plain git merges, without a model. |
 
 ## Imports from
 

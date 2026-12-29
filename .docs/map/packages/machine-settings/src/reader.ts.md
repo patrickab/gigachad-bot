@@ -1,6 +1,25 @@
 # `packages/machine-settings/src/reader.ts`
 
-Reads the machine file and answers every entry's effective value and source. A change of the file acts at the next…
+Reads this machine's settings file and gives every setting its effective value and where it came from.
+
+The file is an optional YAML mapping; a setting it leaves out takes what its declaration says applies without it.
+
+Consumes:
+- The entry declarations: the known names, what each accepts, and its value and source without the file
+- `GIGACHAD_MACHINE_FILE`, else `gigachad-bot/machine.yaml` under `XDG_CONFIG_HOME` or `~/.config`
+- Bun's YAML parser
+
+Provides:
+- Effective values and their sources, read anew at every call
+- `MachineFileError` with a one-line message naming the file, and the entry if one is at fault
+
+Invariants:
+- A file with any unknown entry or unaccepted value is refused whole: no partial settings are returned
+
+Facts:
+- A missing or empty file means no settings; any other read error is refused
+- An environment variable set to the empty string counts as unset
+- There is no cache here: each call reads the file again
 
 ## Directory
 

@@ -1,6 +1,15 @@
 # `src/frontend/lib/readerScroll.ts`
 
-Scrolling done for the reader where the pointer cannot reach the content, e.g. in a picker's preview. A view that moves…
+Lets a view tell scrolling done on the user's behalf from the browser's own layout scrolling.
+
+It serves content the pointer cannot reach, such as a picker's preview, which is scrolled by code.
+
+Provides:
+- Scrolling an element by a distance, after notifying the listener registered for it
+- Registering that listener, with a release
+
+Facts:
+- One listener per element: a new one replaces the former, whose release then does nothing
 
 ## Directory
 

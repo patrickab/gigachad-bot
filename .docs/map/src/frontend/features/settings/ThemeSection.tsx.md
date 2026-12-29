@@ -1,6 +1,25 @@
 # `src/frontend/features/settings/ThemeSection.tsx`
 
-The settings menu's theme section: presets, accent and surface levels, shown on the whole app while they change. A…
+The theme part of the settings menu: presets, accent colour and surface brightness, previewed on the whole app.
+
+Consumes:
+- The `custom_theme` user setting, where null means the app's own look
+- The custom-theme library, which applies a theme to the page and computes its colours
+
+Provides:
+- The theme section, which also holds the light/dark toggle and a button that shows the default look while held
+
+Invariants:
+- A change is applied at once and stored after 400 ms of rest, when the section unmounts or when the page is hidden
+- Holding the compare button saves a pending change first, else the save during the hold shows the theme again
+
+State:
+- The unsaved draft theme, in component state and refs
+
+Facts:
+- Surface levels are kept apart for light and dark mode; hue, chroma and tint are shared
+- Picking a hue while the accent is off turns it on with the pastel chroma
+- A compare button unmounted while held puts the theme back
 
 ## Directory
 

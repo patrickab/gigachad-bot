@@ -1,6 +1,22 @@
 # `src/lib/threads/thread_configs.py`
 
-Each agent thread's configuration record: its role, its agent and where it deviates from the defaults of its place.
+Stores each agent thread's role, agent and own changes to the default settings.
+
+Settings a record leaves out follow the defaults of the global, role, project and agent layers, which genai-host resolves anew before each turn.
+
+Consumes:
+- The `thread_configs` table
+
+Provides:
+- `ThreadConfigs`: read a record, create it once, pin a model or swap the context files of a directory
+- `Deviations`: a thread's own settings as stored and sent to genai-host
+- `ThreadNotOwned` when a record is created for an unregistered thread
+
+Facts:
+- Callers check ownership
+- A record's role and agent stay as the thread was started with them
+- Pinning a model without a thinking level removes a pinned one; the harness is not changed
+- Stored deviations with an unknown key fail validation
 
 ## Directory
 

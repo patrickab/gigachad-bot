@@ -1,6 +1,20 @@
 # `src/frontend/app/_components/FloatViewButton.tsx`
 
-The buttons that take what a tab shows out into a floating window.
+Buttons that move what a tab shows into a floating window, by clicking or dragging them out.
+
+Consumes:
+- The open views of the floating view system, the tab context and tab strip
+- The open document's save
+
+Provides:
+- A float button for any view kind and one for the workbench document
+
+Invariants:
+- Unsaved text is stored first: nothing moves when that fails or the tab shows something else by then
+
+Facts:
+- A tab that was opened for the content closes and its docked views float too; any other tab goes back to its chat
+- The floating view is opened after the docked ones so that it lies on top
 
 ## Directory
 

@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/snap-view/frame.ts`
 
-The look of a view's frame.
+Shared sizes and styles of a floating view's frame.
+
+Provides:
+- Resize tick path, corner radius, bar height and the card style
 
 ## Directory
 

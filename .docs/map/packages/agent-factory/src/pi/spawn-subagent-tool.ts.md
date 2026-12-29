@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/pi/spawn-subagent-tool.ts`
 
-Registers the `spawn_subagent` tool (`actions/spawn-subagent-tool.ts`) in a supervisor's Pi session.
+Adds the tool with which a supervisor's Pi session hands a task to a read-only agent.
+
+It registers `spawn_subagent`; the call itself is carried out by the scout tracker of `actions/spawn-subagent-tool.ts`.
+
+Consumes:
+- The tool's description built from the agents' definitions
+- The scout tracker that runs a call
+
+Provides:
+- The registered tool, or the faulty agent definition that kept it out
+
+Facts:
+- A faulty agent definition leaves the tool unregistered, and the caller shows why
+- A failing call is answered as a one-line tool error
 
 ## Directory
 

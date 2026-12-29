@@ -14,12 +14,12 @@ A finding is a problem recorded in the repository, with evidence and often an ex
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`FindingActions.tsx`](findings/FindingActions.tsx.md)     | What a user does with findings, in the overview and on a finding's page: select, fix, dismiss, reopen and clean up. A… |
-| [`FindingPage.tsx`](findings/FindingPage.tsx.md)           | One finding to read and act on: what is wrong, what to do about it, and the proof. Evidence opens in the front thread's… |
-| [`FindingsOverview.tsx`](findings/FindingsOverview.tsx.md) | The findings of the front thread's repository at a glance: how many of which weight, where they lie, and a card for… |
-| [`findingLevels.ts`](findings/findingLevels.ts.md)         | How findings rank: by impact when reported, by expected gain when an exploration searched for them. |
-| [`fixMessage.ts`](findings/fixMessage.ts.md)               | The message that asks the agent to fix findings, for the user to add how and to send. It names only their numbers: the… |
-| [`snapFindingsView.tsx`](findings/snapFindingsView.tsx.md) | The findings of the front thread's repository as an overview in the left sidebar, and each finding as content beside… |
+| [`FindingActions.tsx`](findings/FindingActions.tsx.md)     | What a user does with findings: select, fix, dismiss, reopen and clean up, shared by overview and page. |
+| [`FindingPage.tsx`](findings/FindingPage.tsx.md)           | The page of one finding: the problem, proposed solutions and evidence, with fix, dismiss and reopen. |
+| [`FindingsOverview.tsx`](findings/FindingsOverview.tsx.md) | The sidebar overview of a repository's findings: counts by weight, a map by category and a card for each. |
+| [`findingLevels.ts`](findings/findingLevels.ts.md)         | Ranks findings by impact when reported and by expected gain when an exploration searched for them. |
+| [`fixMessage.ts`](findings/fixMessage.ts.md)               | Writes the message that asks an agent to fix chosen findings, naming only their numbers. |
+| [`snapFindingsView.tsx`](findings/snapFindingsView.tsx.md) | Registers the findings views: the sidebar overview and each finding's page beside the tab. |
 
 ## Imports from
 

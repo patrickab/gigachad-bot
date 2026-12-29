@@ -1,6 +1,19 @@
 # `src/lib/foundation/machine_settings.py`
 
-This machine's settings (`packages/machine-settings`) for Python code. Needs `bun` on PATH.
+Lets Python code read this machine's settings and ask whether CPU or memory is scarce.
+
+Consumes:
+- `scripts/machine-settings.sh` (`--json` and `scarce`), which needs `bun` on PATH; `packages/machine-settings` owns the meaning of each entry
+
+Provides:
+- The effective value of every setting, and the scarcity answer
+- `MachineFileError` for a refused machine file (exit code 2), `MachineSettingsUnavailable` when the reader fails otherwise
+
+Invariants:
+- The dataclass fields must match the reader's entries in snake_case exactly, else building the settings raises `TypeError`
+
+Facts:
+- Every call starts a subprocess and waits for it, without a timeout or cache
 
 ## Directory
 

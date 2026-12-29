@@ -13,6 +13,7 @@ Invariants:
 - Components use role tokens instead of raw hex or raw zinc values; the pen colours of the canvas are raw hex
 
 Facts:
+- Its product purpose names only chat, web search and OCR, which is narrower than the app, which also has coding agents and document editors
 - No formal accessibility target is set; readable text, visible focus, visible dividers and respect for reduced motion are the stated minimum
 - The user it describes is one keyboard-first power user on a personal Linux machine, not a team
 

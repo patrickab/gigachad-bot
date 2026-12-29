@@ -32,7 +32,7 @@ At start, `server.ts` loads two access tokens, opens the tool server on a port o
 | [`memory/`](src/memory.md)                      | HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them. |
 | [`tools/`](src/tools.md)                        | The tools gigachad gives its agents (browser, terminal, web search, notes, memory and more) and the server for them. |
 | [`zettelkasten/`](src/zettelkasten.md)          | Stores and searches the user's notes (zettelkasten), Markdown files on disk, and serves them to the app. |
-| [`answer-schemas.ts`](src/answer-schemas.ts.md) | The shapes of the answers genai-host gives the backend. `PYTHON_MODELS` names those the backend's Python models are… |
+| [`answer-schemas.ts`](src/answer-schemas.ts.md) | The shapes of the answers genai-host gives the backend, from which the backend's Python models are generated. |
 | [`auth.ts`](src/auth.ts.md)                     | Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them. |
 | [`explainers.ts`](src/explainers.ts.md)         | Lets genai-host wake the agent factory's finding explainer or request a clean-up of a repository's findings. |
 | [`explorations.ts`](src/explorations.ts.md)     | HTTP routes of the app's Findings panel, answered from memory-store's exploration library. |

@@ -1,6 +1,19 @@
 # `src/frontend/hooks/usePreviewModels.ts`
 
-The models of a preview, whose calls run on one cheap model until somebody picks another: its menus show what runs…
+Makes model menus in a preview show the model that really runs and report the user's picks.
+
+A preview (an extra copy of the app for trying changes) runs model calls on one cheap model until somebody picks another, so its menus show what runs instead of what is stored.
+
+Consumes:
+- The preview's model resource and pick call, used only in a preview
+
+Provides:
+- What runs for a requested model, and picking one; outside a preview both leave the model unchanged
+
+Facts:
+- In a preview the selection runs after the backend was told, also when that failed
+- Only the latest pick's answer is stored, as an earlier one may arrive later and lack it
+- Until the preview's models are loaded, the requested model is shown
 
 ## Directory
 

@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/plan/graph.ts`
 
-Reads the goals of a brainstorm, each joined with its current wave. Reads only.
+Reads the goals of a repository's plans with their links, current waves and contracts, without changing anything.
+
+A brainstorm holds the plans of a repository and their goals. This file joins each goal with the wave that currently builds it, for the graph action and for the agents that need to know what surrounds a wave.
+
+Consumes:
+- Specification and plan records of the brainstorm and the waves of the plan stores
+- Landed and cancelled state and recorded repositories from `plan-standing.ts`
+- Goal links, the choice of a goal's current wave and the contracts of waves
+
+Provides:
+- The open plans (not landed, cancelled or parked; drafts included) with a revision that `graph.apply` takes back
+- One goal in full, also of a landed or parked plan, and the goals and goal-less waves around a wave
+- The contracts of goals that may be lost by a move
+
+Invariants:
+- The revision is the last seqs of the specification and plan logs, read before the records, so a change during the read makes a batch built on it stale
+- A goal's current wave is chosen among the waves of its plan's store in its own repository; an unreadable wave must throw and never read as no wave
+
+Facts:
+- The graph of open plans leaves out links to goals of landed plans; the single-goal view keeps them
+- A goal's contracts are those its wave lists plus the wave's own; without a wave, those of its store that no wave of the store lists or owns
+- Only contracts that can be read are listed
+- A goal counts as started when its current wave has started and is not cancelled
 
 ## Directory
 

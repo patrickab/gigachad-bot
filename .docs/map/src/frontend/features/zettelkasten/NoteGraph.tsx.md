@@ -1,6 +1,22 @@
 # `src/frontend/features/zettelkasten/NoteGraph.tsx`
 
-The notes as a graph: a dot per note, larger the longer its text, and a line per link. React draws the resting picture;…
+Draws the zettelkasten notes and their links as a graph that can be zoomed, dragged and clicked.
+
+Each note is a dot, larger the longer its text. React draws the resting picture; while something moves, positions are written straight into the SVG.
+
+Consumes:
+- The note entries and their link pairs
+- d3's force, drag and zoom libraries
+
+Provides:
+- The graph view, which reports a pressed note
+
+Invariants:
+- The drag code matches drawn lines to link pairs by their order
+
+Facts:
+- The layout is computed anew only when the set of notes or links changes, so the periodic re-reading of notes does not move it
+- Dragged positions live in the DOM and the running simulation, and are not stored
 
 ## Directory
 

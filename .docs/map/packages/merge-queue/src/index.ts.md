@@ -1,6 +1,13 @@
 # `packages/merge-queue/src/index.ts`
 
-Lands work on a branch of a git repository, through a merge queue with shared check runs or by moving it directly.
+Public import of the merge queue: merging through the queue, moving a branch directly and their types.
+Entry: Public API of merge-queue
+
+Consumes:
+- The queue, the batch types, the branch moves and the command types of this package
+
+Provides:
+- What code outside the package may import from merge-queue
 
 ## Directory
 

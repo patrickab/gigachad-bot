@@ -1,6 +1,27 @@
 # `perf/compact.py`
 
-Turn every finished day of raw performance records into Parquet and limit how much detail is kept.
+Turns finished days of raw performance records into Parquet with daily summaries and drops old detail.
+Entry: `python -m perf.compact`, run by the backend or by hand
+
+Raw records are JSON lines, one file per process and day; this command keeps them small and quick to read. The backend starts it, and it can be run by hand.
+
+Consumes:
+- Raw record files below the recording folder and the `perfDetailDays` machine setting
+
+Provides:
+- Per finished day a `records.parquet` and a `summary.parquet`; summaries stay after the detail is removed
+- An atomic, fsynced and row-count checked Parquet write, which the factory records reuse
+
+Invariants:
+- Raw files are deleted only after both Parquet files are written, so a repeat after a crash doubles no record
+- One file lock lets several processes run it safely
+
+Facts:
+- It takes no options and parses no arguments: `python -m perf.compact --help` compacts too
+- A day is finished 10 minutes after its UTC end
+- Detail goes when older than the setting, then oldest first while all detail exceeds 2 GiB
+- Late raw files of a day whose detail is already removed are left in place, since its summary cannot be rebuilt
+- A late raw file named like one already compacted for that day is ignored on read and then deleted; writers name the folder by the current UTC day at write time
 
 ## Directory
 

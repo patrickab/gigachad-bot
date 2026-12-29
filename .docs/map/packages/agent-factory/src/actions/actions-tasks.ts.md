@@ -7,30 +7,30 @@ A task is one piece of work an agent codes on its own branch, alone or as part o
 Consumes:
 - Task records and their steps, for lone tasks and tasks of a wave
 - Workspace records and gate proofs, which the wait action can watch as well
-- The CLI of the release a start runs on, when this process runs another one
+- The CLI of the release a start or retry runs on, when this process runs another one
 
 Provides:
-- Every task operation the command line and agents use
-- The task listing, whole or with `rows` cut to the fields a list shows (the same tasks in the same order)
+- The `tasks.*` operations of the command line and the agents
+- The task listing, whole or with `rows` cut to the fields a list shows
 - Reads of a task in pieces that fit one tool answer: one part (brief, messages, checks, files) or one page of its patch
 - One blocking wait over tasks, waves, proofs and workspaces that names those needing attention
 
 Invariants:
 - Get, diff, retry, cancel, message and update take a task by id, or by its wave and key
-- A start does its work in the current release, a retry in that of the wave's live runner, else the current one
-- Each field of a listed row equals the same field of the full listed task
+- A start does its work in the current release, a retry in the release the task's runner starts from
+- A listed row's fields equal those of the full listed task, except `agents`, cut to the coder's tier and model
 
 Facts:
-- The large `views/wave-answers.ts` is imported only for the brief of a pending task, inside that read: every listing is a process of its own
+- The large `views/wave-answers.ts` is imported only inside the read of a pending task's brief: every listing is a process of its own
 - A refused landing of a watched workspace shows in the wait's text and card tone but not in its `attention` list: an entry there would end a wait whose tasks still run
-- A retry's message is always said from the caller's own release, not by the release that runs the retry
+- A retry's message is sent from the caller's own release, since the other release's CLI would send it as the supervisor's
 - A pending task of a wave has no task record yet: cancelling one drops it from the wave, a message to one waits in its coder's pool, and of its parts only the brief can be read
 - A message counts as a decision only when it answers a question or a block
-- A message goes out in the name of the orchestrator, of the supervisor when a session calls, else of the owner
+- `tasks.update` is a repair action, so the supervisor's `factory` tool leaves it out
 - Waiting on a workspace first resumes its interrupted landing or review
-- Lists show finished tasks to agents only as a count, to keep a long history out of their context
+- Agent cards show finished tasks of a list only as a count, to keep a long history out of their context
 - The card of a row listing shows no tag, since rows carry none
-- The task listing leaves out finished tasks of waves outside the default wave listing, and those outside waves that ended over 7 days ago, unless asked with `all`: a view of every task ever is what made it slow
+- The default listing holds unfinished tasks, those of waves open or ended within 24 hours, and those outside waves ended within 7 days; `all` gives the history
 
 ## Directory
 

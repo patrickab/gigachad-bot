@@ -1,6 +1,16 @@
 # `src/lib/model_access/generated_models.py`
 
-What genai-host answers.
+Generated Python types of what genai-host answers, such as memory, sign-in, store, notes and findings.
+
+Consumes:
+- The schemas in `genai-host/src/answer-schemas.ts`, from which `scripts/sync-factory-answers.sh` generates this file
+
+Provides:
+- Models the backend checks genai-host's answers against
+
+Invariants:
+- Never edited by hand: change the TypeScript schema and rerun the script (header of this file)
+- The file matches the schemas, or the `openapi` gate step fails (AGENTS.md)
 
 ## Directory
 

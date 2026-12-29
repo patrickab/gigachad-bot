@@ -1,6 +1,39 @@
 # `packages/agent-factory/src/central-worktree/sync.ts`
 
-How a central branch follows its target and its sources (contracts central-branch, central-sources and target-sync),…
+Keeps central branches up to date with their target and source branches by plain git merges, without a model.
+
+A central branch is where a plan, wave or workspace collects work. When a branch moves or turns green, a detached run merges it into the branches that build on it, and those into theirs. The file also merges into a checkout someone works in, finds a branch's own change and words what came in for an agent.
+
+Consumes:
+- Per kind, hooks that list its open branches and follow up a sync or its conflicts
+- The guarded branch move of the package `merge-queue`, taking no turn in the merge queue
+- The gate proof of `proof.ts`, to judge a target's tip
+- repo-map's imports, to tell which incoming changes matter to a branch's work
+
+Provides:
+- A sync of one branch that answers conflicts and never throws for them
+- The notice that a branch moved, which starts the detached run over its dependents
+- A commit whose diff to a branch's tip is only the branch's own change
+- A merge into a worktree that keeps uncommitted work and is all or nothing
+- The affected files of a sync and the message about them, its diff capped at 400 lines
+
+Invariants:
+- Of a target the run starts at, or that is no open central branch, only a green tip is merged; a tip every branch on it already holds counts as green
+- A moved branch is announced after its new commit is recorded as mergeable, else the run proves it again
+- The caller of a single sync holds what keeps the branch's agents from writing meanwhile
+- A commit never holds conflict markers: when a worktree's HEAD itself conflicts, nothing is synced
+
+State:
+- Per start branch a run lock and a waiting lock in the repository's git directory
+- The detached runs' log under `<factory home>/target-syncs`
+
+Facts:
+- One run per start branch plus at most one waiting: a further call returns at once, as the waiting one reads the later tips
+- Branches in a loop, and those building on one, are skipped and logged
+- A sandbox's call starts no proof and judges from records only
+- Only branches whose rules merge in the worktree (chat) are synced there, and they defer while markers or a git operation are in the way
+- A move refused although the branch moved means another sync made the same commit in the same second, so it is retried
+- With sources, the own-change base starts on the target's first-parent line: a source that also landed there is a second merge base whose lines must not win
 
 ## Directory
 

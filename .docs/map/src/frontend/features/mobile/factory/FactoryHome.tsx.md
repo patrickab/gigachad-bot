@@ -1,6 +1,25 @@
 # `src/frontend/features/mobile/factory/FactoryHome.tsx`
 
-The phone's factory page (`/m/factory`) of one repository: what waits for the user or the supervisor, what works, the…
+The phone's factory overview of one repository: what waits, what works, its supervisors and finished work.
+
+A supervisor is an agent session that started factory tasks. The user picks the repository in the header and reaches a new task, a wave (a group of tasks) or a task from here.
+
+Consumes:
+- The factory's `repos.list` action and the current and older tasks and waves of a repository
+- The agent session list with its statuses and repositories, for the default repository and the supervisors
+
+Provides:
+- The repository in view as a hook: the last pick on this device, else the newest session's, else the first
+- Records when the board is shown, ending the `open_board` interaction
+
+State:
+- The picked repository in browser storage (`mobile-factory-repo`)
+
+Facts:
+- The default repository stays unknown until the sessions and, if there are any, their repositories are read
+- A wave's task gets a row of its own only while it waits; working and finished tasks are listed alone only without a wave
+- Older finished work is read only once the user asks past the 15 shown, so the button stays until that read has told whether there is more
+- Supervisors are matched by thread id or harness session id against the tasks' origin
 
 ## Directory
 

@@ -14,35 +14,38 @@ Provides:
 - Engine calls, setup resolution, the list of agents, skill lookup and images over HTTP, live events over a websocket
 - The same guarded and refreshed connection for genai-host's own tool server
 - Cleanup after each deleted thread, whoever asked for it: tool grants, the applied setup version and the tools' hooks
-- A log line for each engine call slower than 5 seconds, and a perf record `engine.call` for each but `awaitTurn`, `btw` and `handoff`
+- A log line for each engine call slower than 5 seconds except `awaitTurn`, and a perf record `engine.call` for each but `awaitTurn`, `btw` and `handoff`
 - The address genai-host listens on
 
 Invariants:
-- A new engine method reaches the backend only when it is on the callable list; setting a thread's definition is never open to HTTP
+- A new engine method reaches the backend only when it is on the callable list; setting a thread's definition is not open to HTTP
 - A method that can start a thread's agent process must be in PROCESS_STARTING_METHODS, or it skips both the refresh of the setup and, on the tool server's connection, the wait for `serveTools`
 - A thread started with a role takes harness, model and thinking from the resolved setup; naming them at top level is refused
 - Every engine call through the call route or from the tool server passes the own-threads guard, when set, before the refresh and the engine
 - A failed call or event stream keeps the shared connection, since closing it would fail other threads' calls; only a failed connect is tried anew
 - Tool grants are issued before the thread is created and revoked when creating or binding fails
-- The slow-call log never holds a call's arguments, which contain user text
-- This process never starts or replaces the shared engine service
+- The slow-call log does not hold a call's arguments, which contain user text
+- This process does not start or replace the shared engine service
 
 State:
 - The lazy engine connection all threads share, forgotten only when connecting failed
+- The served tools and their thread setup, set once by `serveTools`
 
 Facts:
 - `createSession` through `connection` does not resolve a role; only `POST /engine/call` does
+- The preview pin is applied to a thread start and a model change on the call route; on either path an idle thread on a model neither pinned nor picked is moved before a call that starts its process (not before `commands`)
+- A frozen thread's setup is not refreshed
+- A failed lookup of a workspace's plugins counts as none, so a silent backend does not keep a thread from starting
 - When binding a grant fails, the new session is deleted before the grants are revoked: the deletion revokes the bound ones by session, the rest are revoked by id
-- The event cursor never travels in the URL; it comes in the client's first frame
+- The event cursor does not travel in the URL; it comes in the client's first frame
 - An engine of its own (GIGACHAD_ENGINE_DIR) runs in genai-host's process group, which whoever ends genai-host signals
 - The tool server's tools are asked for at each agent resolution, because the server starts after the bridge
 - Refresh of a thread's setup and plugin lookup exist only once `serveTools` was called
-- With a preview pin, an idle thread on a model neither pinned nor picked is moved to the pinned one before a call that starts its process (not before `commands`)
-- Bun drops messages once 16 MB wait for a slow reader: the relay waits for drain and closes the socket when a message was dropped
+- Bun drops messages once 16 MiB wait for a slow reader: the relay waits for drain and closes the socket when a message was dropped
 - While no shared engine service runs, a call waits up to 8 seconds, below the backend's 10 second request timeout
 - An engine of its own serves none of the moved and frozen threads
-- Arguments are barely checked: only the method name, that the arguments are a list, and thread creation
-- Only the messages of `send` and `sendOnce` have their base64 images decoded to bytes
+- Arguments are barely checked: the method name, that the arguments are a list, and thread creation
+- The messages of `send` and `sendOnce` alone have their base64 images decoded to bytes
 
 ## Directory
 

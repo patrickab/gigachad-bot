@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/task/coder-hand-over.ts`
 
-How a coder or documenter hands over its rounds with `coder_done` and its commit message with `commit_message`, for…
+Follows how a coder or documenter hands over each round's result and commit message, and logs accepted ones.
+
+Both kinds of host of a coder use it. A turn is opened before its message goes out and names the hand-over it expects (`coder_done` or `commit_message`); a missing one is asked for once.
+
+Consumes:
+- The hand-over store of the agent's context session and the contracts `coder_done` and `commit_message`
+- The host's task snapshot, task record, wave and task log
+
+Provides:
+- The check of `coder_done`: each answered finding was given and is named once, and a stopped round says what is unfinished
+- An accepted `coder_done` written into the task log once, and a run fact per finished turn
+- Whether the coder has nothing left but to end its run, so a run that then breaks off counts as ended
+
+State:
+- The opened turn and the last-step flags live in the process; accepted hand-overs live in the context session and the task log
+
+Facts:
+- A coder thread of an older release lacks the tools and reports in prose: `coder_done` is then not expected, and a commit message comes as text
+- `open` does nothing while the open turn has the same round and kind, and it first logs the previous turn's accepted hand-over
+- A hand-over left by a process that died is logged with a run fact written then
+- A message steered into a running step means that step's hand-over call does not end the coder's work
 
 ## Directory
 

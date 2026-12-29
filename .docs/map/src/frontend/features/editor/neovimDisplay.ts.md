@@ -1,6 +1,25 @@
 # `src/frontend/features/editor/neovimDisplay.ts`
 
-The xterm terminal that shows a Neovim session: draws its output, resizes without flicker, follows the app's theme and…
+The browser terminal that shows a Neovim session and passes keys and size changes to it.
+
+Consumes:
+- xterm with its fit and WebGL add-ons, loaded on demand
+- The terminal theme read from the surrounding element
+- Neovim wrapping each redraw in synchronized output (DEC mode 2026)
+
+Provides:
+- A resize without flicker: Neovim redraws first while its output is held, for at most 500 ms, then xterm resizes
+- Follows the app's theme and reports whether the background is light
+- With `hasCellKeys`, Shift+Enter and Ctrl+Enter are sent as keys of their own
+- Focus can be given back to what surrounds the terminal
+
+State:
+- The terminal and a pending resize, per display, until `dispose`
+
+Facts:
+- The end of a redraw is detected also when its marker is split between two output chunks
+- Neovim is told the background because its own startup query can run before the terminal's slot has its colours
+- While not connected, the terminal resizes on its own without waiting
 
 ## Directory
 

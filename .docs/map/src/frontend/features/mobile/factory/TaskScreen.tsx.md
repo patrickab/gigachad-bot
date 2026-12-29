@@ -1,6 +1,23 @@
 # `src/frontend/features/mobile/factory/TaskScreen.tsx`
 
-One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with the actions the factory…
+The phone's page of one factory task: session, brief, handoff and changes, with actions and messages.
+
+Consumes:
+- The factory data of the opened task, its agent session, timeline and review
+- The `tasks.message` action, offered while the task's actions include it
+- The phone's diff view, transcript rows and message composer
+
+Provides:
+- Reading a task, commenting on its changes, retrying or cancelling it and messaging or answering its coder from the phone
+
+State:
+- The chosen pane; unsent text in the phone's drafts under `task:<id>`
+
+Facts:
+- Until a pane is picked, a task that stopped with a last message opens on the handoff, otherwise on the session
+- The handoff pane exists only while the task is not running
+- The message field is hidden on the changes pane
+- Choosing the changes pane starts the `open_diff` interaction, choosing another cancels it
 
 ## Directory
 

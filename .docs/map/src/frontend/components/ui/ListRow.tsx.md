@@ -1,6 +1,13 @@
 # `src/frontend/components/ui/ListRow.tsx`
 
-One entry of a sidebar list on a line: state dot, title, details, and icon buttons that take the details' place on…
+One-line entry of a sidebar list with state dot, title, details and hover actions, also as a card head.
+
+Provides:
+- The row, the status card and its head, and the title colour for shown entries
+
+Facts:
+- Actions are hidden by width, so they stay reachable by keyboard
+- A null mark keeps the dot's column free; leaving it out removes the column
 
 ## Directory
 

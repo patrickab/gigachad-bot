@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/pi/pool-tool.ts`
 
-Registers the factory's `intercom` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's…
+Adds the factory's messaging tool, the intercom, to a user's Pi session, a supervisor's or a coder's.
+
+Threads get this tool from the factory's tool servers; a user's own Pi session holds no grant of them, so it is registered here.
+
+Consumes:
+- The tool's listing from harness-bridge's message pools
+- The factory's message client, which seats the Pi session in its pools under the session's id
+
+Provides:
+- The registered tool, with a choice of exposure, prompt snippet and call, so a coder's session can put its own step before the send
+- An answer that can end the agent's run
+
+Invariants:
+- Its name is the shared message tool name: Pi keeps one tool per name, that of the extension loaded first
+- It runs sequentially, so messages of one answer are stored in the order the model wrote them
+
+Facts:
+- A failed call is not repeated here: a call that failed after sending may have stored the message, and the error text reaches the agent unchanged
 
 ## Directory
 

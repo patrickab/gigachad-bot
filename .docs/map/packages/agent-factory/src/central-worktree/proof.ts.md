@@ -1,6 +1,35 @@
 # `packages/agent-factory/src/central-worktree/proof.ts`
 
-The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a…
+Runs a repository's merge gates on a branch tip in the background and records whether that commit is green or red.
+
+Such a run, a gate proof, tells whether a branch holds before work builds on it. It also backs the target gate: whether a commit of a target branch may be merged into the branches below it.
+
+Consumes:
+- `merge_gates` and `hooks.after_create` of `factory.yaml` at the proven commit
+- The detached job machinery of `base/job.ts`, with `wave/gates-prove-runner.ts` as its process
+- From the caller, which commits a wave's merge or a plan's landing produced (records of higher areas)
+
+Provides:
+- A proof's state (running, passed, flaky, failing or interrupted), its steps and the failing output
+- One proof per commit for callers at the same moment, reusing a passed, flaky, running or gate-failed one
+- The target gate: green, pending or failing, also answered from records without starting anything
+
+Invariants:
+- Gates run without `FACTORY_BASE` and `FACTORY_CHANGED`, so in full
+- The proof's worktree is removed, forced, before the end is written
+- A stopped run records no end, so the proof reads as interrupted
+
+State:
+- `<factory home>/proofs/<id>.jsonl`: the declaration and one end event
+- Beside it the runner's lock and log and the failing step's full output
+- A start lock per repository and commit
+
+Facts:
+- The target gate reports any failed proof as failing, an environment failure too, and does not prove that commit again; `proveCentral` answers an old red proof only when a gate failed it
+- A failure is the environment's when no gate step failed (worktree, `after_create`) or the gate ended with `INFRA_EXIT`
+- A commit without `merge_gates`, or landed by a plan, needs no proof; a wave's merge needs none unless a gate failed on it
+- `gates.prove` always starts a new proof
+- Starting a proof removes the worktrees that interrupted proofs of the repository left
 
 ## Directory
 

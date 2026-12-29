@@ -1,6 +1,15 @@
 # `packages/harness-bridge/src/library/claudeFormats.ts`
 
-The outside agent formats the library reads: Claude's plugin bundle and Claude's agent file. What they read names…
+Lists the outside agent formats the library can read: Claude's plugin bundle and Claude's agent file.
+
+Consumes:
+- The readers of a Claude plugin bundle and of a Claude agent file
+
+Provides:
+- The formats in the order bundle first, then agent file
+
+Invariants:
+- What the readers answer names absolute paths below the given path, so the installed content has to stay there
 
 ## Directory
 

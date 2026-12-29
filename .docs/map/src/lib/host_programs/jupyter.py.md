@@ -1,18 +1,36 @@
 # `src/lib/host_programs/jupyter.py`
 
-Runs a private Jupyter Server with one kernel per notebook and limits what the browser may reach.
+Runs a private Jupyter Server with one kernel per notebook and limits what the browser may reach on it.
+
+The notebook editor needs kernels to execute cells, but the browser must neither hold the server's credentials nor start programs as it likes. This host starts the server on demand, picks kernels (also from the `.venv` folders around a notebook) and forwards the browser's HTTP and WebSocket traffic with its own token.
 
 Consumes:
-- `jupyter_server` from the app venv, and project `.venv` folders
+- `jupyter_server`, started with the backend's own Python interpreter
+- `.venv` folders of the notebook's folder and its ancestors up to `$HOME`, as extra kernelspecs
+- `uv`, to install `ipykernel` into a `.venv` that lacks it when a kernel is started there
+- The folder `GIGACHAD_JUPYTER_HOME` or `~/.local/share/gigachad-bot/jupyter`, for written kernelspecs and `server.log`
 
 Provides:
-- Kernelspecs, kernels by notebook path, and a filtered proxy that keeps the token server-side
+- Kernelspecs and a default per notebook: the one saved in the notebook if known, else the nearest `.venv`, else `python3`, else the server's default
+- One kernel per notebook path: reused while running under the same kernelspec, replaced otherwise; follows renames and is shut down by file or folder
+- Checks of which paths, methods and session requests the browser may use, and a proxy that swaps the browser's credentials for the server token
+- Errors as upstream exceptions, among them 404 for a path that is not an absolute `.ipynb`
 
 Invariants:
-- The token never enters argv, the environment or a file kernels can read
+- The path allowlist and the write list are a security boundary: the browser must not start kernels (no `POST api/kernels`)
+- A browser session may only name a kernel this host started for a notebook
+- The token reaches the server on stdin, not in argv or environment, because kernels could read those; the runtime files holding it are deleted once the port is read
+
+State:
+- The server process and the notebook-to-kernel map live in memory; a dead or stopped server forgets the kernels
+- Kernelspecs for `.venv`s are written under the home folder's `data/kernels` and left out of the server-discovered list
 
 Facts:
-- Kernels start with SIGINT ignored: a SIGINT during native imports crashes them
+- The two forwarding methods do not check the path or method themselves: the caller has to
+- Kernels start with SIGINT ignored until ipykernel handles it, since one during its native imports segfaults the kernel
+- On Linux kernels die with the server and the server ends when the backend dies, even after `kill -9`
+- Idle kernels with no connected browser tab are culled after two hours
+- Listing kernelspecs looks for `ipykernel` as a file, so it never runs a venv's Python
 
 ## Directory
 

@@ -1,6 +1,8 @@
 # `.github/actions/app-toolchain`
 
-?
+GitHub action that sets up what one build of the app needs: system packages, Rust, the Tauri CLI and a crate cache.
+
+Rust and the Tauri CLI come in the versions that `src/desktop/mise.toml` pins (action.yml).
 
 ## Parent
 
@@ -10,4 +12,4 @@
 
 | Name                                        | Description |
 | ------------------------------------------- | --- |
-| [`action.yml`](app-toolchain/action.yml.md) | Sets up one app build: system packages, Rust and the Tauri CLI as src/desktop/mise.toml pins them, the crate cache and… |
+| [`action.yml`](app-toolchain/action.yml.md) | GitHub action that prepares a runner for one app build: Rust, Tauri CLI, system packages, cache and web export. |

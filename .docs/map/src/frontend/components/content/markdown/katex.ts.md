@@ -1,6 +1,18 @@
 # `src/frontend/components/content/markdown/katex.ts`
 
-Loads KaTeX with the first formula, as it is heavy and most texts have none. A failed load is tried again by the next…
+Loads the KaTeX formula renderer only when the first formula appears.
+
+Consumes:
+- The KaTeX library, imported on demand
+
+Provides:
+- KaTeX once loaded, and the formula's markdown source to show until then
+
+State:
+- The loaded library, the running load and the waiting listeners, in module variables
+
+Facts:
+- A failed load is forgotten, so the next formula tries again
 
 ## Directory
 

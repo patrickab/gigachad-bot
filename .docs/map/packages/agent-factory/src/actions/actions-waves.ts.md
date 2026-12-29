@@ -9,25 +9,25 @@ Consumes:
 - The plan's steps, passed into declaring, updating and retrying a wave
 - The current release's command line, when this process runs an older release
 - The plan nodes of the work graph in the list answer, for the plan rows of its card
-- The cross-repository dependencies of a hand-declared wave for goals, and their refusal (`plan-startable.ts`)
+- The cross-repository dependencies of a hand-declared wave for goals (`plan-startable.ts`)
 
 Provides:
-- The `waves.*` operations of the command line and the agents' tool
+- The `waves.*` operations of the command line and the agents' tool, removal and the wave's table of agent figures included
 - The overview answer from which a session is drawn, whole or in the parts a caller names
 
 Invariants:
-- Declaring and retrying a wave do their work in the current release, every other action here in the caller's own
+- Declaring and retrying a wave do their work in the current release, the other actions here in the caller's own
 - Retrying a plan's wave first brings the plan's target into its central branch; a conflict there that no fix wave of the plan works on blocks the wave and stops the retry
 
 Facts:
 - The list action's result type is the full answer, although a call with `parts` gets only those: its card must not assume a part is there
+- `waves.add` is a repair action, so the supervisor's `factory` tool leaves it out
 - Adding tasks counts as a decision only when it answers a rejection or a block
-- Changed requirements go through the update action with a new goal, not through a message
-- The full overview is slow on a long session because of the brainstorm; the brief flag leaves its content out
+- Changed requirements go through `waves.update` with a new goal, not through a message
+- The full overview is slow on a long session because of the brainstorm; `brief` leaves its content out
 - The list card shows finished waves and plans only as counts and leaves draft and parked plans out, so a long history does not fill an agent's context
 - The list card has plan rows only when the answer carries a brainstorm; of an answer without `waves` it names the parts instead of a wave count
-- `waves.start` with specifications is refused while a goal they link to in another repository has not merged; else the wave gets the same dependency commits as one the approval declares
-- A message from a calling session that answers no question starts no turn of the orchestrator; one without a session counts as the owner's and does
+- `waves.start` with specifications is refused while a goal they link to in another repository has not merged
 
 ## Directory
 

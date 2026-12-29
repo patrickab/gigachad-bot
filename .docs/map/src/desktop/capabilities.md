@@ -12,4 +12,4 @@ The desktop app is built with Tauri, where a page can call a native function, su
 
 | Name                                           | Description |
 | ---------------------------------------------- | --- |
-| [`default.json`](capabilities/default.json.md) | Grants the desktop app's bundled page the native functions it may call, such as notifications and updates. |
+| [`default.json`](capabilities/default.json.md) | Grants the app's bundled page the native functions it may call, such as notifications and updates. |

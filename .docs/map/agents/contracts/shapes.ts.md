@@ -1,6 +1,24 @@
 # `agents/contracts/shapes.ts`
 
-The shapes several contracts and the factory's answers use, each defined here once.
+Defines the shapes several hand-over contracts and factory answers share, such as review findings and severities.
+
+Consumes:
+- Schema builders of `harness-bridge/schema`
+
+Provides:
+- The review severities critical, high and medium, of which only critical and high reject a review
+- Reading of the older severity names blocker, major and minor
+- Shapes of review findings, their answers and rulings, decisions, and problems found by exploring the code
+- The impact levels and exploration categories
+
+Invariants:
+- Older severity names stay readable, because older records and threads hold them
+- Severities are listed most severe first
+- Impact levels are not review severities, although the names match
+
+Facts:
+- A finding's failing scenario and fix are nullable because older records lack them
+- Texts described as not blank are checked by the schema only where they use the non-blank shape or a minimum length
 
 ## Directory
 

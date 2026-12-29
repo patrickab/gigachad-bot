@@ -1,6 +1,29 @@
 # `src/frontend/features/editor/diff/DiffSurface.tsx`
 
-The diff view: the changed files as a tree, in the app's sidebar where there is one, beside one section of diff and…
+The diff view: a tree of changed files beside each file's diff and its review comments.
+
+It is the frame for reviewing what changed in a folder or branch; the caller supplies the files, their patches and the review actions.
+
+Consumes:
+- The file list, patches and review notes from the caller
+- The sidebar, which the file tree takes over where there is one
+- Performance marks for opening a diff
+
+Provides:
+- Selecting text offers to comment on it or, with `renderAsk`, to ask about it
+- Left and right arrows jump between comments
+- With `editing`, a file opens in the caller's editor in place of the diff
+- With `start`, the user picks comparison with the target branch or the session start
+
+Invariants:
+- `files` is undefined until a list was read and keeps its identity while unchanged
+- `onClose` stays stable
+
+Facts:
+- While a file opens or is edited, no other file can be selected
+- Comments on files that left the diff show under the file tree
+- The diff counts as painted once the first file's patch is read or that file is too large
+- A selection is grown to whole words before it becomes a comment or question
 
 ## Directory
 

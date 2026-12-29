@@ -1,6 +1,16 @@
 # `src/frontend/components/ui/top-bar`
 
-?
+The floating toolbar over a tab's content, which shrinks or turns into a card so it does not cover the conversation.
+
+Content scrolls on underneath the bar, so the bar and the page below it have to agree on the room each gets. Chat, agent, editor, notebook and other desktop screens mount it.
+
+A screen gives the bar its left, center and right controls, and what lies under it can render further controls into the bar's named slots. An adaptive bar measures what of it would cover the chat column, and the parts of controls marked as extra collapse. Pages start below the bar by the fixed offsets this directory exports.
+
+## Where to change
+
+- Change when the bar collapses its controls: `src/frontend/components/ui/top-bar/TopBar.tsx`, `src/frontend/components/ui/top-bar/TopBarFit.tsx`
+- Change where a page starts below the bar or how it is clipped: `src/frontend/components/ui/top-bar/TopBarFit.tsx`
+- Let the content under the bar put its own controls into it: `src/frontend/components/ui/top-bar/TopBarSlots.tsx`
 
 ## Parent
 
@@ -11,8 +21,8 @@
 | Name                                            | Description |
 | ----------------------------------------------- | --- |
 | [`TopBar.tsx`](top-bar/TopBar.tsx.md)           | The floating one-row top bar, which shrinks or turns into a card so it does not cover the conversation. |
-| [`TopBarFit.tsx`](top-bar/TopBarFit.tsx.md)     | How a top bar and the page below it share the room: which controls collapse, where the page starts and how it is… |
-| [`TopBarSlots.tsx`](top-bar/TopBarSlots.tsx.md) | Named slots in a top bar, into which the surface under it renders its controls. |
+| [`TopBarFit.tsx`](top-bar/TopBarFit.tsx.md)     | Defines how a top bar and the page below share room: collapsing controls, page offset and clipping. |
+| [`TopBarSlots.tsx`](top-bar/TopBarSlots.tsx.md) | Named places in a top bar into which the screen below renders its controls. |
 
 ## Imported by
 

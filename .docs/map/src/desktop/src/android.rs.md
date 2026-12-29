@@ -1,6 +1,16 @@
 # `src/desktop/src/android.rs`
 
-! What only Android's own side can do: restart the app, find and install an update. ! The webview cannot reach the…
+Rust bridge to Android for what only Android can do: restart the app, find and install an update.
+
+Consumes:
+- The Kotlin `AppPlugin` in package `dev.gigachadbot.app`
+
+Provides:
+- Restart, newer-version check and update install for the app's Rust code
+
+Facts:
+- The web view cannot call the plugin itself: it has no permissions for it
+- `install_update` returns once Android has the whole APK; installation happens after the app is left or after the user agrees
 
 ## Directory
 

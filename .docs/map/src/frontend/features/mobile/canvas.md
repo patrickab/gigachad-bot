@@ -26,7 +26,7 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 | [`CanvasViewer.tsx`](canvas/CanvasViewer.tsx.md)         | Shows a whole canvas read-only on the phone, moved with one finger and zoomed with two. |
 | [`canvasGeometry.ts`](canvas/canvasGeometry.ts.md)       | Geometry of the phone's canvas viewer: how large things are and how the canvas maps onto the screen. |
 | [`useCanvasDocument.ts`](canvas/useCanvasDocument.ts.md) | Loads a canvas for the phone's viewer and applies other devices' edits to it live. |
-| [`useTouchCamera.ts`](canvas/useTouchCamera.ts.md)       | Moves the camera of a read-only phone surface by touch: one finger pans, two zoom about their centre. A tap still… |
+| [`useTouchCamera.ts`](canvas/useTouchCamera.ts.md)       | Pans and zooms the camera of a read-only phone surface by touch, leaving taps to what lies on it. |
 
 ## Imports from
 

@@ -1,6 +1,21 @@
 # `src/frontend/features/chat/useSeedModel.ts`
 
-The model a tab's chat starts with: the user's last used one, none when the catalog does not serve it. Never fall back…
+Gives a new chat tab the model the user used last, or none when the catalog does not serve it.
+
+Consumes:
+- The user's `last_model` setting
+- The model catalogue, null while it loads
+- The tab's selected model, which it updates
+
+Provides:
+- A tab whose model is blank, gone or equal to the last used one is seeded with the served form of the last used model, else left empty
+
+Invariants:
+- No hardcoded model serves as a fallback
+
+Facts:
+- A tab's `ollama/` model is kept when the catalog lists no Ollama model, since Ollama may only be down and the chat must not move to a cloud model
+- A tab model equal to the last used one is seeded again, because a new tab can start with it before the catalog is known
 
 ## Directory
 

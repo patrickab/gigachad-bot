@@ -24,7 +24,7 @@ The PDF viewer uses the same ink rules and the toolbar controls of `InkTools.tsx
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
 | [`CanvasStrokeLayer.tsx`](ink/CanvasStrokeLayer.tsx.md) | Draws all finished pen and highlighter strokes of the canvas. |
-| [`InkTools.tsx`](ink/InkTools.tsx.md)                   | Pen and highlighter settings and their toolbar controls, for the canvas and the PDF viewer. |
+| [`InkTools.tsx`](ink/InkTools.tsx.md)                   | Pen, highlighter and eraser controls, with colour and width, for the drawing canvas and PDF viewer. |
 | [`canvasInk.ts`](ink/canvasInk.ts.md)                   | Ink rules for canvas and PDF writing: colours, widths, which pointer draws or erases, and how erasing hits. |
 | [`useInkSurface.ts`](ink/useInkSurface.ts.md)           | Handles pointer input on the drawing layer: pen strokes, erasing, and dragging a lasso or capture box. |
 

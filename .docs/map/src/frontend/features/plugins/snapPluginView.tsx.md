@@ -1,6 +1,15 @@
 # `src/frontend/features/plugins/snapPluginView.tsx`
 
-A plugin's page as a view that opens in a tab.
+Makes a project plugin's page a view that opens in a tab.
+
+Consumes:
+- The lazily loaded plugin tab, which shows the page of a plugin given its project and name
+
+Provides:
+- The `plugin` view kind: its `path` is the plugin's name, and as a tab item it keeps the project and the plugin's title
+
+Facts:
+- The page is keyed by project and name, so a view that moves to another plugin mounts anew
 
 ## Directory
 

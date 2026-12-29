@@ -2,7 +2,7 @@
 
 Words a pool message as the text an agent reads and as a one-line summary for people.
 
-The pool tool's read and the delivery into agent sessions both use it, so a message reads the same on both ways.
+The pool tool, the delivery into agent sessions and the owner's program all get the text from here, so a message reads the same on each way.
 
 Consumes:
 - The pool owner's member list, to name the sender; a failure leaves the address alone
@@ -10,9 +10,11 @@ Consumes:
 Provides:
 - The full text: heading with id, sender and pool, text, data, and for a question or a returned message what to do
 - A summary line of at most 500 characters
+- A question's answer instruction names the pool tool's `reply`, unless the opener's `answeringCall` gives another call for it
 
 Facts:
 - The agent factory reads coders' questions back out of orchestrator prompts with a regular expression over this wording (wave/orchestrator-session.ts), so a changed wording breaks that reading
+- The members are asked as seen by the message's recipient; the `from` of a returned message is the address that never received the original
 
 ## Directory
 

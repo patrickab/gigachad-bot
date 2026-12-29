@@ -12,9 +12,9 @@ They hold guidance needed only for some tasks, so that it need not fill every th
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`analyze-factory/`](skills/analyze-factory.md)         | ? |
-| [`analyze-performance/`](skills/analyze-performance.md) | ? |
-| [`gigachad-latex/`](skills/gigachad-latex.md)           | ? |
+| [`analyze-factory/`](skills/analyze-factory.md)         | Skill by which agents analyze the agent factory's cost and run time from its stored records. |
+| [`analyze-performance/`](skills/analyze-performance.md) | Skill by which agents analyze where the app's time goes and how it performs. |
+| [`gigachad-latex/`](skills/gigachad-latex.md)           | Skill that tells agents how the user wants LaTeX written. |
 | [`gigachad-plugin/`](skills/gigachad-plugin.md)         | Skill that teaches coding agents to write a gigachad plugin: a page with live data for one project. |
 
 ## Imports from

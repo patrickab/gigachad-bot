@@ -1,6 +1,16 @@
 # `src/frontend/features/schedules/snapScheduleView.tsx`
 
-The scheduled tasks as an overview in the left sidebar, and each task as content beside the tab.
+Places scheduled tasks in the app: an overview in the left sidebar, each task as content beside the tab.
+
+Consumes:
+- The overview and task page, loaded in the browser only when shown
+- The shared view system for sidebar tools and content beside a tab
+
+Provides:
+- The scheduled-tasks sidebar tool; a task opened from it shows as a `scheduled-task` view whose `path` is the task's id
+
+Facts:
+- Once a new task is created, its view moves on to the stored task's id
 
 ## Directory
 

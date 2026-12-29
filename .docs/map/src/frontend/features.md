@@ -2,9 +2,9 @@
 
 The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more.
 
-The pages in `app/` decide which address shows what and mount the parts from here; the features hold the actual behaviour, except what the desktop's app shell in `app/_components/` does itself, such as loading a saved chat into its tab. They reach the backend through the frontend's shared data layer, except for the terminal, Neovim and Jupyter connections, which `editor/` and `notebook/` open themselves at addresses from that layer, and build on its shared interface parts.
+The pages in `app/` decide which address shows what and mount the parts from here; the features hold the screens' behaviour, apart from what the desktop's app shell in `app/_components/` does itself, such as loading a saved chat into its tab. They reach the backend through the frontend's shared data layer and build on its shared interface parts; the terminal, Neovim and Jupyter connections are opened by `editor/` and `notebook/` themselves, at addresses from that layer.
 
-On the desktop, `navigation/` turns what the user picks into a tab, and the tab shows a chat, an agent thread (a conversation with a coding agent), an editor, a plugin or a factory screen. For the agent thread in front, the left sidebar also offers overviews of the agent factory (which runs coding agents in the background), whose plans, analytics and docs open beside the tab, and of the repository's findings; `pi/` holds these views and draws them with the parts of `factory/panel/`. The sidebar also opens the window of `schedules/`, where the user sets up tasks that run an agent at set times and follows their runs. Many heavy views load on demand through small modules named `Lazy…` or through `next/dynamic`, because a static import would put them in the start page's bundle. Desktop chats and agent threads share one message box, from `conversation/composer/`, and one display of turns, from `conversation/`, so a change to either shows in both. The phone screens in `mobile/` have a message field of their own but use the same backend data and thread state as the desktop, so an agent thread or a saved chat started on one device continues on the other. A desktop chat that was never saved stays in its tab. In a saved chat open on both devices, each adds its new turns after those stored meanwhile, and the desktop refuses an edit of an earlier turn once the chat was continued elsewhere.
+On the desktop, `navigation/` turns what the user picks into a tab, which shows a chat, an agent thread (a conversation with a coding agent), an editor, a plugin or a screen of the agent factory (which runs coding agents in the background). Desktop chats and agent threads share one display of turns, from `conversation/`, and one message box, from `conversation/composer/`, so a change to either shows in both. The left sidebar also holds overviews whose entries open beside the tab: those of `memory/`, `zettelkasten/` and `schedules/`, and, for the agent thread in front, those of the agent factory and of the repository's findings, which `pi/` holds and draws with parts of `factory/panel/`. The phone screens in `mobile/` have a message field of their own but use the same backend data and thread state as the desktop, so an agent thread or saved chat started on one device continues on the other. Many heavy views load on demand through small modules named `Lazy…` or through `next/dynamic`, because a static import would put them in the start page's bundle.
 
 ## Boundaries
 
@@ -41,14 +41,14 @@ On the desktop, `navigation/` turns what the user picks into a tab, and the tab 
 | [`pi/`](features/pi.md)                     | The coding-agent tab: shows and steers an agent's conversation, with panels such as browser, preview and diff. |
 | [`plugins/`](features/plugins.md)           | Shows a project's plugins, small apps with a page and backend actions of their own, each in a tab of the app. |
 | [`projects/`](features/projects.md)         | A project's kanban board in a floating window, with cards in Backlog, Doing and Done. |
-| [`schedules/`](features/schedules.md)       | ? |
+| [`schedules/`](features/schedules.md)       | Shows the user's scheduled tasks for agents: an overview in the sidebar and a page to create or edit each. |
 | [`settings/`](features/settings.md)         | The app's settings: models, reasoning, providers, system prompts, theme, server address and machines. |
 | [`sharing/`](features/sharing.md)           | Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens. |
 | [`sign-in/`](features/sign-in.md)           | The shared sign-in: shows whether something is signed in, and the dialog that signs in to any service. |
 | [`store/`](features/store.md)               | The store: one window for browsing and installing agents, skills, connectors and Pi packages, each kind in its own tab. |
 | [`threads/`](features/threads.md)           | Gives desktop and phone views the live state of agent threads and the actions a user can take on them. |
 | [`workbench/`](features/workbench.md)       | The desktop workspace for editing a file: Neovim, the rendered result and an agent chat side by side. |
-| [`zettelkasten/`](features/zettelkasten.md) | ? |
+| [`zettelkasten/`](features/zettelkasten.md) | The app's views of the zettelkasten, the user's notes: browse, search, follow links, read and edit them. |
 
 ## Imports from
 

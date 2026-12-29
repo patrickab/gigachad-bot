@@ -31,11 +31,11 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 | [`PdfPageSlot.tsx`](pdf/PdfPageSlot.tsx.md)         | One page of the PDF viewer: draws it, bridges redraws with an older picture, and tints it to the app's theme. |
 | [`PdfPages.tsx`](pdf/PdfPages.tsx.md)               | Shows all pages of a PDF stacked at a fixed width, for small read-only previews. |
 | [`PdfZoomControls.tsx`](pdf/PdfZoomControls.tsx.md) | The PDF viewer's floating buttons: zoom out, zoom presets, zoom in, and light or dark paper. |
-| [`pdf.css`](pdf/pdf.css.md)                         | The look of PDF pages: paper and text take the theme's colors, images and presentation slides keep their own. Import it… |
+| [`pdf.css`](pdf/pdf.css.md)                         | Gives PDF pages the theme's paper and text colours while images and slides keep their own. |
 | [`pdfCanvas.ts`](pdf/pdfCanvas.ts.md)               | Canvas helpers of the PDF viewer: sharp pages at any screen scaling, and small stand-in pictures of pages. |
 | [`pdfLayout.ts`](pdf/pdfLayout.ts.md)               | Page geometry of the PDF viewer: page sizes, gaps, and where each page starts in the scroll area. |
 | [`pdfPageRegions.ts`](pdf/pdfPageRegions.ts.md)     | Finds the images and links on a PDF page so theme coloring can spare them. |
-| [`pdfPassages.ts`](pdf/pdfPassages.ts.md)           | Finds and reads the text passages a user comments on in a PDF, each on one page. |
+| [`pdfPassages.ts`](pdf/pdfPassages.ts.md)           | Reads selected passages of a PDF and finds commented ones again on its pages. |
 | [`pdfText.ts`](pdf/pdfText.ts.md)                   | Translates between spots on a PDF page and its words: which word was double-clicked, and where a word stands. |
 | [`pdfjsWorker.ts`](pdf/pdfjsWorker.ts.md)           | Tells the PDF library where to load its background worker and image decoders from. |
 | [`usePdfPageWindow.ts`](pdf/usePdfPageWindow.ts.md) | Decides which pages of the PDF viewer are drawn in full, which keep a small picture, and which hold nothing. |

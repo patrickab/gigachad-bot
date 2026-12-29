@@ -1,6 +1,18 @@
 # `src/frontend/features/mobile/factory/retryCancelMenu.tsx`
 
-The menu of a factory task or wave on the phone: a header button and its sheet, offering the retry and cancel the…
+The phone's menu to retry or cancel a factory task or wave, as far as the factory accepts it now.
+
+Consumes:
+- The action names the factory accepts for the entry's state (`tasks.retry`, `waves.cancel` and so on)
+- The caller's refresh, run after a successful call
+
+Provides:
+- A header button with its bottom sheet, and why the last retry or cancel was refused
+
+Facts:
+- The button is absent when neither action is accepted
+- Cancel asks once more before it calls the factory, retry does not
+- The sheet closes before the call, so a refusal must be shown by the page
 
 ## Directory
 

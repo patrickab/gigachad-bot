@@ -1,6 +1,30 @@
 # `src/backend/machine_samples.py`
 
-Records regularly what the whole machine was doing, so that a slow moment can be explained by it.
+Samples what the whole machine is doing every few seconds, so that slow moments can be explained.
+
+The backend server runs it. Each sample records load, memory, pressure and disk figures, what each kind of process used (backend, agents, gates, browsers and so on), the busiest other programs and each agent session.
+
+Consumes:
+- Linux `/proc` and `/sys/block`
+- The factory's home folder, for the session ids and roles of agent processes
+- The performance record writer of `lib.foundation.perf`
+
+Provides:
+- One `sample.machine` record per 10 s interval from one process per machine; the others stand by
+
+Invariants:
+- Command lines, paths and arguments never get into a record; a figure that cannot be read is left out
+- An ended child's counters, which its parent's include, are taken out again so usage is counted once
+
+State:
+- A file lock in the performance data folder marks the sampling process
+- The previous reading, each process's kind and known session roles are held in memory
+
+Facts:
+- Processes are classified by program name, uvicorn app name and script path ending: renaming a launcher or service script silently moves its usage to another kind
+- A process keeps its kind while it runs the same program, also after its parent ended
+- Everything below a gates or docker process counts to it
+- The first sample after start only reads and records nothing
 
 ## Directory
 

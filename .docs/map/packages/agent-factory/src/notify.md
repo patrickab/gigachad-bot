@@ -16,12 +16,12 @@ Pool messages take another way through the same look: `supervisor-inbox.ts` find
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`decisions.ts`](notify/decisions.ts.md)               | Logs the decisions of a supervisor and its waves' orchestrators and finds the open notice each one answers. |
+| [`decisions.ts`](notify/decisions.ts.md)               | Logs a supervisor's decisions and finds the open notice each one answers. |
 | [`notice-look.ts`](notify/notice-look.ts.md)           | Answers a Pi session's regular check for news: what to tell it, retry, draw and watch. |
 | [`notified.ts`](notify/notified.ts.md)                 | Remembers which notices were sent, so none is sent twice, even with several sessions or restarts. |
 | [`notify.ts`](notify/notify.ts.md)                     | Decides which events of tasks and waves a supervising session is told about, and how each notice reads. |
-| [`planner-report.ts`](notify/planner-report.ts.md)     | Tells each supervisor of the plans a planner run changed what changed there, why and how to object (contracts… |
-| [`supervisor-inbox.ts`](notify/supervisor-inbox.ts.md) | The pool messages waiting for supervisors (contract pool-inboxes, "Supervisor"): which session gets those of a post… |
+| [`planner-report.ts`](notify/planner-report.ts.md)     | Tells supervising sessions how a planner run changed the goals of their plans, why and how to object. |
+| [`supervisor-inbox.ts`](notify/supervisor-inbox.ts.md) | Claims the agent messages waiting for a supervising session, so that one process delivers each and none is lost. |
 
 ## Imports from
 

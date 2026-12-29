@@ -31,27 +31,27 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
-| [`after-merge.ts`](task/after-merge.ts.md)         | `hooks.after_merge` in the primary checkout: which changed files need them, running them, whether a run is owed.… |
-| [`coder-hand-over.ts`](task/coder-hand-over.ts.md) | How a coder or documenter hands over its rounds with `coder_done` and its commit message with `commit_message`, for… |
+| [`after-merge.ts`](task/after-merge.ts.md)         | Runs a repository's after-merge hooks, such as package installs, in the primary checkout when lockfiles changed. |
+| [`coder-hand-over.ts`](task/coder-hand-over.ts.md) | Follows how a coder or documenter hands over each round's result and commit message, and logs accepted ones. |
 | [`coder-inbox.ts`](task/coder-inbox.ts.md)         | Fetches a coder's messages from its pool, gives them to the coder and tells which of its questions pauses the task. |
-| [`coder-messages.ts`](task/coder-messages.ts.md)   | What a pool message does to the task of its coder (contracts coder-pools and coder-build), pure and without I/O. |
+| [`coder-messages.ts`](task/coder-messages.ts.md)   | Decides whether a message waiting for a resting task's coder starts a new run of that task. |
 | [`commit-writer.ts`](task/commit-writer.ts.md)     | Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff. |
 | [`commitmsg.ts`](task/commitmsg.ts.md)             | Defines the rules for the factory's commit messages and changelog entries: limits, checks, prompts and fallback. |
 | [`core-test-kit.ts`](task/core-test-kit.ts.md)     | Shared test kit for the factory's process tests: temporary git repos, factory homes and helpers. |
-| [`diff-pages.ts`](task/diff-pages.ts.md)           | A diff or another long text as an agent reads it: numbered parts, each below what one tool answer may hold. |
-| [`findings.ts`](task/findings.ts.md)               | The factory's one home for review findings: gives them their ids, reads recorded ones of any form into `Finding` and… |
-| [`gate-progress.ts`](task/gate-progress.ts.md)     | How far the gates of a landing are, while they run (contract gate-progress). |
+| [`diff-pages.ts`](task/diff-pages.ts.md)           | Splits a diff or other long text into numbered parts small enough for one tool answer to an agent. |
+| [`findings.ts`](task/findings.ts.md)               | Gives review findings their ids, reads recorded ones of any age and writes them as text for agents and answers. |
+| [`gate-progress.ts`](task/gate-progress.ts.md)     | Publishes how far the checks (gates) of a running landing are, so a user can see progress and estimate the rest. |
 | [`gates.ts`](task/gates.ts.md)                     | Runs a repository's gate commands (checks such as tests and lint) on a worktree and decides pass, flaky or fail. |
-| [`hand-over-text.ts`](task/hand-over-text.ts.md)   | What a coder handed over (contract coder-hand-over) as its readers take it from the task's log: the stored value, its… |
+| [`hand-over-text.ts`](task/hand-over-text.ts.md)   | Reads a coder's handed-over result from the task log, writes it as Markdown and tells whether something is open. |
 | [`land-hook.ts`](task/land-hook.ts.md)             | Does what follows a landing on a target branch: pushes it upstream and runs the repository's after-landing commands. |
-| [`landing-commit.ts`](task/landing-commit.ts.md)   | Builds the commit a landing puts on the target from the gated head: a branch's merge commit or its one commit, with the… |
+| [`landing-commit.ts`](task/landing-commit.ts.md)   | Builds the commit a landing puts on the target branch, with the module map and changelog rendered into it. |
 | [`launch.ts`](task/launch.ts.md)                   | Starts factory tasks in the background, sends messages to their agents, and stops or deletes them. |
 | [`map-gaps.ts`](task/map-gaps.ts.md)               | Finds where a change left the repository's map outdated: missing file headers, stale overviews, stale file notes. |
 | [`merge.ts`](task/merge.ts.md)                     | Hands a landing to the merge queue and turns its answer into a result: merged, failed, conflict, gate failure and more. |
 | [`ops.ts`](task/ops.ts.md)                         | Carries out what happens to one factory task: start, retry, cancel, take a message, end a round, merge. |
 | [`output-limits.ts`](task/output-limits.ts.md)     | Decides when an agent has written too much output: a task's agent must report or stop, an orchestrator is reminded. |
 | [`pipeline.ts`](task/pipeline.ts.md)               | Decides what follows a coder's turn: gates, change checks, feedback round, review or merge. |
-| [`prepare-branch.ts`](task/prepare-branch.ts.md)   | Prepares a branch for landing in its worktree: commits it, squashes it onto its base, brings the target in, drops… |
+| [`prepare-branch.ts`](task/prepare-branch.ts.md)   | Gets a task's branch ready to land: commits, squashes, brings in the target, and saves the work of dead tasks. |
 | [`review-browser.ts`](task/review-browser.ts.md)   | Runs the reviewer's browser commands, confined to the preview of the change under review. |
 | [`reviewer.ts`](task/reviewer.ts.md)               | Runs the reviewer agent on a diff and turns the verdict it hands over into the review's result. |
 | [`runner.ts`](task/runner.ts.md)                   | Background process that runs a task's agent for one command in a leased worktree until the task rests. |
@@ -62,13 +62,14 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`task-views.ts`](task/task-views.ts.md)           | Builds the view of a task that clients see: state, usage, timeline and the actions it accepts now. |
 | [`tasks.ts`](task/tasks.ts.md)                     | Stores the factory's list of tasks, one JSON record per task, and each task's start command, lock and markers. |
 | [`thread-task.ts`](task/thread-task.ts.md)         | Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge. |
-| [`upstream-runner.ts`](task/upstream-runner.ts.md) | `bun upstream-runner.ts &lt;repo> &lt;branch>`: brings what other hosts landed into the local branch (`upstream.ts`) and… |
-| [`upstream.ts`](task/upstream.ts.md)               | A target branch and its upstream, which other hosts land on too: first come, first served. |
+| [`upstream-runner.ts`](task/upstream-runner.ts.md) | Script that brings what other hosts landed into a repository's local branch, for a host catching up. |
+| [`upstream.ts`](task/upstream.ts.md)               | Keeps a target branch in step with its remote upstream, which other hosts land work on too. |
 | [`worktree-sync.ts`](task/worktree-sync.ts.md)     | Decides when a running coder's worktree gets its moved target, and refuses its file tools' writes outside that worktree. |
 
 ## Entry points
 
 - [`packages/agent-factory/src/task/runner.ts`](task/runner.ts.md) — Detached runner process of a factory task, started as `bun runner.ts <taskId> ... <message>`
+- [`packages/agent-factory/src/task/upstream-runner.ts`](task/upstream-runner.ts.md) — Command that syncs a repository's branch with its upstream on a catching-up host
 
 ## Imports from
 

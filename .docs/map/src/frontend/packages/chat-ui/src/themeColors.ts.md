@@ -1,6 +1,21 @@
 # `src/frontend/packages/chat-ui/src/themeColors.ts`
 
-Turns CSS colors, the active theme's role colors among them, into RGB for consumers that parse no `oklch()` or `var()`.…
+Turns CSS colors, the active theme's among them, into RGB for tools that understand neither `oklch()` nor `var()`.
+
+Consumes:
+- A canvas to resolve a CSS color
+- The theme's CSS variables on the page's root element
+
+Provides:
+- A CSS color as RGBA, null when invisible, unreadable or without a canvas
+- A theme role color as `rgb()` or `rgba()`, undefined where nothing resolves it
+- The light theme's role colors on white paper, for printing
+
+Invariants:
+- Printing colors need each role also defined as `--gc-light-<role>`
+
+Facts:
+- Without a canvas (jsdom) there is no color, so callers must handle a missing value
 
 ## Directory
 

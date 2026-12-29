@@ -1,6 +1,12 @@
 # `packages/machine-settings/bunfig.toml`
 
-A temp folder of the run's own, removed with it.
+Makes this package's `bun test` runs use a temp folder of their own, removed with the run.
+
+Consumes:
+- `src/test-run-folder.ts`, preloaded before the tests
+
+Provides:
+- The test preload of this package
 
 ## Directory
 

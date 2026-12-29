@@ -1,6 +1,24 @@
 # `src/lib/storage/asset_store.py`
 
-Stores the app's binary content (uploads, PDFs, drawings) in PostgreSQL, addressed by a logical path.
+Stores each user's binary files, such as uploads, PDFs and drawings, in PostgreSQL under a logical path.
+
+Consumes:
+- A `UserScope` for the user's database connection and the change record
+- The `assets` table, unique per user and logical path
+
+Provides:
+- `AssetStore`: write, read, stat, partial read, list by folder prefix and delete of one user's assets
+- `mirror`: writes a PDF or MinerU (PDF extraction) asset to disk, mode 0600
+- `StorageNotFoundError` for reading a path that is not stored
+
+Invariants:
+- A write, and a delete that removed something, records its change in the same transaction
+
+Facts:
+- Writing to a taken path replaces content and kind and raises the version, also for equal content
+- Deleting a missing path does nothing
+- `mirror` refuses other kinds and an asset read without content, and must not run inside a database transaction as it waits for the disk
+- Content is read with binary results, so bytea is not sent as hex text
 
 ## Directory
 

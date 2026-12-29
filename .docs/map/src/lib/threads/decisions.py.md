@@ -1,6 +1,24 @@
 # `src/lib/threads/decisions.py`
 
-Decisions the factory's supervisors took for the owner, the same for every user.
+Lists the decisions factory supervisors took for the owner and sends the owner's correction back to them.
+
+A supervisor is an agent thread that steers factory work and may decide in the owner's place. The owner can overrule such a decision once; the correction goes into that thread.
+
+Consumes:
+- The factory's `decisions.list` for a session
+- The `decision_overrules` table
+- The engine, spare thread places and workspace folder notes to inject the correction into a thread
+
+Provides:
+- `decided_entries`: a session's decisions with their overrules, newest first
+- `overrule`: stores the correction, delivers it and records `sent`, `pending` or `failed`
+- `decision_changes`: a notification per change of an overrule, on any backend worker
+
+Facts:
+- Decisions are the same for every user
+- A `pending` overrule (the session is no thread of the app) is not sent later, and a `failed` one is not retried
+- An error outside `DELIVERY_FAILURES` during delivery leaves the entry `pending` and already overruled
+- Factory times without an offset are taken as UTC for sorting
 
 ## Directory
 

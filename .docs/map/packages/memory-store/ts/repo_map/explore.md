@@ -32,7 +32,7 @@ The explain pass then hands each due finding to an explainer, an agent told to r
 | [`decoupling-pass.ts`](explore/decoupling-pass.ts.md) | Has agents examine a repository's folders for mixed concerns and missing boundaries, and records what they find. |
 | [`explain-pass.ts`](explore/explain-pass.ts.md)       | The exploring pass that has explainer agents judge each due finding against the source and rate or close it. |
 | [`findings.ts`](explore/findings.ts.md)               | The rules agents get for reporting problems in the code, the check of their findings, and where these are stored. |
-| [`index.ts`](explore/index.ts.md)                     | The exploring passes of `repo-map populate` in the order they run: the one list a new pass is added to. |
+| [`index.ts`](explore/index.ts.md)                     | Lists the code-exploring passes of `repo-map populate` in the order they run. |
 | [`recorded-jobs.ts`](explore/recorded-jobs.ts.md)     | Runs exploring agents so that their work survives an aborted run: a later run collects what was left open. |
 | [`records.ts`](explore/records.ts.md)                 | Remembers which agent explored what in a repository, so later runs skip finished work and collect open work. |
 | [`types.ts`](explore/types.ts.md)                     | Shared data shapes for exploring a repository with agents: what a pass is, its plan and result, and recorded jobs. |

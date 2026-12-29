@@ -2,7 +2,7 @@
 
 The coding-agent tab: shows and steers an agent's conversation, with panels such as browser, preview and diff.
 
-Here a person starts a coding agent in a repository, follows its conversation, answers its questions and reviews its changes. Despite the name it serves every harness (the program that runs a model as an agent), not only Pi. It also holds the session lists of the sidebar and the Alt+A picker, and shows in the transcript the notices and calls of the agent factory, which runs coding agents in the background.
+Here a person starts a coding agent in a repository, follows its conversation, answers its questions and reviews its changes. Despite the name it serves every harness (the program that runs a model as an agent), not only Pi. It also holds the session lists of the sidebar and the Alt+A picker, and draws in the transcript the notices and calls of the agent factory, which runs coding agents in the background, and the agent's calls to its memory tools.
 
 The first message in an empty tab creates a thread, an agent conversation kept by the agent engine behind the backend; `PiTab.tsx` keeps that message until `ThreadView.tsx` has loaded the thread and sends it. `composerInput.ts` tells shell runs and `/compact` from prompts, and `ThreadView.tsx` sends them on, picking commands and side questions out of the prompts, while `ThreadTranscript.tsx` groups the thread's live items into turns and draws special items through renderers that register themselves on import; while a thread runs in a tab that is not shown, the drawn transcript stands still. `PiTab.tsx` adds the browser, preview, workspace diff and side questions to the file panel through a hook each, and the agent's widgets through the wrapper component of `ThreadWidgets.tsx`. The overviews of the factory (`factory/`) and of the repository's findings (`findings/`) sit in the left sidebar instead and follow the thread in front, which the tab publishes through `frontThread.ts`. The agent engine keeps the conversations, read through the backend; drafts and some view choices stay in the browser.
 
@@ -10,9 +10,9 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 
 - Of `src/frontend/features/factory` imports only `panel/`, because the rest of that directory imports this one; agent pages are opened through the context in `src/frontend/features/factory/panel/agentWindow.ts`, and views must work when no host is there
 - Used by the app shell and by the factory, navigation, workbench and mobile features; the phone shares the reading of a thread's factory work, its preview and the model naming, and draws its own screens
-- The context breakdown and editing a prompt depend on the harness's reported capabilities, not on its name; shell runs, side questions and `/compact` are not gated by harness; Pi by name matters for the renderers of its extensions' messages, for old Pi sessions and as the launcher's fallback harness
-- Components that hold the top bar or composer must not render from the live transcript: a streamed piece of text re-renders what reads the whole transcript, a new or changed item (also a tool's live output) what reads its items
-- Code that needs a thread's current items reads the live thread's store, not the drawn transcript, which lags behind in a hidden tab
+- The context breakdown and editing a prompt depend on the harness's reported capabilities, not on its name (`useThreadContextBreakdown.ts`, `useThreadTurnActions.ts`); shell runs, side questions and `/compact` are not gated by harness; Pi by name matters for the renderers of its extensions' messages, for old Pi sessions and as the launcher's fallback harness
+- A streamed piece of text must not re-render the top bar or the composer, so hooks that read transcript items stay outside the thread tab's own component (`PiTab.tsx`)
+- The drawn transcript lags behind in a hidden tab (`ThreadView.tsx`), so code that needs a thread's current items has to read the live thread's store
 
 ## Where to change
 
@@ -28,22 +28,22 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
-| [`factory/`](pi/factory.md)                                          | ? |
+| [`factory/`](pi/factory.md)                                          | Shows the agent factory beside an agent thread: its repository's plans, single entries, analytics and agent docs. |
 | [`findings/`](pi/findings.md)                                        | The overview and pages of a repository's findings, and what a user does with them: fix, dismiss, reopen, clean up. |
-| [`AgentPicker.tsx`](pi/AgentPicker.tsx.md)                           | The agent in a composer's row: picked before a thread starts, named once it runs, with its issues. `Coding` stands for… |
+| [`AgentPicker.tsx`](pi/AgentPicker.tsx.md)                           | Picks the agent for a new thread in the composer row, and names it with its problems once the thread runs. |
 | [`BrainstormDiffNotice.tsx`](pi/BrainstormDiffNotice.tsx.md)         | Shows in the transcript which brainstorm changes the supervisor agent received at a turn, as a collapsed card. |
 | [`BrowserPanel.tsx`](pi/BrowserPanel.tsx.md)                         | File panel tab showing the agent's live browser, where the user can take control and send mouse and keyboard input. |
 | [`BtwPanel.tsx`](pi/BtwPanel.tsx.md)                                 | File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed. |
-| [`ContextUsagePopover.tsx`](pi/ContextUsagePopover.tsx.md)           | Popover on the top bar's context readout that breaks down what fills a thread's context window. |
+| [`ContextUsagePopover.tsx`](pi/ContextUsagePopover.tsx.md)           | Popover on a thread's context readout that breaks down what fills its context window. |
 | [`FactoryCard.tsx`](pi/FactoryCard.tsx.md)                           | Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan. |
 | [`FactoryNoticeRows.tsx`](pi/FactoryNoticeRows.tsx.md)               | The one transcript row for factory notices that arrived together, opening to what each of them says. |
 | [`FactoryNotices.tsx`](pi/FactoryNotices.tsx.md)                     | Shows the agent factory's `factory-notice` messages in a transcript, as a factory event card or as plain text. |
 | [`FactoryTool.tsx`](pi/FactoryTool.tsx.md)                           | Shows an agent's calls to the agent factory in the transcript as readable rows or cards. |
 | [`FoldedContext.tsx`](pi/FoldedContext.tsx.md)                       | Works out which conversation turns an agent folded out of its context and draws the row that stands in for them |
-| [`HostPicker.tsx`](pi/HostPicker.tsx.md)                             | The host button of a new session's composer: opens another host's app with a copy of the draft's text, images stay… |
+| [`HostPicker.tsx`](pi/HostPicker.tsx.md)                             | Button in a new session's composer that opens another host's app, taking the draft's text along. |
 | [`InjectedContext.tsx`](pi/InjectedContext.tsx.md)                   | Draws the thin transcript line for text the system put into an agent's context, such as an ended background process |
 | [`LegacySessionTab.tsx`](pi/LegacySessionTab.tsx.md)                 | Opens tabs that still point to an old Pi session: moves them to the matching thread or shows a read-only transcript |
-| [`MemoryTool.tsx`](pi/MemoryTool.tsx.md)                             | Shows an agent's reads and changes of its long-term memory as readable rows in the transcript |
+| [`MemoryTool.tsx`](pi/MemoryTool.tsx.md)                             | Shows an agent's calls to the user memory tools as one-line transcript rows with their changes. |
 | [`PiComposer.tsx`](pi/PiComposer.tsx.md)                             | The message box of agent threads: sends prompts, shell commands and attachments, and answers the agent's questions. |
 | [`PiSearchBar.tsx`](pi/PiSearchBar.tsx.md)                           | Small bar above a thread's transcript for stepping through search hits and clearing the search |
 | [`PiSessionPicker.tsx`](pi/PiSessionPicker.tsx.md)                   | The Alt+A panel to find, preview, pin, open, archive and delete the user's coding-agent sessions |
@@ -57,25 +57,25 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`SessionInbox.tsx`](pi/SessionInbox.tsx.md)                         | The sidebar's inbox: agent sessions that need attention or are recent, grouped, with rename and archive. |
 | [`ShellOutput.tsx`](pi/ShellOutput.tsx.md)                           | Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output. |
 | [`SubagentMessages.tsx`](pi/SubagentMessages.tsx.md)                 | Shows messages from subagents and other sessions in the transcript as folded one-line cards. |
-| [`ThreadAsk.tsx`](pi/ThreadAsk.tsx.md)                               | A question about a passage and its answer beside it, given by a hidden thread so that the chat stays untouched. |
-| [`ThreadPlot.tsx`](pi/ThreadPlot.tsx.md)                             | A plot the thread's agent showed (tool `show_plot`), drawn in the transcript under its name. |
+| [`ThreadAsk.tsx`](pi/ThreadAsk.tsx.md)                               | Answers a question about a selected passage beside it, through a hidden thread that leaves the chat alone. |
+| [`ThreadPlot.tsx`](pi/ThreadPlot.tsx.md)                             | Draws a plot an agent showed with `show_plot` in the transcript, under its title. |
 | [`ThreadPreviewPanel.tsx`](pi/ThreadPreviewPanel.tsx.md)             | The Preview tab of the file panel: the running app of a thread's workspace in a frame, or why it is not running. |
 | [`ThreadTranscript.tsx`](pi/ThreadTranscript.tsx.md)                 | Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness. |
 | [`ThreadView.tsx`](pi/ThreadView.tsx.md)                             | The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel. |
 | [`ThreadWidgets.tsx`](pi/ThreadWidgets.tsx.md)                       | Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel. |
 | [`ThreadWorkspaceControls.tsx`](pi/ThreadWorkspaceControls.tsx.md)   | Branch button in a thread's composer row: shows where the session is and how its work gets to the target branch. |
 | [`VideoPreview.tsx`](pi/VideoPreview.tsx.md)                         | Shows the video frames a model was given for a pasted video, with their times and the file's metadata |
-| [`WorktreeNote.tsx`](pi/WorktreeNote.tsx.md)                         | The note in the composer row that a session works in the main checkout because its repository gives no worktrees. It… |
-| [`ZettelkastenEdit.tsx`](pi/ZettelkastenEdit.tsx.md)                 | Adds a link to the note below a transcript's `edit` or `write` call that changed a zettelkasten note. Importing this… |
+| [`WorktreeNote.tsx`](pi/WorktreeNote.tsx.md)                         | Composer note that a session works in the main checkout because its repository gives no worktrees. |
+| [`ZettelkastenEdit.tsx`](pi/ZettelkastenEdit.tsx.md)                 | Adds an "Open note" link under a transcript's `edit` or `write` call that changed a zettelkasten note. |
 | [`btw.ts`](pi/btw.ts.md)                                             | Rules of `/btw` side questions: recognises the command and rebuilds questions and answers from a hidden forked thread |
 | [`composerInput.ts`](pi/composerInput.ts.md)                         | Decides what a message typed to a Pi agent means and suggests `/` commands, `$` skills and `@` files while typing |
 | [`contextUsage.ts`](pi/contextUsage.ts.md)                           | Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar |
 | [`factoryCard.ts`](pi/factoryCard.ts.md)                             | Reads and checks the event cards the agent factory attaches to its notices, and derives what their view needs |
 | [`factoryView.tsx`](pi/factoryView.tsx.md)                           | Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card |
-| [`frontThread.ts`](pi/frontThread.ts.md)                             | The agent thread in front, for the left sidebar's overviews, which lie outside every tab. Another kind of tab leaves… |
+| [`frontThread.ts`](pi/frontThread.ts.md)                             | Publishes the agent thread in front, so the left sidebar's overviews can follow it and act on it. |
 | [`notifications.ts`](pi/notifications.ts.md)                         | Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer |
-| [`openFile.tsx`](pi/openFile.tsx.md)                                 | Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row |
-| [`piModels.ts`](pi/piModels.ts.md)                                   | Translates between the names of one model: the harness's, Pi's `provider` and `id`, and the catalog's selectors. |
+| [`openFile.tsx`](pi/openFile.tsx.md)                                 | Opens the file an agent thread's `/files` command picked, and shows it as a transcript row. |
+| [`piModels.ts`](pi/piModels.ts.md)                                   | Translates a model's name between the harness's form, Pi's provider and id, and catalogue selectors. |
 | [`renderers.ts`](pi/renderers.ts.md)                                 | Lets a feature register its own card for a Pi extension's custom messages or for a tool call in the transcript. |
 | [`repoWiki.ts`](pi/repoWiki.ts.md)                                   | Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder. |
 | [`searchFocus.ts`](pi/searchFocus.ts.md)                             | Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one. |
@@ -87,9 +87,9 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`useThreadPreview.tsx`](pi/useThreadPreview.tsx.md)                 | Puts a session's app preview into the agent tab: its panel tab, its buttons and the whole-window view. |
 | [`useThreadSideQuestion.tsx`](pi/useThreadSideQuestion.tsx.md)       | Handles `/btw` side questions: asks them on a hidden copy of the thread, so the main conversation stays untouched. |
 | [`useThreadTurnActions.ts`](pi/useThreadTurnActions.ts.md)           | Lets the user branch an agent thread at a past turn, or edit an earlier prompt and run it again. |
-| [`useThreadWork.ts`](pi/useThreadWork.ts.md)                         | The factory work of an agent thread, merged over every id it may be recorded under. |
+| [`useThreadWork.ts`](pi/useThreadWork.ts.md)                         | Merges an agent thread's factory work over every id it may be recorded under. |
 | [`useThreadWorkspace.tsx`](pi/useThreadWorkspace.tsx.md)             | Adds a thread's workspace controls to the composer and a Diff tab for reviewing the agent's changes. |
-| [`useUnmergedConfirmation.tsx`](pi/useUnmergedConfirmation.tsx.md)   | Asks before a session with unmerged work is archived or deleted. Render `dialog` where it stays mounted while the list… |
+| [`useUnmergedConfirmation.tsx`](pi/useUnmergedConfirmation.tsx.md)   | Asks the user before a session with unmerged work is archived or deleted. |
 | [`useWorkspacePreview.ts`](pi/useWorkspacePreview.ts.md)             | Starts, stops and keeps alive the preview of a thread's workspace, for the desktop's agent tab and the phone. |
 
 ## Imports from

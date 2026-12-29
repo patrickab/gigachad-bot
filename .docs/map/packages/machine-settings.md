@@ -20,7 +20,7 @@ Each call reads the file again and checks it against the one declaration of the 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
 | [`src/`](machine-settings/src.md)                    | Source of the machine settings reader, its scarcity rule, the limits of agents' browsers and a bun test preload. |
-| [`README.md`](machine-settings/README.md.md)         | ? |
-| [`bunfig.toml`](machine-settings/bunfig.toml.md)     | A temp folder of the run's own, removed with it. |
-| [`package.json`](machine-settings/package.json.md)   | ? |
-| [`tsconfig.json`](machine-settings/tsconfig.json.md) | ? |
+| [`README.md`](machine-settings/README.md.md)         | Documents the per-machine settings file: every entry with its default, the shell command and the TypeScript use. |
+| [`bunfig.toml`](machine-settings/bunfig.toml.md)     | Makes this package's `bun test` runs use a temp folder of their own, removed with the run. |
+| [`package.json`](machine-settings/package.json.md)   | Manifest of the machine-settings package: what others may import from it and how it is type-checked and tested. |
+| [`tsconfig.json`](machine-settings/tsconfig.json.md) | TypeScript type-check settings of the machine-settings package. |

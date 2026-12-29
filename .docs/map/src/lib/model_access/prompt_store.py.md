@@ -1,6 +1,28 @@
 # `src/lib/model_access/prompt_store.py`
 
-The user's stored chat prompts: Markdown with YAML frontmatter, in which `{{name}}` includes a shared block.
+Stores the user's chat system prompts and fills the shared text blocks they include.
+
+A prompt is a Markdown file with YAML frontmatter in the data store; `{{name}}` inserts a block from the `_blocks` folder. The user's display order is stored beside the prompts.
+
+Consumes:
+- A `DataStore` holding the prompts under the `prompt` key prefix
+- The shipped prompts in `templates/prompts` for the first seeding
+
+Provides:
+- `seed_prompts`: stores the shipped prompts when the user has no prompt collection yet
+- `PromptStore`: create, save, delete, reorder and list prompts, and each prompt's resolved text by name
+- `PromptNameConflict` when a new prompt's slug is taken
+
+State:
+- A `PromptStore` instance reads the order, the blocks and the resolved prompts once and keeps them
+
+Facts:
+- The instance's own writes do not refresh what it has cached
+- An emptied collection is not seeded again, because its folders are kept
+- Seeding writes all files in one step: the exchange between hosts takes a prompt missing from the collection for a deleted one
+- Includes are expanded one level: a `{{name}}` inside a block stays as text
+- An unknown include stays as written and is logged
+- `prompt_map` is keyed by the frontmatter name, so two prompts of one name leave one entry
 
 ## Directory
 

@@ -9,13 +9,13 @@ Consumes:
 - Gate step results as the task gates record them
 - The task block reason for the output limit, which counts as a block the orchestrator rules on
 - memory-store's changelog format for the text of a wave's entry
-- The task's reading of recorded review findings, which brings those of releases without finding ids into today's form
+- The task's reading of recorded review findings and severity counts, which brings those of earlier releases into today's form
 
 Provides:
 - The event vocabulary of the wave log and the fold from it to a wave's state, its task and final reviews included, each with the fixer's answers, what the reviewer said of earlier findings and the orchestrator's rulings
-- The stage table: which stages rest, are final, need attention, take no more tasks, or let a later wave start
+- The stage table: which stages rest, are final, need attention, take no more tasks or have all tasks merged
 - How long a wave with its tasks done was held back before its merge: the sum of closed holds and the start of an open one
-- Which contract changes, syncs, handoffs and reports of repeated tests the orchestrator was not told yet, and whether it is still to be told of a standstill (nothing of the building wave runs or can start)
+- Which contract changes, syncs, handoffs and reports of repeated tests the orchestrator was not told yet, and whether it is still to be told of a standstill
 - The wording of the stage detail for a wait on the gate proof, and the test that recognises it
 - Whether the orchestrator still rules on a block, or the supervisor does
 - A wave's changelog entry: the orchestrator's text, else what its closing says the owner can do now, else the task titles
@@ -25,12 +25,12 @@ Invariants:
 - Pure: no I/O and no process state
 - A change to the fold or its shape must raise the fold version in wave-store.ts
 - An event of an unknown kind throws; a new kind needs a case in the fold even when it changes nothing
-- Once a wave's review began no task merge and no target sync may reach its branch until it builds or orchestrates again; the runner's own review and merge still move it when they bring the target in
+- Once a wave's review began, task merges and target syncs stay off its branch until it builds or orchestrates again
 
 Facts:
 - A `finding_ruling` event is folded onto the last review of its round, of its task or with no key of the wave; empty rulings still mark the review as ruled on
 - A `finding_ruling` is not a `ruling` event, so it does not count against the orchestrator's limit of rulings on blocks
-- The wording of the gate proof wait detail must stay: it is the only trace of that wait in a log, and the standstill figures read it from past waves
+- The wording of the gate proof wait detail must stay: it is the only trace of that wait in a log, and the standstill figure reads it from past waves
 - A standstill is a cause on a `building` stage event and not part of the fold; the orchestrator counts as told by a `told` event naming its `since`, or by a ruling on one of its tasks since then
 - A merge hold opens at a `building` stage event marked built, or one without the mark whose detail begins as earlier releases told the hold; a repeated one, or a `building` event with another detail, leaves it open
 - A merge hold closes at a stage event of another stage, a tasks event that adds a task, or an update of what the wave waits for
@@ -39,8 +39,8 @@ Facts:
 - A sync record without the conflict flag, as an older release wrote it, counts as having a predicted conflict
 - The orchestrator rules at most twice on one task's blocks and twice on the wave's own rejections and failed suites together; then the supervisor does
 - A failed suite is told from a failed base proof only by the gate event directly before the blocked stage event: nothing may be logged between them
-- Changing the goal clears the orchestration summary; changing what the wave waits for queues it again
-- Changing what the wave waits for drops its conflicts and their tasks, also from other tasks' `after`: none of them started, and a dropped wave's commit must not be merged in
+- Changing the goal clears the orchestration summary, and an `orchestrated` event of another goal does not set it
+- Changing what the wave waits for queues it again and drops its conflicts and their tasks, also from other tasks' `after`
 - A wave blocked or cancelled while it built has not begun its review, so merges of its still running tasks land
 - Dropping a task works only before it started, it then counts as cancelled; a repeated task key keeps its first declaration
 - A contract event also adds that contract to the wave's own list
@@ -52,8 +52,8 @@ Facts:
 - `message` events, and the `message` and `delivered` fields of updates, are in logs from before the message pools: they are folded, and no turn or notice is given them
 - A `told` event's `count` of `message` events is written as 0 and kept because other releases sum it up
 - A final review's contracts hash leaves out the wave's own `decisions`; without the hash the review was recorded by an earlier release, and null means the wave had no contracts
-- The last `changelog` event counts: a wave can have several, and neither its entry nor its user summary is part of the fold, readers take them from the events
-- A `kept` event is folded as recorded
+- The last `changelog` event counts: neither its entry nor its user summary is part of the fold, readers take them from the events
+- A `kept` event's reviewer finding counts are folded under today's severities
 
 ## Directory
 

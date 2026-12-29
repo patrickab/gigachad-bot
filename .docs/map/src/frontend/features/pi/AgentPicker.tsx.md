@@ -1,6 +1,21 @@
 # `src/frontend/features/pi/AgentPicker.tsx`
 
-The agent in a composer's row: picked before a thread starts, named once it runs, with its issues. `Coding` stands for…
+Picks the agent for a new thread in the composer row, and names it with its problems once the thread runs.
+
+An agent is a definition the owner installed or wrote; `Coding` stands for using none.
+
+Consumes:
+- The shared list of agents and the thread's live summary and configuration
+- The host access setting and the sign-in button for agents that need a login
+
+Provides:
+- The picker before a thread starts, and the label with an issues popover for a running thread
+
+Facts:
+- The picker is hidden without host access, which agents need
+- The agent list is read on every mount because the owner edits agents outside the app
+- A running thread's issues are read anew on every opening of the popover, which also shows why a deleted or invalid agent cannot be read
+- The label shows nothing while the thread has no agent name yet
 
 ## Directory
 

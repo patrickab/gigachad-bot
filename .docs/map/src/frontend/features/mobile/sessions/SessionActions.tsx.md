@@ -1,6 +1,18 @@
 # `src/frontend/features/mobile/sessions/SessionActions.tsx`
 
-The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and…
+The bottom-sheet actions on one session or chat on the phone: pin, archive, restore and delete.
+
+Consumes:
+- The data layer's pin, archive and delete of sessions and cascade delete of chats
+- The shared warning about a session's unmerged work
+
+Provides:
+- Rows for an agent session and for a chat, reporting when done and when the entry left the list
+
+Facts:
+- Delete always asks once more; archive asks only when there is unmerged work; restore does not ask
+- Deleting a session also forgets its unsent draft on this device
+- Deleting a chat takes its branches along
 
 ## Directory
 

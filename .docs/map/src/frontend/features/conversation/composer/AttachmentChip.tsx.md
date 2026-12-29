@@ -1,6 +1,19 @@
 # `src/frontend/features/conversation/composer/AttachmentChip.tsx`
 
-The attachment chips above the message box: the draft's own and those of earlier messages, which can be taken out of…
+Chips above the message box for the attachments of the draft and of earlier messages.
+
+Consumes:
+- The attachment preview's icon and hover card
+- The attachment's shown name
+
+Provides:
+- A chip opens the preview by its name, can be removed, and with `onToggleActive` is switched in and out of context by its icon
+- A missing source file shows its own icon and is labelled as the last known version
+- A "+N" pill that shows the chips of the attachments out of context on hover or focus
+- The chip styles that other chips of the message box share
+
+Facts:
+- The "+N" popover closes after a short delay, so the pointer can move from the pill into it
 
 ## Directory
 

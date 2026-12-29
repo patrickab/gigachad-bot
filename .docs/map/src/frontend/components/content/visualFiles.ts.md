@@ -1,6 +1,9 @@
 # `src/frontend/components/content/visualFiles.ts`
 
-Tells saved plots and diagrams from other documents by the ending of their file name.
+Tells saved plots and diagrams from other documents by their file name ending.
+
+Provides:
+- The `.plot.json` and `.diagram.md` endings, checks for both and the title without the ending
 
 ## Directory
 

@@ -2,6 +2,20 @@
 
 # 2026-12-29
 
+## docs(map): describe every folder and file of the repository
+
+*Interactive session*
+
+- Every folder and file in the repository map now has a current description, so agents find their way with fewer searches
+- The pages under `.docs/map` show the new texts
+
+<details><summary>What changed</summary>
+
+- 101 folder overviews and 698 file notes written or renewed by scouts from the source
+- Only generated pages under `.docs/map` and the module map changed, no code
+
+</details>
+
 ## feat(repo-map): the map shows a file's tests and who uses each of its exports
 
 *Brainstorm plan repo-map-trust*

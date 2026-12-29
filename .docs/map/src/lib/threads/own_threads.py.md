@@ -1,6 +1,15 @@
 # `src/lib/threads/own_threads.py`
 
-Which threads this backend may change: a preview only those it created.
+Keeps a preview of the app from changing agent threads it did not create itself.
+
+Consumes:
+- `config.own_threads_file`: the JSON list of thread ids a preview created, None outside a preview
+
+Provides:
+- `is_foreign_thread`: true when this backend must not change the thread
+
+Facts:
+- Fails closed in a preview: a missing or unreadable file makes each thread foreign
 
 ## Directory
 

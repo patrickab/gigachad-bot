@@ -1,6 +1,18 @@
 # `src/frontend/lib/client/api/findings.ts`
 
-Calls to the findings routes: read, dismiss and reopen what agents found in a repository. `repo` is a folder of that…
+Backend calls to read, dismiss, reopen and clean up what agents found wrong or worth doing in a repository.
+
+Consumes:
+- Backend routes under `/api/pi/findings`, their answers unwrapped by `relayedDataOf`
+
+Provides:
+- The findings panel of a repository, optionally narrowed to agent sessions or an exploration
+- Details of chosen findings in the order asked
+- Dismissing with a reason, reopening, and starting a clean-up run
+
+Facts:
+- `repo` is any folder of the repository
+- The panel's collapsed sections (`medium`, `closedByExplainer`) are filled only when named in `open`
 
 ## Directory
 

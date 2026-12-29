@@ -1,6 +1,24 @@
 # `src/backend/routes/logins.py`
 
-`/api/logins`: signing in to and out of everything that needs a login, through genai-host. Host access only.
+HTTP API for signing in to and out of everything that needs a login, through genai-host.
+
+A sign-in is a flow under `/api/logins`: the page starts it, polls it, answers its questions or cancels it.
+
+Consumes:
+- genai-host's login calls
+- `lib.machine_sync.login_sync`, which records a sign-out of a model provider shared between the user's machines
+
+Provides:
+- Listing logins, the sign-in flow and sign-out
+
+Invariants:
+- Every route needs host access
+- An answered value is a secret: it is kept out of the model's repr, and the router's `UnquotedRoute` is there for it
+- Signing out of a synced provider runs inside `login_sync.signing_out`, and unreadable logins answer 503
+
+Facts:
+- Only logins of kind `provider` named in `login_sync.PROVIDERS` are recorded for sync; the login id is `kind:name`
+- The sign-out route is synchronous and calls genai-host through `from_thread`
 
 ## Directory
 

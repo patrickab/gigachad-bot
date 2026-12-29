@@ -1,6 +1,33 @@
 # `perf/recorder.py`
 
-Records what the app's Python processes measure, one `PerfRecord` per JSON line.
+Records timings and sizes measured in the app's Python processes as one JSON line per event.
+
+It is the writing side of performance measurement; the reports read what it writes. A process turns it on once, and a background thread writes the buffered records about every second.
+
+Consumes:
+- `GIGACHAD_PERF_INSTANCE` (unset and no instance given: nothing is recorded) and `GIGACHAD_PERF_DIR`
+- The commit of a git checkout, `unknown` without one
+
+Provides:
+- Events, timed blocks and per-minute tallies of frequent events in `raw/<UTC day>/<process>-<pid>-<random>.jsonl`
+- A trace per user action, and model wait time counted apart from the action's own
+- The recording folder and the app's state folder
+
+Invariants:
+- Recording never raises or blocks: what does not fit or cannot be written is dropped with one warning
+- `area` of a model wait starts with `model.`, which the reports rely on
+- The line format matches the TypeScript recorder (`perf/record-cases.json`)
+
+State:
+- One recorder per process with its buffer and tallies; the current action in a context variable
+
+Facts:
+- Starting removes the instance variable from the environment, so child processes do not record as this instance
+- A half-written line is truncated away, so a full disk does not join two lines
+- The action context is restored by `set`, not `reset`, which raises when a streamed answer ends in another context
+- A value JSON cannot hold, such as NaN, loses that record
+- An agent's browser is recorded as instance `agent`, except in a preview
+- It uses the standard library only; polars stays on the reading side
 
 ## Directory
 

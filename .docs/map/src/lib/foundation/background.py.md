@@ -1,6 +1,17 @@
 # `src/lib/foundation/background.py`
 
-Periodic background work: how a job repeats and logs its failures, and how all jobs start and stop together.
+Shared way to run periodic background jobs, log their failures and stop them all together.
+
+Provides:
+- `repeat`: runs at once, then a set time after each run ends; a failing run is logged and may get a shorter retry pause
+- `FailureLog`: warns of a subject's failure once, until the failure changes or the subject succeeds
+- `BackgroundJobs`: starts named tasks, and `stop` cancels them, also mid-run, and waits for them
+
+State:
+- `FailureLog` keeps the last failure per subject, `BackgroundJobs` its tasks, both in memory
+
+Facts:
+- Cancelling does not stop work already handed to a thread
 
 ## Directory
 

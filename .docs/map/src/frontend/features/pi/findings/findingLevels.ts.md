@@ -1,6 +1,19 @@
 # `src/frontend/features/pi/findings/findingLevels.ts`
 
-How findings rank: by impact when reported, by expected gain when an exploration searched for them.
+Ranks findings by impact when reported and by expected gain when an exploration searched for them.
+
+Consumes:
+- The backend's finding heads and panel
+
+Provides:
+- The levels with labels and colours, the quick-win rule, grouping by category
+- The path of an opened finding's view and its parsing
+
+Facts:
+- A finding counts as reported when its exploration name ends in `/reported`
+- An unknown level falls to the lowest of its kind
+- A quick win is high gain with small complexity when explored, and above medium impact with a small-effort recommended solution when reported
+- The view path carries the closed reason because the finding's details lack it
 
 ## Directory
 

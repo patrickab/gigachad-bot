@@ -1,6 +1,32 @@
 # `perf/factory_export.py`
 
-`python -m perf.factory_export [--all]` brings the tables of `perf.factory_records` and `perf.review_records` up to…
+Command that copies the agent factory's figures and reviews and the app's workspace reviews into lasting records.
+Entry: `python -m perf.factory_export [--all]`
+
+The factory can forget a wave, so its figures, review findings and review texts are stored apart for later analysis. The backend starts it, and it can be run by hand; `--all` asks for every wave the factory still holds.
+
+Consumes:
+- The factory actions `figures.export`, `reviews.findings` and `reviews.texts`, answer version 1
+- Ended workspace review rounds in the database of `GIGACHAD_DATABASE_URL`
+- The tables declared by the factory records and review records modules
+
+Provides:
+- Up-to-date record tables; skipped parts (no factory, unknown action, no database) are said in one line
+- A non-zero exit with all causes when a part fails, after the other parts had their turn
+
+Invariants:
+- The last-export file is removed before writing and written again only when the whole factory export succeeded, so a broken run is followed by a full one
+- Waves are written last, because the next export starts from the newest stored wave
+- All figure frames are built before the first write, so a row that does not fit stores none of them
+
+State:
+- `last-export.json` in the factory records folder holds the factory release of the last complete export
+
+Facts:
+- An export asks again for waves that ended up to 7 days before the newest stored one, and for everything after a release change or when no findings are stored
+- Review texts are fetched only for answered reviews without a stored text, 50 per call, never for scope `unchanged`
+- A newer answer version raises
+- Database rows are written only when new or changed, ignoring release, export time and commit
 
 ## Directory
 

@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/agents/message-client.ts`
 
-How every process of the factory reads and writes pool messages (contract factory-pools, "The client"): each call is a…
+How every factory process sends and reads messages between agents and people, by asking the one process that holds them.
+
+The holder is the message host inside the machine-wide tool server, which is started when none runs. A call that meets the end of one server is repeated at its successor.
+
+Consumes:
+- The tool server's control socket, or a host put in its place for tests
+- The presence of the message store file, to tell whether any message was ever stored
+
+Provides:
+- Fetching and confirming undelivered messages of a post (an addressee), posting messages, listing open questions, posts and history
+- What a person or supervisor says through a factory action: it answers the named or newest open question the addressee asked the sender, else it is a plain message
+- A relay for a pool tool call of an agent whose process has no tool server grant
+- Failures as `FactoryError`; a failure never reads as no messages
+
+Invariants:
+- Never call it from within a kind of pool: the holder would wait for itself
+- A posted message gets its id before the first attempt, so a repeat stores it once
+- A pool tool call that may have reached the old server is not repeated, as its message has no id of the client's
+- Whoever fetches a post stores the message ids together with the state they change before confirming them
+
+Facts:
+- A request is tried at most 5 times against dying tool servers
+- Listing pending posts and history starts no tool server on a machine without a store
+- `say` with a repeated derived id stores nothing: it finds the stored message by posting an answer that names itself, which the pools refuse when the id is new
+- `question: null` sends a plain message although a question is open
 
 ## Directory
 

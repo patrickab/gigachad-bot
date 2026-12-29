@@ -1,6 +1,19 @@
 # `packages/harness-bridge/src/library/types.ts`
 
-Public types of the library: what the owner installed, the operations on it and the outside agent formats it reads.
+Public types of the library of installed agents, skills and connectors, and of the outside agent formats it reads.
+
+Consumes:
+- The agent source and connector types, which the library also implements
+
+Provides:
+- The library's operations: list, preview without writing, install or update, remove
+- The contract of an outside format: `null` when a path is not of it, `invalid_input` when it is but cannot be used
+- Where an item came from, the fields of its outside format that have no effect, and the login or agent id it has
+
+Invariants:
+- An item's id is stable over updates; catalogue, entry and kind identify it across versions
+- Installing the same version again changes nothing
+- An origin's version is any non-empty string compared only for equality, never ordered
 
 ## Directory
 

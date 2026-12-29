@@ -1,6 +1,18 @@
 # `src/frontend/components/content/passages/PassageCards.tsx`
 
-The cards at a passage: a note being written or changed, and a question with its answer streaming in.
+Floating cards at selected text: one to write a comment, one to ask about it and read the streamed answer.
+
+Consumes:
+- The selection card
+- An answer source with ask, stop, streaming text and error, given by the caller
+
+Provides:
+- A note card and an ask card with follow-up questions
+
+Facts:
+- Enter or a press outside saves a changed, non-empty note; Escape closes without saving, so an emptied note keeps its old text
+- A press outside closes the ask card only while nothing was asked or typed
+- A question that was not taken goes back into the field
 
 ## Directory
 

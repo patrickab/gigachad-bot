@@ -1,6 +1,8 @@
 # `src/frontend/app/m/files`
 
-?
+The phone page `/m/files`: browses mounted folders and projects, one folder or project's documents at a time.
+
+The `path` or `project` parameter of the address chooses what the files screen of the phone UI shows.
 
 ## Parent
 

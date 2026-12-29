@@ -1,6 +1,19 @@
 # `src/frontend/components/ui/snap-view/defineSnapView.ts`
 
-The kinds of views that float and snap: a feature describes its view once with `defineSnapView` and opens it with…
+Registry of the kinds of floating views, through which a feature defines and opens its view.
+
+Consumes:
+- The open views registry
+
+Provides:
+- Definition of a view kind, its lookup, its tab item, opening it as a window and the ordered sidebar tools
+
+Invariants:
+- A kind name is unique and stable, as it is stored with every open view
+- Every definition is imported at app start, or a reload cannot restore its views
+
+State:
+- The defined kinds, in a module map
 
 ## Directory
 

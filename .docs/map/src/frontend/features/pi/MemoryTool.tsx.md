@@ -1,26 +1,22 @@
 # `src/frontend/features/pi/MemoryTool.tsx`
 
-Shows an agent's reads and changes of its long-term memory as readable rows in the transcript
+Shows an agent's calls to the user memory tools as one-line transcript rows with their changes.
 
-Agents keep notes about their work through memory tools. This file replaces the raw call with a one-line summary, lists each changed entry, and keeps the result behind a disclosure.
+The user memory holds what the assistant remembers about the user. The row says what was read, saved or changed, and opened it lists the saved or changed facts and the result.
 
 Consumes:
-- The memory domain helper that turns a call's name and arguments into a summary and operation lines
-- The row frame shared by all tool rows
-- The result disclosure and details box of the factory tool's renderer
+- The arguments of gigachad's `memory_tree`, `memory_read`, `memory_remember` and `memory_edit` tools
+- The shared tool row frame, the tool-renderer registry and the factory row's details box and result
 
 Provides:
-- The transcript rendering of the tools `list_memories`, `read_memories` and `apply_memory_ops`, under their plain names and as tools of an MCP server named `memory`
-- The list of memory operations as a component of its own
+- The transcript rendering of those four tools
 
 Invariants:
-- A tool is found by its exact wire name, so another server name or tool name falls back to the default row
+- A tool is found by its exact wire name `mcp__gigachad__<tool>`; renaming a tool or the server falls back to the default row
 
 Facts:
-- gigachad's own user memory tools (`memory_tree`, `memory_read`, `memory_remember`, `memory_edit` of the server `gigachad`) are not among the registered names and show as default rows
 - The renderers register as a side effect of importing the module
-- A call the domain helper cannot read is left to the next renderer
-- The result of a read is rendered as Markdown; every other result, and any error, is plain text
+- Arguments it cannot read leave the call to the next renderer
 
 ## Directory
 

@@ -1,6 +1,12 @@
 # `src/frontend/features/conversation/composer/LazyDrawingCanvas.ts`
 
-The message box's drawing canvas, loaded on demand to keep it out of the start page's bundle.
+Loads the message box's drawing pad on demand, keeping it out of the start page's bundle.
+
+Consumes:
+- The drawing pad component, imported when first rendered
+
+Provides:
+- The drawing pad, rendered in the browser only
 
 ## Directory
 

@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/actions/factory-call.ts`
 
-The calls behind the `factory` tool, Pi-free: every core action for an agent, one tool call per action.…
+Runs the factory tool's calls and other factory actions in a child process of the command line
+
+Agents reach the factory through one `factory` tool, registered in Pi and offered to engine threads; both run each call through here, so a session stays on its own factory release. It also decides which role a caller has and whether a session belongs to a task.
+
+Consumes:
+- The factory command line of the release this module was loaded from, run with `bun`
+- The agent values: assigned role, task-session flag and session id of a child
+
+Provides:
+- One factory tool call with the caller's role, directory and session, answering text, result and card
+- Direct action calls (`factoryCall`) without role check or view, and rendering of a result's card
+- An in-process signal when a session's factory tool call ends, failed ones too
+- The caller's role: the assigned one, else coder in a session holding a task, else supervisor
+- The text and error result forms of a Pi tool
+
+Invariants:
+- Loads no value of a Pi library and not `cards-tui.ts`: each tool call of an engine thread and each task runner loads it
+
+State:
+- The listeners for ended calls, in memory of this process
+
+Facts:
+- `factoryCall` without an origin clears the session id in the child's environment, so it does not inherit this session's
+- A failed call the child answered already carries the agent's message line and is not reformatted
+- The synchronous CLI read used at tool registration fails when `bun` is not on PATH
 
 ## Directory
 

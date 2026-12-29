@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/stats/insights-comparison.ts`
 
-The `measures` and `comparison` sections of the `insights` answer (contract insights-comparison): per wave its time…
+Computes what each wave took and cost, and compares merged waves before and after a time or a factory release.
+
+These are the `measures` and `comparison` sections of the insights answer: time from start to merge, waits, and the cost of wake-ups and reviews, also grouped by the coder models used.
+
+Consumes:
+- Waves as the insights sections read them and the run facts; it is pure
+
+Provides:
+- Per-wave measures in the order of the waves given
+- Five-number summaries of merged waves on both sides of a split, over all waves and per set of coder models; a split that is neither an ISO time nor one launching release's prefix is refused as `invalid`
+
+Invariants:
+- A comparison needs the run facts of all waves: releases are ordered by their first recorded launch in them
+
+Facts:
+- A wave that ran on both sides of the split, or whose start or release is unknown, is listed as left out; a wave merged before a time split counts as before even with an unknown start
+- `workMs` is the start-to-merge time without the merge hold
+- A wave starts at its orchestrator's first launch, else any agent's, else its first run
+- An open wait runs to the wave's end, else to the answer's time
+- A wave without wake-up facts has unknown wake-ups, and a review without a scope counts as `unknown`
 
 ## Directory
 

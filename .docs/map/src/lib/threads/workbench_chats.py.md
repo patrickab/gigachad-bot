@@ -1,6 +1,35 @@
 # `src/lib/threads/workbench_chats.py`
 
-The agent chats beside a workbench file: opens, resumes and lists them, each an agent thread linked to its file.
+Opens and lists the agent chats beside a workbench document, each an agent thread linked to its file.
+
+The workbench shows a document next to an agent chat, and this decides which thread that chat is and which folder it runs in. It serves LaTeX projects, Markdown files, PDFs, notebooks and drawing canvases.
+
+Consumes:
+- The engine client, thread ownership and thread configurations to start, resume and list threads
+- The record of which threads are linked to a file
+- The user's file roots, which bound the paths a chat may be about
+- PDF text extraction and the asset store
+
+Provides:
+- Opening a file's chat: resume its active or a named thread, or start one with the role `workbench-<kind>`
+- The file's threads that are owned, exist and are not archived, and a record of which was told a new path
+- For a PDF the path of its extracted text, or whether extraction is pending or failed
+- Refusals as exceptions whose messages are fit for the user
+
+Invariants:
+- Opening runs under a lock per file, so two tabs, also in different workers, share one new thread
+- The PDF's text copy is written under the extraction lock, so replacing the PDF cannot bring old text back
+
+State:
+- The thread links in the user's data store; folders per chat kind under the workbench folder, made on open
+
+Facts:
+- A lost active thread is silently replaced, a lost thread asked for by id raises `ChatThreadNotFound`
+- A thread whose folder is gone, as after a project rename, is moved to the chat's folder unless it is in use
+- A LaTeX chat runs in the project folder, a notebook chat where its kernel runs, the others in a folder per kind
+- A folder counts as a LaTeX project only with a `.tex` file directly in it
+- The PDF's asset and text copy are keyed by its file name, not its path
+- A model choice applies to a new thread only
 
 ## Directory
 

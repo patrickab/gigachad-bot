@@ -1,6 +1,24 @@
 # `src/frontend/lib/perf/requestTimings.ts`
 
-Which requests ran under an interaction's trace, and how long: from the browser's resource timing.
+Works out how many requests a user action made and how long they ran, from the browser's resource timing.
+
+Consumes:
+- The browser's resource timing entries of `fetch` requests, through a PerformanceObserver
+- A getter of the API base address, since the chosen server may change
+
+Provides:
+- New trace ids of 16 hex digits
+- For a trace and a paint time: the number of requests begun before it and the time at least one was under way
+
+Invariants:
+- A timing names no trace: it is given to the trace noted last before its start, so a trace is noted right before its `fetch`
+
+State:
+- The last 1,000 noted traces and 1,000 fetch timings
+
+Facts:
+- The request time is left out while the browser has not reported all of the trace's requests
+- `performance.getEntries` is avoided: its list ends after 250 entries, which one page load fills
 
 ## Directory
 

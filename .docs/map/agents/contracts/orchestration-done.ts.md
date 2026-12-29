@@ -1,6 +1,22 @@
 # `agents/contracts/orchestration-done.ts`
 
-What a wave's orchestrator closes a turn with: what the wave builds, the decisions that changed and what the owner…
+Defines how a wave's orchestrator closes a turn: what the wave builds, its decisions and what the owner meets.
+
+A wave is a group of coding tasks planned and landed together; its orchestrator is the agent that plans them.
+
+Consumes:
+- The shared keyed decision and audience entry shapes
+
+Provides:
+- The `orchestration_done` hand-over: summary, plan_complete, decisions, withdrawn keys, breaking changes and entries marked for the owner or internal
+
+Invariants:
+- A closing replaces the earlier one, except decisions and withdrawals, which are changes to those still in force
+
+Facts:
+- `plan_complete: true` means a handoff that leaves nothing open no longer wakes the orchestrator, as the field describes
+- The refusals named for decisions and withdrawals are for the receiver: the schema does not check them
+- At most 2 follow-ups
 
 ## Directory
 

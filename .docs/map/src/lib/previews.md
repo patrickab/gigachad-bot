@@ -12,13 +12,13 @@ Changes made by agents have to be tried in a running app without touching the us
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`__init__.py`](previews/__init__.py.md)                   | ? |
+| [`__init__.py`](previews/__init__.py.md)                   | Empty file that makes the app previews folder a Python package. |
 | [`app_slots.py`](previews/app_slots.py.md)                 | A pool of warm running copies of the app whose code is switched to whichever agent's worktree claims one. |
 | [`factory_preview.py`](previews/factory_preview.py.md)     | Runs on-demand previews of a factory task's code and of the commit a wave's reviewer looks at. |
 | [`preview_cleanup.py`](previews/preview_cleanup.py.md)     | Background sweeps that stop idle previews and drop those of ended workspaces, removed tasks or old age. |
 | [`preview_plans.py`](previews/preview_plans.py.md)         | Fills a running preview with a safe copy of the owner's current plans for trying the plan views. |
 | [`preview_runtime.py`](previews/preview_runtime.py.md)     | Starts and stops a preview's processes, ports, database and state, whatever kind of preview it is. |
-| [`pyproject.toml`](previews/pyproject.toml.md)             | ? |
+| [`pyproject.toml`](previews/pyproject.toml.md)             | Manifest declaring the dependencies of the package that runs previews of the app. |
 | [`workspace_preview.py`](previews/workspace_preview.py.md) | Runs live previews of the app out of factory workspaces, so a user or agent can see the changes there. |
 
 ## Imports from

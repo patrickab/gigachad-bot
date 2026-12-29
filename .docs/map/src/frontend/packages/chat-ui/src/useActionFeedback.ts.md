@@ -1,6 +1,13 @@
 # `src/frontend/packages/chat-ui/src/useActionFeedback.ts`
 
-What a button shows of its last action, such as a copy: succeeded or failed for a moment, then idle again. Pair the…
+Lets a button show for a moment whether its last action, such as a copy, succeeded or failed.
+
+Provides:
+- Running an async action and reporting `succeeded` for 1.5 s or `failed` for 4 s, then `idle`
+- The copy button's icon for each outcome
+
+Facts:
+- The icon says nothing to a screen reader: render an alert beside the button
 
 ## Directory
 

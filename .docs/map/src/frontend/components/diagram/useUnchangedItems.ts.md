@@ -1,6 +1,13 @@
 # `src/frontend/components/diagram/useUnchangedItems.ts`
 
-Keeps the cards and connections of a read-only diagram the same objects while their content is the same: React Flow…
+Keeps unchanged diagram cards and connections as the same objects so React Flow does not redraw them.
+
+Provides:
+- Reuse of previous objects, lists and properties whose content is equal, for items with an id and for single values
+
+Facts:
+- Only plain objects, arrays, maps and sets are compared by content; anything else counts only as itself
+- Meant for read-only diagrams; callers memoize the input because each new object is compared in full
 
 ## Directory
 

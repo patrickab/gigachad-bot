@@ -2,20 +2,22 @@
 
 Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps.
 
-Many agents work at the same time in independent processes, and without limits they would exhaust the machine's cores and memory. Work folders are kept and reused in two separate pools: pi-slots, with dependencies installed, for coders, for the checks of a wave (a batch of tasks merged together) and for workspaces (long-lived folders of agents outside the factory), and bare reading folders for the roles that only read work, so that those never wait for a coder's folder and take one only to borrow it.
+Many agents work at the same time in independent processes, and without limits they would exhaust the machine's cores and memory. Work folders are reused from two separate pools: pi-slots, with dependencies installed, for coders, for the checks of a wave (a batch of tasks merged together) and for workspaces (long-lived folders of agents outside the factory), and bare reading folders for the roles that only read work, so that those do not wait for a coder's folder and take one only to borrow it.
 
-A launch first queues for a folder, or takes one at once when its parent waits for it, in `pi-slots.ts` or `reading-folders.ts`, which share one lease mechanism built on the queue of `memory-store/slot-pool`; `pi-slots-folder.ts` brings the folder to the wanted commit. `launch-record.ts` holds what one launch is made of and records its run facts. What CPU, memory and processes a launch used is recorded through `agent-usage.ts`, by the process that runs the agent, from the engine's figures of its thread. A reading role that needs installed packages borrows a pi-slot for one call (`borrowed-folder.ts`). A command an agent starts through `factory slot` or `factory borrow`, and every step of the factory's own gates (a repository's checks), books cores by its kind in `core-budget.ts`, waits in one order and then runs measured and limited to them, where systemd can give it a group of its own; elsewhere it runs unlimited and unmeasured. A command inside a booked one books nothing and runs at once. `core-sizes.ts` sizes a check or probe by what recent runs on the machine used, or by a default while there are too few of them. The agents' browsers book nothing and take no cores from commands. Shared state is files and process locks, under the factory home, so a process that dies loses its place by itself; a pi-slot pinned to a workspace stays held without a process. What a dead task left in a pi-slot is committed to its branch before the folder is reset, or kept under a ref of the repository when the checkout is not ready for a commit or the task has no entry; when the commit or the keeping fails, the folder and the work stay and the launch that wanted the folder fails. What a dead holder left in a reading folder is discarded.
+A launch queues for a folder, or takes one without queueing when its parent waits for it (`pi-slots.ts`, `reading-folders.ts`), and `pi-slots-folder.ts` brings the folder to the wanted commit; a reading role that needs installed packages borrows a pi-slot for one call (`borrowed-folder.ts`). Test runs, gates (a repository's checks) and agents' measured commands book cores and wait their turn in `core-budget.ts`, then run limited to them where systemd can give them a group of their own, and without a limit elsewhere; a command inside a booked one runs at once. Where the repository declares an app pool, an agent claims a warm running copy of the app (`app-claims.ts`), given back when its folder is freed. Each launch's run facts and resource use are recorded (`launch-record.ts`, `agent-usage.ts`). State is kept in files and locks, so a process that dies loses its place, while a pi-slot pinned to a workspace stays held. What a dead holder left in a pi-slot goes to a caller-supplied step that saves it before the folder is reset; if that fails, the folder stays and the launch that wanted it fails.
 
 ## Boundaries
 
-- Imports nothing from the agents, task or wave areas above it: what saves a dead holder's work is passed in by whoever leases or borrows a pi-slot
-- A child whose parent waits for it while holding a slot or cores must never queue for more of the same: that could deadlock the factory
+- Imports nothing from the agents, task or wave areas above it: what saves a dead holder's work is passed in by whoever leases or borrows a pi-slot (`pi-slots.ts`, `borrowed-folder.ts`)
+- A child whose parent waits for it while holding a slot or cores must never queue for more of the same, which could deadlock the factory (`pi-slots.ts`, `core-budget.ts`)
 
 ## Where to change
 
 - Change how many agents may run at once on the machine: `packages/agent-factory/src/pool/pi-slots.ts`, `packages/agent-factory/src/pool/reading-folders.ts`
-- Change how many cores a kind of command books, or which waiting command starts first in the core budget: `packages/agent-factory/src/pool/core-budget.ts`, `packages/agent-factory/src/pool/core-sizes.ts`
+- Change how many cores a command books, or which waiting command starts first: `packages/agent-factory/src/pool/core-budget.ts`, `packages/agent-factory/src/pool/core-sizes.ts`
 - Change how dependencies get into an agent's work folder, or how a reading role borrows one: `packages/agent-factory/src/pool/borrowed-folder.ts`, `packages/agent-factory/src/pool/pi-slots-folder.ts`
+- Change the hint an agent gets about a test it reruns without a pass: `packages/agent-factory/src/pool/core-budget.ts`, `packages/agent-factory/src/pool/test-streaks.ts`
+- Change how an agent's app and browser calls take turns: `packages/agent-factory/src/pool/app-claims.ts`
 
 ## Parent
 
@@ -30,11 +32,11 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`borrowed-folder.ts`](pool/borrowed-folder.ts.md) | Lends agents that only read a work folder with installed dependencies, for one command or one preview. |
 | [`core-budget.ts`](pool/core-budget.ts.md)         | Shares the machine's processor cores among heavy commands: each waits its turn, then runs on the cores it booked. |
 | [`core-sizes.ts`](pool/core-sizes.ts.md)           | Works out how many processor cores a check or test probe should reserve, from what its recent runs used. |
-| [`launch-record.ts`](pool/launch-record.ts.md)     | What one launch of an agent is made of and records. |
+| [`launch-record.ts`](pool/launch-record.ts.md)     | Records the facts of each agent launch: what it ran on, how long it waited and ran, and provider trouble. |
 | [`pi-slots-folder.ts`](pool/pi-slots-folder.ts.md) | Creates, resets and removes the reusable git worktrees agents work in, with or without installed dependencies. |
 | [`pi-slots.ts`](pool/pi-slots.ts.md)               | Hands out the machine's limited set of agent work folders: who holds each, who waits, and which one to reuse or evict. |
 | [`reading-folders.ts`](pool/reading-folders.ts.md) | Hands out bare work folders to agents that only read code, apart from the folders coders work in. |
-| [`test-streaks.ts`](pool/test-streaks.ts.md)       | Which tests a task is stuck on (contract test-runs): run again and again, slowly, without a pass. |
+| [`test-streaks.ts`](pool/test-streaks.ts.md)       | Finds tests a task is stuck on: run again and again, slowly, without passing. |
 
 ## Imports from
 

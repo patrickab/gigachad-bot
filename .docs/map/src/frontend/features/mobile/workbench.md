@@ -24,7 +24,7 @@ The workbench is where the app's Markdown and LaTeX documents are worked on toge
 | [`DocumentChatSheet.tsx`](workbench/DocumentChatSheet.tsx.md) | The agent chat about a workbench document on the phone, as a panel under the document's view. |
 | [`DocumentScreen.tsx`](workbench/DocumentScreen.tsx.md)       | The phone's page for one workbench document: Markdown or the built LaTeX PDF, its source to edit, and its agent chat. |
 | [`WorkbenchList.tsx`](workbench/WorkbenchList.tsx.md)         | The phone's list of workbench documents, Markdown and LaTeX, grouped by project. |
-| [`WorkbenchTabs.tsx`](workbench/WorkbenchTabs.tsx.md)         | The tabs between the phone's lists of documents (`/m/workbench`) and canvases (`/m/canvases`). |
+| [`WorkbenchTabs.tsx`](workbench/WorkbenchTabs.tsx.md)         | Tabs that switch the phone between its list of documents and its list of canvases. |
 
 ## Entry points
 

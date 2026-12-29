@@ -1,6 +1,37 @@
 # `src/lib/machine_sync/login_sync.py`
 
-Pi's logins, the same on every host of the network: the newest login of a provider wins.
+Keeps Pi's sign-ins the same on all the user's machines and has a single machine renew them before they end.
+
+Without it each host would have to be signed in separately, and two hosts renewing one login could end it. It edits Pi's `auth.json`, dates what changed, exchanges logins with the other hosts and tracks which Claude account is in use, keeping the other accounts' logins parked for a switch.
+
+Consumes:
+- Pi's `auth.json` and Pi's own lock folder beside it
+- The database table `login_changes` and an advisory lock over it
+- Other hosts' `/api/machines/logins` endpoint, genai-host's login renewal and Anthropic's OAuth profile
+
+Provides:
+- Locked, atomic editing of `auth.json`
+- Both sides of the login exchange for the `anthropic`, `mistral` and `openrouter` logins and parked Claude accounts
+- Recording of the user's sign-outs and account choices, and the name of a Claude account
+- The 5 s sync loop and whether this host may renew logins now
+
+Invariants:
+- Errors and logs must not quote a login
+- A host asks with digests only; logins travel in the answers
+- A look or exchange happens under the `login_changes` lock, so hosts get only finished changes
+- A login with a key of the machine's own kind (`!`, `$`) is neither shared nor overwritten
+
+State:
+- Per login its digest, change date, choice date and account in `login_changes`; a removal is an empty digest
+- In memory: account names by token digest and waiting times after Anthropic failed to name one
+
+Facts:
+- The later choice date wins before the later change date, so 'newest wins' applies only between equal choices
+- If `auth.json` holds no shared login at all it counts as lost and the others' logins come back: a removal of the last one has to be recorded as a sign-out
+- Logins found at the first look are dated by their expiry from 2000, so any real change beats them
+- Claude logins are merged as a whole and deferred while an account cannot be named, since a partial switch could drop one
+- Renewal belongs to the answering host with the lowest address, after silent hosts stayed silent for 12 looks; a host that slept confirms again
+- The sync loop is documented as production only; this file does not enforce that
 
 ## Directory
 

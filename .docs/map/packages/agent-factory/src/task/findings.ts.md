@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/task/findings.ts`
 
-The factory's one home for review findings: gives them their ids, reads recorded ones of any form into `Finding` and…
+Gives review findings their ids, reads recorded ones of any age and writes them as text for agents and answers.
+
+A finding is one problem a reviewer reports. It is the factory's one place for this and is pure.
+
+Consumes:
+- The finding, answer, ruling and severity types of `agent-definitions/contracts`
+
+Provides:
+- Stable ids for accepted and older findings, and older records and severity names read into today's form
+- Markdown for fixers, reviewers and those who rule on disputes, including the earlier findings a review must settle
+- Faults when a hand-over does not name each due finding id exactly once
+- Which findings a review raised itself, and the published form of findings
+
+Invariants:
+- The id of an older record is hashed from its round, position and recorded values, including the severity name as recorded, so every log holding it yields the same id
+- A finding a ruling closed (`must_fix` false) is not settled again
+- The severity the factory gives what it keeps or downgrades (`medium`) never rejects
 
 ## Directory
 

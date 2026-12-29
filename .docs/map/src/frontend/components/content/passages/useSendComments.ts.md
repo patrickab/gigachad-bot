@@ -1,6 +1,16 @@
 # `src/frontend/components/content/passages/useSendComments.ts`
 
-Sends every waiting comment of a recipient as one message; they wait on until the agent has it.
+Sends all waiting comments of one recipient to the agent as a single message.
+
+Consumes:
+- The comment store
+- The caller's submit, and an optional preparation such as saving the text first
+
+Provides:
+- A send action with its busy state
+
+Invariants:
+- Comments are removed only after submit reports that the agent has the message
 
 ## Directory
 

@@ -2,6 +2,16 @@
 
 Copies text to the clipboard, also on pages served over plain http.
 
+Consumes:
+- The browser's clipboard API, with a hidden textarea and `execCommand` as fallback
+
+Provides:
+- A copy that rejects when the text could not be copied
+
+Facts:
+- Browsers offer `navigator.clipboard` only on https and localhost, hence the fallback, which is also used when writing to the clipboard fails
+- The fallback gives focus back to the element that had it
+
 ## Directory
 
 - [`src/frontend/packages/chat-ui/src/`](../src.md)

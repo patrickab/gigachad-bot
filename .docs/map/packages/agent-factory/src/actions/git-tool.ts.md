@@ -1,6 +1,17 @@
 # `packages/agent-factory/src/actions/git-tool.ts`
 
-A scout's read-only `git` tool: runs `git <args>` without a shell, for the history the read tools cannot see.
+The read-only git tool that lets an agent see history its file reading tools cannot
+
+Consumes:
+- The rules for which git commands are refused (`base/git-rules.ts`)
+
+Provides:
+- A `git` tool in the agent tool table that runs one command without a shell in the call's directory
+- Refused commands run nothing; a non-zero exit answers as an error with stderr
+
+Facts:
+- Output is cut at 50,000 characters
+- `GIT_OPTIONAL_LOCKS=0` keeps `git status` from refreshing the index
 
 ## Directory
 

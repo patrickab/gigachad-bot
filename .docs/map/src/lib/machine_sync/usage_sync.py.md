@@ -1,6 +1,27 @@
 # `src/lib/machine_sync/usage_sync.py`
 
-Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all.
+Copies the other hosts' token usage records, so the usage dashboard counts all of the user's machines.
+
+Each host pulls the changes of the others' own records batch by batch and remembers how far it got. A host that is off keeps counting with what it sent last.
+
+Consumes:
+- Other hosts' `/api/threads/usage/changes` endpoint
+- The usage report's record columns, lock and copy replacement, and the usage tables
+
+Provides:
+- Batches of this host's own changed session files for a peer at a given feed and change
+- The loop that follows all other hosts; it only reads from them, so the development backend may run it
+
+Invariants:
+- The typed record row is positional and must change together with `usage_report.RECORD_COLUMNS`
+- A batch is stored only if the copy is still at the position it was asked for, so parallel workers do not apply it twice
+
+State:
+- Per host the feed id and change number its copy reaches, in `usage_hosts`
+
+Facts:
+- A different feed id or a position ahead of the newest change restarts the copy from zero and drops the old one
+- A batch holds up to 500 files; a file without records means it is gone
 
 ## Directory
 

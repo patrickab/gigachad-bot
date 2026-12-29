@@ -1,6 +1,21 @@
 # `src/frontend/features/store/piPackages.tsx`
 
-The store's tab of Pi packages: npm packages with the `pi-package` keyword, with the commands to try and install one.…
+The store's tab of Pi packages from npm, showing commands to try and install them.
+
+Pi packages are npm packages with the `pi-package` keyword that extend the Pi coding agent. The tab installs nothing itself.
+
+Consumes:
+- The npm registry, asked straight from the browser, for the search and a package's `pi` manifest
+- The backend's list of installed Pi packages, only for the installed marks
+
+Provides:
+- The tab definition with sorting by relevance, downloads or update date
+- A function that turns an npm repository URL into a browser address
+
+Facts:
+- Installed marks are dropped when the backend fails or takes over 2 s, so browsing does not wait for it
+- A total is reported only without a query, as npm's total for a text search counts loose matches
+- The repository address is rewritten but its scheme is not checked
 
 ## Directory
 

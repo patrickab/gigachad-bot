@@ -1,6 +1,33 @@
 # `packages/agent-factory/src/actions/brainstorm-session.ts`
 
-The repository's brainstorm inside a factory session: a Pi session that holds no task and whose origin (session id) is…
+Gives a supervisor session its brainstorm tool and tells it what changed in its records since its last turn
+
+A session that opened the repository's brainstorm works on it through this tool, which also starts an approved plan after a write. So that the session sees the user's edits, each turn carries the changes to the records that name this session.
+
+Consumes:
+- The brainstorm store, the session's brainstorm mark and the plan approval and link-change steps of the plan domain
+- The session's supervisor binding, for its workspace and, for an engine thread, the log positions already told
+
+Provides:
+- The brainstorm as a session writes it: a plan it approves lands on its workspace's target branch, else on the branch checked out in the repository
+- The supervisor's `brainstorm` tool, with the plan's start outcome and notes on changed links appended to its answer
+- A turn-start diff message for a marked Pi session and a digest for a bound engine thread
+
+Invariants:
+- The session is found by its id, never by the call's working directory: the backend runs the command line elsewhere
+- An edit of a specification that its wave does not allow is refused before anything is written
+- The read range of each log spans every action, so changes to other sessions' records are passed over for good
+
+State:
+- Log positions told to a Pi session: in the `details` of its diff messages on the session branch, over the mark's baseline
+- Log positions told to an engine thread: `seen` in its supervisor binding file, written by the digest's `tell`, or at once when changes showed nothing
+
+Facts:
+- The user's writes show as lines with field excerpts cut at 300 characters, the factory's as counts per plan of the session
+- The turn diff shows the supervisor's writes as one line each; the thread digest leaves out all writes by `supervisor`, those of other supervisor sessions too
+- Supervisor writes are recognised by the log's author, not by tool results: codemode calls the tool from a script
+- A mark without stored positions sets the baseline on its first turn and sends no history
+- Without a checked-out branch the approval stays written and the plan's start names what is missing
 
 ## Directory
 

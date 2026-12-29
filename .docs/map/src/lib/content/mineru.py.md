@@ -1,6 +1,18 @@
 # `src/lib/content/mineru.py`
 
-Extracts one PDF to markdown and images with MinerU, on this machine or on the server `MINERU_SERVER_URL` names.
+Turns a PDF into markdown and images with the MinerU parser, run locally or against a remote server.
+
+Consumes:
+- The heavy job `parse_pdf.py`, which writes a zip holding `markdown.md` and images
+- `MINERU_SERVER_URL` from the app's config: when set, the job gets it as `--remote-url`
+
+Provides:
+- `(md_path, images_dir)` under the output folder, images named `<stem>-<number>` in reading order and linked as `images/<name>`
+
+Facts:
+- The `standard` tier is used because `basic` lacks the vision-language model, which makes it slower and less exact on formulas
+- A parse is limited to one hour, since a hung one would block every PDF waiting in the background
+- Only images that the markdown links and the zip holds are written
 
 ## Directory
 

@@ -1,6 +1,34 @@
 # `packages/agent-factory/src/wave/wave-sync.ts`
 
-What waves hand in for the syncs of their central branches (`central-worktree/sync.ts`; contracts target-sync and…
+Brings what landed elsewhere into a wave's branch and tells its orchestrator which tasks that affects.
+
+A wave's central branch, on which its tasks collect, falls behind its target and the waves it comes after. The shared sync code of `central-worktree/` does the merging and takes its wave-specific answers from here; the wave's own runner also looks at its sources itself, so that a lost announcement costs nothing. A conflict becomes a task of the wave.
+
+Consumes:
+- The shared central-branch sync, its conflicts and the wording of its messages
+- The wave's fold, log and task views
+- Git: branch tips, changed files and trial merges
+- The conflict task builder and the wait of carried minors tasks (`wave-fixes.ts`)
+
+Provides:
+- The wave hooks of one sync run: which wave branches are open, their sync, their conflicts and what follows
+- Merging a wave's missing sources into its branch, also while its review has begun
+- The runner's look at sources and at merged code its carried minors tasks wait for
+- One sync record per new branch tip, with a message naming the affected unmerged tasks, or none when no task is affected
+- The tips a runner watches to see that a sync run has something to do
+
+Invariants:
+- A sync run merges into a wave's branch only while the wave is started, orchestrating or building, and its review has not begun
+- A commit that has a `conflict` event gets no second task, also when its task was cancelled
+- One conflict is worked on at a time: no new conflict task while one is open
+
+Facts:
+- No conflict task is made while another factory release drives the wave: that runner would move the central branch onto the commit
+- The conflict task is appended only if the wave still takes syncs and got no other conflict meanwhile
+- A protected conflict is thrown only when no other conflict of the same sync gets a task
+- The message carries the diff only when a conflict is predicted, else the command that shows it
+- A started task is affected by its branch's files since it forked and its declared ones, a pending task by its declared ones; merged, merging and dropped tasks are not
+- The wave's record is read again right before a sync of it, since a run may spend minutes on other branches after listing the waves
 
 ## Directory
 

@@ -1,6 +1,14 @@
 # `src/frontend/lib/client/api/schedules.ts`
 
-Calls to the user's scheduled tasks, which run an agent at set times.
+Backend calls to manage the user's scheduled tasks, which run an agent at set times.
+
+Consumes:
+- Backend routes under `/api/scheduled-tasks`
+- The task and run types of the schedules domain module
+
+Provides:
+- Listing, creating, replacing, enabling, running at once and deleting scheduled tasks
+- A task's last runs, newest first
 
 ## Directory
 

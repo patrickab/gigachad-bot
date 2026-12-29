@@ -1,6 +1,16 @@
 # `src/frontend/components/content/passages/CommentTray.tsx`
 
-The bar of the comments waiting for one recipient: how many, the list on a press, and Send where it is not a composer's.
+Bar of the comments waiting to be sent to one recipient, with their list and a Send button.
+
+Consumes:
+- The comment store
+
+Provides:
+- Listing, deleting and sending of waiting comments
+- A window event asking the surface that shows a comment to bring it into view
+
+Facts:
+- Without `onSend` it sits above a composer, whose next message takes the comments along
 
 ## Directory
 

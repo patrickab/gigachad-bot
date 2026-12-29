@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/base/release-roots.ts`
 
-Which release of the factory runs: the release links, the factory roots runners start from, the release that holds a…
+Tells which release of the factory runs, which one new runners start from and which commits it still lacks.
+
+A factory root is the folder of the factory's package inside one release. A new runner starts from the current release, but a task of a running wave starts from the release its live wave runner uses.
+
+Consumes:
+- The `current` and `previous` links in the releases folder, written by the release command
+- The command line of a wave's live runner, found through its lock
+
+Provides:
+- The running code's root, the current release's root and the root for a task's runner
+- The commit of the release that holds a path, and what the links point at
+- The commits the current release lacks that touch what the factory runs on
+- The entry paths of the wave and task runners
+
+Invariants:
+- The lock and machine sampler modules never import this one, as it imports the lock module
+
+Facts:
+- The current root is returned even when its folder is gone, so that the start fails naming it; without a `current` link it is the running code's
+- A path belongs to a release by its `releases/<commit>` part, whichever factory home holds it
 
 ## Directory
 

@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/wave/wave-message.ts`
 
-Delivers what the owner or a supervisor says to a wave's orchestrator, answering its open question if it has one
+Delivers what the owner or a supervisor says to a wave's orchestrator, answering its open question if it has one.
 
-The orchestrator is the agent that writes a wave's tasks towards a goal. The waves.message action comes through here: the text is stored in the wave's message pool, where the wave's runner fetches it for the orchestrator's next turn.
+The orchestrator is the agent that writes a wave's tasks towards a goal. The `waves.message` action comes through here: the text is stored in the wave's message pool, where the wave's runner fetches it for the orchestrator's next turn.
 
 Consumes:
 - The wave's log, for its stage and the orchestrator's newest open question
@@ -10,17 +10,17 @@ Consumes:
 
 Provides:
 - The stored message, and to the caller the text of the question it answered, or none
-- Who the message counts as from, `owner` or `supervisor`, by which the action's card says whether it starts a turn
+- Who the message counts as from, `owner` or `supervisor`
 
 Invariants:
 - Only a wave with a goal that has not ended takes messages
 - A call from a session is the supervisor's, one without a session the owner's
-- It answers the newest question open in the log, the one the caller was shown, never an older one of the pools
+- It answers the question the call names, else the newest question open in the log
 
 Facts:
 - The question is named by its id, so an answer that comes second is refused instead of stored as a plain message
-- A question without an id is known to the log alone: the text is stored as a plain message even when a pool question is open, and the pool's kind closes the question in the log
-- It pokes no wave and measures no wait: the tool server and `wave-questions.ts` do
+- A newest question without an id is known to the log alone: unless the call names one, the text is stored as a plain message and the pool's kind closes the question in the log
+- It pokes no wave and measures no wait: the tool server wakes the wave where the message arrives
 
 ## Directory
 

@@ -1,6 +1,27 @@
 # `packages/agent-factory/src/base/home.ts`
 
-Where the factory keeps its machine state: its home, the folders and lock paths in it that several areas share, and the…
+Says where the factory keeps its state on this machine and records which repositories are registered with it.
+
+The factory home is a `factory` folder in Pi's agent directory; several areas build their folder, lock and log paths on it.
+
+Consumes:
+- Pi's agent directory as harness-bridge resolves it
+
+Provides:
+- The factory home with its links followed, and an environment pointing at the user's agent dir instead of a launched session's
+- Paths of releases, waves, wave logs and locks, message marker files and a repository's sessions folder name
+- Registering a repository and listing the registered ones
+
+Invariants:
+- It imports neither the settings nor the lock module: both build on these paths
+- Wave and message paths live here because release-roots and every Pi session's notifier need them without loading most of the factory
+
+State:
+- One empty file per repository under `<factory home>/repos`, named after its URI-encoded path; its existence is the registration
+
+Facts:
+- A launched session has its own agent dir whose `factory` links to the user's; the link is followed because a socket below the long path exceeds the unix limit
+- That launched dir is removed with its launch folder, so only one link is followed when restoring the user's dir
 
 ## Directory
 

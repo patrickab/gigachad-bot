@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/plan/plan-supervisors.ts`
 
-Which session supervises a plan, a wave or a private message pool, which plans are live, and what a session is for the…
+Answers which session supervises a plan or wave, which plans are live, and what role a session holds for messaging.
+
+Message pools, planner reports and fix waves all need the same answers about who is responsible; this file is their one home and only reads.
+
+Consumes:
+- Plan records, plan stores, wave records, thread records and task records
+- The current planner run and the engine threads of an agent's session
+
+Provides:
+- What a session is for the message pools: supervisor, orchestrator, planner, coder, reviewer, architect or nothing
+- The supervisor of a private pool (`orchestrator/`, `coder/`, `architect/`), of a plan and of a wave
+- The live plans (neither landed nor cancelled, drafts and parked ones included) and the plan record that claims a store
+
+Invariants:
+- A plan is supervised by the session its record names first
+- A wave is supervised by the supervisor of the plan that claims its store, else by the session that declared it
+- An unreadable record or wave throws: it never reads as an ended plan
+
+Facts:
+- A replaced engine thread of an orchestrator or coder holds no seat; a thread its session does not name yet has just started and holds one
+- A session without a thread record is a coder when a task names it, else a supervisor
+- A planner thread has a seat only while its run is the current one and has not ended
+- One supervisor lookup caches what it reads, so it serves one computation, not a long-lived process
+- Plan names are not unique: the claiming record wins over a name match
 
 ## Directory
 

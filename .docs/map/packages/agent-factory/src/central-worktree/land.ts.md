@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/central-worktree/land.ts`
 
-Lands a central branch on its target (contract central-branch), and does what follows a landing: tells what lands on…
+Lands a central branch on its target, then pushes it, starts the after-land hook and updates dependent branches.
+
+A central branch is the git branch where a plan, a wave or a workspace collects work. A kind lands in two steps: the merge, and after the kind has recorded it, what follows. The push and hook step also serves a lone task's landing.
+
+Consumes:
+- The kind's rules: how it lands, which gates it passes, and on which targets the map is rendered and the landing published
+- The merge of `task/merge.ts`, and the push and `hooks.after_land` of `task/land-hook.ts`
+- From the kind: commit message, changelog entries and whom the gate runs are recorded for
+
+Provides:
+- A landing that answers a conflict, a failing gate or a refused move as a value, with the target unmoved
+- The push and after-land hook for landings, a lone task's too
+- Whether a central branch's landing is published on its target
+
+Invariants:
+- The kind records its landing between the merge and the follow-up: dependents may only hear of a commit recorded as landed
+- A kind that lands with `merge-gates` never skips them: asking for it throws
+- The push after a landing gets the same gate choice as the merge, for a merge with what another host landed
+
+Facts:
+- A published landing first brings in what other hosts landed on the target, so its gates see that too
+- The follow-up tells dependents for `merge-gates` kinds; for others only when the push brought another host's landing in
+- A hook that does not start is returned by the publish step and thrown by the follow-up; the landing stands either way
+- A wave has no central worktree, so its landing has to name the folder it runs in
+- Gates of the other kinds count no earlier run, while `merge-gates` do not run again on an already proven commit
 
 ## Directory
 

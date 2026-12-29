@@ -24,20 +24,20 @@ The role `thread` is the base: every other role includes it and adds only its ow
 | Name                                                                | Description |
 | ------------------------------------------------------------------- | --- |
 | [`coding.role.md`](roles/coding.role.md.md)                         | Role of the Pi tab's coding threads: adds an own workspace with review and merge tools, user memory and notes. |
-| [`supervisor.role.md`](roles/supervisor.role.md.md)                 | Role of threads that drive agent-factory tasks: every thread's setup plus the factory, brainstorm and message tools. |
-| [`thread.role.md`](roles/thread.role.md.md)                         | Base role that every other role includes: the model, tools, skills and extensions each interactive agent thread gets. |
+| [`supervisor.role.md`](roles/supervisor.role.md.md)                 | Role of threads that drive agent-factory tasks: the base setup plus the factory, brainstorm and message tools. |
+| [`thread.role.md`](roles/thread.role.md.md)                         | Base role the other roles include: the model, tools, skill and extensions that interactive agent threads get. |
 | [`workbench-canvas.role.md`](roles/workbench-canvas.role.md.md)     | Role of the chat beside a canvas: the setup every thread gets, with the canvas instructions added. |
-| [`workbench-latex.role.md`](roles/workbench-latex.role.md.md)       | Role of the chat beside a LaTeX project: the setup every thread gets, with the LaTeX instructions added. |
+| [`workbench-latex.role.md`](roles/workbench-latex.role.md.md)       | Role of the chat beside a LaTeX project: the base setup with the LaTeX writing guide and prompt added. |
 | [`workbench-markdown.role.md`](roles/workbench-markdown.role.md.md) | Role of the chat beside a Markdown file: the setup every thread gets, with the Markdown instructions added. |
 | [`workbench-notebook.role.md`](roles/workbench-notebook.role.md.md) | Role of the chat beside a notebook: the setup every thread gets, with the notebook instructions added. |
 | [`workbench-pdf.role.md`](roles/workbench-pdf.role.md.md)           | Role of the chat beside a PDF document: the setup every thread gets, with the PDF instructions added. |
 
 ## Entry points
 
-- [`roles/coding.role.md`](roles/coding.role.md.md) — Role `coding`, for threads in the Pi tab
-- [`roles/supervisor.role.md`](roles/supervisor.role.md.md) — Role `supervisor`
+- [`roles/coding.role.md`](roles/coding.role.md.md) — Role `coding`, the default for threads in the Pi tab
+- [`roles/supervisor.role.md`](roles/supervisor.role.md.md) — Role `supervisor`, for threads that drive factory tasks
 - [`roles/workbench-canvas.role.md`](roles/workbench-canvas.role.md.md) — Role `workbench-canvas`
-- [`roles/workbench-latex.role.md`](roles/workbench-latex.role.md.md) — Role `workbench-latex`
+- [`roles/workbench-latex.role.md`](roles/workbench-latex.role.md.md) — Role `workbench-latex`, the chat of a LaTeX project
 - [`roles/workbench-markdown.role.md`](roles/workbench-markdown.role.md.md) — Role `workbench-markdown`
 - [`roles/workbench-notebook.role.md`](roles/workbench-notebook.role.md.md) — Role `workbench-notebook`
 - [`roles/workbench-pdf.role.md`](roles/workbench-pdf.role.md.md) — Role `workbench-pdf`

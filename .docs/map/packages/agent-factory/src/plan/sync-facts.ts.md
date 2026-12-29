@@ -2,28 +2,26 @@
 
 Tells branch and worktree syncs what only plan and wave records know: open plan branches, landings, conflict tasks.
 
-The code that keeps central branches (the branches of plans, waves and workspaces) and coders' worktrees up to date may not read plans or waves itself. This file hands it that knowledge, for the detached run after a target moved and for the syncs of tasks and workspaces.
+The code that keeps central branches (the branches of plans, waves and workspaces) up to date takes this knowledge as hooks instead of reading plans itself. A conflict between a plan's branch and its target becomes a fix wave here at once.
 
 Consumes:
-- The wave records, plan states and brainstorm specifications of the repository
+- Wave records, plan states and brainstorm specifications
 - For the open plan branches, a listing of the repository's waves that the sync run hands in
 
 Provides:
-- Which commits a wave's merge or a plan's landing produced, in the form the target gate and a landing's proof take
+- Which commits a wave's merge or a plan's landing produced, for the target gate and a landing's proof, so they count as green without a proof
 - The specifications that waves merged in a commit range served, one line each
 - Whether a wave's task resolves a conflict of its wave, judged by the key of the wave's conflict records
-- The open central branches of plans, as the hooks of a sync run
-- A fix wave for a conflict a sync finds between a plan's branch and its target, declared at once and reporting to the plan's session
+- The open central branches of plans as the hooks of a sync run, with a fix wave for a conflict found; nobody is told of a new tip
 
 Invariants:
-- The hooks of the plans are made anew for each sync run: they read the listing of waves they are given, so reused ones would sync from old records
+- The hooks of the plans are made anew for each sync run: they read the wave listing they are given
 
 Facts:
-- A plan is found only through a wave that names its store; for the open branches, not once it landed without a wave declared since
-- Whether a plan landed a commit is judged over the repository's waves of any age; the served specifications only over waves open or written to within 24 hours
-- A plan store is named after its repository's folder, so a wave of another repository can name it: only a plan of the asked repository counts
-- A landing counts only while it is its plan's latest: an earlier landed commit needs another ground to be green
-- A conflict in a protected file is only logged by the sync; the plan's landing names it
+- A plan is found only through a wave that names its store
+- Landed and set-aside plans give no open branch
+- Only a plan of the asked repository counts, even when a wave of another one names its store
+- Of the conflicts handed to `settle` the first one is taken, and the fix wave reports to the plan's session
 
 ## Directory
 

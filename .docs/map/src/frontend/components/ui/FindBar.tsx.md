@@ -1,6 +1,25 @@
 # `src/frontend/components/ui/FindBar.tsx`
 
-The app's find bar on Ctrl/Cmd+F, in place of the browser's, everywhere but in terminals. It paints the hits of the…
+The app's own find-in-page bar on Ctrl or Cmd+F, which replaces the browser's.
+
+It highlights hits across the page, steps through those of the area last used and opens collapsed conversation turns on the way.
+
+Consumes:
+- The find-in-page library for areas, hits and folded turns
+- The CSS Custom Highlight API, styled in the global stylesheet
+
+Provides:
+- Search per area with Enter and Shift+Enter stepping, Ctrl or Cmd+arrow to change area and Escape to close
+
+Invariants:
+- Mounted once per page
+- Its key listeners capture from the page's mount, ahead of notebooks taking Ctrl+F and dialogs taking Enter
+
+Facts:
+- Keys owned by their target, such as terminals, are left alone
+- A changed page is searched again through a mutation observer, ignoring changes inside the bar
+- The turn opened for a hit is collapsed again when the search moves on
+- The shown hit is remembered as node and offset because a rewritten text node throws its ranges back to its start
 
 ## Directory
 

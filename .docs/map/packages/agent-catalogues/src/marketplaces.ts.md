@@ -1,6 +1,24 @@
 # `packages/agent-catalogues/src/marketplaces.ts`
 
-The agent and skill catalogues read from marketplace repositories on GitHub. `load` delivers the content as the…
+Turns a fixed list of GitHub marketplace repositories into the store's catalogues of agents and skills.
+
+Consumes:
+- The repository cache for a current copy of each marketplace, the marketplace reader for what it offers and the download for an entry's content
+- harness-bridge's `EngineError` codes for failures
+
+Provides:
+- One catalogue per marketplace and offered kind, from four repositories of Anthropic and wshobson
+- `load` of a refused entry fails with `invalid_input` and the refusal's reason, of an unknown one with `not_found`
+- A way for one caller to abort its wait while the shared work goes on, also used by the MCP registry catalogue
+
+Invariants:
+- A marketplace's `id` names its cache folder and is the catalogue of installed items' origin
+
+State:
+- In memory, per marketplace: the reading of the last seen commit, shared by its agent and skill catalogues
+
+Facts:
+- A marketplace is read anew only when its repository's commit changed; a failed reading is dropped, so the next call reads again
 
 ## Directory
 

@@ -1,6 +1,16 @@
 # `src/frontend/components/ui/SelectionCard.tsx`
 
-A floating card beside the selected text, closed by Escape or a press outside.
+Floating card beside selected text, closed by Escape or a press outside.
+
+Consumes:
+- The escape layer
+
+Provides:
+- A dialog below the selection, or above it when room below is short, quoting the selected text
+- Hiding that keeps the content's state
+
+Facts:
+- It is rendered into the page body so that key and pointer events inside do not reach listeners on the selected text
 
 ## Directory
 

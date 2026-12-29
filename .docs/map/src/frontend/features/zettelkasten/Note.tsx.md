@@ -1,6 +1,20 @@
 # `src/frontend/features/zettelkasten/Note.tsx`
 
-One note of the zettelkasten to read or edit, with its tags and the notes that link to it.
+Shows one zettelkasten note to read, with its tags and backlinks, and switches to editing it.
+
+Consumes:
+- The zettelkasten library, for the note list, moving and deleting
+- The note's text from the backend, read again when the library's version changes
+- The note-link helpers, which turn links and images into what the app can follow and show
+
+Provides:
+- The note page; opening another note, a tag or a deletion is reported to the host
+
+Facts:
+- Reading a note marks it as read; a failure there is ignored
+- A note with an unsaved draft opens in the editor
+- The folder comes from the note list first, which shows a move before the note is read again
+- Delete acts at once, without a question in this view
 
 ## Directory
 

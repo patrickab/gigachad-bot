@@ -1,6 +1,16 @@
 # `src/frontend/features/chat/ToolsMenu.tsx`
 
-The message box's menu that switches the tab's chat tools on and off; it stays open while toggling.
+Menu of the chat's message box that switches the chat tools on and off.
+
+Consumes:
+- The tab's chat tools, which are enabled and how to toggle one (`useEnabledTools`)
+- The panel look shared by the message box's menus
+
+Provides:
+- The menu stays open while tools are toggled
+
+Facts:
+- A check mark, not a tint, shows that a tool is on, so it reads on a monochrome palette
 
 ## Directory
 

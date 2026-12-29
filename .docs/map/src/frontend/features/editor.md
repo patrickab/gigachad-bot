@@ -35,7 +35,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`pdf/`](editor/pdf.md)                                            | Working with PDFs: drawing and highlighting on the pages, and an AI assistant that answers questions about them. |
 | [`AssistedConsoleEditor.tsx`](editor/AssistedConsoleEditor.tsx.md) | Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit panel between the lines. |
 | [`ConsoleEditor.tsx`](editor/ConsoleEditor.tsx.md)                 | Bare browser code editor: a text field over a syntax-highlighted backdrop, with line numbers. |
-| [`DockedViews.tsx`](editor/DockedViews.tsx.md)                     | The snap views docked in the enclosing tab, each a tab of its side panel. |
+| [`DockedViews.tsx`](editor/DockedViews.tsx.md)                     | Shows the floating views docked in the current tab as tabs of its side panel. |
 | [`DocumentEditor.tsx`](editor/DocumentEditor.tsx.md)               | Picks the right viewer or editor for a document by its path: image, architecture source, canvas or text. |
 | [`DocumentPicker.tsx`](editor/DocumentPicker.tsx.md)               | Search window to attach a document, listing the current project's documents or those of all projects. |
 | [`EditorShell.tsx`](editor/EditorShell.tsx.md)                     | Frame of a document editor: an overlay that fills the pane, with a paper or transparent background. |
@@ -43,7 +43,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`EditorViewSwitch.tsx`](editor/EditorViewSwitch.tsx.md)           | The two switches between a document's text and its rendered view, for ordinary notes and for tool artifacts. |
 | [`FilePanel.tsx`](editor/FilePanel.tsx.md)                         | The right side panel of a tab, beside the chat: shows opened files, pinned tabs and other side content. |
 | [`FileViewer.tsx`](editor/FileViewer.tsx.md)                       | File finder window: fuzzy search, folder browsing and a preview of the highlighted file. |
-| [`InsertVisual.tsx`](editor/InsertVisual.tsx.md)                   | The picker of saved plots and diagrams to insert into the edited text: those of its project and the global ones,… |
+| [`InsertVisual.tsx`](editor/InsertVisual.tsx.md)                   | Picker that inserts a saved plot or diagram into the text being edited. |
 | [`LazyDocumentEditor.ts`](editor/LazyDocumentEditor.ts.md)         | Loads the document editor on demand, so its viewers and editors stay out of the start page's bundle. |
 | [`LazyOCRPanel.ts`](editor/LazyOCRPanel.ts.md)                     | Loads the OCR panel on demand, since it opens only after an OCR drawing. |
 | [`NeovimEditor.tsx`](editor/NeovimEditor.tsx.md)                   | Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view. |
@@ -53,11 +53,11 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`ShellTerminal.tsx`](editor/ShellTerminal.tsx.md)                 | Floating terminal windows, one per tab, running a login shell on the backend host. |
 | [`TextDocumentEditor.tsx`](editor/TextDocumentEditor.tsx.md)       | Editor for text documents with edit and rendered preview, in Neovim or in the browser's code editor. |
 | [`clipboardPaste.ts`](editor/clipboardPaste.ts.md)                 | Pastes from the clipboard into LaTeX and Markdown files, storing screenshots as image files near them. |
-| [`neovimDisplay.ts`](editor/neovimDisplay.ts.md)                   | The xterm terminal that shows a Neovim session: draws its output, resizes without flicker, follows the app's theme and… |
+| [`neovimDisplay.ts`](editor/neovimDisplay.ts.md)                   | The browser terminal that shows a Neovim session and passes keys and size changes to it. |
 | [`neovimProtocol.ts`](editor/neovimProtocol.ts.md)                 | Defines the JSON messages between the browser and a Neovim session on the backend. |
 | [`neovimSession.ts`](editor/neovimSession.ts.md)                   | One live Neovim session in the browser: its socket to the backend and the commands waiting for it. |
-| [`openDocuments.ts`](editor/openDocuments.ts.md)                   | Saves the unsaved text of open document editors. Call `saveOpenDocument` before taking a document out of its tab or… |
-| [`snapViews.tsx`](editor/snapViews.tsx.md)                         | The editor's views that float and snap: drawings, C4 diagrams, documents and files on disk. The start page's bundle… |
+| [`openDocuments.ts`](editor/openDocuments.ts.md)                   | Saves an open editor's unsaved text before its document moves out of its tab or window. |
+| [`snapViews.tsx`](editor/snapViews.tsx.md)                         | Defines the editor's floating views: drawing canvases, C4 diagrams, documents and files on disk. |
 | [`terminalSlot.ts`](editor/terminalSlot.ts.md)                     | Places a running terminal in the page: attaches, focuses, resizes and recolours it, shared by Neovim and shell. |
 | [`terminalTheme.ts`](editor/terminalTheme.ts.md)                   | Derives terminal colours and fonts from the app theme, for the Neovim and shell terminals. |
 | [`useEditorView.ts`](editor/useEditorView.ts.md)                   | Decides whether a text document opens as source or rendered, and follows file links in a rendered preview. |

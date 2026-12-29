@@ -1,6 +1,16 @@
 # `packages/harness-bridge/src/pi/properLockfile.d.ts`
 
-The part of `proper-lockfile` that `mcpAuthFile.ts` uses: the package ships no types.
+Type declaration for the file locking library `proper-lockfile`, limited to what the MCP login file needs.
+
+Consumes:
+- The `proper-lockfile` package, which ships no types
+
+Provides:
+- Types for locking a file and releasing it, with stale takeover, retries and a compromised-lock callback
+
+Facts:
+- Another function or option of the library has to be declared here before it type-checks
+- The default `onCompromised` throws from a timer
 
 ## Directory
 

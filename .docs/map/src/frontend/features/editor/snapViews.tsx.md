@@ -1,6 +1,20 @@
 # `src/frontend/features/editor/snapViews.tsx`
 
-The editor's views that float and snap: drawings, C4 diagrams, documents and files on disk. The start page's bundle…
+Defines the editor's floating views: drawing canvases, C4 diagrams, documents and files on disk.
+
+Each kind says how a view is titled and drawn, so it can float as a window or dock in the app.
+
+Consumes:
+- The snap-view system's definition of a view kind
+- The canvas, architecture, PDF, document and file viewers, loaded on demand
+
+Provides:
+- The four view kinds; canvas, diagram and document views can also become tabs, a file view cannot
+- A document's title as the sidebar shows it
+- A file view only shows its file, never edits it
+
+Invariants:
+- View contents load on demand: the start page's bundle holds this module, which restores open views
 
 ## Directory
 

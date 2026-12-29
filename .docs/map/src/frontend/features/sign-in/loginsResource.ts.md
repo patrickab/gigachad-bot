@@ -1,6 +1,15 @@
 # `src/frontend/features/sign-in/loginsResource.ts`
 
-The logins all views share, one resource per kind. No event announces a change: whoever signs in or out refreshes the…
+Holds the list of sign-ins that all views share, one list per kind of login.
+
+Consumes:
+- The backend's login list for one kind, wrapped as shared resources
+
+Provides:
+- The resource of a kind, or of the kind a login id belongs to: the part before its first colon
+
+Invariants:
+- No event announces a sign-in or sign-out, so whoever does one has to refresh the kind
 
 ## Directory
 

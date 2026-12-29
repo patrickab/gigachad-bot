@@ -1,6 +1,17 @@
 # `src/frontend/features/pi/findings/fixMessage.ts`
 
-The message that asks the agent to fix findings, for the user to add how and to send. It names only their numbers: the…
+Writes the message that asks an agent to fix chosen findings, naming only their numbers.
+
+The user adds how to fix and sends it; the agent reads and closes the findings itself.
+
+Consumes:
+- The `memory-store exploration list` and `settle` commands, which the message tells the agent to run
+
+Provides:
+- One request line per exploration with its finding numbers, then how to read and settle them
+
+Facts:
+- Numbers are grouped per exploration because they are unique only within one
 
 ## Directory
 

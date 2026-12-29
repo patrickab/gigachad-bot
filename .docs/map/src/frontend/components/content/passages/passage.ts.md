@@ -1,6 +1,18 @@
 # `src/frontend/components/content/passages/passage.ts`
 
-A commented passage: how it is remembered, found again in a changed text, and told to an agent.
+Defines a commented passage: how it is anchored, found again in a changed text and worded for an agent.
+
+Provides:
+- The comment and anchor types
+- Finding a quote again by its surroundings, with no result when it is gone or two places fit equally
+- One message for several comments, grouped by document in reading order
+
+Invariants:
+- The message never starts with a note: one starting with `/` or `!` would run as a command
+
+Facts:
+- An unchanged text is recognised by a fingerprint, which is no secure hash, and the stored offset is used
+- Long quotes are shortened only when the agent can read the document, the lines are known and the text is unchanged
 
 ## Directory
 

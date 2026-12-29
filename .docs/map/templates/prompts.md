@@ -32,4 +32,4 @@ Prompts pull in shared passages by writing the passage's name in double braces, 
 | [`empty.md`](prompts/empty.md.md)                       | Chat prompt "&lt;empty prompt>": the choice to chat without instructions from a prompt. |
 | [`feynman.md`](prompts/feynman.md.md)                   | Chat prompt "Feynman": plays a sceptical student while the user explains a concept, to expose gaps. |
 | [`quick-overview.md`](prompts/quick-overview.md.md)     | Chat prompt "Quick Overview": the shortest answer that still gives a correct picture of a topic. |
-| [`tutor.md`](prompts/tutor.md.md)                       | Chat prompt "Tutor": guides a learner to the answer with one question and one hint per turn. |
+| [`tutor.md`](prompts/tutor.md.md)                       | Chat prompt "Tutor": guides a learner to understand and answer by themselves instead of handing out solutions. |

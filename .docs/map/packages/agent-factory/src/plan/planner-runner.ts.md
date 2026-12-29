@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/plan/planner-runner.ts`
 
-`bun planner-runner.ts <primary checkout>`: the planner's detached runner, the main of its job (`plannerJob`,…
+The background process that runs the planner once for a repository and records how the run ended.
+Entry: `bun planner-runner.ts <primary checkout>`: the detached planner job
+
+The planner is the agent that sets links between the goals of open plans. This process, started detached and holding the planner job's lock, gives the agent the current graph and its waiting messages, reports the changed plans and records the run's end.
+
+Consumes:
+- The recorded planner run and the planner agent (`planner.ts`)
+- The graph through the agent's own `graph.get` and the planner's pending pool messages
+- The report of changed plans (`notify/planner-report.ts`)
+
+Provides:
+- A run recorded as done with the ids of the messages it read, or as failed with its error
+
+Invariants:
+- Changed plans are reported before the run's end is recorded, so an ended run has told them or logged why not
+- Messages are confirmed only after a done run; a failed run leaves them waiting
+
+Facts:
+- A run that cannot fetch the graph or messages fails
+- Messages a done run already read but never confirmed (its runner died) are confirmed by the next run
+- With no run or an ended one it does nothing
 
 ## Directory
 

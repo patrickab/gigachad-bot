@@ -1,19 +1,19 @@
 # `packages/agent-factory/src/wave/wave-questions.ts`
 
-Tells which questions of a wave's orchestrator and of its coders are open, and which messages wake the orchestrator
+Tells which questions of a wave's orchestrator and of its coders are open, and records the orchestrator's.
 
-An orchestrator, the agent that plans a wave's tasks, may ask its supervisor. That question and that it was answered or returned are recorded here in the wave's log, so that the runner knows whether the wave rests; the texts of answers stay in the message pools. The questions its coders ask it live in the pools alone; here the wave's runner learns which of them a turn left open.
+An orchestrator, the agent that plans a wave's tasks, may ask its supervisor; that question and that it was answered or returned are recorded in the wave's log, so that the runner knows whether the wave rests, while the answer's text stays in the message pools. The questions its coders ask it live in the pools alone, and here the wave's runner learns which of them a turn left open.
 
 Consumes:
 - The wave's log and its lock, through the wave store
-- The rule which kinds of pool messages wake an orchestrator (`agents/messages.ts`)
 - The sessions of tasks waiting for an answer, which name the pool message each coder waits on
 - The message pools, through their client: which coders' questions are still open
 
 Provides:
 - Whether an own question is open, and whether it makes the wave rest
-- Recording of questions and answers, once per id, with the measured wait and a poke of the wave
+- Recording of questions and answers, once per id, with the measured wait and a poke of a building or orchestrating wave
 - The ids of the pool messages settled turns were given
+- The questions the coders of resting tasks wait on
 - The coders' questions a turn was given and left open, for the note to the supervisor
 
 Invariants:
@@ -21,12 +21,11 @@ Invariants:
 - Only an open question without a default rests the wave
 
 Facts:
-- An answer to a question without an id looks like a plain message in the pool: its `answered` event is what wakes the orchestrator
 - In a log from before the message pools a later `message` event closes a question without an id
-- Such answers are counted against the counts in `told` events: a `told` after the answer may be of a turn that began before it came and never read it
-- A returned message names only the original's id: from another pool than the orchestrator's own it counts as a returned question
+- Answers to questions without an id are counted against the counts in `told` events: a `told` after the answer may be of a turn that began before it came and never read it
 - Whether the orchestrator asked since a coder's question is judged from the time the question was stored in the pool, not from when its task began to wait, which is later
 - A waiting coder whose session names no pool message for its question is not listed among the awaited questions
+- An orchestrating wave already given a task takes its turns despite an open question: only one given none rests for it
 
 ## Directory
 

@@ -1,6 +1,17 @@
 # `perf/bench/search.py`
 
-Measures the search over all sessions of the user, for words that many, few and no sessions hold.
+Benchmark of the search over all sessions, for words that many, few and no sessions hold.
+Entry: `python -m perf.bench.search`
+
+Consumes:
+- The backend's thread list and `/api/threads/search`
+
+Provides:
+- Records `bench.search` with time, bytes and match and session counts, and a printed table
+
+Facts:
+- The word without matches is random: a fixed text would be found in sessions that read this file
+- It changes nothing in the app; the first run of a word is the slow one
 
 ## Directory
 

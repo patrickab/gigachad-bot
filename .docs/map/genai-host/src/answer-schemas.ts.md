@@ -1,6 +1,24 @@
 # `genai-host/src/answer-schemas.ts`
 
-The shapes of the answers genai-host gives the backend. `PYTHON_MODELS` names those the backend's Python models are…
+The shapes of the answers genai-host gives the backend, from which the backend's Python models are generated.
+
+It states each answer once for both sides of the HTTP boundary: genai-host types its answers from these schemas, and the backend reads them through generated models. It covers user memory, running terminals and previews, logins, the store, cheap model calls, notes (zettelkasten) and findings.
+
+Consumes:
+- The schema builders of harness-bridge/schema
+
+Provides:
+- The answer types genai-host's routes and tools are checked against, by name
+- The list of named shapes the Python models are generated from
+
+Invariants:
+- A shape Python code reads is listed in PYTHON_MODELS under its Python class name
+- A change here needs scripts/sync-factory-answers.sh, else the openapi gate fails on the lagging generated_models.py (AGENTS.md)
+
+Facts:
+- A finding's id is unique only within its exploration
+- A findings section with `findings` null is a collapsed one nobody asked for; `refs` still lists every finding
+- A cheap model answer's text is not checked against the contract
 
 ## Directory
 

@@ -1,6 +1,25 @@
 # `src/frontend/lib/theme/startupTheme.ts`
 
-Shows the user's stored theme before the first paint, as an inline script of the page.
+Shows the user's stored theme before the first paint, through a small script placed inline in the page.
+
+Without it the page would first appear in the default look until the user settings arrive. It reads the settings and derived custom colors cached in the browser and sets the light, glass and custom theme markers on `<html>`.
+
+Consumes:
+- User settings and custom theme variables cached in localStorage
+
+Provides:
+- The text of the inline startup script
+- Setting or removing a derived custom theme on an element
+- The localStorage keys of the cached settings and theme
+
+Invariants:
+- The two functions whose source runs inline may use only their parameters and browser globals
+- The cached custom theme has the shape of the derived theme defined here
+
+Facts:
+- The old `theme` and `glass` keys are read only while the browser has not cached user settings
+- With nothing stored the page is dark without glass
+- The cached custom colors are applied only when the cached settings name a custom theme
 
 ## Directory
 

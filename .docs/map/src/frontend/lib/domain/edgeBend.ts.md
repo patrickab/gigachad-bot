@@ -1,6 +1,17 @@
 # `src/frontend/lib/domain/edgeBend.ts`
 
-Geometry of a connection's bend: the point a bend passes through between two cards, and the bend that reaches a point.…
+Geometry of a diagram connection's bend: where a bend passes between two cards, and which bend reaches a point.
+
+Provides:
+- The basic point and rectangle types and a rectangle's centre
+- The point a bend offset puts off the line between two cards' centres, and the inverse
+
+Invariants:
+- It stays a module apart from `edgeRouting.ts` for the routing worker: a worker that imports the module starting it never ends `next build`
+
+Facts:
+- A bend is a signed distance from the midpoint along the normal of the line joining the two centres
+- Coinciding centres count as length 1, so nothing divides by zero
 
 ## Directory
 

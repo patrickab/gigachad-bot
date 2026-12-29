@@ -1,6 +1,29 @@
 # `src/lib/threads/task_scheduler.py`
 
-Runs the scheduled tasks: starts what is due and follows each run's turn to its end.
+Starts the scheduled agent tasks that are due and records how each run ends.
+
+Consumes:
+- `scheduled_tasks` for claims and run records
+- The engine, `spare_threads` and `thread_sends` to start or message a thread
+- A lock per run from the workspace follow-up store
+
+Provides:
+- `run_forever`: checks every 10 s until cancelled
+- `begin`: starts a claimed run in the background, also a manual one
+
+Invariants:
+- A prompt that may have arrived is not sent again
+
+State:
+- The starts in progress, in a module-level set
+
+Facts:
+- A scheduled run whose start had no effect (lock not taken, or engine unreached without a new thread having been created) is given back and due again; a manual one fails
+- A task whose thread is deleted or archived is paused
+- A run still `starting` after 15 minutes with a free lock is failed: its worker died
+- All due runs are claimed before any starts, so a returned claim is not taken again in the same pass
+- The prompt comes before the schedule note because a skill call counts only at a message's start
+- With `fires_due` false it claims nothing but still follows running runs and fails lost starts
 
 ## Directory
 

@@ -1,6 +1,9 @@
 # `src/frontend/packages/chat-ui/src/CopyFailedAlert.tsx`
 
-Tells screen readers that a copy failed, beside the button whose icon shows it.
+A visually hidden alert that tells screen readers a copy failed.
+
+Provides:
+- The spoken message `Could not copy`, to render beside a copy button whose icon alone shows the failure
 
 ## Directory
 

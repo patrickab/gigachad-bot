@@ -1,6 +1,30 @@
 # `src/lib/machine_sync/claude_api_keys.py`
 
-API keys of the owner's Claude accounts: their credits pay for calls once every subscription is used up.
+Keeps the API keys of the user's Claude accounts, whose credits pay once every subscription is used up.
+
+It stores one key per account with its monthly credit, estimates what is left from the calls recorded here, and exchanges keys, spending and the latest limit finding between the user's hosts. It also carries the finding of the one host allowed to switch accounts: until when all accounts are used up.
+
+Consumes:
+- Database tables for keys, daily spending and the limit finding, and this host's id from `usage_feed`
+- The other hosts' addresses and their `/api/machines/claude-api-keys` and `/api/machines/claude-limit` endpoints
+
+Provides:
+- Saving, removing and listing keys with estimated spend, renewal date and exhaustion
+- A key with credit left, preferring a given account, or none
+- Recording spend and refusals, and publishing or asking for the all-used-up finding
+- Both sides of the host exchange and the loop that runs it every 30 s
+
+Invariants:
+- Keys travel only in answers to a host that asked, never unsolicited, since that could reach a machine that merely looks like a host
+- A removed key stays as a row with no key, so the removal spreads instead of the key returning
+- A key change is dated after the previous one even when another host's clock is ahead
+
+Facts:
+- The spend estimate counts only calls made through gigachad
+- A refusal also lapses at the calendar month's start, because a Console spend limit ends then
+- Merging takes the newer key and, per account, host and day, the larger spend, so repeated exchanges count nothing twice
+- Spend rows are merged in a fixed order, else two concurrent exchanges could deadlock
+- Failures are logged by error type only, since the text could quote an answer
 
 ## Directory
 

@@ -1,6 +1,33 @@
 # `packages/completion-bridge/src/pi/apiCreditsExtension.ts`
 
-Pi extension: a call refused for its limit goes on, on another Claude account, an API key's credits or Mistral's API…
+Pi extension that lets a model call refused for its usage limit go on over another account or a paid budget.
+Entry: Pi extension that handles a model call refused for its limit
+
+When a provider answers 429, the extension asks genai-host what to do: switch Claude account, use an API key's credits or Mistral's paid API budget. It applies that to the running Pi session and reports what calls on an API key cost. Without a gateway address and token in the environment it does nothing.
+
+Consumes:
+- genai-host at `PI_GATEWAY_URL` with `PI_GATEWAY_TOKEN`: `/relief` for the way around a limit, `/spend` for a call's cost
+- Pi's private model runtime to set and remove an API key, as extensions have no public way to do it over a stored login
+
+Provides:
+- A refused API key is taken out and its error rewritten into a rate limit, which Pi retries
+- The cost of each Anthropic call paid by an API key is reported before the repeat
+- Keys are removed when their relief expires and at session shutdown, reloads included
+- Failures to get relief or to record spend are logged, not thrown
+
+Invariants:
+- It is loaded after the extension that marks Mistral calls as Vibe calls, whose mark it removes for calls on the API budget
+- The rewritten refusal never says "billing"
+
+State:
+- The reliefs in force per provider and the one paying for the current call, in memory of the extension instance
+
+Facts:
+- A relief without `until` is ended before the next call
+- A 429 while already relieved asks for nothing: it is a short throttle that Pi's own retry waits out
+- A Pi version without run-time API keys makes a key relief fail with a logged error
+- The gateway timeout (35 s) is longer than genai-host waits for the backend
+- The relief is remembered before the key is set, as Pi may set it and still throw
 
 ## Directory
 

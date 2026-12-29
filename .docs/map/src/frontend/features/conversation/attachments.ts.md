@@ -1,6 +1,25 @@
 # `src/frontend/features/conversation/attachments.ts`
 
-Re-reads an attachment that references a source (`vaultPath`) and saves edits of an attachment's text.
+Refreshes attachments that point at a source file and saves edits made to an attachment's text.
+
+An attachment with a `vaultPath` is a reference: it stands for a file that can change or be deleted after it was attached.
+
+Consumes:
+- The backend's write of a referenced file, whose answer is the stored text
+- HTTP 404 as a missing source and 409 as a conflicting edit
+
+Provides:
+- Only active references that were not missing are re-read for a send
+- A missing source keeps the last content and marks the attachment `missing`; any other failed read leaves it unchanged
+- Saving a reference writes its source and takes over what the source stored; a 409 becomes an error telling the user to open the file again
+- An edit changes `parsedMd` when the attachment has it, else `content`
+
+Invariants:
+- A missing reference is never saved, since that would recreate the deleted file
+
+Facts:
+- The edit's `base` is the text the edit started from, which can be older than the attachment's
+- A missing PDF's URL is pointed at `PDFs/<name>` in the file viewer
 
 ## Directory
 

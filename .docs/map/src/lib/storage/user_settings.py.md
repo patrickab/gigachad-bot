@@ -1,6 +1,21 @@
 # `src/lib/storage/user_settings.py`
 
-The settings that follow a user to every device. Only what the user changed is stored, the frontend knows the defaults.
+Defines and stores the settings that follow a user to every device, such as theme, last model and enabled tools.
+
+Only what the user changed is stored; the frontend holds the defaults.
+
+Consumes:
+- The `settings` JSON column of the `users` table
+
+Provides:
+- `UserSettings`: the schema of all per-user settings, None meaning unset
+- `UserSettingsStore`: load, and update of only the fields set, None resetting one to its default
+
+Facts:
+- A stored value that no longer fits the schema, or an unknown name, is left out on read and stays stored
+- An update merges top-level fields only: a nested setting such as the custom theme is replaced whole
+- The update locks the user's row, so concurrent changes do not overwrite each other
+- The custom theme's lightness ranges exclude middle grays, on which no text color reads well
 
 ## Directory
 

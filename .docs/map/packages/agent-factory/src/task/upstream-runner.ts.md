@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/task/upstream-runner.ts`
 
-`bun upstream-runner.ts <repo> <branch>`: brings what other hosts landed into the local branch (`upstream.ts`) and…
+Script that brings what other hosts landed into a repository's local branch, for a host catching up.
+Entry: Command that syncs a repository's branch with its upstream on a catching-up host
+
+It is run as `bun upstream-runner.ts <repo> <branch>`; its header names `redeploy.sh catch-up` as the user. It prints the branch's commit, or prints the problem and exits 1.
+
+Consumes:
+- The repository's factory config on that branch and the workspace landing gates, run on a merge of both sides
+
+Provides:
+- An updated local branch whose dependents are told when it moved
+
+Facts:
+- Nothing is pushed here: a later push checks the merge again with its own landing's gates
+- Dependents are told of a moved branch also when the package install then failed and the script exits 1
 
 ## Directory
 

@@ -1,6 +1,22 @@
 # `src/lib/threads/secret_allow_list.py`
 
-The owner's file of secrets that agents' tools may use by name without asking; an edit applies at once.
+Reads the owner's file of named secrets that agents' tools may use without asking.
+
+Consumes:
+- `GIGACHAD_SECRETS_FILE`, else `~/.config/gigachad/secrets.env`, with `NAME=<value>` lines
+- `thread_secrets.fetch_reference` for `bw://` and `op://` values
+
+Provides:
+- `allowed_names` and `resolve` of one name
+- `AllowListRefused` and `SecretNameUnknown`
+
+Invariants:
+- No refusal quotes a line of the file, as it may hold a secret
+
+Facts:
+- The file is read on each call, so an edit applies at once
+- A file with any group or other permission is refused; a missing file means no secrets
+- Values are literal: quotes and a trailing `#` stay part of them
 
 ## Directory
 

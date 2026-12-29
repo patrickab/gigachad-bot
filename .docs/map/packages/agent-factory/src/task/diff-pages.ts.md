@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/task/diff-pages.ts`
 
-A diff or another long text as an agent reads it: numbered parts, each below what one tool answer may hold.
+Splits a diff or other long text into numbered parts small enough for one tool answer to an agent.
+
+Pi cuts the middle out of any MCP tool answer over 20 KB, so answers stay below that and the last line names the call for the rest.
+
+Consumes:
+- A `git diff` patch with its changed paths, or any text
+
+Provides:
+- A diff page, narrowed to paths if asked, whose first part lists the changed files with line counts and parts
+- A text page; a text that fits is answered unchanged
+- The per-file sections of a patch; a part that does not exist is refused as `invalid`
+
+Invariants:
+- An answer stays below 18,000 bytes and the parts together hold the whole patch
+- A file stays whole when it fits a part, else it is split at hunks, then lines, and a single line only when it alone is too long
+
+Facts:
+- Part numbers hold only while the call's other parameters stay the same
+- The file list is capped at 6,000 bytes; files beyond it are named by the parts that hold them
+- A changed path without a patch section is marked as not in the patch
 
 ## Directory
 

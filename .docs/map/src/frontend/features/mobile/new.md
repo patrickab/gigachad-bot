@@ -1,6 +1,8 @@
 # `src/frontend/features/mobile/new`
 
-?
+The phone screen that starts a new agent session, chat or factory task with its first message.
+
+It is the page at `/m/new`, and a text or project to start with can be handed to it. For a session it creates the thread and then sends the message, reusing the thread when only the send failed; for a chat it saves the chat, whose own screen sends the message; for a factory task it launches the task with its images.
 
 ## Parent
 

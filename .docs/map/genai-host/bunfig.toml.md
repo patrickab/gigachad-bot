@@ -1,6 +1,12 @@
 # `genai-host/bunfig.toml`
 
-A temp folder of the run's own, removed with it.
+Bun settings for genai-host that give each test run a temporary folder of its own.
+
+Consumes:
+- The preload packages/machine-settings/src/test-run-folder.ts
+
+Provides:
+- Each `bun test` run of genai-host gets its own temp folder, removed with the run
 
 ## Directory
 

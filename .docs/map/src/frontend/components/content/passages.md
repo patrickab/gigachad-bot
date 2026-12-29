@@ -1,6 +1,16 @@
 # `src/frontend/components/content/passages`
 
-?
+Lets users ask about or comment on text selected in shown content, and sends the comments to an agent.
+
+A passage is a piece of text the user selected in content the app shows, such as a chat, a PDF, a diff or a document. This directory gives those surfaces one shared way to ask about a passage or to collect comments on passages for a recipient, the one a set of comments is meant for. A surface names its content root, the recipient and how to read a selection.
+
+`Passages.tsx` then puts Ask and Comment buttons at a selection, shows a question's answer streaming in a card at the passage and highlights commented passages. Comments wait in a store that is mirrored to the browser's local storage, so they survive a reload. Each comment remembers its passage by the quoted text and what surrounds it, so it can be found again after the text changed, unless the surface shows only part of the document or gives no document key. Sending turns a recipient's waiting comments into one message: a message box takes them out with its message and puts them back if that fails, while the comment bar removes them only once the agent has them.
+
+## Where to change
+
+- Change the text an agent receives for a set of comments: `src/frontend/components/content/passages/passage.ts`
+- Change how a commented passage is found again in a changed text: `src/frontend/components/content/passages/passage.ts`
+- Change when waiting comments are removed or put back on sending: `src/frontend/components/content/passages/commentStore.ts`, `src/frontend/components/content/passages/useSendComments.ts`
 
 ## Parent
 
@@ -10,17 +20,17 @@
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`CommentTray.tsx`](passages/CommentTray.tsx.md)       | The bar of the comments waiting for one recipient: how many, the list on a press, and Send where it is not a composer's. |
-| [`PassageActions.tsx`](passages/PassageActions.tsx.md) | The two buttons at a selected passage: Ask and Comment. Pressing one keeps the selection. |
-| [`PassageCards.tsx`](passages/PassageCards.tsx.md)     | The cards at a passage: a note being written or changed, and a question with its answer streaming in. |
+| [`CommentTray.tsx`](passages/CommentTray.tsx.md)       | Bar of the comments waiting to be sent to one recipient, with their list and a Send button. |
+| [`PassageActions.tsx`](passages/PassageActions.tsx.md) | The Ask and Comment buttons shown next to selected text. |
+| [`PassageCards.tsx`](passages/PassageCards.tsx.md)     | Floating cards at selected text: one to write a comment, one to ask about it and read the streamed answer. |
 | [`Passages.tsx`](passages/Passages.tsx.md)             | Lets a user ask about or comment on text selected in rendered content, on any surface. |
 | [`commentStore.ts`](passages/commentStore.ts.md)       | Keeps the comments on selected passages that wait to be sent, per recipient, across reloads. |
-| [`passage.ts`](passages/passage.ts.md)                 | A commented passage: how it is remembered, found again in a changed text, and told to an agent. |
-| [`passageText.ts`](passages/passageText.ts.md)         | The selected passage of rendered Markdown as the agent reads it: Markdown, with formulas and code as their source. |
-| [`shownText.ts`](passages/shownText.ts.md)             | The text a container shows, without the interface inside it, and the way between its offsets and DOM ranges. |
-| [`sourceLines.ts`](passages/sourceLines.ts.md)         | Finds where the source holds a passage selected in rendered Markdown. |
-| [`usePassageMarks.ts`](passages/usePassageMarks.ts.md) | Highlights the commented passages of a container and finds them again when its content changes, leaving its DOM as it… |
-| [`useSendComments.ts`](passages/useSendComments.ts.md) | Sends every waiting comment of a recipient as one message; they wait on until the agent has it. |
+| [`passage.ts`](passages/passage.ts.md)                 | Defines a commented passage: how it is anchored, found again in a changed text and worded for an agent. |
+| [`passageText.ts`](passages/passageText.ts.md)         | Gives the selected passage of rendered markdown as markdown for an agent to read. |
+| [`shownText.ts`](passages/shownText.ts.md)             | Reads the text a container shows and converts between text offsets and selections in the page. |
+| [`sourceLines.ts`](passages/sourceLines.ts.md)         | Finds where the markdown source holds a passage selected in the rendered view. |
+| [`usePassageMarks.ts`](passages/usePassageMarks.ts.md) | Highlights commented passages in a view and finds them again when its content changes. |
+| [`useSendComments.ts`](passages/useSendComments.ts.md) | Sends all waiting comments of one recipient to the agent as a single message. |
 
 ## Imports from
 

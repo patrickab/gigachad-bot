@@ -2,24 +2,31 @@
 
 Puts what is said to a coder into its message pool and gets the coder's task to take it up.
 
-Messages from the owner, a supervisor or the orchestrator to a coder (an agent working one task) are stored in the pools, not handed to its process. The task actions and the tool server come here to store one and to signal the live runner or start a runner for a task at rest.
+Messages from the owner, a supervisor or the orchestrator to a coder (an agent working one task) are stored in message pools, not handed to its process. The task actions come here to store one, and they and the tool server to signal the live runner or to start a runner for a task at rest.
 
 Consumes:
 - The message pools through their client: posting, open questions, waiting messages
 - The task lock, the live runners and whether a user's Pi holds the task
 - The task's session state: the question its coder waits on and the messages already handled
 - The rule whether a message takes up a task at rest (`task/coder-messages.ts`)
+- The task's allowed actions: a resting task is started for a message only while `tasks.message` is among them
 
 Provides:
-- Saying a text to the coder of a started task, as the answer to its open question if it has one
+- Saying a text to the coder of a started task, as the answer to the named question or to the one it waits with
 - A plain pool message to the orchestrator when the owner or a supervisor speaks to a coder of its wave
 - Delivery of what waits at a coder's address, safe to call repeatedly
 - The return of undelivered messages for a coder that ended, best effort
 
+Invariants:
+- A runner for a message is started under the task lock, so several callers start one
+- It is not to be called from a kind of message pool (file header)
+
 Facts:
 - `task/thread-task.ts` is imported only when a resting task is started for a message: it is large, and every read of the tasks reaches this file, so keep it out of the static imports
 - A task without a record gets nothing here: asking the pools for its waiting messages is what makes them return those of a dropped or deleted task
-- When another process holds the task lock, sayToTask polls every 50 ms up to the runner start wait and then returns without error: the message stays in the pool for the tool server's look
+- When another process holds the task lock, `sayToTask` polls every 50 ms up to the runner start wait and then returns without error: the message stays in the pool for the tool server's look
+- `sayToTask` throws when the runner it needs does not start; the message stays in the pool
+- A task a user's Pi works is signalled like a live runner and no runner is started
 - A message already in the task's handled list starts no further run
 
 ## Directory

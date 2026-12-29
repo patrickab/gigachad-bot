@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/base/read-only-view.ts`
 
-The way out of a session's read-only view of its workspace, for the factory's own work.
+Lets the factory's own commands leave a session's read-only view of its workspace by running them as a user service.
+
+Such a session runs sandboxed with its workspace mounted read-only, and every process it starts inherits that view; only what the systemd user manager starts as a service runs outside. The factory's command entries and its detached runner starts go through here, while commands an agent chooses never do.
+
+Consumes:
+- `/proc` uid map and mount table, to tell a sandboxed view
+- The systemd user manager through `systemd-run` and `systemctl --user`
+
+Provides:
+- Rerunning the current command line outside the view, with the caller's stdin, stdout, signals and exit code
+- Starting a detached runner outside the view with its output appended to a log, answering its pid
+
+Invariants:
+- A command an agent chooses never goes through here: the session stays read-only
+- The environment is passed by variable name, never as values on a command line, and without the user manager's own variables
+- It imports only node built-ins and the control group module, since the spawn module imports it
+
+Facts:
+- Containers also look like a view: a failed way out is an error only where a git repository is mounted read-only, else the command runs in place
+- Variable names systemd refuses, such as exported bash functions, are left out
+- A started line with the pid on stderr is how it knows the command ran; without it stderr holds systemd's reason
+- A call's service ends itself once its caller is gone, because a killed caller forwards no signal
+- A call runs as `oneshot`: another service type ended by SIGINT or SIGTERM counts as successful
+- `KillMode=process` lets what the command started detached outlive it
+- A runner start returns only once the process runs its command, since the lock check knows a runner by its command line
 
 ## Directory
 

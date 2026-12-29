@@ -27,7 +27,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
 | [`HostScaleContext.ts`](contexts/HostScaleContext.ts.md)       | Tells embedded content the zoom of the canvas it sits in, so it can magnify along with it. |
-| [`KeyScope.tsx`](contexts/KeyScope.tsx.md)                     | Boxes beside the app, such as a canvas window over it, whose keys are their own, portalled menus and dialogs included.… |
+| [`KeyScope.tsx`](contexts/KeyScope.tsx.md)                     | Keeps keyboard shortcuts of floating boxes, such as canvas windows, apart from those of the app around them. |
 | [`ProjectContext.tsx`](contexts/ProjectContext.tsx.md)         | Gives the app its project list and the actions to create, rename, archive and delete projects. |
 | [`SettingsContext.tsx`](contexts/SettingsContext.tsx.md)       | Provides app-wide settings: defaults for new tabs, the OCR model, the Neovim editor choice and host access. |
 | [`StartupReadContext.tsx`](contexts/StartupReadContext.tsx.md) | Limits how long the app's startup reads may take, retries them, and shows failures in one banner. |

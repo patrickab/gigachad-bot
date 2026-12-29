@@ -24,23 +24,23 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
 | [`cold-resumes.ts`](stats/cold-resumes.ts.md)                 | Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost. |
-| [`figures-export.ts`](stats/figures-export.ts.md)             | The `figures.export` answer (contracts factory-figures-answer and review-records): one row per finished wave, its… |
-| [`insights-card.ts`](stats/insights-card.ts.md)               | The card of the `insights` answer (`insights.ts`, action `actions/actions-insights.ts`): totals and roles, then a block… |
-| [`insights-comparison.ts`](stats/insights-comparison.ts.md)   | The `measures` and `comparison` sections of the `insights` answer (contract insights-comparison): per wave its time… |
+| [`figures-export.ts`](stats/figures-export.ts.md)             | Exports the factory's figures as rows for programs that keep them: waves, tasks, agents, reviews, gates and messages. |
+| [`insights-card.ts`](stats/insights-card.ts.md)               | Writes the factory's insights answer as the text card an agent reads: totals, roles and a block per section. |
+| [`insights-comparison.ts`](stats/insights-comparison.ts.md)   | Computes what each wave took and cost, and compares merged waves before and after a time or a factory release. |
 | [`insights-errors.ts`](stats/insights-errors.ts.md)           | Computes the failure part of the factory's statistics: failed tool calls, probes and model provider incidents. |
-| [`insights-hand-overs.ts`](stats/insights-hand-overs.ts.md)   | The `handOvers` section of `insights`: the recorded hand-over turns of a scope counted per role and path (contract… |
+| [`insights-hand-overs.ts`](stats/insights-hand-overs.ts.md)   | Counts how well agents handed over their results, per role and per way of handing over (tool call or text). |
 | [`insights-machine.ts`](stats/insights-machine.ts.md)         | Computes the machine part of the factory's statistics: what commands and agents used, and how long work stalled. |
 | [`insights-roles.ts`](stats/insights-roles.ts.md)             | Computes the factory's statistics per agent role: context cost, tool input, coordination overhead and waiting. |
 | [`insights-runtime.ts`](stats/insights-runtime.ts.md)         | Splits each wave's elapsed time into agents, checks, landing, and the waits in queues, for reviews and for answers. |
 | [`insights-specs.ts`](stats/insights-specs.ts.md)             | Compares what each specification asked for with what building it took: waves, tasks, rounds, cost and duration. |
-| [`insights-standstills.ts`](stats/insights-standstills.ts.md) | The `standstills` section of the `insights` answer (contract standstill): how often and how long waves stood still, per… |
+| [`insights-standstills.ts`](stats/insights-standstills.ts.md) | Measures how often and how long waves stood still without meaning to, per plan, week and cause. |
 | [`insights-summary.ts`](stats/insights-summary.ts.md)         | Words what stands out in the factory's recent waves against the weeks before, plus a daily trend and outliers. |
 | [`insights-task-times.ts`](stats/insights-task-times.ts.md)   | Computes where each task's time went (queue, model, tools, tests, review) and how much of its work was discarded. |
-| [`insights-test-kit.ts`](stats/insights-test-kit.ts.md)       | Builders for the tests of the `insights` sections: `insightWave`, `runFacts` and `launchFact` answer an empty value,… |
+| [`insights-test-kit.ts`](stats/insights-test-kit.ts.md)       | Test builders of empty waves, run facts and agent launches for the tests of the insights sections. |
 | [`insights.ts`](stats/insights.ts.md)                         | Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan. |
-| [`message-rows.ts`](stats/message-rows.ts.md)                 | The messages of `figures.export`: one row per message the factory's pools still store, without what it says. |
+| [`message-rows.ts`](stats/message-rows.ts.md)                 | Turns the messages between factory agents into export rows: who wrote whom and how long it took, without the text. |
 | [`plan-report.ts`](stats/plan-report.ts.md)                   | Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary. |
-| [`reviews-export.ts`](stats/reviews-export.ts.md)             | The `reviews.findings` and `reviews.texts` answers (contract review-records): what reviews of waves and workspaces… |
+| [`reviews-export.ts`](stats/reviews-export.ts.md)             | Exports what reviews found, what became of each finding, and what the reviewers were given. |
 
 ## Imports from
 

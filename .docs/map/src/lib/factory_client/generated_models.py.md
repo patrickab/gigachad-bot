@@ -1,6 +1,22 @@
 # `src/lib/factory_client/generated_models.py`
 
-What the agent factory answers and its agents hand over.
+Generated Python models of what the agent factory answers and its agents hand over.
+
+The backend validates factory answers against these, such as workspaces, their reviews and landings, task locations, decisions and review findings. They are generated from the TypeScript schemas so that no model is written twice.
+
+Consumes:
+- `packages/agent-factory/src/answer-schemas.ts` and `agents/contracts/index.ts`, through `scripts/sync-factory-answers.sh`
+- `AnswerModel` from the foundation's upstream client as the base of every model
+
+Provides:
+- Typed models of factory answers for backend routes, preview cleanup and thread handling
+
+Invariants:
+- Never edited by hand: change the schema and rerun `scripts/sync-factory-answers.sh`
+
+Facts:
+- Many fields default to None because an older factory release leaves them out of its answer
+- `failing_scenario`, `is_settled` and `must_fix` carry explicit aliases that keep them in snake_case on the wire
 
 ## Directory
 

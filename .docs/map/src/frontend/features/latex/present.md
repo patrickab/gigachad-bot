@@ -27,7 +27,7 @@ The present button in the LaTeX editor opens the presenter window as a popup wit
 | [`PresentButton.tsx`](present/PresentButton.tsx.md)           | Button that starts presenting a built PDF by opening the presenter window. |
 | [`PresentationWindow.tsx`](present/PresentationWindow.tsx.md) | One window of a PDF presentation, either the audience's full-screen slide or the presenter's view, with its keyboard. |
 | [`PresenterView.tsx`](present/PresenterView.tsx.md)           | The speaker's screen during a presentation: current and next slide, speaker notes, slide count and elapsed time. |
-| [`SlideView.tsx`](present/SlideView.tsx.md)                   | Draws one presentation slide fitted to its box, with live web applets and videos running over it. |
+| [`SlideView.tsx`](present/SlideView.tsx.md)                   | Draws one presentation slide fitted to its box, with live web applets and videos running over it |
 | [`presentParams.ts`](present/presentParams.ts.md)             | Defines the address of a presentation window: which PDF, which role and which sync channel it carries. |
 | [`slideEmbeds.ts`](present/slideEmbeds.ts.md)                 | Finds the live web applets and videos a presentation PDF links to, and where on each slide they sit. |
 | [`slideNotes.ts`](present/slideNotes.ts.md)                   | Extracts a slide's speaker notes from the PDF page. |

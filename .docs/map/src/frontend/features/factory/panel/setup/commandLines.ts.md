@@ -1,6 +1,18 @@
 # `src/frontend/features/factory/panel/setup/commandLines.ts`
 
-Turns the commands of `factory.yaml` (argv lists) into lines of text and back. Only quotes and backslashes work as in a…
+Converts `factory.yaml` command lists to editable lines of text and back
+
+Consumes:
+- Commands as lists of argument words
+
+Provides:
+- One quoted line per command, or nothing for a value lines cannot show
+- Parsing lines back to argument lists, failing on an unclosed quote
+
+Facts:
+- The factory runs commands without a shell: `&&`, pipes and variables stay literal words
+- Unlike a shell, a backslash inside double quotes escapes any following character
+- An argument containing a newline cannot be shown as a line
 
 ## Directory
 

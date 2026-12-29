@@ -1,6 +1,16 @@
 # `src/lib/model_access/reasoning_levels.py`
 
-Which levels of reasoning effort a model accepts, and how a completion asks for one.
+Says which reasoning effort levels a model accepts and how a chat completion asks for one.
+
+Consumes:
+- `pi_models` for the gateway id of a stored model selector and its thinking levels
+
+Provides:
+- `levels`: a model's effort levels, empty when the gateway lacks the model or is down
+- `effort_kwargs`: the `reasoning_effort` argument of a completion, nothing when effort is unset or off
+
+Facts:
+- The app calls no reasoning `none` where Pi calls it `off`
 
 ## Directory
 

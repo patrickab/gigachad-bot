@@ -1,6 +1,22 @@
 # `agents/contracts/contract.ts`
 
-What a contract of an agent's hand-over is and how a value is held against it: strictly when an agent wrote it…
+Defines what an agent's hand-over contract is and how a value is checked against it, strictly or tolerantly.
+
+An agent's fresh hand-over is checked strictly so that it can correct its mistakes; a stored or received one is read tolerantly so that fields a schema no longer knows do not break it.
+
+Consumes:
+- Schema compiling and validation of `harness-bridge/schema`
+
+Provides:
+- A strict check whose fault names each wrong place
+- A tolerant read that drops unknown fields and throws when the rest does not fit
+
+Invariants:
+- A contract's name is also its tool's name: unique and never reused with another meaning
+- Every object of a contract schema is closed (`additionalProperties: false`); the strict check refuses unknown fields through that alone
+
+Facts:
+- The tolerant read strips fields only along `properties`, `items` and `anyOf`: other schema keywords need handling here
 
 ## Directory
 

@@ -1,37 +1,35 @@
 # `src/frontend/lib/client/streams/threadSocket.ts`
 
-The page's one WebSocket for agent threads, carrying live events of every open thread and change signals.
+The page's one WebSocket for agent threads, carrying live events of watched threads and change signals.
 
-All watched threads share one connection. A thread is read only once the backend answers its subscribe with `subscribed`, so no event falls between the read and the stream. Each thread resumes from its own last event after a drop, so it reloads its transcript only when it has no cursor yet or the server refuses the cursor.
+All watched threads share one connection, and each resumes from its own last event after a drop. A thread is read only once the backend answers its subscribe with `subscribed`, so no event falls between the read and the stream.
 
 Consumes:
-- The backend's `/api/threads/ws` frames (`subscribed` among them, contract thread-subscribed-frame) and the engine's event cursors
+- The thread socket's client and server frames, and the engine's event cursors
+- The shared reconnecting stream core for reconnection and the idle close
 
 Provides:
-- Per thread its events, change signals, errors and connection state
-- On `subscribed` with `resumed: false` the reload request; with `resumed: true` the signals to read summary, UI parts and tool status lines again
-- For observers the signals that thread lists or secret requests changed, that a thread's subscription stands and that the socket opened
-- Whether the socket is open now, so list changes are being announced
+- Per thread its events, change signals, tool notices, errors and connection state
+- On `subscribed` without resume the request to reload the transcript; on resume the signals to read summary, UI parts and tool status lines again
+- For observers the signals that thread lists, secret requests or the decided list changed, that a subscription stands and that the socket opened
+- Whether the socket is open now, so changes are being announced
 
 Invariants:
-- A thread has one subscriber: a second subscription replaces the first, so views share a thread through `liveThread.ts`
-- Sending `subscribe` triggers no read; reads follow the `subscribed` frame
-- The frame's `resumed`, not the cursor held when it arrives, decides between reload and re-read
-- Events move a thread's cursor only after its reload was requested, reset on `resync`: otherwise a late frame of an earlier subscription could make a never-read thread resume
-- A cursor the server refused is forgotten and never retried
+- A thread has one subscriber: a second `subscribeThread` replaces the first
+- Sending `subscribe` triggers no read; reads follow the `subscribed` frame, whose `resumed` decides between reload and re-read
+- Events move a thread's cursor only after its reload was requested: otherwise a late frame of an earlier subscription could make a never-read thread resume
+- A `resync` frame drops the cursor and the reload flag and subscribes again
 
 State:
-- The open socket, the watched threads with their cursors, reload flags and retry timers, and the observers, in module memory
+- The open socket, the watched threads with cursors, reload flags and retry timers, the observers and the socket's holders, in module memory
 
 Facts:
-- A thread's cursor is the last received event's: events missing before it are never asked for again, only a reload from items brings them back
-- Unsubscribing a thread forgets its cursor, so the next subscription reloads
-- UI parts, status lines and secret requests are outside the engine's events and are not replayed from a cursor, so each standing subscription has them read again
-- A thread's cursor lives here and not in the shared reconnect core, which knows only one cursor per stream
-- An error frame resubscribes only that thread with backoff, except 404, which is not retried until the socket reopens
-- Observers do not keep the socket open unless they ask to hold it
-- After a reopen observers have to re-read their lists, because signals sent while it was down are lost
-- The socket closes 2 s after its last holder, so a remount reuses it
+- Unsubscribing forgets the thread's cursor, so the next watch reloads it
+- A thread's cursor lives here and not in the reconnect core, which the file uses without one
+- An error frame retries only that thread with backoff, except 404, which is not retried until the socket reopens
+- Observers do not keep the socket open unless they pass `hold`
+- Signals sent while the socket was down are lost, so observers re-read in `onOpen`
+- The stream is created with a 2 s idle close
 
 ## Directory
 

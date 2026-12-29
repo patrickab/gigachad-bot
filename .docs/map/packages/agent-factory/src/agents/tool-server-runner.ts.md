@@ -15,39 +15,37 @@ Consumes:
 
 Provides:
 - Tool calls restricted to what a thread's token was granted
-- The message tool `intercom` on both servers, and under the name `factory_message` for threads an older release granted it, run in this process and seated by the session id the grant is bound to: for a supervisor gigachad's thread id
+- The message tool `intercom` on both servers, run in this process and seated by the session id the grant is bound to: for a supervisor gigachad's thread id
 - Answers to the message client of every other process
-- A listing per role for a tool with `listingFor`, and one thread's calls of tools marked `inOrder` in the order the model wrote them
 - Supervisor bindings, written when a supervisor grant is bound, dropped with the session's tokens or its last supervisor token
 - Delivery of notices to bound supervisor threads and to engine sessions without a process
 - A retirement that keeps urls, bound tokens, issued grants, stored messages and running calls
 - The announced end of each tool call that runs in a child, with its session: the notifiers that listen run here
 
 Invariants:
-- Agents and supervisors have separate servers with separate tool tables: the supervisor's `factory` is not marked `inOrder`
+- Agents and supervisors have separate servers with separate tool tables: one kit server lists one schema per name and role
 - Each kept port is a forwarder to the kit server's own port, so a thread's tool address survives a restart
 - For a supervisor, tokens and files use gigachad's thread id while engine calls use the engine's own id where it differs
 - Revoking a supervisor grant waits for a bind still under way before it drops the binding, so that bind cannot leave the binding behind
 - The stop of the notice deliveries and the message reactions is awaited before the control socket, the servers and the engine close: a running look still wakes through them and asks for messages here
 - The message store closes before the lock is given up, since a successor cannot open a store that is still held
 - A retiring process gives up the lock before the control socket and never unlocks again: the lock is the successor's
-- A retiring process stops listening only after the successor was started, and closes its kit servers only after its running calls ended, since closing aborts them
+- A retiring process stops listening only after it tried to start the successor, and closes its kit servers only after its running calls ended, since closing aborts them
 
 State:
-- Issued but unbound grants, in memory only: retirement waits up to 60 seconds for them, any other stop loses them
+- Issued but unbound grants, in memory only: retirement waits a limited time for them, any other stop loses them
 - Which grant each bound grant id names, in memory only: a successor does not know the ids, only the tokens
 - Bound tokens, ports and the message store in files under the tool server's folder
 
 Facts:
-- Message requests and `intercom` calls that arrive once the store is to close are answered by the successor; on a plain stop they get no answer, and the message client repeats all but calls of the pool tool at the next server
+- Message requests and `intercom` calls that arrive once the store is to close are answered by the successor; on a plain stop they get no answer, and the message client repeats them at the next server, except a pool tool call already sent
 - The forwarders set `reusePort`: the successor listens on the same ports while this process still does
-- A call other than the message tool runs from its thread record's release, from this process's root without one on disk; a bound supervisor's from the current release. Listed names and schemas are this process's
+- A call other than the message tool runs from its thread record's release, from this process's root without one on disk; a session without a thread record, such as a bound supervisor's, from the current release. Listed names and schemas are this process's
 - A tool's schema is read from the CLI when a thread first lists it, not at start
 - An `issue` asked while retiring is answered by the successor
 - The forwarder disables fetch's timeout: a silent long call would otherwise be cut
 - Without a reachable engine the process releases its lock and exits with code 1
-- The control socket checks no role: that `grants.issue` serves the role supervisor only is the action's schema
-- A control request of an unknown kind is answered with an error
+- The control socket checks no role on `issue`
 - Messages that arrive before the delivery has started set off nothing; the first look finds them
 
 ## Directory

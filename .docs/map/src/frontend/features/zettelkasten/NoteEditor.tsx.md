@@ -1,6 +1,28 @@
 # `src/frontend/features/zettelkasten/NoteEditor.tsx`
 
-Edits a note's whole file as text, its YAML header included. Unsaved text outlives the view until the page reloads. A…
+Edits a zettelkasten note's whole file as text and saves it without silently overwriting other changes.
+
+Edited text is kept until saved or cancelled, also when the view is left, but not across a reload. A save is refused when the note changed elsewhere, and the user can then overwrite that change.
+
+Consumes:
+- The note's source from the backend and the library's edit action, which is given the text it expects to replace
+- The visual picker, to insert plots and diagrams
+
+Provides:
+- The editor, saving on the button or Ctrl/Cmd+S
+- Whether a note has a draft, and dropping it
+
+Invariants:
+- A deleted note's draft has to be dropped, else it opens in a later note of the same name
+- The note is marked read before its source is read, as marking changes the file
+- A visual that loads after the editor closed is not inserted, which would bring the draft back
+
+State:
+- Drafts with the text they replace, by note name, in a module-level map
+
+Facts:
+- Saving unchanged text closes without writing
+- An insert goes below the cursor's line, or to the end while the cursor is in the YAML header
 
 ## Directory
 

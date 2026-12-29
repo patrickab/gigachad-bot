@@ -1,6 +1,24 @@
 # `src/frontend/lib/domain/schedules.ts`
 
-Converts between the choices of the scheduled task form ("Weekdays at 08:00") and the backend's `Schedule`. Times are…
+Converts between the scheduled task form's choices, such as weekdays at 08:00, and the backend's schedule.
+
+Consumes:
+- The generated API schema for tasks, runs and schedules
+
+Provides:
+- The task, run and schedule types
+- A new form draft, the draft of a stored schedule, and the schedule of a draft (null while a needed field is empty)
+- A short day-and-time label and the wall time of an instant in a timezone
+
+Invariants:
+- Form times are wall times of the schedule's timezone, not of this browser
+- The cron strings `scheduleOf` writes must match the patterns `draftOf` reads, else a schedule reopens as raw cron
+
+Facts:
+- Biweekly is the weekly cron plus the `biweekly` flag
+- Monthly offers days 1 to 28 only: cron skips the months without a 29th, 30th or 31st
+- Cron expressions the form's patterns do not match open as the `cron` frequency
+- `dayAndTime` is the exception to the timezone rule: it uses this browser's clocks
 
 ## Directory
 

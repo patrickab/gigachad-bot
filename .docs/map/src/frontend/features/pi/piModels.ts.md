@@ -1,6 +1,17 @@
 # `src/frontend/features/pi/piModels.ts`
 
-Translates between the names of one model: the harness's, Pi's `provider` and `id`, and the catalog's selectors.
+Translates a model's name between the harness's form, Pi's provider and id, and catalogue selectors.
+
+Consumes:
+- The harness's model slug and the model catalogue's selectors
+
+Provides:
+- Pi's model from a harness model, the gateway's `<provider>/<id>` of a Pi model, and the Pi model a selector names
+
+Facts:
+- The slug is split at its first slash; without one the harness is the provider
+- The id of a model of provider `gateway` is already the gateway's full id
+- For a selector, a model of the session's own provider wins over the `gateway` one
 
 ## Directory
 

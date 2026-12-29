@@ -1,6 +1,15 @@
 # `src/frontend/components/content/passages/PassageActions.tsx`
 
-The two buttons at a selected passage: Ask and Comment. Pressing one keeps the selection.
+The Ask and Comment buttons shown next to selected text.
+
+Consumes:
+- The selection's screen rectangle
+
+Provides:
+- A floating toolbar in the page body with whichever of the two actions is given
+
+Facts:
+- The buttons prevent the pointer-down default so that pressing one keeps the selection
 
 ## Directory
 

@@ -1,6 +1,8 @@
 # `src/frontend/app/m/new`
 
-?
+The phone page `/m/new`: starts a new agent session, chat or factory task.
+
+The optional address parameters `kind`, `repo` and `text` prefill the screen; an unknown or missing kind means an agent session.
 
 ## Parent
 

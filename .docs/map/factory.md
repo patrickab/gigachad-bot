@@ -29,7 +29,7 @@ The check script runs its steps in a clean environment: with `--changed` or `--a
 | [`import_packages.py`](factory/import_packages.py.md)         | Custom import rule that checks the Python library's packages only import what their declared list allows. |
 | [`preview.sh`](factory/preview.sh.md)                         | Starts and stops the app copy the factory's final review checks, and feeds previews with plans and sample findings. |
 | [`preview_factory.py`](factory/preview_factory.py.md)         | Stand-in for the factory command inside a preview, so that it can change only the data fed into that preview. |
-| [`preview_findings.ts`](factory/preview_findings.ts.md)       | Writes made-up findings into a running preview so that its Findings panel can be judged on realistic entries. |
+| [`preview_findings.ts`](factory/preview_findings.ts.md)       | Writes made-up findings into a running preview so that its findings overview can be judged on realistic entries. |
 | [`preview_sample_plan.py`](factory/preview_sample_plan.py.md) | Gives a claimed app a made-up factory plan of its sample repository, so that its factory views have content. |
 | [`preview_sample_plan.ts`](factory/preview_sample_plan.ts.md) | Writes the records of a sample plan with a merged, a running and a blocked wave, for a claimed app to show. |
 | [`preview_seed.py`](factory/preview_seed.py.md)               | Fills a claimed app with sample content before it starts, so that a UI check finds one example of each kind. |
@@ -39,6 +39,8 @@ The check script runs its steps in a clean environment: with `--changed` or `--a
 
 - [`factory/gates.sh`](factory/gates.sh.md) — Checks and tests, run by hand and by the factory
 - [`factory/preview.sh`](factory/preview.sh.md) — Review preview of a wave, called by the factory
+- [`factory/preview_findings.ts`](factory/preview_findings.ts.md) — factory/preview.sh findings <preview url>
+- [`factory/preview_seed.py`](factory/preview_seed.py.md) — on_claim step of factory.yaml for a claimed app
 
 ## Imports from
 

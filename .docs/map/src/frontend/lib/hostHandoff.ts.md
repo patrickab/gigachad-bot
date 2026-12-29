@@ -1,6 +1,18 @@
 # `src/frontend/lib/hostHandoff.ts`
 
-Hands a composer's content to another host's gigachad when the user switches hosts in it. It travels in the address's…
+Carries a composer's typed text to another host's app when the user switches hosts.
+
+The content travels in the address's fragment, which a browser does not send to a server.
+
+Consumes:
+- The browser's address and history
+
+Provides:
+- The address on the other host with text and picked checkout
+- Reading the hand-over, or taking it so that a reload does not repeat it
+
+Facts:
+- The repository is named, not given by path, as paths differ between hosts; for the phone's chats it is the project's slug
 
 ## Directory
 

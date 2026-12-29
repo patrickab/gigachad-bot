@@ -1,57 +1,45 @@
 # `src/backend/routes/threads.py`
 
-The web app's API for agent chats: create, list, send to, fork and delete threads, and follow them live over a socket.
+The web app's API for agent threads: create, list, send to, fork and delete them, and follow them over sockets.
 
-A thread is one agent conversation, run by the separate Pi engine service, which the backend reaches through genai-host. This file is the browser's main way to it, beside the workbench and workspace routes: it checks who owns a thread, adds what the backend stores about threads (role, model and agent record, workspace, secrets, imports) and relays the engine's events to open pages. It also answers read-only transcripts of sessions that are not the user's threads, among them those of factory agents.
+A thread is one agent conversation, run by the separate Pi engine service, which the backend reaches through genai-host. These routes check who owns a thread, add what the backend stores about it (configuration, workspace, secrets, imports) and pass on the engine's answers. They also answer read-only transcripts of sessions that are not the user's threads, among them those of factory agents.
 
 Consumes:
-- The engine client for genai-host; its failures escape to the app-wide upstream error handlers, except an unknown thread (404) and an outdated engine on a send, which are answered here
+- The engine client for genai-host; an unknown thread (404) and an outdated engine on a send are answered here, other upstream failures by app-wide handlers
 - Postgres records of threads: owner, side questions, configuration, imports, workspaces, secret requests, UI-only parts and tool status
-- Postgres notifications for registered, adopted, hidden and archived threads, secrets, UI parts, tool status and notices, so changes made by another worker reach the sockets here
-- Factory workspaces, when the resolved settings of a new thread ask for a worktree
-- Pi and OMP session files on disk, for legacy sessions and read-only imports
-- The factory's record of an agent session, which names the engine threads whose Pi session files hold its conversation
+- Factory workspaces, when a new thread's settings ask for a worktree
+- Pi session files on disk for legacy sessions and imports, and the factory's record naming the threads of an agent session
+- genai-host's browser stream of a thread
 
 Provides:
-- One socket per page with per-thread event subscriptions and `threads_changed` announcements to the owner's sockets
-- Thread creation through `lib.threads.user_threads`, the user's thread list and the listed threads whose workspace holds unmerged work
-- The transcript in pages with long tool outputs shortened, and a whole tool output on request
-- A send the browser can repeat: with a `message_key` the thread already holds, it answers 204 as the first did and changes nothing
-- A relay between the browser panel and genai-host's browser stream of a thread
-- The role (null for `coding` or no record) and the agent of the thread's record in the summaries of the thread routes
-- A factory agent's whole conversation under its factory session id: its threads' items, oldest thread first
+- Thread creation, fork, side questions, list, search, archive and delete
+- The transcript in pages with long tool outputs shortened, whole tool outputs and images on request
+- Sending, interrupting, waiting messages (take back, steer), shell commands, harness commands, dialog and secret answers, removing turns
+- A send the browser can repeat: a `message_key` the thread already holds answers 204 and changes nothing
+- The thread feed socket and a relay between the browser panel and a thread's browser
+- A factory agent's whole conversation under its session id, oldest thread first
+- The usage report over all hosts and this host's usage records for the other hosts
 
 Invariants:
-- Every HTTP route needs host access, and a thread id in the path passes the ownership check; each socket subscribe checks ownership itself
-- In a preview, a thread it did not create answers 409 to every HTTP method but GET, except answering a secret request and noting a widget error; the browser panel's socket is refused for it too
-- The legacy routes reach an engine thread's file through the factory record of the asked session; they check no thread owner
-- Between two reads of a factory agent the joined list grows only at its end, apart from tool results filling their call, so the own file's `harness` entries are left out beside threads
-- A created thread, fork or side question is registered to its user before the answer
-- A model change reaches the stored record only after the engine accepted the switch
-- No default model is resolved or hard-coded here: genai-host's resolve route decides
-- Fixed paths such as `/defaults`, `/search`, `/skills` are declared before `/{thread_id}`
-- Archiving or deleting the thread a workspace was opened for releases the workspace first; a refused release fails the request with nothing deleted
+- Every HTTP route needs host access, and a thread id in the path passes the ownership check; the sockets check origin and ownership themselves
+- In a preview, a thread it did not create answers 409 to changes, except secret answers and widget errors; its browser socket is refused too
+- A secret value goes to genai-host alone, never into the database
+- Images are served only as `image/*` under a content policy, and widget pages sandboxed: both are untrusted content on this origin
+- A model change reaches the stored record only after the engine accepted it
+- Fixed paths such as `/defaults`, `/search` and `/skills` are declared before `/{thread_id}`
 - A new thread from this API runs on the coding role; the request can name an agent, not a role
 
-State:
-- Open sockets per user, in this process only
-- One Postgres listener per change kind and one all-threads engine stream per process, held only while a socket is open
-
 Facts:
-- When a change listener stands again after a failed attempt or loss, every socket of the process is closed with 1012 so the browser reconnects and reads again
-- A thread's relay whose engine stream ends without a failure posts an `error` frame unless the thread was deleted
-- The outbox of a socket has no bound: a slow browser's frames pile up in memory
-- A refused resume cursor becomes a `resync` frame
-- A read-only import has no engine thread: engine actions answer 409, except checkpoints, usage and fork
-- Listing threads mounts the repository of each thread read, unless the user unmounted it
-- A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats
-- A `message_key` is taken only with mode `prompt`; its field is aliased to stay snake_case on the wire
-- Images are served only as `image/*` under a sandbox content policy, because SVG would otherwise run script on this origin
-- A running thread with an open secret request is listed as `waiting`, but the single-thread route answers the engine's status
-- Removing turns forgets that the agent was told it reads the main checkout, so it is told again
-- A route that answers a summary must pass it through `user_threads.with_records`, else its `role` and `agent` are not the record's
+- A read-only import has no engine thread: routes taking `EngineThread` answer 409 and its `items` are empty
+- A side question's transcript holds only items after its fork
+- Legacy routes check no thread owner; the own file's `harness` entries are left out beside thread files so the joined list grows only at its end
 - A factory session whose threads have no file answers 404 with its own sentence; with only some missing the answer is `complete: false`
-- The configuration route answers with `exclude_unset`, so `agent` and `issues` are set explicitly there: the schema promises them
+- Listing threads mounts their repositories as file roots with a project, unless the user unmounted them
+- An open secret request makes a thread `waiting` in lists but not in the single-thread route
+- A send to an outdated engine answers 503 with code `engine_outdated`, which the browser holds and repeats
+- `message_key` is taken only with mode `prompt` and stays snake_case on the wire
+- Removing turns forgets the notes already told to the agent, so they are told again
+- Archiving or deleting answers 409 while the workspace opened for the thread cannot be released
 
 ## Directory
 

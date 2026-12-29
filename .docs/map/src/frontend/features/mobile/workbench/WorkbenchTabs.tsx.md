@@ -1,6 +1,15 @@
 # `src/frontend/features/mobile/workbench/WorkbenchTabs.tsx`
 
-The tabs between the phone's lists of documents (`/m/workbench`) and canvases (`/m/canvases`).
+Tabs that switch the phone between its list of documents and its list of canvases.
+
+Consumes:
+- The phone's route addresses and its screen trail
+
+Provides:
+- The Documents and Canvases tabs with the current one marked
+
+Facts:
+- Switching replaces the current screen instead of adding one; tapping the current tab does nothing
 
 ## Directory
 

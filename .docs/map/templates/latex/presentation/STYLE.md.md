@@ -1,24 +1,24 @@
 # `templates/latex/presentation/STYLE.md`
 
-Guide for building slides in the presentation theme: which slide pattern to use when, and the design rules.
+Guide to the presentation slide theme: which ready-made slide fits what, and how to use its macros.
 
-The LaTeX chat agent reads this first when a deck uses the presentation theme. It keeps decks consistent by having every slide start from a ready pattern, called a primitive, instead of custom markup.
+It keeps decks consistent by having every slide start from a primitive, a ready-made frame, instead of custom markup. It explains only the theme; how to write slides is left to the `gigachad-latex` skill.
 
 Consumes:
-- The macros of the theme and the patterns in `primitives/`
+- The theme's macros and the frames in `primitives/`, copied from `example.tex` or the primitive file
 
 Provides:
-- A table from what a slide should say to the pattern that fits it
-- The naming convention for theme macros, tunable lengths and internals
-- Limits per slide type, such as six steps, seven timeline rows or six references
+- A table from what a slide should say to the primitive that fits it
+- Slide rules and limits: one `\hl` per slide, up to six steps, seven timeline rows and six references per slide
+- The theme's colour levels, its naming convention for macros, and the tunable lengths and fonts
 
 Invariants:
-- The table of patterns must match the files in `primitives/`
-- The accent colour marks only the single thing in focus, and a deck adds no colours of its own
+- The table of primitives must match the files in `primitives/`
+- A deck adds no colours, and the accent marks only the one thing in focus
 
 Facts:
-- Rules shared by all themes live in the LaTeX agent's prompt, `templates/workbench/latex.md`; some are repeated here, such as the title as a claim and the source right under what is taken from elsewhere
-- Open-question marks from a draft do not exist in this theme and have to be settled before switching
+- `\question` of the draft theme is not defined here, so open points are settled before switching; `\visual` becomes a fitting primitive
+- Macros starting with `\gc@` are internal and not used in frames
 
 ## Directory
 

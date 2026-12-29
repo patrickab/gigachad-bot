@@ -1,6 +1,9 @@
 # `src/frontend/components/content/markdown/modules.d.ts`
 
-Declares the Turndown plugin that ships no types.
+Type declaration for the Turndown plugin that ships no types.
+
+Provides:
+- Lets `turndown-plugin-gfm` be imported
 
 ## Directory
 

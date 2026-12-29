@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/SessionCard.tsx`
 
-One agent session or chat in a picker: its state and title, with age and place on a second line.
+Entry of one agent session or chat in a picker: state, title, age and place or search snippet.
+
+Provides:
+- The two-line session entry and its text width
 
 ## Directory
 

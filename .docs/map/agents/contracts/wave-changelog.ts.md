@@ -1,6 +1,12 @@
 # `agents/contracts/wave-changelog.ts`
 
-What a wave's orchestrator hands over once the wave is reviewed: its changelog entry and its summary for the user.
+Defines how a wave's orchestrator hands over the reviewed wave's changelog entry and its summary for the user.
+
+Consumes:
+- The hand-over contract type
+
+Provides:
+- The `wave_changelog` hand-over: the entry, empty when the repository keeps no changelog, and a summary only when asked for
 
 ## Directory
 

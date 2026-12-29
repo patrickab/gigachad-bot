@@ -2,18 +2,16 @@
 
 Desktop screens of the agent factory: follow, review and steer a repository's background coding tasks and plans.
 
-The agent factory runs coding agents in the background, checks their work and merges it. Here the user sees which work waits on them, reads what an agent did, comments on its changes, tries a preview of the result, chooses which models the factory may use and the big model of a new task, and sets up a repository's `factory.yaml`, the file that declares its checks and settings, through a form that saves and commits it. A task is one piece of coding work; a wave is a group of tasks reviewed and merged together.
+The agent factory runs coding agents in the background, checks their work and merges it; without these screens the user could not see what waits on them or step in. A task is one piece of coding work and a wave is a group of tasks reviewed and merged together: here the user follows both, starts a task, comments on its changes, tries a preview of its result, reads the repository's changelog and agent pages, and manages the factory's models and settings. `panel/` holds the factory's views of plans, open decisions and analytics, which the app shell, these screens and the coding-agent tab show.
 
-A factory tab names a repository and optionally a task, and `FactorySurface.tsx` shows the board or that task's screen accordingly. Both take their data from `useFactoryTasks.ts`, which reads the task and wave lists through the frontend's shared factory reads: one read for all views asking the same, repeated when the backend reports a change, as soon as a view is visible, and after the user's own starts and commands. The task list holds the unfinished and recently finished tasks; the board reads the whole history once the user asks for all, and a task no list holds is asked by its id. Both lists hold rows, only what the board shows of a task or wave; the rest, such as a task's branch and last message or a wave's reviews and merge, is read when that task or wave is opened, again each time its row changed, and again after a delay while a view stays open on a failed read. The task screen adds the task's history and, while the session pane is shown, its agent session. Both are read again when the backend reports news of that session, and on a slow repeat while the agent works, because a killed one reports nothing. The screen reads the diff only while a pane showing its files is open or review comments are pending, again when the history has grown. Messages and review comments go back to the factory as text for the coder. After a failed read the last known data stays on screen beside the error, and a refused start stays on the board as a card until it is retried or dismissed, or the page is reloaded.
-
-Any single agent (coder, orchestrator, reviewer, architect, scout) opens as a page beside the tab in front (`AgentPage.tsx`): its overview and, on request, one of its sessions. `panel/` is a separate part: the panel beside an agent session that shows and steers the factory work of that session, with its plan graph.
+A factory tab names a repository and optionally a task, and `FactorySurface.tsx` shows the board or that task's screen. Both read through `useFactoryTasks.ts`: lists of rows with only what a list shows, shared by all views and read again when the backend reports a change, and the detail of a task or wave once it is opened. The task screen adds the task's history, diff and agent session, and messages and review comments go back to the factory as text for the coder. After a failed read the last known data stays beside the error, and a refused task start stays on the board until it is retried, dismissed or the page is reloaded.
 
 ## Boundaries
 
-- The board, changelog and agent page are loaded through `LazyFactory.ts`: a static import puts them in the start page's bundle
-- `features/pi` may import `panel/` and nothing else of this directory, because the board and task screen import `features/pi`
-- `panel/` imports neither `features/pi` nor the rest of this directory; of other features only `features/editor`
-- Whether a task can be messaged, retried, cancelled or deleted comes from the factory with the task, never derived here from its state
+- The app shell loads the board, changelog and agent page through `LazyFactory.ts`: a static import puts them in the start page's bundle (LazyFactory.ts)
+- The coding-agent feature (`features/pi`) may import `panel/` but nothing else of this directory, because the board and task screen import `features/pi` (panel/agentWindow.ts)
+- The phone's factory screens reuse the state rules and task readers here and draw their own screens
+- Whether a task can be messaged, retried or cancelled follows the actions the factory lists for it, not its state (TaskView.tsx, AgentPanel.tsx)
 
 ## Where to change
 
@@ -32,7 +30,7 @@ Any single agent (coder, orchestrator, reviewer, architect, scout) opens as a pa
 
 | Name                                                                | Description |
 | ------------------------------------------------------------------- | --- |
-| [`panel/`](factory/panel.md)                                        | ? |
+| [`panel/`](factory/panel.md)                                        | The agent factory's views in the app: plans and their progress, decisions awaiting the user, and analytics. |
 | [`AgentPage.tsx`](factory/AgentPage.tsx.md)                         | The page of one factory agent: its overview, and on request the transcript of one of its sessions |
 | [`AgentPanel.tsx`](factory/AgentPanel.tsx.md)                       | Side panel of a factory task: what its coding agent did, and a box to send that agent a message |
 | [`ChangelogView.tsx`](factory/ChangelogView.tsx.md)                 | Shows a repository's changelog: what each factory merge into its default branch changed, newest first. |
@@ -52,7 +50,7 @@ Any single agent (coder, orchestrator, reviewer, architect, scout) opens as a pa
 | [`factoryDetail.ts`](factory/factoryDetail.ts.md)                   | Writes the markdown overviews that the agent windows show for orchestrators, reviewers, scouts and plans |
 | [`items.ts`](factory/items.ts.md)                                   | Defines how a workspace tab names a factory board or one of its tasks, and reads that name back |
 | [`requestImages.tsx`](factory/requestImages.tsx.md)                 | Attaching images to a factory request or message: picking, pasting, listing and sending them |
-| [`snapAgentView.tsx`](factory/snapAgentView.tsx.md)                 | A factory agent (coder, orchestrator, reviewer, architect, scout, ...) as a page beside the tab in front. |
+| [`snapAgentView.tsx`](factory/snapAgentView.tsx.md)                 | Opens a factory agent's page as a view beside the tab in front |
 | [`states.ts`](factory/states.ts.md)                                 | Decides which state a factory task shows, its colour and its column on the board |
 | [`taskBrief.ts`](factory/taskBrief.ts.md)                           | Writes a factory task up as readable text: its request, final message and what was said to and by its coder |
 | [`taskReview.ts`](factory/taskReview.ts.md)                         | Holds a factory task's diff and the user's review comments on it, and sends them to its coder as one message |

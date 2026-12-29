@@ -1,6 +1,16 @@
 # `src/frontend/features/pi/findings/snapFindingsView.tsx`
 
-The findings of the front thread's repository as an overview in the left sidebar, and each finding as content beside…
+Registers the findings views: the sidebar overview and each finding's page beside the tab.
+
+Consumes:
+- The snap view system (views that float or dock in the sidebar, side panel or a tab) and finding paths
+
+Provides:
+- The overview view definition; its contents and the finding page load lazily in the browser
+
+Facts:
+- A finding's page is keyed without the closed reason, so reopening keeps the page
+- Dismissing from the page closes it
 
 ## Directory
 

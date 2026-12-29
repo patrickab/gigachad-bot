@@ -1,6 +1,26 @@
 # `src/lib/storage/db_schema.py`
 
-Apply checksum-protected PostgreSQL schema steps.
+Creates and upgrades the PostgreSQL schema by applying numbered SQL files, each exactly once.
+
+Consumes:
+- The SQL steps `db/schema/NNNN_*.sql`, in name order
+- `GIGACHAD_DATABASE_URL` when no URL is given
+
+Provides:
+- `upgrade`: applies all pending steps in one transaction or none, and returns their names
+- `database_url` for the rest of the app
+
+Invariants:
+- An applied step file is never edited: its checksum is recorded and a difference raises `RuntimeError`; a schema change is a new numbered file
+
+State:
+- The table `applied_schema_steps` with each step's name and checksum
+
+Facts:
+- An advisory lock makes several workers starting at once upgrade one after the other
+- A new database runs the base `0057_schema.sql`; an older one that has `0057_workspace_review_rulings.sql` gets the base recorded without running it
+- An older database lacking that step is refused unchanged and must first be upgraded with commit `85e6c5d183`
+- The `python -m lib.storage.db_schema upgrade` command in that refusal belongs to the old commit: this file has no command line
 
 ## Directory
 

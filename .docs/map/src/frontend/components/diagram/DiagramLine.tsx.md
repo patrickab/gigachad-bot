@@ -1,6 +1,18 @@
 # `src/frontend/components/diagram/DiagramLine.tsx`
 
-The line of a diagram connection along given points, with its arrow and label, for use inside a React Flow edge type.…
+Draws one diagram connection along given points with arrow and label, for use in a React Flow edge.
+
+Consumes:
+- The edge routing path functions, React Flow's store and label layer, and the diagram's detail level
+
+Provides:
+- A line with shape, emphasis, dashed, active and colour variants
+- A label that scales with the detail level and hides at the smallest
+
+Facts:
+- The line can be pressed only in an editable diagram
+- Dashed lines are drawn from the head, so that lines sharing their last stretch fill the same places
+- It renders again only when the zoom doubles or halves, except while its label is edited
 
 ## Directory
 

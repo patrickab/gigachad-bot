@@ -19,17 +19,17 @@ An interaction starts at the key press or click being handled, in `interactions.
 
 | Name                                             | Description |
 | ------------------------------------------------ | --- |
-| [`index.ts`](perf/index.ts.md)                   | Records what the user waits for in the page: views import this entry to mark when an interaction starts and what is… |
+| [`index.ts`](perf/index.ts.md)                   | Entry to the web app's performance recording: views mark here when an interaction starts and what is on screen. |
 | [`interactions.ts`](perf/interactions.ts.md)     | Times user interactions from the input event to the paint of each of their steps. |
-| [`presses.ts`](perf/presses.ts.md)               | The user's key presses, clicks and touches: when the last one happened and which one is being handled now. |
-| [`recording.ts`](perf/recording.ts.md)           | Whether this page load records performance at all; off until turned on. |
-| [`records.ts`](perf/records.ts.md)               | The bounded buffer of the page's performance records, which wait here to be sent. Import only types of the data layer:… |
-| [`requestHeaders.ts`](perf/requestHeaders.ts.md) | The two headers that mark every request of the data layer for the performance records. Never import the data layer… |
-| [`requestTimings.ts`](perf/requestTimings.ts.md) | Which requests ran under an interaction's trace, and how long: from the browser's resource timing. |
-| [`sending.ts`](perf/sending.ts.md)               | Sends the buffered records to the backend: now and then while the page is idle, and at once when it gets hidden. A… |
+| [`presses.ts`](perf/presses.ts.md)               | Notes when the user last pressed a key, clicked or touched, to tell user-caused work from background work. |
+| [`recording.ts`](perf/recording.ts.md)           | The switch saying whether this page load records performance; off until turned on. |
+| [`records.ts`](perf/records.ts.md)               | Holds the page's performance records in a bounded buffer until they are sent to the backend. |
+| [`requestHeaders.ts`](perf/requestHeaders.ts.md) | Builds the two headers that mark each backend request for performance records, and tells agent browsers apart. |
+| [`requestTimings.ts`](perf/requestTimings.ts.md) | Works out how many requests a user action made and how long they ran, from the browser's resource timing. |
+| [`sending.ts`](perf/sending.ts.md)               | Sends the buffered performance records to the backend, when the page is idle and when it is hidden or closed. |
 | [`smoothness.ts`](perf/smoothness.ts.md)         | Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory. |
-| [`streamMessages.ts`](perf/streamMessages.ts.md) | Counts the messages the data layer receives, as one `browser.socket` record per minute, type and cause. Never import… |
-| [`view.ts`](perf/view.ts.md)                     | What the user has in front, as views report it: surface, size class, device and whether an answer streams. |
+| [`streamMessages.ts`](perf/streamMessages.ts.md) | Counts the live-stream messages the web app receives, as one performance record per minute, type and cause. |
+| [`view.ts`](perf/view.ts.md)                     | Keeps what the user has in front for performance records: surface, list size, device and whether an answer streams. |
 
 ## Imports from
 

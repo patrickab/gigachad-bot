@@ -1,6 +1,15 @@
 # `packages/agent-factory/src/base/thread-record.ts`
 
-Where the record of an engine thread lies (contract factory-thread-agents) and the variable naming it to the thread's…
+Says where an engine thread's record file lies and which environment variable points an agent's commands to it.
+
+The record's writer, its readers and the shell of a reading thread share these two definitions. It is kept tiny because every start of that shell pays for its imports.
+
+Provides:
+- The variable name `FACTORY_PI_SLOT_ASSIGNMENT`, set only for a factory agent's commands
+- The record path `<factory home>/threads/<session>.json`
+
+Facts:
+- Keep its imports minimal
 
 ## Directory
 

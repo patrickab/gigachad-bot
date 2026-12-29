@@ -50,11 +50,11 @@ A read of the whole map takes the files from git, analyses their source and atta
 | [`file-reads.ts`](repo_map/file-reads.ts.md)         | Records which files a piece of work reads, so that its result can be kept until one of them changes. |
 | [`git.ts`](repo_map/git.ts.md)                       | All git access of the repository map: lists files, reads them at a commit and finds what changed. |
 | [`index.ts`](repo_map/index.ts.md)                   | Public library surface of the repository map: what other packages can import from it. |
-| [`paths.ts`](repo_map/paths.ts.md)                   | Repository-relative POSIX paths: the directories a path lies in or below, and an order that ignores the locale. Needs… |
+| [`paths.ts`](repo_map/paths.ts.md)                   | Helpers on repository-relative paths: parent and enclosing directories, and an ordering that ignores the locale. |
 | [`store.ts`](repo_map/store.ts.md)                   | Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely. |
-| [`test-setups.ts`](repo_map/test-setups.ts.md)       | The files the bun and vitest configurations of an import graph name for a test run, added to the graph for… |
+| [`test-setups.ts`](repo_map/test-setups.ts.md)       | Finds which files bun and vitest configurations load for a test run and adds them to the import graph. |
 | [`types.ts`](repo_map/types.ts.md)                   | Shared data shapes of directory overviews, and the repository map's own error type with its codes. |
-| [`usage.ts`](repo_map/usage.ts.md)                   | Answers who uses a file, computed from the code of the working tree or a commit: its importers, the users of each name… |
+| [`usage.ts`](repo_map/usage.ts.md)                   | Answers who uses a file: its importers, the users of each name it offers and the tests that load it. |
 
 ## Entry points
 

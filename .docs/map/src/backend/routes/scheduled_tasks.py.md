@@ -1,6 +1,19 @@
 # `src/backend/routes/scheduled_tasks.py`
 
-`/api/scheduled-tasks`: lists, changes and runs the user's scheduled tasks. Host access only.
+HTTP API to list, create, change, delete and run the user's scheduled agent tasks.
+
+Consumes:
+- `lib.threads.scheduled_tasks` for the user's stored tasks and `task_scheduler` to start a run
+
+Provides:
+- Routes under `/api/scheduled-tasks`, including a task's runs and running one now beside its schedule
+- An unknown task answers 404, a refused definition 422 and a running task 409
+
+Invariants:
+- Every route needs host access and works on the requesting user's tasks only
+
+Facts:
+- Running now answers 409 when the task's thread is foreign to this instance, as in a preview
 
 ## Directory
 

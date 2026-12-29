@@ -1,6 +1,17 @@
 # `agents/contracts/page-verdicts.ts`
 
-What a scout that checks pages of the repository's map answers with: its verdict on each page, the wrong documentation…
+Defines how a scout that checks repository map pages reports its verdict on each page and the errors found.
+
+Consumes:
+- The shared code finding and non-blank text shapes
+
+Provides:
+- The `page_verdicts` hand-over: per page holds or corrected, each correction with its error kind and source lines
+- The searches run for kept absolute words, wrong documentation the scout cannot change, and optional code findings
+- The list of error kinds
+
+Facts:
+- The refusal of a page that holds an absolute word but names none is for the receiver: the schema does not check it
 
 ## Directory
 

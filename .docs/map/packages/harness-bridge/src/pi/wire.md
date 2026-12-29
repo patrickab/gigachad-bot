@@ -23,7 +23,7 @@ A running service may be older or newer than the client. A client counts a servi
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`operations.ts`](wire/operations.ts.md)               | Declares every method the Pi service answers, with its input, output and the abilities it gives. |
+| [`operations.ts`](wire/operations.ts.md)               | Declares the methods the Pi service answers, with their inputs, outputs and the abilities they give. |
 | [`paths.ts`](wire/paths.ts.md)                         | Where the Pi service keeps its files and where its socket lies. |
 | [`protocol.ts`](wire/protocol.ts.md)                   | Defines the message format between the background Pi service and its clients: one JSON frame per line on a socket. |
 | [`serviceLaunch.ts`](wire/serviceLaunch.ts.md)         | The settings a client passes to start a Pi service. |

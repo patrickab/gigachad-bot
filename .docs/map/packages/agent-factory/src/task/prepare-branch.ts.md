@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/task/prepare-branch.ts`
 
-Prepares a branch for landing in its worktree: commits it, squashes it onto its base, brings the target in, drops…
+Gets a task's branch ready to land: commits, squashes, brings in the target, and saves the work of dead tasks.
+
+Merges, upstream syncs and wave landings go through it, and the pool of agent work folders uses it before it reuses the folder of a dead task.
+
+Consumes:
+- Git helpers, the task record from its session log, and the protected paths of the repository's factory config
+
+Provides:
+- Commit and squash of a task branch onto its base, excluding protected paths
+- Target integration that answers the conflicting files, by rebase, or by merge for waves, plans and branches with merge commits
+- Saving a dead task's work before its folder is reset, and removal of a wave's added acceptance tests
+- The scratch folder of a coder, which git ignores
+
+Invariants:
+- No step leaves a checkout half merged; uncommitted changes that do not apply back reset the branch to before with them restored, and a rebase that cannot be aborted throws
+- A branch whose commits others hold is merged, never rebased, or resolved conflicts would return
+- A failed save of a dead task's work throws, so the folder is kept
+
+State:
+- Work that cannot be committed is kept under `refs/factory/tasks/<task id>/unsaved/<commit>`
+
+Facts:
+- A rebase from a stack commit (an upstream task's work) replays only the task's own commits
+- A stacked branch with merge commits that already holds the target still gets the stack's changes the target lacks taken out
+- A rebase that stopped although git's rerere resolved every conflict is continued
+- A conflict task is squashed onto the target commit its branch holds, not onto the commit with conflict markers
+- Commits here skip hooks (`--no-verify`)
 
 ## Directory
 

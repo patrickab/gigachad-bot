@@ -1,6 +1,13 @@
 # `packages/harness-bridge/src/pi/service/modelRequests.ts`
 
-Pages through the model requests of a session's current conversation, also of turns that ran before this service.
+Operation group of the Pi service that pages through the model requests of a session's current conversation.
+
+Consumes:
+- The session's conversation as the service reads it, which includes turns that ran before this service started
+- The declared methods and capability `modelRequests`
+
+Provides:
+- The `sessions.modelRequests` method, oldest first, paged by the shared page rules
 
 ## Directory
 

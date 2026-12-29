@@ -2,36 +2,36 @@
 
 Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went.
 
-The table kept for a finished wave shows how each agent spent its effort; this module derives those numbers from the session's entries, without any I/O. It also decides which failed tool results are real failures and which are only a command's normal outcome or a probe.
+The factory's tables and reports show how each agent spent its effort; this module derives those numbers from the session's entries, without any I/O. It also decides which failed tool results are real failures and which are only a command's normal outcome or a probe.
 
 Consumes:
 - Session entries in Pi's shape, with the model-call definition of the metrics module
-- A task session's factory-round and factory-state entries, which cut it into rounds
+- A task session's `factory-round` and `factory-state` entries, which cut it into rounds
 - The name of the tool that starts a subagent
 
 Provides:
 - The figures of one agent, and the sum over several
 - The time in model calls and in tool calls, and per round its start, end and cost
-- The one list of tools that change files, and the one test for an `ask` of `factory_message`
+- The one list of tools that change files, the message tool's two names and the one test for an `ask` of it
 - The one rule for telling a failed tool call from a command that exited non-zero and from a probe
 - How much output an agent produced before its first file change
 
 Invariants:
-- Token totals and peak context include cache-warming entries; turns count assistant messages only
-- Waiting covers subagent calls until their result and an agent's questions (an `ask` of `factory_message`, or `ask_supervisor`) until the next user message, never the model; a task's session, known by its `factory-task` entry, counts no question
+- Token totals and peak context include `usage` entries such as cache warming; turns count assistant messages only
+- Waiting covers subagent calls until their result and questions (an `ask` of the message tool, or `ask_supervisor`) until the next user message, never the model; a task's session, known by its `factory-task` entry, counts no question
 - A subagent call is a call of `spawn_subagent`, or of `scout` in sessions that have that tool: dropping the second name loses their waiting time
 - A probe is counted apart and never as a failed call
 - Tool calls that run side by side count their time once
 - It does no I/O and imports at run time only light modules, so detached runners may load it
 
 Facts:
+- The message tool is `intercom` in threads and `factory_message` in a user's own Pi and in older logs
 - A shell command's exit is recognised by a line in Pi's result text, `Command exited with code N`: a changed wording there, or an error text cut before that line, breaks the classification
-- A model call is timed from its message's own start stamp to its entry's time; a message that carries no earlier start (a thread's answer no model request tells of) is timed from the message before it
+- A model call is timed from its message's own start stamp to its entry's time; a message that carries no earlier start is timed from the message before it
 - A tool call whose turn was cut off never gets a result: the next task state entry closes it and its time is not counted
 - An errored assistant message without usage is a thread's failed turn: the cost of its round is unknown
 - Exit codes 126 and 127 mean the command could not run and count as failures
-- Token counts of tool arguments and results are estimates from characters; plain text output is what remains after reasoning and the estimated tool arguments, floored at zero
-- A coder's question is left out of waiting: one that pauses the task is counted by the task's own waiting state, one with a default holds nothing up
+- Token counts of tool arguments and results are estimates; plain text output is what remains after reasoning and the estimated tool arguments, floored at zero
 
 ## Directory
 

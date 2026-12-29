@@ -10,24 +10,28 @@ Consumes:
 - Keyed context injection of the engine and the tool server's session transport
 
 Provides:
-- At-least-once delivery, made harmless to repeat by the message id as key
-- One delivery attempt at a time per address
+- Delivery repeated until recorded, made harmless to repeat by the message id as injection key
+- One delivery attempt at a time per address; a session outside the engine is offered its oldest message only
+- Reading a post's undelivered messages, which first sends back those its standing no longer allows
 
 Invariants:
-- A message leaves its inbox only once its recipient holds it
-- First reactions are called one after another in the order stored
+- A message is marked delivered only once its recipient holds it
+- First reactions are called one after another in the order stored, and a message's delivery starts after its own
 - A send-back inside a reaction is not awaited, else it would wait for itself
 - Every await can span `close`, so the pools check again before the next call or write
-- Failed attempts are not remembered in memory: a repeating look finds them in the store
 
 State:
-- Attempts under way and first reaction calls in memory; everything to repeat is found again in the store
+- Attempts under way and first reaction calls in memory; what to repeat is found again in the store
 
 Facts:
 - Failures are retried by a timer, every 30 s by default
-- `post` with a stored id changes nothing: the store answers the stored message, also for an answer whose question is closed
-- A first reaction call that hangs holds back every later message of all pools
-- A failed reaction is repeated beside the first calls, so it holds back no new message
+- A post address is never pushed to: its owner reads and confirms
+- For an `isReachedInTurnOnly` recipient the injection starts no turn, and one that finds the session idle is sent back although the text now stands in its conversation
+- A return more than a day after the original was stored starts no turn in its sender
+- A `returned` message whose own recipient is gone is dropped and logged
+- A `post` with a stored id stores nothing: the store answers the stored message, also for an answer whose question is closed
+- A first reaction call that hangs holds back every later message of all pools; a failed one is repeated beside the first calls and holds back none
+- A second `start` rejects: pools belong to one tool server
 
 ## Directory
 

@@ -1,6 +1,27 @@
 # `conftest.py`
 
-What every test gets without asking: a stripped environment, scratch folders and a database per xdist worker.
+Shared pytest setup for every Python test: a clean environment, scratch folders and a database per parallel worker.
+
+Without it tests would write into the user's real agent and state folders or share one database. It also spreads slow test files over the parallel workers and collects tests with the garbage collector off.
+
+Consumes:
+- The `tests` package, whose import strips the host's environment variables
+- `POSTGRES_TEST_DATABASE_URL`, naming a PostgreSQL server on which databases can be created and dropped through `postgres`
+- Private hooks of pytest-xdist's `loadfile` scheduler (`_split_scope`, `_assign_work_unit`, `workqueue`)
+
+Provides:
+- For every test, scratch `XDG_STATE_HOME`, `PI_CODING_AGENT_DIR` and `MEMORY_STORE_ROOT`
+- A test database URL that under xdist names a temporary database of the worker's own; without a URL or worker variable the given value passes through
+- One scratch folder per test, removed after it
+
+Invariants:
+- It imports no module of `lib`, not even through a helper, or the test selection counts that module as used by every test
+- Workers never share a database, because tests truncate it and listen on it
+
+Facts:
+- The long and the spread test files are named by path: a renamed file silently loses its special scheduling
+- The special scheduling applies only with `--dist loadfile`
+- Scratch folders are removed explicitly because pytest's retention setting covers `tmp_path` alone
 
 ## Directory
 

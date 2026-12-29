@@ -1,6 +1,6 @@
 # `packages/agent-factory/src/notify/decisions.ts`
 
-Logs the decisions of a supervisor and its waves' orchestrators and finds the open notice each one answers.
+Logs a supervisor's decisions and finds the open notice each one answers.
 
 When a supervisor retries a wave or answers a coder, that settles a notice shown earlier. This file works out that notice from the current state, so clients can tie the answer to the question. The log also holds decisions the supervisor took on the owner's behalf.
 
@@ -14,9 +14,9 @@ Provides:
 
 Invariants:
 - Keys come from the notification code itself, never rebuilt here, but the answered key can be one never sent: a block grouped with others reaches the supervisor under the first block's key
-- A coder's question in an orchestrated wave that builds or orchestrates answers the orchestrator's note that passed it on, and nothing while no note has
+- A coder's question in an orchestrated wave whose stage starts tasks answers the orchestrator's note that passed it on, and nothing while no note has
 - Any other task whose wave is not building, or that the standstill of its stuck wave names, answers its wave's notice, since the wave speaks for it then
-- The stored shape changes only by additions: gigachad-bot reads it
+- The stored shape changes only by additions: gigachad-bot reads it (stated in the header)
 
 State:
 - `<factory home>/decisions/<session>.jsonl`, append-only, one file per supervisor session
@@ -24,9 +24,10 @@ State:
 Facts:
 - The cause must be read before the action changes the state, or the open notice is gone
 - Null and an empty cause differ: null means the action is no decision, an empty one a decision that settles nothing open
-- Only notices that need attention can be answered; quiet ones never count as settled
-- A wave stands still when it builds, nothing of it runs or can start and nobody was asked; it is stuck once its orchestrator, if it has one, was told
+- Wave and task notices count as answerable only with an attention tone
 - While a standstill's wave is not yet stuck, an action on a task it names answers the task's own key, although the notifier holds that notice back
+- A task not yet started (no record) answers its wave's notice
+- An answer to a coder's question that is no longer the one the task waits with is no decision
 
 ## Directory
 

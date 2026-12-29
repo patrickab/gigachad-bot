@@ -1,6 +1,28 @@
 # `packages/agent-factory/src/task/gate-progress.ts`
 
-How far the gates of a landing are, while they run (contract gate-progress).
+Publishes how far the checks (gates) of a running landing are, so a user can see progress and estimate the rest.
+
+A gate reports its tests through a file or through pytest's own progress output; each gate also has its usual run time from recent passed runs.
+
+Consumes:
+- The file a gate writes, named by `FACTORY_PROGRESS`, as `<done>/<total>[ <unit>]`
+- Pytest output, and the recently recorded commands of the run facts
+
+Provides:
+- A run wrapper that reports a gate's test progress, and a tracker that keeps the state of all gates of one landing or proof
+
+Invariants:
+- Best effort: a failure here fails no gate and no landing
+
+State:
+- `<factory home>/gate-progress/<id>.json`, rewritten on each change and removed at the end; gigachad-bot reads it directly
+
+Facts:
+- The state file does not tell whether the run still lives: read it only while the workspace lands or its full run runs
+- Once a gate wrote a valid progress file, its output no longer counts
+- Output progress is not shown before pytest's first share, so the usual time stands instead of a lasting 0
+- State files unchanged for 7 days are removed as left by killed runs
+- The usual time is the median of a command's last 5 passed runs within 14 days
 
 ## Directory
 

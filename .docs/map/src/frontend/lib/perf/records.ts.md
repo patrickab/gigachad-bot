@@ -1,6 +1,26 @@
 # `src/frontend/lib/perf/records.ts`
 
-The bounded buffer of the page's performance records, which wait here to be sent. Import only types of the data layer:…
+Holds the page's performance records in a bounded buffer until they are sent to the backend.
+
+Consumes:
+- The data layer's record type, as a type only
+- The current surface, device and size class, added to a record's detail
+
+Provides:
+- Adding a record, hearing of each added record and emptying the buffer into sendable records with their age
+
+Invariants:
+- Import only types of the data layer: this file runs before that is set up
+- A record older than 24 hours is dropped, because the backend refuses it and with it the whole batch
+- A record's values must fit the backend's patterns: one that does not gets the whole batch refused
+
+State:
+- At most 1,000 records in memory; a full buffer drops the oldest
+
+Facts:
+- A record's content is built when it leaves the buffer, not when added, because the browser reports an event's requests late
+- There is one listener for added records: registering replaces the former one
+- A detail given by the record wins over the current view's
 
 ## Directory
 

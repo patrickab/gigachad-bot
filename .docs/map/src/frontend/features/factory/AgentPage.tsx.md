@@ -3,16 +3,22 @@
 The page of one factory agent: its overview, and on request the transcript of one of its sessions
 
 Consumes:
-- The agent's handle `<role>:<id>`
-- The factory's answers about waves, plans, scouts and tasks, depending on the role
+- The agent's handle `<role>:<id>`; coder, documenter, orchestrator, reviewer, architect and scout are understood, any other shows an error
+- The factory's answers about tasks, waves, plans, scouts and their agent rows, depending on the role
 
 Provides:
 - An overview per role and a switch to each of the agent's sessions
+- For a coder or documenter: j and k scroll, h and l step to the started tasks of the same wave through the caller's `onOpenAgent`
+
+Invariants:
+- The caller must not key the page by the handle: the wave's list stays read while the user steps through its tasks
 
 Facts:
-- A handle names no repository: for a coder or documenter the task read by id does, and only then can the repository's list keep the row current
-- No notice tells that an agent was killed: only the slow fallback read of an orchestrator or reviewer page finds it, which also ends the repeated reads of its open session
-- A scout's page has no notice topics and relies on the fallback read
+- A handle names no repository: for a coder or documenter the task read by id supplies it, and the repository's task list is read from then on
+- A task in a wave takes its sessions from the wave's agent rows, one outside a wave from its own session
+- No notice tells that an agent was killed: an orchestrator, reviewer, architect or scout page finds it by the fallback read, which runs while the agent is active or the last read failed
+- A scout page subscribes to no notice topics, and a scout without report or error counts as active because a waiting scout has no active row
+- The page takes the focus for its keys on each task, unless the user is typing in a text field
 
 ## Directory
 

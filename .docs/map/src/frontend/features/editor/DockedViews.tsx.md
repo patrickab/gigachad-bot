@@ -1,6 +1,17 @@
 # `src/frontend/features/editor/DockedViews.tsx`
 
-The snap views docked in the enclosing tab, each a tab of its side panel.
+Shows the floating views docked in the current tab as tabs of its side panel.
+
+Consumes:
+- The open views and their kinds from the snap-view system
+- The side panel's pinned tabs
+
+Provides:
+- Each docked view's tab can be closed, which closes the view, or floated again by click or drag
+
+Facts:
+- A view whose panel tab is not shown is reported as covered
+- Outside a tab, or for an unknown kind, nothing is shown
 
 ## Directory
 

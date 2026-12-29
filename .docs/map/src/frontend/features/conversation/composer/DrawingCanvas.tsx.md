@@ -1,6 +1,26 @@
 # `src/frontend/features/conversation/composer/DrawingCanvas.tsx`
 
-The composer's drawing pad: pen and eraser strokes, confirmed as an uploaded image. A failed confirm says why and keeps…
+Drawing pad of the message box, whose pen strokes are uploaded as an image on confirm.
+
+Consumes:
+- Stroke outlines and their rendering to JPEG
+- The file upload of the chat and project
+- Theme colours for ink and paper
+- The key scope and whether the tab is active, for the undo shortcut
+
+Provides:
+- `onConfirm` gets the uploaded attachment; a failed upload or confirm says why and keeps the strokes
+- A click outside does not close it, so strokes are not lost
+
+State:
+- The strokes live in the component and are gone when it closes
+
+Facts:
+- Touch pointers are ignored, so a hand resting on the screen draws nothing
+- Erasing works with a pen's eraser button and removes whole strokes near the pointer
+- Pressure is simulated, because live pen input carries no real pressure
+- Each stroke keeps the colour it was drawn with
+- The error line lies over the drawing: beside it, it would shrink the area the export takes
 
 ## Directory
 

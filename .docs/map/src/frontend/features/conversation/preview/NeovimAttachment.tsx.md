@@ -1,6 +1,17 @@
 # `src/frontend/features/conversation/preview/NeovimAttachment.tsx`
 
-A text attachment edited in Neovim, stored through the preview's `onContentChange`.
+Lets a text attachment be edited in Neovim from its preview.
+
+Consumes:
+- The Neovim editor and its terminal session
+- The preview's `onContentChange`, which stores the text
+
+Provides:
+- `:w` stores the buffer and `:q` closes
+- Without `onContentChange` nothing is stored
+
+Facts:
+- The buffer takes the text that was stored, which may hold merged changes of the source; otherwise the next `:w` would drop them
 
 ## Directory
 

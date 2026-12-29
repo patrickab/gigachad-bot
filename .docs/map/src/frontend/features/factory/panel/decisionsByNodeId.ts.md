@@ -1,6 +1,15 @@
 # `src/frontend/features/factory/panel/decisionsByNodeId.ts`
 
-The owner's open decisions by the node of the plan graph they belong to.
+Hook giving the owner's open decisions by plan graph node without changing identity needlessly
+
+Consumes:
+- The decision items, overview cards and work graph, filed by the decide inbox model
+
+Provides:
+- A map that stays the same object until its content changes
+
+Facts:
+- The stable identity matters because the plan graph lays out anew for another map
 
 ## Directory
 

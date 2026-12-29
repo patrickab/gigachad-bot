@@ -1,6 +1,15 @@
 # `src/frontend/components/diagram/DiagramSurface.css`
 
-React Flow ships a light palette of its own. Mapped to the app's tokens, so its selection box, handles and connection…
+Maps React Flow's colours to the app's theme and thickens strokes when zoomed out.
+
+Consumes:
+- The app's theme colour variables and the surface's detail level attribute
+
+Provides:
+- The `--diagram-stroke-scale` that cards and lines read
+
+Facts:
+- `touch-action: none` is set on the whole surface because React Flow sets it on its background only
 
 ## Directory
 

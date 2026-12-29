@@ -1,6 +1,22 @@
 # `src/lib/host_programs/plugin_service.py`
 
-A backend worker's access to the plugin host all workers share, over the plugin service's Unix socket.
+Gives each backend worker access to the plugin host all workers share, over the plugin service's Unix socket.
+
+Plugin processes should exist once, not once per backend worker. This picks the shared service when one is configured and otherwise uses a plugin host inside the process.
+
+Consumes:
+- The plugin service's `/actions`, `/call` and `/live` endpoints on the socket named by `GIGACHAD_PLUGINS_SOCKET`
+- The in-process plugin host and its error types
+
+Provides:
+- Listing and calling a plugin's actions and following its live page events, with the same not-found and plugin-failed errors as the local host
+- `UpstreamUnavailable` when the service does not answer
+- One shutdown call that only disconnects from the service, or closes the in-process host with its plugins
+
+Facts:
+- Without the socket variable each process runs its own host, which is only right for a single worker
+- Action calls have no time limit and no connection limit; only connecting times out
+- The live page context yields a future that finishes once the service connection is gone
 
 ## Directory
 

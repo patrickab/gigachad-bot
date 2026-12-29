@@ -2,29 +2,34 @@
 
 Background rounds that finish reviews and merges of thread workspaces, follow targets and park unused ones.
 
-A follow-up is what the backend still does by itself after a review or merge was asked for: hand the review result to the agent, land the branch, have a failed landing fixed and wake the agent afterwards. Every backend worker runs these rounds; a per-thread lock and conditional updates let one of them take each step.
+After a review, merge or worktree request was asked for, this is what carries it on without a click: it hands the review result to the agent, lands the branch, has a failed landing fixed and wakes the agent afterwards. It also keeps open workspaces up with their target branches and releases those nobody uses.
 
 Consumes:
-- The stored follow-ups and worktree requests, the engine client and the factory's workspace actions
-- The findings of the latest review round that wait for the user's decision
+- The stored follow-ups and worktree requests with their locks and conditional step changes
+- The engine client, the factory's workspace actions and the stored review rounds with their disputed findings
+- Spare threads' turn placement to wake an agent in a worktree or in the main checkout
 
 Provides:
-- Pending review, merge and wake steps carried on without a click
-- A review result told to the agent with every finding by id, and with the order to ask the user about rejections the reviewer did not accept
-- Reports of moved target branches and conflicts told to the opener's agent
-- Release of an open workspace whose threads rested and whose folder no process uses
+- `carry_on_forever`: follow-ups advanced every 2 s, targets followed every 30 s, unused workspaces parked every 10 min
+- A review result given to the agent with every finding by id and what to do next
+- Up to two agent fixes of a failed landing before the merge is left to the user
+- Conflicts the factory recorded told to the idle opener's agent
+- Release of an open workspace whose threads rested an hour and whose folder no process uses
+
+Invariants:
+- A text the engine may have taken is not sent twice: only an unreached or outdated engine, or a `conflict` or `client_outdated` refusal, allows a retry
+- A merge starts only after the awaited turn completed, no message is queued and no session works in the worktree
 
 State:
-- Per process: the pause before a failed step is tried again, and the last reported tip per repository and target
+- Per process: the pause before a failed step is retried, by thread, and the last reported tip per repository and target
 
 Facts:
-- The stored kind `fix` is the merge itself, `continue` the wake after a landing
-- A review that ends without the state `done` ends the follow-up: the agent is told nothing and no merge follows
-- The disputed findings are read before the step `telling`, in which a failed read would lose the result
-- A step found claimed under the lock belonged to a dead worker and is not repeated
-- A step that raised is retried without end with a doubling pause up to 60 s; only the first failure logs a traceback
-- A wake is tried at most `MAX_WAKE_TRIES` times; one reason to retry is that the factory reports a landing before it frees the slot
-- A preview leaves threads it did not create alone
+- A step found claimed as `telling` or `asking` under the lock belonged to a dead worker and is left to the user
+- A step that raised is retried without end, the pause doubling up to 60 s; only the first failure logs a traceback
+- A wake has 15 tries: a busy session or factory costs one, most other failures use all at once, an unavailable engine costs 5 or 1
+- A review that ends without state `done` ends the follow-up: the agent is told nothing and no merge follows
+- The disputed findings are read and the target merged in before the step `telling`, which a restart never repeats
+- Threads and openers for which `is_foreign_thread` holds are skipped
 
 ## Directory
 

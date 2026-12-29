@@ -41,7 +41,7 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`chatTools.ts`](tools/chatTools.ts.md)             | Lets chat completions call a small set of the app's agent tools without an agent thread. |
 | [`childEnv.ts`](tools/childEnv.ts.md)               | Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own. |
 | [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend. |
-| [`edits.ts`](tools/edits.ts.md)                     | Exact text replacements by which an agent changes a text it wrote before instead of sending it again. |
+| [`edits.ts`](tools/edits.ts.md)                     | Applies an agent's exact text replacements to a text it wrote earlier, so it need not send the whole text again. |
 | [`findings.ts`](tools/findings.ts.md)               | The agent tool by which a thread's agent reports a problem it noticed, stored with the repository's findings. |
 | [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and runs the tools' lifecycle hooks. |
 | [`index.ts`](tools/index.ts.md)                     | The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool. |
@@ -51,7 +51,7 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`plugins.ts`](tools/plugins.ts.md)                 | The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use. |
 | [`preview.ts`](tools/preview.ts.md)                 | The agent tool that opens a file of the thread's working directory in the user's file panel. |
 | [`process.ts`](tools/process.ts.md)                 | The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends. |
-| [`publicFetch.ts`](tools/publicFetch.ts.md)         | A GET that reaches public internet addresses only, on every redirect hop, for callers who may not read what this host… |
+| [`publicFetch.ts`](tools/publicFetch.ts.md)         | Fetches a URL from public internet addresses only, so a caller cannot reach this machine or its networks through it. |
 | [`runners.ts`](tools/runners.ts.md)                 | The agent tools that reserve a place for a job on one of the user's machines and tell the agent how to run it there. |
 | [`schedule.ts`](tools/schedule.ts.md)               | The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs. |
 | [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |

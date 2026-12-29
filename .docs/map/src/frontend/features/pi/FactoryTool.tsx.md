@@ -5,24 +5,24 @@ Shows an agent's calls to the agent factory in the transcript as readable rows o
 Agents start and steer background coding work through one `factory` tool. This file turns such a call into a readable line (what was asked, of which wave or task) with parameters and result behind it, instead of raw JSON. A settled result that carries a structured card is drawn as that card, other results show the row.
 
 Consumes:
-- The tool call's `action` string plus free parameters, and the run's text blocks and `details.card`
-- The tool-renderer registry, in which the last word on how a call looks can be passed on with `next()`
+- The tool call's `action` string plus free parameters, and the run's text and `details`
+- The tool-renderer registry, in which a call can be passed on with `next()`
 - The row frame shared by all tool rows
 
 Provides:
 - The transcript rendering of `factory` tool calls, except those it leaves to the next renderer
+- The details box and the collapsed result of a finished run, reused by other tool rows
 
 Invariants:
 - A card replaces the row only once the run has finished without an error
 
 Facts:
-- Calls served by the factory's tool server carry no card, since that server answers with text only
-- The renderer registers as a side effect of importing the module: without the import, factory calls fall back to the default row
+- The renderer registers as a side effect of importing the module
 - An action missing from the verb table shows its raw name, so old transcripts keep rendering
 - Arguments without an action, or with tasks lacking a key or title, are left to the next renderer
 - A wave task without a model shows as `big`
-- A finished row shows the first line of the result at its right; the result size and duration show only when there is none
-- The details' padding sits on an inner box, because padding on the collapsing panel would not animate to zero height
+- A finished row shows the first line of the result at its right in place of the run's figures
+- Long texts (`request`, `text`) get a disclosure of their own
 
 ## Directory
 

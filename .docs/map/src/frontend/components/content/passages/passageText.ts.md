@@ -1,6 +1,13 @@
 # `src/frontend/components/content/passages/passageText.ts`
 
-The selected passage of rendered Markdown as the agent reads it: Markdown, with formulas and code as their source.
+Gives the selected passage of rendered markdown as markdown for an agent to read.
+
+Consumes:
+- The markdown conversion of the current selection
+
+Provides:
+- Fenced code for a selection inside one code block, markdown otherwise
+- Nothing when the selection reaches out of the container
 
 ## Directory
 

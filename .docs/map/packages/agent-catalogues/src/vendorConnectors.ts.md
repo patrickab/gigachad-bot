@@ -1,6 +1,22 @@
 # `packages/agent-catalogues/src/vendorConnectors.ts`
 
-The hand-picked catalogue of connectors: remote MCP servers that the vendor of a service runs itself and that programs…
+The hand-picked list of remote MCP connectors that service vendors run themselves, offered in the store.
+
+Each element names a server's address, how one signs in to it and the vendor's page about it.
+
+Consumes:
+- harness-bridge's `parseConnector`, which checks every definition
+
+Provides:
+- A whole catalogue of connectors under the label `Hand-picked`; loading one downloads nothing
+- A version per connector that is a digest of its parsed definition, so a changed vendor page is no update
+
+Invariants:
+- A listed server is run by the service's vendor, does not limit who may connect, accepts `http://127.0.0.1:<port>/callback` for a browser sign-in, and its definition holds no secret or query string
+
+Facts:
+- Asana compares redirect addresses exactly, so its callback port 33419 must not change once the owner registered it
+- The definitions are parsed when the catalogue is created, so one refused definition throws there
 
 ## Directory
 

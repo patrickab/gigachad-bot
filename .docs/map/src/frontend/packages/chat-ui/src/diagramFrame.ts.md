@@ -1,6 +1,13 @@
 # `src/frontend/packages/chat-ui/src/diagramFrame.ts`
 
-What a diagram hands to the frame its host shows it in, which owns size, pan and zoom.
+Defines the contract between a diagram and the frame a host shows it in, which handles size, pan and zoom.
+
+Provides:
+- The props a frame receives: the diagram's markdown fence for copying, the picture's bounds at natural size and the picture
+
+Invariants:
+- A frame must not unmount the picture between renders
+- Bounds are null while the picture is not drawn yet
 
 ## Directory
 

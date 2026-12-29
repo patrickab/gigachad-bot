@@ -1,6 +1,17 @@
 # `packages/agent-catalogues/src/marketplaces`
 
-?
+Reads plugin marketplaces on GitHub and fetches the agents and skills they offer, distrusting their content.
+
+A marketplace is a repository whose `.claude-plugin/marketplace.json` lists plugins; this is how agents and skills published by strangers reach the library, the owner's store of installed ones. A local copy of the repository, shared by the processes that use one cache folder, is refreshed at most once an hour (`repositoryCache.ts`), and the last copy serves on while the repository does not answer. `marketplace.ts` reads that copy into offers, each with a version, and a reason for each refused plugin. `download.ts` then puts one offer into a temp folder for the library, fetching from the plugin's own repository where it has one, and refuses it whole when a link points outside its content.
+
+## Boundaries
+
+- Git runs on these repositories cut off from the user's and machine's settings and limited to https (`git.ts`; `marketplace.ts` checks each address before git sees it)
+
+## Where to change
+
+- Support more of the marketplace format, or change which plugins are refused: `packages/agent-catalogues/src/marketplaces/download.ts`, `packages/agent-catalogues/src/marketplaces/marketplace.ts`
+- Change how often a repository is asked anew or how long old copies are kept: `packages/agent-catalogues/src/marketplaces/repositoryCache.ts`
 
 ## Parent
 

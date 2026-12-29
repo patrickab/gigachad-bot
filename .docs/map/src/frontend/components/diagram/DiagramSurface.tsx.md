@@ -1,6 +1,20 @@
 # `src/frontend/components/diagram/DiagramSurface.tsx`
 
-The canvas every diagram is drawn on, with React Flow's look, gestures and view controls. Load it lazily: React Flow is…
+The pan-and-zoom canvas every diagram is drawn on, for viewing or editing.
+
+Consumes:
+- React Flow and the surface camera hook, which owns the gestures and framing
+- Tab and key-scope context
+
+Provides:
+- View and edit modes, zoom and fit controls, a toolbar slot
+- A handle to fit, reveal a card, hold a card in place and reach the React Flow instance
+- The detail level for cards and lines
+
+Facts:
+- React Flow is large, so the surface is loaded lazily
+- Delete and Backspace are handled by its own window listener, as React Flow would also take keys of another key scope
+- The right button pans an editable diagram
 
 ## Directory
 

@@ -1,6 +1,13 @@
 # `src/frontend/app/m/factory/page.tsx`
 
-The phone's factory page, `/m/factory`.
+The phone's factory page at `/m/factory`, which shows the factory's home screen.
+Entry: Route `/m/factory`
+
+Consumes:
+- The phone factory feature's home screen
+
+Provides:
+- The route `/m/factory`
 
 ## Directory
 

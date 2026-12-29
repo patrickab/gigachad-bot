@@ -1,6 +1,28 @@
 # `perf/bench/page.py`
 
-Measures what a user waits for in the web app: a headless browser goes through it on desktop and phone size.
+Benchmark that drives the web app in a headless browser, on desktop and phone, to measure what users wait for.
+Entry: `python -m perf.bench.page`
+
+It clicks and types through the app and then reports the page's own performance records per device. The run fails when an expected record is missing, a round stops or the backend refuses a batch of records.
+
+Consumes:
+- The `agent-browser` command, a running local backend and a task card on the main checkout's factory board
+- The frontend's labels, data attributes and keyboard shortcuts
+- Pi's session file format, to write a long session by hand
+
+Provides:
+- A browser report per device and the cost of recording itself, limit 1 ms per interaction
+
+Invariants:
+- The sample repository, project, chat and sessions are removed afterwards, also on failure, and changed settings are restored
+
+Facts:
+- A change of UI labels or shortcuts breaks steps; a new interaction has to be added to the expected step lists
+- Each round starts and answers three sessions with a real model
+- A preview needs `--page` and `--plans-repo`
+- A mounted `--plans-repo` other than the main checkout is unmounted for the run, since the sidebar cannot tell the two apart
+- Another agent's browser on the same instance counts as part of the run
+- Clicks wait until the target rests and is on top, so a sliding menu does not put another row under the pointer
 
 ## Directory
 

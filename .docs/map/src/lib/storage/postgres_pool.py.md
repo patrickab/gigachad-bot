@@ -1,6 +1,26 @@
 # `src/lib/storage/postgres_pool.py`
 
-The process's PostgreSQL connection pool, which records slow statements, and listening to a NOTIFY channel.
+Provides the process's shared PostgreSQL connections, records slow statements and listens for notifications.
+
+Consumes:
+- The database URL from `db_schema.database_url`
+- `perf.record` for statements and pool waits of 50 ms or more
+- `GIGACHAD_PG_POOL_MIN_SIZE` (4) and `GIGACHAD_PG_POOL_MAX_SIZE` (10)
+
+Provides:
+- `get_postgres_pool` and `close_postgres_pool` for the one pool per process
+- `listen`: the payloads of a `NOTIFY` channel over a connection of its own, outside the pool
+
+Invariants:
+- No value of a statement reaches a performance record: comments and strings are removed before verb and table are read
+
+State:
+- The pool in a module global
+
+Facts:
+- Timing `BEGIN`, `COMMIT` and savepoints overrides psycopg's private `_exec_command`, which a psycopg upgrade can break
+- `listen` closes the notification generator before its connection, else closing can hang on the connection's lock
+- The pool checks each connection, so one the server closed is replaced instead of failing the request
 
 ## Directory
 

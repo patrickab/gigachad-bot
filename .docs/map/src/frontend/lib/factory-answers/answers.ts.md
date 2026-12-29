@@ -2,15 +2,17 @@
 
 Generated copy of the agent factory's answer types: the shape of the published factory answers the frontend reads.
 
-The agent factory (runs coding agents in the background, checks and merges their work) publishes the shapes of its answers as type files that depend on nothing else. This copy lets the frontend type tasks, waves (groups of tasks merged together), plans, brainstorms, insights, releases, workspaces, scouts and map views, and check a task title, without depending on the factory package.
+The agent factory (runs coding agents in the background, checks and merges their work) publishes the shapes of its answers as type files that depend on nothing else. This copy lets the frontend type tasks, waves (groups of tasks merged together), plans, brainstorms, insights, releases, workspaces, scouts, map views and the setup form of `factory.yaml`, and check a task title, without depending on the factory package.
 
 Consumes:
-- packages/agent-factory/src/answers.ts of the same checkout, copied whole below a header line naming it
+- packages/agent-factory/src/answers.ts, copied whole below a header line by scripts/sync-factory-answers.sh
 
 Provides:
-- Types of the answers of waves.list, brainstorm.get, brainstorm.details, plans.get, insights, workspaces.get, workspaces.list, workspaces.sync, map.agentView, tasks.list, tasks.get, tasks.timeline, scouts.get, release.status, release.promote, figures.export, reviews.findings, reviews.texts and the resolved settings
+- Types of the answers of waves.list, brainstorm.get, brainstorm.details, plans.get, insights, map.agentView, tasks.list, tasks.get, tasks.timeline, scouts.get, release.status, release.promote, figures.export, reviews.findings and reviews.texts
+- Types of the findings explainer's state, the `factory.yaml` setup form and a repository's resolved settings
+- The workspace and work-graph types of generated-answers.ts, re-exported
 - The pattern a task or wave title must match
-- The current version number of each versioned answer; the frontend's parser compares an answer's version with its own table instead, KNOWN_ANSWER_VERSIONS in lib/domain/factoryAnswers.ts
+- The current version number of each versioned answer
 - Some closed value lists (task actions, model tiers, roles, gate kinds and the like) as runtime constants beside their types; task states and wave stages are types without a constant
 
 Invariants:
@@ -20,11 +22,11 @@ Invariants:
 
 Facts:
 - The `openapi` gate step fails while this copy differs from its source
-- An installed factory release can be older or newer than these types
+- An installed factory release can be older than these types: fields commented as absent in older releases must be treated as optional
 - An answer without a version counts as version 1
 - The workspaces.get answer carries no version field although it is listed as versioned; workspaces.list carries the version of workspaces.get
-- The map.agentView and scouts.get answers have no version entry
-- A wave's stage is the one stored stage, while stages lists every stage active now
+- The tasks.*, scouts.get, release.* and map.agentView answers have no version entry
+- A wave's `stage` is the one stored stage, while `stages` lists every stage active now
 - The time parts of a wave can exceed its total because parallel tasks sum; the runtime parts in insights partition the wall time exactly
 
 ## Directory

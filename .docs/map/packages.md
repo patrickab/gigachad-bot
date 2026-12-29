@@ -4,7 +4,7 @@ Self-contained packages the app builds on: agent factory and control, model call
 
 Each package solves one problem behind an interface of its own, so that more than one program can use it: the app runs its agents through harness-bridge, for example, and so does the agent factory.
 
-genai-host, the app's local service for models and agents, takes model calls from completion-bridge, agent threads from harness-bridge and the user's long-term memory from memory-store. agent-catalogues is where the sources of installable agents, skills and connectors are offered for genai-host to install into harness-bridge's library. The agent factory, which has agents code changes in the background, stands beside the app: it is installed as a command from promoted releases, so a change to its code takes effect there only after a promotion. merge-queue holds how work lands on a branch of a git repository, such as moving the branch under a lock. machine-settings answers what differs per machine, such as its core count, and whether the machine is short of CPU or memory, to TypeScript code as an import and to other callers as a command.
+genai-host, the app's local service for models and agents, takes model calls from completion-bridge, agent threads from harness-bridge and the user's long-term memory from memory-store. agent-catalogues finds and downloads the agents, skills and connectors the app's store offers, for genai-host to install into harness-bridge's library. The agent factory, which has agents code changes in the background, stands beside the app: it is installed as a command from promoted releases, so a change to its code takes effect there only after a promotion. merge-queue owns how merges into one git branch take turns, share check runs and move the branch, while what the checks are and what lands stay with its caller. machine-settings answers what differs per machine, such as its core count, and whether the machine is short of CPU or memory, to TypeScript code as an import and to other callers as a command.
 
 ## Where to change
 
@@ -22,13 +22,13 @@ genai-host, the app's local service for models and agents, takes model calls fro
 
 | Name                                                  | Description |
 | ----------------------------------------------------- | --- |
-| [`agent-catalogues/`](packages/agent-catalogues.md)   | ? |
+| [`agent-catalogues/`](packages/agent-catalogues.md)   | Package that finds and downloads the agents, skills and connectors the app's store offers. |
 | [`agent-factory/`](packages/agent-factory.md)         | The agent factory: runs coding agents in the background, checks their work and merges it into a repository. |
 | [`completion-bridge/`](packages/completion-bridge.md) | Package that runs the app's chat completions, model list and provider quota through Pi's model library and logins. |
 | [`harness-bridge/`](packages/harness-bridge.md)       | Package through which apps configure, run and follow coding agents without depending on one agent program. |
 | [`machine-settings/`](packages/machine-settings.md)   | Package that answers what differs per machine, such as its core limits, and whether it is short of CPU or memory. |
 | [`memory-store/`](packages/memory-store.md)           | Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings. |
-| [`merge-queue/`](packages/merge-queue.md)             | ? |
+| [`merge-queue/`](packages/merge-queue.md)             | Package that merges work into a git branch: merges take turns in a queue and can share one run of the checks. |
 
 ## Imported by
 

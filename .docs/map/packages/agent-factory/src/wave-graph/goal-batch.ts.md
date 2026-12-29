@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/wave-graph/goal-batch.ts`
 
-The pure rules of a batch of graph changes (contract graph-batch): which record writes lead to its end state, and why…
+Rules that turn a batch of changes to the plans' goal graph into record writes, or say why the batch may not happen.
+
+A batch links, unlinks and moves goals between plans, and is judged only on the state it ends in, so it can turn a link around or move two linked goals although one change alone would close a loop. It only computes on values: who may change what, whether a goal has started and whether a record is stale are left to the caller.
+
+Consumes:
+- The rules of goal links: how a record's links are read (implied ones included), written and judged
+- All live specification records and the plan name of each open plan record id, handed in by the caller
+
+Provides:
+- Faults that make a batch malformed whatever the records hold: an empty batch, a blank or multi-line reason, two changes setting the same link or the same goal's plan
+- At most one write per goal, its reason the distinct reasons of its changes on one line
+- Every fault found against the records, with the link and loop faults of the end state for the edited goals
+- A move that would change the links a record without `after` implies writes those links out, so the move does not alter them
+
+Invariants:
+- Moves are drafted and implied links written out before link changes are applied on top
+
+Facts:
+- Linking goals that are already linked replaces the reason and is no fault
+- Unlinking a link that is not there, linking to an unknown goal and moving a goal into the plan it is in are faults
+- The target of a `link` is checked against the known goals before it is stored, since a stored line would read an id with a colon as an id and a reason
 
 ## Directory
 

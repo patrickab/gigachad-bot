@@ -1,6 +1,18 @@
 # `src/frontend/features/mobile/factory/FactoryRows.tsx`
 
-The rows of the phone's factory: a wave with its progress and a task, each leading to its own screen.
+The phone factory's list rows: a wave with its progress and a task, each opening its own page.
+
+Consumes:
+- The factory's wave and task rows, and the shared task status wording and tones
+
+Provides:
+- Which waves are over: merged or cancelled
+- The status tone of a wave, also used by the wave's page
+
+Facts:
+- A wave that wants attention is toned as error when interrupted or blocked
+- The progress segments are left out for a finished wave or one without tasks
+- A task with an open question shows the question in place of its status line
 
 ## Directory
 

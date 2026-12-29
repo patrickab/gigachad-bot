@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/actions/spawn-subagent-tool.ts`
 
-The `spawn_subagent` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait.…
+The tool that lets supervisors and factory agents start a read-only subagent and get its report once
+
+A scout is a read-only subagent given one task. This file starts it, optionally waits for it, and keeps track of reports still owed, so a coder's turn does not end before its scouts reported and no report arrives twice.
+
+Consumes:
+- The `scouts.start`, `scouts.get` and `notices.claim` actions through the command-line child
+- The subagent type descriptions and their start parameters
+
+Provides:
+- A tracker per session: start with or without waiting, and collect the reports a coder is owed
+- The factory agent's variant, which always waits, takes no tier or call parameters and gives up a late report
+- The report text delivered to a coder
+
+Invariants:
+- One report per scout: a waited call and the notifier claim the same key, and the notifier skips scouts a call waits for
+- The wait names no session, so that `scouts.get` leaves the claim to the call
+
+State:
+- In memory per tracker: a coder's owed scouts with their directory, and the scouts a supervisor's call waits for
+
+Facts:
+- A wait ends after at most 15 minutes; an abort signal ends it with the scout as it stands
+- A joined scout's notice stays due to the session that started it
+- Any failure to read an owed scout, outside an abort, drops it from what is owed without a report
+- Call parameters of the wrong form are passed on unchanged for the action to refuse
 
 ## Directory
 

@@ -2,26 +2,26 @@
 
 Has scouts (read-only agents) write the directory overviews of a populate run, from the deepest level up.
 
-This is the second half of filling the map, after the file notes. A directory's overview builds on those of its subdirectories, so each depth starts only when every scout of the one below has ended or the engine gave up waiting for it, and the texts written there can be shown to the next writers.
+A directory's overview builds on those of its subdirectories, so the depths are worked one after another: the scout jobs of one depth return before the views for the depth above are read.
 
 Consumes:
-- The view texts of directories and their grouping by size
-- The scout engine, which calls the factory and handles concurrency and the retry
+- The view texts of directories, grouped by their estimated size
+- The scout round engine, which runs the jobs and is told how to prepare one and what it missed
 
 Provides:
-- Per group the directories written and missed, in run order
+- Per group the directories written and missed and its scout runs, in run order
 - An estimate of the groups for a dry run
 
 Invariants:
 - Candidates and views are read anew for each depth, so a parent made stale by a child just written is included and shows the new child text
-- Of the overviews a scout may write only those of its group's directories; its file notes are not limited
+- A scout may write the overviews of its group's directories only
 - A directory counts as written when the map shows a current overview; in a rewrite it must also have a new version
 
 Facts:
 - The dry run's estimate adds every ancestor of a directory that needs an overview, because a written child makes its parent stale
-- The root is the empty path in the map but is sent to the factory as "."
+- The root is the empty path in the map but is sent to the factory as `.`
 - Scouts are told to read only the prepared views and no source
-- With a scope, ancestors outside it are not rewritten, even when a written child makes them stale
+- With a scope, a directory outside it is not written, even an ancestor that a written child made stale
 
 ## Directory
 

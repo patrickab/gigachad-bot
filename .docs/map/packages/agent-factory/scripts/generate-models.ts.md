@@ -1,6 +1,26 @@
 # `packages/agent-factory/scripts/generate-models.ts`
 
-Generates the Python models and the published TypeScript types from the schemas of the `answer-schemas.ts` files and of…
+Generates Python models and published TypeScript types from the schemas of agent and service answers.
+Entry: Run by `scripts/sync-factory-answers.sh`, or with `--check` to find stale generated files
+
+One schema thereby serves both languages, so no model of an answer is written by hand. `scripts/sync-factory-answers.sh` runs it; with `--check` it writes nothing and fails on a stale file.
+
+Consumes:
+- The `PYTHON_MODELS` of the factory's and genai-host's `answer-schemas.ts` and of `agents/contracts/index.ts`, and the factory's `PUBLISHED_TYPES`
+- The base classes `AnswerModel` and `ContractModel` of `lib.foundation.upstream`
+
+Provides:
+- `generated_models.py` in `src/lib/factory_client/` and in `src/lib/model_access/`, and the factory's `src/generated-answers.ts`
+- A failure naming the place of any schema it cannot express in both languages, never a loose type
+
+Invariants:
+- Every object, and every recursive schema, used inside another is listed under a PascalCase name
+- A model name is unique across the sources of both Python modules
+- A new source or Python output is one entry of `PYTHON_MODULES`
+
+Facts:
+- A schema keyword outside its known set fails the generation; value bounds such as lengths and patterns are left out of the output
+- Python field names are snake case, with `_` appended to reserved ones; factory models serialize them as such, genai-host models under the source names
 
 ## Directory
 

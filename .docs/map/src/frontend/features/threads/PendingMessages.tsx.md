@@ -7,7 +7,7 @@ A user can write to an agent while it still works. A steer is read after the age
 Consumes:
 - The pending messages in the thread's live state
 - The thread actions that take a message back or steer it; they answer null or false when the agent already has it
-- `held`: texts the browser still keeps because the engine could not take them
+- `held`: texts the browser still holds
 
 Provides:
 - A taken-back message, handed to the composer through `onEdit`
@@ -22,7 +22,7 @@ State:
 Facts:
 - Held texts have no buttons: they are shown only
 - While one change runs, the buttons of all rows are disabled
-- The refusal line goes away after 6 s or with the next change, because the rows it concerned are often gone
+- The refusal line goes away after 6 s or with the next change, and shows also when no message is left
 - Only follow-ups offer sending now; a steer already goes into the running turn
 
 ## Directory

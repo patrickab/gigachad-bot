@@ -1,6 +1,17 @@
 # `src/lib/content/document_library.py`
 
-What the API says about a document by its path alone, and which stored document a path names.
+Derives a document's name and file type from its path and tells which stored document a path names.
+
+Consumes:
+- The `DOCUMENTS` folder of the app's config, under which absolute paths name stored documents
+- The storage key validation of the data store
+
+Provides:
+- `document_meta`: path, name and MIME type from the path alone, without reading the document
+- `storage_key`: the key for a key or an absolute path below `DOCUMENTS`, None for an empty, outside or invalid path
+
+Facts:
+- Absolute paths are resolved first, so a symlink that leads outside `DOCUMENTS` names no stored document
 
 ## Directory
 

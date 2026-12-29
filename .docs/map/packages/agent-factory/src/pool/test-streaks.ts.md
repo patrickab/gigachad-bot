@@ -1,6 +1,22 @@
 # `packages/agent-factory/src/pool/test-streaks.ts`
 
-Which tests a task is stuck on (contract test-runs): run again and again, slowly, without a pass.
+Finds tests a task is stuck on: run again and again, slowly, without passing.
+
+Consumes:
+- The recorded command facts with their test outcomes; there is no second record
+
+Provides:
+- The open streaks per task and test that reached a report, as of their latest report
+- A key that tells one report from the next of the same or a later streak
+
+Invariants:
+- The result is derived purely from the facts given, in order of their end times
+
+Facts:
+- A report is due at every third slow failure in a row
+- Slow means the whole command took more than 60 seconds, not the single test
+- Any other outcome, including a fast failure, ends the streak
+- Commands without a task or without test results do not count
 
 ## Directory
 

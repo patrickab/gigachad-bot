@@ -17,7 +17,7 @@ A connector is an MCP server defined once and named by any agent, instead of bei
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`connector.ts`](connectors/connector.ts.md)             | Defines a connector, an MCP server that agents name, and checks and compares such definitions. A definition holds no… |
+| [`connector.ts`](connectors/connector.ts.md)             | Defines a connector, an MCP server that agents name, with how to reach it and sign in, and validates definitions. |
 | [`connectorAt.ts`](connectors/connectorAt.ts.md)         | Makes a ready-to-install connector from a server address alone by asking the server how it signs in. |
 | [`connectorKinds.ts`](connectors/connectorKinds.ts.md)   | Gives an agent the MCP servers of the connectors it names, and offers their logins to the sign-in flow. |
 | [`connectorLogins.ts`](connectors/connectorLogins.ts.md) | What a harness must offer to keep the logins of connectors. |

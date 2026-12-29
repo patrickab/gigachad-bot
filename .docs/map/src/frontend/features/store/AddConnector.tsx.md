@@ -1,6 +1,20 @@
 # `src/frontend/features/store/AddConnector.tsx`
 
-The Connectors tab's control beside the search field: installs an MCP server by its address.
+Lets the user install a connector, an MCP server, by typing its address in the store.
+
+Consumes:
+- The library's add-connector call, with an address and optional name
+- The store's shared button
+
+Provides:
+- The control of the Connectors tab; after an install it clears the fields, closes and calls `onChanged`
+
+State:
+- The typed address and name, held outside the popover
+
+Facts:
+- A press outside closes the popover, which therefore must not own the input or the running install
+- An address with a query string draws a warning that the part is stored in plain text
 
 ## Directory
 

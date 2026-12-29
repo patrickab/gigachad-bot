@@ -34,19 +34,19 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 | [`cards-tui.ts`](pi/cards-tui.ts.md)                         | Draws factory notices and factory tool results as readable cards in the Pi terminal |
 | [`cli-test-kit.ts`](pi/cli-test-kit.ts.md)                   | Test helper that speeds up tests of the Pi extension by reading its tool descriptions once per test file |
 | [`defaults-command.ts`](pi/defaults-command.ts.md)           | The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from |
-| [`extension-test-kit.ts`](pi/extension-test-kit.ts.md)       | The stand-in for Pi that the factory's extension (`index.ts`) is loaded into: the members of Pi's API and context the… |
+| [`extension-test-kit.ts`](pi/extension-test-kit.ts.md)       | Stand-in for Pi that loads the factory's Pi extension, so it can be sent events, tool calls and commands. |
 | [`index.ts`](pi/index.ts.md)                                 | The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks |
 | [`map-tools.ts`](pi/map-tools.ts.md)                         | Offers a Pi session the tools that read and write the repository's map. |
-| [`pool-tool.ts`](pi/pool-tool.ts.md)                         | Registers the factory's `intercom` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's… |
+| [`pool-tool.ts`](pi/pool-tool.ts.md)                         | Adds the factory's messaging tool, the intercom, to a user's Pi session, a supervisor's or a coder's. |
 | [`register-factory-tool.ts`](pi/register-factory-tool.ts.md) | Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results. |
-| [`session-messages.ts`](pi/session-messages.ts.md)           | What the factory says in the user's Pi session: a word to the user (`tellUser`), a notice to user and model… |
-| [`spawn-subagent-tool.ts`](pi/spawn-subagent-tool.ts.md)     | Registers the `spawn_subagent` tool (`actions/spawn-subagent-tool.ts`) in a supervisor's Pi session. |
+| [`session-messages.ts`](pi/session-messages.ts.md)           | Puts factory notices and messages into the user's Pi session and tells when each one is safely stored there. |
+| [`spawn-subagent-tool.ts`](pi/spawn-subagent-tool.ts.md)     | Adds the tool with which a supervisor's Pi session hands a task to a read-only agent. |
 | [`supervisor-session.ts`](pi/supervisor-session.ts.md)       | What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm |
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)             | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |
 | [`task-session.ts`](pi/task-session.ts.md)                   | Runs a factory task inside its coder's Pi session: messages, coder tools, checks after each turn and the merge |
 | [`test-preload.ts`](pi/test-preload.ts.md)                   | Makes tests start faster by loading a few large libraries only when one of their functions is called |
 | [`thread-shell.ts`](pi/thread-shell.ts.md)                   | Hands the shell commands of a read-only agent's engine thread the agent's values. |
-| [`tool-failures.ts`](pi/tool-failures.ts.md)                 | Records the failed tool calls of a Pi session in the factory's failure log (`agents/tool-failures.ts`). |
+| [`tool-failures.ts`](pi/tool-failures.ts.md)                 | Records the failed tool calls of a Pi session in the factory's failure log. |
 | [`workspace-session.ts`](pi/workspace-session.ts.md)         | Hooks of a Pi session in a factory workspace: syncs its worktree and keeps runs out while it lands |
 
 ## Entry points

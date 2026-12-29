@@ -1,6 +1,23 @@
 # `perf/moment_report.py`
 
-Answer what the machine was doing at a time: at a moment (`--at`) or at the end of the slowest events (`--slowest`).
+Reports what the machine, its processes and agents were doing at a given time or during the slowest events.
+
+It backs the `--at` and `--slowest` views of `perf.report`, so that a slow event can be told apart from a busy machine.
+
+Consumes:
+- The samples `sample.machine`, `sample.agents` and `sample.loop` and their `detail` figures
+- Single timed records (count 1 with a time)
+
+Provides:
+- The report on one moment and the list of the slowest events
+- A one-line machine state at a moment, which the trace view shows
+
+Invariants:
+- A figure a sample lacks is shown as `-`, never as 0
+
+Facts:
+- A sample describes the interval ending at its time, so the first sample within 15 s after a moment counts
+- Events and samples are read into the next day's files too, since a record is written when it ends
 
 ## Directory
 

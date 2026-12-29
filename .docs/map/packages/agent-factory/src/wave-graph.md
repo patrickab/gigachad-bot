@@ -21,10 +21,10 @@ A link says that one goal of a plan needs the result of another; each goal is bu
 
 | Name                                           | Description |
 | ---------------------------------------------- | --- |
-| [`goal-batch.ts`](wave-graph/goal-batch.ts.md) | The pure rules of a batch of graph changes (contract graph-batch): which record writes lead to its end state, and why… |
-| [`goal-links.ts`](wave-graph/goal-links.ts.md) | The pure rules of links between goals (contract wave-links): goal A needs the result of goal B. A goal is a… |
-| [`upstreams.ts`](wave-graph/upstreams.ts.md)   | The pure rules of goals and links joined with waves (contract wave-links): which wave of a goal is its current one,… |
-| [`waiting.ts`](wave-graph/waiting.ts.md)       | The pure rules of what waits and what is stuck (contracts work-graph and wave-links): how both follow along what a node… |
+| [`goal-batch.ts`](wave-graph/goal-batch.ts.md) | Rules that turn a batch of changes to the plans' goal graph into record writes, or say why the batch may not happen. |
+| [`goal-links.ts`](wave-graph/goal-links.ts.md) | Rules of the "goal A needs goal B" links: reading them, refusing loops and saying which ones still hold work back. |
+| [`upstreams.ts`](wave-graph/upstreams.ts.md)   | Rules of the upstreams a wave waits for: which wave stands for a goal, what holds a step back and how it reads. |
+| [`waiting.ts`](wave-graph/waiting.ts.md)       | Rules that decide whether a wave, task or started plan reads as waiting or stuck, and word why. |
 
 ## Imports from
 

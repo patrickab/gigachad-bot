@@ -1,6 +1,17 @@
 # `src/frontend/components/ui/Library.tsx`
 
-The look of a library: a searchable list of entries in sections, and the page of one. It fits the sidebar and a wide…
+Shared look of a searchable list of entries in folding sections, for the sidebar and wide windows.
+
+Consumes:
+- Disclosure, list row title style and side panel scrolling
+
+Provides:
+- Search field, sections, card grid, entry cards and the head of an entry's page
+
+Facts:
+- Layout follows the width of the library box, not of the window
+- A card's whole area opens it; its actions show on hover or focus and always on touch
+- The caller holds and filters the data; only which sections are open is kept here
 
 ## Directory
 

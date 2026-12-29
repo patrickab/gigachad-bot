@@ -3,19 +3,22 @@
 The one way to deploy production: updates its checkout, takes dependencies and restarts the services.
 Entry: Production deploy
 
-Runs either as a full deploy from the app's deploy button or by itself, after the agent factory has landed work (it then pushes the commit first) or to catch up with what other hosts landed. It moves the production worktree to origin/master, restarts the affected services (a full deploy always the backend and the preview gate), builds and compresses the web UI where needed and writes a report. Restarting genai-host is handed to a separate systemd job that the deploy does not wait for.
+Runs either as a full deploy from the app's deploy button or by itself, after the agent factory has landed work (it then pushes the commit first) or to catch up with what other hosts landed. It moves the production worktree to origin/master, restarts the affected services, builds and compresses the web UI where needed and writes a report; a full deploy always restarts the backend and preview gate, builds the UI and installs the heavy jobs. Restarting genai-host is handed to a separate systemd job that the deploy does not wait for.
 
 Consumes:
 - deploy/lib.sh for addresses, the state folder, waiting helpers and the mapping from changed files to service areas
 - The main checkout's installed packages: production snapshots the frontend's node_modules and overlays its Python environment
 - The installed systemd user units of the backend, genai-host, preview gate and Pi engine
-- `agent-subvol` and `agent-venv` on PATH
+- `agent-subvol`, `agent-venv` and, for genai-host and Pi package updates, `pi` on PATH
 - `rg` on PATH for the Pi engine's thread search, which the deploy only checks for
+- The agent factory's release.ts and upstream-runner.ts, run with bun, to list its folders, promote a release and update the main checkout
 - scripts/compress_ui.py of the production checkout, run with its .venv on every UI build
 
 Provides:
 - A landing made live, called by factory.yaml's after_land hook
 - A catch-up with other hosts' landings, which first brings the main checkout up to date
+- A request to the other hosts to catch up (POST /api/deploy/catch-up), after a landing on master or a full deploy that brought something new
+- The update of the pi-context-prune package after a landing on its current branch
 - The factory release promoted when a landing changed the agent factory, the merge queue or the agent definitions in `agents/`
 - Exit 1 with the failed steps and the report path as last output lines, which is how the factory's supervisor learns of a failure
 - A UI build switched to only after it built and compressed; a failure of either keeps the former UI
@@ -34,10 +37,11 @@ State:
 - Reports in the folder deploys of gigachad's state folder (XDG_STATE_HOME, default ~/.local/state)
 - Failures not yet told to anyone in deploy-failures.pending beside them
 - What is deployed is read from the production worktree's HEAD; areas a run began and did not finish are listed in deploy-owed
-- catch-up-tries keeps the commit, count and time of catch-ups that did not finish; a full deploy removes it
+- caught-up keeps the origin/master commit of the last catch-up that ran through; catch-up-tries the commit, count and time of catch-ups that did not finish, and a full deploy removes it
 - UI builds in ui/<time>-<commit> of the state folder, ui/current linking the served one, the last five kept
 
 Facts:
+- A UI build first waits for an install in the main checkout (after_merge) and holds .git/packages.lock shared while copying; after 300 s, or on a cut-off npm install, the former UI stays
 - A failing catch-up to one commit waits longer before each retry and stops after five tries until a new commit or a full deploy
 - A UI build retakes the frontend's node_modules also when their npm listing (.package-lock.json) differs from the main checkout's, not only when the range changed the lockfile
 - A PATH without rg is a `failed pi engine` step on full, landed-master and catch-up runs, also when the unit is already running; the run goes on and the engine is still started, and the genai-host restart job does not check it

@@ -1,6 +1,21 @@
 # `src/backend/routes/library.py`
 
-The store of agents, skills and connectors, relayed from genai-host. Host access only.
+HTTP API of the store of agents, skills and connectors, relayed from genai-host.
+
+The app's store browses, installs and removes entries through `/api/library`.
+
+Consumes:
+- genai-host's library calls, which own the catalogues and installed items
+
+Provides:
+- Listing and detail reads, install, adding a connector by URL, and removal
+- 503 with a readable sentence while genai-host does not answer; its refusals keep their status and sentence
+
+Invariants:
+- Every route needs host access
+
+Facts:
+- A read is cancelled when its client goes away (499), while an install or removal runs on
 
 ## Directory
 

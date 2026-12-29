@@ -1,6 +1,6 @@
 # `src/desktop/gen/android/gradle/wrapper`
 
-?
+Gradle wrapper files of the Android app's build: the wrapper's Java archive and its properties file.
 
 ## Parent
 
@@ -11,4 +11,4 @@
 | Name                                                                | Description |
 | ------------------------------------------------------------------- | --- |
 | [`gradle-wrapper.jar`](wrapper/gradle-wrapper.jar.md)               | ? |
-| [`gradle-wrapper.properties`](wrapper/gradle-wrapper.properties.md) | ? |
+| [`gradle-wrapper.properties`](wrapper/gradle-wrapper.properties.md) | Pins the Gradle version the Android build downloads and runs. |

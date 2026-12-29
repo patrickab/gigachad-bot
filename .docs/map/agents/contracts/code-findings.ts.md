@@ -1,6 +1,12 @@
 # `agents/contracts/code-findings.ts`
 
-What an exploring scout answers with: the findings about the code it wants recorded.
+Defines how an exploring scout hands over the problems in the code that it wants recorded.
+
+Consumes:
+- The shared code finding shape
+
+Provides:
+- The `code_findings` hand-over: a list of findings, empty when there is nothing to record
 
 ## Directory
 

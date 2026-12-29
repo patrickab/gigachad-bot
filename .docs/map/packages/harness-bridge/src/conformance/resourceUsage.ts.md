@@ -1,6 +1,18 @@
 # `packages/harness-bridge/src/conformance/resourceUsage.ts`
 
-Conformance suite: `resourceUsage` counts a session's own processes. Counting goes unchecked on a machine that cannot…
+Conformance tests that an engine counts a session's own processes, the children of its tools included.
+
+Consumes:
+- The conformance subject: its `busy` and `childProcess` scenarios and, if given, `closeIdleProcess`
+- The declared capability `resourceUsage`: without it every test returns early and passes
+
+Provides:
+- Proof that a session without a running process answers `null` and an unknown one rejects `not_found`
+- Proof that a tool's child process is counted for its own session and not for another running one
+
+Facts:
+- The counting test passes unchecked without a `childProcess` scenario or where the CPU time is `null`
+- It polls until the child's CPU time shows, so an engine that never counts it fails only by the test's timeout
 
 ## Directory
 

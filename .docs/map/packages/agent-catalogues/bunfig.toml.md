@@ -1,6 +1,12 @@
 # `packages/agent-catalogues/bunfig.toml`
 
-A temp folder of the run's own, removed with it.
+Bun test settings of agent-catalogues: gives each test run a temporary folder of its own.
+
+Consumes:
+- The test preload `test-run-folder.ts` of the machine-settings package, by relative path
+
+Provides:
+- A temp folder per test run, removed with the run
 
 ## Directory
 

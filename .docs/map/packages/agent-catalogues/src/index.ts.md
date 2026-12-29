@@ -1,6 +1,18 @@
 # `packages/agent-catalogues/src/index.ts`
 
-The entry of agent-catalogues: finds and downloads the agents, skills and connectors the store offers, ready to be…
+Entry of agent-catalogues: opens every source of agents, skills and connectors that the app's store offers.
+Entry: Library entry of agent-catalogues: the store's sources are opened here
+
+Consumes:
+- The three kinds of source: GitHub marketplaces, the hand-picked vendor connectors and the MCP registry
+
+Provides:
+- One ordered list of catalogues (marketplaces, then hand-picked, then registry), without reading a remote source until it is asked
+- The default cache folder `~/.cache/gigachad/catalogues`, which the caller can replace
+- The package's public types
+
+Facts:
+- A hand-picked connector definition that harness-bridge refuses makes opening the catalogues throw
 
 ## Directory
 

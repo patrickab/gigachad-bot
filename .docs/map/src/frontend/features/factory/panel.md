@@ -1,6 +1,22 @@
 # `src/frontend/features/factory/panel`
 
-?
+The agent factory's views in the app: plans and their progress, decisions awaiting the user, and analytics.
+
+The agent factory has coding agents work in the background; these views are where its owner follows that work, answers and corrects the agents, and sees where money and time went. A wave is a batch of tasks built and merged together, and a brainstorm is the factory's record of plans, ideas, questions and decisions. The app shell, the other factory screens and the coding-agent tab show these views.
+
+Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read the factory's answers through reads shared between views; the factory overview reads only while it is shown. Plain TypeScript models (brainstormOverview.ts, then brainstormDocument.ts and decideInbox.ts) turn the brainstorm into cards, documents and the inbox of open decisions, which the components draw. The owner's changes to the brainstorm go back as the planning session, and the factory refuses an edit of a field that changed meanwhile. A failed read of the brainstorm keeps the last answer and reports why.
+
+## Boundaries
+
+- The coding-agent feature (`features/pi`) may import this directory but not the rest of `features/factory` (agentWindow.ts)
+
+## Where to change
+
+- Which section, card or status a plan, idea or task gets: `src/frontend/features/factory/panel/brainstormOverview.ts`, `src/frontend/features/factory/panel/fastLaneCards.ts`, `src/frontend/features/factory/panel/planTree.ts`
+- Add a section to a plan or idea page (needs a heading and its content): `src/frontend/features/factory/panel/BrainstormDocument.tsx`, `src/frontend/features/factory/panel/brainstormDocument.ts`
+- How the user answers, edits or deletes a brainstorm item: `src/frontend/features/factory/panel/BrainstormCards.tsx`, `src/frontend/features/factory/panel/useBrainstorm.ts`
+- Show more of a session's waves (a new part of the factory's answer must be asked for): `src/frontend/features/factory/panel/useSessionWaves.ts`
+- Add or rearrange a section of the analytics page: `src/frontend/features/factory/panel/InsightCharts.tsx`, `src/frontend/features/factory/panel/WaveAnalytics.tsx`
 
 ## Parent
 
@@ -10,25 +26,25 @@
 
 | Name                                                              | Description |
 | ----------------------------------------------------------------- | --- |
-| [`planGraph/`](panel/planGraph.md)                                | ? |
-| [`setup/`](panel/setup.md)                                        | ? |
+| [`planGraph/`](panel/planGraph.md)                                | The factory panel's graph of plans, waves and tasks, showing what waits for what, with details for each card. |
+| [`setup/`](panel/setup.md)                                        | The form in which the user sets up a repository's `factory.yaml`, the settings file of the agent factory. |
 | [`AgentLine.tsx`](panel/AgentLine.tsx.md)                         | One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent on click |
 | [`BrainstormCards.tsx`](panel/BrainstormCards.tsx.md)             | Draws the Plans view's idea and plan cards and the editable record pieces that brainstorm documents reuse. |
 | [`BrainstormDocument.tsx`](panel/BrainstormDocument.tsx.md)       | Full page for one brainstorm idea or plan, with its texts, questions, specifications and work |
-| [`DecideInbox.tsx`](panel/DecideInbox.tsx.md)                     | Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan. |
-| [`DecidedForYou.tsx`](panel/DecidedForYou.tsx.md)                 | List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction. |
-| [`FactoryDocs.tsx`](panel/FactoryDocs.tsx.md)                     | The agent docs page: what an agent of the chosen role loads of the repository's map, as a directory tree with token… |
-| [`FactoryGraphPage.tsx`](panel/FactoryGraphPage.tsx.md)           | The graph of a repository's plans with the links between them, opened from the factory overview's head. |
-| [`FactoryItemPage.tsx`](panel/FactoryItemPage.tsx.md)             | The page of one entry of the factory overview, a plan, idea, wave or task: its document and state, or its plan's tree… |
+| [`DecideInbox.tsx`](panel/DecideInbox.tsx.md)                     | Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan |
+| [`DecidedForYou.tsx`](panel/DecidedForYou.tsx.md)                 | List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction |
+| [`FactoryDocs.tsx`](panel/FactoryDocs.tsx.md)                     | Page showing how much of the repository's map an orchestrator or coder agent loads, with token counts and texts |
+| [`FactoryGraphPage.tsx`](panel/FactoryGraphPage.tsx.md)           | Page with the graph of all of a repository's plans and the links between them |
+| [`FactoryItemPage.tsx`](panel/FactoryItemPage.tsx.md)             | Page of one plan, idea, wave or task of the factory: its document and state, or its plan's tree or graph |
 | [`FactoryRelease.tsx`](panel/FactoryRelease.tsx.md)               | Shows that the running factory is behind its master branch, with a button to promote it |
-| [`FactorySidebar.tsx`](panel/FactorySidebar.tsx.md)               | The factory overview of a session: plans as a list or graph, what to decide and what was decided |
+| [`FactorySidebar.tsx`](panel/FactorySidebar.tsx.md)               | The factory overview in a sidebar: ideas, plans and fast-lane tasks, what to decide and what was decided |
 | [`InsightBlockers.tsx`](panel/InsightBlockers.tsx.md)             | Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log |
 | [`InsightCharts.tsx`](panel/InsightCharts.tsx.md)                 | Charts and small shared parts of the factory's analytics page: bars, box plots, stacked bars and a trend |
 | [`InsightContext.tsx`](panel/InsightContext.tsx.md)               | Analytics views of what fills each agent role's context and what orchestrating the work costs |
-| [`InsightHandOvers.tsx`](panel/InsightHandOvers.tsx.md)           | The analytics page's hand-overs (contract hand-over-figures): per role, how the turns that hand over a result went. |
+| [`InsightHandOvers.tsx`](panel/InsightHandOvers.tsx.md)           | Table on the factory's analytics page of how agents' result hand-overs went, per role |
 | [`InsightRuntime.tsx`](panel/InsightRuntime.tsx.md)               | Analytics views of where the factory's running time went and how many agents worked in parallel |
 | [`InsightSpecifications.tsx`](panel/InsightSpecifications.tsx.md) | Sortable Analytics table comparing each specification's size and inputs with what it cost and how long it took |
-| [`InsightStandstills.tsx`](panel/InsightStandstills.tsx.md)       | The analytics page's standstills: how long waves stood still while nobody was asked, per week, then per plan and cause.… |
+| [`InsightStandstills.tsx`](panel/InsightStandstills.tsx.md)       | Analytics section on how long waves stood still while nobody was asked, by week, plan and cause |
 | [`InsightSummary.tsx`](panel/InsightSummary.tsx.md)               | The top of the factory's analytics page: what got better or worse in the recent waves |
 | [`InsightSwimlanes.tsx`](panel/InsightSwimlanes.tsx.md)           | Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role |
 | [`PlanTree.tsx`](panel/PlanTree.tsx.md)                           | Draws the tree of a plan card: its header, branches, tasks and agents with figures or a timeline |
@@ -37,16 +53,16 @@
 | [`agentWindow.ts`](panel/agentWindow.ts.md)                       | The context through which any view below the app shell opens a factory agent's page |
 | [`brainstormDocument.ts`](panel/brainstormDocument.ts.md)         | Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists |
 | [`brainstormOverview.ts`](panel/brainstormOverview.ts.md)         | The model of the factory overview: every idea and plan of a brainstorm as a card in one section |
-| [`cardRuns.ts`](panel/cardRuns.ts.md)                             | Runs the owner's changes of a brainstorm card and keeps a failed one's message with the card until dismissed or a later… |
-| [`decideInbox.ts`](panel/decideInbox.ts.md)                       | Collects everything waiting for the owner's decision into one ordered inbox for the Factory sidebar |
-| [`decisionsByNodeId.ts`](panel/decisionsByNodeId.ts.md)           | The owner's open decisions by the node of the plan graph they belong to. |
+| [`cardRuns.ts`](panel/cardRuns.ts.md)                             | Runs the owner's actions on a factory card and keeps a failure's message with that card |
+| [`decideInbox.ts`](panel/decideInbox.ts.md)                       | Collects the open brainstorm questions and unapproved plans that wait on the owner into one ordered list |
+| [`decisionsByNodeId.ts`](panel/decisionsByNodeId.ts.md)           | Hook giving the owner's open decisions by plan graph node without changing identity needlessly |
 | [`fastLaneCards.ts`](panel/fastLaneCards.ts.md)                   | Turns factory tasks started outside a plan into cards of the Plans tab's Building and Landed sections |
 | [`mapAgentView.ts`](panel/mapAgentView.ts.md)                     | Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts |
 | [`planTree.ts`](panel/planTree.ts.md)                             | Builds the tree of a plan card from the brainstorm graph, and derives the statuses of plans and their work |
-| [`sortableTable.tsx`](panel/sortableTable.tsx.md)                 | What the analytics page's tables share: cell classes, a head that sorts by its columns, and the sorting itself. A press… |
+| [`sortableTable.tsx`](panel/sortableTable.tsx.md)                 | Shared cell styles, sortable column headers and row sorting for the factory's analytics tables |
 | [`useBrainstorm.ts`](panel/useBrainstorm.ts.md)                   | Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions. |
 | [`useFastLaneTasks.ts`](panel/useFastLaneTasks.ts.md)             | Gives the Plans tab a repository's fast-lane factory tasks and the time they were read. |
-| [`usePlanPages.ts`](panel/usePlanPages.ts.md)                     | What the pages of the factory (./FactoryItemPage, ./FactoryGraphPage) read of a repository's brainstorm: its cards, the… |
+| [`usePlanPages.ts`](panel/usePlanPages.ts.md)                     | Reads a repository's brainstorm for the factory's plan pages: cards, plan graph inputs and open decisions |
 | [`useSessionWaves.ts`](panel/useSessionWaves.ts.md)               | Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm |
 | [`waveAnalytics.ts`](panel/waveAnalytics.ts.md)                   | Defines the columns, cell texts and sort values of the table of what each agent of a factory wave used and cost |
 

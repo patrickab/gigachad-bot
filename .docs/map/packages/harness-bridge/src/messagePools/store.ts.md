@@ -6,17 +6,21 @@ Consumes:
 - `bun:sqlite`
 
 Provides:
-- Durable, idempotent writes of messages and their outcomes
+- Durable writes of messages and their outcomes; an append with a stored id changes nothing
+- Returning an undelivered message to its sender as one step that takes the original and stores a `returned` one
 
 Invariants:
 - Every write is one transaction and durable when it returns, a power loss included
 - The file stays locked while the store is open, so one store per file exists across all processes
-- A file that cannot be read as a store of this format is refused and left as it is
+- A file that cannot be read as an intact store of this format is refused and left as it is
 
 State:
-- The SQLite file, the only record of what is undelivered
+- The SQLite file, the only record of what is undelivered and of which messages still await their reaction
 
 Facts:
+- There is no migration: a file of another format number is refused, so a schema change needs one
+- Pruning deletes only messages that left their inbox before the given time and whose reaction resolved
+- An open question stays open after it was delivered; an answer, a return or a drop closes it
 - `bun:sqlite` is imported at opening because programs that do not run on Bun load the package entry
 - An answer closes its question in the same transaction as it is stored
 

@@ -1,6 +1,19 @@
 # `packages/agent-factory/src/plan/plan-test-kit.ts`
 
-What the tests of plans share: a repository a plan can be started in, and a plan that has started, written by hand.
+Test helpers that set up a repository for plans and write a started plan by hand.
+
+Consumes:
+- The case folder and commit helper of the wave test fixture
+- The brainstorm logs and plan events, written directly
+
+Provides:
+- A new repository with a committed `factory.yaml` on `main`, unregistered or registered with the factory
+- A plan marked as started without approval: its store is declared and recorded, with no central branch or worktree of its own
+
+Facts:
+- The repository helpers build in the wave fixture and also set what it leaves out: `MEMORY_STORE_ROOT` in the process environment and the factory home's `models.yaml`
+- The hand-started plan uses the repository itself as its worktree, `main` as target and no supervising origin
+- Starting by hand and recording stores need no fixture
 
 ## Directory
 

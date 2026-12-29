@@ -1,6 +1,27 @@
 # `packages/merge-queue/src/move.ts`
 
-Moves a branch or a checkout's HEAD commit under the repository's merge lock, without a turn in any queue.
+Moves a branch or a checkout's HEAD under the repository's merge lock, without a turn in any queue.
+
+Every move shares one lock file in the git common dir, so that moves of branches do not run into each other.
+
+Consumes:
+- The caller's command runners: `cleanup` runs the locked command so that a cancel does not cut a move in half
+- `flock`, `sh` and `move-target.sh`
+
+Provides:
+- Moving a branch with the outcomes moved, target moved, checkout collides (with files) or refused
+- Replacing a checkout's HEAD commit only while it is at the expected one
+- Running a caller's own command under the same lock
+- How often a merge is tried (`MERGE_ATTEMPTS`)
+
+Invariants:
+- The lock file name `factory-merge.lock` stays, because older factory releases lock the same file
+
+Facts:
+- A command run under the lock that exits 75 is taken as a busy lock and run again
+- A wait of 60 s for the lock reports a timeout and throws; a killed one-second sleep throws as cancelled
+- `moveBranch` takes the parent of the git common dir as the primary checkout
+- `replaceHead` uses `update-ref` with the old value and `read-tree` instead of `git reset --keep`, so a commit that arrived meanwhile is not lost
 
 ## Directory
 

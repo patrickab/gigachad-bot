@@ -1,6 +1,30 @@
 # `packages/agent-factory/src/plan/message-kinds.ts`
 
-Who is in the factory's message pools `repository`, `plan` and `orchestrator` (contracts factory-pools, pool-inboxes…
+Decides who can message whom across a repository's plans and between orchestrators and their supervisors.
+
+A message pool is a group of agents that can write to each other. This file defines the `repository` pool (supervisors of live plans and the planner), the `plan` pools (orchestrators of a plan's waves and of waves linked with them) and each orchestrator's pool with its supervisor, and collects them with the other pool kinds. Membership is computed from plans, goal links and waves at each call; nothing is stored.
+
+Consumes:
+- Who a session is, who supervises and which plans are live (`plan-supervisors.ts`)
+- Chains of linked waves (`wave/wave-links.ts`) and the orchestrator question records (`wave/wave-questions.ts`)
+- The pool kinds of coders (`coder-kind.ts`) and of wave agents and architects (`run-kinds.ts`)
+
+Provides:
+- `MESSAGE_KINDS`: every pool kind of the factory, in the order an agent's pools are listed
+- Where a message to an ended supervisor or orchestrator goes instead: the plan's successor supervisor, or the orchestrator that took over a goal
+- Records a question an orchestrator asks its supervisor, and its answer, in the wave when the message is stored
+
+Invariants:
+- Whatever cannot be read rejects; only what was removed counts as gone
+- Wave ids are unique on the machine, plan and goal ids only within one brainstorm, so the brainstorm of a `plan` pool comes from the wave asking or asked about, never from the pool's name
+- `onStored` holds up later messages of the machine: it only records and never posts or asks the pools
+- An ended wave's own pool has no members, yet its supervisor stays reachable there so the wave's last message does not go back
+
+Facts:
+- The planner reads its messages at its next run; a message starts none
+- A removed wave has nothing left to record, and that case is ignored
+- A person's message to the orchestrator marks an open question from before the pools as answered
+- Brainstorms of open waves are searched too, since an older release may have left no other trace of one
 
 ## Directory
 

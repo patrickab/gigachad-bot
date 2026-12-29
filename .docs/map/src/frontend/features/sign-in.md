@@ -17,9 +17,9 @@ One flow for everything that needs a login, such as the model providers of the c
 
 | Name                                                | Description |
 | --------------------------------------------------- | --- |
-| [`SignInControl.tsx`](sign-in/SignInControl.tsx.md) | Shows whether something is signed in and signs in, again and out; callers hand it only the login's id. |
+| [`SignInControl.tsx`](sign-in/SignInControl.tsx.md) | Shows whether a service is signed in and offers sign-in and sign-out, given only the login's id. |
 | [`SignInDialog.tsx`](sign-in/SignInDialog.tsx.md)   | The shared sign-in dialog: shows what a running sign-in asks or reports, for any service. |
-| [`loginsResource.ts`](sign-in/loginsResource.ts.md) | The logins all views share, one resource per kind. No event announces a change: whoever signs in or out refreshes the… |
+| [`loginsResource.ts`](sign-in/loginsResource.ts.md) | Holds the list of sign-ins that all views share, one list per kind of login. |
 | [`useSignInFlow.ts`](sign-in/useSignInFlow.ts.md)   | Runs one sign-in from start to end by asking the backend about once a second. |
 
 ## Imports from

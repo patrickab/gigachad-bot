@@ -1,6 +1,32 @@
 # `packages/agent-factory/src/plan/graph-apply.ts`
 
-Changes the graph of the open plans in one batch, completely or not at all (contracts graph-action, graph-batch): links…
+Applies a batch of changes to plan goals, links and moves between plans, completely or not at all.
+
+Supervisors, architects, orchestrators and the planner change how goals of open plans wait for each other through this one path behind `graph.apply`. It checks the batch against what others wrote meanwhile and against the author's rights, writes it, starts approved plans that gained a goal and answers with notes on the consequences.
+
+Consumes:
+- Batch rules and the record edits from `wave-graph/goal-batch.ts`
+- The open plans' graph and goal contracts (`graph.ts`)
+- The specification and plan logs of the brainstorm, and the plan-records lock
+- Holding and removing the unstarted waves of moved goals (`wave-remove.ts`)
+
+Provides:
+- `applyGraph`: answers the new revision, the changed goals, the affected plans and notes (lost contracts, plans newly made to wait, changes by others, plans that did not start)
+- A refused batch names every fault; a stale one says to read `graph.get` again
+- Authors' limits: an architect links only goals of its plan, an orchestrator only goals of its wave, neither moves goals; the planner does not change links of a started goal
+
+Invariants:
+- Order of a write: plan-records lock, unstarted waves of moved goals held, then one append to the specification log in which all checks run before those waves are removed and the edits written
+- The plan-records lock is not reentrant, so what may take it (`withLinksChanged`'s follow-up, `startApprovedPlan`) runs after it is free
+- A record is stale only through log lines written on it after the batch's revision
+- Once written the batch is never undone: a failed plan start is a note, a graph that cannot be read back is a `failed` error saying the batch stands
+
+Facts:
+- A cut after the waves were removed leaves goals without a wave, which the sweep of due plans declares again, never a goal with two
+- A started goal cannot be moved; a goal cannot move between an approved and an unapproved plan; an approved plan cannot be left without a goal
+- A wave that serves several goals moves only when all of them move to the same plan
+- A supervisor's edit of a goal with no owner makes that session its owner
+- A revision the logs have not reached is refused as `invalid`, because nothing would ever be stale against it
 
 ## Directory
 

@@ -1,6 +1,15 @@
 # `src/frontend/features/factory/panel/setup`
 
-?
+The form in which the user sets up a repository's `factory.yaml`, the settings file of the agent factory.
+
+The factory screens and the coding-agent tab use it, as a window over the page or as a question to answer before a session starts. The form shows the main keys first and the others in collapsed groups.
+
+FactorySetupDialog.tsx puts FactorySetupForm.tsx in the window; the form asks setupValues.ts what each field shows for the file's value and what it sends when changed, and commandLines.ts turns the file's commands (lists of arguments) into editable lines of text and back. A caller that has to ask first waits through useSetupQuestion.ts until the user saved the form, put it off or closed it.
+
+## Where to change
+
+- Add, move or regroup a `factory.yaml` key in the form: `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`, `src/frontend/features/factory/panel/setup/setupValues.ts`
+- How a typed command line is split into arguments, such as quoting: `src/frontend/features/factory/panel/setup/commandLines.ts`
 
 ## Parent
 
@@ -10,11 +19,11 @@
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
-| [`FactorySetupDialog.tsx`](setup/FactorySetupDialog.tsx.md) | A repository's `factory.yaml` setup form in a window over the page. |
-| [`FactorySetupForm.tsx`](setup/FactorySetupForm.tsx.md)     | The form of a repository's `factory.yaml`: the main keys first, the others in collapsed groups; a field's error opens… |
-| [`commandLines.ts`](setup/commandLines.ts.md)               | Turns the commands of `factory.yaml` (argv lists) into lines of text and back. Only quotes and backslashes work as in a… |
-| [`setupValues.ts`](setup/setupValues.ts.md)                 | What a field of the setup form shows for the file's value, and what it sends when changed. |
-| [`useSetupQuestion.ts`](setup/useSetupQuestion.ts.md)       | The setup form as a question before a session starts: `ask` waits until the user saved the form, put it off or closed… |
+| [`FactorySetupDialog.tsx`](setup/FactorySetupDialog.tsx.md) | Floating window holding the form that sets up a repository's `factory.yaml` |
+| [`FactorySetupForm.tsx`](setup/FactorySetupForm.tsx.md)     | Form for a repository's `factory.yaml`, the settings file of the agent factory |
+| [`commandLines.ts`](setup/commandLines.ts.md)               | Converts `factory.yaml` command lists to editable lines of text and back |
+| [`setupValues.ts`](setup/setupValues.ts.md)                 | Translates between `factory.yaml` values and what the setup form's fields show and send |
+| [`useSetupQuestion.ts`](setup/useSetupQuestion.ts.md)       | Asks the user to set up the factory before a session starts and waits for the answer |
 
 ## Imports from
 

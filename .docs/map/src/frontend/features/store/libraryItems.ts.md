@@ -1,6 +1,25 @@
 # `src/frontend/features/store/libraryItems.ts`
 
-Details of agents, skills and connectors, and the installs, updates and removals under way. Both outlive the view: an…
+Keeps the details of agents, skills and connectors and runs their installs, updates and removals.
+
+Both live outside the views, as an install can take long: an item opened again still shows the running action and offers no second one.
+
+Consumes:
+- The backend's store calls to read, install, remove and add by address
+- The shared agents resource, refreshed so the composer sees changes
+
+Provides:
+- A shared detail resource per item, identified by kind, catalogue and entry
+- Running an action on an item, which does nothing while one runs and keeps a failure as state instead of throwing
+- Adding a connector by address, which does throw to its caller
+
+State:
+- Running action and last error per item, and the cached details, in module-wide stores
+
+Facts:
+- Install and update are the same backend call
+- A removal patches the cached detail to not installed instead of reading it again
+- Skill and connector changes also refresh the agents, as they can settle an agent's issue
 
 ## Directory
 

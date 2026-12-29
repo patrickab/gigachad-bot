@@ -1,6 +1,14 @@
 # `src/frontend/features/conversation/composer/TextChip.tsx`
 
-One staged text of the message box as a chip: hovering its label peeks at the text, a click edits it.
+Chip for one staged text of the message box: hover to peek at it, click to edit it.
+
+Consumes:
+- The attachment hover card, given the chip as a plain text attachment
+- The chip styles of attachment chips
+
+Provides:
+- Each edit reaches `onChange` at once
+- The editor closes on a press outside or on Escape, which does not propagate further
 
 ## Directory
 

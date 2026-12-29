@@ -1,12 +1,16 @@
 # `src/frontend/components/ui/snap-view/SnapBar.tsx`
 
-The bar above a floating or sidebar view: its name, the view's controls, dock buttons and close.
+Title bar of a floating view or one docked in the left sidebar, used to drag and close it.
 
 Consumes:
-- The view's kind, its controls slot and the key scope of the frame
+- The view's kind for its title and controls, and the key scope handle
 
 Provides:
-- The bar by which a view is dragged, and the small bar button
+- The bar with title, controls of the content, extra buttons and close
+- The bar button style
+
+Facts:
+- A press on a button does not start a drag
 
 ## Directory
 

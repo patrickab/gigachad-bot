@@ -20,13 +20,19 @@ The run through the page works differently: it drives a headless browser through
 
 | Name                                            | Description |
 | ----------------------------------------------- | --- |
-| [`bundle_size.py`](bench/bundle_size.py.md)     | Measures the script bytes each page of an existing static build of the web frontend loads at first. |
-| [`common.py`](bench/common.py.md)               | What the benchmarks share: the backend they measure, timed reads of it, and their results as records and a table. |
+| [`bundle_size.py`](bench/bundle_size.py.md)     | Benchmark of how many script bytes each page of the built web frontend loads at first. |
+| [`common.py`](bench/common.py.md)               | Shared base of the benchmarks: finds the backend to measure, times requests and records and prints results. |
 | [`factory_views.py`](bench/factory_views.py.md) | Measures the first read of what the factory's Plans view and its task board load for a repository. |
 | [`open_session.py`](bench/open_session.py.md)   | Benchmarks how long opening a long agent session takes and how many bytes it moves. |
-| [`page.py`](bench/page.py.md)                   | Measures what a user waits for in the web app: a headless browser goes through it on desktop and phone size. |
-| [`search.py`](bench/search.py.md)               | Measures the search over all sessions of the user, for words that many, few and no sessions hold. |
+| [`page.py`](bench/page.py.md)                   | Benchmark that drives the web app in a headless browser, on desktop and phone, to measure what users wait for. |
+| [`search.py`](bench/search.py.md)               | Benchmark of the search over all sessions, for words that many, few and no sessions hold. |
 | [`session_start.py`](bench/session_start.py.md) | Benchmarks how long a new agent session takes until it is ready, with and without a spare thread to take over. |
+
+## Entry points
+
+- [`perf/bench/bundle_size.py`](bench/bundle_size.py.md) — `python -m perf.bench.bundle_size`
+- [`perf/bench/page.py`](bench/page.py.md) — `python -m perf.bench.page`
+- [`perf/bench/search.py`](bench/search.py.md) — `python -m perf.bench.search`
 
 ## Imports from
 

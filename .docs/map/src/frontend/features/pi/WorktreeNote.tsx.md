@@ -1,6 +1,21 @@
 # `src/frontend/features/pi/WorktreeNote.tsx`
 
-The note in the composer row that a session works in the main checkout because its repository gives no worktrees. It…
+Composer note that a session works in the main checkout because its repository gives no worktrees.
+
+Without the note a user would not know that the agent edits the main checkout. Pressing it opens the factory setup form for the repository.
+
+Consumes:
+- The thread's workspace state, the repository's branch listing with `no_worktree`, and the factory setup dialog
+
+Provides:
+- The note and the way to set worktrees up
+
+State:
+- Whether the setup was saved, only while mounted
+
+Facts:
+- It shows only for a thread known to have no workspace in a repository that reports `no_worktree`
+- After saving it reads that worktrees come with the next session
 
 ## Directory
 

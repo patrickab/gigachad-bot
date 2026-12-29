@@ -4,13 +4,13 @@ The web frontend's typed calls to the backend's HTTP routes, grouped into files 
 
 Keeps the route paths, request shapes and error quirks of ordinary requests in one place, so most of the browser code asks for a result instead of building requests; the addresses of sockets, event streams and most files are built outside it, mainly in the sibling `urls.ts`. The shared live state of the client is built on these calls; its event streams open connections of their own.
 
-Each call sends its request through the shared HTTP client and returns the answer; where the backend's generated schema is loose, the answer is usually only cast to a hand-kept domain type, not checked, and a factory action's answer takes whatever type its caller names. A request answered with an error status throws an `ApiError`, except in the check whether the backend is reachable, and several families give 409 a meaning of its own, such as already answered or uncommitted changes. `index.ts` gathers the modules into one import, except `references.ts`, which builds on that import to attach a file by its path or save a text one, and except the requests that delete, rename and move documents, which the sibling `state` directory wraps with the announcements and list re-reads they need. Nothing is kept between calls apart from recently uploaded media and the `blob:` URLs of files, which `uploads.ts` holds in memory.
+A request goes through the shared HTTP client and its answer is returned; where the backend's generated schema is loose, the answer is usually only cast to a hand-kept domain type, not checked, and a factory action's answer takes whatever type its caller names. A request answered with an error status throws an `ApiError`, except in the check whether the backend is reachable, and several families give 409 a meaning of its own, such as a question no longer open or uncommitted changes. `index.ts` gathers the modules into one import, except `references.ts`, which builds on that import to attach a file by its path or save a text one, and except the requests that delete, rename and move documents, which the sibling `state` directory wraps with the announcements and list re-reads they need. Nothing is kept between calls apart from recently uploaded media and the `blob:` URLs of files, which `uploads.ts` holds in memory.
 
 ## Boundaries
 
-- Generic request helpers belong in the sibling `http` directory: every export of a module `index.ts` re-exports whole becomes public; of `documents.ts` it lists the public names one by one
-- No module listed in `index.ts` may import `references.ts`, and `index.ts` must not list it: it imports from the index, so either would make a cycle
-- Application code imports it only from within `src/frontend/lib/client`: its top level, `state` and `streams`; tests elsewhere in the frontend mock or load it directly
+- Generic request helpers belong in the sibling `http` directory: every export of a module `index.ts` re-exports whole becomes public; of `documents.ts` it lists the public names one by one (`index.ts`)
+- No module listed in `index.ts` may import `references.ts`, and `index.ts` must not list it: it imports from the index, so either would make a cycle (`index.ts`)
+- Application code imports it from within `src/frontend/lib/client`: its top level, `state` and `streams`; tests elsewhere in the frontend mock or load it directly
 
 ## Where to change
 
@@ -31,32 +31,32 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`architecture.ts`](api/architecture.ts.md)       | Backend calls that read and edit a project's architecture model (C4 diagrams and their source files). |
 | [`canvases.ts`](api/canvases.ts.md)               | Backend calls that load a drawing canvas, submit its edits and find a PDF's annotation canvas. |
 | [`chat.ts`](api/chat.ts.md)                       | Backend calls for the plain chat: streaming a reply, saved histories, branches and search. |
-| [`decisions.ts`](api/decisions.ts.md)             | Backend calls for questions agents ask the user and for decisions they took on the user's behalf. |
+| [`decisions.ts`](api/decisions.ts.md)             | Backend calls to list the decisions the factory's supervisors took for the user and to overrule one. |
 | [`documents.ts`](api/documents.ts.md)             | Backend calls that list, create, move, rename and delete the documents of projects and loose notes. |
 | [`factory.ts`](api/factory.ts.md)                 | Backend calls to the agent factory: run any factory action, control task previews and read task diffs. |
 | [`fileroots.ts`](api/fileroots.ts.md)             | Backend calls for folders mounted from the backend's disk: listing, mounting, cloning, reading and writing files. |
-| [`findings.ts`](api/findings.ts.md)               | Calls to the findings routes: read, dismiss and reopen what agents found in a repository. `repo` is a folder of that… |
+| [`findings.ts`](api/findings.ts.md)               | Backend calls to read, dismiss, reopen and clean up what agents found wrong or worth doing in a repository. |
 | [`git.ts`](api/git.ts.md)                         | Backend calls for git worktrees and uncommitted changes of mounted folders. |
 | [`index.ts`](api/index.ts.md)                     | Collects the backend call modules, one per route family, into one import. |
 | [`jupyter.ts`](api/jupyter.ts.md)                 | Backend calls that list, start and shut down the Jupyter kernel of a notebook. |
 | [`latex.ts`](api/latex.ts.md)                     | Backend calls that build LaTeX documents, jump between source and PDF, and offer slide templates. |
 | [`library.ts`](api/library.ts.md)                 | Calls to the store: find, read, install and remove agents, skills and connectors. |
-| [`logins.ts`](api/logins.ts.md)                   | Calls to sign in to and out of every service that needs a login, for logins with host access. A refusal's text can be… |
+| [`logins.ts`](api/logins.ts.md)                   | Backend calls to sign in to and out of any service that needs a login, such as a model provider. |
 | [`memory.ts`](api/memory.ts.md)                   | Backend calls that read and edit the memory agents keep about the user. |
 | [`models.ts`](api/models.ts.md)                   | Backend calls for the model catalogue, model settings and the system prompts. |
-| [`perf.ts`](api/perf.ts.md)                       | The call that stores what the page measured about itself. |
+| [`perf.ts`](api/perf.ts.md)                       | Sends what the page measured about its own performance to the backend for storage. |
 | [`pi.ts`](api/pi.ts.md)                           | Backend calls that support the agent composer: repositories, agents, file completion, pasted videos and Pi packages. |
 | [`plugins.ts`](api/plugins.ts.md)                 | Backend calls that list a project's plugins, load a plugin's page and run its actions. |
 | [`projects.ts`](api/projects.ts.md)               | Backend calls for projects, their kanban cards and the chats saved inside them. |
 | [`references.ts`](api/references.ts.md)           | Attaches any app or disk file to a chat as a live reference and saves text edits back to its source. |
-| [`schedules.ts`](api/schedules.ts.md)             | Calls to the user's scheduled tasks, which run an agent at set times. |
+| [`schedules.ts`](api/schedules.ts.md)             | Backend calls to manage the user's scheduled tasks, which run an agent at set times. |
 | [`shareLinks.ts`](api/shareLinks.ts.md)           | Backend calls to create, check, revoke and open share links for documents and canvases. |
 | [`system.ts`](api/system.ts.md)                   | Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy. |
 | [`threadWorkspace.ts`](api/threadWorkspace.ts.md) | Backend calls to review, land, rename, preview and diff the code workspace of an agent thread. |
 | [`threads.ts`](api/threads.ts.md)                 | Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests. |
 | [`uploads.ts`](api/uploads.ts.md)                 | Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again. |
 | [`workbench.ts`](api/workbench.ts.md)             | Backend calls that prepare a file for the workbench editor and open the agent chat attached to it. |
-| [`zettelkasten.ts`](api/zettelkasten.ts.md)       | Calls to the user's zettelkasten, a folder of linked notes on the host. |
+| [`zettelkasten.ts`](api/zettelkasten.ts.md)       | Backend calls to search, read, edit, move and delete the user's linked notes (zettelkasten) and their folders. |
 
 ## Imports from
 

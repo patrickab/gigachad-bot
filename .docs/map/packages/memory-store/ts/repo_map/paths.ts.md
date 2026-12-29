@@ -1,6 +1,18 @@
 # `packages/memory-store/ts/repo_map/paths.ts`
 
-Repository-relative POSIX paths: the directories a path lies in or below, and an order that ignores the locale. Needs…
+Helpers on repository-relative paths: parent and enclosing directories, and an ordering that ignores the locale.
+
+Consumes:
+- The `DirectoryPath` type of repo-map
+
+Provides:
+- One form of the root and of path order for the analysis, the views, the scout passes and the map viewer's browser code
+
+Invariants:
+- No Node or Bun at run time, because browser code imports it
+
+Facts:
+- The root is the empty string for `parentDirectoryOf` and `isBelow`, but `directoriesAbove` names it `.`
 
 ## Directory
 

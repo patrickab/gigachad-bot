@@ -1,6 +1,19 @@
 # `src/frontend/features/pi/useUnmergedConfirmation.tsx`
 
-Asks before a session with unmerged work is archived or deleted. Render `dialog` where it stays mounted while the list…
+Asks the user before a session with unmerged work is archived or deleted.
+
+Consumes:
+- The shared warning about a session's unmerged work and the confirm dialog
+
+Provides:
+- A promise of the user's answer, true at once without unmerged work, and the dialog element to render
+
+Invariants:
+- The dialog is rendered where it stays mounted while the list that asked closes
+
+Facts:
+- A new question answers a pending one with no
+- Focus returns to where it was after the answer
 
 ## Directory
 

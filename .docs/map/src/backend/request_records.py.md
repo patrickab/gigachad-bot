@@ -1,6 +1,28 @@
 # `src/backend/request_records.py`
 
-Records how the backend performs (requests, socket messages, event loop lag) and starts the jobs on stored records.
+Records how the backend performs and runs the hourly jobs that compact and export the stored records.
+
+A middleware measures every HTTP answer and sent WebSocket message, a loop watcher records event loop stalls and lag, and two jobs run `perf.compact` and `perf.factory_export` in low-priority processes.
+
+Consumes:
+- The record writer and trace actions of `lib.foundation.perf`
+- The page's `x-trace-id` and `x-page` headers
+
+Provides:
+- `http.request`, `ws.sent`, `loop.stall` and `sample.loop` records
+- An `x-trace-id` header on every HTTP answer
+- The long-running tasks the server starts for the loop watcher, compaction and factory export
+
+Invariants:
+- The middleware is the outermost one, so that it sees compressed bytes and the refusals of the others
+- A record names a route's template, never a path, and holds no content
+
+Facts:
+- The route template is read from FastAPI's `effective_route_context` in the scope; without a route it is `(no route)`
+- A request's time leaves out awaited model time
+- An event stream is recorded at its first byte, without a size
+- A large socket message is named `other` unless its `type` leads the JSON, to avoid holding up the event loop
+- A failed job run raises with the module's stderr
 
 ## Directory
 

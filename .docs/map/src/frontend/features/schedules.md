@@ -1,6 +1,8 @@
 # `src/frontend/features/schedules`
 
-?
+Shows the user's scheduled tasks for agents: an overview in the sidebar and a page to create or edit each.
+
+A scheduled task says when an agent runs, where, and what it is told; the list also holds tasks that agents made. The app shell takes the view from `snapScheduleView.tsx`, which puts the overview of `ScheduledTasks.tsx` into the left sidebar and shows a task beside the tab, where `TaskForm.tsx` is the page that edits and saves it.
 
 ## Parent
 
@@ -10,9 +12,9 @@
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
-| [`ScheduledTasks.tsx`](schedules/ScheduledTasks.tsx.md)     | The user's scheduled tasks, also those agents made: an overview with a line per task, and one task as a page to edit… |
-| [`TaskForm.tsx`](schedules/TaskForm.tsx.md)                 | One scheduled task as a page to edit: when it runs, where, and what the agent is told. Unsaved edits outlive the page;… |
-| [`snapScheduleView.tsx`](schedules/snapScheduleView.tsx.md) | The scheduled tasks as an overview in the left sidebar, and each task as content beside the tab. |
+| [`ScheduledTasks.tsx`](schedules/ScheduledTasks.tsx.md)     | Lists the user's scheduled agent tasks and shows one as a page with its recent runs. |
+| [`TaskForm.tsx`](schedules/TaskForm.tsx.md)                 | The form of one scheduled task: when it runs, in which session or folder, and the agent's prompt. |
+| [`snapScheduleView.tsx`](schedules/snapScheduleView.tsx.md) | Places scheduled tasks in the app: an overview in the left sidebar, each task as content beside the tab. |
 
 ## Imports from
 

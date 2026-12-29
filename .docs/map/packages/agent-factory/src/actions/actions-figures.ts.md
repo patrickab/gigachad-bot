@@ -1,6 +1,17 @@
 # `packages/agent-factory/src/actions/actions-figures.ts`
 
-The figures namespace: `figures.export`, the factory's figures as rows for programs (`stats/figures-export.ts`,…
+Action that exports the factory's figures on finished waves, agents, reviews and gates as rows for programs
+
+Consumes:
+- The figures export of the statistics (`stats/figures-export.ts`)
+
+Provides:
+- `figures.export`: one row per finished wave, task, agent, review, workspace review, gate run and message between agents, all or from a given time
+- Row keys that stay the same in later exports; a null or absent figure means unknown, never 0
+
+Facts:
+- The action has no view, so no agent is offered it
+- A message's row changes until it is settled and, for a question, answered; the pools forget a settled one after 30 days
 
 ## Directory
 

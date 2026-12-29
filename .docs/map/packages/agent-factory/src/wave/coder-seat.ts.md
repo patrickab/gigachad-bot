@@ -1,6 +1,23 @@
 # `packages/agent-factory/src/wave/coder-seat.ts`
 
-Where a task's coder sits in the message pools: its pool, its address and its partner's (contract coder-build).
+Says where a task's coder sits in the message pools: its pool, its own address and whom it talks with.
+
+A coder (the agent working one task) exchanges messages with a partner through a pool. This is the one place that decides who that partner is, so that delivery, the runners and the task actions address the same seat.
+
+Consumes:
+- The pool and address names of `agents/messages.ts`
+- The wave's fold, for its goal and the key of a started task
+
+Provides:
+- The seat of a lone task, whose partner is the pool's supervisor
+- The seat of a wave's task by its key, which exists before the task has started
+- The seat of a started task, lone or of a wave; none when its wave was removed
+
+Invariants:
+- The partner of a wave task's coder is the wave's orchestrator when the wave has a goal, else the pool's supervisor
+
+Facts:
+- A task record that names a wave which has no task of its id throws `failed`
 
 ## Directory
 

@@ -31,15 +31,15 @@ A host view assembles a card for one question and its answer and keeps the open 
 | ------------------------------------------------------- | --- |
 | [`grammars/`](src/grammars.md)                          | Syntax-highlighting grammars for code languages that the app's highlighter does not ship itself. |
 | [`CodeBlock.tsx`](src/CodeBlock.tsx.md)                 | Shows a block of code with syntax colors, line numbers, its language and a copy button. |
-| [`CopyFailedAlert.tsx`](src/CopyFailedAlert.tsx.md)     | Tells screen readers that a copy failed, beside the button whose icon shows it. |
+| [`CopyFailedAlert.tsx`](src/CopyFailedAlert.tsx.md)     | A visually hidden alert that tells screen readers a copy failed. |
 | [`MarkmapDiagram.tsx`](src/MarkmapDiagram.tsx.md)       | Draws a markmap code fence as a mind map with foldable branches, in a frame that the host supplies. |
 | [`MermaidDiagram.tsx`](src/MermaidDiagram.tsx.md)       | Draws a mermaid code fence as a diagram in the app's colors. |
 | [`Turn.tsx`](src/Turn.tsx.md)                           | Building blocks of the chat's question-and-answer cards: collapsed preview, expanded view and action buttons. |
 | [`code.css`](src/code.css.md)                           | Styles of code blocks, mermaid diagrams and mind maps in chat and documents. |
 | [`copyText.ts`](src/copyText.ts.md)                     | Copies text to the clipboard, also on pages served over plain http. |
-| [`diagramFrame.ts`](src/diagramFrame.ts.md)             | What a diagram hands to the frame its host shows it in, which owns size, pan and zoom. |
-| [`diagramPrint.ts`](src/diagramPrint.ts.md)             | Draws a mermaid or markmap fence for paper: as SVG text in the light theme's colors on white, whatever theme is active. |
-| [`fenceCode.ts`](src/fenceCode.ts.md)                   | Puts code into a Markdown fence that no backticks in the code can end early. |
+| [`diagramFrame.ts`](src/diagramFrame.ts.md)             | Defines the contract between a diagram and the frame a host shows it in, which handles size, pan and zoom. |
+| [`diagramPrint.ts`](src/diagramPrint.ts.md)             | Draws a Mermaid diagram or mind map as SVG for printing, in light colors on white whatever theme is active. |
+| [`fenceCode.ts`](src/fenceCode.ts.md)                   | Wraps code in a markdown code fence that backticks inside the code cannot end early. |
 | [`hints.css`](src/hints.css.md)                         | Styles of the letter labels shown on clickable elements for keyboard navigation. |
 | [`hints.ts`](src/hints.ts.md)                           | Keyboard navigation like Vimium: pressing `f` labels the visible, enabled clickables, typing a label activates it. |
 | [`index.ts`](src/index.ts.md)                           | Public surface of the shared chat rendering library: what the rest of the frontend may import from it. |
@@ -50,9 +50,9 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`schemeTheme.ts`](src/schemeTheme.ts.md)               | The color theme for highlighted code, matching the user's Neovim colors. |
 | [`shikiBundle.ts`](src/shikiBundle.ts.md)               | The syntax highlighter's core and the list of languages it can color, each language loaded only when needed. |
 | [`syntaxHighlighting.ts`](src/syntaxHighlighting.ts.md) | Colors source code for display, including code that is still streaming in from a model. |
-| [`themeColors.ts`](src/themeColors.ts.md)               | Turns CSS colors, the active theme's role colors among them, into RGB for consumers that parse no `oklch()` or `var()`.… |
+| [`themeColors.ts`](src/themeColors.ts.md)               | Turns CSS colors, the active theme's among them, into RGB for tools that understand neither `oklch()` nor `var()`. |
 | [`turn.css`](src/turn.css.md)                           | Styles of the chat's question-and-answer cards, collapsed and expanded. |
-| [`useActionFeedback.ts`](src/useActionFeedback.ts.md)   | What a button shows of its last action, such as a copy: succeeded or failed for a moment, then idle again. Pair the… |
+| [`useActionFeedback.ts`](src/useActionFeedback.ts.md)   | Lets a button show for a moment whether its last action, such as a copy, succeeded or failed. |
 | [`useHighlightedHtml.ts`](src/useHighlightedHtml.ts.md) | React hooks that give components syntax-highlighted code, for finished text and for text still streaming in. |
 
 ## Imported by

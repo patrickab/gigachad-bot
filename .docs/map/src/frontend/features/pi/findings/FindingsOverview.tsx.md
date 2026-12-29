@@ -1,6 +1,24 @@
 # `src/frontend/features/pi/findings/FindingsOverview.tsx`
 
-The findings of the front thread's repository at a glance: how many of which weight, where they lie, and a card for…
+The sidebar overview of a repository's findings: counts by weight, a map by category and a card for each.
+
+Findings are problems agents reported while working or found in an exploration of the repository. Local shows what the front thread's sessions saw, Global the repository's.
+
+Consumes:
+- The backend's findings panel, the front thread and its session ids, and the shared finding actions
+
+Provides:
+- Browsing, filtering, searching, selecting and opening findings, and the track record per category
+
+State:
+- The scope as a device setting; filters and search only while mounted
+
+Facts:
+- The panel is read every 10 s while shown, and at once when a pending dismissal settles
+- A read belongs to its scope and session ids, so another scope's findings are not shown under this one
+- A session without findings shows the repository's, with a note
+- Findings closed by the explainer are requested only while their section is open
+- A weight or category filter with nothing left under it no longer counts
 
 ## Directory
 

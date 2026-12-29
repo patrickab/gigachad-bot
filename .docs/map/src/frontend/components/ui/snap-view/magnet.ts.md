@@ -1,6 +1,16 @@
 # `src/frontend/components/ui/snap-view/magnet.ts`
 
-Where a dragged view lands and how strongly the edges pull at it.
+Works out where a dragged view would land (tab, side panel or sidebar) and how strongly edges pull.
+
+Consumes:
+- The visible `main` element and its next sibling, taken as the open side panel
+- Device settings for sidebar width and side panel share
+
+Provides:
+- The target and pull strength of a drag, the landing rectangles and the resistance of a docked view being pulled off
+
+Facts:
+- Only an edge dragged outwards counts towards a target
 
 ## Directory
 

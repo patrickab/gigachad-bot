@@ -1,6 +1,23 @@
 # `src/frontend/features/pi/findings/FindingActions.tsx`
 
-What a user does with findings, in the overview and on a finding's page: select, fix, dismiss, reopen and clean up. A…
+What a user does with findings: select, fix, dismiss, reopen and clean up, shared by overview and page.
+
+A finding is a problem agents recorded about a repository. Fix puts a request into an agent's composer; a clean-up starts the explainer's run over the open findings.
+
+Consumes:
+- The data layer's dismiss, reopen and clean-up of findings and the app's undo scheduler
+
+Provides:
+- The selection and actions through a context, the reason dialog, and the buttons and checkboxes
+- Keys of findings and a panel without given ones
+
+Invariants:
+- A finding is identified by exploration and id, as an id is unique only within its exploration
+- A dismissal is written only after its undo ran out, so views hide findings pending under their keys
+
+Facts:
+- A refused reopen reads the panel again because the backend writes one exploration after another and may have done half
+- Fix is disabled while no thread can take the message
 
 ## Directory
 

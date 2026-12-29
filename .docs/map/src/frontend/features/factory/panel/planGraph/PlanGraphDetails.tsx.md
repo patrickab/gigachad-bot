@@ -1,6 +1,20 @@
 # `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`
 
-Everything the plan graph knows of one node, for the page of its card. It offers the node's open decisions, links to…
+Details of one plan, wave or task of the plan graph: state, blockers, progress, cost, links and agents
+
+Consumes:
+- The work graph, the facts per node and the plan graph model's state labels and relations
+- From the caller: how to draw decisions and how to select another node
+
+Provides:
+- The node's details with links to related nodes and its agents
+- The display names of the work kinds
+
+Facts:
+- Plan approvals are left out of the decisions: a plan is approved in its document
+- The agents list shows only where an agent window can be opened
+- Figures the facts do not give read "unknown"; lists show five rows and the rest on demand
+- The caller keys it by node, or an expanded list carries over to another node
 
 ## Directory
 

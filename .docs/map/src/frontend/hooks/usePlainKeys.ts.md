@@ -1,6 +1,16 @@
 # `src/frontend/hooks/usePlainKeys.ts`
 
-Shortcuts of a single key without a modifier. They are heard only while the tab is in front and for the caller's own…
+Provides single-key shortcuts without modifiers that do not fire while the user types or a dialog is open.
+
+Consumes:
+- Whether the tab is in front and whether a key event's target belongs to the caller
+
+Provides:
+- Runs the caller's action for the lower-case key pressed; an undefined entry leaves the key alone
+
+Facts:
+- Modifiers including Shift, key repeat, composition and already handled events are ignored
+- An open dialog or picker is detected in the DOM; those of background tabs, under a `hidden` element, do not count
 
 ## Directory
 

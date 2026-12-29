@@ -1,6 +1,25 @@
 # `perf/store.py`
 
-Read performance records and daily summaries as polars frames with the columns of `RECORD_SCHEMA` and `SUMMARY_SCHEMA`.
+Reads the stored performance records and daily summaries as polars frames, raw and compacted alike.
+
+Every report and benchmark that reads measurements goes through it, so none needs to know whether a day is still raw JSON lines or already Parquet.
+
+Consumes:
+- Raw, record and summary files below the recording folder
+
+Provides:
+- Records and summaries for a range of days, with a fixed schema
+- The file layout of a day and the summary rule that compaction writes
+
+Invariants:
+- A record is neither missed nor doubled while compaction runs: raw lines are read first, and sources already in Parquet are dropped from them
+- Serving processes must not import it: polars costs memory and start time
+
+Facts:
+- A line without time, area or name counts as broken and is skipped
+- Raw lines are read into memory as soon as a scan is built
+- Days without a stored summary are summarized from their records on each read
+- A missing column in an older Parquet file reads as null
 
 ## Directory
 

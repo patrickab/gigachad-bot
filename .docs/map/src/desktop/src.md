@@ -23,13 +23,14 @@ The program is a thin shell: the web frontend owns the app's behaviour and calls
 
 | Name                                | Description |
 | ----------------------------------- | --- |
-| [`android.rs`](src/android.rs.md)   | ! What only Android's own side can do: restart the app, find and install an update. ! The webview cannot reach the… |
-| [`dev_mode.rs`](src/dev_mode.rs.md) | ! Dev mode's window (desktop only): loads the server's live page, or an error view when the server fails a probe. ! A… |
-| [`lib.rs`](src/lib.rs.md)           | ! The app on Linux, Windows and Android: opens its one window in the stored mode and registers the plugins and app !… |
+| [`android.rs`](src/android.rs.md)   | Rust bridge to Android for what only Android can do: restart the app, find and install an update. |
+| [`dev_mode.rs`](src/dev_mode.rs.md) | Desktop dev mode: opens the window on a server's live page instead of the bundled one. |
+| [`lib.rs`](src/lib.rs.md)           | Start of the app on Linux, Windows and Android: registers plugins and commands and opens its window. |
 | [`main.rs`](src/main.rs.md)         | Entry point of the app's desktop program, which only starts the app defined in the crate's library. |
 | [`mode.rs`](src/mode.rs.md)         | Stores whether the app shows its bundled frontend or a server's live page, and opens its window accordingly. |
 | [`updates.rs`](src/updates.rs.md)   | Lets the app check for a newer release and install it, on request of the frontend. |
 
 ## Entry points
 
+- [`src/desktop/src/lib.rs`](src/lib.rs.md) — `run`, the app's entry on desktop and mobile
 - [`src/desktop/src/main.rs`](src/main.rs.md) — The desktop program

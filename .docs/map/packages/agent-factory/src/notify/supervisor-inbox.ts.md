@@ -1,6 +1,31 @@
 # `packages/agent-factory/src/notify/supervisor-inbox.ts`
 
-The pool messages waiting for supervisors (contract pool-inboxes, "Supervisor"): which session gets those of a post…
+Claims the agent messages waiting for a supervising session, so that one process delivers each and none is lost.
+
+Agents write to a supervisor through message pools, addressed to a post rather than a session. This file finds which session holds that post now, and lets several processes that look for messages agree on who delivers each one.
+
+Consumes:
+- Pending messages and confirmations from the factory's message client, which holds the message texts
+- Who supervises a pool (`supervisorIn`), and whether a claiming process still lives
+
+Provides:
+- Claims of a session's waiting messages, oldest first, then recorded as delivered or released
+- Whether a live process is delivering to a session, and a mark that makes its notifiers look now
+- The posts with undelivered messages and the session of a supervisor's post
+
+Invariants:
+- A claim holds the message's id and post, never its text
+- A claim is void once its process is dead, and for its own notifier, whose looks never overlap
+- A delivery is recorded in the claim before it is confirmed in the pool
+
+State:
+- `<factory home>/message-claims.jsonl`: one claim per message under way
+- A mark file per session in the message marks folder
+
+Facts:
+- A message still waiting although its claim says delivered is only confirmed, not delivered again
+- A failed confirmation is swallowed; the next look repeats it
+- A post whose supervisor cannot be found out is skipped and its messages stay due
 
 ## Directory
 

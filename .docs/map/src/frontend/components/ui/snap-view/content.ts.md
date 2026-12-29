@@ -1,6 +1,18 @@
 # `src/frontend/components/ui/snap-view/content.ts`
 
-Opens what is picked in an overview beside the tab in front, and tells which of it is on screen.
+Opens an entry picked in an overview beside the front tab and tells which views are on screen.
+
+Consumes:
+- The open views registry
+
+Provides:
+- Showing content beside the front tab, the path shown there, the front view of some kinds and whether a view can be seen
+
+Invariants:
+- The app sets the front tab store
+
+State:
+- The front tab's id and the views covered in a side panel, in stores
 
 ## Directory
 

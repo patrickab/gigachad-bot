@@ -31,21 +31,21 @@ Apart from these, `PictureFrame.tsx` frames a mermaid diagram or mind map that i
 
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
-| [`DiagramCard.css`](diagram/DiagramCard.css.md)               | Selection and keyboard focus of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node,… |
-| [`DiagramCard.tsx`](diagram/DiagramCard.tsx.md)               | The border, fill and state of one card in a diagram; it fills its React Flow node and does not clip its content. Who… |
+| [`DiagramCard.css`](diagram/DiagramCard.css.md)               | Selection, highlight and keyboard focus styles of a diagram card. |
+| [`DiagramCard.tsx`](diagram/DiagramCard.tsx.md)               | The box of one card in a diagram: border, fill, header for frames, selection and highlighting. |
 | [`DiagramDetails.tsx`](diagram/DiagramDetails.tsx.md)         | Shows a diagram with a details panel for the selection, beside it when wide and as a bottom sheet when narrow. |
-| [`DiagramLine.css`](diagram/DiagramLine.css.md)               | Looks of a diagram's connections: widths, halo, dashes and travelling dots. |
-| [`DiagramLine.tsx`](diagram/DiagramLine.tsx.md)               | The line of a diagram connection along given points, with its arrow and label, for use inside a React Flow edge type.… |
-| [`DiagramSurface.css`](diagram/DiagramSurface.css.md)         | React Flow ships a light palette of its own. Mapped to the app's tokens, so its selection box, handles and connection… |
-| [`DiagramSurface.tsx`](diagram/DiagramSurface.tsx.md)         | The canvas every diagram is drawn on, with React Flow's look, gestures and view controls. Load it lazily: React Flow is… |
-| [`PictureFrame.css`](diagram/PictureFrame.css.md)             | The frame of a drawn diagram and the layer that is panned and zoomed in it. |
+| [`DiagramLine.css`](diagram/DiagramLine.css.md)               | Styles diagram connections: widths, halo, dashes, travelling dots and the pressable area. |
+| [`DiagramLine.tsx`](diagram/DiagramLine.tsx.md)               | Draws one diagram connection along given points with arrow and label, for use in a React Flow edge. |
+| [`DiagramSurface.css`](diagram/DiagramSurface.css.md)         | Maps React Flow's colours to the app's theme and thickens strokes when zoomed out. |
+| [`DiagramSurface.tsx`](diagram/DiagramSurface.tsx.md)         | The pan-and-zoom canvas every diagram is drawn on, for viewing or editing. |
+| [`PictureFrame.css`](diagram/PictureFrame.css.md)             | Styles the frame of a drawn diagram that can be panned and zoomed within a text. |
 | [`PictureFrame.tsx`](diagram/PictureFrame.tsx.md)             | Frames a drawn mermaid diagram or mind map so it can be panned, zoomed, copied and saved. |
-| [`PictureHost.tsx`](diagram/PictureHost.tsx.md)               | The box around rendered content that decides whether a drawn diagram in it keeps its own height or fills the box. |
+| [`PictureHost.tsx`](diagram/PictureHost.tsx.md)               | Box that decides whether a drawn diagram inside keeps its own height or fills the box. |
 | [`nestedNodes.ts`](diagram/nestedNodes.ts.md)                 | Converts a diagram's nested cards between absolute positions and the parent-relative ones React Flow needs. |
 | [`useConnectionRoutes.ts`](diagram/useConnectionRoutes.ts.md) | Decides when a diagram's connections are routed around its cards, and what is drawn until the routes arrive |
-| [`useDiagramDetail.ts`](diagram/useDiagramDetail.ts.md)       | How much a diagram card should show at the current zoom. |
+| [`useDiagramDetail.ts`](diagram/useDiagramDetail.ts.md)       | Defines how much a diagram card shows at the current zoom: full, compact or minimal. |
 | [`useSurfaceCamera.ts`](diagram/useSurfaceCamera.ts.md)       | The camera of every diagram surface: first view, zoom, pan, and holding or revealing a card. |
-| [`useUnchangedItems.ts`](diagram/useUnchangedItems.ts.md)     | Keeps the cards and connections of a read-only diagram the same objects while their content is the same: React Flow… |
+| [`useUnchangedItems.ts`](diagram/useUnchangedItems.ts.md)     | Keeps unchanged diagram cards and connections as the same objects so React Flow does not redraw them. |
 
 ## Imports from
 

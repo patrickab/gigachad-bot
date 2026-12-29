@@ -1,6 +1,29 @@
 # `src/lib/threads/scheduled_tasks.py`
 
-Scheduled tasks: prompts that go to an agent thread on a cron schedule, at an interval or once.
+Stores users' scheduled agent prompts and their runs, and works out when each is next due.
+
+A task sends a prompt on a cron schedule, at an interval or once, to a new thread in a folder or to an existing thread. This module starts nothing; `task_scheduler` does.
+
+Consumes:
+- The `scheduled_tasks` and `scheduled_task_runs` tables
+- `Cron` for slots in the task's timezone
+- `ThreadOwners` to check that a named thread is the user's
+
+Provides:
+- `ScheduledTasks`: one user's create, change, pause, delete and manual run
+- `claim_due`: records the run of one due task of any user and moves the task on
+- Recording how a claimed run started, ended or is given back
+
+Invariants:
+- A task with an unfinished run is not claimed again, by schedule or by hand
+
+Facts:
+- Missed slots are caught up by one late run
+- A single-time task is disabled once claimed
+- Limits: 50 tasks per user, 50 kept runs per task, runs at least 5 minutes apart
+- Every other week counts from the anchor date rounded to whole weeks, so a clock change does not shift it
+- `return_claim` leaves the task alone when its schedule changed since the claim
+- A paused task stays paused when changed, unless it was a single run already past and its schedule changed
 
 ## Directory
 

@@ -1,6 +1,22 @@
 # `perf/bench/bundle_size.py`
 
-Measures the script bytes each page of an existing static build of the web frontend loads at first.
+Benchmark of how many script bytes each page of the built web frontend loads at first.
+Entry: `python -m perf.bench.bundle_size`
+
+It reads an existing static build and builds nothing; no backend is involved.
+
+Consumes:
+- The static build in `src/frontend/out` of a checkout
+
+Provides:
+- Records `bench.bundle_size` per page as instance `dev`, and a printed table with p50 and p95
+
+Invariants:
+- A build older than the checkout's commit is refused, or with `--allow-old` only printed and not recorded
+
+Facts:
+- Only scripts named in a page's HTML count: later loads and `nomodule` polyfills are not in it
+- Age is judged by the modification time of `index.html`
 
 ## Directory
 

@@ -1,6 +1,21 @@
 # `packages/agent-factory/src/stats/insights-card.ts`
 
-The card of the `insights` answer (`insights.ts`, action `actions/actions-insights.ts`): totals and roles, then a block…
+Writes the factory's insights answer as the text card an agent reads: totals, roles and a block per section.
+
+Consumes:
+- A computed `insights` answer; it computes no figures from logs itself
+
+Provides:
+- The card of the `insights` action: comparison, totals, standout findings, standstills, per-role lines, cost, runtime, failures, machine use and discarded work
+
+Invariants:
+- An unknown figure reads as `unknown` or `?`, never as 0
+- A wave's own measures show only when the card is for one wave, so the text over all waves does not grow with them
+
+Facts:
+- Long lists are cut in the text (outliers 3 per role and metric, standstills and provider errors 10, tools, steps and discarded tasks 5); the answer keeps all of them
+- The runtime, parallelism and first-task parts still list each wave of the scope
+- A machine section without any fact naming a machine reads as unknown: facts without a name predate the machine facts
 
 ## Directory
 

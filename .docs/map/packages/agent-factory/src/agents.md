@@ -17,22 +17,22 @@ For the factory's message pools, through which agents and their supervisors writ
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
 | [`agent-contexts.ts`](agents/agent-contexts.ts.md)         | Records what text each agent session was given as context at launch, and how much of its first request hit the cache. |
-| [`agent-definitions.ts`](agents/agent-definitions.ts.md)   | The definitions of the factory's agents: `agents/&lt;role>.md` at the root of the repository or release this module runs… |
+| [`agent-definitions.ts`](agents/agent-definitions.ts.md)   | Loads and checks the definition file of each factory agent role, which says what that agent is and which tools it has. |
 | [`agent-roles.ts`](agents/agent-roles.ts.md)               | Defines for each agent role its prompt parts and its allowed tools and factory actions. |
 | [`agent-runs.ts`](agents/agent-runs.ts.md)                 | Logs every agent launch and finds an agent's session files and engine threads from those records. |
 | [`context-launcher.ts`](agents/context-launcher.ts.md)     | Builds every agent's system prompt and first message from its role's definition and declared parts. |
 | [`context-map.ts`](agents/context-map.ts.md)               | Renders the parts of the repository map that go into an agent's first context, chosen by its goal or its files. |
 | [`explainer-queue.ts`](agents/explainer-queue.ts.md)       | Decides which findings the next explainer run gets and records what its answer does to them. |
-| [`explainer-runner.ts`](agents/explainer-runner.ts.md)     | `bun explainer-runner.ts &lt;explainer dir>`: the detached job of one repository's explainer (`explainers.ts` starts it… |
+| [`explainer-runner.ts`](agents/explainer-runner.ts.md)     | Detached background job that works through one repository's queue of explainer requests until none is left. |
 | [`explainers.ts`](agents/explainers.ts.md)                 | Starts and reports the background job that lets explainer agents work through a repository's reported findings. |
-| [`hand-over.ts`](agents/hand-over.ts.md)                   | The hand-over an agent's turn expects and what the agent handed over, kept with its factory session, so that any… |
+| [`hand-over.ts`](agents/hand-over.ts.md)                   | Records what result an agent's turn must hand over and what the agent handed in, checked against a schema. |
 | [`map-use.ts`](agents/map-use.ts.md)                       | Logs, per plan, how agents were given, read and wrote the repository map, and keeps the plan's map report. |
-| [`message-client.ts`](agents/message-client.ts.md)         | How every process of the factory reads and writes pool messages (contract factory-pools, "The client"): each call is a… |
-| [`message-host.ts`](agents/message-host.ts.md)             | The one holder of the machine's pool messages (contracts factory-pools and pools-build): harness-bridge's message pools… |
+| [`message-client.ts`](agents/message-client.ts.md)         | How every factory process sends and reads messages between agents and people, by asking the one process that holds them. |
+| [`message-host.ts`](agents/message-host.ts.md)             | Holds the machine's one store of messages between agents and answers all requests about them. |
 | [`messages.ts`](agents/messages.ts.md)                     | Defines the names of the factory's message pools and addresses, and reads the factory's data of a pool message. |
 | [`metrics.ts`](agents/metrics.ts.md)                       | Computes the costs, times and counts the factory shows about its agent runs, tasks, waves and plans. |
 | [`prompts.ts`](agents/prompts.ts.md)                       | Loads the factory's own prompt texts for its agent roles and declares the scout's report format. |
-| [`rate-limit-wait.ts`](agents/rate-limit-wait.ts.md)       | The wait before an agent's rerun after the provider's rate limit, for the two places that rerun one: the role children… |
+| [`rate-limit-wait.ts`](agents/rate-limit-wait.ts.md)       | Decides how long an agent waits before running again after a model provider's rate limit, and does the waiting. |
 | [`role-child.ts`](agents/role-child.ts.md)                 | Runs the factory's read-only agents, such as reviewers and scouts, as threads of the agent engine. |
 | [`scout-runner.ts`](agents/scout-runner.ts.md)             | Background process that carries out one scout: waits its turn, runs the agent and saves its report. |
 | [`scout-test-kit.ts`](agents/scout-test-kit.ts.md)         | Test helper that fakes scouts, the factory's read-only exploring agents, without starting a real agent |
@@ -40,15 +40,16 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`session-figures.ts`](agents/session-figures.ts.md)       | Counts what an agent's session used and did: tokens, turns, tool calls, failures, and where its time and rounds went. |
 | [`subagents.ts`](agents/subagents.ts.md)                   | Defines each subagent type (scout, explainer): its parameters and the text of the tool that starts one. |
 | [`thread-agent.ts`](agents/thread-agent.ts.md)             | Turns a factory role and launch into what an engine thread starts with: model, prompt, tools and settings. |
-| [`thread-launch.ts`](agents/thread-launch.ts.md)           | Starts a factory agent as an engine thread and records its launch, for every launch point: the read-only roles and… |
+| [`thread-launch.ts`](agents/thread-launch.ts.md)           | Starts a factory agent as a thread of the agent engine and records that launch, for every place that launches one. |
 | [`thread-transcript.ts`](agents/thread-transcript.ts.md)   | Presents an agent engine thread as a Pi session, stored or while it runs, so readers handle both the same way. |
-| [`tool-failures.ts`](agents/tool-failures.ts.md)           | Tool calls that ended in an error, recorded by `recordToolFailure` for an engine thread by its follower… |
+| [`tool-failures.ts`](agents/tool-failures.ts.md)           | Logs the tool calls of agents and supervisors that ended in an error, and reads those logs back. |
 | [`tool-server-runner.ts`](agents/tool-server-runner.ts.md) | Background process, one per machine, that serves the factory's tools to agent threads and holds their messages. |
 | [`tool-server.ts`](agents/tool-server.ts.md)               | Client of the machine-wide tool server: starts it when needed and grants or revokes a thread's access to factory tools. |
 | [`wave-flow.ts`](agents/wave-flow.ts.md)                   | Works out how well a wave used its time: coders running in parallel, the longest chain of dependent tasks, idle time. |
 
 ## Entry points
 
+- [`packages/agent-factory/src/agents/explainer-runner.ts`](agents/explainer-runner.ts.md) — Explainer job process: `bun explainer-runner.ts <explainer dir>`, started by the explainer's wake
 - [`packages/agent-factory/src/agents/scout-runner.ts`](agents/scout-runner.ts.md) — Detached process of one scout: `bun scout-runner.ts <scout dir>`
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](agents/tool-server-runner.ts.md) — Machine-wide tool server process: `bun tool-server-runner.ts`, started on demand by its client
 

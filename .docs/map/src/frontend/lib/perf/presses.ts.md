@@ -1,6 +1,23 @@
 # `src/frontend/lib/perf/presses.ts`
 
-The user's key presses, clicks and touches: when the last one happened and which one is being handled now.
+Notes when the user last pressed a key, clicked or touched, to tell user-caused work from background work.
+
+Consumes:
+- Trusted keydown, pointerdown and click events of the window, listened for in the capture phase
+
+Provides:
+- The time of the press being handled now, undefined outside its handling
+- Whether a press happened within the last second
+
+Invariants:
+- Events made by scripts (not trusted) never count as a press
+
+State:
+- The last press's time and the press being handled, in module variables
+
+Facts:
+- A press counts as handled only until the next task, since the browser sends all events of one press in one task
+- The event's own timestamp is kept so that the wait for a busy main thread is counted
 
 ## Directory
 

@@ -1,34 +1,29 @@
 # `src/frontend/features/factory/panel/DecidedForYou.tsx`
 
-List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction.
+List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction
 
-Factory agents settle some choices without asking. This list in the factory panel makes them visible with who decided and the rejected alternative, and sends the owner's correction to the backend, which stores it and passes it on to the task, wave or agent thread that decided.
+It makes choices settled without the owner visible, with who decided and the rejected alternative. An overrule is stored through the backend, and the row then shows whether the correction reached the decider.
 
 Consumes:
-- `GET /api/decisions/decided`: every recorded decision, whichever session took it, plus the factory's decisions of this session, newest first as the backend orders it
-- The overrule endpoint, which needs the entry's id and its decider
-- Factory notices of the topic `decisions` and the thread socket's `decided_changed`: the entries come from the factory's log and the database, so both announce changes
-- The caller's `isShown` flag, the app tab's activity and the page's visibility, which gate the reading and the thread socket hold
+- The list of decisions taken in a session and the overrule call, which needs the entry's id and its session
+- Factory notices of the topic `decisions` and the thread socket's decided-changed event
 
 Provides:
-- A hook for the entries, read on each announced change, and the list that draws them; the panel owns the collapsible section around it
+- A hook for the entries of a session and the list that draws them; the caller owns the section around it
 
 Invariants:
-- Automatic reads happen only while `isShown`, the app tab is in front and the page is visible, and never on a timer, as each read starts a factory process; an overrule re-reads through `refresh`
-- Announced reads share one pacing: never two at a time and a rest apart; the re-read after an overrule bypasses it
+- Automatic reads happen only while shown, with the app tab in front and the page visible, and never on a timer
 - A failed read keeps the last entries and reports its error beside them
-- A read overtaken by a newer one, also after the session changed, is ignored
+- A read overtaken by a newer one is ignored
 - An entry that already has an overrule offers no further one
 
 State:
 - Entries and read error live in the hook and stay while nothing is read
 
 Facts:
-- The list reads at once on becoming shown or on a session change, and again on each open of the thread socket, except a first open that arrives while that first read is still under way on a socket that was not open when it started
-- A change made between that read's data and the socket's first open is seen only at the next announcement
-- It does not use `useFactoryNotices`, which would pace only the factory notices and let `decided_changed` reads overlap them
-- A stored correction is not necessarily delivered: the row shows sent, pending, or failed with the reason; pending means the deciding session is no thread of the app, and nothing sends it later
-- Without a session only recorded decisions are read
+- Announcements of both sources go through one paced runner; the re-read after an overrule calls the read directly
+- A first opening of the thread socket that arrives while the initial read is under way causes no second read, so a change between the two is seen at the next announcement
+- A stored correction is not necessarily delivered: `pending` means the session is no thread of this app and nothing sends it later
 
 ## Directory
 

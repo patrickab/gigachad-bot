@@ -1,6 +1,16 @@
 # `src/frontend/features/pi/factory/snapFactoryView.tsx`
 
-Registers the factory's views: the overview in the left sidebar, and its entries, analytics and agent docs beside the…
+Registers the factory's views: the sidebar overview and the pages for plans, analytics and agent docs.
+
+Consumes:
+- The snap view system (views that float or dock in the sidebar, side panel or a tab) and the factory page paths
+
+Provides:
+- The four view definitions others open; their contents load lazily in the browser
+
+Facts:
+- The path means per view: plan page an item path, analytics a thread id or empty, agent docs a repository, overview a decision to reveal or empty
+- A plan page is keyed without its tab, so switching tabs keeps the page and what is typed in it
 
 ## Directory
 

@@ -21,11 +21,11 @@ An install takes the lock that all processes share, copies the content into a fo
 | ------------------------------------------------------- | --- |
 | [`claudeAgentFile.ts`](library/claudeAgentFile.ts.md)   | Reads Claude's agent file as a general agent, as leniently as Claude reads its frontmatter. |
 | [`claudeBundle.ts`](library/claudeBundle.ts.md)         | Reads Claude's plugin bundle as one agent with the skills and connectors it brings. |
-| [`claudeFormats.ts`](library/claudeFormats.ts.md)       | The outside agent formats the library reads: Claude's plugin bundle and Claude's agent file. What they read names… |
+| [`claudeFormats.ts`](library/claudeFormats.ts.md)       | Lists the outside agent formats the library can read: Claude's plugin bundle and Claude's agent file. |
 | [`claudeMcpServers.ts`](library/claudeMcpServers.ts.md) | Reads the MCP servers of a Claude bundle as connectors. |
 | [`library.ts`](library/library.ts.md)                   | Installs, updates, lists and removes the owner's agents, skills and connectors, and is a source of all three. |
 | [`storage.ts`](library/storage.ts.md)                   | The library's files on disk: the index of everything ever installed and the copied content. |
-| [`types.ts`](library/types.ts.md)                       | Public types of the library: what the owner installed, the operations on it and the outside agent formats it reads. |
+| [`types.ts`](library/types.ts.md)                       | Public types of the library of installed agents, skills and connectors, and of the outside agent formats it reads. |
 
 ## Imports from
 

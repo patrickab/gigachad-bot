@@ -1,6 +1,20 @@
 # `src/frontend/lib/client/api/zettelkasten.ts`
 
-Calls to the user's zettelkasten, a folder of linked notes on the host.
+Backend calls to search, read, edit, move and delete the user's linked notes (zettelkasten) and their folders.
+
+Consumes:
+- Backend routes under `/api/pi/zettelkasten`, their answers unwrapped by `relayedDataOf`
+
+Provides:
+- Search for notes holding every word of a query, the last changed first; an empty query lists all
+- Reading, marking as read, editing, moving and deleting one note, and creating, renaming and deleting folders
+- A saved plot stored as a still image, answered as the Markdown that shows it in a note
+
+Facts:
+- A note's `name` identifies it and is what `[[name]]` links to
+- An edit replaces the whole file, header included, and is refused when the file no longer equals the source it was read with
+- The folder `""` means unsorted
+- Only an empty folder can be deleted
 
 ## Directory
 

@@ -1,6 +1,29 @@
 # `packages/agent-factory/src/task/upstream.ts`
 
-A target branch and its upstream, which other hosts land on too: first come, first served.
+Keeps a target branch in step with its remote upstream, which other hosts land work on too.
+
+Whoever lands first wins: the local branch is moved to what the upstream holds, and local commits the upstream lacks are kept by merging both sides.
+
+Consumes:
+- The branch's git upstream and the `push` setting
+- Gates run in a borrowed folder, and the after-merge hooks
+
+Provides:
+- Fetching and bringing in the upstream, with where the branch then stands and any problem
+- A check that gates a merge of both sides, and a fast-forward-only refresh for landings
+
+Invariants:
+- The branch moves to a merge of both sides only once the check passed; a conflict or a failing gate leaves it and needs a person
+- The landing refresh never makes such a merge, else a landing would wait for gates twice; its problem is only logged
+
+State:
+- `factory-upstream-refused.json` in the git common dir holds the last merge whose gates failed
+
+Facts:
+- A refused merge (same tree and gates) is not tested again until a side changes or that file is deleted; a broken environment or a killed run records nothing
+- Without an upstream, without a tracking ref or with `push: false` nothing happens
+- After-merge hooks run when lockfiles changed and the branch is checked out in the primary checkout; an unfinished run is retried at the next call
+- Without any required gate a merge is accepted unchecked
 
 ## Directory
 

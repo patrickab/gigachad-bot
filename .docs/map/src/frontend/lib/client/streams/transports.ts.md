@@ -1,6 +1,25 @@
 # `src/frontend/lib/client/streams/transports.ts`
 
-Opens the WebSockets and EventSources of the stream clients and parses their JSON messages. The performance records see…
+Opens the WebSockets and server-sent event streams of the frontend's live connections and parses their JSON.
+
+Stream clients open their connections here so that every incoming message is also reported to the performance records.
+
+Consumes:
+- The stream link of the reconnecting core (deliver, opened, dropped)
+- The client setup's hook that records stream messages
+
+Provides:
+- A WebSocket that hands on text and `ArrayBuffer` messages
+- A JSON socket as one connection of a reconnecting stream
+- An EventSource with listeners by event name
+- Parsing that answers null and logs for a message that is no JSON, leaving the connection up
+
+Invariants:
+- Closing a JSON socket removes its handlers first, so a deliberate close is not reported as a drop
+
+Facts:
+- The performance records see only messages of connections opened here
+- A listener added to an EventSource after it was opened here is missing from the records
 
 ## Directory
 

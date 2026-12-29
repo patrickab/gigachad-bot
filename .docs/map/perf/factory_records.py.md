@@ -1,6 +1,28 @@
 # `perf/factory_records.py`
 
-Keeps records of the agent factory for good, one table per kind of record, and reads them as polars frames.
+Stores records of the agent factory for good in Parquet tables, and reads them back as polars frames.
+
+It declares the tables of waves, tasks, agents, reviews, gate runs and messages and owns how any table is written and read. The export command writes them and analysis of the factory reads them.
+
+Consumes:
+- `GIGACHAD_FACTORY_RECORDS_DIR`, else `factory-records` in the app's state folder
+- The units, names and nesting of the factory's `FiguresExport` answer (packages/agent-factory/src/answers.ts)
+
+Provides:
+- Upsert by key that is atomic per file, also under concurrent writers
+- Scans that give every declared column, null where never stored
+- The size and weekly growth of every table on disk
+
+Invariants:
+- A schema may only grow by new columns and struct fields; any other change, also of the key, needs a migration
+- In a table split by day, the `at` of a stored key never changes, and an upsert is all or nothing per day only
+- Tables with prompts, code or answers lie in `texts/`, apart from `figures/`; the folders are private to the user
+- Serving processes must not import it: polars costs memory and start time
+
+Facts:
+- An upsert replaces the whole row of a key: an older checkout keeps newer columns of other rows but loses them on rows it rewrites
+- Upsert reads the stored file directly, not through `scan`, so newer columns are not dropped
+- A table file is read whole into memory before scanning, so a concurrent replace cannot split a query
 
 ## Directory
 

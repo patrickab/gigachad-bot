@@ -1,6 +1,17 @@
 # `src/frontend/features/memory/MemoryLibrary.tsx`
 
-The user's memory as a library: an overview of its topics, and one topic as a page to edit.
+The Memory window's views: a searchable list of topics, and one topic's description and facts to edit
+
+Consumes:
+- The memory library hook, which reads and changes the user's memory
+
+Provides:
+- The topic overview with search and creation of topics
+- A topic page to edit its descriptor and add, edit or delete facts
+
+Facts:
+- A new topic needs both a path and a descriptor
+- A fact's edit hands the hook the new text together with the text the user saw
 
 ## Directory
 

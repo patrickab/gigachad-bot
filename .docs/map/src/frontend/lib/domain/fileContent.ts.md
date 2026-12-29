@@ -1,6 +1,21 @@
 # `src/frontend/lib/domain/fileContent.ts`
 
-Decides from a text file's path and content what kind of content it is, so that every view treats a file alike.
+Decides from a text file's path and content what it shows (plot, diagram, HTML, Markdown or source).
+
+One shared rule, so that every view treats a file alike.
+
+Consumes:
+- The path helpers for extension and file kind, and the plot figure check
+
+Provides:
+- The content kind of a file, with the parsed figure for a plot
+- A diagram tool's document without its heading
+
+Facts:
+- A `.plot.json` file that holds no figure is `brokenPlot`, not source
+- A `.plot.json` may be any figure object; another `.json` counts as a plot only with a `data` array of objects beside a `layout` object
+- Other JSON is parsed only when it contains `"data"` and `"layout"`, so a large unrelated file is not parsed on every keystroke
+- A Markdown file is a diagram only with a markmap block or when it starts with the diagram tool's heading before a mermaid block; a note merely holding mermaid is Markdown
 
 ## Directory
 

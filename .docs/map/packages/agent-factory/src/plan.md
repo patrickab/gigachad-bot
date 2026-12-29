@@ -36,36 +36,37 @@ Apart from this flow, `planner.ts` runs an optional agent on request, one per re
 | [`architecture-result.ts`](plan/architecture-result.ts.md) | Checks what a plan's architect hands over: its decisions and that every contract it names exists. |
 | [`brainstorm-graph.ts`](plan/brainstorm-graph.ts.md)       | Computes how ideas, questions, decisions, plans, waves, tasks and agents relate, with status and cost per item. |
 | [`brainstorm.ts`](plan/brainstorm.ts.md)                   | Stores a repository's brainstorm: its ideas, questions, decisions, plans, specifications and points. |
-| [`coder-kind.ts`](plan/coder-kind.ts.md)                   | Who is in the message pools of the coders (contract coder-pools): a task's coder, a documenter included, and its… |
-| [`graph-apply.ts`](plan/graph-apply.ts.md)                 | Changes the graph of the open plans in one batch, completely or not at all (contracts graph-action, graph-batch): links… |
-| [`graph.ts`](plan/graph.ts.md)                             | Reads the goals of a brainstorm, each joined with its current wave. Reads only. |
-| [`link-changes.ts`](plan/link-changes.ts.md)               | What follows a change of links between goals, or of the plan a goal belongs to (contract wave-links): the factory acts… |
-| [`message-kinds.ts`](plan/message-kinds.ts.md)             | Who is in the factory's message pools `repository`, `plan` and `orchestrator` (contracts factory-pools, pool-inboxes… |
+| [`coder-kind.ts`](plan/coder-kind.ts.md)                   | Decides who can message whom in a coder's private pool: the coder of a task and its orchestrator or supervisor. |
+| [`graph-apply.ts`](plan/graph-apply.ts.md)                 | Applies a batch of changes to plan goals, links and moves between plans, completely or not at all. |
+| [`graph.ts`](plan/graph.ts.md)                             | Reads the goals of a repository's plans with their links, current waves and contracts, without changing anything. |
+| [`link-changes.ts`](plan/link-changes.ts.md)               | Makes the factory act at once when links between goals, or a goal's plan, change. |
+| [`message-kinds.ts`](plan/message-kinds.ts.md)             | Decides who can message whom across a repository's plans and between orchestrators and their supervisors. |
 | [`owner-notes.ts`](plan/owner-notes.ts.md)                 | Writes a plan's owner notes: what the person who asked for the change can now do, should know and must decide. |
 | [`plan-approval.ts`](plan/plan-approval.ts.md)             | Turns an approved plan into work: its stores, a wave per specification and changed goals. |
 | [`plan-due.ts`](plan/plan-due.ts.md)                       | Starts every approved plan that has not started, resumes what a dead process left and wakes waves that may go on. |
-| [`plan-fix-waves.ts`](plan/plan-fix-waves.ts.md)           | The fix waves `&lt;plan name>/fix-&lt;n>` of a plan, and the one that resolves a conflict of its central branch with its… |
+| [`plan-fix-waves.ts`](plan/plan-fix-waves.ts.md)           | Numbers a plan's fix waves and declares the one that resolves a conflict between the plan's branch and its target. |
 | [`plan-landing.ts`](plan/plan-landing.ts.md)               | Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it. |
-| [`plan-notes.ts`](plan/plan-notes.ts.md)                   | The notes on a plan that its supervisor is told once, though the due plans' sweep and repeated landings meet the same… |
+| [`plan-notes.ts`](plan/plan-notes.ts.md)                   | Makes sure a plan's supervisor is told about the same problem only once. |
 | [`plan-points.ts`](plan/plan-points.ts.md)                 | Keeps a plan's list of open review remarks and hands the minor findings to tasks that fix them. |
 | [`plan-stage.ts`](plan/plan-stage.ts.md)                   | What happens to a plan when one of its waves ends: start what became possible, or land the finished plan. |
 | [`plan-standing.ts`](plan/plan-standing.ts.md)             | Decides where each plan stands: draft, parked, waiting, ready, running, landed, cancelled or stuck, and why |
 | [`plan-startable.ts`](plan/plan-startable.ts.md)           | Checks whether an approved plan may start, and says why not before anything is created for it |
 | [`plan-state.ts`](plan/plan-state.ts.md)                   | Records what happened to a plan (declared, landed, failed to land) and answers its current state. |
 | [`plan-store.ts`](plan/plan-store.ts.md)                   | Creates and reads a plan's store, branch and specifications, and brings the target into the plan's branch on demand. |
-| [`plan-supervisors.ts`](plan/plan-supervisors.ts.md)       | Which session supervises a plan, a wave or a private message pool, which plans are live, and what a session is for the… |
-| [`plan-test-kit.ts`](plan/plan-test-kit.ts.md)             | What the tests of plans share: a repository a plan can be started in, and a plan that has started, written by hand. |
+| [`plan-supervisors.ts`](plan/plan-supervisors.ts.md)       | Answers which session supervises a plan or wave, which plans are live, and what role a session holds for messaging. |
+| [`plan-test-kit.ts`](plan/plan-test-kit.ts.md)             | Test helpers that set up a repository for plans and write a started plan by hand. |
 | [`plan-views.ts`](plan/plan-views.ts.md)                   | Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost. |
-| [`planner-runner.ts`](plan/planner-runner.ts.md)           | `bun planner-runner.ts &lt;primary checkout>`: the planner's detached runner, the main of its job (`plannerJob`,… |
+| [`planner-runner.ts`](plan/planner-runner.ts.md)           | The background process that runs the planner once for a repository and records how the run ended. |
 | [`planner.ts`](plan/planner.ts.md)                         | Runs a repository's planner, the read-only agent that reduces the links between open plans, and records its runs. |
 | [`report-finding.ts`](plan/report-finding.ts.md)           | Stores what factory agents report through the `report_finding` tool, stamped with their task, wave, plan and commit. |
-| [`run-kinds.ts`](plan/run-kinds.ts.md)                     | Who is in the message pools of agents that live for one run: `wave/&lt;wave>`, where the reviewers, coders and the… |
+| [`run-kinds.ts`](plan/run-kinds.ts.md)                     | Decides who can message whom in a wave's shared pool and between a plan's architect and its supervisor. |
 | [`sync-facts.ts`](plan/sync-facts.ts.md)                   | Tells branch and worktree syncs what only plan and wave records know: open plan branches, landings, conflict tasks. |
 | [`work-graph.ts`](plan/work-graph.ts.md)                   | Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress |
 
 ## Entry points
 
 - [`packages/agent-factory/src/plan/architect-runner.ts`](plan/architect-runner.ts.md) — Architect job: `bun architect-runner.ts <store> <origin or "">`, spawned detached by the plan's approval
+- [`packages/agent-factory/src/plan/planner-runner.ts`](plan/planner-runner.ts.md) — `bun planner-runner.ts <primary checkout>`: the detached planner job
 
 ## Imports from
 

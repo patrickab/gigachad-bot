@@ -1,6 +1,17 @@
 # `src/frontend/features/pi/ZettelkastenEdit.tsx`
 
-Adds a link to the note below a transcript's `edit` or `write` call that changed a zettelkasten note. Importing this…
+Adds an "Open note" link under a transcript's `edit` or `write` call that changed a zettelkasten note.
+
+Consumes:
+- The `path` argument of `edit` and `write` calls, the tool-renderer registry and the zettelkasten note view
+
+Provides:
+- The link below the usual row, and the note name of a path
+
+Facts:
+- The renderer registers as a side effect of importing the module
+- A note is recognised only under `$ZK_ROOT`, `${ZK_ROOT}`, `~/zettelkasten` or a home folder's `zettelkasten`, at most one folder deep and not hidden
+- The link appears only after the call finished without error
 
 ## Directory
 

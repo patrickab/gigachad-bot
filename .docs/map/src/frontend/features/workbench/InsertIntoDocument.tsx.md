@@ -1,6 +1,21 @@
 # `src/frontend/features/workbench/InsertIntoDocument.tsx`
 
-The workbench's "Insert" control: a saved plot or diagram goes below Neovim's cursor, or into the image placeholder of…
+Inserts a saved plot or diagram into the workbench document being edited in Neovim.
+
+Consumes:
+- The shared visual picker and the storing of plots and diagrams as images beside a document
+- The workbench editor's way to send Neovim a command
+- The workbench notice, for failures
+
+Provides:
+- The workbench's Insert control
+
+Invariants:
+- Nothing is inserted when another document is shown by the time the visual is ready, else Neovim writes it there
+
+Facts:
+- A Markdown document gets a diagram as its fenced source; other documents get it as an image
+- A plot is inserted as an image
 
 ## Directory
 

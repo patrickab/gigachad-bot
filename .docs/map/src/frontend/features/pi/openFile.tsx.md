@@ -1,19 +1,19 @@
 # `src/frontend/features/pi/openFile.tsx`
 
-Opens the file an agent thread's `/files` command picked in the tab's file panel, and shows it as a transcript row
+Opens the file an agent thread's `/files` command picked, and shows it as a transcript row.
 
-In a thread the repository's `/files` Pi extension does not open the picked file itself but writes a message naming it. This file reacts to that message: it opens the file once when the message arrives live, and leaves a small row in the transcript that opens the file again.
+In a thread, `/files` does not open the picked file itself but leaves a message naming it. This file opens the file once when the message arrives live, and draws a row that opens it again.
 
 Consumes:
-- Pi `custom/open-file` transcript items with an absolute path in `details.path`, written by `pi-extensions/files.ts`
+- Pi `custom/open-file` transcript items with a path in `details.path`
 - The live store of a thread and the file links the transcript provides
 
 Provides:
-- A hook that opens newly arrived files, used by the thread view
+- A hook that opens newly arrived files
 - The transcript renderer of open-file items, registered when the module is imported
 
 Invariants:
-- Items present when a thread is loaded or reloaded never open a file; each live item opens at most once
+- Items present when a thread is loaded or reloaded, or arriving with a page of older items, never open a file; each live item opens at most once
 
 State:
 - The handled item ids are kept per mounted view and reset whenever the thread becomes unloaded

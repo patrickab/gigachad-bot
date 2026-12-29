@@ -1,6 +1,15 @@
 # `packages/agent-factory/src/task/hand-over-text.ts`
 
-What a coder handed over (contract coder-hand-over) as its readers take it from the task's log: the stored value, its…
+Reads a coder's handed-over result from the task log, writes it as Markdown and tells whether something is open.
+
+Consumes:
+- The `factory-hand-over` entry of a task's log and the `coder_done` contract
+
+Provides:
+- The stored hand-over of a session entry, its Markdown with a heading per filled field, and whether open points, unfinished work or unfixed findings remain
+
+Invariants:
+- What is open stands first in the text, since a reader that cuts a long text keeps its beginning
 
 ## Directory
 

@@ -1,6 +1,12 @@
 # `src/frontend/components/diagram/PictureHost.tsx`
 
-The box around rendered content that decides whether a drawn diagram in it keeps its own height or fills the box.
+Box that decides whether a drawn diagram inside keeps its own height or fills the box.
+
+Provides:
+- A context telling drawn diagrams to fill their host, and the height they fill
+
+Invariants:
+- A filled box has a height of its own
 
 ## Directory
 

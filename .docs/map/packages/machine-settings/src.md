@@ -15,7 +15,11 @@ Source of the machine settings reader, its scarcity rule, the limits of agents' 
 | [`browser-scope.ts`](src/browser-scope.ts.md)     | Defines the systemd slice and CPU limit under which agents' browsers run, shared by genai-host and the agent factory. |
 | [`command.ts`](src/command.ts.md)                 | The command shell and Python callers use to read this machine's settings and whether it is scarce. |
 | [`entries.ts`](src/entries.ts.md)                 | Declares every setting of the machine file: what it accepts and its value when the file leaves it out. |
-| [`index.ts`](src/index.ts.md)                     | This machine's settings for TypeScript: values, their sources, the error of a refused file and whether it is scarce. |
-| [`reader.ts`](src/reader.ts.md)                   | Reads the machine file and answers every entry's effective value and source. A change of the file acts at the next… |
+| [`index.ts`](src/index.ts.md)                     | Public import of the machine settings: their values and sources, the refused-file error and the scarcity check. |
+| [`reader.ts`](src/reader.ts.md)                   | Reads this machine's settings file and gives every setting its effective value and where it came from. |
 | [`scarcity.ts`](src/scarcity.ts.md)               | The one rule for when this machine is scarce of CPU or memory, so that unused things get ended. |
 | [`test-run-folder.ts`](src/test-run-folder.ts.md) | Preload of `bun test` that gives each run its own temp folder and removes it with the processes left behind. |
+
+## Entry points
+
+- [`packages/machine-settings/src/index.ts`](src/index.ts.md) — TypeScript import of this machine's settings

@@ -1,6 +1,13 @@
 # `src/frontend/components/diagram/DiagramCard.css`
 
-Selection and keyboard focus of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node,…
+Selection, highlight and keyboard focus styles of a diagram card.
+
+Consumes:
+- Stroke scale and card border weight variables
+- React Flow's node element, which holds the focus in editable diagrams
+
+Provides:
+- The classes the diagram card uses for its states
 
 ## Directory
 

@@ -1,6 +1,9 @@
 # `src/frontend/components/ui/Spinner.tsx`
 
-Centered loading sign for a window's content.
+Centred loading sign for a window's content.
+
+Provides:
+- A labelled spinner
 
 ## Directory
 

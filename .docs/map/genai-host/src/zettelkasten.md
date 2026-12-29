@@ -18,7 +18,7 @@ A zettelkasten is a box of linked notes; here they are Markdown files in folders
 | ---------------------------------------------------- | --- |
 | [`matchNotes.ts`](zettelkasten/matchNotes.ts.md)     | A separate program that matches notes against search terms, so a runaway search expression cannot block genai-host. |
 | [`noteFile.ts`](zettelkasten/noteFile.ts.md)         | Where the zettelkasten lies and how a note's file holds its header and its unread mark. |
-| [`routes.ts`](zettelkasten/routes.ts.md)             | The HTTP routes under `/zettelkasten/`, through which the app lists, searches, reads and changes notes, folders and… |
+| [`routes.ts`](zettelkasten/routes.ts.md)             | genai-host's HTTP routes for the user's notes: list, search, read and change notes, folders and images. |
 | [`sortNote.ts`](zettelkasten/sortNote.ts.md)         | Picks folder and tags for a new zettelkasten note by asking the cheap model and reading its text answer. |
 | [`store.ts`](zettelkasten/store.ts.md)               | Reads, searches and changes the user's zettelkasten, Markdown notes in one level of folders. |
 | [`writeRequest.ts`](zettelkasten/writeRequest.ts.md) | Words the request for a new zettelkasten note to a thread's model and splits its Markdown answer into the note. |

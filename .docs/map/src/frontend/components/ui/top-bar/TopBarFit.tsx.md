@@ -1,6 +1,12 @@
 # `src/frontend/components/ui/top-bar/TopBarFit.tsx`
 
-How a top bar and the page below it share the room: which controls collapse, where the page starts and how it is…
+Defines how a top bar and the page below share room: collapsing controls, page offset and clipping.
+
+Provides:
+- The fit context, the collapsible part of a control, the page offset classes and the rounded page clip
+
+Invariants:
+- The offset classes and the pixel value state the same height, written as literals since Tailwind cannot read computed classes
 
 ## Directory
 

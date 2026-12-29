@@ -1,6 +1,20 @@
 # `packages/agent-catalogues/src/types.ts`
 
-The public types of agent-catalogues: a source of the store, what it offers and the content it delivers. The two kinds…
+Defines what a source of the store is: the entries it offers and the content it delivers for installing.
+
+Consumes:
+- harness-bridge's library types for item kinds, origins and installable content
+
+Provides:
+- Two catalogue forms: one read as a whole and one reached only by its own search with an opaque cursor
+- The failure codes of `load`: `not_found`, `invalid_input` with a reason for the owner, `unavailable` when the source does not answer
+
+Invariants:
+- An entry's origin keeps the same `catalogue` and `entry` over versions
+- The caller of `load` calls `release` when done, which deletes the download
+
+Facts:
+- The two catalogue forms are told apart by `"entries" in catalogue`
 
 ## Directory
 

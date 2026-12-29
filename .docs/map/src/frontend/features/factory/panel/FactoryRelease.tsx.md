@@ -2,27 +2,26 @@
 
 Shows that the running factory is behind its master branch, with a button to promote it
 
-The factory runs from a promoted release, not straight from its repository's master. This wraps the overview's row of view switches, which turns warm with a promote button when commits are waiting.
+The factory runs from a promoted release, not straight from its repository's master. This wraps a row of the factory overview, which turns warm with a promote button when commits are waiting.
 
 Consumes:
-- The shared factory read of the release status and the promote action, always for the factory's own repository rather than the session's
+- The factory's release status and its promote action, always for the factory's own repository rather than the session's
 - The caller's word on whether the overview is shown
 
 Provides:
-- A wrapper around the row of view switches
+- A row around the caller's controls; the button's label gives the number of commits waiting or why promoting is not possible
+- A popover listing the commits not promoted
 
 Invariants:
-- The button promotes only when the status allows it; otherwise its tooltip gives the reason
-- A refused promotion, a failed one with its log path, and an unreadable status are shown
+- The button promotes only when the status allows it
 - A promotion's outcome shows only if this panel started it or saw it running
 
 State:
-- The start time of the watched promotion, in component state; the status is held by the shared factory read
+- The start time of the watched promotion, in component state
 
 Facts:
-- Each status read starts a factory process, and a killed promotion sends no notice, so the status is polled only while a promotion is unfinished
-- The status is read on show and after `release` notices, at least 30 s apart; while a promotion is unfinished the read's `isUrgent` skips that rest
-- A click on the button starts no status read of its own: the polling it switches on begins with one, and the button stays blocked until that answer
+- A killed promotion sends no notice, so the status is also polled while a promotion is unfinished
+- After a click the button stays blocked until a status read that knows of the started promotion
 - After a successful promotion open Pi sessions need /reload to use the new release
 - The button uses aria-disabled and guards its click handler
 

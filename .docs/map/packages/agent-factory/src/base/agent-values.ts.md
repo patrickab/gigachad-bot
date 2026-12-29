@@ -1,6 +1,25 @@
 # `packages/agent-factory/src/base/agent-values.ts`
 
-The names of the values the factory hands to an agent's tools, hooks and shell, and their readers: from the file…
+Names the values the factory gives each agent, such as its role and task, and reads them for tools, hooks and shell.
+
+Tools and hooks need to know which agent is calling them. The values are read from the assignment file whose path an environment variable names; a user's own Pi session has no such file and so no agent values.
+
+Consumes:
+- The JSON file named by `FACTORY_PI_SLOT_ASSIGNMENT`, with a `values` object; for an engine thread it is the thread record
+
+Provides:
+- The list of agent value names
+- Reading one value, optional or required, and all of them
+- The environment for a child process: its own minus every agent value name, plus the assignment's values
+
+Invariants:
+- A new value must be listed in the table of names, else it is not kept from child processes
+- The strings never change: running threads and stored assignments hold them
+
+Facts:
+- A missing file reads as no values; an unreadable or malformed one throws
+- The file is read at every call
+- The session id's name is `PI_SESSION_ID`, so it too is taken from the assignment in a child's environment
 
 ## Directory
 

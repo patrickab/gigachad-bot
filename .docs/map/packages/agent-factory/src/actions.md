@@ -36,19 +36,19 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`actions-contexts.ts`](actions/actions-contexts.ts.md)       | Action that shows what an agent was given at each launch: its first context, part by part, and its cache share |
 | [`actions-contracts.ts`](actions/actions-contracts.ts.md)     | Action that changes one part of a plan's contract and tells the waves that work by it |
 | [`actions-decisions.ts`](actions/actions-decisions.ts.md)     | Actions to list a session's decisions and to record one the supervisor took on the owner's behalf |
-| [`actions-explainers.ts`](actions/actions-explainers.ts.md)   | The explainers namespace: `explainers.wake`, `explainers.cleanUp` and `explainers.get` over the explainer of a… |
-| [`actions-figures.ts`](actions/actions-figures.ts.md)         | The figures namespace: `figures.export`, the factory's figures as rows for programs (`stats/figures-export.ts`,… |
+| [`actions-explainers.ts`](actions/actions-explainers.ts.md)   | Actions that wake, clean up and query the agent that explains a repository's reported findings |
+| [`actions-figures.ts`](actions/actions-figures.ts.md)         | Action that exports the factory's figures on finished waves, agents, reviews and gates as rows for programs |
 | [`actions-gates.ts`](actions/actions-gates.ts.md)             | Action that runs a branch's merge checks in the background, and the notice of how that run ended |
 | [`actions-grants.ts`](actions/actions-grants.ts.md)           | Command-line actions that let a chat thread outside the factory act as its supervisor, by issuing access grants |
-| [`actions-graph.ts`](actions/actions-graph.ts.md)             | The graph namespace (contracts graph-action and graph-agents), the graph of waves of a repository's open plans:… |
+| [`actions-graph.ts`](actions/actions-graph.ts.md)             | Agent actions that read and rearrange which goals of a repository's open plans wait for each other |
 | [`actions-help.ts`](actions/actions-help.ts.md)               | Action that explains the factory's actions: a one-line list of all of them, or one in full |
 | [`actions-insights.ts`](actions/actions-insights.ts.md)       | Action that answers aggregated figures of the factory's waves: cost, time, outliers, failures and trends |
 | [`actions-map.ts`](actions/actions-map.ts.md)                 | Action that previews which parts of a repository's map an agent role gets, with token estimates |
 | [`actions-notices.ts`](actions/actions-notices.ts.md)         | Actions with which the Pi plugin fetches the notices due to a session and gives back the undelivered ones |
-| [`actions-planner.ts`](actions/actions-planner.ts.md)         | The planner namespace (contract planner-run): `planner.start` runs the optional planner of a repository in the… |
+| [`actions-planner.ts`](actions/actions-planner.ts.md)         | Actions that start and show the optional agent that reduces links between open plans' goals |
 | [`actions-plans.ts`](actions/actions-plans.ts.md)             | Actions to start approved plans, land a finished one, read its state and cost report, and settle its open points |
 | [`actions-release.ts`](actions/actions-release.ts.md)         | Actions to check whether the factory's own installed release is out of date and to promote a newer one |
-| [`actions-reviews.ts`](actions/actions-reviews.ts.md)         | The reviews namespace: `reviews.findings` and `reviews.texts`, the factory's reviews for programs that keep them… |
+| [`actions-reviews.ts`](actions/actions-reviews.ts.md)         | Actions that export review findings and review prompts, patches and reports for programs that keep them |
 | [`actions-scouts.ts`](actions/actions-scouts.ts.md)           | Actions to send a read-only agent (scout or explainer) that does one task, and to read its report |
 | [`actions-settings.ts`](actions/actions-settings.ts.md)       | Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml |
 | [`actions-tasks.ts`](actions/actions-tasks.ts.md)             | Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them |
@@ -56,17 +56,17 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`actions-waves.ts`](actions/actions-waves.ts.md)             | Actions on waves, groups of tasks built on one branch: declare, extend, inspect, retry, change, message, cancel |
 | [`actions-workspaces.ts`](actions/actions-workspaces.ts.md)   | Actions on workspaces, long-lived worktrees outside agents work in: open, sync, review, land, rename, release |
 | [`agent-tools.ts`](actions/agent-tools.ts.md)                 | The table of factory tools an agent thread can call, with each tool's parameter schema and what it does. |
-| [`brainstorm-session.ts`](actions/brainstorm-session.ts.md)   | The repository's brainstorm inside a factory session: a Pi session that holds no task and whose origin (session id) is… |
-| [`calling-agent.ts`](actions/calling-agent.ts.md)             | Who calls a graph action and which brainstorm the call is about (contract graph-agents), from the agent values or the… |
-| [`factory-call.ts`](actions/factory-call.ts.md)               | The calls behind the `factory` tool, Pi-free: every core action for an agent, one tool call per action.… |
+| [`brainstorm-session.ts`](actions/brainstorm-session.ts.md)   | Gives a supervisor session its brainstorm tool and tells it what changed in its records since its last turn |
+| [`calling-agent.ts`](actions/calling-agent.ts.md)             | Works out who calls a graph action and which repository's brainstorm the call is about |
+| [`factory-call.ts`](actions/factory-call.ts.md)               | Runs the factory tool's calls and other factory actions in a child process of the command line |
 | [`factory-tool.ts`](actions/factory-tool.ts.md)               | Builds the one `factory` tool agents call: its description, its schema and the text and card of each answer |
-| [`git-tool.ts`](actions/git-tool.ts.md)                       | A scout's read-only `git` tool: runs `git &lt;args>` without a shell, for the history the read tools cannot see. |
-| [`hand-over-tool.ts`](actions/hand-over-tool.ts.md)           | The tools an agent thread hands over its result with, one per contract of `agent-definitions/contracts`, and what only… |
-| [`map-tools.ts`](actions/map-tools.ts.md)                     | The map tools of every agent over the `repo-map` package: `map_read` and `map_write`. |
+| [`git-tool.ts`](actions/git-tool.ts.md)                       | The read-only git tool that lets an agent see history its file reading tools cannot |
+| [`hand-over-tool.ts`](actions/hand-over-tool.ts.md)           | The tools with which an agent thread hands over its result, such as a verdict or a finished task |
+| [`map-tools.ts`](actions/map-tools.ts.md)                     | The tools with which agents read and write the repository map, its notes on files and directory overviews |
 | [`namespaces.ts`](actions/namespaces.ts.md)                   | Builds the complete table of factory actions with its types, loading every group of actions at once. |
 | [`notifier.ts`](actions/notifier.ts.md)                       | Watches for news of background factory work and delivers it as notices into the session that supervises it. |
-| [`spawn-subagent-tool.ts`](actions/spawn-subagent-tool.ts.md) | The `spawn_subagent` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait.… |
-| [`thread-supervisors.ts`](actions/thread-supervisors.ts.md)   | Delivers factory notices to engine threads from outside their Pi process, as context added to the thread |
+| [`spawn-subagent-tool.ts`](actions/spawn-subagent-tool.ts.md) | The tool that lets supervisors and factory agents start a read-only subagent and get its report once |
+| [`thread-supervisors.ts`](actions/thread-supervisors.ts.md)   | Delivers factory notices and waiting agent messages to engine threads from outside their Pi process |
 
 ## Entry points
 

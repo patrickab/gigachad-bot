@@ -2,12 +2,21 @@
 
 Defines the names of the factory's message pools and addresses, and reads the factory's data of a pool message.
 
+A pool is a group of agents that can message each other, and a post is an addressee in the factory. This module is pure and is the one place that builds and parses both.
+
 Consumes:
 - The rules of a structured ask
+- harness-bridge's message pool types
 
 Provides:
-- Building and parsing of pool and post names
-- The valid `ask` and `author` of a message's data, and whether a message wakes an orchestrator
+- Building and parsing of pool names and post addresses; unknown forms parse as null
+- The valid `ask` and `author` of a message's data
+- A message id derived from parts, so a repeated post is stored once
+- The `factory` tool call by which a session answers an orchestrator's or coder's question to its supervisor
+
+Invariants:
+- Repository paths and an architect's plan store are URI-encoded in names; other ids go in unchanged
+- A supervisor's post names a session or a private pool: orchestrator, coder or architect
 
 Facts:
 - An invalid structured ask is left out without an error: the message reads as plain text and its sender is not told

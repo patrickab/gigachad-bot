@@ -2,27 +2,29 @@
 
 Actions to read, edit and open a repository's brainstorm: its ideas, questions, decisions, plans and specifications
 
-User interfaces read and change the brainstorm through these actions in the user's name, and a session opens it to work on it. Writing an approved plan or specification here also starts the plan's waves, and changed links between goals take effect in the same call. It also builds the notice telling a session that the architect turn it started has ended.
+User interfaces read and change the brainstorm through these actions in the user's name, and a session opens it to work on it. Writing an approved plan or specification here also starts the plan's waves, and changed links between goals take effect in the same call. It also builds the notice telling a session that the architect turn run for it has ended.
 
 Consumes:
 - The brainstorm store of the repository's primary checkout
-- The calling session's id, which becomes the owner of an added record
+- The calling session's id, which becomes the owner of an added record and decides the branch an approved plan lands on
 - Plan views, for the state of the latest architect turn
 
 Provides:
 - The brainstorm answer: every log, the graph of records, waves and tasks, and the work graph of what each plan, wave and task waits for
 - With `foldEnded` the same answer without what hangs under ended plans, and `brainstorm.details`, which answers those parts by plan id
 - User writes that also run the approval of a written plan or specification and act on changed links
-- A quiet notice for a finished architect turn, one that needs an answer for a failed one
+- The opening of the brainstorm for a session, creating the store when missing
+- A quiet notice for a finished architect turn, one that needs an answer for any other ended one
 
 Invariants:
-- Reading and calling have no view, because they act under the user's name and must never be offered to an agent
+- `brainstorm.get`, `brainstorm.details` and `brainstorm.call` have no view, so no agent is offered them: the call writes under the user's name
 
 Facts:
+- The help of `brainstorm.call` is where the fields of each record, what a link holds back and every refusal are spelled out
 - `brainstorm.call` imports the approval, link-change and session modules inside its run: `brainstorm.get` starts a process each time and needs none of them
 - `brainstorm.get` and `brainstorm.details` both build the whole answer, graph included, and only then cut it
 - No notice is made for an architect turn that still runs or has no originating session
-- Reading answers not_found when the repository has no brainstorm store
+- `brainstorm.call` and `brainstorm.open` are refused without a calling session
 
 ## Directory
 

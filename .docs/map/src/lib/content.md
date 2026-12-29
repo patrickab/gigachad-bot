@@ -12,23 +12,23 @@ The routes call it to read, write and delete this content, which lies mostly in 
 
 | Name                                                                | Description |
 | ------------------------------------------------------------------- | --- |
-| [`__init__.py`](content/__init__.py.md)                             | ? |
-| [`architecture_service.py`](content/architecture_service.py.md)     | Changes to a project's architecture: validates them, saves the outcome and tries again when another edit came first. |
+| [`__init__.py`](content/__init__.py.md)                             | Empty file that marks the content folder, what users create in the app, as a Python package. |
+| [`architecture_service.py`](content/architecture_service.py.md)     | Applies changes to a project's architecture diagram sources and saves them, retrying when another edit came first. |
 | [`architecture_workspace.py`](content/architecture_workspace.py.md) | Reads and saves a project's architecture diagram files, from the database or from a linked repository on disk. |
 | [`attachment_materialize.py`](content/attachment_materialize.py.md) | Keeps each user's library of attached PDFs and their extracted markdown and images. |
 | [`attachments.py`](content/attachments.py.md)                       | Takes chat uploads and references to files and project PDFs, and gives their text for the model. |
-| [`c4_service.py`](content/c4_service.py.md)                         | Client for the local diagram service (`src/c4`), which parses, lays out and edits LikeC4 architecture sources. |
-| [`canvas_store.py`](content/canvas_store.py.md)                     | Stores canvases that several pages edit at once: applies their mutations and keeps the log others catch up from. |
+| [`c4_service.py`](content/c4_service.py.md)                         | Client of the local diagram service that parses, lays out and edits architecture diagram sources (LikeC4). |
+| [`canvas_store.py`](content/canvas_store.py.md)                     | Stores drawing canvases that several pages edit at once and keeps the change log others catch up from. |
 | [`chat_store.py`](content/chat_store.py.md)                         | Stores a user's saved chats and does every read, save, listing, search, branch, merge and delete of them. |
-| [`document_library.py`](content/document_library.py.md)             | What the API says about a document by its path alone, and which stored document a path names. |
+| [`document_library.py`](content/document_library.py.md)             | Derives a document's name and file type from its path and tells which stored document a path names. |
 | [`document_service.py`](content/document_service.py.md)             | Creates, writes, moves and renames notes and project documents while keeping every reference to them in step. |
 | [`extract_queue.py`](content/extract_queue.py.md)                   | Background queue that extracts attached PDFs to markdown with MinerU, one at a time. |
-| [`mineru.py`](content/mineru.py.md)                                 | Extracts one PDF to markdown and images with MinerU, on this machine or on the server `MINERU_SERVER_URL` names. |
+| [`mineru.py`](content/mineru.py.md)                                 | Turns a PDF into markdown and images with the MinerU parser, run locally or against a remote server. |
 | [`project_rename.py`](content/project_rename.py.md)                 | Rewrites every stored reference in one transaction when a project is renamed or a document moves. |
 | [`project_store.py`](content/project_store.py.md)                   | Reads and changes the project catalog and each project's state: cards, chat tabs, referenced files, rename, delete. |
-| [`pyproject.toml`](content/pyproject.toml.md)                       | ? |
+| [`pyproject.toml`](content/pyproject.toml.md)                       | Package manifest of the backend's content library, naming the packages it depends on. |
 | [`references.py`](content/references.py.md)                         | Deletes derived data such as library PDFs, annotation canvases and uploads once no stored item uses them. |
-| [`share_links.py`](content/share_links.py.md)                       | Share links: a revocable secret granting one stored resource of its owner to whoever holds it. |
+| [`share_links.py`](content/share_links.py.md)                       | Creates, revokes and resolves public share links, secrets that grant one stored document or asset of their owner. |
 | [`workbench.py`](content/workbench.py.md)                           | Defines where workbench documents lie on disk and which file endings the workbench edits. |
 | [`workbench_links.py`](content/workbench_links.py.md)               | Remembers which agent threads belong to each workbench file, canvas or LaTeX project folder of a user. |
 

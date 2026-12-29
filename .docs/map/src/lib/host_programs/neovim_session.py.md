@@ -2,17 +2,32 @@
 
 Runs one Neovim in a terminal on private copies of documents and keeps them in step with the app.
 
+It gives users their own Neovim as an editor for app documents without letting it write the real files. Each save is handed to the caller, merged with changes made elsewhere in the meantime, and changes from elsewhere are merged into the open buffer.
+
 Consumes:
-- `nvim` and the user's config, the Lua setup over msgpack-RPC, a PTY
+- `nvim` with the user's config, driven over its RPC socket in a PTY
+- The Lua setup chunk, which defines the editor-side functions it calls and sends the requests and events it answers
+- Three-way text merging and LaTeX frame and image placeholder insertion
 
 Provides:
-- Open, save, outside edits merged in, rename, insert, selection, clipboard and notebook cell runs
+- Opening, switching and renaming several documents in one Neovim, keeping cursor and unsaved edits
+- `:w` stored through the caller's `save` callback, merged with the file on disk; a failed merge writes nothing
+- Outside changes and edits merged into the buffer, where a line both changed takes the incoming one
+- Callbacks for yank, selection, clipboard paste, notebook cell runs, forward search and unsaved Markdown text
+- Insertion of lines, beamer frames and images, passage highlighting and light or dark background
 
 Invariants:
-- `:w` never writes the private copy; the caller's `save` persists the text
+- The private copy stands in for the real file: what is persisted is what the caller's `save` stores
+- A save and a change from elsewhere of one document must not interleave: each holds the document's lock
+
+State:
+- Per document the `base` text that Neovim and the stored file last agreed on
+- Private copies, the RPC socket and the baseline lie in a temp folder removed on close, which discards unsaved edits
 
 Facts:
-- A file already at a renamed notebook's virtual name makes Neovim refuse a plain `:w` (E13)
+- Buffer updates are conditional on Neovim's change tick and retried, so keystrokes in between can make them fail with an error
+- A notebook's text has a virtual file name only: nothing is read, written or deleted there
+- Calls made before the Lua setup finished wait for it
 
 ## Directory
 

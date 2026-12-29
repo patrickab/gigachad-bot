@@ -1,6 +1,22 @@
 # `src/frontend/features/mobile/review/DiffView.tsx`
 
-A branch's changes at phone width: one card per file that opens to its unified diff, lines wrapped. A tap on a line…
+Shows a branch's changes at phone width and takes line comments that are sent together as one review.
+
+Consumes:
+- The branch's changed files with their parsed patches
+- The review session shared with the desktop: comments, the draft, their actions and sending
+
+Provides:
+- One collapsible card per file with a unified, wrapped diff, and a comment sheet on a tapped line
+- Ends the `open_diff` interaction once the files are there
+- The added and removed line counts as a small component
+
+Facts:
+- A file shows its first 300 lines until the user asks for the rest
+- A card starts open only when it is the only file
+- A comment is anchored to the old side on a removed line, else to the new side
+- A comment whose line can no longer be located stands at the top of its file
+- While the receiver takes no messages, comments can be written but not sent
 
 ## Directory
 

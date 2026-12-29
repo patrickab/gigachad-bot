@@ -1,6 +1,19 @@
 # `agents/contracts/coder-done.ts`
 
-What a coder or documenter ends its work with: what it did and what is left, for its orchestrator, code and the next…
+Defines the report a coder or documenter agent hands over when its work ends or is stopped.
+
+The wave's orchestrator, the factory's code and the next reviewer read it to learn what was done and what is left.
+
+Consumes:
+- The shared finding answer shape
+
+Provides:
+- The `coder_done` hand-over: `done` and `open_points` are required; findings, answers, deviations, unverified points and unfinished files are optional
+
+Facts:
+- A non-empty `open_points` wakes the orchestrator, as its description tells the agent
+- The schema keeps `unfinished` optional, although its description requires it after a stop at the output limit
+- A finding left out of `findings` counts as open
 
 ## Directory
 

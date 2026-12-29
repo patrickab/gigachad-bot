@@ -1,6 +1,14 @@
 # `src/frontend/features/editor/canvas/camera/liveCamera.ts`
 
-The camera as shown in this frame, outside React state, so that only its subscribers render while it moves.
+Types the drawing canvas's camera as shown in the current frame, held outside React state.
+
+The camera is offset, zoom and whether it is moving. It lives in a store so that only its subscribers render while it moves.
+
+Consumes:
+- The shared store type
+
+Provides:
+- The type of the live camera store and of one frame
 
 ## Directory
 

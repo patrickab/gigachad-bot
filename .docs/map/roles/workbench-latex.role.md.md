@@ -1,21 +1,21 @@
 # `roles/workbench-latex.role.md`
 
-Role of the chat beside a LaTeX project: the setup every thread gets, with the LaTeX instructions added.
-Entry: Role `workbench-latex`
+Role of the chat beside a LaTeX project: the base setup with the LaTeX writing guide and prompt added.
+Entry: Role `workbench-latex`, the chat of a LaTeX project
 
 Consumes:
 - The base role `thread`, which it includes
-- The prompt `templates/workbench/latex.md`, added as a context file after Pi's system prompt
+- `skills/gigachad-latex/SKILL.md` and `templates/workbench/latex.md`, added as context files after Pi's system prompt
 
 Provides:
 - Setup of threads of workbench chat kind `latex`
 
 Invariants:
-- The body stays empty: instructions belong in the prompt template
+- The body stays empty: instructions belong in the context files
 
 Facts:
-- Runs in the folder of the LaTeX project, not in a workspace
-- Has neither the user memory nor the review and merge tools: only the coding role adds them
+- The whole LaTeX guide is in the prompt here, while coding threads only list it as a skill
+- Includes `thread`, not `coding`: no workspace of its own, and none of the coding role's review, merge or memory tools
 
 ## Directory
 

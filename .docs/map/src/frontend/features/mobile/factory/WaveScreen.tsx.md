@@ -1,6 +1,20 @@
 # `src/frontend/features/mobile/factory/WaveScreen.tsx`
 
-One factory wave on the phone (`/m/wave`): its goal, tasks, reviews and their findings, with the actions the factory…
+The phone's page of one factory wave: goal, tasks and reviews, with actions and a message field.
+
+A wave is a group of factory tasks built together; the message field writes to its orchestrator, the agent that leads it.
+
+Consumes:
+- The repository's wave list and the wave's detail
+- The `waves.message` action, offered while the detail's actions include it
+
+Provides:
+- Following a wave from the phone, opening its started tasks, retrying or cancelling it and messaging its orchestrator
+
+Facts:
+- Actions and the message field appear only once both the wave's list row and its detail are loaded
+- A task without a task id yet is shown but leads nowhere
+- Reviews are shown in reverse order of the detail's list
 
 ## Directory
 

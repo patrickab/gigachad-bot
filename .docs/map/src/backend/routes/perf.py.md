@@ -1,6 +1,21 @@
 # `src/backend/routes/perf.py`
 
-Adds what a page measured to the machine's performance records.
+HTTP route through which the web page adds its measurements to the performance records.
+
+Consumes:
+- The record writer of `lib.foundation.perf`
+- A request identity; host access is not required
+
+Provides:
+- `POST /api/perf/records` for batches of `browser.*` records
+
+Invariants:
+- A batch with any value outside the areas, patterns and limits is refused whole, so that no user text gets into a record
+
+Facts:
+- A new browser area must be added to `Area` here, else the batch holding it is refused
+- Event times are sent as ages, so a device's wrong clock does no harm
+- A record without a trace gets an empty one, because None would take the sending request's trace
 
 ## Directory
 

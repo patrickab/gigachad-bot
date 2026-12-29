@@ -1,30 +1,30 @@
 # `src/frontend/features/latex/present/SlideView.tsx`
 
-Draws one presentation slide fitted to its box, with live web applets and videos running over it.
+Draws one presentation slide fitted to its box, with live web applets and videos running over it
 
-Used by both the audience and the presenter window. Beyond the PDF page it overlays the deck's embedded applets, which are web pages shown in frames, and plays linked video clips over their still images.
+Used by the audience and presenter views. Over the PDF page it lays the deck's applets (web pages in frames) and plays linked video clips over their still images.
 
 Consumes:
 - A surrounding PDF document context that provides the pages
-- Overlay positions read from the PDF's link annotations
+- The deck's embedded links and their positions, read from the PDF
 - Page aspects as height divided by width
 
 Provides:
 - Slide changes without flashing: the last drawn page stays until the next one has rendered
-- Tells each applet by a `deck-shown` message whether it shows and which overlay step of its slide is current
+- A `deck-shown` message telling each applet whether it shows and which overlay step of its slide is current
 
 Invariants:
-- Applet frames stay mounted for the whole deck; a video is mounted only while its slide shows, since unmounting is what stops and rewinds it
+- Applet frames stay mounted across slides; a video is mounted only while its slide shows, since unmounting stops and rewinds it
 
 State:
 - The page last drawn, and each clip's still, playing or paused state, in component state
 
 Facts:
-- The play badge has fixed colours in both themes, written as `bg-[#000]/60` and `text-[#fff]`: globals.css removes Tailwind's default palette, so named palette classes compile to nothing
-- The effect that messages applets and moves keyboard focus runs after every render on purpose; on a slide without applet focus returns to the deck
-- A clip the browser refuses to play with sound, as in an audience window nobody clicked, is retried muted
-- A clip's end fires pause before ended, so the ended handler must be the one that restores the still
-- Without a PDF handle no overlays load at all
+- The effect that messages applets and moves keyboard focus runs after every render on purpose; on a slide without an applet focus leaves the frame
+- A clip the browser refuses to play with sound, as in a window nobody clicked, is retried muted
+- A clip's end fires pause before ended, so the ended handler restores the still
+- The play badge uses fixed colours because a slide follows no theme
+- Without the PDF handle no applets or videos show
 
 ## Directory
 

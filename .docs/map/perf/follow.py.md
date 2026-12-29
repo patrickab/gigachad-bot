@@ -1,6 +1,21 @@
 # `perf/follow.py`
 
-Follow one figure over time and name the commits where it jumped: `uv run python -m perf.follow --area A --name N`.
+Command that follows one performance figure over days or weeks and names the commits where it jumped.
+Entry: `uv run python -m perf.follow --area A --name N`
+
+It answers when a figure of one area and name got better or worse, and which new commits explain it.
+
+Consumes:
+- Daily performance summaries, also of days whose detail records are gone
+
+Provides:
+- A table of the figure per day or week with its change, event count and jump remarks
+
+Facts:
+- A jump is a factor of 1.3 either way; percentiles need 5 events in both periods, sums need both periods complete
+- A percentile over several summaries is their count-weighted mean, so it only approximates the real one
+- Ranges over 31 days default to weeks, and the start moves back to Monday
+- `--area` and `--name` are exact matches; previews and agents' browsers are left out unless `--instance` names them
 
 ## Directory
 

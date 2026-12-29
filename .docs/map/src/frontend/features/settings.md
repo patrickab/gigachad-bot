@@ -16,12 +16,12 @@ Holds the controls with which the user decides which model answers, how much it 
 | [`MachinesWindow.tsx`](settings/MachinesWindow.tsx.md)         | Window showing the user's network of machines and the settings of each. |
 | [`ModelDropdown.tsx`](settings/ModelDropdown.tsx.md)           | The model picker: a dropdown with one tab per provider, plus the way into managing providers and default models. |
 | [`ModelSettingsPanel.tsx`](settings/ModelSettingsPanel.tsx.md) | The "Manage models" view: model providers and models, Pi picks with their sign-ins, and the default models. |
-| [`NetworkMap.tsx`](settings/NetworkMap.tsx.md)                 | The gigachad network as a read-only map: this host in the middle, workhorses left of it, other hosts right of it. A… |
+| [`NetworkMap.tsx`](settings/NetworkMap.tsx.md)                 | Draws the user's machines as a read-only map showing each one's state and free resources. |
 | [`PromptEditor.tsx`](settings/PromptEditor.tsx.md)             | Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks. |
 | [`ReasoningSelector.tsx`](settings/ReasoningSelector.tsx.md)   | The control for how much a model should reason, and the rule for which effort level a model actually gets. |
 | [`ServerAddress.tsx`](settings/ServerAddress.tsx.md)           | The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode. |
 | [`SettingsMenu.tsx`](settings/SettingsMenu.tsx.md)             | The settings menu in the sidebar: system prompt, web search guidance, theme, display switches and host actions. |
-| [`ThemeSection.tsx`](settings/ThemeSection.tsx.md)             | The settings menu's theme section: presets, accent and surface levels, shown on the whole app while they change. A… |
+| [`ThemeSection.tsx`](settings/ThemeSection.tsx.md)             | The theme part of the settings menu: presets, accent colour and surface brightness, previewed on the whole app. |
 | [`ThemeToggle.tsx`](settings/ThemeToggle.tsx.md)               | The button that switches the app between light and dark theme. |
 | [`useModelSettings.tsx`](settings/useModelSettings.tsx.md)     | Holds the state of the "Manage models" view and saves its changes, with the line showing a failed save. |
 

@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/wave-graph/upstreams.ts`
 
-The pure rules of goals and links joined with waves (contract wave-links): which wave of a goal is its current one,…
+Rules of the upstreams a wave waits for: which wave stands for a goal, what holds a step back and how it reads.
+
+Joins goal links with waves (groups of coding tasks landed together). It only computes on values: the caller looks up each upstream and its state, and the wording of waiting and stuck states lies in the waiting rules beside it.
+
+Consumes:
+- The goal link rules for which states let a step pass
+- Upstreams as looked up by the caller, with the few fields of a wave the rules read
+
+Provides:
+- A goal's current wave: the newest one serving it that is not cancelled, else the newest cancelled one
+- A wave that serves goals takes its upstreams from their links; any other wave names them in its own `after`
+- An upstream is lost when cancelled or deleted, and stands still when lost or its wave is blocked
+- The name a person reads for an upstream: wave tag or goal, its plan, and why it does not go on by itself
+
+Invariants:
+- A wave id has the 36-character shape of a task id and no goal id does: that shape tells a wave upstream from a goal upstream
+- Waves are passed to the current-wave pick oldest first
+
+Facts:
+- An upstream in state `open` with no wave reads as one whose wave cannot be read
+- Removing duplicate upstreams keeps the last entry of each id
 
 ## Directory
 

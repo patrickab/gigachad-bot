@@ -2,7 +2,7 @@
 
 Stores waves on disk: each wave's event log and state, the index of recent waves, and the poke that wakes its runner.
 
-Every part of the factory that reads or changes a wave (a group of tasks built and merged together) goes through this file. A wave is an append-only log of events; its current state is folded from them and kept beside the log, so a reader replays it only when the kept state is missing, behind the log or of another version. After a change, a caller pokes the wave, which starts its background runner or tells the live one to look again.
+Every part of the factory that reads or changes a wave (a group of tasks built and merged together) goes through this file. A wave is an append-only log of events; its current state is folded from them and kept beside the log, so a reader does not fold it itself. After a change, a caller pokes the wave, which starts its background runner or tells the live one to look again.
 
 Consumes:
 - memory-store's log primitive: its lock, compare-and-append and kept fold
@@ -13,14 +13,15 @@ Consumes:
 Provides:
 - Compare-and-append: a function given to the append sees the state under the log's lock and can read the wave's events there, so its checks cannot be raced
 - Listing without reading every wave ever written: by default open waves plus final ones written to in the last 24 hours
-- A listing can be told ids not to read at all, for a caller that already knows they are of no interest
+- A listing can be told ids not to read at all
 - The waves of several plan stores at once, each with declaration and state but without its events, from one listing of the wave links; an unreadable wave of an asked store makes it throw
 - The states of the waves one session declared, reading other sessions' waves only until their origin is known
 - The merge commit and plan store of each linked wave of a repository, however old, reading only the waves not yet known as ended
 - Lookup of a wave by id, unique id prefix, or tag (the newest wave of that tag not cancelled)
-- A change marker per wave in the waves directory, rewritten after every append to an existing wave (its declaration writes none), for the notifier to watch
-- A checked poke for a wave's start, retry and added tasks: it fails, naming the release, when the new runner ends before it looked at the wave
+- A change marker per wave in the waves directory, rewritten after every append to an existing wave (its declaration writes none)
+- A checked poke: it fails, naming the release, when the new runner ends before it looked at the wave
 - A listing for views that leaves out a wave whose log this release cannot fold and names it with the reason; the plain listing and a read by id throw it
+- The record of a wave's central-branch syncs, and notes to the supervisor as `note` events
 
 Invariants:
 - The first log action is the wave's declaration, every later one a wave event
@@ -31,27 +32,27 @@ Invariants:
 - A function given to the append must neither append to the same wave nor read it with `readWave`, which may take the lock it runs inside and wait for ever; it reads the events with the reader the append hands it
 - A poke writes its marker before it tries the lock, so a runner about to end still finds it
 - A runner clears the poke marker when it looks at the wave; a checked poke counts a new runner gone with the marker still there as not started
-- Code that decides that a branch, folder or wave is free or gone uses a listing that throws on an unreadable wave, never the one for views
+- Code that decides that something is free or gone uses a listing that throws on an unreadable wave, never the one for views
 
 State:
 - The wave's home (<plan store>/run/waves/<tag>/<id 8>, or <factory home>/homes/<tag>/<id 8>): log, kept fold, syncs, reviews, sessions
-- The waves directory (<factory home>/waves): a link to each home, the runner's output log, lock, change and poke markers, and index/<repo>.json
+- The waves directory: a link to each home, the runner's output log, lock, change and poke markers, and index/<repo>.json
 - index/origins.jsonl in the waves directory: the origin of each wave a session lookup has read, one line each
 - index/ended.jsonl beside it: repository, plan store and merge commit of each final wave a merge lookup has read, one line each
 
 Facts:
 - A failing index update makes the append throw although its events are already written
-- The origins and ended-waves files are appended to without a lock: a doubled line is harmless, a lost or cut one makes the next lookup read that wave again
+- The origins and ended-waves files are appended to without a lock: a doubled line is harmless, a lost one makes the next lookup read that wave again
 - Both files keep lines of removed waves; a lookup takes only waves still linked
-- The merge lookup leaves out an unreadable wave without naming it: its callers take a commit missing there as not merged, which costs a proof
+- The merge lookup leaves out an unreadable wave without naming it: its callers must take a commit missing there as not merged
 - An unreadable wave whose origin is not kept yet is read again on each session lookup and named to every session
-- The removal here deletes only the wave's link, index entry, runner log, lock and markers; before it the `waves.remove` action deletes the tasks and a merged or still empty branch, and the home stays
+- Removal here deletes only the wave's link, index entry, runner log, lock and markers; the home, tasks and central branch stay
 - The link to the home is created last, so a wave becomes visible only once its declaration is written
-- Target syncs lie in syncs.jsonl, not in the wave log: an older release's fold throws on an unknown event kind
+- Syncs lie in syncs.jsonl, not in the wave log: an older release's fold throws on an unknown event kind
 - The runner's output log <id>.log is not the wave's event log wave.jsonl
 - The plain poke does not wait for the new runner: one that dies at once goes unnoticed there
 - A checked poke returns at once when a live runner holds the wave: that runner may be in a long step before it clears the marker
-- A plan's waves are found through the links that lead to homes in its store, so an unreadable one is not missed; a removed wave's home has no link
+- A plan's waves are found through the links that lead to homes in its store, so an unreadable one is not missed
 - The `way` an earlier release declared is dropped when the declaration is folded
 
 ## Directory

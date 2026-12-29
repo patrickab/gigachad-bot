@@ -1,14 +1,21 @@
 # `src/lib/foundation`
 
-Small helpers without knowledge of the app: running git, locks, safe file writes, text merging, child processes.
+Shared low-level helpers of the backend: running git, locks, safe file writes, text merging and child processes.
 
-The backend and its other libraries share these modules, so that rules such as how git is run, how a file is replaced or how a failed request to another service is reported and its answer checked have one home. PDF parsing, whose libraries have an environment of their own, is started from here as a process (`heavy_jobs.py`); a missing or outdated environment is refused with the command that installs it. The app also reaches the recorder of performance measurements from here (`perf.py`), whose code lies in `perf/` at the repository's root.
+The backend and its libraries share these modules, so that rules such as how git is run, how a file is replaced, what a program started for a user inherits and how a failed request to another service is reported have one home. PDF parsing, whose libraries have a Python environment of their own, is started from here as a separate process (`heavy_jobs.py`); a missing or outdated environment is refused with the command that installs it. App code also reaches the recorder of performance measurements from here (`perf.py`), whose code lies in `perf/` at the repository's root.
 
 ## Boundaries
 
-- Modules here import no other package of `src/lib`; the settings in `src/config.py` are allowed
-- `perf.py` alone imports from outside `src/`: the recorder in the root folder `perf/`
+- Modules here import no other package of `src/lib`; from the app's own code they take no more than the settings in `src/config.py`
+- `perf.py` is the module that imports from outside `src/`: the recorder in the root folder `perf/`
 - `addresses.py`, `machine_settings.py`, `heavy_jobs.py` and `perf.py` find their files in the repository by their own depth below its root: moving them needs that path changed
+- The backend, the other packages of `src/lib`, `factory/` and `perf/` depend on it, so a changed behaviour reaches all of them
+
+## Where to change
+
+- Keep a new backend-only secret or setting away from programs started for the user: `src/lib/foundation/process_owner.py`
+- Which leftover child processes are killed at shutdown or after a crash: `src/lib/foundation/process_owner.py`
+- How an unreachable, refusing or oddly answering service (genai-host, C4, repo-map) is reported: `src/lib/foundation/upstream.py`
 
 ## Parent
 
@@ -18,24 +25,24 @@ The backend and its other libraries share these modules, so that rules such as h
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`__init__.py`](foundation/__init__.py.md)                 | ? |
-| [`addresses.py`](foundation/addresses.py.md)               | The app's ports and loopback addresses, as `deploy/addresses.json` of this checkout defines them. |
+| [`__init__.py`](foundation/__init__.py.md)                 | Empty file that marks the folder of shared low-level backend helpers as a Python package. |
+| [`addresses.py`](foundation/addresses.py.md)               | Gives Python code the app's ports and local addresses as the checkout's deploy settings define them. |
 | [`atomic_write.py`](foundation/atomic_write.py.md)         | Replaces a file on disk in one step, so readers never see half-written content. |
-| [`background.py`](foundation/background.py.md)             | Periodic background work: how a job repeats and logs its failures, and how all jobs start and stop together. |
+| [`background.py`](foundation/background.py.md)             | Shared way to run periodic background jobs, log their failures and stop them all together. |
 | [`clock.py`](foundation/clock.py.md)                       | Gives the current UTC time as an ISO 8601 text. |
-| [`cron.py`](foundation/cron.py.md)                         | Five-field cron expressions (minute, hour, day of month, month, day of week) as slots on the clocks of a timezone. |
+| [`cron.py`](foundation/cron.py.md)                         | Parses five-field cron expressions and computes when they next fall due in a given timezone. |
 | [`file_lock.py`](foundation/file_lock.py.md)               | Locks that hold across processes, for work the backend's several workers must not do at once. |
 | [`git.py`](foundation/git.py.md)                           | The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree. |
-| [`git_worktree.py`](foundation/git_worktree.py.md)         | Manages git clones and their worktrees: clone, list, create, remove, and delete branches. |
+| [`git_worktree.py`](foundation/git_worktree.py.md)         | Clones git repositories and lists, creates and removes their worktrees and branches. |
 | [`heavy_jobs.py`](foundation/heavy_jobs.py.md)             | Runs PDF parsing as separate processes in their own Python environment. |
 | [`json_io.py`](foundation/json_io.py.md)                   | Defines how the app writes and parses its stored JSON documents. |
 | [`llm_json.py`](foundation/llm_json.py.md)                 | Pulls the JSON object out of a model's answer that wraps it in code fences or prose. |
-| [`machine_settings.py`](foundation/machine_settings.py.md) | This machine's settings (`packages/machine-settings`) for Python code. Needs `bun` on PATH. |
+| [`machine_settings.py`](foundation/machine_settings.py.md) | Lets Python code read this machine's settings and ask whether CPU or memory is scarce. |
 | [`mime.py`](foundation/mime.py.md)                         | Guesses the content type of a file from its name and lists which file endings count as images. |
 | [`naming.py`](foundation/naming.py.md)                     | Turns titles into short slugs and checks that a name is safe as a single folder or file name. |
 | [`perf.py`](foundation/perf.py.md)                         | Gives app code the performance recorder that lives outside `src/`. |
 | [`process_owner.py`](foundation/process_owner.py.md)       | Decides what user programs inherit from the backend, ends those it marked as its own, and reads process status. |
-| [`pyproject.toml`](foundation/pyproject.toml.md)           | ? |
+| [`pyproject.toml`](foundation/pyproject.toml.md)           | Package manifest of the backend's shared low-level helpers. |
 | [`text_merge.py`](foundation/text_merge.py.md)             | Merges two edited versions of a text with their original, and decides what a save made from an older text stores. |
 | [`ttl_cache.py`](foundation/ttl_cache.py.md)               | A small in-memory cache that keeps one computed value for a fixed number of seconds. |
 | [`upstream.py`](foundation/upstream.py.md)                 | Shared HTTP client for the backend's calls to other services such as genai-host, C4 and the repo-map explorer. |

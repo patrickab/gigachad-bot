@@ -1,6 +1,24 @@
 # `src/lib/host_programs/pty_process.py`
 
-A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
+Runs a child process on a pseudo-terminal for the app's terminals and embedded Neovim.
+
+Consumes:
+- The user's program environment, extended to a true-color terminal
+- A running asyncio event loop that watches the terminal and process descriptors
+
+Provides:
+- Non-blocking input, batched output, resize, exit code and hangup of a process in its own session
+- Backpressure: a program whose output is not read gets blocked
+
+State:
+- Buffered input and output per process; reading pauses once 256 KiB of output waits
+
+Facts:
+- Close shuts the terminal first, since a TUI on a live terminal waits for replies nobody sends
+- Close sends SIGHUP because an interactive shell ignores SIGTERM, then SIGKILL after 2 s
+- Close signals the process group only while the started process itself still runs
+- A writer on a hung-up terminal is dropped, else the event loop would spin
+- `NVIM` is removed from the environment, set when the backend itself runs inside a Neovim terminal
 
 ## Directory
 

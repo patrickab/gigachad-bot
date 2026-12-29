@@ -1,6 +1,19 @@
 # `src/frontend/components/ui/snap-view/sidebarTools.ts`
 
-The tools of the left sidebar: views with a button in its head, e.g. memory. Each is open at most once, and opens again…
+Opens, closes and places the left sidebar's tools, such as memory, each at most once.
+
+Consumes:
+- The view kinds with a sidebar tool, the open views registry and the sidebar takeover
+
+Provides:
+- Toggling a tool by button or shortcut, opening it at a path, docking a view in the sidebar and whether a tool can be seen
+
+State:
+- Each tool's last path and how to restore the sidebar after a shortcut, in module variables that a reload forgets
+
+Facts:
+- A docked tool closes when another view takes the sidebar; any other view floats again
+- A shortcut also opens a shut or covered sidebar, and closing the tool puts that back
 
 ## Directory
 

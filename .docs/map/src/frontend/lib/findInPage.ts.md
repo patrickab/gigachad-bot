@@ -1,6 +1,30 @@
 # `src/frontend/lib/findInPage.ts`
 
-Finds text in what the page shows, area by area, and scrolls to a hit. Hidden text is no hit, except in the collapsed…
+The search engine of find-in-page: finds text in what the page shows and scrolls or pans to a hit.
+
+The page is searched area by area: the open modal alone, else the body and each marked area. Hidden text is no hit, except in collapsed conversation turns, which register themselves and are unfolded to show a hit.
+
+Consumes:
+- The DOM, with `data-find-area`, `data-turn-key` and `data-find-bar` marks
+- Folding columns, which list their folded turns as markdown and unfold them
+
+Provides:
+- Hits as DOM ranges or folded-turn places, the first one in view, and revealing a hit
+- The areas, their boxes and the neighbouring area in a direction
+- Events that tell scrollers and camera surfaces that a hit is about to be revealed
+
+Invariants:
+- A hit may span inline markup but not two blocks; elements outside the listed inline tags count as blocks
+
+State:
+- Registered folding columns by element, and a cache of the text of folded turns
+
+Facts:
+- The query is taken literally, ignoring case and the kind and length of whitespace
+- Folded text is only roughly what is shown: formulas and tables stay as written
+- Beyond 1000 hits, those around the view are kept
+- A scroller's vertical padding counts as covered by what floats over it
+- A box clipping sideways gets the camera event; cancelling it means the surface glides there itself
 
 ## Directory
 

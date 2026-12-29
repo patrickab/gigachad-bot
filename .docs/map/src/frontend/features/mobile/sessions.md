@@ -2,11 +2,11 @@
 
 The phone's start list: agent sessions and chats in one list, newest first, searchable and with actions per row.
 
-Agent sessions and chats come from separate sources, and this directory merges them into one kind of row that links to the phone's thread or chat page. Agent sessions arrive live, as on the desktop; the backend does not push chats, so they are read when the list opens and again when the app returns to the foreground. A search finds agent sessions by content, title and folder and chats through the chat search; archived sessions show only there. Above the list stand the decisions agents wait for, and each row's menu opens the session's actions.
+Agent sessions and chats come from separate sources, and this directory merges them into one kind of row. The list of agent sessions is live, while chats are read when the list opens and again when the app returns to the foreground. A search finds agent sessions by content, title and folder and chats through the chat search, and the list can be filtered by kind and project. The actions on a session are rows of a bottom sheet.
 
 ## Where to change
 
-- Change how search hits are matched to rows, merged or sorted: `src/frontend/features/mobile/sessions/sessionEntries.ts`
+- Change how search hits are matched to rows, merged or sorted, or which project a row belongs to: `src/frontend/features/mobile/sessions/sessionEntries.ts`
 - Make new chats appear while the list stays open: `src/frontend/features/mobile/sessions/SessionsScreen.tsx`
 
 ## Parent
@@ -17,7 +17,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`SessionActions.tsx`](sessions/SessionActions.tsx.md) | The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and… |
+| [`SessionActions.tsx`](sessions/SessionActions.tsx.md) | The bottom-sheet actions on one session or chat on the phone: pin, archive, restore and delete. |
 | [`SessionsScreen.tsx`](sessions/SessionsScreen.tsx.md) | The phone's start screen: agent sessions and chats in one searchable, filterable list. |
 | [`sessionEntries.ts`](sessions/sessionEntries.ts.md)   | Merges agent sessions, chats and search hits into the one list the phone shows. |
 

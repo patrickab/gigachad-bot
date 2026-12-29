@@ -1,6 +1,22 @@
 # `agents/contracts/index.ts`
 
-The contracts agents hand over their results with and the shapes others share with them, each defined once: TypeScript…
+Gathers all agent hand-over contracts, for the factory's tools and for the models Python code reads.
+Entry: The hand-over contracts of the factory's agents
+
+A contract is the shape of what an agent hands over at the end of its work or a step. Each is defined once, so that its TypeScript type, JSON Schema, tool and Python model cannot drift apart.
+
+Consumes:
+- `harness-bridge/schema` as the only outside dependency
+
+Provides:
+- All contracts by name, of which the factory makes a tool each
+- The shapes Python code reads, keyed by class name
+- The one import point for the contracts and shared shapes
+
+Invariants:
+- A new contract an agent calls as a tool must be listed in the map of all contracts
+- A retired contract stays listed while a thread may still hold it
+- The finding translation stays out of that map, because only genai-host's cheap model answers it
 
 ## Directory
 

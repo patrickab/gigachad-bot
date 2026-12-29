@@ -36,7 +36,7 @@ In the core, `store/` keeps memories as files that are changed in place, while `
 | [`repo_map/`](ts/repo_map.md)                | The repository map: describes what each file and directory of a repository is for, as a library, command and viewer. |
 | [`store/`](ts/store.md)                      | Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely. |
 | [`user_memory/`](ts/user_memory.md)          | Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools. |
-| [`agent-answers.ts`](ts/agent-answers.ts.md) | Reads what an agent answered by its contract: the typed value of the factory, else the last fenced `json` block of the… |
+| [`agent-answers.ts`](ts/agent-answers.ts.md) | Reads an agent's answer against its contract and words the request for agents that answer in a JSON block. |
 | [`index.ts`](ts/index.ts.md)                 | Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks. |
 | [`lock.ts`](ts/lock.ts.md)                   | File locks that let only one process at a time write to a memory store or log. |
 | [`plugin-kit.ts`](ts/plugin-kit.ts.md)       | The only door through which the repository map, user memory, changelog and exploration may use the memory-store core. |

@@ -1,6 +1,17 @@
 # `src/frontend/features/mobile/thread/transcriptRows.ts`
 
-Turns a transcript's items into the phone's rows: a run of tool calls and thoughts becomes one row of steps. Items the…
+Groups a transcript's items into the phone's rows, one row of steps per run of tool calls and thoughts.
+
+Consumes:
+- The harness-neutral transcript items
+
+Provides:
+- Rows that are either one item or a run of tool calls and reasoning
+- The text of a displayed Pi `custom/*` message, empty for any other harness record
+
+Facts:
+- Empty assistant text and harness records without displayed text make no row and do not split a run
+- A steps row is keyed by its first step, so its key holds while the run grows
 
 ## Directory
 

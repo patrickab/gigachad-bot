@@ -1,6 +1,16 @@
 # `agents/contracts/finding-translation.ts`
 
-What the cheap model hands over when it puts a review's findings into plain language for the user.
+Defines how a cheap model hands over a code review's findings in plain language for the user.
+
+Consumes:
+- The hand-over contract type
+
+Provides:
+- The `finding_translation` hand-over: a one-sentence summary and per finding the problem and its implications
+- The same shapes for the Python models
+
+Facts:
+- It is not among the contracts the factory makes tools of: only genai-host's cheap model answers it (index.ts)
 
 ## Directory
 

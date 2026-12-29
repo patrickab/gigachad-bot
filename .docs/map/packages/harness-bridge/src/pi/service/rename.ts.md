@@ -1,6 +1,13 @@
 # `packages/harness-bridge/src/pi/service/rename.ts`
 
-Renames a session as Pi's own `/name` does: line breaks become spaces, and a blank name rejects `invalid_input`.
+Operation group of the Pi service that renames a session as Pi's own `/name` command does.
+
+Consumes:
+- The recorded-change helper, which applies a change through a live Pi process or as entries of the session file
+- The declared methods and capability `rename`
+
+Provides:
+- The `sessions.rename` method: line breaks become spaces, the name is trimmed, and a blank one rejects `invalid_input`
 
 ## Directory
 

@@ -1,6 +1,22 @@
 # `src/frontend/lib/client/api/logins.ts`
 
-Calls to sign in to and out of every service that needs a login, for logins with host access. A refusal's text can be…
+Backend calls to sign in to and out of any service that needs a login, such as a model provider.
+
+A sign-in is a running flow on the backend that may ask the user questions; callers start it, poll it, answer and cancel it here.
+
+Consumes:
+- Backend routes under `/api/logins`, open to logins with host access
+
+Provides:
+- The logins of one kind, sign-in flows with their questions, and sign-out
+- A refusal's text can be shown to the user as it is
+
+Facts:
+- No event announces a change of a sign-in: callers have to ask again
+- A newly started flow asks nothing yet; its questions appear on a later read
+- Starting a sign-in cancels a running one of the same login
+- A sign-in cancelled at the last moment can still end as `done`
+- Answering a question that is no longer open rejects with ApiError 409
 
 ## Directory
 

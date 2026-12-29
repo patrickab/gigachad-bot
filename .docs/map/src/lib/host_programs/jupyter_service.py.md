@@ -1,15 +1,21 @@
 # `src/lib/host_programs/jupyter_service.py`
 
-Lets every backend worker use the one Jupyter service over its Unix socket.
+Lets every backend worker use the one shared Jupyter service over its Unix socket.
+
+Notebook kernels are tracked in memory, so the backend's workers do not each run their own server but ask a common service. This client offers the same operations as the in-process Jupyter host, including forwarding the browser's HTTP and WebSocket traffic.
 
 Consumes:
-- The Jupyter service at `GIGACHAD_JUPYTER_SOCKET`
+- The Jupyter service's HTTP and WebSocket interface on the socket named by `GIGACHAD_JUPYTER_SOCKET`
+- The browser header filtering and answer models of the in-process host
 
 Provides:
-- The host methods the routes call, with the same upstream errors
+- The host operations for the routes, with service answers 503, 502 and other errors turned into the matching upstream exceptions
+- `UpstreamUnavailable` when the socket variable is unset or the service does not answer
 
 Facts:
-- A service that does not answer counts as having no kernels
+- Only moving a kernel and shutting down kernels under a path swallow an unavailable service with a warning; the other operations, single kernel shutdown included, raise
+- Starting a kernel is allowed 240 s, since it may first start the server and install `ipykernel`
+- The process-wide accessor builds this remote client; it does not fall back to an in-process Jupyter host
 
 ## Directory
 

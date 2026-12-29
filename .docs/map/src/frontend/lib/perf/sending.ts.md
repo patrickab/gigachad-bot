@@ -1,6 +1,24 @@
 # `src/frontend/lib/perf/sending.ts`
 
-Sends the buffered records to the backend: now and then while the page is idle, and at once when it gets hidden. A…
+Sends the buffered performance records to the backend, when the page is idle and when it is hidden or closed.
+
+Consumes:
+- The record buffer and the data layer's call that posts page records
+- Running interactions: sending is put off while one runs, so that it does not slow what is measured
+
+Provides:
+- Sending about 30 seconds after a record arrives, once idle
+- Sending at once when the page is hidden or closed, after cancelling all running interactions
+- Running a callback when the browser is idle, or at once where it cannot tell (Safari)
+
+Invariants:
+- A failed sending is dropped without retry and never disturbs the page
+
+Facts:
+- Only the first batch at page end is kept alive, limited to 60 KiB because the browser keeps at most 64 KiB alive; further batches arrive only if the page lives on
+- A batch holds at most 200 records
+- The size limit counts characters as bytes, which holds only while record texts are ASCII
+- `pagehide` is listened for because Safari closes a page without a visibility change
 
 ## Directory
 

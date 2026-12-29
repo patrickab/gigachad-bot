@@ -1,6 +1,20 @@
 # `src/frontend/features/sign-in/SignInControl.tsx`
 
-Shows whether something is signed in and signs in, again and out; callers hand it only the login's id.
+Shows whether a service is signed in and offers sign-in and sign-out, given only the login's id.
+
+Consumes:
+- The shared list of logins of the id's kind
+- The sign-in dialog, which runs the sign-in itself
+- The backend's sign-out call
+
+Provides:
+- A full control with state, sign in or again, confirmed sign-out and the login's note
+- A sign-in button alone and a state dot
+- An id that is not listed renders nothing; while the list cannot be read, the read error shows instead
+
+Facts:
+- The button alone stops click propagation: React bubbles the dialog's presses to a surrounding row that may act on them
+- After signing out this file refreshes the list; after a sign-in it closes the dialog and calls `onChanged` without refreshing
 
 ## Directory
 

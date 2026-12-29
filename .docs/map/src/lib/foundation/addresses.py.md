@@ -1,6 +1,16 @@
 # `src/lib/foundation/addresses.py`
 
-The app's ports and loopback addresses, as `deploy/addresses.json` of this checkout defines them.
+Gives Python code the app's ports and local addresses as the checkout's deploy settings define them.
+
+Consumes:
+- `deploy/addresses.json` of this checkout: the sections `development`, `production` and `shared`, `tailnetPorts` and `previewPorts`
+
+Provides:
+- An address by section and entry, the Tailscale HTTPS port of an entry (unknown names raise `KeyError`) and the preview port range
+
+Facts:
+- The file is read once, at import
+- No environment variable changes an address here: a caller with an override applies it itself
 
 ## Directory
 

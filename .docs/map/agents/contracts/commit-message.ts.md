@@ -1,6 +1,18 @@
 # `agents/contracts/commit-message.ts`
 
-The commit message of a change, as its coder or a committer hands it over, with the limits its receiver holds it to.
+Defines the commit message and changelog entry an agent hands over for its change, with their size limits.
+
+Consumes:
+- The hand-over contract type
+
+Provides:
+- The `commit_message` hand-over: title, body and an optional changelog entry that is not committed with the message
+- The title and body limits for whoever receives a message
+- One changelog entry format for every writer of an entry
+
+Facts:
+- The schema enforces no length or format: the limits stand in descriptions and exported constants for the receiver to check
+- The body limit exists because the body goes to `git commit -m` as one argument
 
 ## Directory
 

@@ -1,6 +1,20 @@
 # `src/lib/host_files/disk_files.py`
 
-Writes files in the mounted folders and records each change for the user's other devices.
+Writes files in the mounted folders and records each change so the user's other devices learn of it.
+
+Consumes:
+- The file roots, which confine creating and writing to the mounted folders
+- The user scope's change record, the file lock, atomic writes and text merging
+
+Provides:
+- Create, write and merge-on-save (`write_over`, which writes nothing on `TextMergeConflict`), each recorded
+- Recording of writes and removals done elsewhere
+- `rewrite_text`: a locked, atomic in-place rewrite that keeps the file's mode and records nothing
+
+Facts:
+- `write_over` and `rewrite_text` take a per-file lock and block, so never call them on the event loop; `write` and `create` take no lock here
+- `rewrite_text` opens the file for writing first, so a write-protected file is refused instead of replaced by the rename
+- `rewrite_text` writes to the resolved target and hands line endings to the change unchanged
 
 ## Directory
 

@@ -1,6 +1,19 @@
 # `packages/memory-store/ts/agent-answers.ts`
 
-Reads what an agent answered by its contract: the typed value of the factory, else the last fenced `json` block of the…
+Reads an agent's answer against its contract and words the request for agents that answer in a JSON block.
+
+A contract is the description and JSON Schema of what an agent must hand back. The answer is the typed value the factory delivered, else the last fenced `json` block of the agent's report.
+
+Consumes:
+- `agent-definitions/contracts`: the contract type and `readStored`, which validates a value against it
+
+Provides:
+- The validated answer, or an Error naming what is missing, broken or unfitting
+- The request lines that ask for the JSON block, with the contract's description and schema
+
+Facts:
+- A typed answer that is present but unfitting does not fall back to the report's block
+- Only the block opened by the last ```json line is read: if it is unclosed or invalid, an earlier good block is not tried
 
 ## Directory
 

@@ -1,6 +1,18 @@
 # `packages/agent-factory/src/pi/tool-failures.ts`
 
-Records the failed tool calls of a Pi session in the factory's failure log (`agents/tool-failures.ts`).
+Records the failed tool calls of a Pi session in the factory's failure log.
+
+Consumes:
+- Pi's tool execution start and end events
+- The failure log of `agents/tool-failures.ts`
+- From the caller, the role and plan a failure counts for
+
+Provides:
+- A log entry per failed tool call with its arguments, result and session id
+
+Facts:
+- Arguments are kept from the start event until the call ends
+- The role and plan are asked for after the failure; null records nothing
 
 ## Directory
 

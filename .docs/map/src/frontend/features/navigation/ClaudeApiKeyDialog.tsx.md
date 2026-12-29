@@ -1,6 +1,18 @@
 # `src/frontend/features/navigation/ClaudeApiKeyDialog.tsx`
 
-The API key of one Claude account: entering, replacing and removing it. The stored key itself never comes back.
+Dialog to enter, replace or remove a Claude account's API key with its monthly credit and renewal day.
+
+The dialog tells the user that the key's credits are spent once every Claude subscription is used up.
+
+Consumes:
+- The data layer's save and removal of a Claude API key and the stored key's ending, credit and renewal day
+
+Provides:
+- Changing an account's API key; it closes only after a successful change and a re-read of the keys
+
+Facts:
+- The stored key never comes back, only its ending
+- Saving needs the key typed again, also to change just the credit or the renewal day
 
 ## Directory
 

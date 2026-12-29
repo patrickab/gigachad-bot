@@ -1,6 +1,22 @@
 # `src/lib/host_files/synctex.py`
 
-SyncTeX lookups between a built PDF and its LaTeX sources, in both directions.
+Maps between places in a built LaTeX PDF and lines in its sources, in both directions.
+
+It lets the LaTeX routes jump from a click in the PDF to the source and back, and find where to insert a new slide after the one shown. SyncTeX is the position data a TeX build writes beside the PDF.
+
+Consumes:
+- The `synctex` command and the last build's `.synctex.gz` of the root document
+
+Provides:
+- PDF point to source line and column, source line to page and point with words to highlight, and the source line below which a new frame follows a page's slide
+- None without SyncTeX data or a match; `SynctexUnavailable` from the two point lookups when `synctex` is not installed
+
+Facts:
+- SyncTeX puts a whole beamer frame on its `\end{frame}` line, so the exact line is found again by searching the frame for the clicked word
+- Pages and lines are 1-based, columns are 0-based UTF-8 bytes, points are PDF points from the top left
+- The clicked word is NFKC-normalised because a PDF may hold ligatures or decomposed accents
+- `slide_end` parses `.synctex.gz` itself and accepts only `.tex` files inside the root's folder, outside the build folder
+- A `synctex` run is limited to 10 s
 
 ## Directory
 

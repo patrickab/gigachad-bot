@@ -4,13 +4,15 @@ The web frontend's shared vocabulary: types of what the backend answers, and the
 
 Desktop views, phone views and the API clients all handle the same things: chats, agent threads, canvases, projects, diagrams and the agent factory's background coding tasks. Naming those things and their rules once keeps a saved canvas or a model choice reading the same everywhere. API clients type the backend's answers with these definitions, and views draw from them.
 
-Many shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. The engine data of agent threads is derived from the contract of harness-bridge, the library that runs those threads, and the factory's tasks, timeline, settings and waves are aliases of the factory's published types, so the type check fails when the frontend no longer fits them. Others are hand-written copies, and no type check notices when they drift: architecture models, memory edits, the usage report and a few factory answers such as a wave's detail. The factory is released separately, so its answers to the supported actions pass through a parser that returns either the typed answer or one readable problem; answers of other actions, such as a single task or wave, are read unchecked. Blank text of a saved canvas is read as a new, empty canvas; text that is no canvas, one of another version, or one of the earliest shape (pages and embeds instead of frames and attachments) is refused with an error, because shown as empty it would be overwritten by the next save. The routing of diagram connections around cards lives here too; it runs in web workers, since a dense diagram takes seconds. Without a worker or its library no routes arrive, and callers draw the geometry that needs neither.
+Many shapes come from the generated API schema, sometimes narrowed by assertion without a runtime check. Others are taken from the types of the part that produces them, so the type check fails when the frontend no longer fits: agent thread data from the contract of harness-bridge (the library that runs those threads), diagram models and edits from the diagram service, and the factory's tasks, timeline, settings and waves from the factory's published types. Some are hand-written copies that no type check compares with their source, among them memory edits, the usage report and a few factory answers such as a wave's detail.
+
+The factory is released separately, so its answers to the supported actions pass through a parser that returns either the typed answer or one readable problem; answers of other actions, such as a single task or wave, are read unchecked. Blank text of a saved canvas is read as a new, empty canvas; text that is no canvas, one of another version, or one of an old unsupported shape is refused with an error, because shown as empty it would be overwritten by the next save. The routing of diagram connections around cards lives here too; it runs in web workers, since a dense diagram takes seconds. Without a worker or its library no routes arrive, and callers draw the geometry that needs neither.
 
 ## Boundaries
 
-- Depends only on the frontend's `lib`, the committed factory answer types in `lib/factory-answers`, the types of harness-bridge's contract and the npm package `libavoid-js`, never on features, components, hooks or contexts
+- Depends only on the frontend's `lib`, the committed factory answer types in `lib/factory-answers`, the types of harness-bridge's contract and of the diagram service (`src/c4/wire.ts`) and the npm package `libavoid-js`, never on features, components, hooks or contexts
 - Any part of the frontend may import from here: the app shell, features, components, contexts, hooks and the API clients
-- Only the factory answer parser takes runtime values from the factory's published package; the other files import types only, so they add nothing of the release to the bundle
+- Of the factory's answer package only the answer parser takes runtime values; the other files import its types only
 
 ## Where to change
 
@@ -34,14 +36,14 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`brainstorm.ts`](domain/brainstorm.ts.md)               | Types of a factory brainstorm (ideas, questions, decisions, plans) and the rules for which card fields can be edited |
 | [`canvasAttachments.ts`](domain/canvasAttachments.ts.md) | Defines how each kind of window on a canvas behaves: its title, default size, resizing and renaming |
 | [`canvasDocument.ts`](domain/canvasDocument.ts.md)       | The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone |
-| [`decisions.ts`](domain/decisions.ts.md)                 | Types of the decisions API: questions agents ask the owner, and decisions taken without the owner that can be overruled |
-| [`edgeBend.ts`](domain/edgeBend.ts.md)                   | Geometry of a connection's bend: the point a bend passes through between two cards, and the bend that reaches a point.… |
+| [`decisions.ts`](domain/decisions.ts.md)                 | Types of the decisions API: decisions taken without the owner, and overruling them. |
+| [`edgeBend.ts`](domain/edgeBend.ts.md)                   | Geometry of a diagram connection's bend: where a bend passes between two cards, and which bend reaches a point. |
 | [`edgeRouting.ts`](domain/edgeRouting.ts.md)             | Geometry of connection lines in diagrams, and the requests that have them routed around cards in the background |
-| [`edgeRoutingWorker.ts`](domain/edgeRoutingWorker.ts.md) | Web worker that answers each routing request with the routes of its connections, in the order the requests come. |
+| [`edgeRoutingWorker.ts`](domain/edgeRoutingWorker.ts.md) | Web worker that routes diagram connections off the page's main thread, answering each routing request. |
 | [`factory.ts`](domain/factory.ts.md)                     | Types of everything the agent factory answers, plus the shared figure formats and state words of its views |
-| [`factoryAnswers.ts`](domain/factoryAnswers.ts.md)       | Checks the agent factory's answers before views use them, turning an unknown shape into one problem line |
+| [`factoryAnswers.ts`](domain/factoryAnswers.ts.md)       | Checks the agent factory's answers before views use them, turning an unknown shape into one problem line. |
 | [`factoryNotices.ts`](domain/factoryNotices.ts.md)       | Reads the factory's notices out of the text that woke a thread, so people can read them. |
-| [`fileContent.ts`](domain/fileContent.ts.md)             | Decides from a text file's path and content what kind of content it is, so that every view treats a file alike. |
+| [`fileContent.ts`](domain/fileContent.ts.md)             | Decides from a text file's path and content what it shows (plot, diagram, HTML, Markdown or source). |
 | [`files.ts`](domain/files.ts.md)                         | Types of browsed folders, worktrees, git and branch changes, and the check whether a file is new since a listing |
 | [`histories.ts`](domain/histories.ts.md)                 | Types of saved chats and their branches as the chat history API returns them |
 | [`historyFile.ts`](domain/historyFile.ts.md)             | Splits and builds the identifier of a saved chat: its file name, preceded by the project's slug for a project chat |
@@ -51,13 +53,17 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`memory.ts`](domain/memory.ts.md)                       | Types of the user memory: topics, the facts stored in them and the edits a person can make |
 | [`pairs.ts`](domain/pairs.ts.md)                         | Groups chat messages into question and answer pairs and gives each pair a key that stays stable across edits |
 | [`projects.ts`](domain/projects.ts.md)                   | Types of projects, their files and kanban cards, and the lookup of a file's display name within a project |
-| [`schedules.ts`](domain/schedules.ts.md)                 | Converts between the choices of the scheduled task form ("Weekdays at 08:00") and the backend's `Schedule`. Times are… |
-| [`severities.ts`](domain/severities.ts.md)               | The severities of review findings: their names, their rank, which of them reject, and reading a recorded name. |
-| [`threads.ts`](domain/threads.ts.md)                     | Types of agent threads and their live events, plus the agent, model, turn and transcript rules thread views share. |
+| [`schedules.ts`](domain/schedules.ts.md)                 | Converts between the scheduled task form's choices, such as weekdays at 08:00, and the backend's schedule. |
+| [`severities.ts`](domain/severities.ts.md)               | Defines the severities of review findings: their names, their order and which of them reject. |
+| [`threads.ts`](domain/threads.ts.md)                     | Types of agent threads and their live events, plus the model and transcript rules that thread views share. |
 | [`types.ts`](domain/types.ts.md)                         | Shared types of the chat (messages, attachments, tool calls), the model catalogue and what an agent tab shows |
 | [`usageReport.ts`](domain/usageReport.ts.md)             | Types of the usage dashboard's report: cost and tokens by provider, model, day and project |
 | [`viewport.ts`](domain/viewport.ts.md)                   | Camera maths for zoomable, pannable surfaces: converting between screen and world points, zooming and resizing |
 | [`workbench.ts`](domain/workbench.ts.md)                 | Decides which files open in the LaTeX and Markdown workbench and updates their paths when a project is renamed |
+
+## Entry points
+
+- [`src/frontend/lib/domain/edgeRoutingWorker.ts`](domain/edgeRoutingWorker.ts.md) — Web worker that routes diagram connections
 
 ## Imports from
 

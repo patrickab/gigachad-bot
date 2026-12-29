@@ -1,6 +1,32 @@
 # `packages/merge-queue/src/batch.ts`
 
-Lets queued merges share one check run: the next in line are tested as one stack and each still lands in its own turn.…
+Lets merges waiting in the queue share one check run by testing them as one stack.
+
+The merge holding the turn stacks the merges behind it onto its own commit and runs the checks once; each of them still lands in its own turn. Only the verdict is shared, and a merge tests alone when in doubt or after its batch failed.
+
+Consumes:
+- The caller's checks and sharing rules: the key of equal checks, the largest batch, how to stack a branch, which files need no new run
+- The waiting merges of the queue and `batch.json` in the queue's folder
+- `memory-store` for the atomic write
+
+Provides:
+- Whether an earlier batch already passed these checks on a candidate's files
+- One check run over a stack of at least two merges, or the answer to test alone
+- The types of candidate, checks and queued merge
+
+Invariants:
+- A batch's pass counts for a merge only if its files differ from the stack up to it in unchecked or dropped files alone, under the same key
+- `QueuedMerge` and the verdict get only optional new fields, because older factory releases read and write them
+- The verdict is written only by the holder of the queue's turn, so it has no lock
+
+State:
+- `batch.json` per target queue: the key, the stack tested per branch, the dropped files and the ids of a failed batch
+
+Facts:
+- The stack stops at the first waiting merge with another key or from a failed batch; a branch that cannot be stacked is only left out
+- A killed run writes no verdict
+- A run that throws counts as a failed batch
+- An unreadable verdict or a failed or truncated diff means test alone; a failed write only loses the sharing
 
 ## Directory
 

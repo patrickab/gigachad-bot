@@ -1,6 +1,12 @@
 # `src/frontend/features/navigation/formatReset.ts`
 
-Shows how long it takes until a usage limit resets.
+Writes the minutes until a usage limit resets in their two largest units, such as `2d 5h`.
+
+Consumes:
+- A number of minutes
+
+Provides:
+- A short duration text; a zero second unit is left out, and from a day on the minutes are dropped
 
 ## Directory
 

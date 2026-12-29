@@ -1,6 +1,19 @@
 # `src/lib/storage/storage_namespace.py`
 
-The storage keys of everything the app keeps in the database: one constant or function per kind of content.
+Defines where each kind of content is stored: the key scheme for chats, projects, attachments, PDFs and more.
+
+Consumes:
+- `validate_key` of the data store
+
+Provides:
+- Constants and functions that build the storage key or prefix of each kind of content
+- `upload_id`: an identity of a chat upload that stays the same after its project is renamed
+
+Facts:
+- `PDFs` and `Mineru` are also folder names on disk, where PDFs and their extracted content are mirrored
+- A project's chats and `project.json` lie under `chat/<slug>/`, its documents under `project/<slug>/document/`
+- Most builders reject a slug or name with a slash; `library_pdf`, `library_markdown`, `library_images_prefix` and `pdf_stem` check nothing
+- `memory` keys may still hold documents of an earlier memory system, which chat listings leave out
 
 ## Directory
 

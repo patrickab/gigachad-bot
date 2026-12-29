@@ -2,7 +2,7 @@
 
 Finds a task by name and carries out the checked actions on it: start, message, retry, cancel and remove.
 
-The supervisor's and orchestrator's calls of these actions end here. A task of a wave (a group of tasks built together) that has not started exists only in the wave's log: cancelling it edits that log. A started task's cancel is remembered on disk and recorded here without a runner, so it survives the death of whoever asked. What somebody says to a coder, started or not, goes into its message pool.
+The supervisor's and orchestrator's calls of these actions end here. A task of a wave (a group of tasks built together) that has not started exists only in the wave's log: cancelling it edits that log. A started task's cancel is remembered on disk and recorded here without a runner, so it survives the death of whoever asked.
 
 Consumes:
 - The refusal rules of task-views.ts: the checked message, retry, cancel and remove of a started task ask them before they act
@@ -13,12 +13,12 @@ Consumes:
 
 Provides:
 - One lookup for all callers: a task by id or unique prefix (a pending task by the first match, not checked for others), or by wave plus the task's key or id
-- A task outside a wave is refused when its target is the branch of an open wave
-- What the owner or a supervisor says to a coder of an orchestrated wave is also told to its orchestrator, as a pool message
-- The rule that a done task of a merged wave has landed whatever its branch holds, for removing one task or the whole wave
+- The start of a task outside a wave, after its coder model is checked; refused when its target is the branch of an open wave
+- What somebody says to a coder goes into its message pool, for a pending task too, which gets it at its start
+- The rule that a done task of a merged wave has landed whatever its branch holds
 - A retry for `waves.retry` that treats the task's blocked wave as building
-- A cancel that returns once the final state is recorded, `cancelled` or `done` for a task that got there first, with no pi-slot needed, and answers the task's scouts it could not cancel
-- Completion of cancels asked for and not yet recorded, for the task's runner as it ends and for each look of the wave's runner
+- A cancel that returns once the final state is recorded, `cancelled` or `done` for a task that got there first, and answers the task's scouts it could not cancel
+- Completion of cancels asked for and not yet recorded, for the task's runner and the wave's runner
 - The one rule for waking a wave after an action on it: the action has happened, so a failed wake is logged and not thrown
 
 Invariants:
@@ -33,12 +33,12 @@ Facts:
 - The task's scouts are cancelled by whoever records the cancel, under the task lock: a cancel that fails `busy` leaves them until the request is completed
 - A scout that could not be cancelled does not undo the task's cancel
 - Completing several requests asks again for each, also under the lock: a retry may have ended one meanwhile, and its runner must not be stopped
-- A cancel or removal of a started task wakes only a wave that is neither merged, cancelled nor removed: its runner may rest because of the task; for a task outside a wave, a kept cancel request is completed by a runner of the task or by cancelling again
+- A cancel or removal of a started task wakes only a wave that is neither merged, cancelled nor removed: its runner may rest because of the task
 - A wave record that cannot be read when such a wake is judged is logged as a failed wake
-- There are two functions called messageTask: the one here checks and speaks through the pool, the one in task/launch.ts carries a text to the runner past the pool, without looking at the wave's stage
+- There are two functions called messageTask: the one here checks and speaks through the pool, the one in task/launch.ts hands a text to the runner past the pool
 - A message without a speaker is the factory's own: it goes past the pool and the orchestrator is not told
 - A lone task's target branch is checked again just before its record is written, so a wave declared on it meanwhile wins
-- Dropping a pending task or removing a task sends back what still waits for its coder; a failure there is only logged
+- Dropping a pending task or removing a task sends back what still waits for its coder; a failure there does not stop the action
 
 ## Directory
 

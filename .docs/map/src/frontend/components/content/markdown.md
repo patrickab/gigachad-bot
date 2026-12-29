@@ -40,14 +40,14 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | [`components.tsx`](markdown/components.tsx.md)                 | Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams. |
 | [`formulas.tsx`](markdown/formulas.tsx.md)                     | Draws math formulas in rendered markdown with KaTeX and reuses each drawing when the text is parsed again. |
 | [`hast.ts`](markdown/hast.ts.md)                               | Describes the parsed markdown tree for the app's own rendering steps, and reads the plain text of a part of it. |
-| [`katex.ts`](markdown/katex.ts.md)                             | Loads KaTeX with the first formula, as it is heavy and most texts have none. A failed load is tried again by the next… |
+| [`katex.ts`](markdown/katex.ts.md)                             | Loads the KaTeX formula renderer only when the first formula appears. |
 | [`literalTags.ts`](markdown/literalTags.ts.md)                 | Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting. |
 | [`loadRenderer.ts`](markdown/loadRenderer.ts.md)               | Loads the markdown renderer on demand and names the properties it takes. |
 | [`markdown.css`](markdown/markdown.css.md)                     | Styles the text of the app's rendered markdown: headings, lists, tables, checkboxes, editing controls and outline. |
 | [`markdownTables.ts`](markdown/markdownTables.ts.md)           | Finds the tables in a markdown source and writes edits of a cell, row or column back into it. |
 | [`math.ts`](markdown/math.ts.md)                               | Decides which dollar signs in markdown are math and which are money or shell variables. |
-| [`modules.d.ts`](markdown/modules.d.ts.md)                     | Declares the Turndown plugin that ships no types. |
-| [`selectionToMarkdown.ts`](markdown/selectionToMarkdown.ts.md) | Turns a selection in rendered markdown back into markdown, with formulas as LaTeX and diagrams as their source. |
+| [`modules.d.ts`](markdown/modules.d.ts.md)                     | Type declaration for the Turndown plugin that ships no types. |
+| [`selectionToMarkdown.ts`](markdown/selectionToMarkdown.ts.md) | Turns a selection in rendered markdown back into markdown, so copied text keeps formulas, code and tables. |
 | [`sourceBlocks.ts`](markdown/sourceBlocks.ts.md)               | Finds the blocks and task items of a markdown source and writes an edited block or ticked checkbox back. |
 
 ## Imports from

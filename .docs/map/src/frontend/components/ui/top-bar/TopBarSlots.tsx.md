@@ -1,6 +1,13 @@
 # `src/frontend/components/ui/top-bar/TopBarSlots.tsx`
 
-Named slots in a top bar, into which the surface under it renders its controls.
+Named places in a top bar into which the screen below renders its controls.
+
+Provides:
+- A slot provider, slot registration and rendering into a slot by name
+
+Facts:
+- A new slot name is added to the name type and the empty slot table
+- Content inside a provider sees only the slots registered inside it
 
 ## Directory
 

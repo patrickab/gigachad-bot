@@ -1,6 +1,14 @@
 # `src/lib/host_files/tex_source.py`
 
-Plain-text helpers for LaTeX sources: comments, beamer frames, image placeholders and words. Line numbers are 1-based.
+Text helpers for LaTeX sources: comments, slide (beamer frame) boundaries, image placeholders and words.
+
+Provides:
+- Stripping comments, finding the frame around a line and placing a new frame after it or at the document's end
+- Filling the first `example-image...` placeholder and matching a whole word outside command names
+
+Facts:
+- Line numbers are 1-based, but `frame_begin` returns a 0-based list index and expects lines without comments
+- Frames are recognised by the literal `\begin{frame}` and `\end{frame}`
 
 ## Directory
 

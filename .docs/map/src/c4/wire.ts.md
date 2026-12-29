@@ -1,6 +1,18 @@
 # `src/c4/wire.ts`
 
-The shapes the diagram service answers and accepts, as they cross the wire. Types only, and without imports: the…
+Defines the data the diagram service sends and accepts: the model, its views and layouts, and the edit operations.
+
+Provides:
+- One definition of the diagram service's answers and requests, shared with the frontend's type check
+- The list of edit operations on a diagram's sources, including layout saves
+
+Invariants:
+- Types only and no imports: the frontend's type check compiles this file too
+
+Facts:
+- A view edge's id is `source->target`, stable across parses unlike LikeC4's hashed edge ids, and it may merge several relations
+- Unreadable saved layouts are reported apart from `errors`, which refuse a hand edit of the sources
+- Only views made of element includes and excludes are editable
 
 ## Directory
 
