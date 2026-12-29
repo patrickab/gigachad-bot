@@ -3081,13 +3081,13 @@ export interface paths {
          * Get Threads
          * @description The user's threads but side questions, newest registered first; *thread_id* asks for these alone.
          *
-         *     Mounts the repositories of the threads as file roots with a project, also of those *archived* and *cwd* filter out.
+         *     Mounts the repositories of the threads as file roots with a project.
          */
         get: operations["get_threads_api_threads_get"];
         put?: never;
         /**
          * Post Thread
-         * @description Start a thread in *cwd*, or in a workspace of its own where the settings of *cwd* ask for a worktree.
+         * @description Start a coding thread in *cwd*, or in a workspace of its own where the settings of *cwd* ask for a worktree.
          */
         post: operations["post_thread_api_threads_post"];
         delete?: never;
@@ -3105,7 +3105,7 @@ export interface paths {
         };
         /**
          * Get Defaults
-         * @description What a new thread of *role* and *agent* in *cwd* starts on, and which layer of settings chose the model.
+         * @description What a new coding thread with *agent* in *cwd* starts on, and which layer of settings chose the model.
          */
         get: operations["get_defaults_api_threads_defaults_get"];
         put?: never;
@@ -3715,7 +3715,7 @@ export interface paths {
         put?: never;
         /**
          * Post Remove Turn
-         * @description Remove the turn and every later one; a dry run only answers which, and announces nothing.
+         * @description Remove the turn and every later one; answers which.
          */
         post: operations["post_remove_turn_api_threads__thread_id__remove_turn_post"];
         delete?: never;
@@ -3939,23 +3939,6 @@ export interface paths {
          * @description Fork the thread for a /btw question; no list shows the fork.
          */
         post: operations["post_side_question_api_threads__thread_id__side_questions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/threads/{thread_id}/rewind": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Rewind */
-        post: operations["post_rewind_api_threads__thread_id__rewind_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4245,7 +4228,7 @@ export interface paths {
         put?: never;
         /**
          * Post Ui Part
-         * @description Show the user a tool call's output in the thread.
+         * @description Show the user a tool call's output in the thread: harness-bridge's `UiOnlyPart`, its `session` and `role` ignored.
          */
         post: operations["post_ui_part_api_internal_tools_threads__thread_id__ui_parts_post"];
         delete?: never;
@@ -4758,26 +4741,6 @@ export interface paths {
          * @description The answer of a shared read, with *params* as JSON; 304 while it is unchanged, 400 for any other action.
          */
         get: operations["get_read_api_factory_read_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/factory/actions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Actions
-         * @description The factory's actions by name; `params` is a JSON schema.
-         */
-        get: operations["get_actions_api_factory_actions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5402,8 +5365,6 @@ export interface components {
         };
         /** CascadeDeleted */
         CascadeDeleted: {
-            /** Status */
-            status: string;
             /** Deleted */
             deleted: string[];
         };
@@ -5419,8 +5380,6 @@ export interface components {
             dismissed: number;
             /** Notreal */
             notReal: number;
-            /** Open */
-            open: number;
         };
         /** ChatHistoriesResponse */
         ChatHistoriesResponse: {
@@ -5777,8 +5736,6 @@ export interface components {
         };
         /** CreatedBranch */
         CreatedBranch: {
-            /** Status */
-            status: string;
             /** Child File */
             child_file: string;
             /** Chat Id */
@@ -6029,29 +5986,6 @@ export interface components {
             /** Recommendation */
             recommendation: string;
         };
-        /**
-         * FactoryActionSpec
-         * @description One action; the factory's other keys (`help`, `repair`, ...) pass through unchanged.
-         */
-        FactoryActionSpec: {
-            /** Summary */
-            summary: string;
-            /** Params */
-            params: {
-                [key: string]: unknown;
-            };
-            /** Mutates */
-            mutates: boolean;
-        } & {
-            [key: string]: unknown;
-        };
-        /** FactoryActions */
-        FactoryActions: {
-            /** Actions */
-            actions: {
-                [key: string]: components["schemas"]["FactoryActionSpec"];
-            };
-        };
         /** FactoryCall */
         FactoryCall: {
             /** Action */
@@ -6115,16 +6049,11 @@ export interface components {
         };
         /**
          * FileMatch
-         * @description A file, `path` relative to the folder; `score` is always 0.
+         * @description A file, `path` relative to the folder.
          */
         FileMatch: {
             /** Path */
             path: string;
-            /**
-             * Score
-             * @default 0
-             */
-            score: number;
         };
         /**
          * FileMeta
@@ -6214,8 +6143,6 @@ export interface components {
             gain: ("high" | "medium" | "small") | null;
             /** Complexity */
             complexity: ("high" | "medium" | "small") | null;
-            /** Statusreason */
-            statusReason: string;
             /**
              * Explanationstate
              * @enum {string}
@@ -6228,18 +6155,12 @@ export interface components {
             expectedGain: string;
             /** Addedcomplexity */
             addedComplexity: string;
-            /** Session */
-            session: string;
-            /** Chat */
-            chat: string;
             /** Task */
             task: string;
-            /** Wave */
-            wave: string;
             /** Plan */
             plan: string;
             /** Sightings */
-            sightings: components["schemas"]["FindingSighting"][];
+            sightings: number;
             /** Isoutdated */
             isOutdated: boolean;
         };
@@ -6303,17 +6224,6 @@ export interface components {
             refs: components["schemas"]["FindingRef"][];
             /** Findings */
             findings: components["schemas"]["FindingHead"][] | null;
-        };
-        /** FindingSighting */
-        FindingSighting: {
-            /** Session */
-            session: string;
-            /** Chat */
-            chat: string;
-            /** Task */
-            task: string;
-            /** Date */
-            date: string;
         };
         /** FindingsPanel */
         FindingsPanel: {
@@ -6986,8 +6896,6 @@ export interface components {
         };
         /** MovedChat */
         MovedChat: {
-            /** Status */
-            status: string;
             /** New Path */
             new_path: string;
             /** New Paths */
@@ -7052,7 +6960,7 @@ export interface components {
         };
         /**
          * NewThreadBody
-         * @description `role` None is the coding role, `model` None its configured default. `agent` is an `AgentChoice`'s id.
+         * @description `model` None is the coding role's configured default. `agent` is an `AgentChoice`'s id.
          *
          *     `branch`: where a workspace of the thread's own starts and merges into, None for the repository's default branch.
          */
@@ -7062,8 +6970,6 @@ export interface components {
             /** Branch */
             branch?: string | null;
             model?: components["schemas"]["ModelRef-Input"] | null;
-            /** Role */
-            role?: string | null;
             /** Agent */
             agent?: string | null;
             /** Title */
@@ -7138,14 +7044,6 @@ export interface components {
              * @default
              */
             model: string;
-        };
-        /**
-         * OkResponse
-         * @description An acknowledgement, always `{"ok": true}`.
-         */
-        OkResponse: {
-            /** Ok */
-            ok: boolean;
         };
         /** OmittedFile */
         OmittedFile: {
@@ -7306,21 +7204,13 @@ export interface components {
             provider_id: string;
             /** Providers */
             providers: components["schemas"]["PiProvider"][];
-            /** Error */
-            error: string | null;
         };
         /** PiModel */
         PiModel: {
             /** Id */
             id: string;
-            /** Name */
-            name: string;
-            /** Vision */
-            vision: boolean;
             /** Context Window */
-            context_window: number | null;
-            /** Thinking Levels */
-            thinking_levels: string[];
+            context_window: number;
         };
         /** PiProvider */
         PiProvider: {
@@ -7573,11 +7463,6 @@ export interface components {
             /** Path */
             path: string;
         };
-        /** PromptDeleted */
-        PromptDeleted: {
-            /** Deleted */
-            deleted: boolean;
-        };
         /** PromptMeta */
         PromptMeta: {
             /** Slug */
@@ -7586,11 +7471,6 @@ export interface components {
             name: string;
             /** Includes */
             includes: string[];
-        };
-        /** PromptOrderSaved */
-        PromptOrderSaved: {
-            /** Ok */
-            ok: boolean;
         };
         /**
          * PromptSave
@@ -7649,8 +7529,6 @@ export interface components {
         };
         /** ProviderUsage */
         ProviderUsage: {
-            /** Generated At */
-            generated_at: string | null;
             /** Reports */
             reports: components["schemas"]["ProviderUsageReport"][];
         };
@@ -7658,8 +7536,6 @@ export interface components {
         ProviderUsageReport: {
             /** Provider */
             provider: string;
-            /** Account */
-            account: string | null;
             /** No Limits */
             no_limits: boolean;
             /** Unavailable */
@@ -7667,21 +7543,7 @@ export interface components {
             /** Windows */
             windows: components["schemas"]["ProviderUsageWindow"][];
             /** Resets */
-            resets?: components["schemas"]["ProviderUsageReset"][] | null;
-        };
-        /** ProviderUsageReset */
-        ProviderUsageReset: {
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "5h" | "weekly" | "model" | "full";
-            /** Count */
-            count: number;
-            /** Ends At */
-            ends_at: string | null;
+            resets?: components["schemas"]["UsageReset"][] | null;
         };
         /** ProviderUsageWindow */
         ProviderUsageWindow: {
@@ -7730,11 +7592,6 @@ export interface components {
             /** Turn */
             turn: string;
             /**
-             * Dryrun
-             * @default false
-             */
-            dryRun: boolean;
-            /**
              * Restorefiles
              * @default true
              */
@@ -7745,8 +7602,6 @@ export interface components {
          * @description The keys and absolute paths a removal deleted.
          */
         RemovedDocuments: {
-            /** Status */
-            status: string;
             /** Removed */
             removed: string[];
         };
@@ -7919,13 +7774,6 @@ export interface components {
             /** Fixed At */
             fixed_at?: string | null;
         };
-        /** RewindBody */
-        RewindBody: {
-            /** Checkpointid */
-            checkpointId: string;
-            /** Restorefiles */
-            restoreFiles: boolean;
-        };
         /** RootBody */
         RootBody: {
             /** Path */
@@ -7965,8 +7813,6 @@ export interface components {
          * @description `content` is the text the file holds now, null when that is the text the save sent.
          */
         RootFileWritten: {
-            /** Ok */
-            ok: boolean;
             /** Content */
             content?: string | null;
         };
@@ -8059,8 +7905,6 @@ export interface components {
         };
         /** SavedChat */
         SavedChat: {
-            /** Status */
-            status: string;
             /** Filename */
             filename: string;
             /** Revision */
@@ -8075,8 +7919,6 @@ export interface components {
         };
         /** SavedTab */
         SavedTab: {
-            /** Status */
-            status: string;
             /** Revision */
             revision: string;
         };
@@ -8158,6 +8000,23 @@ export interface components {
             /** Names */
             names: string[];
         };
+        /**
+         * SecretRequest
+         * @description An open request as the browser gets it: never give it the reference or the value.
+         */
+        SecretRequest: {
+            /** Requestid */
+            requestId: string;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Createdat
+             * Format: date-time
+             */
+            createdAt: string;
+        };
         /** SecretRequestAnswer */
         SecretRequestAnswer: {
             /**
@@ -8180,24 +8039,10 @@ export interface components {
              */
             timeoutSeconds: number;
         };
-        /** SecretRequestView */
-        SecretRequestView: {
-            /** Requestid */
-            requestId: string;
-            /** Name */
-            name: string;
-            /** Purpose */
-            purpose: string;
-            /**
-             * Createdat
-             * Format: date-time
-             */
-            createdAt: string;
-        };
         /** SecretRequestsAnswer */
         SecretRequestsAnswer: {
             /** Requests */
-            requests: components["schemas"]["SecretRequestView"][];
+            requests: components["schemas"]["SecretRequest"][];
         };
         /** SelectQuestion */
         SelectQuestion: {
@@ -8423,8 +8268,8 @@ export interface components {
             /** Text */
             text: string | null;
         };
-        /** StatusLineView */
-        StatusLineView: {
+        /** StatusLine */
+        StatusLine: {
             /** Server */
             server: string;
             /** Key */
@@ -8436,14 +8281,6 @@ export interface components {
              * Format: date-time
              */
             at: string;
-        };
-        /**
-         * StatusResponse
-         * @description An acknowledgement, always `{"status": "ok"}`.
-         */
-        StatusResponse: {
-            /** Status */
-            status: string;
         };
         /** StoreBundleContents */
         StoreBundleContents: {
@@ -9084,7 +8921,7 @@ export interface components {
         /** ToolStatusAnswer */
         ToolStatusAnswer: {
             /** Lines */
-            lines: components["schemas"]["StatusLineView"][];
+            lines: components["schemas"]["StatusLine"][];
         };
         /** Topic */
         Topic: {
@@ -9137,24 +8974,8 @@ export interface components {
             /** Placeholder */
             placeholder?: string | null;
         };
-        /**
-         * UiOnlyPartBody
-         * @description harness-bridge's `UiOnlyPart`, of which `session` and `role` are ignored.
-         */
-        UiOnlyPartBody: {
-            /** Callid */
-            callId: string;
-            /** Tool */
-            tool: string;
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            content: components["schemas"]["JsonValue"];
-        };
-        /** UiPartView */
-        UiPartView: {
+        /** UiPart */
+        UiPart: {
             /** Callid */
             callId: string;
             /** Tool */
@@ -9169,7 +8990,7 @@ export interface components {
         /** UiPartsAnswer */
         UiPartsAnswer: {
             /** Parts */
-            parts: components["schemas"]["UiPartView"][];
+            parts: components["schemas"]["UiPart"][];
         };
         /** UnappliedField */
         UnappliedField: {
@@ -9271,6 +9092,20 @@ export interface components {
                 string,
                 number
             ][];
+        };
+        /** UsageReset */
+        UsageReset: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "5h" | "weekly" | "model" | "full";
+            /** Count */
+            count: number;
+            /** Ends At */
+            ends_at: string | null;
         };
         /** UsageResetRequest */
         UsageResetRequest: {
@@ -10688,13 +10523,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -11074,13 +10907,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -11220,13 +11051,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -11992,13 +11821,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["PromptDeleted"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -12029,13 +11856,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["PromptOrderSaved"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -13713,13 +13538,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -13748,13 +13571,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -13823,13 +13644,11 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14220,13 +14039,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14294,13 +14111,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["OkResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14543,13 +14358,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -14657,13 +14470,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": components["schemas"]["StatusResponse"];
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -15353,7 +15164,7 @@ export interface operations {
             query?: {
                 repo?: string | null;
                 cwd?: string | null;
-                limit?: number | null;
+                limit?: number;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -16186,8 +15997,6 @@ export interface operations {
     get_threads_api_threads_get: {
         parameters: {
             query?: {
-                archived?: boolean | null;
-                cwd?: string | null;
                 threadId?: string[] | null;
             };
             header?: {
@@ -16261,7 +16070,6 @@ export interface operations {
         parameters: {
             query: {
                 cwd: string;
-                role?: string;
                 agent?: string | null;
             };
             header?: {
@@ -17879,43 +17687,6 @@ export interface operations {
             };
         };
     };
-    post_rewind_api_threads__thread_id__rewind_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RewindBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_workspace_api_threads__thread_id__workspace_get: {
         parameters: {
             query?: never;
@@ -18538,7 +18309,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UiOnlyPartBody"];
+                "application/json": components["schemas"]["UiPart"];
             };
         };
         responses: {
@@ -19542,39 +19313,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_actions_api_factory_actions_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FactoryActions"];
                 };
             };
             /** @description Validation Error */

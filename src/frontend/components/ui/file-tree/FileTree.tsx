@@ -111,8 +111,6 @@ interface FileTreeProps<T> {
   onMoveToRoot?: (id: string) => Promise<void>
   /** `label` only names the tree for screen readers. */
   hidesLabel?: boolean
-  /** Makes the section label a button named `label`, e.g. to open the section's settings. */
-  labelAction?: { label: string; onClick: () => void }
 }
 
 const FILE_DRAG_TYPE = "application/x-file-tree-ids"
@@ -154,6 +152,15 @@ function rowHeight(depth: number): string {
 
 type RowAction = NonNullable<FileTreeItem["actions"]>[number]
 
+/** Moves the focus `step` places on among the `selector` elements of the handling element, round the ends. */
+function moveFocus(event: ReactKeyboardEvent<HTMLElement>, selector: string, step: 1 | -1) {
+  const targets = [...event.currentTarget.querySelectorAll<HTMLElement>(selector)]
+  const at = targets.indexOf(document.activeElement as HTMLElement)
+  if (at < 0) return
+  event.preventDefault()
+  targets[(at + step + targets.length) % targets.length].focus()
+}
+
 /** A row's actions by where they show, without `onDelete`. */
 function splitActions<T>(item: FileTreeItem<T>): { inline: RowAction[]; menu: RowAction[] } {
   const actions = item.actions ?? []
@@ -187,7 +194,7 @@ function selectableIds<T>(items: FileTreeItem<T>[], controller: FileBranchContro
 }
 
 /** Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. */
-export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel, labelAction }: FileTreeProps<T>) {
+export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel }: FileTreeProps<T>) {
   const [creation, setCreation] = useState<{
     parentId: string | null
     action: Extract<FileTreeCreateAction, { onSubmit: unknown }>
@@ -387,11 +394,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
         return
       }
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return
-      const buttons = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-section]")]
-      const at = buttons.indexOf(document.activeElement as HTMLElement)
-      if (at < 0) return
-      event.preventDefault()
-      buttons[(at + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length]?.focus()
+      moveFocus(event, "[data-section]", event.key === "ArrowRight" ? 1 : -1)
     }
     return <div className={cn((parent.children?.length ?? 0) > 0 && "mb-2")}>
       <div role="toolbar" aria-label={`${parent.label} sections`} onKeyDown={onKeyDown}
@@ -426,9 +429,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
   return <div aria-label={label} data-file-tree>
     {!hidesLabel && <div className="group/row flex h-7 items-center justify-between px-2 mb-1">
       <div className="flex items-center gap-1.5">
-        {labelAction
-          ? <button type="button" aria-label={labelAction.label} onClick={labelAction.onClick} className="rounded text-xs font-medium text-ink-subtle hover:text-ink">{label}</button>
-          : <span className="text-xs font-medium text-ink-subtle">{label}</span>}
+        <span className="text-xs font-medium text-ink-subtle">{label}</span>
       </div>
       <div className="flex items-center gap-0.5">
         {headerActions}
@@ -504,10 +505,7 @@ function RowMenuList({ label, actions, trigger, close }: {
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") trigger.current?.focus()
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return
-    event.preventDefault()
-    const items = [...(list.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])]
-    const at = items.indexOf(document.activeElement as HTMLElement)
-    items[(at + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length]?.focus()
+    moveFocus(event, "[role=menuitem]", event.key === "ArrowDown" ? 1 : -1)
   }
   const safe = actions.filter((action) => !action.danger)
   const destructive = actions.filter((action) => action.danger)

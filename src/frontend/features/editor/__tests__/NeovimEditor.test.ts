@@ -3,26 +3,11 @@ import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { onFileChange } from "@/lib/client"
 import { useNeovimTerminal, type NeovimDocument } from "../NeovimEditor"
+import { FakeSocket, latestSocket } from "@/__tests__/fakeSocket"
+import { FakeTerminal } from "./fakeXterm"
 
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}))
-const xterm = vi.hoisted(() => ({ keyHandler: null as ((event: KeyboardEvent) => boolean) | null }))
-vi.mock("@xterm/xterm", () => ({
-  Terminal: class {
-    rows = 24
-    cols = 80
-    options = {}
-    loadAddon() {}
-    onData() {}
-    onBinary() {}
-    onResize() {}
-    attachCustomKeyEventHandler(handler: (event: KeyboardEvent) => boolean) { xterm.keyHandler = handler }
-    open() {}
-    write() {}
-    resize() {}
-    focus() {}
-    dispose() {}
-  },
-}))
+vi.mock("@xterm/xterm", async () => ({ Terminal: (await import("./fakeXterm")).FakeTerminal }))
 vi.mock("@xterm/addon-fit", () => ({ FitAddon: class { fit() {}; proposeDimensions() { return undefined } } }))
 vi.mock("@xterm/addon-webgl", () => ({ WebglAddon: class { onContextLoss() {}; dispose() {} } }))
 vi.mock("@/lib/client/urls", () => ({ neovimSessionUrl: () => "ws://backend/neovim/session" }))
@@ -31,36 +16,16 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/client/api", () => api)
 
-class FakeSocket {
-  static readonly CONNECTING = 0
-  static readonly OPEN = 1
-  static instances: FakeSocket[] = []
-  readyState = FakeSocket.CONNECTING
-  binaryType = ""
-  sent: string[] = []
-  binary: Uint8Array[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((event: { data: string }) => void) | null = null
-  onclose: (() => void) | null = null
+/** Keeps the binary frames, the terminal's keys, apart from the JSON ones. */
+class NeovimSocket extends FakeSocket {
+  readonly binary: Uint8Array[] = []
 
-  constructor(readonly url: string) {
-    FakeSocket.instances.push(this)
+  send(data: string | Uint8Array) {
+    if (typeof data === "string") super.send(data)
+    else this.binary.push(data)
   }
 
-  send(data: unknown) {
-    if (typeof data === "string") this.sent.push(data)
-    else if (ArrayBuffer.isView(data)) this.binary.push(new Uint8Array(data.buffer, data.byteOffset, data.byteLength))
-  }
-  close() {}
-
-  open() {
-    this.readyState = FakeSocket.OPEN
-    this.onopen?.()
-  }
-
-  receive(message: object) { this.onmessage?.({ data: JSON.stringify(message) }) }
-
-  get frames(): Record<string, unknown>[] { return this.sent.map((frame) => JSON.parse(frame)) }
+  get frames(): Record<string, unknown>[] { return super.frames as Record<string, unknown>[] }
 }
 
 const firstDocument: NeovimDocument = { key: "session", path: "/p/main.tex", filename: "main.tex", content: "text" }
@@ -77,17 +42,17 @@ async function connect(options: Parameters<typeof useNeovimTerminal>[3] = {}, sa
     { initialProps: { document } },
   )
   await waitFor(() => expect(view.result.current.terminal).not.toBeNull(), { interval: 5 })
-  return { ...view, socket: FakeSocket.instances[0], save }
+  return { ...view, socket: latestSocket() as NeovimSocket, save }
 }
 
 beforeEach(() => {
   api.storeWorkbenchImage.mockReset()
-  vi.stubGlobal("WebSocket", FakeSocket)
+  FakeSocket.instances = []
+  vi.stubGlobal("WebSocket", NeovimSocket)
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
 })
 
 afterEach(() => {
-  FakeSocket.instances = []
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -138,18 +103,13 @@ describe("useNeovimTerminal frames", () => {
     expect(socket.frames.at(-1)).toEqual({ type: "renamed", from: "/p/main.tex", path: "/p/other.tex" })
   })
 
-  it("sends the line and column open_file is given, and none without one", async () => {
+  it("sends the line and column open_file is given", async () => {
     const { result, socket } = await connect()
     socket.open()
 
-    expect(result.current.send({ type: "open_file", path: "/p/main.tex", line: 42 })).toBe(true)
-    expect(socket.frames.at(-1)).toEqual({ type: "open_file", path: "/p/main.tex", line: 42 })
-    result.current.send({ type: "open_file", path: "/p/main.tex", line: 42, column: 17 })
+    expect(result.current.send({ type: "open_file", path: "/p/main.tex", line: 42, column: 17 })).toBe(true)
+
     expect(socket.frames.at(-1)).toEqual({ type: "open_file", path: "/p/main.tex", line: 42, column: 17 })
-    result.current.send({ type: "open_file", path: "/p/main.tex", line: 42, column: 0 })
-    expect(socket.frames.at(-1)).toEqual({ type: "open_file", path: "/p/main.tex", line: 42 })
-    result.current.send({ type: "open_file", path: "/p/chapter.tex" })
-    expect(socket.frames.at(-1)).toEqual({ type: "open_file", path: "/p/chapter.tex" })
   })
 
   it("saves with the content, path and base the save frame names", async () => {
@@ -217,7 +177,7 @@ describe("useNeovimTerminal notebook", () => {
     const cell = await connect({}, undefined, notebookDocument)
     const sendKey = (init: KeyboardEventInit, type = "keydown") => {
       const event = new KeyboardEvent(type, { cancelable: true, ...init })
-      return { event, handled: xterm.keyHandler?.(event) }
+      return { event, handled: FakeTerminal.keyHandler?.(event) }
     }
 
     cell.socket.open()
@@ -231,7 +191,6 @@ describe("useNeovimTerminal notebook", () => {
     expect(cell.socket.binary.map((data) => new TextDecoder().decode(data))).toEqual(["\x1b[13;2u", "\x1b[13;5u"])
 
     cell.unmount()
-    FakeSocket.instances = []
     const plain = await connect()
     plain.socket.open()
     expect(sendKey({ key: "Enter", shiftKey: true }).handled).toBe(true)

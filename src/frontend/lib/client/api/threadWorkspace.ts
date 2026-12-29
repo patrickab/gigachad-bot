@@ -4,9 +4,11 @@ import type { BranchChanges, DiffStart } from "@/lib/domain/files"
 import type { ThreadId, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { apiClient, dataOf } from "../http/request"
 
+const threadParams = (threadId: ThreadId) => ({ path: { thread_id: threadId } })
+
 /** The thread's workspace and its preview's status; never starts a preview. */
 export function readThreadWorkspace(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadWorkspaceState> {
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/workspace", { params: { path: { thread_id: threadId } }, signal }))
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/workspace", { params: threadParams(threadId), signal }))
 }
 
 /** The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included. */
@@ -20,40 +22,40 @@ export function readSubagentThreads(signal?: AbortSignal): Promise<ThreadId[]> {
 }
 
 export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/review", { params: { path: { thread_id: threadId } } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/review", { params: threadParams(threadId) }))
 }
 
 /** Land the thread's workspace on its target branch. */
 export function landThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/land", { params: { path: { thread_id: threadId } } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/land", { params: threadParams(threadId) }))
 }
 
 /** Merge the workspace again after a failed merge, checks included. */
 export function retryThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/retry", { params: { path: { thread_id: threadId } } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/retry", { params: threadParams(threadId) }))
 }
 
 /** Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or is reviewed. */
 export function renameThreadWorkspace(threadId: ThreadId, branch: string): Promise<ThreadWorkspaceState> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/rename", { params: { path: { thread_id: threadId } }, body: { branch } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/rename", { params: threadParams(threadId), body: { branch } }))
 }
 
 /** Start the preview of the thread's workspace because the user opens it. */
 export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/select", { params: { path: { thread_id: threadId } } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/select", { params: threadParams(threadId) }))
 }
 
 /** Count the running preview as used, so the backend does not stop it as idle; starts nothing. */
 export function keepThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/keep", { params: { path: { thread_id: threadId } } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/keep", { params: threadParams(threadId) }))
 }
 
 /** Stop the preview until the user or the agent opens it again. */
 export function stopThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/stop", { params: { path: { thread_id: threadId } } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/stop", { params: threadParams(threadId) }))
 }
 
 /** The workspace's code changes, uncommitted ones included, against where its branch left the target or the thread started. */
 export function readThreadWorkspaceDiff(threadId: ThreadId, since: DiffStart = "target"): Promise<BranchChanges> {
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/workspace/diff", { params: { path: { thread_id: threadId }, query: { since } } }))
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/workspace/diff", { params: { ...threadParams(threadId), query: { since } } }))
 }

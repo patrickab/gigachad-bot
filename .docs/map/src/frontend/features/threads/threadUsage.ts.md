@@ -30,16 +30,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadUsage`](#interface-useThreadUsage) | function | ×1 | ×1 | The thread's sums, kept current while mounted; null until read, `error` when the read failed. | `src/frontend/features/threads/threadUsage.ts:7-16` |
+| [`useThreadUsage`](#interface-useThreadUsage) | function | ×1 | ×1 | The thread's sums, kept current while mounted; null until read. | `src/frontend/features/threads/threadUsage.ts:7-14` |
 
 <a id="interface-useThreadUsage"></a>
 
-**`useThreadUsage`** · `src/frontend/features/threads/threadUsage.ts:7-16` · function · ×1 files · ×1 uses
+**`useThreadUsage`** · `src/frontend/features/threads/threadUsage.ts:7-14` · function · ×1 files · ×1 uses
 
 ```ts
-export function useThreadUsage(
-  threadId: string,
-): { usage: ThreadUsage | null; cacheHitRate: number | null; error: string | null }
+export function useThreadUsage(threadId: string): { usage: ThreadUsage | null; cacheHitRate: number | null }
 ```
 
-The thread's sums, kept current while mounted; null until read, `error` when the read failed.
+The thread's sums, kept current while mounted; null until read.

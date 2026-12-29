@@ -32,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerCommandSuite`](#interface-registerCommandSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/commands.ts:11-91` |
+| [`registerCommandSuite`](#interface-registerCommandSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/commands.ts:10-90` |
 
 <a id="interface-registerCommandSuite"></a>
 
-**`registerCommandSuite`** · `packages/harness-bridge/src/conformance/commands.ts:11-91` · function · ×1 files · ×1 uses
+**`registerCommandSuite`** · `packages/harness-bridge/src/conformance/commands.ts:10-90` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerCommandSuite(subject: ConformanceSubject): void

@@ -1,12 +1,13 @@
+// The chat beside a workbench file over a stubbed backend: which thread it opens and what it tells that thread.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { useState, type ReactNode } from "react"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { ThreadHeaderProps } from "@/features/pi/ThreadView"
 import { dropRestingThreads, type OpenedWorkbenchChat, type WorkbenchChatLink } from "@/lib/client"
 import type { ModelRef, ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
-import { openedChat, threadSummary } from "./chatFixtures"
+import { openedChat, workbenchThread } from "./chatFixtures"
 
 type OpenRequest = { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }
 const api = vi.hoisted(() => ({
@@ -24,9 +25,11 @@ const api = vi.hoisted(() => ({
   fetchThreadContextUsage: vi.fn(async () => null),
   fetchThreadUiParts: vi.fn(async () => []),
   fetchThreadToolStatus: vi.fn(async () => []),
-  ApiError: class extends Error { status = 0 },
 }))
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 // The socket's end of a live thread: a subscription reads the thread at once
 vi.mock("@/lib/client/streams/threadSocket", () => ({
   subscribeThread: (_threadId: string, subscriber: { onReload: () => void }) => {
@@ -110,8 +113,8 @@ const USER_ITEM: TranscriptItem = {
 beforeEach(() => {
   dropRestingThreads()
   api.fetchThread.mockImplementation(async (threadId) => {
-    const imported = importedHistories.has(threadId) ? { harness: "pi", sessionId: "s", importedAt: "2026-01-01T00:00:00Z" } : null
-    return { ...threadSummary({ id: threadId, cwd: MARKDOWN_CWD }), imported } as ThreadSummary
+    const imported = importedHistories.has(threadId) ? { source: "pi" as const, path: "/sessions/s.jsonl", continuable: true } : null
+    return workbenchThread(threadId, { cwd: MARKDOWN_CWD, imported })
   })
   api.fetchThreadItems.mockImplementation(async (threadId) => ({ items: userMessageThreads.has(threadId) ? [USER_ITEM] : [], earlier: null }))
   api.fetchThreadHistory.mockImplementation(async (threadId) => ({ items: importedHistories.get(threadId) ?? [] }))
@@ -120,7 +123,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  cleanup()
   vi.clearAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -130,7 +132,7 @@ afterEach(() => {
 
 describe("Opening a file's chat", () => {
   const openedResponse = {
-    thread: threadSummary({ id: "t1", cwd: MARKDOWN_CWD }),
+    thread: workbenchThread("t1", { cwd: MARKDOWN_CWD }),
     link: { session_id: "t1", session_ids: ["t1"], moved: [] },
     kind: "markdown",
     cwd: MARKDOWN_CWD,
@@ -190,14 +192,6 @@ describe("Markdown workbench chat", () => {
     expect(api.markWorkbenchChatInformed).not.toHaveBeenCalled()
   })
 
-  it("owes no lead to a thread that already holds a user message", async () => {
-    userMessageThreads.add("t1")
-    render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
-    await screen.findByText(/thread t1/)
-    await act(async () => {})
-    expect(leadShown()).toBe("none")
-  })
-
   it("tells a thread the file moved to its new path once, then clears the notice", async () => {
     userMessageThreads.add("t1")
     api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t1", cwd: MARKDOWN_CWD, moved: ["t1"] }))
@@ -217,8 +211,8 @@ describe("Markdown workbench chat", () => {
     api.fetchWorkbenchChats.mockResolvedValue({
       link: { active: "t1", sessionIds: ["t1", "t2"], moved: [] },
       threads: [
-        threadSummary({ id: "t1", cwd: MARKDOWN_CWD, title: "Fix the intro" }),
-        threadSummary({ id: "t2", cwd: MARKDOWN_CWD, title: "File: notes.md\n\nAdd a summary", updatedAt: "2026-02-01T00:00:00Z" }),
+        workbenchThread("t1", { cwd: MARKDOWN_CWD, title: "Fix the intro" }),
+        workbenchThread("t2", { cwd: MARKDOWN_CWD, title: "File: notes.md\n\nAdd a summary", updatedAt: "2026-02-01T00:00:00Z" }),
       ],
     })
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" onThreadChange={onThreadChange} />)
@@ -248,7 +242,7 @@ describe("Markdown workbench chat", () => {
   it("archives the shown thread and starts a new one", async () => {
     api.fetchWorkbenchChats.mockResolvedValue({
       link: { active: "t1", sessionIds: ["t1"], moved: [] },
-      threads: [threadSummary({ id: "t1", cwd: MARKDOWN_CWD, title: "Fix the intro" })],
+      threads: [workbenchThread("t1", { cwd: MARKDOWN_CWD, title: "Fix the intro" })],
     })
     api.archiveThread.mockResolvedValue()
     render(<Harness chatKey={MARKDOWN} lead={markdownLead} threadId="t1" />)
@@ -265,7 +259,7 @@ describe("Markdown workbench chat", () => {
   it("asks before it archives a thread with unmerged work", async () => {
     api.fetchWorkbenchChats.mockResolvedValue({
       link: { active: "t1", sessionIds: ["t1"], moved: [] },
-      threads: [threadSummary({ id: "t1", cwd: MARKDOWN_CWD, title: "Fix the intro" })],
+      threads: [workbenchThread("t1", { cwd: MARKDOWN_CWD, title: "Fix the intro" })],
     })
     api.readUnmergedThreads.mockResolvedValueOnce(["t1"])
     api.archiveThread.mockClear()

@@ -66,13 +66,6 @@ describe("reviewerDetail", () => {
     expect(isAscending(indexesOf(text, ["## Task reviews", "**types · round 2 · rejected** · 10:05", "- high `src/a.ts:12` off by one", "- medium `src/b.ts` naming", "## Wave reviews", "**round 1 · approved** · 10:05"]))).toBe(true)
   })
 
-  it("names today's severities for the reviews of an older factory release", () => {
-    const older = review({ findings: ["blocker", "major", "minor"].map((severity) => ({ severity, file: "a.ts", line: 1, text: "x" })) as unknown as FactoryWaveReview["findings"] })
-    const wave: FactoryWaveDetail = { ...SAMPLE_WAVE, tasks: [], contracts: [], taskReviews: [{ ...older, key: "types", taskId: "t1" }], reviews: [older] }
-    const listed = "- critical `a.ts:1` x\n- high `a.ts:1` x\n- medium `a.ts:1` x"
-    expect(reviewerDetail(wave).split(listed)).toHaveLength(3)
-  })
-
   it("shows each interface check, a failed one with its screenshot and detail, and nothing for a review without checks", () => {
     const checked = review({ uiChecks: [
       { check: "opens the menu", result: "passed" },

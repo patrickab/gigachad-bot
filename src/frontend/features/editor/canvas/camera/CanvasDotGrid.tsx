@@ -2,7 +2,8 @@
 "use client"
 
 import { useId } from "react"
-import { useLiveCamera, type LiveCamera } from "./liveCamera"
+import { useStore } from "@/hooks/useStore"
+import type { LiveCamera } from "./liveCamera"
 
 const GRID_SPACING = 28 // canvas units, at the densest level
 const GRID_MIN_SCREEN_SPACING = 18
@@ -10,7 +11,7 @@ const DOT_RADIUS = 0.8
 
 /** Faint at rest, stronger while the canvas moves or is `active`, i.e. drawn on. */
 export function CanvasDotGrid({ camera, active }: { camera: LiveCamera; active: boolean }) {
-  const { offset, scale, isMoving } = useLiveCamera(camera, (frame) => frame)
+  const { offset, scale, isMoving } = useStore(camera)
   const patternId = useId()
   let spacing = GRID_SPACING * scale
   while (spacing < GRID_MIN_SCREEN_SPACING) spacing *= 2

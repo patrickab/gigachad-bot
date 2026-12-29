@@ -51,15 +51,15 @@ For a thread, the package merges global, role, project, agent and per-thread set
 | [`CORE_METHODS`](harness-bridge/src/pi/wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×1 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` |
 | [`ClientFrame`](harness-bridge/src/pi/wire/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` |
 | [`LineSplitter`](harness-bridge/src/pi/wire/protocol.ts.md#interface-LineSplitter) | class | ×1 | ×1 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` |
-| [`MODEL_REQUEST_METHODS`](harness-bridge/src/pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:261-263` |
+| [`MODEL_REQUEST_METHODS`](harness-bridge/src/pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:241-243` |
 | [`PROTOCOL_VERSION`](harness-bridge/src/pi/wire/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised when the shape of a method or the events of a scope change; a new method needs no raise. | `packages/harness-bridge/src/pi/wire/protocol.ts:27` |
-| [`SESSION_METHODS`](harness-bridge/src/pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What a service answers whatever its operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:73-81` |
+| [`SESSION_METHODS`](harness-bridge/src/pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What a service answers whatever its operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:72-80` |
 | [`ServiceInfo`](harness-bridge/src/pi/wire/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` |
-| [`SessionPageInput`](harness-bridge/src/pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | `cursor`: how many items to skip. | `packages/harness-bridge/src/pi/wire/operations.ts:49` |
+| [`SessionPageInput`](harness-bridge/src/pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | `cursor`: how many items to skip. | `packages/harness-bridge/src/pi/wire/operations.ts:48` |
 | [`decodeFrameOrNull`](harness-bridge/src/pi/wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×1 | ×1 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` |
 | [`defaultStateDir`](harness-bridge/src/pi/wire/paths.ts.md#interface-defaultStateDir) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:22-24` |
 | [`encodeFrame`](harness-bridge/src/pi/wire/protocol.ts.md#interface-encodeFrame) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:71-73` |
-| [`pageOf`](harness-bridge/src/values.ts.md#interface-pageOf) | function | ×1 | ×2 | One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`. | `packages/harness-bridge/src/values.ts:26-32` |
+| [`pageOf`](harness-bridge/src/values.ts.md#interface-pageOf) | function | ×1 | ×2 | One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`. | `packages/harness-bridge/src/values.ts:41-47` |
 | [`servicePaths`](harness-bridge/src/pi/wire/paths.ts.md#interface-servicePaths) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:30-39` |
 
 **`stopService`** · `packages/harness-bridge/src/pi/client.ts:222-233` · function · ×3 files · ×3 uses
@@ -92,7 +92,7 @@ export class LineSplitter
 
 Splits a stream of text chunks into its lines, holding a partial last one until its end arrives.
 
-**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:261-263` · constant · ×1 files · ×1 uses
+**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:241-243` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MODEL_REQUEST_METHODS
@@ -106,7 +106,7 @@ export const PROTOCOL_VERSION
 
 Raised when the shape of a method or the events of a scope change; a new method needs no raise.
 
-**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:73-81` · constant · ×1 files · ×2 uses
+**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:72-80` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SESSION_METHODS
@@ -120,7 +120,7 @@ What a service answers whatever its operation groups.
 export type ServiceInfo
 ```
 
-**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:49` · type · ×1 files · ×2 uses
+**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:48` · type · ×1 files · ×2 uses
 
 ```ts
 export type SessionPageInput
@@ -148,7 +148,7 @@ export function defaultStateDir(agentDir: string): string
 export function encodeFrame(frame: ClientFrame | ServiceFrame): string
 ```
 
-**`pageOf`** · `packages/harness-bridge/src/values.ts:26-32` · function · ×1 files · ×2 uses
+**`pageOf`** · `packages/harness-bridge/src/values.ts:41-47` · function · ×1 files · ×2 uses
 
 ```ts
 export function pageOf<T>(items: readonly T[], options: { cursor?: Cursor; limit?: number } = {}): Page<T>

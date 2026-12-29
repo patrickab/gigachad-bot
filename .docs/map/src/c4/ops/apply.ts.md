@@ -36,6 +36,7 @@ Facts:
 - [`src/c4/ops/plan.ts`](plan.ts.md)
 - [`src/c4/ops/text.ts`](text.ts.md)
 - [`src/c4/payload.ts`](../payload.ts.md)
+- [`src/c4/wire.ts`](../wire.ts.md)
 - [`src/c4/workspace.ts`](../workspace.ts.md)
 
 ## Imported by
@@ -46,11 +47,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`applyOperations`](#interface-applyOperations) | function | ×1 | ×1 | Applies `operations` in order, all or nothing; `home` is the file new top-level elements go into. | `src/c4/ops/apply.ts:78-94` |
+| [`applyOperations`](#interface-applyOperations) | function | ×1 | ×1 | Applies `operations` in order, all or nothing; `home` is the file new top-level elements go into. | `src/c4/ops/apply.ts:79-95` |
 
 <a id="interface-applyOperations"></a>
 
-**`applyOperations`** · `src/c4/ops/apply.ts:78-94` · function · ×1 files · ×1 uses
+**`applyOperations`** · `src/c4/ops/apply.ts:79-95` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyOperations(sources: Sources, layouts: SavedLayouts, operations: Operation[], home: string | null): Promise<ApplyResult>

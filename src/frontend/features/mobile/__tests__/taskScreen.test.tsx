@@ -1,18 +1,21 @@
-import { act, render, screen, waitFor } from "@testing-library/react"
+// The phone's factory task and wave screens: what they read once opened, and cancelling after asking again.
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import type { FactoryTask, FactoryWave } from "@/lib/domain/factory"
 import { factoryTask, factoryWave } from "@/features/factory/__tests__/factoryTask"
 
 const list = vi.hoisted(() => ({ arrived: Promise.withResolvers<void>(), tasks: [] as FactoryTask[], waves: [] as FactoryWave[] }))
+const cancelWork = vi.hoisted(() => vi.fn<(action: string, id?: string) => Promise<object>>())
 const getWave = vi.hoisted(() => vi.fn<() => Promise<{ wave: FactoryWave }>>())
 const api = vi.hoisted(() => ({
   fetchLegacySessionItems: vi.fn(async (_sessionId: string) => ({ items: [], complete: true })),
   callFactory: vi.fn(async (action: string, params: { id?: string }) => {
     if (action === "tasks.list") { await list.arrived.promise; return { tasks: list.tasks } }
-    if (action === "waves.list") return { waveRows: list.waves }
+    if (action === "waves.list") return { version: 1, waveRows: list.waves }
     if (action === "waves.get") return getWave()
     if (action === "tasks.timeline") return { entries: [], next: 0 }
     if (action === "tasks.get") { await list.arrived.promise; return { ...list.tasks.find((task) => task.id === params.id), lastMessage: "All fixed" } }
+    if (action === "tasks.cancel" || action === "waves.cancel") return cancelWork(action, params.id)
     return {}
   }),
 }))
@@ -20,8 +23,6 @@ const api = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }), usePathname: () => "/m/task" }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }))
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
-
-vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} })
 
 import { RETRY_FAILED_DETAIL_MS } from "@/features/factory/useFactoryTasks"
 import { TaskScreen } from "../factory/TaskScreen"
@@ -43,6 +44,27 @@ it("opens a finished task on the last message the core answers", async () => {
   list.arrived.resolve()
   render(<TaskScreen repo="/git/other" taskId="t2" />)
   expect(await screen.findByText("All fixed")).toBeInTheDocument()
+})
+
+it.each([
+  { subject: "task", title: "Task", renderScreen: () => render(<TaskScreen repo="/git/cancel" taskId="t3" />), id: "t3" },
+  { subject: "wave", title: "Wave", renderScreen: () => render(<WaveScreen repo="/git/cancel" waveId="w3" />), id: "w3" },
+])("asks once more before it cancels a $subject, and shows why the factory refused", async ({ subject, title, renderScreen, id }) => {
+  list.tasks = [factoryTask("t3", { actions: ["tasks.cancel"] })]
+  list.waves = [factoryWave("w3")]
+  list.arrived.resolve()
+  getWave.mockResolvedValue({ wave: factoryWave("w3", { actions: ["waves.cancel"] }) })
+  cancelWork.mockReset().mockRejectedValue(new Error("It is merging"))
+  renderScreen()
+
+  fireEvent.click(await screen.findByRole("button", { name: `${title} actions` }))
+  fireEvent.click(screen.getByRole("button", { name: `Cancel the ${subject}` }))
+  expect(cancelWork).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole("button", { name: "Yes, cancel it" }))
+  expect(await screen.findByText("It is merging")).toBeInTheDocument()
+  expect(cancelWork.mock.calls).toEqual([[`${subject}s.cancel`, id]])
+  expect(screen.queryByRole("dialog")).toBeNull()
 })
 
 it("shows a wave's row at once, why its detail failed, and the detail once read", async () => {

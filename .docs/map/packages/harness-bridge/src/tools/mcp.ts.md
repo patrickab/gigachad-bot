@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - Tool listing and tool calls, limited to what the caller's token names; a tool's `listingFor`, possibly asynchronous, decides what a role and session is listed
 - Calls of marked tools held until their turn, with progress like a running call
-- A context per call through which a tool can wake its session or set status lines and notices, also after it returned
+- A context per call with the calling session, the token's role and the abort signal
 
 Invariants:
 - Each request gets its own SDK server and transport, with no MCP session id, so clients go on working after a restart of the consumer
@@ -41,6 +41,7 @@ Facts:
 - [`packages/harness-bridge/src/tools/callOrder.ts`](callOrder.ts.md)
 - [`packages/harness-bridge/src/tools/tokenStore.ts`](tokenStore.ts.md)
 - [`packages/harness-bridge/src/tools/types.ts`](types.ts.md)
+- [`packages/harness-bridge/src/values.ts`](../values.ts.md)
 
 ## Imported by
 
@@ -50,14 +51,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`McpServerSide`](#interface-McpServerSide) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:29-39` |
-| [`RunningCalls`](#interface-RunningCalls) | class | ×1 | ×1 | The tool calls running on one tool server, across its HTTP requests: a cancel arrives as a request of its own. | `packages/harness-bridge/src/tools/mcp.ts:42-70` |
-| [`handleMcpRequest`](#interface-handleMcpRequest) | function | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:78-88` |
-| [`McpCaller`](#interface-McpCaller) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/mcp.ts:22-27` |
+| [`McpServerSide`](#interface-McpServerSide) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:30-37` |
+| [`RunningCalls`](#interface-RunningCalls) | class | ×1 | ×1 | The tool calls running on one tool server, across its HTTP requests: a cancel arrives as a request of its own. | `packages/harness-bridge/src/tools/mcp.ts:40-68` |
+| [`handleMcpRequest`](#interface-handleMcpRequest) | function | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:76-86` |
+| [`McpCaller`](#interface-McpCaller) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/mcp.ts:23-28` |
 
 <a id="interface-McpServerSide"></a>
 
-**`McpServerSide`** · `packages/harness-bridge/src/tools/mcp.ts:29-39` · type · ×1 files · ×1 uses
+**`McpServerSide`** · `packages/harness-bridge/src/tools/mcp.ts:30-37` · type · ×1 files · ×1 uses
 
 ```ts
 export type McpServerSide
@@ -65,7 +66,7 @@ export type McpServerSide
 
 <a id="interface-RunningCalls"></a>
 
-**`RunningCalls`** · `packages/harness-bridge/src/tools/mcp.ts:42-70` · class · ×1 files · ×1 uses
+**`RunningCalls`** · `packages/harness-bridge/src/tools/mcp.ts:40-68` · class · ×1 files · ×1 uses
 
 ```ts
 export class RunningCalls
@@ -75,7 +76,7 @@ The tool calls running on one tool server, across its HTTP requests: a cancel ar
 
 <a id="interface-handleMcpRequest"></a>
 
-**`handleMcpRequest`** · `packages/harness-bridge/src/tools/mcp.ts:78-88` · function · ×1 files · ×1 uses
+**`handleMcpRequest`** · `packages/harness-bridge/src/tools/mcp.ts:76-86` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleMcpRequest(request: Request, caller: McpCaller, side: McpServerSide): Promise<Response>
@@ -83,7 +84,7 @@ export async function handleMcpRequest(request: Request, caller: McpCaller, side
 
 <a id="interface-McpCaller"></a>
 
-**`McpCaller`** · `packages/harness-bridge/src/tools/mcp.ts:22-27` · type · ×0 files · ×0 uses
+**`McpCaller`** · `packages/harness-bridge/src/tools/mcp.ts:23-28` · type · ×0 files · ×0 uses
 
 ```ts
 export type McpCaller

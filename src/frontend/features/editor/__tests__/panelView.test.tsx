@@ -16,7 +16,6 @@ vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => null }
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 vi.mock("@/contexts/TabContext", async (original) => ({ ...await original<object>(), useTabId: () => "t1" }))
 vi.mock("../canvas/LazyCanvas", () => ({ LazyCompanionCanvas: () => <div>drawing</div> }))
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
 /** The places of the resting tabs, in their order. */
 const PLACES = ["browser", "preview"] as const

@@ -1,7 +1,7 @@
 // The app's single-row bar floating over a workspace, and the containers for its controls.
 "use client"
 
-import { useContext, useEffect, useRef, type ReactNode, type Ref, type RefObject } from "react"
+import { useContext, useEffect, useEffectEvent, useRef, type ReactNode, type Ref, type RefObject } from "react"
 import { NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/top-bar/TopBarFit"
 
 /** The bar's `px-3`. */
@@ -56,10 +56,7 @@ function measureFit(header: HTMLElement, left: HTMLElement, right: HTMLElement):
 /** Reports the bar's fit to `onFit` whenever it changes. */
 function useBarFit(enabled: boolean, isShown: boolean, onFit: ((fit: TopBarFit) => void) | undefined, header: RefObject<HTMLElement | null>, left: RefObject<HTMLElement | null>, right: RefObject<HTMLElement | null>) {
   const last = useRef<TopBarFit>(NO_TOP_BAR_FIT)
-  const report = useRef(onFit)
-  useEffect(() => {
-    report.current = onFit
-  }, [onFit])
+  const report = useEffectEvent((fit: TopBarFit) => onFit?.(fit))
   useEffect(() => {
     const headerEl = header.current
     const leftEl = left.current
@@ -69,7 +66,7 @@ function useBarFit(enabled: boolean, isShown: boolean, onFit: ((fit: TopBarFit) 
       const prev = last.current
       if (prev.left === next.left && prev.right === next.right && prev.card === next.card) return
       last.current = next
-      report.current?.(next)
+      report(next)
     }
     if (!enabled) {
       publish(NO_TOP_BAR_FIT)
@@ -124,11 +121,10 @@ function useBarFit(enabled: boolean, isShown: boolean, onFit: ((fit: TopBarFit) 
  * - `center` stays in the middle until a side outgrows its half. Such a bar is a size container, so a caller can hide controls in a narrow one
  * - `adaptive` measures the bar against the turn cards under it and reports the `TopBarFit` to `onFit`; the caller provides it as `TopBarFitContext`
  */
-export function TopBar({ left, center, right, raised = false, adaptive = false, isShown = true, onFit }: {
+export function TopBar({ left, center, right, adaptive = false, isShown = true, onFit }: {
   left?: ReactNode
   center?: ReactNode
   right?: ReactNode
-  raised?: boolean
   adaptive?: boolean
   /** Whether its tab is in front: that bar is the CSS anchor `--top-bar`. */
   isShown?: boolean
@@ -142,11 +138,11 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
   const state = fit.card ? "card" : fit.left || fit.right ? "compact" : "full"
   // Clicks between the controls reach the content beneath
   const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center px-3 ${isShown ? "[anchor-name:--top-bar]" : ""}`
-  if (center === undefined) return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} flex justify-between gap-3`}>
+  if (center === undefined) return <header ref={headerRef} data-fit={state} className={`${bar} flex justify-between gap-3`}>
     <div ref={leftRef} className="relative z-10 flex min-w-0 items-center gap-3">{left}</div>
     <div ref={rightRef} className="relative z-10 flex shrink-0 items-center justify-end gap-3">{right}</div>
   </header>
-  return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} @container grid grid-cols-[1fr_auto_1fr] gap-x-1.5`}>
+  return <header ref={headerRef} data-fit={state} className={`${bar} @container grid grid-cols-[1fr_auto_1fr] gap-x-1.5`}>
     <div ref={leftRef} className="relative z-10 flex items-center gap-3 @max-[620px]:gap-1.5">{left}</div>
     <div className="relative z-10 flex items-center gap-3">{center}</div>
     <div ref={rightRef} className="relative z-10 flex items-center justify-end gap-3 @max-[620px]:gap-1.5">{right}</div>
@@ -154,7 +150,7 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
 }
 
 /** A solid pill around selectors and readouts, hidden when empty. */
-export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean }) {
+export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement> }) {
   return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-full bg-surface-elevated shadow-[var(--shadow-topbar),var(--inner-highlight)] group-data-[fit=card]/topbar:shadow-[var(--shadow-sm)] empty:hidden">
     {children}
   </div>

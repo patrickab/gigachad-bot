@@ -1,44 +1,37 @@
 // A tab's chat that another device continues meanwhile: both devices' turns are stored and shown, or the change is refused.
 // - The backend is one stored chat behind stubbed API calls, refusing a stale `expectedRevision` as the real one does
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { TabContext } from "@/contexts/TabContext"
 import { ApiError, type SSEEvent } from "@/lib/client"
 import type { Message } from "@/lib/domain/types"
 import { useTabChat } from "../useTabChat"
 
-const { backend, streams, branches, undoDelete, } = vi.hoisted(() => {
-  const backend = {
-    messages: [] as unknown[],
+const { branches, branchContext, resourceHooks, settingsContext, storedChat, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
+const { backend, streams } = vi.hoisted(() => ({
+  backend: {
+    messages: [] as Message[],
     revision: 1,
     /** Saves wait for it, so a test can end a turn while an earlier save is on its way. */
     saveGate: null as Promise<void> | null,
     /** The next saves fail, one each. */
     failingSaves: 0,
-  }
-  return {
-    backend,
-    streams: { stop: false },
-    branches: {
-      refreshAll: async () => {},
-      // The branch is written into its parent's file
-      createBranch: vi.fn(async (_file: string, _pairIndex: number) => {
-        backend.revision++
-        return { childFile: "child.json", chatId: "child" }
-      }),
-    },
-    undoDelete: { schedule: () => {}, pending: () => false },
-  }
+  },
+  streams: { stop: false },
+}))
+
+// The branch is written into its parent's file
+branches.createBranch.mockImplementation(async () => {
+  backend.revision++
+  return { childFile: "child.json", chatId: "child" }
 })
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
-  loadChatHistory: async (filename: string) => ({
-    messages: structuredClone(backend.messages), filename, chat_id: "c1", title: null, usage: null, parent_id: null, branch_message_idx: null, children: [],
-    revision: String(backend.revision),
-  }),
+  loadChatHistory: async (filename: string) => storedChat(structuredClone(backend.messages), { filename, revision: String(backend.revision) }),
   saveChat: async (_file: string, _slug: string | null, messages: Message[], { expectedRevision }: { expectedRevision?: string }) => {
     await backend.saveGate
     if (backend.failingSaves > 0) {
@@ -50,48 +43,29 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     return String(++backend.revision)
   },
   createChatStream: ({ user_msg }: { user_msg: string }) => {
-    let abort = () => {}
-    const aborted = new Promise<never>((_, reject) => { abort = () => reject(Object.assign(new Error("aborted"), { name: "AbortError" })) })
-    aborted.catch(() => {})
+    const aborted = Promise.withResolvers<never>()
+    aborted.promise.catch(() => {})
     return {
-      abort: () => abort(),
+      abort: () => aborted.reject(Object.assign(new Error("aborted"), { name: "AbortError" })),
       async *[Symbol.asyncIterator](): AsyncGenerator<SSEEvent> {
         yield { event: "token", data: `re: ${user_msg}` }
-        if (streams.stop) await aborted
+        if (streams.stop) await aborted.promise
         yield { event: "done", data: "" }
       },
     }
   },
 }))
-vi.mock("@/hooks/useResource", async (importOriginal) => ({
-  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
-  useResource: () => undefined,
-  useResourceState: () => ({ value: undefined, error: null }),
-  useResourceFamily: () => ({}),
-  useQuietResource: () => undefined,
-  useQuietResourceFamily: () => ({}),
-}))
-vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
-vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
-vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
-  useSettings: () => ({ ocrModel: "" }),
-  useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
-}))
+vi.mock("@/hooks/useResource", resourceHooks)
+vi.mock("@/features/navigation/BranchContext", branchContext)
+vi.mock("@/contexts/UndoDeleteContext", undoDeleteContext)
+vi.mock("@/contexts/SettingsContext", settingsContext)
 
 const noop = () => {}
 const turn = (text: string): Message[] => [{ role: "user", content: text }, { role: "assistant", content: `re: ${text}` }]
-const contents = (messages: unknown[]) => (messages as Message[]).map((message) => message.content)
+const contents = (messages: Message[]) => messages.map((message) => message.content)
 const conversation = (...questions: string[]) => contents(questions.flatMap(turn))
 
-const tab: TabContextValue = {
-  tab: {
-    id: "t1", chatId: "tab-chat", historyFile: "c1.json", title: null,
-    config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
-  },
-  isActive: true,
-  setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
-}
+const tab = fakeTabContext({ chatId: "tab-chat", historyFile: "c1.json", config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" } })
 
 /** A tab that has read the stored chat "first", "second". */
 async function openTab() {
@@ -116,7 +90,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  cleanup()
   backend.saveGate = null
   backend.failingSaves = 0
   streams.stop = false
@@ -157,12 +130,12 @@ describe("a chat another device continued", () => {
   it("keeps their turns when a second turn ends before the first one is stored", async () => {
     const { shown, send } = await openTab()
     continueOnOtherDevice("theirs")
-    let release = () => {}
-    backend.saveGate = new Promise((resolve) => { release = resolve })
+    const gate = Promise.withResolvers<void>()
+    backend.saveGate = gate.promise
 
     await send("mine")
     await send("mine again")
-    await act(async () => release())
+    await act(async () => gate.resolve())
 
     const everyTurn = conversation("first", "second", "theirs", "mine", "mine again")
     await waitFor(() => expect(contents(backend.messages)).toEqual(everyTurn))
@@ -175,13 +148,13 @@ describe("a chat another device continued", () => {
   ])("refuses an edit of an earlier question %s, says so and leaves the stored turns", async (_case, before) => {
     const { result, shown, send } = await openTab()
     continueOnOtherDevice("theirs")
-    let release = () => {}
-    backend.saveGate = new Promise((resolve) => { release = resolve })
+    const gate = Promise.withResolvers<void>()
+    backend.saveGate = gate.promise
     await before(send)
 
     await act(async () => {
       const edited = result.current.turns.handleEditPair(2, "second, edited")
-      release()
+      gate.resolve()
       expect(await edited).toBe("kept")
     })
 

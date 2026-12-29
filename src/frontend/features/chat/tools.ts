@@ -1,8 +1,7 @@
 // How chat tools look and start: labels, icons and defaults, also for saved calls of tools no longer offered.
 // The server says which tools exist; one without an entry here gets a label from its name and starts enabled.
 
-import { Brain, FileText, Globe, LineChart, Network, Search, Sigma, Terminal, Workflow, Wrench, type LucideIcon } from "lucide-react"
-import { MEMORY_TOOL_NAMES } from "@/lib/domain/memoryTool"
+import { Brain, FileText, Globe, LineChart, Network, Search, Sigma, Workflow, Wrench, type LucideIcon } from "lucide-react"
 
 interface ToolMeta {
   name: string
@@ -45,20 +44,17 @@ export function chatTools(offered: readonly string[] | undefined): readonly Tool
 
 type ToolDisplay = { icon: LucideIcon; label: string }
 
-const RETIRED_MEMORY_DISPLAY: ToolDisplay = { icon: Brain, label: "Memory" }
 const RETIRED_DISPLAY: Record<string, ToolDisplay> = {
   deep_research: { icon: Search, label: "Deep research" },
   sandbox_plot: { icon: LineChart, label: "Interactive plot" },
   diagram: { icon: Workflow, label: "Diagram" },
   mindmap: { icon: Network, label: "Mind map" },
   latex_ocr: { icon: Sigma, label: "LaTeX OCR" },
-  workspace_agent: { icon: Terminal, label: "Workspace agent" },
 }
 
 const TOOL_DISPLAY: Partial<Record<string, ToolDisplay>> = {
   ...Object.fromEntries(TOOLS.map((tool) => [tool.name, { icon: tool.icon, label: tool.cardLabel }])),
   ...RETIRED_DISPLAY,
-  ...Object.fromEntries(MEMORY_TOOL_NAMES.map((name) => [name, RETIRED_MEMORY_DISPLAY])),
 }
 
 export function toolDisplay(name: string): ToolDisplay {

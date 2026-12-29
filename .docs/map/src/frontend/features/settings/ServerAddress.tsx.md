@@ -25,6 +25,8 @@ Facts:
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/Switch.tsx`](../../components/ui/Switch.tsx.md)
+- [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
+- [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -39,16 +41,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DesktopModeSetting`](#interface-DesktopModeSetting) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:94-120` |
-| [`ServerAddressForm`](#interface-ServerAddressForm) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:16-46` |
-| [`ServerAddressGate`](#interface-ServerAddressGate) | function | ×1 | ×2 | Client only: the prerender knows no platform | `src/frontend/features/settings/ServerAddress.tsx:54-56` |
-| [`ServerAddressPrompt`](#interface-ServerAddressPrompt) | function | ×1 | ×1 | Renders before any backend is known: must not call one | `src/frontend/features/settings/ServerAddress.tsx:59-72` |
-| [`ServerAddressSetting`](#interface-ServerAddressSetting) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:74-92` |
-| [`isServerAddressMissing`](#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:49-51` |
+| [`DesktopModeSetting`](#interface-DesktopModeSetting) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:90-107` |
+| [`ServerAddressForm`](#interface-ServerAddressForm) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:16-42` |
+| [`ServerAddressGate`](#interface-ServerAddressGate) | function | ×1 | ×2 | Client only: the prerender knows no platform | `src/frontend/features/settings/ServerAddress.tsx:50-52` |
+| [`ServerAddressPrompt`](#interface-ServerAddressPrompt) | function | ×1 | ×1 | Renders before any backend is known: must not call one | `src/frontend/features/settings/ServerAddress.tsx:55-68` |
+| [`ServerAddressSetting`](#interface-ServerAddressSetting) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:70-88` |
+| [`isServerAddressMissing`](#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:45-47` |
 
 <a id="interface-DesktopModeSetting"></a>
 
-**`DesktopModeSetting`** · `src/frontend/features/settings/ServerAddress.tsx:94-120` · function · ×1 files · ×1 uses
+**`DesktopModeSetting`** · `src/frontend/features/settings/ServerAddress.tsx:90-107` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string })
@@ -56,7 +58,7 @@ export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassN
 
 <a id="interface-ServerAddressForm"></a>
 
-**`ServerAddressForm`** · `src/frontend/features/settings/ServerAddress.tsx:16-46` · function · ×1 files · ×1 uses
+**`ServerAddressForm`** · `src/frontend/features/settings/ServerAddress.tsx:16-42` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean })
@@ -64,7 +66,7 @@ export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddres
 
 <a id="interface-ServerAddressGate"></a>
 
-**`ServerAddressGate`** · `src/frontend/features/settings/ServerAddress.tsx:54-56` · function · ×1 files · ×2 uses
+**`ServerAddressGate`** · `src/frontend/features/settings/ServerAddress.tsx:50-52` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ServerAddressGate({ children }: { children: ReactNode })
@@ -74,7 +76,7 @@ Client only: the prerender knows no platform
 
 <a id="interface-ServerAddressPrompt"></a>
 
-**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:59-72` · function · ×1 files · ×1 uses
+**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:55-68` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressPrompt()
@@ -84,7 +86,7 @@ Renders before any backend is known: must not call one
 
 <a id="interface-ServerAddressSetting"></a>
 
-**`ServerAddressSetting`** · `src/frontend/features/settings/ServerAddress.tsx:74-92` · function · ×1 files · ×1 uses
+**`ServerAddressSetting`** · `src/frontend/features/settings/ServerAddress.tsx:70-88` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string })
@@ -92,7 +94,7 @@ export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClas
 
 <a id="interface-isServerAddressMissing"></a>
 
-**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:49-51` · function · ×1 files · ×2 uses
+**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:45-47` · function · ×1 files · ×2 uses
 
 ```tsx
 export function isServerAddressMissing(): boolean

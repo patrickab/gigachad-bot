@@ -1,8 +1,9 @@
 // Comments and questions on an agent's answer (`Passages` in `ThreadView`): comments wait above the composer and go out with the
 // next message, a question is answered in its card by a fork; only a passage within one answer counts.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { TabContext } from "@/contexts/TabContext"
 import { ChatContainer } from "@/features/chat/ChatContainer"
 import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriver"
 import type { ThreadItem } from "@/lib/client"
@@ -13,12 +14,10 @@ import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ThreadView } from "@/features/pi/ThreadView"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
+const { settingsContext } = await vi.hoisted(() => import("./tabChatStubs"))
+
 vi.mock("@/features/chat/useEnabledTools", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
-vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
-  useSettings: () => ({ ocrModel: "" }),
-  useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
-}))
+vi.mock("@/contexts/SettingsContext", settingsContext)
 vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {} }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
@@ -80,19 +79,9 @@ function comment(note: string) {
 }
 
 describe("comments on an answer", () => {
-  beforeEach(() => {
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
-  })
   afterEach(() => {
     window.getSelection()?.removeAllRanges()
-    cleanup()
     vi.clearAllMocks()
-    vi.unstubAllGlobals()
   })
 
   it("collects them above the composer and sends them with the next message", async () => {
@@ -146,7 +135,7 @@ describe("comments on an answer", () => {
   })
 
   it("keeps what is typed while its tab is in the background", () => {
-    const inTab = (isActive: boolean) => <TabContext value={{ tab: { id: "t" }, isActive } as unknown as TabContextValue}><ThreadView threadId="background" cwd="/work" /></TabContext>
+    const inTab = (isActive: boolean) => <TabContext value={fakeTabContext({}, { isActive })}><ThreadView threadId="background" cwd="/work" /></TabContext>
     const { rerender } = render(inTab(true))
     select(answerLine())
     fireEvent.click(action("Comment")!)

@@ -1,23 +1,22 @@
 // A saved chat until its history has arrived: nothing is sent or saved, a failed load is told and can be retried.
 // Also a send that still prepares its attachments: the chat reports busy.
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { TabContext } from "@/contexts/TabContext"
 import { ChatContainer } from "@/features/chat/ChatContainer"
 import { useStore } from "@/hooks/useStore"
 import type { SSEEvent } from "@/lib/client"
-import type { ChatHistory } from "@/lib/domain/histories"
 import type { Attachment, Message } from "@/lib/domain/types"
 import { useTabChat } from "../useTabChat"
 
-const { loadChatHistory, saveChat, parseFiles, streamRequests, branches, undoDelete, } = vi.hoisted(() => ({
+const { branchContext, resourceHooks, settingsContext, storedChat, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
+const { loadChatHistory, saveChat, parseFiles, streamRequests } = vi.hoisted(() => ({
   loadChatHistory: vi.fn<(historyFile: string) => Promise<unknown>>(),
   saveChat: vi.fn(async () => {}),
   parseFiles: vi.fn<() => Promise<unknown>>(),
   streamRequests: [] as { user_msg: string }[],
-  branches: { refreshAll: async () => {}, createBranch: async () => ({ childFile: "child.json", chatId: "child" }) },
-  undoDelete: { schedule: () => {}, pending: () => false },
 }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
@@ -37,48 +36,23 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     }
   },
 }))
-vi.mock("@/hooks/useResource", async (importOriginal) => ({
-  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
-  useResource: () => undefined,
-  useResourceState: () => ({ value: undefined, error: null }),
-  useResourceFamily: () => ({}),
-  useQuietResource: () => undefined,
-  useQuietResourceFamily: () => ({}),
-}))
-vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
-vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
-vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
-  useSettings: () => ({ ocrModel: "" }),
-  useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
-}))
+vi.mock("@/hooks/useResource", resourceHooks)
+vi.mock("@/features/navigation/BranchContext", branchContext)
+vi.mock("@/contexts/UndoDeleteContext", undoDeleteContext)
+vi.mock("@/contexts/SettingsContext", settingsContext)
 vi.mock("@/features/chat/messages/ChatMessage", () => ({
   AssistantMessageContent: ({ content }: { content: string }) => <div>{content}</div>,
   ChatMessage: ({ content }: { content: string }) => <div>{content}</div>,
 }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 
-beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-
 const storedMessages: Message[] = [{ role: "user", content: "Stored question" }, { role: "assistant", content: "Stored answer" }]
-const storedChat = (chatId: string): ChatHistory => ({
-  messages: storedMessages, filename: `${chatId}.json`, chat_id: chatId, title: null, usage: null, parent_id: null, branch_message_idx: null, children: [], revision: "r1",
-})
 const paper: Attachment = { name: "paper.pdf", mime: "application/pdf", url: "/paper.pdf", active: true }
 
 const noop = () => {}
 
-function tabShowing(chatId: string): TabContextValue {
-  return {
-    tab: {
-      id: "t1", chatId, historyFile: `${chatId}.json`, title: null,
-      config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
-    },
-    isActive: true,
-    setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
-  }
-}
+const tabShowing = (chatId: string) =>
+  fakeTabContext({ chatId, historyFile: `${chatId}.json`, config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" } })
 
 let tabChat: ReturnType<typeof useTabChat>
 
@@ -122,7 +96,6 @@ function expectNothingWritten() {
 }
 
 afterEach(() => {
-  cleanup()
   vi.clearAllMocks()
   streamRequests.length = 0
 })
@@ -136,12 +109,12 @@ describe("a saved chat whose history is missing", () => {
     await tryToSendAndSave()
 
     expectNothingWritten()
-    await act(async () => load.resolve(storedChat("c1")))
+    await act(async () => load.resolve(storedChat(storedMessages)))
     expect(tabChat.chatProps.chat.get().messages).toEqual(storedMessages)
   })
 
   it("tells a failed load, sends and saves nothing, and shows the chat after a retry", async () => {
-    loadChatHistory.mockRejectedValueOnce(new Error("Chat not found")).mockResolvedValueOnce(storedChat("c1"))
+    loadChatHistory.mockRejectedValueOnce(new Error("Chat not found")).mockResolvedValueOnce(storedChat(storedMessages))
     renderTab("c1")
     expect((await screen.findByRole("alert")).textContent).toContain("Chat not found")
 
@@ -156,7 +129,8 @@ describe("a saved chat whose history is missing", () => {
   })
 
   it("loads a chat again that the tab left for one that failed to load", async () => {
-    loadChatHistory.mockResolvedValueOnce(storedChat("c1")).mockRejectedValueOnce(new Error("Chat not found")).mockResolvedValueOnce(storedChat("c1"))
+    const chat = storedChat(storedMessages)
+    loadChatHistory.mockResolvedValueOnce(chat).mockRejectedValueOnce(new Error("Chat not found")).mockResolvedValueOnce(chat)
     const { openChat } = renderTab("c1")
     await screen.findByText("Stored answer")
     openChat("c2")
@@ -173,7 +147,7 @@ describe("a send with an attachment", () => {
   it("reports busy until the attachment is extracted, then sends the question", async () => {
     const extraction = Promise.withResolvers<unknown>()
     parseFiles.mockReturnValueOnce(extraction.promise)
-    loadChatHistory.mockResolvedValueOnce(storedChat("c1"))
+    loadChatHistory.mockResolvedValueOnce(storedChat(storedMessages))
     renderTab("c1")
     await screen.findByText("Stored answer")
 

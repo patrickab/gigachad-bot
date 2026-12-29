@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/affected-tests.ts:56-67` |
+| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/affected-tests.ts:50-63` |
 
 <a id="interface-run"></a>
 
-**`run`** · `packages/memory-store/ts/repo_map/cli/affected-tests.ts:56-67` · function · ×0 files · ×0 uses
+**`run`** · `packages/memory-store/ts/repo_map/cli/affected-tests.ts:50-63` · function · ×0 files · ×0 uses
 
 ```ts
 export async function run(args: readonly string[]): Promise<number>

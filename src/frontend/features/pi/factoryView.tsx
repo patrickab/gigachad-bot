@@ -2,8 +2,8 @@
 // a card's own switch flips only that card.
 "use client"
 
-import { createContext, useContext, useState, useSyncExternalStore } from "react"
-import { CornerUpLeft, Factory, FileText, LayoutList, Reply } from "lucide-react"
+import { createContext, useContext, useState } from "react"
+import { Factory, FileText, LayoutList, Reply } from "lucide-react"
 import { StaticRow } from "@/components/ui/Disclosure"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
@@ -20,35 +20,7 @@ export const FACTORY_VIEW_STORAGE_KEY = "gc.pi.factoryView"
 export interface FactoryView {
   isAgentTextShown: boolean
   openFile?: (path: string, line?: number) => void
-  revealNotice?: (key: string) => void
-  /** The notices of the transcript: a decision links only to one of them. */
-  notices?: NoticeKeys
 }
-
-/** The keys of a transcript's notices. One lasting object, so that a new notice re-renders only the events it concerns. */
-export interface NoticeKeys {
-  has: (key: string) => boolean
-  subscribe: (onChange: () => void) => () => void
-  set: (keys: ReadonlySet<string>) => void
-}
-
-export function createNoticeKeys(): NoticeKeys {
-  let keys: ReadonlySet<string> = new Set()
-  const listeners = new Set<() => void>()
-  return {
-    has: (key) => keys.has(key),
-    subscribe: (onChange) => {
-      listeners.add(onChange)
-      return () => { listeners.delete(onChange) }
-    },
-    set: (next) => {
-      keys = next
-      for (const listener of listeners) listener()
-    },
-  }
-}
-
-const NO_NOTICES: NoticeKeys["subscribe"] = () => () => {}
 
 const FactoryViewContext = createContext<FactoryView>({ isAgentTextShown: false })
 
@@ -93,27 +65,22 @@ interface FactoryEventProps {
   card: Card
   /** What the agent got: the notice's content or the tool result's text. */
   text: string
-  /** The key by which a decision names the notice it answers. */
-  noticeKey?: string
 }
 
-export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps) {
-  const { isAgentTextShown: isTabAgentTextShown, openFile, revealNotice, notices } = useContext(FactoryViewContext)
+export function FactoryEvent({ card, text }: FactoryEventProps) {
+  const { isAgentTextShown: isTabAgentTextShown, openFile } = useContext(FactoryViewContext)
   const [flipped, setFlipped] = useState(false)
   const isAgentTextShown = isTabAgentTextShown !== flipped
-  const answers = card.answers
-  const answered = useSyncExternalStore(notices?.subscribe ?? NO_NOTICES, () => !!answers && !!notices?.has(answers), () => false)
   const questionWave = orchestratorQuestionWave(card)
   const [answering, setAnswering] = useState(false)
   const actions = (
     <>
       {questionWave !== null && <IconButton icon={Reply} label="Answer the orchestrator" onClick={() => setAnswering(true)} />}
-      {answers && answered && revealNotice && <IconButton icon={CornerUpLeft} label="Show what this answers" onClick={() => revealNotice(answers)} />}
       <IconButton icon={isAgentTextShown ? LayoutList : FileText} label={isAgentTextShown ? "Show the card" : "Show the agent's text"} onClick={() => setFlipped((value) => !value)} />
     </>
   )
   return (
-    <div className="my-1" data-factory-notice={noticeKey}>
+    <div className="my-1">
       {isAgentTextShown ? (
         <>
           <StaticRow icon={Factory} summary={<span className="min-w-0 flex-1 truncate">{card.title}</span>} actions={actions} />

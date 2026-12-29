@@ -42,14 +42,14 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanTree`](#interface-PlanTree) | function | ×2 | ×3 |  | `src/frontend/features/factory/panel/PlanTree.tsx:447-545` |
-| [`ConventionalTitle`](#interface-ConventionalTitle) | function | ×1 | ×1 | A conventional commit title with its scope, else its type, as a tag. | `src/frontend/features/factory/panel/PlanTree.tsx:344-352` |
+| [`PlanTree`](#interface-PlanTree) | function | ×2 | ×3 |  | `src/frontend/features/factory/panel/PlanTree.tsx:446-544` |
+| [`ConventionalTitle`](#interface-ConventionalTitle) | function | ×1 | ×1 | A conventional commit title with its scope, else its type, as a tag. | `src/frontend/features/factory/panel/PlanTree.tsx:343-351` |
 | [`SlimTreeContext`](#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:52` |
-| [`useTreeViewAction`](#interface-useTreeViewAction) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/PlanTree.tsx:157-163` |
+| [`useTreeViewAction`](#interface-useTreeViewAction) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/PlanTree.tsx:156-162` |
 
 <a id="interface-PlanTree"></a>
 
-**`PlanTree`** · `src/frontend/features/factory/panel/PlanTree.tsx:447-545` · function · ×2 files · ×3 uses
+**`PlanTree`** · `src/frontend/features/factory/panel/PlanTree.tsx:446-544` · function · ×2 files · ×3 uses
 
 ```tsx
 export function PlanTree({ tree, unloadedPart, planTitle, planHeader, planHeaderEditor, focusId, belowPlanRow, onOpenSpecification }: {
@@ -69,7 +69,7 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, planHeader
 
 <a id="interface-ConventionalTitle"></a>
 
-**`ConventionalTitle`** · `src/frontend/features/factory/panel/PlanTree.tsx:344-352` · function · ×1 files · ×1 uses
+**`ConventionalTitle`** · `src/frontend/features/factory/panel/PlanTree.tsx:343-351` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ConventionalTitle({ title, className }: { title: string; className?: string })
@@ -89,7 +89,7 @@ Whether the trees below stand in a slim sidebar: they show neither figures nor b
 
 <a id="interface-useTreeViewAction"></a>
 
-**`useTreeViewAction`** · `src/frontend/features/factory/panel/PlanTree.tsx:157-163` · function · ×1 files · ×2 uses
+**`useTreeViewAction`** · `src/frontend/features/factory/panel/PlanTree.tsx:156-162` · function · ×1 files · ×2 uses
 
 ```tsx
 export function useTreeViewAction(): RowAction | null

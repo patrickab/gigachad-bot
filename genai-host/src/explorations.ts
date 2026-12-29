@@ -7,7 +7,9 @@ import {
   type FindingRef, type PanelSection,
 } from "memory-store/exploration";
 import type { Answer } from "./answer-schemas.ts";
+import { methodNotAllowed } from "./auth.ts";
 import { startCleanUp } from "./explainers.ts";
+import { isRecord } from "./json.ts";
 
 type Options = { root?: string };
 
@@ -37,10 +39,6 @@ function openSectionsOf(url: URL): PanelSection[] {
     throw new InvalidRequest(`open takes ${PANEL_SECTIONS.join(" or ")}, got ${sections.join(", ")}`);
   }
   return sections as PanelSection[];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 async function readBody(request: Request): Promise<Record<string, unknown>> {
@@ -115,7 +113,7 @@ const ERROR_STATUS: Record<string, number> = { invalid: 400, invalid_path: 400, 
 export async function handleExplorations(request: Request, url: URL, options: Options = {}): Promise<Response | undefined> {
   const route = ROUTES[url.pathname];
   if (!route) return undefined;
-  if (request.method !== route.method) return Response.json({ error: "method_not_allowed" }, { status: 405 });
+  if (request.method !== route.method) return methodNotAllowed();
   try {
     return Response.json(await route.answer(request, url, options));
   } catch (error) {

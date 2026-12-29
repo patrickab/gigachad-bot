@@ -1,3 +1,4 @@
+// The model picker over a stubbed backend: choosing models, managing providers and what runs in a preview.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ModelDropdown } from "@/features/settings/ModelDropdown"
@@ -23,8 +24,7 @@ const onlineCatalog: PiCatalog = {
   online: true,
   gateway: "http://127.0.0.1:4000/v1",
   provider_id: "litellm_proxy",
-  providers: [{ id: "anthropic", label: "Anthropic", models: [{ id: "anthropic/claude-opus-5", name: "Claude Opus 5", vision: true, context_window: 200000, thinking_levels: ["off", "low", "medium", "high"] }] }],
-  error: null,
+  providers: [{ id: "anthropic", label: "Anthropic", models: [{ id: "anthropic/claude-opus-5", context_window: 200000 }] }],
 }
 
 function openSettings() {
@@ -175,7 +175,7 @@ describe("ModelDropdown in a preview", () => {
     previewApi.fetchPreviewModels.mockReset().mockResolvedValue({ model: CHEAP, picked: [] })
     previewApi.pickPreviewModel.mockReset().mockResolvedValue({ model: CHEAP, picked: ["anthropic/claude-opus-5"] })
   })
-  afterEach(() => { vi.unstubAllEnvs(); resetResources() })
+  afterEach(() => { vi.unstubAllEnvs() })
 
   it("shows the cheap model for a stored one nobody picked, and the stored one once it was picked", async () => {
     show("litellm_proxy/anthropic/claude-opus-5")
@@ -191,15 +191,15 @@ describe("ModelDropdown in a preview", () => {
   })
 
   it("selects a model only after the preview may run it", async () => {
-    let allow = (_: unknown) => {}
-    previewApi.pickPreviewModel.mockReturnValue(new Promise((resolve) => { allow = resolve }))
+    const allowed = Promise.withResolvers<unknown>()
+    previewApi.pickPreviewModel.mockReturnValue(allowed.promise)
     const onSelect = show(`litellm_proxy/${CHEAP}`)
     await waitFor(() => expect(previewApi.fetchPreviewModels).toHaveBeenCalled())
     await act(async () => {})
     fireEvent.click(screen.getByRole("button", { name: `Model: ${CHEAP}` }))
     pickOpus()
     expect(onSelect).not.toHaveBeenCalled()
-    allow({ model: CHEAP, picked: ["anthropic/claude-opus-5"] })
+    allowed.resolve({ model: CHEAP, picked: ["anthropic/claude-opus-5"] })
     await waitFor(() => expect(onSelect).toHaveBeenCalledWith("litellm_proxy/anthropic/claude-opus-5"))
   })
 

@@ -31,9 +31,9 @@ The memory itself, with its rules and storage, belongs to the memory-store packa
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleMemory`](memory/routes.ts.md#interface-handleMemory) | function | ×1 | ×1 |  | `genai-host/src/memory/routes.ts:55-65` |
+| [`handleMemory`](memory/routes.ts.md#interface-handleMemory) | function | ×1 | ×1 |  | `genai-host/src/memory/routes.ts:56-66` |
 
-**`handleMemory`** · `genai-host/src/memory/routes.ts:55-65` · function · ×1 files · ×1 uses
+**`handleMemory`** · `genai-host/src/memory/routes.ts:56-66` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleMemory(request: Request, url: URL, options: UserMemoryOptions = {}): Promise<Response | undefined>

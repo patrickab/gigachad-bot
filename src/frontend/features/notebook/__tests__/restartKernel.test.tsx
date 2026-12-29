@@ -1,7 +1,7 @@
 // The editor's restart button when the restart fails: only a kernel that is really gone is replaced.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { ServerConnection } from "@jupyterlab/services"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { beforeEach, expect, it, vi } from "vitest"
 import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { NotebookEditor } from "../NotebookEditor"
 import { createNotebookTextStore } from "../notebookTextStore"
@@ -63,14 +63,10 @@ async function restartKernel() {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks()
   world.kernel.status = "idle"
   world.kernel.restart.mockReset()
 })
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
-
 it.each([
   ["the network fails", new ServerConnection.NetworkError(new TypeError("Failed to fetch")), networkFails, "Failed to fetch"],
   ["the server cannot say whether it has the kernel", refusedRestart, respond(503), "Exception restarting kernel"],

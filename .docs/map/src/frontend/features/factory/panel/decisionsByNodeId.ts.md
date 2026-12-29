@@ -21,15 +21,15 @@ The owner's open decisions by the node of the plan graph they belong to.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDecisionsByNodeId`](#interface-useDecisionsByNodeId) | function | ×1 | ×1 | `decisions` by their node of `work`; the same map until its content changes, as the graph lays out anew for another. | `src/frontend/features/factory/panel/decisionsByNodeId.ts:11-17` |
+| [`useDecisionsByNodeId`](#interface-useDecisionsByNodeId) | function | ×1 | ×1 | `decisions` by their node of `work`; the same map until its content changes, as the graph lays out anew for another. | `src/frontend/features/factory/panel/decisionsByNodeId.ts:11-15` |
 
 <a id="interface-useDecisionsByNodeId"></a>
 
-**`useDecisionsByNodeId`** · `src/frontend/features/factory/panel/decisionsByNodeId.ts:11-17` · function · ×1 files · ×1 uses
+**`useDecisionsByNodeId`** · `src/frontend/features/factory/panel/decisionsByNodeId.ts:11-15` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDecisionsByNodeId(
-  decisions: readonly DecisionItem[], cards: readonly OverviewCard[], work: WorkGraph | undefined,
+  decisions: readonly DecisionItem[], cards: readonly OverviewCard[], work: WorkGraph,
 ): ReadonlyMap<string, readonly DecisionItem[]>
 ```
 

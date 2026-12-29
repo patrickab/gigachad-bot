@@ -28,19 +28,19 @@ The graph of a repository's plans with the links between them, opened from the f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryGraphPage`](#interface-FactoryGraphPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:19-54` |
+| [`FactoryGraphPage`](#interface-FactoryGraphPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:19-53` |
 
 <a id="interface-FactoryGraphPage"></a>
 
-**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:19-54` · function · ×1 files · ×1 uses
+**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:19-53` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown = true, onOpenItem }: {
+export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem }: {
   brainstormRef: BrainstormRef
   origin: string | null
   /** The ids the page's session owns records as. */
   ownIds: readonly string[]
-  isShown?: boolean
+  isShown: boolean
   onOpenItem: (target: DocumentTarget, title: string) => void
 })
 ```

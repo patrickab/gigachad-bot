@@ -29,7 +29,8 @@ from lib.foundation.addresses import address, tailnet_port
 from lib.previews import factory_preview, preview_plans, preview_runtime
 from lib.previews.factory_preview import get_preview, start_preview
 from lib.previews.preview_runtime import Preview, PreviewError, PreviewNotConfigured, stop_preview
-from tests.support.database import database_url_fixture  # noqa: F401
+from tests.shell import fake_command
+from tests.support.database import database_exists, database_url_fixture  # noqa: F401
 from tests.support.git import git
 from tests.support.processes import file_server, free_ports, is_running, requires_proc, still_running
 from tests.support.routes import request_identity, route_client
@@ -451,10 +452,6 @@ def test_a_preview_with_a_database_gets_an_empty_one_named_after_the_task_and_st
     name = f"gigachad_preview_{task_id}"
     task = _task(tmp_path, _shell('echo "$DATABASE"; exec sleep 30', database=True, env={"DATABASE": "{database_url}"}), task_id)
 
-    def exists() -> bool:
-        with psycopg.connect(database_url) as connection:
-            return connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
-
     start_preview(task)
 
     assert _state(task.id).database == name
@@ -464,7 +461,7 @@ def test_a_preview_with_a_database_gets_an_empty_one_named_after_the_task_and_st
 
     stop_preview(task.id)
 
-    assert not exists()
+    assert not database_exists(database_url, name)
 
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
@@ -490,8 +487,8 @@ def tasks(tmp_path, monkeypatch) -> dict[str, FactoryTaskRef]:
     return known
 
 
-def _client(has_host_access: bool = True) -> TestClient:
-    return route_client(router, overrides={get_request_identity: request_identity(has_host_access)})
+def _client() -> TestClient:
+    return route_client(router, overrides={get_request_identity: request_identity()})
 
 
 def test_the_routes_start_show_and_stop_a_tasks_preview(tmp_path, tasks):
@@ -528,7 +525,7 @@ def test_reading_and_stopping_a_preview_by_full_id_ask_the_core_nothing(tmp_path
     assert client.get(path).json() is None
 
 
-def test_the_routes_refuse_unknown_tasks_missing_previews_and_logins_without_host_access(tmp_path, tasks):
+def test_the_routes_refuse_unknown_tasks_and_missing_previews(tmp_path, tasks):
     plain = tasks[PLAIN_ID] = _task(tmp_path, None, PLAIN_ID)
     client = _client()
 
@@ -540,11 +537,6 @@ def test_the_routes_refuse_unknown_tasks_missing_previews_and_logins_without_hos
     unconfigured = client.post(f"/api/factory/tasks/{plain.id}/preview/start")
     assert unconfigured.status_code == 409
     assert "has no preview section" in unconfigured.json()["detail"]
-
-    outsider = _client(has_host_access=False)
-    assert outsider.get(f"/api/factory/tasks/{plain.id}/preview").status_code == 403
-    assert outsider.post(f"/api/factory/tasks/{plain.id}/preview/start").status_code == 403
-    assert outsider.post(f"/api/factory/tasks/{plain.id}/preview/stop").status_code == 403
 
 
 def test_a_preview_runs_in_an_export_of_the_task_branch_and_never_touches_the_worktree(tmp_path, previews):
@@ -605,17 +597,13 @@ def test_a_previews_database_is_made_and_dropped_on_the_preview_server(tmp_path,
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", "postgresql://prod@127.0.0.1:1/unreachable")
     monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", database_url)
     task = _task(tmp_path, _shell("exec sleep 30", database=True), f"server{uuid4().hex[:8]}")
-
-    def exists() -> bool:
-        with psycopg.connect(database_url) as connection:
-            query = "SELECT 1 FROM pg_database WHERE datname = %s"
-            return connection.execute(query, (f"gigachad_preview_{task.id}",)).fetchone() is not None
+    name = f"gigachad_preview_{task.id}"
 
     start_preview(task)
-    assert exists()
+    assert database_exists(database_url, name)
 
     stop_preview(task.id)
-    assert not exists()
+    assert not database_exists(database_url, name)
 
 
 REVIEW_TASK_ID = "4b5c6d7e-8f90-4a1b-9c2d-3e4f5a6b7c8d"
@@ -684,9 +672,7 @@ def test_a_failed_review_start_drops_its_database(tmp_path, monkeypatch, capsys,
 
     assert _review("review-start", task, monkeypatch, capsys)[0] == 1
 
-    with psycopg.connect(database_url) as connection:
-        query = "SELECT 1 FROM pg_database WHERE datname = %s"
-        assert connection.execute(query, (f"gigachad_preview_review-{task.id}",)).fetchone() is None
+    assert not database_exists(database_url, f"gigachad_preview_review-{task.id}")
 
 
 def test_a_review_stop_frees_what_its_start_took_spares_the_ui_preview_and_may_run_again(tmp_path, previews, monkeypatch, capsys):
@@ -867,8 +853,7 @@ def test_a_preview_whose_backend_does_not_use_the_stand_in_keeps_nothing_it_was_
     commands = tmp_path / "commands"
     commands.mkdir()
     for name in ("factory", "bun"):
-        (commands / name).write_text(f"#!/bin/sh\necho {sys.executable}\n")
-        (commands / name).chmod(0o755)
+        fake_command(commands, name, f"echo {sys.executable}\n")
     monkeypatch.setenv("PATH", f"{commands}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(owner.agent_dir))
     monkeypatch.setenv("MEMORY_STORE_ROOT", str(owner.stores))

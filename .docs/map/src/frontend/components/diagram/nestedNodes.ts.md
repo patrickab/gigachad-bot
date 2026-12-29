@@ -10,6 +10,7 @@ Consumes:
 
 Provides:
 - React Flow nodes with parents before their children, an order the connection routing relies on
+- The absolute position of any live flow node, which routing and the surface camera share
 - The live cards in absolute coordinates for routing, also in the middle of a drag
 - A merge that keeps selection, measurements and drag state while everything else comes from the rebuilt list
 
@@ -49,8 +50,9 @@ Facts:
 | [`NestableCard`](#interface-NestableCard) | interface | ×2 | ×4 |  | `src/frontend/components/diagram/nestedNodes.ts:9-17` |
 | [`nestCards`](#interface-nestCards) | function | ×2 | ×2 | React Flow nodes for the cards, parents before their children; `contentOf` gives the rest, such as `type` and `data`. | `src/frontend/components/diagram/nestedNodes.ts:30-47` |
 | [`RoutableNode`](#interface-RoutableNode) | type | ×1 | ×1 | `compound`: frames other cards, so connections may cross it. | `src/frontend/components/diagram/nestedNodes.ts:27` |
-| [`reconcile`](#interface-reconcile) | function | ×1 | ×2 | The `next` items with the selection, measurements and drags of the `current` ones; an item being dragged stays as it is. | `src/frontend/components/diagram/nestedNodes.ts:69-80` |
-| [`routeCards`](#interface-routeCards) | function | ×1 | ×1 | Live flow nodes as cards in absolute coordinates. | `src/frontend/components/diagram/nestedNodes.ts:50-63` |
+| [`absolutePositions`](#interface-absolutePositions) | function | ×1 | ×1 | Looks up the absolute position of a flow node among `nodes`; a parent that is not among them counts as none. | `src/frontend/components/diagram/nestedNodes.ts:50-59` |
+| [`reconcile`](#interface-reconcile) | function | ×1 | ×2 | The `next` items with the selection, measurements and drags of the `current` ones; an item being dragged stays as it is. | `src/frontend/components/diagram/nestedNodes.ts:75-86` |
+| [`routeCards`](#interface-routeCards) | function | ×1 | ×1 | Live flow nodes as cards in absolute coordinates. | `src/frontend/components/diagram/nestedNodes.ts:62-69` |
 | [`NodePlacement`](#interface-NodePlacement) | interface | ×0 | ×0 |  | `src/frontend/components/diagram/nestedNodes.ts:19-24` |
 
 <a id="interface-FALLBACK_SIZE"></a>
@@ -91,9 +93,19 @@ export type RoutableNode
 
 `compound`: frames other cards, so connections may cross it.
 
+<a id="interface-absolutePositions"></a>
+
+**`absolutePositions`** · `src/frontend/components/diagram/nestedNodes.ts:50-59` · function · ×1 files · ×1 uses
+
+```ts
+export function absolutePositions(nodes: readonly Node[]): (node: Node) => Point
+```
+
+Looks up the absolute position of a flow node among `nodes`; a parent that is not among them counts as none.
+
 <a id="interface-reconcile"></a>
 
-**`reconcile`** · `src/frontend/components/diagram/nestedNodes.ts:69-80` · function · ×1 files · ×2 uses
+**`reconcile`** · `src/frontend/components/diagram/nestedNodes.ts:75-86` · function · ×1 files · ×2 uses
 
 ```ts
 export function reconcile<T extends { id: string }>(current: T[], next: T[]): T[]
@@ -103,7 +115,7 @@ The `next` items with the selection, measurements and drags of the `current` one
 
 <a id="interface-routeCards"></a>
 
-**`routeCards`** · `src/frontend/components/diagram/nestedNodes.ts:50-63` · function · ×1 files · ×1 uses
+**`routeCards`** · `src/frontend/components/diagram/nestedNodes.ts:62-69` · function · ×1 files · ×1 uses
 
 ```ts
 export function routeCards(nodes: readonly RoutableNode[]): RouteCard[]

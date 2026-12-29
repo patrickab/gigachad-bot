@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import random
 from uuid import uuid4
 
 import psycopg
@@ -13,7 +12,6 @@ from backend.identity import RequestIdentity
 from backend.routes.sync import stream_changes
 from backend.sync import CHANNEL, QUEUE_MAXSIZE, ChangeBroker
 from lib.storage.changes import UserScope, head_cursor, latest_changes
-from lib.storage.db_schema import SCHEMA_DIRECTORY
 from tests.support.database import clean_database_fixture, create_device, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.listeners import terminate_listeners, wait_until_listening
 
@@ -170,23 +168,6 @@ def _rows(pool) -> list[tuple]:
         return connection.execute("SELECT user_id, resource_kind, resource_key FROM changes ORDER BY seq").fetchall()
 
 
-def test_pruning_superseded_rows_keeps_replay_identical_for_every_cursor(postgres_pool):
-    users = [create_user(postgres_pool, "alice@example.test"), create_user(postgres_pool, "bob@example.test")]
-    shuffle = random.Random(13)
-    for version in range(1, 121):
-        user, kind, key = shuffle.choice(users), shuffle.choice(("document", "asset")), shuffle.choice(("a", "b", "c", "d"))
-        _change(postgres_pool, user, key, kind=kind, version=version)
-    head = max(head_cursor(postgres_pool, user) for user in users)
-    before = {(user, since): latest_changes(postgres_pool, user, since) for user in users for since in range(head + 1)}
-
-    with postgres_pool.connection() as connection:
-        connection.execute((SCHEMA_DIRECTORY / "0013_prune_superseded_changes.sql").read_text())
-
-    remaining = _rows(postgres_pool)
-    assert len(remaining) == len(set(remaining))
-    assert before == {(user, since): latest_changes(postgres_pool, user, since) for user in users for since in range(head + 1)}
-
-
 def test_record_prunes_only_superseded_rows_of_the_same_resource(postgres_pool):
     alice = create_user(postgres_pool, "alice@example.test")
     bob = create_user(postgres_pool, "bob@example.test")
@@ -238,18 +219,6 @@ async def test_broker_delivers_only_the_subscribed_user(postgres_pool):
         await broker.stop()
 
     assert (event["seq"], event["resource_key"], event["user_id"]) == (seq, "alice.md", str(alice))
-
-
-async def test_broker_closes_subscriber_that_stops_reading():
-    user_id = uuid4()
-    broker = ChangeBroker()
-
-    async with broker.subscribe(user_id) as events:
-        for seq in range(QUEUE_MAXSIZE + 5):
-            broker.dispatch(json.dumps({"seq": seq, "user_id": str(user_id), "resource_key": "a.md"}))
-        delivered = await asyncio.wait_for(_collect(events), timeout=5)
-
-    assert len(delivered) <= QUEUE_MAXSIZE
 
 
 async def test_stream_replays_missed_changes_then_live_ones(postgres_pool, monkeypatch):
@@ -316,20 +285,21 @@ async def test_stream_without_since_announces_the_head_then_only_later_changes(p
     assert (json.loads(live["data"])["seq"], json.loads(live["data"])["resource_key"]) == (live_seq, "new.md")
 
 
-async def test_a_closed_subscriber_gets_no_change_that_follows_a_discarded_one():
+async def test_broker_closes_a_subscriber_that_stops_reading_before_a_change_goes_missing():
     user_id = uuid4()
     broker = ChangeBroker()
 
     async with broker.subscribe(user_id) as events:
-        for seq in range(QUEUE_MAXSIZE + 1):
+        for seq in range(QUEUE_MAXSIZE + 5):
             broker.dispatch(json.dumps({"seq": seq, "user_id": str(user_id), "resource_key": "a.md"}))
         delivered = await asyncio.wait_for(_collect(events), timeout=5)
 
+    assert len(delivered) <= QUEUE_MAXSIZE
     assert [event["seq"] for event in delivered] == list(range(len(delivered)))
 
 
 async def test_a_change_missed_while_the_listener_was_cut_reaches_the_client_that_resumes(postgres_pool, monkeypatch):
-    monkeypatch.setattr(sync, "_BACKOFF_SECONDS", (0.05,))
+    monkeypatch.setattr(sync, "RETRY_SECONDS", 0.05)
     broker = ChangeBroker()
     monkeypatch.setattr("backend.routes.sync.get_postgres_pool", lambda: postgres_pool)
     monkeypatch.setattr("backend.routes.sync.get_change_broker", lambda: broker)

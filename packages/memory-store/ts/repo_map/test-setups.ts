@@ -3,6 +3,7 @@
  * `affected-tests.ts`. Configurations are read, never executed: one whose files cannot be told is marked as unreadable.
  */
 import { posix } from "node:path";
+import { isRecord } from "../plugin-kit.ts";
 import { loadGrammar, parse, type Node } from "./analysis/grammars.ts";
 import { languageOf, type FileAnalysis, type LanguageId, type ParseOutcome } from "./analysis/index.ts";
 import { unitFor } from "./analysis/languages/index.ts";
@@ -64,10 +65,6 @@ export function parsedOrNull(parseText: (text: string) => unknown, text: string)
   } catch {
     return null;
   }
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Adds to every test configuration of `graph`, and to each script one imports or extends, the files it names for the test run. */
@@ -184,7 +181,7 @@ function resolveSetupFile(
 ): string[] | null {
   const files = new Set(graph.keys());
   const scriptBeside = posix.join(posix.dirname(configurationPath), "configuration.ts");
-  const candidatesOf = unitFor(scriptBeside)!.resolution!.resolverFor(scriptBeside, files, new Map());
+  const candidatesOf = unitFor(scriptBeside)!.resolution.resolverFor(scriptBeside, files, new Map());
   const isRelative = /^\.\.?(\/|$)/.test(name);
   for (const candidate of name.startsWith("/") ? [] : candidatesOf(isRelative ? name : `./${name}`)) {
     if (files.has(candidate)) return [candidate];

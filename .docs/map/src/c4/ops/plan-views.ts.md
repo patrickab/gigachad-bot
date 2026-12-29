@@ -31,6 +31,7 @@ Facts:
 - [`src/c4/ops/context.ts`](context.ts.md)
 - [`src/c4/ops/operation.ts`](operation.ts.md)
 - [`src/c4/ops/text.ts`](text.ts.md)
+- [`src/c4/wire.ts`](../wire.ts.md)
 - [`src/c4/workspace.ts`](../workspace.ts.md)
 
 ## Imported by
@@ -43,15 +44,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dropEntries`](#interface-dropEntries) | function | ×1 | ×1 | A rule left empty goes entirely. | `src/c4/ops/plan-views.ts:37-52` |
-| [`followUp`](#interface-followUp) | function | ×1 | ×1 | The extra operation needed when the view does not yet show what `operation` intended: an element no rule reaches is… | `src/c4/ops/plan-views.ts:94-110` |
-| [`includeInView`](#interface-includeInView) | function | ×1 | ×1 |  | `src/c4/ops/plan-views.ts:59-76` |
-| [`predicates`](#interface-predicates) | function | ×1 | ×1 | The view's `include`/`exclude` rules, with the element each plain entry names. | `src/c4/ops/plan-views.ts:18-28` |
-| [`removeFromView`](#interface-removeFromView) | function | ×1 | ×1 | Drops the element's own include, or excludes it by name when it has none. | `src/c4/ops/plan-views.ts:79-88` |
+| [`dropEntries`](#interface-dropEntries) | function | ×1 | ×1 | A rule left empty goes entirely. | `src/c4/ops/plan-views.ts:38-53` |
+| [`followUp`](#interface-followUp) | function | ×1 | ×1 | The extra operation needed when the view does not yet show what `operation` intended: an element no rule reaches is… | `src/c4/ops/plan-views.ts:95-111` |
+| [`includeInView`](#interface-includeInView) | function | ×1 | ×1 |  | `src/c4/ops/plan-views.ts:60-77` |
+| [`predicates`](#interface-predicates) | function | ×1 | ×1 | The view's `include`/`exclude` rules, with the element each plain entry names. | `src/c4/ops/plan-views.ts:19-29` |
+| [`removeFromView`](#interface-removeFromView) | function | ×1 | ×1 | Drops the element's own include, or excludes it by name when it has none. | `src/c4/ops/plan-views.ts:80-89` |
 
 <a id="interface-dropEntries"></a>
 
-**`dropEntries`** · `src/c4/ops/plan-views.ts:37-52` · function · ×1 files · ×1 uses
+**`dropEntries`** · `src/c4/ops/plan-views.ts:38-53` · function · ×1 files · ×1 uses
 
 ```ts
 export function dropEntries(c: PlanContext, view: ViewNode, doomed: Set<AstNode>): TextEdit[]
@@ -61,7 +62,7 @@ A rule left empty goes entirely.
 
 <a id="interface-followUp"></a>
 
-**`followUp`** · `src/c4/ops/plan-views.ts:94-110` · function · ×1 files · ×1 uses
+**`followUp`** · `src/c4/ops/plan-views.ts:95-111` · function · ×1 files · ×1 uses
 
 ```ts
 export async function followUp(ws: Workspace, operation: Operation, created: string | null): Promise<Operation | null>
@@ -72,7 +73,7 @@ an element no rule reaches is included by name, one still drawn after its remova
 
 <a id="interface-includeInView"></a>
 
-**`includeInView`** · `src/c4/ops/plan-views.ts:59-76` · function · ×1 files · ×1 uses
+**`includeInView`** · `src/c4/ops/plan-views.ts:60-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function includeInView(c: PlanContext, op: Op<'includeInView'>): Plan
@@ -80,7 +81,7 @@ export function includeInView(c: PlanContext, op: Op<'includeInView'>): Plan
 
 <a id="interface-predicates"></a>
 
-**`predicates`** · `src/c4/ops/plan-views.ts:18-28` · function · ×1 files · ×1 uses
+**`predicates`** · `src/c4/ops/plan-views.ts:19-29` · function · ×1 files · ×1 uses
 
 ```ts
 export function predicates(c: PlanContext, view: ViewNode)
@@ -90,7 +91,7 @@ The view's `include`/`exclude` rules, with the element each plain entry names.
 
 <a id="interface-removeFromView"></a>
 
-**`removeFromView`** · `src/c4/ops/plan-views.ts:79-88` · function · ×1 files · ×1 uses
+**`removeFromView`** · `src/c4/ops/plan-views.ts:80-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function removeFromView(c: PlanContext, op: Op<'removeFromView'>): Plan

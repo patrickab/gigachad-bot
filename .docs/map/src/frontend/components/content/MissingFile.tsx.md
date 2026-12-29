@@ -34,7 +34,6 @@ Facts:
 - [`src/frontend/components/content/PlotDraft.tsx`](PlotDraft.tsx.md)
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/pdf/PdfLoadFailure.tsx`](pdf/PdfLoadFailure.tsx.md)
-- [`src/frontend/features/chat/messages/SandboxOutputElement.tsx`](../../features/chat/messages/SandboxOutputElement.tsx.md)
 - [`src/frontend/features/conversation/MessageAttachments.tsx`](../../features/conversation/MessageAttachments.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentHoverCard.tsx`](../../features/conversation/preview/AttachmentHoverCard.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../../features/conversation/preview/AttachmentPreview.tsx.md)
@@ -47,7 +46,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileImage`](#interface-FileImage) | function | ×7 | ×7 |  | `src/frontend/components/content/MissingFile.tsx:44-49` |
+| [`FileImage`](#interface-FileImage) | function | ×6 | ×6 |  | `src/frontend/components/content/MissingFile.tsx:44-49` |
 | [`MissingFile`](#interface-MissingFile) | function | ×4 | ×4 | Says that the file `name` is missing; `fontSize` (px) scales the whole notice. | `src/frontend/components/content/MissingFile.tsx:10-22` |
 | [`useLoadFailure`](#interface-useLoadFailure) | function | ×3 | ×3 |  | `src/frontend/components/content/MissingFile.tsx:29-35` |
 | [`FileVideo`](#interface-FileVideo) | function | ×2 | ×2 |  | `src/frontend/components/content/MissingFile.tsx:51-55` |
@@ -55,7 +54,7 @@ Facts:
 
 <a id="interface-FileImage"></a>
 
-**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:44-49` · function · ×7 files · ×7 uses
+**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:44-49` · function · ×6 files · ×6 uses
 
 ```tsx
 export function FileImage({ src, name, missingClassName, alt = name, ...props }: FileMediaProps & Omit<ComponentProps<"img">, "src" | "onError">)

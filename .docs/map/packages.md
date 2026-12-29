@@ -2,7 +2,7 @@
 
 Self-contained packages the app builds on: agent factory and control, model calls, merging, stored knowledge and more.
 
-Each package solves one problem behind an interface of its own, so that more than one program can use it: the app runs its agents through harness-bridge, for example, and so does the agent factory when its settings turn that on.
+Each package solves one problem behind an interface of its own, so that more than one program can use it: the app runs its agents through harness-bridge, for example, and so does the agent factory.
 
 genai-host, the app's local service for models and agents, takes model calls from completion-bridge, agent threads from harness-bridge and the user's long-term memory from memory-store. agent-catalogues is where the sources of installable agents, skills and connectors are offered for genai-host to install into harness-bridge's library. The agent factory, which has agents code changes in the background, stands beside the app: it is installed as a command from promoted releases, so a change to its code takes effect there only after a promotion. merge-queue holds how work lands on a branch of a git repository, such as moving the branch under a lock. machine-settings answers what differs per machine, such as its core count, and whether the machine is short of CPU or memory, to TypeScript code as an import and to other callers as a command.
 
@@ -60,23 +60,23 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`Usage`](packages/agent-factory/src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:219` |
 | [`WaveReview`](packages/agent-factory/src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:492-510` |
 | [`WaveTaskEntry`](packages/agent-factory/src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:35` |
-| [`addFindings`](packages/memory-store/ts/exploration/index.ts.md#interface-addFindings) | function | ×1 | ×1 | Adds `proposals`, all or none, and answers those added. One whose title, category and places of evidence a held finding… | `packages/memory-store/ts/exploration/index.ts:230-250` |
+| [`addFindings`](packages/memory-store/ts/exploration/index.ts.md#interface-addFindings) | function | ×1 | ×1 | Adds `proposals`, all or none, and answers those added. One whose title, category and places of evidence a held finding… | `packages/memory-store/ts/exploration/index.ts:220-240` |
 | [`appendPlanEvent`](packages/agent-factory/src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`appendWaveEvents`](packages/agent-factory/src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:279-294` |
-| [`applyExplainerReport`](packages/memory-store/ts/exploration/index.ts.md#interface-applyExplainerReport) | function | ×1 | ×1 | Applies every usable outcome of `report`, an `ExplainerReport`; throws `invalid` for one of another shape. `by` names… | `packages/memory-store/ts/exploration/index.ts:367-381` |
+| [`applyExplainerReport`](packages/memory-store/ts/exploration/index.ts.md#interface-applyExplainerReport) | function | ×1 | ×1 | Applies every usable outcome of `report`, an `ExplainerReport`; throws `invalid` for one of another shape. `by` names… | `packages/memory-store/ts/exploration/index.ts:357-371` |
 | [`create`](packages/agent-factory/src/base/store.ts.md#interface-create) | function | ×1 | ×1 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
 | [`createWave`](packages/agent-factory/src/wave/wave-store.ts.md#interface-createWave) | function | ×1 | ×1 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:251-262` |
 | [`factoryHome`](packages/agent-factory/src/base/home.ts.md#interface-factoryHome) | function | ×1 | ×1 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`handLockFile`](packages/agent-factory/src/base/lock.ts.md#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](packages/agent-factory/src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`openBrainstorm`](packages/agent-factory/src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:481-486` |
-| [`recordExplainFailure`](packages/memory-store/ts/exploration/index.ts.md#interface-recordExplainFailure) | function | ×1 | ×1 | Adds one failure to those of `run.ids` that are still open and unexplained; nothing for a clean-up. | `packages/memory-store/ts/exploration/index.ts:384-388` |
+| [`recordExplainFailure`](packages/memory-store/ts/exploration/index.ts.md#interface-recordExplainFailure) | function | ×1 | ×1 | Adds one failure to those of `run.ids` that are still open and unexplained; nothing for a clean-up. | `packages/memory-store/ts/exploration/index.ts:374-378` |
 | [`registerRepo`](packages/agent-factory/src/base/home.ts.md#interface-registerRepo) | function | ×1 | ×1 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
 | [`repoDirName`](packages/agent-factory/src/base/home.ts.md#interface-repoDirName) | function | ×1 | ×1 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:69-71` |
-| [`reportFinding`](packages/memory-store/ts/exploration/index.ts.md#interface-reportFinding) | function | ×1 | ×2 | Stores what an agent noticed in `repository`, or counts it as one more sighting of the finding it repeats. | `packages/memory-store/ts/exploration/index.ts:284-300` |
-| [`resolveFindings`](packages/memory-store/ts/exploration/index.ts.md#interface-resolveFindings) | function | ×1 | ×1 | Marks the findings `ids` resolved, all or none; their verdicts stay and an earlier resolution is replaced. Those… | `packages/memory-store/ts/exploration/index.ts:394-416` |
+| [`reportFinding`](packages/memory-store/ts/exploration/index.ts.md#interface-reportFinding) | function | ×1 | ×2 | Stores what an agent noticed in `repository`, or counts it as one more sighting of the finding it repeats. | `packages/memory-store/ts/exploration/index.ts:274-290` |
+| [`resolveFindings`](packages/memory-store/ts/exploration/index.ts.md#interface-resolveFindings) | function | ×1 | ×1 | Marks the findings `ids` resolved, all or none; their verdicts stay and an earlier resolution is replaced. Those… | `packages/memory-store/ts/exploration/index.ts:384-406` |
 | [`specificationMarkdown`](packages/agent-factory/src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:117-121` |
-| [`startExploration`](packages/memory-store/ts/exploration/index.ts.md#interface-startExploration) | function | ×1 | ×1 | Starts the exploration at the path `exploration` with `start`, an object of the texts `goal`, `yardstick` and… | `packages/memory-store/ts/exploration/index.ts:172-183` |
+| [`startExploration`](packages/memory-store/ts/exploration/index.ts.md#interface-startExploration) | function | ×1 | ×1 | Starts the exploration at the path `exploration` with `start`, an object of the texts `goal`, `yardstick` and… | `packages/memory-store/ts/exploration/index.ts:157-168` |
 | [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | function | ×1 | ×1 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:64-66` |
 | [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
 | [`writeTask`](packages/agent-factory/src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:162-164` |
@@ -221,7 +221,7 @@ of the wave's `roles.coder`, resolved against the wave's stored settings when th
 given when it is declared and taken by its launch. `review`: the wave's reviewer judges this task before it merges;
 absent: only the wave's final review sees its change.
 
-**`addFindings`** · `packages/memory-store/ts/exploration/index.ts:230-250` · function · ×1 files · ×1 uses
+**`addFindings`** · `packages/memory-store/ts/exploration/index.ts:220-240` · function · ×1 files · ×1 uses
 
 ```ts
 export async function addFindings(
@@ -256,7 +256,7 @@ appends to the same wave nor reads it with `readWave`, which may take the lock i
 `readEvents` answers the wave's events under that lock. Returns the events as written, null when the function returned
 null.
 
-**`applyExplainerReport`** · `packages/memory-store/ts/exploration/index.ts:367-381` · function · ×1 files · ×1 uses
+**`applyExplainerReport`** · `packages/memory-store/ts/exploration/index.ts:357-371` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyExplainerReport(
@@ -307,7 +307,7 @@ export async function openBrainstorm(repo: string, origin?: string): Promise<Bra
 
 The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as that session's.
 
-**`recordExplainFailure`** · `packages/memory-store/ts/exploration/index.ts:384-388` · function · ×1 files · ×1 uses
+**`recordExplainFailure`** · `packages/memory-store/ts/exploration/index.ts:374-378` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordExplainFailure(run: ExplainerRun, reason: string, by: string, options: StoreOptions = {}): Promise<void>
@@ -331,7 +331,7 @@ export function repoDirName(repo: string): string
 
 Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it.
 
-**`reportFinding`** · `packages/memory-store/ts/exploration/index.ts:284-300` · function · ×1 files · ×2 uses
+**`reportFinding`** · `packages/memory-store/ts/exploration/index.ts:274-290` · function · ×1 files · ×2 uses
 
 ```ts
 export async function reportFinding(
@@ -344,7 +344,7 @@ export async function reportFinding(
 
 Stores what an agent noticed in `repository`, or counts it as one more sighting of the finding it repeats.
 
-**`resolveFindings`** · `packages/memory-store/ts/exploration/index.ts:394-416` · function · ×1 files · ×1 uses
+**`resolveFindings`** · `packages/memory-store/ts/exploration/index.ts:384-406` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resolveFindings(
@@ -369,7 +369,7 @@ What was asked of one specification as markdown, a wave's `goal`: its heading, i
 Requirements and Constraints as bullets, each only with entries.
 - The approval compares an open wave's goal with this render: any change of it changes every open wave's goal
 
-**`startExploration`** · `packages/memory-store/ts/exploration/index.ts:172-183` · function · ×1 files · ×1 uses
+**`startExploration`** · `packages/memory-store/ts/exploration/index.ts:157-168` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startExploration(exploration: string, start: unknown, options: StoreOptions = {}): Promise<void>

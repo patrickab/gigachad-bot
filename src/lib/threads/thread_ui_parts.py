@@ -14,6 +14,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import JsonValue
 
+from lib.foundation.upstream import ContractModel
 from lib.storage.postgres_pool import listen
 from lib.threads.thread_owners import ThreadNotOwned
 
@@ -37,6 +38,8 @@ _NUL_REPLACEMENT = "\ufffd"
 
 @dataclass(frozen=True)
 class UiPart:
+    __pydantic_config__ = ContractModel.model_config
+
     call_id: str
     tool: str
     at: datetime

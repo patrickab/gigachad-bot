@@ -1,3 +1,4 @@
+// When the top bar turns into a card because content under it would be covered.
 import { act, render } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { NO_TOP_BAR_FIT, type TopBarFit } from "@/components/ui/top-bar/TopBarFit"
@@ -11,13 +12,7 @@ const BOXES: Record<string, { left: number; width: number }> = {
   GROUP: { left: 12, width: 300 },
 }
 
-class FakeObserver {
-  observe() {}
-  disconnect() {}
-}
-
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", FakeObserver)
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
     const key = this.tagName === "MAIN" ? "MAIN" : this.tagName === "HEADER" ? "HEADER" : this.classList.contains("gc-turn") ? "COLUMN" : "GROUP"
     const { left, width } = BOXES[key]

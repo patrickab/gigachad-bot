@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MemoryStoreError } from "../util.ts";
 import { activeFacts, dumpJson, dumpMemory, loadMemory, type MemoryFile, newId, readStrictUtf8, timestamp } from "./memory.ts";
 
 let directory: string;
@@ -35,12 +34,6 @@ function unorderedMemory(): MemoryFile {
     facts: [{ text: 'Ä — 😀 "q"', id: "abc", note: "n", updated: "2026-01-02T03:04:05Z", alpha: null }],
     description: "Auth",
   };
-}
-
-async function expectCorrupt(promise: Promise<unknown>): Promise<void> {
-  const error = await promise.then(() => null, (caught: unknown) => caught);
-  expect(error).toBeInstanceOf(MemoryStoreError);
-  expect((error as MemoryStoreError).code).toBe("corrupt");
 }
 
 test("dumpMemory writes the stored key order and text without mutating", () => {
@@ -87,7 +80,7 @@ describe("loadMemory refuses corrupt files", () => {
   test.each(cases)("%s", async (_name, content) => {
     const file = join(directory, "m.json");
     await writeFile(file, content);
-    await expectCorrupt(loadMemory(file));
+    await expect(loadMemory(file)).rejects.toMatchObject({ code: "corrupt" });
   });
 });
 
@@ -97,7 +90,7 @@ test("readStrictUtf8 keeps BOM and CRLF, refuses invalid bytes, rethrows ENOENT"
   await writeFile(valid, "\uFEFFa\r\nb");
   await writeFile(invalid, new Uint8Array([0x61, 0xff]));
   expect(await readStrictUtf8(valid)).toBe("\uFEFFa\r\nb");
-  await expectCorrupt(readStrictUtf8(invalid));
+  await expect(readStrictUtf8(invalid)).rejects.toMatchObject({ code: "corrupt" });
   const missing = await readStrictUtf8(join(directory, "absent")).catch((error: NodeJS.ErrnoException) => error);
   expect((missing as NodeJS.ErrnoException).code).toBe("ENOENT");
 });

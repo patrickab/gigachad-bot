@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - The change recorded the way Pi records it, and the session's new summary, announced
 - Appending entries to a session file as Pi would, also used by the live session for the record of an interrupted turn
+- Entry ids of the length Pi's own have, also used when session files are written elsewhere in the service
 
 Invariants:
 - With a running Pi process the change goes through it, since that process is the file's writer; the file is written directly only without one
@@ -42,6 +43,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](modelSwitch.ts.md)
 - [`packages/harness-bridge/src/pi/service/rename.ts`](rename.ts.md)
+- [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 
 ## Interfaces
 
@@ -50,6 +52,7 @@ Facts:
 | [`applyRecordedChange`](#interface-applyRecordedChange) | function | ×2 | ×2 | Applies `change` without waiting for a running turn to end, then announces the session; answers its summary. | `packages/harness-bridge/src/pi/service/recordedChange.ts:24-40` |
 | [`RecordedChange`](#interface-RecordedChange) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/recordedChange.ts:16-21` |
 | [`appendToSessionFile`](#interface-appendToSessionFile) | function | ×1 | ×1 | Appends `payloads` to the session file as Pi would. | `packages/harness-bridge/src/pi/service/recordedChange.ts:43-61` |
+| [`newEntryId`](#interface-newEntryId) | function | ×1 | ×1 | An id for a session file's entry, of the length Pi's own ids have. | `packages/harness-bridge/src/pi/service/recordedChange.ts:64-66` |
 
 <a id="interface-applyRecordedChange"></a>
 
@@ -86,3 +89,13 @@ export async function appendToSessionFile(
 ```
 
 Appends `payloads` to the session file as Pi would.
+
+<a id="interface-newEntryId"></a>
+
+**`newEntryId`** · `packages/harness-bridge/src/pi/service/recordedChange.ts:64-66` · function · ×1 files · ×1 uses
+
+```ts
+export function newEntryId(): string
+```
+
+An id for a session file's entry, of the length Pi's own ids have.

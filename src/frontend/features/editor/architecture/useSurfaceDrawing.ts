@@ -1,5 +1,5 @@
 // Freehand input on the architecture diagram: a closed pen stroke becomes an element, the lasso selects what it encloses.
-import { useCallback, useEffect, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react"
+import { useEffect, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react"
 import { NODE_MIN_HEIGHT, NODE_MIN_WIDTH, type GraphFlowEdge, type GraphFlowInstance } from "@/features/editor/architecture/architectureFlow"
 import { trackPointer } from "@/lib/pointer"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -56,12 +56,12 @@ export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges
   /** The stroke in progress; `left` and `top` are the canvas box's place on the screen. */
   const [drawPreview, setDrawPreview] = useState<{ left: number, top: number, points: Point[] } | null>(null)
   useEffect(() => () => { if (drawFrameRef.current !== null) cancelAnimationFrame(drawFrameRef.current) }, [])
-  const startDraw = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+  const startDraw = (event: ReactPointerEvent<HTMLDivElement>) => {
     const { left, top } = event.currentTarget.getBoundingClientRect()
     drawPointsRef.current = [{ x: event.clientX, y: event.clientY }]
     setDrawPreview({ left, top, points: [...drawPointsRef.current] })
-  }, [])
-  const onDrawPointerMove = useCallback((event: { clientX: number, clientY: number }) => {
+  }
+  const onDrawPointerMove = (event: { clientX: number, clientY: number }) => {
     if (drawPointsRef.current.length === 0) return
     drawPointsRef.current.push({ x: event.clientX, y: event.clientY })
     if (drawFrameRef.current !== null) return
@@ -69,16 +69,16 @@ export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges
       drawFrameRef.current = null
       setDrawPreview((current) => current && { ...current, points: [...drawPointsRef.current] })
     })
-  }, [])
+  }
   /** Ends the stroke without an effect; answers its points. */
-  const cancelDraw = useCallback(() => {
+  const cancelDraw = () => {
     if (drawFrameRef.current !== null) { cancelAnimationFrame(drawFrameRef.current); drawFrameRef.current = null }
     const points = drawPointsRef.current
     drawPointsRef.current = []
     setDrawPreview(null)
     return points
-  }, [])
-  const finishDraw = useCallback(() => {
+  }
+  const finishDraw = () => {
     const points = cancelDraw()
     if (!flow || points.length === 0) return
     const tap = isTap(points)
@@ -98,9 +98,9 @@ export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges
     if (tap) return
     const box = drawnBox(points.map((p) => flow.screenToFlowPosition(p)))
     if (box) addDraft({ x: box.x, y: box.y, width: Math.max(NODE_MIN_WIDTH, Math.round(box.width)), height: Math.max(NODE_MIN_HEIGHT, Math.round(box.height)) })
-  }, [cancelDraw, flow, addDraft, lasso, cards, selectNodes, setEdges])
+  }
   // Only the pen draws, on the bare canvas and on unselected cards. Not by pointer capture, which would keep the click from the pane.
-  const onPanePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
+  const onPanePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (readOnly || lasso || event.pointerType !== "pen" || event.button !== 0) return
     const target = event.target as Element
     const card = target.closest(".react-flow__node")
@@ -119,7 +119,7 @@ export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges
       window.addEventListener("click", swallow, { capture: true, once: true })
       setTimeout(() => window.removeEventListener("click", swallow, { capture: true }))
     })
-  }, [readOnly, lasso, startDraw, onDrawPointerMove, finishDraw, cancelDraw])
+  }
   const lassoOverlay = {
     onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
       event.currentTarget.setPointerCapture(event.pointerId)

@@ -7,7 +7,7 @@ import type { ContextUsage, SessionId, TurnUsage } from "harness-bridge";
 import { encodeTurnId } from "../ids";
 import type { PiRecord } from "../piProcess";
 import type { PiAssistantMessage, PiToolResultMessage, PiUsage } from "../sessionFile";
-import { addUsage, contextTokensOf } from "../transcriptItems";
+import { addUsage, contextTokensOf, noUsage } from "../transcriptItems";
 import {
   OPERATIONS,
   RUN_USAGE_METHODS,
@@ -104,7 +104,7 @@ class RunUsage {
       version: this.versionOf(0),
       report: null,
       turnKey: null,
-      endedMessagesUsage: emptyUsage(),
+      endedMessagesUsage: noUsage(),
       openMessageUsage: null,
       latestMessageUsage: null,
       pollWaiters: new LongPollWaiters(),
@@ -121,7 +121,7 @@ class RunUsage {
 
 function startTurn(usage: SessionUsage, turnKey: string): void {
   usage.turnKey = turnKey;
-  usage.endedMessagesUsage = emptyUsage();
+  usage.endedMessagesUsage = noUsage();
   usage.openMessageUsage = null;
   usage.latestMessageUsage = null;
 }
@@ -136,10 +136,6 @@ function contextOf(messageUsage: PiUsage | null): ContextUsage {
   const usedTokens = messageUsage === null ? 0 : contextTokensOf(messageUsage);
   // The client knows the window and adds it.
   return { usedTokens, windowTokens: null };
-}
-
-function emptyUsage(): TurnUsage {
-  return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null };
 }
 
 function isPiUsage(value: unknown): value is PiUsage {

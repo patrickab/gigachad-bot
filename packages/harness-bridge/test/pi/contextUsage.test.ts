@@ -1,53 +1,30 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+// Tests of the context breakdown and usage: which part of a session's context counts how many tokens.
+import { beforeAll, expect, test } from "bun:test";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type {
-  AgentDefinition,
-  ContextBreakdown,
-  Engine,
-  ModelId,
-  SessionId,
-  TokenCount,
-} from "harness-bridge";
+import type { AgentDefinition, ContextBreakdown, ModelId, SessionId, TokenCount } from "harness-bridge";
 
 import { stopService } from "../../src/pi/client";
 import { breakdownOf, readPiContextUsage } from "../../src/pi/contextBreakdown";
 import { FAKE_PI_MESSAGE_USAGE, FAKE_PI_MODEL, fakePiPrompt, reply, reportContextUsage } from "../support/fakePi";
-import { connectQuietPi } from "../support/quietService";
-import { createFakeSession } from "../support/piSessions";
+import { createFakeSession, sendText } from "../support/piSessions";
+import { connectQuietPi, usePi } from "../support/quietService";
 
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const CONTEXT_FILE_CONTENT = "Answer briefly.\n";
 const CHARACTERS_PER_TOKEN = 4;
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let workspace: string;
-let engine: Engine;
+const home = usePi();
 let windowTokens: number | null;
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-context-usage-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectQuietPi({ agentDir, stateDir });
-  const [harness] = await engine.harnesses();
+  const [harness] = await home.engine.harnesses();
   windowTokens = harness!.models.find((model) => model.id === MODEL)!.contextWindow;
 });
 
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
-
 async function newSession(agent: AgentDefinition): Promise<SessionId> {
-  return createFakeSession(engine, { agent, workspace });
+  return createFakeSession(home.engine, { agent, workspace: home.workspace });
 }
 
 function estimated(characters: number): TokenCount {
@@ -60,9 +37,9 @@ function sumOfTokens(counts: readonly TokenCount[]): number {
 
 /** A definition with a system prompt, one context file and one skill in the workspace, two tools and an MCP server. */
 async function breakdownDefinition(): Promise<AgentDefinition> {
-  const contextFile = join(workspace, "BREAKDOWN.md");
+  const contextFile = join(home.workspace, "BREAKDOWN.md");
   await writeFile(contextFile, CONTEXT_FILE_CONTENT);
-  const skillDirectory = join(workspace, "breakdown-skill");
+  const skillDirectory = join(home.workspace, "breakdown-skill");
   await mkdir(skillDirectory, { recursive: true });
   await writeFile(join(skillDirectory, "SKILL.md"), "---\nname: breakdown-skill\ndescription: A skill.\n---\n");
   return {
@@ -101,7 +78,7 @@ test("a server whose tools are found on demand counts its name and description a
   const server = { name: "found-later", description: "Finds notes.", isOnDemand: true, command: "/bin/true", args: [] };
   const session = await newSession({ ...(await breakdownDefinition()), mcpServers: [server] });
 
-  const { mcpServers } = await engine.contextBreakdown(session);
+  const { mcpServers } = await home.engine.contextBreakdown(session);
 
   expect(mcpServers).toEqual([{ name: server.name, ...estimated((server.name + server.description).length) }]);
 });
@@ -148,23 +125,23 @@ test("the breakdown sizes the stored definition's parts, before and after a turn
   const agent = await breakdownDefinition();
   const session = await newSession(agent);
 
-  const beforeTurn = await engine.contextBreakdown(session);
+  const beforeTurn = await home.engine.contextBreakdown(session);
   expect(beforeTurn).toMatchObject({ usedTokens: 0, windowTokens, conversation: { tokens: 0 }, ...expectedParts(agent) });
   expect(beforeTurn.skills?.map((row) => row.name)).toEqual(["breakdown-skill"]);
   expectAddsUp(beforeTurn);
 
-  const turn = await engine.send(session, { message: [{ type: "text", text: reply("hello") }] });
-  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
-  const afterTurn = await engine.contextBreakdown(session);
+  const turn = await sendText(home.engine, session, reply("hello"));
+  expect(await home.engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+  const afterTurn = await home.engine.contextBreakdown(session);
   expect(afterTurn).toMatchObject({ usedTokens: FAKE_PI_MESSAGE_USAGE.totalTokens, ...expectedParts(agent) });
   expect(afterTurn.conversation.tokens).toBeGreaterThan(0);
   expect(afterTurn.conversationParts?.user.tokens).toBeGreaterThan(0);
   expect(afterTurn.conversationParts?.assistant.tokens).toBeGreaterThan(0);
   expectAddsUp(afterTurn);
 
-  await engine.close();
-  await stopService(stateDir);
-  engine = await connectQuietPi({ agentDir, stateDir });
-  expect(await engine.contextBreakdown(session)).toEqual(afterTurn);
-  expect(await engine.contextUsage(session)).toEqual({ usedTokens: FAKE_PI_MESSAGE_USAGE.totalTokens, windowTokens });
+  await home.engine.close();
+  await stopService(home.stateDir);
+  home.engine = await connectQuietPi(home);
+  expect(await home.engine.contextBreakdown(session)).toEqual(afterTurn);
+  expect(await home.engine.contextUsage(session)).toEqual({ usedTokens: FAKE_PI_MESSAGE_USAGE.totalTokens, windowTokens });
 });

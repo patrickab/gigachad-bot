@@ -39,7 +39,7 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
         <TabPicker />
         <ChatPicker onOpenChat={onOpenChat} />
         <PiSessionPicker onOpenItem={onOpenItem} />
-        {promptEditorOpen && <LazyPromptEditor open onClose={() => setPromptEditorOpen(false)} />}
+        {promptEditorOpen && <LazyPromptEditor onClose={() => setPromptEditorOpen(false)} />}
         {storeOpen && <LazyStoreWindow onClose={() => setStoreOpen(false)} />}
         {machinesOpen && <LazyMachinesWindow onClose={() => setMachinesOpen(false)} />}
       </ErrorBoundary>

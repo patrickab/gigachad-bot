@@ -32,7 +32,6 @@ Facts:
 
 ## Imported by
 
-- [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/assets.py`](../../backend/routes/assets.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/documents.py`](../../backend/routes/documents.py.md)
@@ -56,7 +55,6 @@ Facts:
 - [`src/lib/content/project_rename.py`](../content/project_rename.py.md)
 - [`src/lib/content/project_store.py`](../content/project_store.py.md)
 - [`src/lib/content/references.py`](../content/references.py.md)
-- [`src/lib/content/sandbox_store.py`](../content/sandbox_store.py.md)
 - [`src/lib/content/workbench_links.py`](../content/workbench_links.py.md)
 - [`src/lib/machine_sync/settings_sync.py`](../machine_sync/settings_sync.py.md)
 - [`src/lib/model_access/model_provider_store.py`](../model_access/model_provider_store.py.md)
@@ -71,15 +69,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×20 | ×37 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
+| [`StorageNotFoundError`](#interface-StorageNotFoundError) | class | ×19 | ×36 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
 | [`validate_key`](#interface-validate_key) | function | ×18 | ×44 | *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:154-170` |
-| [`DataStore`](#interface-DataStore) | class | ×17 | ×54 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
+| [`DataStore`](#interface-DataStore) | class | ×16 | ×53 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
 | [`InvalidStorageKey`](#interface-InvalidStorageKey) | class | ×16 | ×19 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:33-34` |
 | [`StorageConflictError`](#interface-StorageConflictError) | class | ×11 | ×21 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:21-22` |
 | [`ABSENT`](#interface-ABSENT) | constant | ×8 | ×14 |  | `src/lib/storage/data_store.py:45` |
 | [`Revision`](#interface-Revision) | class | ×6 | ×41 | Names one state of a stored file. Only its store can read the token. | `src/lib/storage/data_store.py:38-41` |
-| [`Meta`](#interface-Meta) | constant | ×5 | ×22 |  | `src/lib/storage/data_store.py:14` |
 | [`Entry`](#interface-Entry) | class | ×4 | ×18 | A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write. | `src/lib/storage/data_store.py:49-56` |
+| [`Meta`](#interface-Meta) | constant | ×4 | ×21 |  | `src/lib/storage/data_store.py:14` |
 | [`read_text`](#interface-read_text) | function | ×4 | ×7 |  | `src/lib/storage/data_store.py:120-122` |
 | [`NameTaken`](#interface-NameTaken) | class | ×3 | ×6 | Something else already has the name or key an item was to get. | `src/lib/storage/data_store.py:25-26` |
 | [`create_text`](#interface-create_text) | function | ×2 | ×2 | Store a new file at *key*, FileExistsError when the key is taken. | `src/lib/storage/data_store.py:129-131` |
@@ -87,12 +85,12 @@ Facts:
 | [`ByteStore`](#interface-ByteStore) | class | ×1 | ×1 | Files by key, in the database or in a workspace directory. | `src/lib/storage/data_store.py:59-67` |
 | [`StorageError`](#interface-StorageError) | class | ×1 | ×1 | The configured persistent storage could not complete an operation. | `src/lib/storage/data_store.py:17-18` |
 | [`overwrite_bytes`](#interface-overwrite_bytes) | function | ×1 | ×1 | Replace whatever *key* holds. | `src/lib/storage/data_store.py:141-147` |
-| [`read_text_or`](#interface-read_text_or) | function | ×1 | ×2 |  | `src/lib/storage/data_store.py:134-138` |
+| [`read_text_or_none`](#interface-read_text_or_none) | function | ×1 | ×2 |  | `src/lib/storage/data_store.py:134-138` |
 | [`write_text`](#interface-write_text) | function | ×1 | ×3 |  | `src/lib/storage/data_store.py:125-126` |
 
 <a id="interface-StorageNotFoundError"></a>
 
-**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×20 files · ×37 uses
+**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×19 files · ×36 uses
 
 ```python
 class StorageNotFoundError(StorageError, FileNotFoundError)
@@ -112,7 +110,7 @@ def validate_key(key: str, *, allow_empty: bool = False) -> str
 
 <a id="interface-DataStore"></a>
 
-**`DataStore`** · `src/lib/storage/data_store.py:70-117` · class · ×17 files · ×54 uses
+**`DataStore`** · `src/lib/storage/data_store.py:70-117` · class · ×16 files · ×53 uses
 
 ```python
 class DataStore(ByteStore, Protocol)
@@ -161,14 +159,6 @@ class Revision
 
 Names one state of a stored file. Only its store can read the token.
 
-<a id="interface-Meta"></a>
-
-**`Meta`** · `src/lib/storage/data_store.py:14` · constant · ×5 files · ×22 uses
-
-```python
-Meta
-```
-
 <a id="interface-Entry"></a>
 
 **`Entry`** · `src/lib/storage/data_store.py:49-56` · class · ×4 files · ×18 uses
@@ -178,6 +168,14 @@ class Entry
 ```
 
 A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write.
+
+<a id="interface-Meta"></a>
+
+**`Meta`** · `src/lib/storage/data_store.py:14` · constant · ×4 files · ×21 uses
+
+```python
+Meta
+```
 
 <a id="interface-read_text"></a>
 
@@ -247,12 +245,12 @@ Replace whatever *key* holds.
 
 StorageConflictError when an existing file changes meanwhile; one created meanwhile is overwritten.
 
-<a id="interface-read_text_or"></a>
+<a id="interface-read_text_or_none"></a>
 
-**`read_text_or`** · `src/lib/storage/data_store.py:134-138` · function · ×1 files · ×2 uses
+**`read_text_or_none`** · `src/lib/storage/data_store.py:134-138` · function · ×1 files · ×2 uses
 
 ```python
-def read_text_or(store: DataStore, key: str, default: str | None = None) -> str | None
+def read_text_or_none(store: DataStore, key: str) -> str | None
 ```
 
 <a id="interface-write_text"></a>

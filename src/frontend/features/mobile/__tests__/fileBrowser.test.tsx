@@ -1,7 +1,6 @@
 // The phone's folder screens: a folder inside the one just shown lists its entries before its own listing arrives.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, expect, it, vi } from "vitest"
-import { resetResources } from "@/lib/client"
+import { expect, it, vi } from "vitest"
 
 const { fileRootTree, searchRootFiles } = vi.hoisted(() => ({ fileRootTree: vi.fn(), searchRootFiles: vi.fn() }))
 vi.mock("@/lib/client/api/fileroots", async (importOriginal) => ({ ...await importOriginal<object>(), fileRootTree, searchRootFiles }))
@@ -16,11 +15,6 @@ const listing = { enabled: true, tree: [{ name: "repo", path: "/repo", mount: "/
     { name: "deep", path: "/repo/src/deep", type: "folder" }, file("/repo/src/main.py"),
   ] },
 ] }] }
-
-afterEach(() => {
-  cleanup()
-  resetResources()
-})
 
 it("shows a tapped folder from the listing before it, and waits for one that listing does not hold", async () => {
   fileRootTree.mockResolvedValueOnce(listing).mockReturnValue(new Promise(() => {}))

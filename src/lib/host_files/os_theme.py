@@ -9,10 +9,10 @@ PALETTE_FILE = Path.home() / ".config" / "theme" / "palette.json"
 _SELECTORS = {"dark": "html:root:root", "light": "html.light:root:root"}
 
 
-def render_theme_css(path: Path = PALETTE_FILE) -> str | None:
+def render_theme_css() -> str | None:
     """CSS that overrides the app's own color variables, None when there is no usable palette file."""
     try:
-        palette = json.loads(path.read_text(encoding="utf-8"))
+        palette = json.loads(PALETTE_FILE.read_text(encoding="utf-8"))
         blocks = []
         for mode, selector in _SELECTORS.items():
             colors = palette[mode]

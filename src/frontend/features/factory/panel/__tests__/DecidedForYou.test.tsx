@@ -1,10 +1,15 @@
+// Tests of the decisions taken for the owner: when the list is read, what a row shows and how an entry is overruled.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
 
 const api = vi.hoisted(() => ({ listDecided: vi.fn(), overruleDecided: vi.fn() }))
-vi.mock("@/lib/client/api", () => ({ ...api, ApiError: class extends Error {} }))
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 
+import { FakeSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { DecidedForYouList, useDecidedForYou } from "../DecidedForYou"
 
@@ -44,27 +49,13 @@ const IDLE_CLOSE_MS = 2_000
 const DECISIONS_NOTICE = { type: "factory_changed", topics: ["decisions"] }
 const DECIDED_CHANGED = { type: "decided_changed" }
 
-class FakeSocket {
-  static instances: FakeSocket[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((message: { data: string }) => void) | null = null
-  onclose: (() => void) | null = null
-
-  constructor(readonly url: string) {
-    FakeSocket.instances.push(this)
-  }
-
-  send() {}
-  close() {}
-}
-
 type SocketName = "factory" | "threads"
 
 const socketOf = (name: SocketName) => FakeSocket.instances.findLast(({ url }) => url.includes(`/${name}/`))!
 const pass = (milliseconds: number) => act(async () => { await vi.advanceTimersByTimeAsync(milliseconds) })
 
 async function announce(name: SocketName, frame: object) {
-  act(() => { socketOf(name).onmessage?.({ data: JSON.stringify(frame) }) })
+  act(() => socketOf(name).receive(frame))
   await pass(0)
 }
 
@@ -73,8 +64,8 @@ async function mountShownList() {
   const view = render(<DecidedInTab {...SHOWN} />)
   await pass(0)
   act(() => {
-    socketOf("factory").onopen?.()
-    socketOf("threads").onopen?.()
+    socketOf("factory").open()
+    socketOf("threads").open()
   })
   await pass(PAST_REST_MS)
   api.listDecided.mockClear()
@@ -89,8 +80,7 @@ const setPageVisible = (isPageVisible: boolean) => {
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
-  vi.stubGlobal("WebSocket", FakeSocket)
-  FakeSocket.instances = []
+  stubFakeSocket()
   api.listDecided.mockReset().mockResolvedValue([WITH_ALTERNATIVE])
   api.overruleDecided.mockReset()
 })
@@ -114,13 +104,13 @@ describe("DecidedForYou", () => {
     ["during", false, 1],
     ["after", true, 2],
   ])("on the thread socket's first open %s the read of showing reads %s → %i times", async (_when, isReadDone, readCount) => {
-    let finishRead = () => {}
-    api.listDecided.mockReturnValueOnce(new Promise((resolve) => { finishRead = () => resolve([]) }))
+    const read = Promise.withResolvers<DecidedEntry[]>()
+    api.listDecided.mockReturnValueOnce(read.promise)
     render(<Decided />)
     await pass(0)
-    if (isReadDone) await act(async () => finishRead())
-    act(() => { socketOf("threads").onopen?.() })
-    await act(async () => finishRead())
+    if (isReadDone) await act(async () => read.resolve([]))
+    act(() => socketOf("threads").open())
+    await act(async () => read.resolve([]))
     await pass(IDLE_MS)
     expect(api.listDecided).toHaveBeenCalledTimes(readCount)
   })
@@ -139,23 +129,23 @@ describe("DecidedForYou", () => {
 
   it.each<SocketName>(["factory", "threads"])("reads once after the %s socket reopened", async (name) => {
     await mountShownList()
-    act(() => { socketOf(name).onclose?.() })
+    act(() => socketOf(name).drop())
     await pass(LONGEST_BACKOFF_MS)
-    act(() => { socketOf(name).onopen?.() })
+    act(() => socketOf(name).open())
     await pass(IDLE_MS)
     expect(api.listDecided).toHaveBeenCalledTimes(1)
   })
 
   it("runs announcements arriving during a read as one more read after it", async () => {
     await mountShownList()
-    let finishRead = () => {}
-    api.listDecided.mockReturnValueOnce(new Promise((resolve) => { finishRead = () => resolve([]) }))
+    const read = Promise.withResolvers<DecidedEntry[]>()
+    api.listDecided.mockReturnValueOnce(read.promise)
     await announce("threads", DECIDED_CHANGED)
     await announce("threads", DECIDED_CHANGED)
     await announce("factory", DECISIONS_NOTICE)
     expect(api.listDecided).toHaveBeenCalledTimes(1)
 
-    await act(async () => finishRead())
+    await act(async () => read.resolve([]))
     await pass(IDLE_MS)
     expect(api.listDecided).toHaveBeenCalledTimes(2)
   })
@@ -219,5 +209,25 @@ describe("DecidedForYou", () => {
     expect(api.overruleDecided).toHaveBeenCalledWith({ id: "recorded:1", correction: "Use SQLite", decider: DECIDER })
     expect(rowOf("Store in PostgreSQL")).toHaveTextContent(deliveryText)
     expect(screen.queryByRole("button", { name: "Overrule" })).toBeNull()
+  })
+
+  it.each<[string, (field: HTMLElement) => void]>([
+    ["Enter", (field) => fireEvent.keyDown(field, { key: "Enter" })],
+    ["the button", () => fireEvent.click(screen.getByRole("button", { name: "Send" }))],
+  ])("sends a correction once by %s, and shows a failure's reason beside the kept draft", async (_name, send) => {
+    const overruleCall = Promise.withResolvers<never>()
+    api.overruleDecided.mockReturnValue(overruleCall.promise)
+    render(<Decided />)
+    fireEvent.click(await screen.findByRole("button", { name: "Overrule" }))
+    const field = screen.getByRole("textbox", { name: "Correction" })
+    fireEvent.change(field, { target: { value: "Use SQLite" } })
+
+    send(field)
+    send(field)
+    expect(api.overruleDecided).toHaveBeenCalledTimes(1)
+
+    await act(async () => overruleCall.reject(new Error("wave closed")))
+    expect(screen.getByRole("alert")).toHaveTextContent("wave closed")
+    expect(field).toHaveValue("Use SQLite")
   })
 })

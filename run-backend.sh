@@ -14,9 +14,8 @@ profile=development
 tailscale=false
 postgres_started=false
 backend_pid=''
-c4_pid=''
-jupyter_pid=''
-plugins_pid=''
+# The helper services, by the name their errors give them
+declare -A service_pids=()
 
 usage() {
     printf 'usage: %s [--prod] [--tailscale]\n' "${BASH_SOURCE[0]}" >&2
@@ -81,16 +80,13 @@ stop_children() {
         wait "$backend_pid" 2>/dev/null || true
     fi
     local -a stops=()
-    for pid in "$c4_pid" "$jupyter_pid" "$plugins_pid"; do
-        [[ -n "$pid" ]] || continue
+    for pid in "${service_pids[@]}"; do
         stop_tree 10 "$pid" &
         stops+=($!)
     done
     ((${#stops[@]} == 0)) || wait "${stops[@]}" || true
     backend_pid=''
-    c4_pid=''
-    jupyter_pid=''
-    plugins_pid=''
+    service_pids=()
 }
 
 cleanup() {
@@ -118,6 +114,27 @@ development_database_url() (
     encoded_password="$(PASSWORD="$password" python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["PASSWORD"], safe=""))')"
     printf 'postgresql://%s%s@%s:%s/gigachad' "$(whoami)" "${encoded_password:+:$encoded_password}" "$pg_host" "$pg_port"
 )
+
+# Succeeds once the service answers curl, ends the script when it died: service_ready <name> <curl_arguments...>
+service_ready() {
+    local name=$1
+    shift
+    curl -sf -o /dev/null "$@" && return 0
+    if ! kill -0 "${service_pids[$name]}" 2>/dev/null; then
+        printf 'error: the %s service exited during startup\n' "$name" >&2
+        unset "service_pids[$name]"
+        exit 1
+    fi
+    return 1
+}
+
+# A service that never gets healthy fails the unit: without it the backend answers its routes with errors
+await_service() {
+    if ! wait_until 300 0.1 service_ready "$@"; then
+        printf 'error: the %s service did not become healthy within 30s\n' "$1" >&2
+        exit 1
+    fi
+}
 
 cd "$root_dir"
 load_secrets
@@ -190,17 +207,7 @@ install_workspace_deps
 export C4_SERVICE_URL="http://$c4_host:$c4_port"
 printf 'Starting C4 service on %s\n' "$C4_SERVICE_URL"
 C4_SERVICE_HOST="$c4_host" C4_SERVICE_PORT="$c4_port" node "$root_dir/src/c4/server.ts" &
-c4_pid=$!
-# The *_ready checks end the script when their service died during startup.
-c4_ready() {
-    curl -sf -o /dev/null "$C4_SERVICE_URL/health" && return 0
-    if ! kill -0 "$c4_pid" 2>/dev/null; then
-        printf 'error: the C4 service exited during startup\n' >&2
-        c4_pid=''
-        exit 1
-    fi
-    return 1
-}
+service_pids[C4]=$!
 
 # Jupyter runs without reload: kernels outlive backend reloads.
 # The sockets' folder is private, and not XDG_RUNTIME_DIR, which tmux and cron shells lack.
@@ -210,44 +217,16 @@ chmod 700 "$socket_dir"
 export GIGACHAD_JUPYTER_SOCKET="$socket_dir/jupyter-$profile.sock"
 printf 'Starting Jupyter service on %s\n' "$GIGACHAD_JUPYTER_SOCKET"
 uvicorn backend.jupyter_service:app --app-dir "$root_dir/src" --uds "$GIGACHAD_JUPYTER_SOCKET" --no-access-log &
-jupyter_pid=$!
-jupyter_ready() {
-    curl -sf -o /dev/null --unix-socket "$GIGACHAD_JUPYTER_SOCKET" http://jupyter-service/health && return 0
-    if ! kill -0 "$jupyter_pid" 2>/dev/null; then
-        printf 'error: the Jupyter service exited during startup\n' >&2
-        jupyter_pid=''
-        exit 1
-    fi
-    return 1
-}
+service_pids[Jupyter]=$!
 
 export GIGACHAD_PLUGINS_SOCKET="$socket_dir/plugins-$profile.sock"
 printf 'Starting plugin service on %s\n' "$GIGACHAD_PLUGINS_SOCKET"
 uvicorn backend.plugin_service:app --app-dir "$root_dir/src" --uds "$GIGACHAD_PLUGINS_SOCKET" --no-access-log --timeout-graceful-shutdown 3 &
-plugins_pid=$!
-plugins_ready() {
-    curl -sf -o /dev/null --unix-socket "$GIGACHAD_PLUGINS_SOCKET" http://plugin-service/health && return 0
-    if ! kill -0 "$plugins_pid" 2>/dev/null; then
-        printf 'error: the plugin service exited during startup\n' >&2
-        plugins_pid=''
-        exit 1
-    fi
-    return 1
-}
+service_pids[plugin]=$!
 
-# A service that never gets healthy fails the unit: without it the backend answers its routes with errors
-if ! wait_until 300 0.1 c4_ready; then
-    printf 'error: the C4 service did not become healthy within 30s\n' >&2
-    exit 1
-fi
-if ! wait_until 300 0.1 jupyter_ready; then
-    printf 'error: the Jupyter service did not become healthy within 30s\n' >&2
-    exit 1
-fi
-if ! wait_until 300 0.1 plugins_ready; then
-    printf 'error: the plugin service did not become healthy within 30s\n' >&2
-    exit 1
-fi
+await_service C4 "$C4_SERVICE_URL/health"
+await_service Jupyter --unix-socket "$GIGACHAD_JUPYTER_SOCKET" http://jupyter-service/health
+await_service plugin --unix-socket "$GIGACHAD_PLUGINS_SOCKET" http://plugin-service/health
 if [[ -n "$postgres_up_pid" ]] && ! wait "$postgres_up_pid"; then
     printf 'error: the PostgreSQL container did not become healthy\n' >&2
     exit 1
@@ -276,7 +255,7 @@ fi
 backend_pid=$!
 
 # Failing lets systemd's Restart=on-failure bring them all back together
-wait -n "$backend_pid" "$c4_pid" "$jupyter_pid" "$plugins_pid" || true
+wait -n "$backend_pid" "${service_pids[@]}" || true
 if ! kill -0 "$backend_pid" 2>/dev/null; then
     status=0
     wait "$backend_pid" || status=$?
@@ -286,16 +265,10 @@ if ! kill -0 "$backend_pid" 2>/dev/null; then
     printf 'error: the backend exited; failing with status %s so it is restarted\n' "$status" >&2
     exit "$status"
 fi
-if ! kill -0 "$jupyter_pid" 2>/dev/null; then
-    printf 'error: the Jupyter service exited; stopping the backend so it is restarted together\n' >&2
-    jupyter_pid=''
-    exit 1
-fi
-if ! kill -0 "$plugins_pid" 2>/dev/null; then
-    printf 'error: the plugin service exited; stopping the backend so it is restarted together\n' >&2
-    plugins_pid=''
-    exit 1
-fi
-printf 'error: the C4 service exited; stopping the backend so it is restarted together\n' >&2
-c4_pid=''
+# The backend still runs, so one of the services ended
+for name in "${!service_pids[@]}"; do
+    kill -0 "${service_pids[$name]}" 2>/dev/null || break
+done
+printf 'error: the %s service exited; stopping the backend so it is restarted together\n' "$name" >&2
+unset "service_pids[$name]"
 exit 1

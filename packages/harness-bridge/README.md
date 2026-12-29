@@ -122,7 +122,7 @@ You are the coder.
 **Copies in a role file (`harness.<id>.agentDirCopies`)**
 - A list of paths under the user's Pi agent dir, files or directories
 - Kept unchanged (order kept) in the harness's extras (`Role.harnessExtras[<id>].agentDirCopies`); not a `PiExtras` field
-- `runRole` with `places` and `completedDefinition` turn it into `agentDirFiles` (see "Completing the Pi extras" under "Places"); `runRole` without `places` does not resolve it
+- `completedDefinition` turns it into `agentDirFiles` (see "Completing the Pi extras" under "Places"); `runRole` does not resolve it
 
 **Validation** (`RoleError` `invalid`, one issue per problem, starting with the field path)
 - `harness.<id>.contextFiles[<i>]`: same rules as the global `contextFiles`
@@ -176,7 +176,7 @@ Lowest to highest precedence: `global` < `role` < `project` < `agent` < `thread`
 ### Place file format
 
 A place file (`place.md`) has the role-file format (YAML frontmatter, body = system prompt) with these differences:
-- Every role-file field except `name` and `handoff`, plus `role` and `hide`
+- Every role-file field except `name`, `include` and `categories_findings_additional`, plus `role`
 - `defaults` optional and partial (e.g. only `model`)
 - An empty body sets no system prompt
 
@@ -227,7 +227,7 @@ Work in small commits and run the tests before you hand off.
 - `worktree`: no layer sets it: `false`
   - It is not under `defaults` and not hideable (`hide` has no key for it): a higher layer overrides a lower `worktree: true` with `worktree: false`
 - The system prompt (a non-empty body)
-- Every key of `harness.<id>` extras whose value is not a list (e.g. `idleCommand`)
+- Every key of `harness.<id>` extras whose value is not a list (e.g. `slice`)
 
 **Additive** (lower layers first, each layer in file order)
 - `tools`, `mcpServers`, `serverTools` (per server), `skills`, `contextFiles`, `harness.<id>.contextFiles`
@@ -299,13 +299,13 @@ You review the change; you do not edit it.
   - A missing base: `RoleError` `not_found` with the missing file's path
   - A cycle: `RoleError` `invalid` with an issue starting `include:` that names the chain
 - `defaults`: a role file with `include` may leave it out or give it partially; the chain as a whole must set `defaults.harness` and `defaults.model`, else `RoleError` `invalid` (also when a place would set them). A role file without `include` sets both
-- `name`: each file's own, matching its file stem; `handoff`: the nearest along the chain wins
+- `name`: each file's own, matching its file stem
 - `categories_findings_additional`: a map of finding category to one sentence, a key of role files only (a place file refuses it)
   - The chain's maps add up; `loadRole` answers `Role.categoriesFindingsAdditional`, absent when no file sets the key
   - `RoleError` `invalid`: the same name in two files of the chain, a blank name or sentence, an empty map, a value that is no map
   - The bridge only reads and checks it: its meaning is the caller's
 - `worktree`: a role file at any position of the chain can carry it (see "Place file format"); `loadRole` answers `Role.worktree` as the chain's nearest value, absent when no file of the chain sets it
-  - `loadRole` only reports it: the caller decides about a workspace; a place or the thread can override it (see "Merge rules")
+  - `loadRole` only reports it: the caller decides about a workspace; a higher place can override it (see "Merge rules")
 - `hide`: removes items of the base (and of lower places, i.e. the global file), by the rules above
 - The body: nearest non-empty wins, so the reviewer's body replaces the coder's
 - `loadRole` returns the merged chain, so existing `loadRole` / `runRole` callers get templates without change
@@ -365,16 +365,15 @@ for (const grant of grants) await grant.bind(session.id);
 - `{ place: "thread" }`
 
 **`ThreadDeviations`** (the thread layer; every field optional)
-- `role` (role file path), `harness`, `model`, `thinking`, `systemPrompt`, `worktree` (boolean; the highest layer)
+- `role` (role file path), `harness`, `model`, `thinking`, `systemPrompt`
 - `tools`, `mcpServers`, `serverTools`, `skills`, `contextFiles`
 - `mcpTools: { [mcpServer]: string[] }`: only these tools of the merged MCP server of that name; the highest layer naming a server wins
-- `harnessBlocks: { [harnessId]: { contextFiles?, extras? } }`: a harness block's context files and extras
 - `hide`: a `PlaceHide`, the `hide` mapping above; its `contextFiles` are absolute paths (the `item` of a provenance entry) or `workspace:<path>`
 
 **Options** (`ResolveOptions`)
 - `globalFile`: the global place file; default `~/.config/agents/place.md`; `null`: no global layer
 - `project`: look for a project file; default `true`
-- `agent`: `{ ref, registry }`, merged above the project and below the thread; `runRole` takes none
+- `agent`: `{ ref, registry }`, merged above the project and below the thread
 
 **Provenance** (`ProvenanceEntry`: `field`, `item?`, `from`, `hiddenBy?`)
 - Nearest-wins values (`harness`, `model`, `thinking`, `worktree`, `systemPrompt`, `extras.<key>`): one entry per value set, no `item`, `from` the winning layer
@@ -405,11 +404,10 @@ for (const grant of grants) await grant.bind(session.id);
 
 ### Completing the Pi extras
 
-`completedDefinition(place)` answers a `ResolvedPlace`'s definition with its extras as the Pi engine takes them. `runRole` with `places` does it by itself; a caller of `resolvePlace` does it before `createSession` and `setAgent`.
+`completedDefinition(place)` answers a `ResolvedPlace`'s definition with its extras as the Pi engine takes them. A caller of `resolvePlace` does it before `createSession` and `setAgent`.
 
 - `extensions`: absolute paths; a leading `~` expanded, a relative path against the folder of the layer that listed it
-  - A `Role` given to `runRole` is one layer: its extensions, those of included base roles too, resolve against the role file's own folder
-  - A relative path no file listed (thread deviations) rejects `EngineError` `invalid_input`
+  - A relative path no file listed rejects `EngineError` `invalid_input`
 - `agentDirCopies`: replaced by `agentDirFiles`, the files read from `piAgentDir()` at the call
   - A directory gives every regular file under it, keyed by its path relative to the agent dir
   - A missing path is skipped; any other read failure rejects `invalid_input`
@@ -434,23 +432,13 @@ for (const grant of grants) await grant.bind(session.id);
 2. Before each next turn, never during one: resolve again; only when `version !==` the stored one, apply the new definition (`setAgent`, see "Session setup and injected context") and model (`setModel`) and store the new version
 3. Never re-resolve a running turn: harness-bridge does no live re-resolution
 
-### `runRole` with places
+### `runRole` and places
 
-```ts
-const run = await runRole(engine, role, {
-  workspace: "/work/repo", task: "build it", toolServers: [server],
-  places: { globalFile: null, deviations: { hide: { tools: ["bash"] } } },   // ResolveOptions & { deviations? }
-});
-```
-
-- Without `places`: only the role layer; no global or project file is read
+- Only the role layer applies; no global or project file is read
   - An item a role lists twice (a context file in both its global and harness lists, a repeated tool or extras list item) is sent once, as items are deduplicated by identity
-- With `places`:
-  - The role passed is the role layer; a `role:` pick of another layer is ignored
-  - Global and project layers apply as above
-  - The Pi extras are completed (see "Completing the Pi extras")
-  - `harness`, `model` and `thinking` of the run input act as thread deviations and win over `places.deviations`
-- Tool server grants are issued from the resolved `serverTools`
+- `harness`, `model` and `thinking` of the run input win over the role's defaults
+- The Pi extras are not completed: `agentDirCopies` are not copied, and the Pi engine refuses an `extensions` path that is not absolute (`~` is not expanded)
+- Tool server grants are issued from the role's `serverTools`
 - `worktree` is ignored: the run works in `workspace`; a caller that wants a workspace of its own reads `resolvePlace(...).worktree` (or `Role.worktree`) and passes that workspace
 
 ### `piAgentDir`
@@ -459,13 +447,13 @@ const run = await runRole(engine, role, {
 
 ## Library
 
-`openLibrary({ directory?, formats? })` keeps installed agents, skills and connectors, by default in `~/.local/share/gigachad/library`. It takes content that already lies on disk; finding and downloading it is the caller's work. Types and what each operation promises: `src/library/types.ts`.
+`openLibrary({ directory? })` keeps installed agents, skills and connectors, by default in `~/.local/share/gigachad/library`. It takes content that already lies on disk; finding and downloading it is the caller's work. Types and what each operation promises: `src/library/types.ts`.
 
 - **An item** is identified by its kind and the `catalogue` and `entry` of its origin; another `origin.version` updates it
 - **A bundle** (an agent with skills and connectors) is one item; removing it takes along what no other item holds
 - **Versions stay**: an update or a removal changes the lists only. A ref with a version keeps reading its agent, skill folder and connector, so old content is never cleaned up
 - **Names**: a taken one gets a number (`checks-2`), and the bundle's agent names that one. Connectors of the same name (`-` and `_` count as equal) and connection are one connector
-- **Formats** (`AgentFormat`) translate an outside agent file or folder into an agent. `openLibrary` reads Claude's plugin bundle and agent file unless `formats` says otherwise. Skill folders and connectors need none
+- **Formats** (`AgentFormat`) translate an outside agent file or folder into an agent. `openLibrary` reads Claude's plugin bundle and agent file. Skill folders and connectors need none
 
 | On disk | Holds |
 | --- | --- |
@@ -509,12 +497,7 @@ const run = await runRole(engine, role, {
 
 ### Adding a format
 
-An `AgentFormat` (`src/library/types.ts`) is an `id` and `read(path)`. The formats are asked in order, and the first answer that is not null wins.
-
-| Where | How |
-| --- | --- |
-| in the package, for every consumer | a module in `src/library/`, listed in `claudeFormats.ts`, the default list |
-| one consumer's library | `openLibrary({ formats })`. This replaces Claude's formats, which the package does not export |
+An `AgentFormat` (`src/library/types.ts`) is a `read(path)`. A format is added in the package, for every consumer: a module in `src/library/`, listed in `claudeFormats.ts`. The formats are asked in order, and the first answer that is not null wins.
 
 What the library expects of `read`:
 - null for a path of another format; `EngineError` `invalid_input` for one of this format that cannot be used
@@ -530,7 +513,7 @@ An agent is **who** a thread is: a name, a description, a prompt and optional la
 
 | | Role | Agent |
 | --- | --- | --- |
-| Says | harness, model, worktree, harness extras, `handoff`, tools and so on | who the agent is: prompt, and optionally model, thinking, prompts, tools, skills, connectors |
+| Says | harness, model, worktree, harness extras, tools and so on | who the agent is: prompt, and optionally model, thinking, prompts, tools, skills, connectors |
 | Sets harness and worktree | yes | no |
 | Run by | `runRole`, or picked by a place (`role:`) | `resolvePlace` with `options.agent`; `runRole` takes it only as a role (`agentRole`) |
 
@@ -594,7 +577,7 @@ await runRole(engine, role, { workspace, task });
 
 - `loadAgentFile` is synchronous; it parses and checks as `ownAgentSource` does
   - A missing, unreadable or invalid file throws `PlaceError` (`not_found`, `unreadable`, `invalid`): `path` is the file's absolute path, `issues` name every wrong field
-- `agentRole` gives a role with the agent's name, prompt and `tools`, no handoff and nothing else
+- `agentRole` gives a role with the agent's name, prompt and `tools`, and nothing else
   - Refused with `PlaceError` `invalid`: no `tools` (there is no base to take them from), a tool that is not built in, and any layer beside `tools`
 
 ### Layers
@@ -656,7 +639,7 @@ All three are passed to `createAgentRegistry`; nothing else changes. Types and t
 
 For a kind:
 - Do not set `harness` or `role` in its layer: the harness is settled before the registry is asked, so they have no effect
-- Put prompts into `contextFiles`, not `harnessBlocks`: only then does an edited prompt change the config version
+- Put prompts into `contextFiles`: an edited prompt then changes the config version
 
 ## Login kinds
 
@@ -668,7 +651,7 @@ A login kind makes one sort of thing that needs a login (a model provider, a con
   - `list` uses no network and never starts a sign-in
   - The stored login is replaced only once the new one is complete; after a failure or the signal's abort the old one stays and nothing keeps listening
   - `SignInRefused` and `note` are shown as they are: never an answer, a key, a token or a service's raw reply
-- `connectorKinds({ sources, logins })` makes the kind `connector` and the agent layer kind `connectors` over any connector sources and the harness's `ConnectorLogins`. Call it once per process: both kinds share what it learns
+- `connectorKinds({ source, logins })` makes the kind `connector` and the agent layer kind `connectors` over a connector source and the harness's `ConnectorLogins`. Call it once per process: both kinds share what it learns
   - Exception to "no network": a `browser` connector without a login is asked once whether its server needs one. Callers wait 2 seconds at most; a failure counts as signed out and is asked again after a minute
   - A connector signed out or expired is left out of the thread and reported as the issue `sign_in`
 - `connectorAt({ url, name? })` asks an address how it signs in and answers a connector ready to install, within 15 seconds
@@ -813,9 +796,10 @@ const result = await engine.btw(session.id, { message: [{ type: "text", text: "W
 
 `engine.handoff(session.id, { schema, message? })` gives the session's work as a value of `schema`; each harness decides how it asks its agent.
 
-- `runRole` and `awaitHandoff` take the turn's final message as the handoff and call it only when that is missing or invalid, so a normal run costs no extra model call
+- `awaitHandoff(engine, session, turn, schema, onUsage?)` takes the final message of a turn sent with `schema` as its `outputSchema` as the handoff and calls `handoff` only when that is missing or invalid, so a normal run costs no extra model call
+- `runRole` asks for no handoff: `RoleRun.handoff` is what `engine.awaitTurn` answers for the first turn
 - On Pi it is a `btw`: the same limits apply
-- `usage` is in no turn's usage: `runRole` hands it to `onHandoffUsage`
+- `usage` is in no turn's usage: `awaitHandoff` hands it to `onUsage`
 
 ### On Pi (`harness-bridge/pi`)
 
@@ -860,7 +844,7 @@ const engine = await connectPi({
 
 **The service**
 - One long-lived process per state dir: it owns the Pi processes, one writer lock per session and the durable event log; clients talk to it over a unix socket (`<stateDir>/service.sock`, or `/tmp/harness-bridge-pi-<hash of the state dir>.sock` when that path is too long for a socket)
-- At its start it removes a session's event log not written to for 7 days, and then answers a session cursor from before that with `cursor_expired`. Logs begun before this removal existed stay, as does the all-scope log
+- At its start it removes a session's event log not written to for 7 days, and then answers a session cursor from before that with `cursor_expired`. The all-scope log stays
 - `connectPi` connects to the running service, or starts it detached with the client's own runtime (`process.execPath`); its output goes to `<stateDir>/service.log`
 - Exactly one serves a state dir, however many start at once: it holds a lock the kernel frees when its process dies (an abstract unix socket, so Linux only, and seen only within one network namespace), from its start until its shutdown is complete. The others exit at once
 - A client that needs a service while the previous one shuts down starts one again until it serves, for up to 15 s. A shutdown that hangs therefore blocks the state dir until its process is ended
@@ -907,7 +891,7 @@ A program that runs agents for itself, e.g. subagents, creates them with `visibi
 - `list()` without `visibility` answers both kinds
 - `search` finds both kinds, and hidden hits count towards its `limit`: a consumer narrows it with `sessions`, the ids it lists
 - No access control: whoever knows the id reads, sends to and deletes a hidden session. Which user owns a session is the consumer's to record, and so is why it is hidden
-- A running service too old to know visibility rejects these calls `outdated` instead of showing the session
+- A running service too old to know visibility rejects `setVisibility` `outdated`; `createSession`, `fork` and `list` ignore the field there, so the session shows as listed
 
 ### Read-only sessions
 
@@ -950,7 +934,7 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each; 
 | `delete` | `sessionDeletion.ts` | `deleteSession`, `requireDeletable` |
 | `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
 | `structuredOutput` | no operation (request written by `turnControl.ts`; request and result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
-| `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit` (tools outside it are neither declared nor callable) or a server listing `McpServer.tools`; an older service rejects both `outdated` |
+| `toolLimit` | no operation (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit` (tools outside it are neither declared nor callable) or a server listing `McpServer.tools`; an older service ignores both |
 | `resourceUsage` | `resourceUsage.ts` (measured in `src/pi/piProcess.ts`) | `resourceUsage`: each Pi process runs in a systemd scope of its own (in the slice `PiExtras.slice` names, else the service's), which ends with the service's unit only where that unit ends its whole group (`KillMode`); figures are null where the service cannot start one |
 
 Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder, with `{ readOnly: true }` without being able to change it, see "Read-only sessions"; rewrites the header line of its file), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
@@ -1039,7 +1023,6 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - The model list, asked of Pi once per service, as it starts: a model added to Pi later shows once the service was restarted or replaced
 
 **Setup and models**
-- `extras.idleCommand` of a Pi setup is checked but does nothing on the Pi engine: it is never sent, and a setup naming it is not refused either
 - The model list is asked of a Pi that loads the user's own extensions, while a session with a setup runs without them: a model one of those extensions adds is listed and accepted, but can fail when such a session's Pi starts with it
 
 **After an update of harness-bridge**
@@ -1075,7 +1058,7 @@ const awaitReview: Tool = {
   // A JSON Schema of type object; listed to the harness, not checked by the kit
   inputSchema: { type: "object", properties: { task: { type: "string" } }, required: ["task"] },
   async call(input, context) {
-    // context: { session, role, signal, wake }
+    // context: { session, role, signal }
     return { text: `review of ${String(input.task)} requested` };
   },
 };
@@ -1099,7 +1082,6 @@ What a tool gets and returns:
 | `context.session` | Issued token: the engine session it is bound to. Fixed token: the id the caller named |
 | `context.role` | The role the token was issued or configured for |
 | `context.signal` | Aborts when the caller cancels the call (Pi's Stop), when its HTTP request ends before the result, and on `server.close()` |
-| `context.wake(line)` | `server.wake(context.session, line)`; usable after `call` returned |
 | `ToolResult.text` | What the model gets |
 | `ToolResult.images` | Images the model gets after `text` |
 | `ToolResult.structured` | Data for the calling program, as MCP `structuredContent`. Some harnesses give it to their model instead of `text`: set it only for callers known to read it |
@@ -1188,7 +1170,7 @@ await grant.bind(session.id); // before the first send: an unbound token is refu
 
 ```ts
 async call(input, context) {
-  void waitForReview(input).then(() => context.wake("review landed: call await_review again"));
+  void waitForReview(input).then(() => server.wake(context.session, "review landed: call await_review again"));
   return { text: "waiting for the review" };
 }
 ```
@@ -1239,7 +1221,7 @@ const server = await createToolServer({
 
 - A call may name its session in `params._meta["harness-bridge/session"]`; it wins over the header
 - Neither set: JSON-RPC error `-32602`, no tool runs
-- The session id is whatever the client chooses; `context.session` gets it, and so does `context.wake`
+- The session id is whatever the client chooses; `context.session` gets it
 
 **4. Reading the event stream**
 
@@ -1256,10 +1238,6 @@ Last-Event-ID: <cursor>          (optional)
 id: <cursor>
 event: wake
 data: {"line":"review landed: call await_review again"}
-
-id: <cursor>
-event: thread-item
-data: <a status line or notice from a tool's context or the server>
 ```
 
 - Without a cursor the stream starts at the moment of the request
@@ -1294,7 +1272,7 @@ Every request authenticates with `Authorization: Bearer <token>` before anything
 | Route | Answer |
 | --- | --- |
 | `POST /mcp` | MCP over Streamable HTTP (the SDK's transport), stateless; `GET`/`DELETE` answer 405 |
-| `GET /sessions/<sessionId>/events` | The session's wake lines, status lines, notices and pool messages, fixed tokens only |
+| `GET /sessions/<sessionId>/events` | The session's wake lines and pool messages, fixed tokens only |
 | `POST /sessions/<sessionId>/messages/<messageId>/confirm` | Records a pool message as delivered, fixed tokens only; `404` for a server without `messagePools` |
 
 On `/mcp`:
@@ -1350,13 +1328,13 @@ runConformance({
 
 | Optional part | Used by | Without it |
 | --- | --- | --- |
-| `closeIdleProcess(session)` | `setAgent`: a session that already ran loads the new definition at its next process | That check is skipped; the check on a session that has not run yet (read with `loadedDefinition`) still runs. The Pi subject provides it through the service's own idle close |
+| `closeIdleProcess(session)` | `setAgent`: a session that already ran loads the new definition at its next process | That check is skipped; the check on a session that has not run yet (read with `loadedDefinition`) still runs. The Pi subject provides it by moving the session to the workspace it already has, which closes the idle process |
 | `revealSteer` | `injectContext`: what the agent got of an injection into a running turn | The running turn is `holdSteer` or `busy`; only the answer, the item and the events are checked |
 | `revealPrompt` | `injectContext`: what the agent got of an injection that started a turn | The started turn is `slowReply`; only the answer, the item and the events are checked |
 | `revealInjectedContext` | `injectContext` with `idleContext`: the injected texts the harness holds at a later turn (JSON array, oldest first, each as received, wrapping included) | Every check runs but the reading of what the agent holds |
 
 - The `setAgent` suite also checks with the harness's capabilities: `fork` (a fork loads the new definition), `contextUsage` (`contextBreakdown` names the new context files), `toolHooks` (a session created with `beforeTool` stays gated)
-- The file restore of `rewind` and `removeTurn` is asserted only for a harness declaring `fileRestore`; one declaring `checkpoints` without it is checked to reject a file-restoring call `unsupported` / `fileRestore` with nothing changed, and to pass the same conversation checks with `restoreFiles: false`
+- The file restore of `rewind` and `removeTurn` is asserted for no harness. A harness declaring `checkpoints` runs the conversation checks with `restoreFiles: false`; one without `fileRestore` is also checked to reject a file-restoring call `unsupported` / `fileRestore` with nothing changed
 - An injection a turn's interrupt overtakes is asserted only for a harness declaring `idleContext` (today the Pi engine's `pi-bare`): it starts no turn and reaches the next turn once
-- Tests never reach a real model: a Pi subject runs `test/support/fakePi.ts`, a stand-in for the Pi CLI in its RPC mode, scripted by `<fake-pi>` directives. Changes to it are additive (new directives, argv or records handling), since the Pi engine's and agent-factory's tests both run it
+- Tests never reach a real model: a Pi subject runs `test/support/fakePi.ts`, a stand-in for the Pi CLI in its RPC mode, scripted by `<fake-pi>` directives. agent-factory's tests run it too, so what they use of it stays
   - Its `revealInjectedContext` directive answers the texts of the active branch's `harness-bridge.injected-context` custom messages (the Pi engine's stored injected context)

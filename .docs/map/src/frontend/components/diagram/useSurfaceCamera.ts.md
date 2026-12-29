@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - A first view computed before React Flow mounts
 - Holding a card at its screen spot across a change, revealing a card, fitting all
-- Running a camera move after the view has followed a resize of its box, with a cancel; nothing runs without a box or ResizeObserver
+- Running a camera move after the view has followed a resize of its box, with a cancel; nothing runs without a box
 - A card that gets keyboard focus, and a connection's label input that gets focus, is brought into view
 
 Invariants:
@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](../../lib/domain/viewport.ts.md)
 - [`src/frontend/lib/findInPage.ts`](../../lib/findInPage.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -55,14 +56,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MAX_ZOOM`](#interface-MAX_ZOOM) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:17` |
-| [`MIN_ZOOM`](#interface-MIN_ZOOM) | constant | ×2 | ×2 | The zoom range at a host scale of 1. | `src/frontend/components/diagram/useSurfaceCamera.ts:16` |
-| [`DiagramFraming`](#interface-DiagramFraming) | type | ×1 | ×1 | `fit` shows the whole graph; `readable-start` its top left, at a zoom that keeps cards readable. | `src/frontend/components/diagram/useSurfaceCamera.ts:30` |
-| [`useSurfaceCamera`](#interface-useSurfaceCamera) | function | ×1 | ×1 | Frames the graph once its box has a size and there is a card, then moves only as asked. | `src/frontend/components/diagram/useSurfaceCamera.ts:92-324` |
+| [`MAX_ZOOM`](#interface-MAX_ZOOM) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:18` |
+| [`MIN_ZOOM`](#interface-MIN_ZOOM) | constant | ×2 | ×2 | The zoom range at a host scale of 1. | `src/frontend/components/diagram/useSurfaceCamera.ts:17` |
+| [`DiagramFraming`](#interface-DiagramFraming) | type | ×1 | ×1 | `fit` shows the whole graph; `readable-start` its top left, at a zoom that keeps cards readable. | `src/frontend/components/diagram/useSurfaceCamera.ts:31` |
+| [`useSurfaceCamera`](#interface-useSurfaceCamera) | function | ×1 | ×1 | Frames the graph once its box has a size and there is a card, then moves only as asked. | `src/frontend/components/diagram/useSurfaceCamera.ts:87-319` |
 
 <a id="interface-MAX_ZOOM"></a>
 
-**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:17` · constant · ×2 files · ×2 uses
+**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:18` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MAX_ZOOM
@@ -70,7 +71,7 @@ export const MAX_ZOOM
 
 <a id="interface-MIN_ZOOM"></a>
 
-**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:16` · constant · ×2 files · ×2 uses
+**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:17` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MIN_ZOOM
@@ -80,7 +81,7 @@ The zoom range at a host scale of 1.
 
 <a id="interface-DiagramFraming"></a>
 
-**`DiagramFraming`** · `src/frontend/components/diagram/useSurfaceCamera.ts:30` · type · ×1 files · ×1 uses
+**`DiagramFraming`** · `src/frontend/components/diagram/useSurfaceCamera.ts:31` · type · ×1 files · ×1 uses
 
 ```ts
 export type DiagramFraming
@@ -90,7 +91,7 @@ export type DiagramFraming
 
 <a id="interface-useSurfaceCamera"></a>
 
-**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:92-324` · function · ×1 files · ×1 uses
+**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:87-319` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({ boxRef, nodes, showsEmpty, framing, autoFit, hostScale: givenHostScale }: {

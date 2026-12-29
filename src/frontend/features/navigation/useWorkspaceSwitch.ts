@@ -2,17 +2,14 @@
 "use client"
 
 import { useState, useSyncExternalStore } from "react"
+import { prefersReducedMotion } from "@/lib/utils"
 
 export const WORKSPACE_SWITCH_MS = 160
 
 function subscribeReducedMotion(onChange: () => void) {
-  const media = window.matchMedia?.("(prefers-reduced-motion: reduce)")
-  media?.addEventListener("change", onChange)
-  return () => media?.removeEventListener("change", onChange)
-}
-
-function prefersReducedMotion() {
-  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)")
+  media.addEventListener("change", onChange)
+  return () => media.removeEventListener("change", onChange)
 }
 
 /** How the tab `activeId` dissolves in over the one in front before it. Reduced motion skips the dissolve. */

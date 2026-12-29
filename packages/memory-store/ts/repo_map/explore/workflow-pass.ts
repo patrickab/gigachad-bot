@@ -4,7 +4,6 @@
  */
 import { join } from "node:path";
 import { CODE_FINDINGS, MAX_WORKFLOWS, WORKFLOW_LIST } from "agent-definitions/contracts";
-import { addFindings } from "memory-store/exploration";
 import { readAnswer, type AgentAnswer } from "../../plugin-kit.ts";
 import { trackedFiles } from "../git.ts";
 import { isInScope } from "../scouting/measure.ts";
@@ -12,7 +11,7 @@ import { effortLines, findingCountLine, leftOverText, onOneLine, pathListLines, 
 import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
-import { FINDING_EXAMPLES, FINDING_RULES, findingProposals, knownFindingsRules, MAP_RULES } from "./findings.ts";
+import { acceptFindings, FINDING_EXAMPLES, FINDING_RULES, knownFindingsRules, MAP_RULES } from "./findings.ts";
 import { acceptIfReadable, collectOpenJobs, pathsOfJob, runRecordedJobs, WORKFLOW_LIST_LABEL } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
 import type {
@@ -201,14 +200,8 @@ async function acceptAnswer(run: WorkflowRun, job: ExplorationJob, given: AgentA
     };
     return acceptIfReadable(readWorkflows, async (workflows) => ({ kind: "accepted", missed: new Map(), workflows }));
   }
-  return acceptIfReadable(
-    () => findingProposals(readAnswer(CODE_FINDINGS, given).findings),
-    async (findings) => {
-      const added = await addFindings(run.options.exploration, findings, `scout:${scoutId}`, { root: run.store.root });
-      run.findingCount += added.length;
-      return { kind: "accepted", missed: new Map(), workflows: [] };
-    },
-  );
+  const { store, options: { exploration } } = run;
+  return acceptFindings({ store, exploration }, given, scoutId, (addedCount) => (run.findingCount += addedCount));
 }
 
 /** Throws an Error naming the first workflow that breaks a rule beyond the contract. */
@@ -282,7 +275,7 @@ function retryLines(refusal: string | null): string[] {
 function scopeLines(scope: readonly string[]): string[] {
   if (scope.length === 0) return [];
   return [
-    "Only workflows that run through one of these files or directories, wherever they start and end; `paths` of each names at least one file there:",
+    "Only workflows that run through one of these files or directories, wherever they start and end:",
     ...scope.map((path) => `- ${path}`),
     "",
   ];
@@ -304,7 +297,7 @@ const LISTING_RULES = [
   "  - Jobs that run by themselves count as well: a timer, a watcher, a start of the application",
   "  - A module, a layer or a helper is no workflow, nor is a command only its developers run once",
   "- Find the triggers in the source: routes, commands, tools offered to agents, event handlers and buttons of the interface, timers, service definitions",
-  "- Weigh each by how often it runs and by how many modules it crosses, and put the weightiest first",
+  "- Weigh each by how often it runs and by how many modules it crosses",
   "  - One that runs all day through many modules comes before a rare one, and before a frequent one that stays in one file",
   "- Two triggers that run through the same code for most of the way are one workflow; name both in its description",
   "- Fewer good ones are better than a filled list",

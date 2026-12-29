@@ -16,7 +16,7 @@ import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { MobileScreen } from "../MobileScreen"
 import { MarkdownFileView, PdfFileView } from "../files"
 import { SourceEditor } from "../files/SourceEditor"
-import { BottomSheet, Segments, SheetRow, useShownSurface } from "../ui"
+import { AlertNote, BottomSheet, ICON_BUTTON, Segments, SheetRow, useShownSurface } from "../ui"
 import { WORKBENCH_HREF } from "../routes"
 import { DocumentChatSheet } from "./DocumentChatSheet"
 
@@ -30,10 +30,6 @@ type DocumentView = "read" | "source"
 async function listLatexSources(folder: string): Promise<string[]> {
   const { files } = await listRootFiles()
   return files.map((file) => file.path).filter((path) => isInside(path, folder) && workbenchKindOf(path) === "latex").sort(PATH_COLLATOR.compare)
-}
-
-function Notice({ children }: { children: string }) {
-  return <p role="alert" className="px-4 py-6 text-center text-sm text-ink-faint">{children}</p>
 }
 
 /** `listedPath` is a stored key or a disk path. */
@@ -62,7 +58,7 @@ export function DocumentScreen({ listedPath }: { listedPath: string }) {
     setChatOpened(true)
   }
   const chatButton = (
-    <button type="button" aria-label="Open chat" disabled={!chatTarget} onClick={openChat} className="flex h-11 w-11 items-center justify-center rounded-md text-ink-subtle active:bg-hover disabled:opacity-40">
+    <button type="button" aria-label="Open chat" disabled={!chatTarget} onClick={openChat} className={ICON_BUTTON}>
       <Bot className="h-5 w-5" aria-hidden="true" />
     </button>
   )
@@ -84,12 +80,12 @@ export function DocumentScreen({ listedPath }: { listedPath: string }) {
           </div>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {loadError ? <Notice>{errorMessage(loadError, "Could not open the document")}</Notice>
+          {loadError ? <AlertNote>{errorMessage(loadError, "Could not open the document")}</AlertNote>
             : !diskPath ? <LoadingPlaceholder />
             : view === "source" && shownSource ? <SourceEditor key={shownSource} path={shownSource} />
             : kind === "markdown" ? <MarkdownFileView path={diskPath} />
             : kind === "latex" ? (project.value ? <LatexPdf project={project.value} /> : <LoadingPlaceholder />)
-            : <Notice>This file does not open in the workbench</Notice>}
+            : <AlertNote>This file does not open in the workbench</AlertNote>}
         </div>
         {chatTarget && (
           <DocumentChatSheet
@@ -117,7 +113,7 @@ function LatexPdf({ project }: { project: TexProject }) {
   const { trigger } = build
   useEffect(() => { void trigger() }, [trigger])
 
-  if (project.root === null) return <Notice>This LaTeX project has no root file to build</Notice>
+  if (project.root === null) return <AlertNote>This LaTeX project has no root file to build</AlertNote>
   // `pdf_path` names the newest PDF on disk, an earlier build's when this one failed
   const pdfPath = build.result?.pdf_path ?? null
   const problems = build.failure ? [build.failure.message]
@@ -130,7 +126,7 @@ function LatexPdf({ project }: { project: TexProject }) {
       <div className="min-h-0 flex-1">
         {/* Each build has a new PDF path: keyed by the root, the reader keeps their page */}
         {pdfPath ? <PdfFileView path={pdfPath} documentKey={project.root} />
-          : build.result || build.failure ? <Notice>No PDF yet: the build failed</Notice>
+          : build.result || build.failure ? <AlertNote>No PDF yet: the build failed</AlertNote>
           : <LoadingPlaceholder />}
       </div>
     </div>

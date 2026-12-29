@@ -1,18 +1,20 @@
 // The files of an empty chat's draft: picking a folder takes them into the new-session launcher, which takes images only.
 // - The real `TabContent`, composer and folder picker; the tab's surface is stubbed to its chat and the images it hands the launcher
 // - Attachments go in through the composer handle of `useTabChat`, as the mounted-file and document pickers add them
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode, RefObject } from "react"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { composerEditor, draftText, pressKey, sendText } from "@/components/ui/__tests__/composerDriver"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { newPiItem, TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { newPiItem, TabContext } from "@/contexts/TabContext"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
 import type { CarriedDraft } from "@/features/pi/PiTab"
-import { resetResources } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 
+const { branchContext, resourceHooks, settingsContext, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
 const { composer, chatRequests, carried } = vi.hoisted(() => ({
   carried: { draft: null as CarriedDraft | null },
   composer: { ref: null as RefObject<ChatInputHandle | null> | null },
@@ -50,31 +52,16 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     return { abort: () => {}, async *[Symbol.asyncIterator]() { yield { event: "done", data: "" } } }
   },
 }))
-vi.mock("@/hooks/useResource", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/hooks/useResource")>(),
-  useResource: () => undefined,
-  useResourceState: () => ({ value: undefined, error: null }),
-  useResourceFamily: () => ({}),
-  useQuietResource: () => undefined,
-  useQuietResourceFamily: () => ({}),
-}))
-vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => ({ refreshAll: async () => {} }) }))
-vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
-vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
-  useSettings: () => ({ ocrModel: "" }),
-  useHostAccess: () => true,
-  useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
-}))
+vi.mock("@/hooks/useResource", resourceHooks)
+vi.mock("@/features/navigation/BranchContext", branchContext)
+vi.mock("@/contexts/UndoDeleteContext", undoDeleteContext)
+vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({ ...await settingsContext(importOriginal), useHostAccess: () => true }))
 // Not shown here, and most of what this file would import
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: () => {} }))
 
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-/** A socket that never opens: the lists are read over HTTP only. */
-vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
-// jsdom has no layout or scrolling
-beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
+// No socket ever opens: the lists are read over HTTP only
+stubFakeSocket()
 
 const { TabContent } = await import("../TabContent")
 
@@ -84,21 +71,13 @@ const VIDEO = attachmentOf("demo.mp4", "video/mp4")
 const IMAGE = attachmentOf("sketch.png", "image/png")
 
 const noop = () => {}
-const emptyTab: TabContextValue = {
-  tab: {
-    id: "t1", chatId: "c1", historyFile: null, title: null,
-    config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
-  },
-  isActive: true,
-  setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
-}
 
 /** An empty chat; answers the spy asked to show the launcher. */
 async function renderEmptyChat(selectedModel = "m") {
   const setWorkspaceItem = vi.fn()
-  const tab = { ...emptyTab.tab, config: { ...emptyTab.tab.config, selectedModel } }
+  const tab = fakeTabContext({ id: "t1", config: { ...DEFAULT_TAB_CONFIG, selectedModel } }, { setWorkspaceItem })
   await act(async () => {
-    render(<TabContext.Provider value={{ ...emptyTab, tab, setWorkspaceItem }}><TabContent onOpenChat={noop} onOpenItem={noop} reveal={{ historyFile: null, qaIndex: null, seq: 0 }} /></TabContext.Provider>)
+    render(<TabContext.Provider value={tab}><TabContent onOpenChat={noop} onOpenItem={noop} reveal={{ historyFile: null, qaIndex: null, seq: 0 }} /></TabContext.Provider>)
   })
   return setWorkspaceItem
 }
@@ -112,8 +91,8 @@ async function pickFolder() {
 const attach = (attachments: Attachment[]) => act(() => attachments.forEach((attachment) => composer.ref!.current!.addAttachment(attachment)))
 
 afterEach(() => {
+  // Before the draft is forgotten: a mounted composer would still hold it
   cleanup()
-  resetResources()
   chatRequests.length = 0
   carried.draft = null
   forgetComposerDraft(newChatDraftKey("t1"))

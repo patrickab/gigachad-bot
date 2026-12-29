@@ -12,6 +12,7 @@ import { FINISHED_STATES, shownState, WAITING_STATES } from "@/features/factory/
 import { useFactoryTasks, useOlderTasks } from "@/features/factory/useFactoryTasks"
 import { piSessionRepository, usePiRepositoriesRead } from "@/features/threads/sessionCheckouts"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
+import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useNowMs } from "@/hooks/useNowMs"
 import { callFactory } from "@/lib/client"
 import type { FactoryTask } from "@/lib/domain/factory"
@@ -27,23 +28,13 @@ import { isWaveFinal, TaskRow, WaveRow } from "./FactoryRows"
 const REPO_KEY = "mobile-factory-repo"
 const FINISHED_PAGE = 15
 
-function useFactoryRepos(): { repos: string[] | null; error: string | null } {
-  const [repos, setRepos] = useState<string[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    let isCurrent = true
-    callFactory<{ repos: string[] }>("repos.list", {}).then(
-      (answer) => { if (isCurrent) setRepos(answer.repos) },
-      (reason: unknown) => { if (isCurrent) setError(describeError(reason)) },
-    )
-    return () => { isCurrent = false }
-  }, [])
-  return { repos, error }
-}
+const listRepos = async () => (await callFactory<{ repos: string[] }>("repos.list")).repos
 
 /** The repository in view: the last pick on this device, else the newest session's, else the first; null until known. */
 export function useFactoryRepo() {
-  const { repos, error } = useFactoryRepos()
+  const [repos, setRepos] = useState<string[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useLoadWhile(true, listRepos, setRepos, (cause) => setError(describeError(cause)))
   const [picked, setPicked] = useState(() => readStorage(REPO_KEY))
   const { repositories, isSettled: areRepositoriesSettled } = usePiRepositoriesRead()
   const { rows, loading } = useSessionRows()

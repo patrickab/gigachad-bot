@@ -35,6 +35,7 @@ Facts:
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/DataTable.tsx`](../../components/ui/DataTable.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -45,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PluginHost`](#interface-PluginHost) | interface | ×2 | ×2 |  | `src/frontend/features/plugins/hostApi.ts:60-64` |
-| [`createPluginHost`](#interface-createPluginHost) | function | ×1 | ×1 |  | `src/frontend/features/plugins/hostApi.ts:66-91` |
-| [`pageComponent`](#interface-pageComponent) | function | ×1 | ×1 | Runs inside the app with its full rights, by the user's choice: only `page.html` is sandboxed | `src/frontend/features/plugins/hostApi.ts:95-104` |
-| [`ActionState`](#interface-ActionState) | interface | ×0 | ×0 |  | `src/frontend/features/plugins/hostApi.ts:10-15` |
+| [`PluginHost`](#interface-PluginHost) | interface | ×2 | ×2 |  | `src/frontend/features/plugins/hostApi.ts:61-65` |
+| [`createPluginHost`](#interface-createPluginHost) | function | ×1 | ×1 |  | `src/frontend/features/plugins/hostApi.ts:67-92` |
+| [`pageComponent`](#interface-pageComponent) | function | ×1 | ×1 | Runs inside the app with its full rights, by the user's choice: only `page.html` is sandboxed | `src/frontend/features/plugins/hostApi.ts:96-105` |
+| [`ActionState`](#interface-ActionState) | interface | ×0 | ×0 |  | `src/frontend/features/plugins/hostApi.ts:11-16` |
 
 <a id="interface-PluginHost"></a>
 
-**`PluginHost`** · `src/frontend/features/plugins/hostApi.ts:60-64` · interface · ×2 files · ×2 uses
+**`PluginHost`** · `src/frontend/features/plugins/hostApi.ts:61-65` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface PluginHost
@@ -60,7 +61,7 @@ export interface PluginHost
 
 <a id="interface-createPluginHost"></a>
 
-**`createPluginHost`** · `src/frontend/features/plugins/hostApi.ts:66-91` · function · ×1 files · ×1 uses
+**`createPluginHost`** · `src/frontend/features/plugins/hostApi.ts:67-92` · function · ×1 files · ×1 uses
 
 ```ts
 export function createPluginHost(slug: string, name: string): PluginHost
@@ -68,7 +69,7 @@ export function createPluginHost(slug: string, name: string): PluginHost
 
 <a id="interface-pageComponent"></a>
 
-**`pageComponent`** · `src/frontend/features/plugins/hostApi.ts:95-104` · function · ×1 files · ×1 uses
+**`pageComponent`** · `src/frontend/features/plugins/hostApi.ts:96-105` · function · ×1 files · ×1 uses
 
 ```ts
 export function pageComponent(source: string, modules: Record<string, unknown>): React.ComponentType
@@ -78,7 +79,7 @@ Runs inside the app with its full rights, by the user's choice: only `page.html`
 
 <a id="interface-ActionState"></a>
 
-**`ActionState`** · `src/frontend/features/plugins/hostApi.ts:10-15` · interface · ×0 files · ×0 uses
+**`ActionState`** · `src/frontend/features/plugins/hostApi.ts:11-16` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ActionState

@@ -90,7 +90,7 @@ From its start, or its wait for other waves, through syncs, conflicts, review an
   factory's answer types (`agent-factory/answers`, a committed copy in `src/frontend/lib/factory-answers/`, beside `actions.json`, the `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against, and `action-names.ts`, the `FactoryActionName` union of those actions; `scripts/sync-factory-answers.sh` writes them from `packages/agent-factory` of the same checkout, and the `openapi` check fails while one is stale).
 - **Generated models**: an answer with a schema in `packages/agent-factory/src/answer-schemas.ts` has its Python model (`src/lib/factory_client/generated_models.py`) and its published type (`generated-answers.ts`, part of `agent-factory/answers`) generated from it by the same script. The other published types are hand-written in `answers.ts`; an answer Python reads gets a schema, never a hand-written mirror.
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
-  pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
+  pass. A task state the frontend does not know shows as a neutral "Unknown state".
 
 ### Plans and their order
 
@@ -239,8 +239,6 @@ Deeper behavior from here on.
   - The factory's threads share gigachad's engine service but stay out of the owner's session lists: the factory
     creates them hidden in the engine, and the backend's sweep adopts no hidden session (`src/lib/threads/factory_sessions.py`).
     They are read in the factory's views. Threads the owner starts himself stay listed
-  - Agents of earlier releases are named in `<agent dir>/factory/agent-threads` instead: a one-time migration
-    (`src/lib/threads/factory_agents_migration.py`) hides them in the engine and then removes the file
   - **Deploy order**: a landing gets it right by itself (`redeploy.sh landed` deploys gigachad before it promotes); only for
     a promotion by hand (`bun run promote`, `release.promote`) of the release in which every agent is a thread, or of the
     one that creates them hidden, deploy the backend first, else it adopts the agents' sessions
@@ -262,8 +260,8 @@ Deeper behavior from here on.
     (`lib/factory_client/factory_agent_sessions.py`); answers its threads' messages, oldest thread first, preceded by
     what its own file holds beside the factory's log entries. 404 with a sentence of its own while no thread file exists
   - Any other session (written before threads): its own file
-- **Backend** (`routes/factory.py`, `lib/factory_client/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
-  run the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
+- **Backend** (`routes/factory.py`, `lib/factory_client/factory_cli.py`): `POST /api/factory/call`
+  runs the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
   through (a refusal keeps the core's `detail`). It stores no factory state and imports no factory module. The CLI
   and the runners it starts inherit the backend's environment (unit `PATH` as genai-host's) minus its database and
@@ -539,8 +537,6 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 - **The switch** (`factoryView.tsx`): readable is the default. Alt+V flips the whole tab to the agent's text (what the
   agent has in context), remembered per tab in `sessionStorage` (`gc.pi.factoryView:<tab id>`); a button on each card's
   row flips that card alone.
-- **Decisions**: a `decision` card names the notice it answers (`answers`); while that notice is in the transcript its
-  row offers "Show what this answers", which reveals and scrolls to the notice's card, mounting or opening its turn.
 - **Orchestrator question**: its card (row next `waves.message`) has an "Answer the orchestrator" button that opens an
   input sending `waves.message` to the wave, which answers the question as the owner's ([Messages](../packages/agent-factory/.docs/planning.md#messages)). The answer is not remembered across reloads: a message the app sends is
   logged as no decision.
@@ -661,7 +657,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
     owner; the core refuses changes to another session's record, except parking and unparking
     an idea or plan, and deleting an idea, which stays with its session
-  - An icon at the top opens the graph of all plans in scope (`FactoryGraphPage.tsx`): a first press on a card lights its links, the next opens its page; an answer without `work` (older release) has no graph
+  - An icon at the top opens the graph of all plans in scope (`FactoryGraphPage.tsx`): a first press on a card lights its links, the next opens its page
     - A wave's link to a wave of another plan is drawn between the two, and ends at the plan's card where that plan is closed
   - A card's page (`FactoryItemPage.tsx`) also tells its state, links and agents and answers its open decisions; a figure the factory does not know reads "unknown"
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
@@ -798,7 +794,7 @@ thread-workspaces).
   transcript notice of the landing or release
   - After a release, `!` commands and harness commands are refused until the next message opened a fresh one: the work is
     on the branch, not in the main checkout. After a landing they read the main checkout
-  - Not guarded: rewind, context reads and dialog answers
+  - Not guarded: removing turns, context reads and dialog answers
   - The end is noticed when the thread's workspace is next read, not pushed by the factory
 - **Live preview**: settings in the repo's `factory.yaml` `preview` section; the processes run in the worktree itself, so
   edits hot-reload

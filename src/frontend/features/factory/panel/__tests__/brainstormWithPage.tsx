@@ -13,11 +13,12 @@ export function BrainstormWithPage({ brainstormRef, origin }: { brainstormRef: B
   const [decisionId, setDecisionId] = useState<string | null>(null)
   return <>
     <div ref={scrollerRef} data-testid="overview">
-      <FactoryBrainstorm repo={brainstormRef.repo} brainstorm={brainstorm} scrollerRef={scrollerRef} onOpenItem={setTarget} selectedId={target?.documentId}
-        revealDecisionId={decisionId} onRevealed={() => setDecisionId(null)} />
+      <FactoryBrainstorm repo={brainstormRef.repo} brainstorm={brainstorm} scrollerRef={scrollerRef} onOpenItem={setTarget} selectedId={target?.documentId ?? null}
+        revealDecisionId={decisionId} onRevealed={() => setDecisionId(null)} shownOwnerIds={null} isShown />
     </div>
     {target && <div data-testid="page">
       <FactoryItemPage key={target.documentId} brainstormRef={brainstormRef} origin={origin} itemId={target.documentId} tab={target.tab} onSelectTab={(tab) => setTarget({ ...target, tab })}
+        view="details" onSelectView={() => {}} isShown discussion={null}
         onOpenItem={setTarget} onShowDecision={setDecisionId} />
     </div>}
   </>

@@ -1,5 +1,5 @@
 // Setup of every vitest file, also in the node environment: jest-dom matchers, motion settled at once, the data layer on
-// the browser's platform, per-test resets and the jsdom gaps the app needs.
+// the browser's platform, a `localStorage` in memory, per-test resets and the jsdom gaps the app needs.
 import { flushCompileCache } from "node:module"
 import { Socket } from "node:net"
 import { afterAll, afterEach, beforeAll, vi } from "vitest"
@@ -30,6 +30,22 @@ Socket.prototype.connect = function refuseConnection(this: Socket) {
   process.nextTick(() => this.destroy(refusal))
   return this
 }
+
+class MemoryStorage implements Storage {
+  private readonly items = new Map<string, string>()
+  get length() { return this.items.size }
+  key(index: number) { return [...this.items.keys()][index] ?? null }
+  getItem(key: string) { return this.items.get(key) ?? null }
+  setItem(key: string, value: string) { this.items.set(key, String(value)) }
+  removeItem(key: string) { this.items.delete(key) }
+  clear() { this.items.clear() }
+}
+
+// Node's own `localStorage` is undefined without a file to keep it in, and it hides jsdom's
+const testStorage = new MemoryStorage()
+Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: testStorage })
+// Registered first, so it runs after the unmount and the other resets; a test's stub of the global is not touched
+afterEach(() => testStorage.clear())
 
 // Set up before the test file loads: some build backend URLs while collecting
 configureClient(browserClientPlatform)
@@ -67,18 +83,42 @@ if (unmount) {
   afterEach(unmount)
 }
 
-// jsdom has no `CSS`. jest-dom's copy of this function adds itself as it loads, in a worker's first file only
+// jsdom has no `CSS`. jest-dom's copy of `escape` adds itself as it loads, in a worker's first file only
 if (typeof document !== "undefined") {
   const { default: escape } = await import("css.escape")
   globalThis.CSS ??= { escape } as typeof CSS
+  CSS.supports ??= () => false
 }
 
 // The polyfills below only fill what is missing. A test's stub of one is undone after its file, not after the test.
 
-// jsdom has no layout: CodeMirror measures text ranges, which then have no boxes
-if (typeof Range !== "undefined" && !Range.prototype.getClientRects) {
+// jsdom has no layout: nothing is observed or scrolled into view, everything counts as visible, and text ranges have no boxes.
+// `Element.prototype.animate` stays missing: framer-motion takes it as the sign that the browser runs animations
+if (typeof document !== "undefined") {
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
+  // As for framer-motion above: only reduced motion matches
+  globalThis.matchMedia ??= (query) => ({
+    media: query,
+    matches: query === "(prefers-reduced-motion: reduce)",
+    addEventListener() {},
+    removeEventListener() {},
+  }) as unknown as MediaQueryList
+  Element.prototype.scrollIntoView ??= () => {}
+  Element.prototype.scrollTo ??= function scrollAtOnce(this: Element, position?: ScrollToOptions | number) {
+    if (typeof position !== "object") return
+    this.scrollTop = position.top ?? this.scrollTop
+    this.scrollLeft = position.left ?? this.scrollLeft
+  }
+  Element.prototype.checkVisibility ??= () => true
+  if (!("innerText" in HTMLElement.prototype)) {
+    Object.defineProperty(HTMLElement.prototype, "innerText", {
+      configurable: true,
+      get(this: HTMLElement) { return this.textContent },
+    })
+  }
   // SAFETY: an empty array with `item` answers every read of a DOMRectList (length, index, iteration, item)
-  Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList
+  Range.prototype.getClientRects ??= () => Object.assign([], { item: () => null }) as unknown as DOMRectList
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect()
 }
 
 /**
@@ -144,16 +184,4 @@ if (!URL.createObjectURL) {
   let objectUrlCount = 0
   URL.createObjectURL = () => `blob:test/${objectUrlCount++}`
   URL.revokeObjectURL = () => {}
-}
-
-if (!Promise.withResolvers) {
-  Promise.withResolvers = <T>() => {
-    let resolve!: (value: T | PromiseLike<T>) => void
-    let reject!: (reason?: unknown) => void
-    const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-      resolve = resolvePromise
-      reject = rejectPromise
-    })
-    return { promise, resolve, reject }
-  }
 }

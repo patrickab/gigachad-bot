@@ -45,7 +45,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×7 | ×13 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
+| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×7 | ×12 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
 | [`DocumentTarget`](#interface-DocumentTarget) | interface | ×6 | ×9 | `documentId` is the id of a card, or of a wave or task, which has no document. | `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` |
 | [`DocumentTab`](#interface-DocumentTab) | type | ×5 | ×10 | OVERVIEW_TAB or a specification's record id. | `src/frontend/features/factory/panel/brainstormDocument.ts:7` |
 | [`DocumentView`](#interface-DocumentView) | type | ×4 | ×6 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:15` |
@@ -54,14 +54,14 @@ Facts:
 | [`DocumentSectionKey`](#interface-DocumentSectionKey) | type | ×1 | ×3 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:32-34` |
 | [`IdeaDocument`](#interface-IdeaDocument) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:29` |
 | [`PlanDocument`](#interface-PlanDocument) | interface | ×1 | ×2 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:20-28` |
-| [`documentHeadings`](#interface-documentHeadings) | function | ×1 | ×1 | The tab's headings in page order; a section without content gets none, except a specification's three text fields. | `src/frontend/features/factory/panel/brainstormDocument.ts:120-124` |
-| [`documentOf`](#interface-documentOf) | function | ×1 | ×1 | The document of the card `documentId`; null when no section holds it. | `src/frontend/features/factory/panel/brainstormDocument.ts:66-73` |
-| [`resolvedTab`](#interface-resolvedTab) | function | ×1 | ×1 | `tab` when the document has it, else OVERVIEW_TAB. | `src/frontend/features/factory/panel/brainstormDocument.ts:76-80` |
+| [`documentHeadings`](#interface-documentHeadings) | function | ×1 | ×1 | The tab's headings in page order; a section without content gets none, except a specification's three text fields. | `src/frontend/features/factory/panel/brainstormDocument.ts:118-122` |
+| [`documentOf`](#interface-documentOf) | function | ×1 | ×1 | The document of the card `documentId`; null when no section holds it. | `src/frontend/features/factory/panel/brainstormDocument.ts:64-71` |
+| [`resolvedTab`](#interface-resolvedTab) | function | ×1 | ×1 | `tab` when the document has it, else OVERVIEW_TAB. | `src/frontend/features/factory/panel/brainstormDocument.ts:74-78` |
 | [`DocumentHeading`](#interface-DocumentHeading) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:35` |
 
 <a id="interface-OVERVIEW_TAB"></a>
 
-**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:5` · constant · ×7 files · ×13 uses
+**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:5` · constant · ×7 files · ×12 uses
 
 ```ts
 export const OVERVIEW_TAB
@@ -139,7 +139,7 @@ export interface PlanDocument
 
 <a id="interface-documentHeadings"></a>
 
-**`documentHeadings`** · `src/frontend/features/factory/panel/brainstormDocument.ts:120-124` · function · ×1 files · ×1 uses
+**`documentHeadings`** · `src/frontend/features/factory/panel/brainstormDocument.ts:118-122` · function · ×1 files · ×1 uses
 
 ```ts
 export function documentHeadings(document: BrainstormDocument, tab: DocumentTab): DocumentHeading[]
@@ -149,7 +149,7 @@ The tab's headings in page order; a section without content gets none, except a 
 
 <a id="interface-documentOf"></a>
 
-**`documentOf`** · `src/frontend/features/factory/panel/brainstormDocument.ts:66-73` · function · ×1 files · ×1 uses
+**`documentOf`** · `src/frontend/features/factory/panel/brainstormDocument.ts:64-71` · function · ×1 files · ×1 uses
 
 ```ts
 export function documentOf(sections: readonly OverviewSection[], documentId: string): BrainstormDocument | null
@@ -159,7 +159,7 @@ The document of the card `documentId`; null when no section holds it.
 
 <a id="interface-resolvedTab"></a>
 
-**`resolvedTab`** · `src/frontend/features/factory/panel/brainstormDocument.ts:76-80` · function · ×1 files · ×1 uses
+**`resolvedTab`** · `src/frontend/features/factory/panel/brainstormDocument.ts:74-78` · function · ×1 files · ×1 uses
 
 ```ts
 export function resolvedTab(document: BrainstormDocument, tab: DocumentTab): DocumentTab

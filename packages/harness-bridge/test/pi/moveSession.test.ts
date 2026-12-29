@@ -1,45 +1,31 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
+// Moving a Pi session read-only and back: what its turns can write, and how they fail without bubblewrap.
+import { beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, mkdtemp, symlink } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
-import type { AgentDefinition, Engine, SessionId } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
+import type { Engine, SessionId } from "harness-bridge";
 
+import { EMPTY_AGENT } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import {
   busyUntilAborted,
-  fakePiNativeCommand,
   fakePiPrompt,
   reply,
   writeFileToolCall,
 } from "../support/fakePi";
-import { createFakeSession } from "../support/piSessions";
+import { connectFakePi, createFakeSession, pidsMatching } from "../support/piSessions";
+import { usePi } from "../support/quietService";
 
-const execFileAsync = promisify(execFile);
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEST_TIMEOUT_MS = 30_000;
 
+const home = usePi({ service: "plain" });
 let root: string;
 let agentDir: string;
-let stateDir: string;
 let engine: Engine;
 
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-move-session-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  await mkdir(agentDir);
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
+beforeAll(() => {
+  ({ root, agentDir, engine } = home);
 });
 
 async function newRepository(): Promise<string> {
@@ -49,7 +35,7 @@ async function newRepository(): Promise<string> {
 }
 
 async function newSession(on: Engine, workspace: string): Promise<SessionId> {
-  return createFakeSession(on, { agent: AGENT, workspace });
+  return createFakeSession(on, { agent: EMPTY_AGENT, workspace });
 }
 
 // Each call needs a path of its own.
@@ -110,11 +96,6 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-async function bubblewrapPidOf(session: SessionId): Promise<number> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", `^bwrap .*${session}`]);
-  return Number(stdout.trim());
-}
-
 test(
   "a killed bubblewrap takes its Pi with it, so the session's next turn runs",
   async () => {
@@ -123,7 +104,8 @@ test(
     await engine.moveSession(session, repository, { readOnly: true });
     const text = fakePiPrompt(busyUntilAborted());
     const turn = await engine.send(session, { message: [{ type: "text", text }] });
-    process.kill(await bubblewrapPidOf(session), "SIGKILL");
+    const [bubblewrapPid] = await pidsMatching(`^bwrap .*${session}`);
+    process.kill(bubblewrapPid!, "SIGKILL");
     expect(await engine.awaitTurn(turn)).toMatchObject({ status: "failed" });
     // A Pi left behind would count as one open elsewhere and refuse this turn.
     expect(await canWrite(session, `${repository}-beside.txt`)).toBe(true);
@@ -139,7 +121,7 @@ async function withEngineLackingBubblewrap(work: (engine: Engine) => Promise<voi
   const originalPath = process.env.PATH;
   process.env.PATH = programs;
   // The service keeps the environment of the client that starts it.
-  const connecting = connectPi({ agentDir, stateDir: ownStateDir, piCommand: fakePiNativeCommand() });
+  const connecting = connectFakePi({ agentDir, stateDir: ownStateDir });
   const ownEngine = await connecting.finally(() => (process.env.PATH = originalPath));
   try {
     await work(ownEngine);

@@ -5,6 +5,7 @@ import { Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 import { MobileScreen } from "@/features/mobile/MobileScreen"
 import { WORKBENCH_HREF } from "@/features/mobile/routes"
+import { AlertNote } from "@/features/mobile/ui"
 import { DocumentScreen } from "@/features/mobile/workbench/DocumentScreen"
 
 function DocumentPageBody() {
@@ -12,7 +13,7 @@ function DocumentPageBody() {
   if (!path) {
     return (
       <MobileScreen title="Document" back={WORKBENCH_HREF}>
-        <p role="alert" className="px-4 py-6 text-center text-sm text-ink-faint">No document given: the link names none</p>
+        <AlertNote>No document given</AlertNote>
       </MobileScreen>
     )
   }

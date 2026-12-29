@@ -30,6 +30,7 @@ Facts:
 - [`packages/harness-bridge/src/agents/types.ts`](../agents/types.ts.md)
 - [`packages/harness-bridge/src/connectors/connector.ts`](../connectors/connector.ts.md)
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
+- [`packages/harness-bridge/src/files.ts`](../files.ts.md)
 - [`packages/harness-bridge/src/library/claudeAgentFile.ts`](claudeAgentFile.ts.md)
 - [`packages/harness-bridge/src/library/claudeFormats.ts`](claudeFormats.ts.md)
 - [`packages/harness-bridge/src/library/storage.ts`](storage.ts.md)
@@ -45,12 +46,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`openLibrary`](#interface-openLibrary) | function | ×1 | ×0 |  | `packages/harness-bridge/src/library/library.ts:39-123` |
-| [`LibraryOptions`](#interface-LibraryOptions) | type | ×0 | ×0 | `directory`: by default the machine's library. `formats`: by default Claude's; the first that knows a path reads it. | `packages/harness-bridge/src/library/library.ts:30` |
+| [`openLibrary`](#interface-openLibrary) | function | ×1 | ×0 |  | `packages/harness-bridge/src/library/library.ts:40-123` |
+| [`LibraryOptions`](#interface-LibraryOptions) | type | ×0 | ×0 | `directory`: by default the machine's library. | `packages/harness-bridge/src/library/library.ts:31` |
 
 <a id="interface-openLibrary"></a>
 
-**`openLibrary`** · `packages/harness-bridge/src/library/library.ts:39-123` · function · ×1 files · ×0 uses
+**`openLibrary`** · `packages/harness-bridge/src/library/library.ts:40-123` · function · ×1 files · ×0 uses
 
 ```ts
 export function openLibrary(options: LibraryOptions = {}): Library
@@ -58,10 +59,10 @@ export function openLibrary(options: LibraryOptions = {}): Library
 
 <a id="interface-LibraryOptions"></a>
 
-**`LibraryOptions`** · `packages/harness-bridge/src/library/library.ts:30` · type · ×0 files · ×0 uses
+**`LibraryOptions`** · `packages/harness-bridge/src/library/library.ts:31` · type · ×0 files · ×0 uses
 
 ```ts
 export type LibraryOptions
 ```
 
-`directory`: by default the machine's library. `formats`: by default Claude's; the first that knows a path reads it.
+`directory`: by default the machine's library.

@@ -35,12 +35,12 @@ interface WorkspaceDocumentsOptions {
   projects: ProjectListItem[]
   moveHistory: (path: string, scope: string) => Promise<void>
   /** Whether files of the workbench's kinds open in it. */
-  workbench?: boolean
-  onItemOpen?: (item: WorkspaceItem) => void
+  workbench: boolean
+  onItemOpen: (item: WorkspaceItem) => void
 }
 
 export function useWorkspaceDocuments({
-  projects, moveHistory, workbench = false, onItemOpen,
+  projects, moveHistory, workbench, onItemOpen,
 }: WorkspaceDocumentsOptions) {
   const { schedule } = useUndoDelete()
   const documents = useResourceFamily("Sidebar project documents", projectDocumentsResource, projects.map((project) => project.slug))
@@ -67,7 +67,7 @@ export function useWorkspaceDocuments({
     open(path)
   }
 
-  const selectDocument = (path: string, scope: string) => onItemOpen?.(fileItem(path, scope || null, workbench))
+  const selectDocument = (path: string, scope: string) => onItemOpen(fileItem(path, scope || null, workbench))
 
   /**
    * Create a file in project `scope` and open it.
@@ -139,7 +139,7 @@ export function useWorkspaceDocuments({
       await createArchitectureSource(slug, "system.c4")
       await refreshProjectDocuments(slug)
     }
-    onItemOpen?.({ kind: "architecture", path: `graph/${slug}/`, projectSlug: slug })
+    onItemOpen({ kind: "architecture", path: `graph/${slug}/`, projectSlug: slug })
   }
 
   return {

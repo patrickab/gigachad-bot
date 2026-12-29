@@ -1,5 +1,5 @@
 // Builds and applies text edits on LikeC4 sources: offsets, indentation and literals.
-import type { Sources } from '../workspace.ts'
+import type { Sources } from '../wire.ts'
 import { OperationError } from './operation.ts'
 
 export interface Span {

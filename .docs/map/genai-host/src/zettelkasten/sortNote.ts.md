@@ -19,6 +19,7 @@ Facts:
 
 ## Imports
 
+- [`genai-host/src/json.ts`](../json.ts.md)
 - [`genai-host/src/zettelkasten/store.ts`](store.ts.md)
 
 ## Imported by
@@ -29,12 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sortNote`](#interface-sortNote) | function | ×1 | ×1 | The tags and folder for `note`: `named` unless it is "", else an existing or a new one. Without a usable answer the… | `genai-host/src/zettelkasten/sortNote.ts:11-22` |
-| [`Sorting`](#interface-Sorting) | type | ×0 | ×0 |  | `genai-host/src/zettelkasten/sortNote.ts:8` |
+| [`sortNote`](#interface-sortNote) | function | ×1 | ×1 | The tags and folder for `note`: `named` unless it is "", else an existing or a new one. Without a usable answer the… | `genai-host/src/zettelkasten/sortNote.ts:12-23` |
+| [`Sorting`](#interface-Sorting) | type | ×0 | ×0 |  | `genai-host/src/zettelkasten/sortNote.ts:9` |
 
 <a id="interface-sortNote"></a>
 
-**`sortNote`** · `genai-host/src/zettelkasten/sortNote.ts:11-22` · function · ×1 files · ×1 uses
+**`sortNote`** · `genai-host/src/zettelkasten/sortNote.ts:12-23` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sortNote(note: NoteText, named: string, ask: (request: string) => Promise<string>): Promise<Sorting>
@@ -44,7 +45,7 @@ The tags and folder for `note`: `named` unless it is "", else an existing or a n
 
 <a id="interface-Sorting"></a>
 
-**`Sorting`** · `genai-host/src/zettelkasten/sortNote.ts:8` · type · ×0 files · ×0 uses
+**`Sorting`** · `genai-host/src/zettelkasten/sortNote.ts:9` · type · ×0 files · ×0 uses
 
 ```ts
 export type Sorting

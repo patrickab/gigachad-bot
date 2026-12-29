@@ -1,12 +1,12 @@
 // Render-count tests: a streamed chat frame re-renders the live turn only; and an empty chat's draft on its way to the coding composer.
 import { useState, type ComponentProps } from "react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { TabContext, TabPeekContext, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { TabContext, TabPeekContext, type WorkspaceItem } from "@/contexts/TabContext"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
 import type { SSEEvent, SSEStreamResult } from "@/lib/client"
-import type { ChatHistory } from "@/lib/domain/histories"
 import type { Attachment, Message } from "@/lib/domain/types"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { TabChat, TabContent } from "../TabContent"
@@ -19,27 +19,12 @@ import { composerEditor, draftText, sendText, typeInto } from "@/components/ui/_
  * A new prop `TabContent` hands `TabChat` belongs in `ChatOfTab` below too.
  */
 
-const { renders, stream, history, branches, undoDelete, project } = vi.hoisted(() => ({
+const { branchContext, resourceHooks, settingsContext, storedChat, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
+const { renders, stream, project } = vi.hoisted(() => ({
   renders: new Map<string, number>(),
   stream: { current: null as null | { push: (event: SSEEvent) => void } },
-  history: { current: null as unknown },
-  branches: {
-    refreshAll: async () => {},
-    createBranch: async () => ({ childFile: "child.json", chatId: "child" }),
-  },
-  undoDelete: { schedule: () => {}, pending: () => false },
   project: { projects: [] },
 }))
-
-beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-// The composer keeps its draft there, jsdom under this Node has none
-const stored = new Map<string, string>()
-vi.stubGlobal("localStorage", {
-  getItem: (key: string) => stored.get(key) ?? null,
-  setItem: (key: string, value: string) => { stored.set(key, value) },
-  removeItem: (key: string) => { stored.delete(key) },
-})
 
 /** A chat stream the test feeds event by event. */
 function controlledStream(): SSEStreamResult {
@@ -67,7 +52,7 @@ function controlledStream(): SSEStreamResult {
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
-  loadChatHistory: async () => history.current,
+  loadChatHistory: async () => storedChat(settled, { branch_message_idx: 0 }),
   createChatStream: () => controlledStream(),
   saveChat: async () => {},
   writeDocument: async () => {},
@@ -80,25 +65,14 @@ vi.mock("@/features/pi/PiTab", () => ({
   newThreadSessionKey: (repo: string) => `new:${repo}`,
   useLaunchHarness: () => ({ choice: null, controls: null, modelRef: null }),
 }))
-vi.mock("@/hooks/useResource", async (importOriginal) => ({
-  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
-  useResource: () => undefined,
-  useResourceState: () => ({ value: undefined, error: null }),
-  useResourceFamily: () => ({}),
-  useQuietResource: () => undefined,
-  useQuietResourceFamily: () => ({}),
-}))
-vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
-vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
+vi.mock("@/hooks/useResource", resourceHooks)
+vi.mock("@/features/navigation/BranchContext", branchContext)
+vi.mock("@/contexts/UndoDeleteContext", undoDeleteContext)
 vi.mock("@/contexts/ProjectContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/ProjectContext")>(),
   useProject: () => project,
 }))
-vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
-  useSettings: () => ({ ocrModel: "" }),
-  useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
-}))
+vi.mock("@/contexts/SettingsContext", settingsContext)
 const count = vi.hoisted(() => (key: string) => { renders.set(key, (renders.get(key) ?? 0) + 1) })
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
   LaTeXMarkdown: ({ content }: { content: string }) => {
@@ -154,19 +128,10 @@ const settled: Message[] = [
   { role: "user", content: "Question 2" },
   { role: "assistant", content: "Answer 2" },
 ]
-history.current = {
-  messages: settled, filename: "c1.json", chat_id: "c1", title: null, usage: null, parent_id: null, branch_message_idx: 0, children: [], revision: "r1",
-} satisfies ChatHistory
 
 const noop = () => {}
-const tab: TabContextValue = {
-  tab: {
-    id: "t1", chatId: "c1", historyFile: "c1.json", title: null,
-    config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
-  },
-  isActive: true,
-  setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
-}
+const config = { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }
+const tab = fakeTabContext({ historyFile: "c1.json", config })
 const reveal: ChatReveal = { historyFile: null, qaIndex: null, seq: 0 }
 const onOpenChat = () => {}
 const onOpenItem = () => {}
@@ -188,7 +153,6 @@ const COUNTED_FRAMES = 10
 
 describe("a tab's chat while a reply streams", () => {
   afterEach(() => {
-    cleanup()
     stream.current = null
     renders.clear()
   })
@@ -312,11 +276,9 @@ describe("a tab's chat while a reply streams", () => {
 })
 
 describe("an empty chat's folder", () => {
-  afterEach(() => { cleanup(); stored.clear() })
-
   function EmptyTab() {
     const [item, setItem] = useState<WorkspaceItem | null>(null)
-    const value: TabContextValue = { ...tab, tab: { ...tab.tab, id: "new-tab", chatId: "new", historyFile: null, workspaceItem: item }, setWorkspaceItem: setItem, dropItem: () => setItem(null) }
+    const value = fakeTabContext({ id: "new-tab", chatId: "new", config, workspaceItem: item }, { setWorkspaceItem: setItem, dropItem: () => setItem(null) })
     return <SidebarProvider><TabContext.Provider value={value}><TabContent onOpenChat={noop} onOpenItem={onOpenItem} reveal={reveal} /></TabContext.Provider></SidebarProvider>
   }
 

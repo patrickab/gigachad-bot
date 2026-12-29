@@ -3,10 +3,7 @@ import { useState } from "react"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { callFactory } from "@/lib/client"
 import type { FactoryRepoAdd } from "@/lib/domain/factory"
-
-function trimSlash(path: string): string {
-  return path.replace(/\/+$/, "")
-}
+import { trimSlash } from "@/lib/paths"
 
 async function listRepos(): Promise<string[]> {
   return (await callFactory<{ repos: string[] }>("repos.list")).repos

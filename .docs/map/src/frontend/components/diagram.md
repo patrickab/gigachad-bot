@@ -72,9 +72,9 @@ Apart from these, `PictureFrame.tsx` frames a mermaid diagram or mind map that i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`useUnchangedValue`](diagram/useUnchangedItems.ts.md#interface-useUnchangedValue) | function | ×5 | ×7 | The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object… | `src/frontend/components/diagram/useUnchangedItems.ts:54-57` |
 | [`PictureHost`](diagram/PictureHost.tsx.md#interface-PictureHost) | function | ×3 | ×6 | A `div` that a drawn diagram inside it fills while `isFilled`; the box needs a height of its own then. | `src/frontend/components/diagram/PictureHost.tsx:18-24` |
 | [`useDiagramDetail`](diagram/useDiagramDetail.ts.md#interface-useDiagramDetail) | constant | ×3 | ×3 | The detail level of the surrounding `DiagramSurface`, `full` outside of one. | `src/frontend/components/diagram/useDiagramDetail.ts:23` |
-| [`useUnchangedValue`](diagram/useUnchangedItems.ts.md#interface-useUnchangedValue) | function | ×3 | ×5 | The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object… | `src/frontend/components/diagram/useUnchangedItems.ts:54-57` |
 | [`DiagramCard`](diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:19-36` |
 | [`DiagramLine`](diagram/DiagramLine.tsx.md#interface-DiagramLine) | function | ×2 | ×3 |  | `src/frontend/components/diagram/DiagramLine.tsx:58-97` |
 | [`DiagramSurface`](diagram/DiagramSurface.tsx.md#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:64-127` |
@@ -84,14 +84,22 @@ Apart from these, `PictureFrame.tsx` frames a mermaid diagram or mind map that i
 | [`DiagramDetail`](diagram/useDiagramDetail.ts.md#interface-DiagramDetail) | type | ×1 | ×3 | - `full`: text at its normal size is readable | `src/frontend/components/diagram/useDiagramDetail.ts:9` |
 | [`DiagramDetails`](diagram/DiagramDetails.tsx.md#interface-DiagramDetails) | function | ×1 | ×2 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:72-118` |
 | [`FALLBACK_SIZE`](diagram/nestedNodes.ts.md#interface-FALLBACK_SIZE) | constant | ×1 | ×1 | The size of a card not measured yet. | `src/frontend/components/diagram/nestedNodes.ts:7` |
-| [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:17` |
-| [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1. | `src/frontend/components/diagram/useSurfaceCamera.ts:16` |
+| [`MAX_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:18` |
+| [`MIN_ZOOM`](diagram/useSurfaceCamera.ts.md#interface-MIN_ZOOM) | constant | ×1 | ×1 | The zoom range at a host scale of 1. | `src/frontend/components/diagram/useSurfaceCamera.ts:17` |
 | [`NestableCard`](diagram/nestedNodes.ts.md#interface-NestableCard) | interface | ×1 | ×2 |  | `src/frontend/components/diagram/nestedNodes.ts:9-17` |
-| [`PictureFrame`](diagram/PictureFrame.tsx.md#interface-PictureFrame) | function | ×1 | ×2 |  | `src/frontend/components/diagram/PictureFrame.tsx:50-248` |
-| [`reconcile`](diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | The `next` items with the selection, measurements and drags of the `current` ones; an item being dragged stays as it is. | `src/frontend/components/diagram/nestedNodes.ts:69-80` |
+| [`PictureFrame`](diagram/PictureFrame.tsx.md#interface-PictureFrame) | function | ×1 | ×2 |  | `src/frontend/components/diagram/PictureFrame.tsx:51-249` |
+| [`reconcile`](diagram/nestedNodes.ts.md#interface-reconcile) | function | ×1 | ×2 | The `next` items with the selection, measurements and drags of the `current` ones; an item being dragged stays as it is. | `src/frontend/components/diagram/nestedNodes.ts:75-86` |
 | [`useConnectionRoutes`](diagram/useConnectionRoutes.ts.md#interface-useConnectionRoutes) | function | ×1 | ×1 | Where the connections between the live flow nodes run; `nodes` has parents before their children. Until a new route… | `src/frontend/components/diagram/useConnectionRoutes.ts:208-232` |
 | [`useFrameRoutes`](diagram/useConnectionRoutes.ts.md#interface-useFrameRoutes) | function | ×1 | ×1 | Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates. | `src/frontend/components/diagram/useConnectionRoutes.ts:301-334` |
 | [`useUnchangedItems`](diagram/useUnchangedItems.ts.md#interface-useUnchangedItems) | function | ×1 | ×2 | The given items, as the objects of the render before where their content is the same; so too the list and the parts of… | `src/frontend/components/diagram/useUnchangedItems.ts:60-63` |
+
+**`useUnchangedValue`** · `src/frontend/components/diagram/useUnchangedItems.ts:54-57` · function · ×5 files · ×7 uses
+
+```ts
+export function useUnchangedValue<T>(value: T): T
+```
+
+The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object is compared in full.
 
 **`PictureHost`** · `src/frontend/components/diagram/PictureHost.tsx:18-24` · function · ×3 files · ×6 uses
 
@@ -108,14 +116,6 @@ export const useDiagramDetail
 ```
 
 The detail level of the surrounding `DiagramSurface`, `full` outside of one.
-
-**`useUnchangedValue`** · `src/frontend/components/diagram/useUnchangedItems.ts:54-57` · function · ×3 files · ×5 uses
-
-```ts
-export function useUnchangedValue<T>(value: T): T
-```
-
-The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object is compared in full.
 
 **`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:19-36` · function · ×2 files · ×4 uses
 
@@ -185,13 +185,13 @@ export const FALLBACK_SIZE
 
 The size of a card not measured yet.
 
-**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:17` · constant · ×1 files · ×1 uses
+**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:18` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MAX_ZOOM
 ```
 
-**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:16` · constant · ×1 files · ×1 uses
+**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:17` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MIN_ZOOM
@@ -205,13 +205,13 @@ The zoom range at a host scale of 1.
 export interface NestableCard
 ```
 
-**`PictureFrame`** · `src/frontend/components/diagram/PictureFrame.tsx:50-248` · function · ×1 files · ×2 uses
+**`PictureFrame`** · `src/frontend/components/diagram/PictureFrame.tsx:51-249` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PictureFrame({ source, bounds, children }: DiagramFrameProps)
 ```
 
-**`reconcile`** · `src/frontend/components/diagram/nestedNodes.ts:69-80` · function · ×1 files · ×2 uses
+**`reconcile`** · `src/frontend/components/diagram/nestedNodes.ts:75-86` · function · ×1 files · ×2 uses
 
 ```ts
 export function reconcile<T extends { id: string }>(current: T[], next: T[]): T[]

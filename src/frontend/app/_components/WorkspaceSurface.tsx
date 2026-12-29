@@ -80,8 +80,6 @@ interface Surface {
   runsUnderTopBar: boolean
   /** The surface also runs on under the floating sidebar cards. */
   runsUnderSidebars?: boolean
-  /** Pills one level above the page, for busy content (canvas, PDF pages) */
-  raised?: boolean
   body: ReactNode
 }
 
@@ -94,11 +92,10 @@ function SidebarOpenButton() {
 }
 
 /** The LaTeX or Markdown workbench of the tab's item. A stored document is moved to disk first, and the item takes its new path. */
-function WorkbenchItemBody({ item, onItemChange, onItemMoved, onModeLabel, drawerOpen, onDrawerOpenChange, onClose, modelProps }: {
+function WorkbenchItemBody({ item, onItemChange, onItemMoved, drawerOpen, onDrawerOpenChange, onClose, modelProps }: {
   item: WorkspaceItem
   onItemChange: (item: WorkspaceItem) => void
   onItemMoved: (item: WorkspaceItem) => void
-  onModeLabel: (label: string) => void
   drawerOpen: boolean
   onDrawerOpenChange: (open: boolean) => void
   onClose: () => void
@@ -123,7 +120,7 @@ function WorkbenchItemBody({ item, onItemChange, onItemMoved, onModeLabel, drawe
   const navigate = (path: string) => onItemChange(fileItem(path, item.projectSlug, true))
   return workbenchKindOf(item.path) === "latex"
     ? <LazyLatexWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
-    : <LazyMarkdownWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} onNavigate={navigate} onModeLabel={onModeLabel} />
+    : <LazyMarkdownWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} onNavigate={navigate} />
 }
 
 /** A key that does something on its own: no lone modifier, no Space outside a text field (the canvas's pan, the tab picker). */
@@ -137,7 +134,7 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
   // Before the canvas's passive effects: its camera is placed by the width it finds on mount
   useLayoutEffect(() => {
     const surface = surfaceRef.current
-    if (!surface || !runsUnderSidebars || typeof ResizeObserver === "undefined") return
+    if (!surface || !runsUnderSidebars) return
     const main = surface.parentElement!
     const tab = main.parentElement!
     const stack = main.closest<HTMLElement>("[data-tab-stack]")
@@ -161,7 +158,7 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
 }
 
 export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
-  const { tab, isActive, setModeLabel, updateConfig, hideItem, dropItem, setWorkspaceItem } = useTab()
+  const { tab, isActive, updateConfig, hideItem, dropItem, setWorkspaceItem } = useTab()
   const [pdfChatOpen, setPdfChatOpen] = useBarePanel(false)
   const [barFit, setBarFit] = useState<TopBarFit>(NO_TOP_BAR_FIT)
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
@@ -239,7 +236,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       <div className="contents @max-[620px]:hidden"><TopBarPill><ThemeToggle /></TopBarPill></div>
       {end}
     </>,
-    raised: true,
   })
   /** Show what the tab's item itself turned into: the user opened nothing, so no performance record runs for it. */
   const followItem = (item: WorkspaceItem) => {
@@ -260,7 +256,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
           reasoning: <TopBarPill>
             {launchHarness?.controls
               ? <PiThinkingSelector controls={launchHarness.controls} />
-              : <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} placement="below" />}
+              : <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} />}
           </TopBarPill>,
           model: <TopBarPill>
             {/* One dropdown for both, so switching the harness inside it keeps it open */}
@@ -289,7 +285,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
             path={shown.path}
             slug={shown.projectSlug ?? ""}
             onClose={dropItem}
-            onModeLabel={setModeLabel}
           />
           {canvasChatPath && canvasChatOpen && (
             <LazyFileChat
@@ -346,7 +341,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
             {filePanelToggle}
           </>,
           runsUnderTopBar: isPdfDocument,
-          raised: isPdfDocument,
           body: shown.kind === "diff" ? <LazyDiffViewer key={shown.path} root={shown.path} />
             : shown.kind === "changelog" ? <LazyChangelogView key={shown.path} repo={shown.path} />
             : isPdfDocument ? (
@@ -367,7 +361,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
                 path={shown.path}
                 slug={shown.projectSlug ?? ""}
                 onClose={hideItem}
-                onModeLabel={setModeLabel}
                 onNavigate={(path) => setWorkspaceItem({ ...shown, path })}
                 model={config.selectedModel}
               />
@@ -401,13 +394,11 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
           right: <><TopBarPill><FloatWorkbenchButton path={shown.path} projectSlug={shown.projectSlug} /></TopBarPill>{workbenchBar.right}</>,
         }),
         runsUnderTopBar: true,
-        raised: !ownView && workbenchKindOf(shown.path) === "latex",
         body: (
           <WorkbenchItemBody
             item={shown}
             onItemChange={setWorkspaceItem}
             onItemMoved={followItem}
-            onModeLabel={setModeLabel}
             // `:q` in a window closes the window, the chat in the tab stays
             onClose={ownView ? () => closeView(ownView.id) : hideItem}
             {...workbenchChatProps}
@@ -454,7 +445,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       left={<><TopBarTransparent><div className="flex items-center gap-3"><SidebarOpenButton /></div></TopBarTransparent>{surface.left}</>}
       center={surface.center}
       right={surface.right}
-      raised={surface.raised}
       adaptive={conversation}
       isShown={isActive}
       onFit={setBarFit}

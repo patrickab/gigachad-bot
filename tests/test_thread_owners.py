@@ -2,26 +2,16 @@ from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import threading
-from typing import Annotated
 
-from fastapi import APIRouter, Depends
 import psycopg
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
-from backend.routes.deps import owned_thread
 from lib.threads.thread_owners import CHANGES_CHANNEL, ThreadNotOwned, ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
+from tests.support.routes import route_pool_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
-
-
-@pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
 
 
 def test_owner_registers_and_requires_while_another_user_is_refused(pool):
@@ -100,30 +90,3 @@ def test_a_new_thread_reaches_a_listener_on_another_connection_once_committed(
         # Notifications come in commit order: the committed thread being first means the other was never announced.
         announced = [notification.payload for notification in listener.notifies(timeout=5, stop_after=1)]
     assert announced == ["committed"]
-
-
-def _thread_client(identity: RequestIdentity):
-    router = APIRouter()
-
-    @router.get("/threads/{thread_id}")
-    def read_thread(thread_id: Annotated[str, Depends(owned_thread)]) -> dict[str, str]:
-        return {"threadId": thread_id}
-
-    return route_client(router, overrides={get_request_identity: identity})
-
-
-@pytest.mark.parametrize(
-    ("thread_id", "has_host_access", "status"),
-    [("mine", True, 200), ("theirs", True, 404), ("unknown", True, 404), ("mine", False, 403)],
-)
-def test_owned_thread_answers_only_the_owner(pool, thread_id, has_host_access, status):
-    alice = create_user(pool)
-    ThreadOwners(pool, alice).register("mine")
-    ThreadOwners(pool, create_user(pool)).register("theirs")
-    client = _thread_client(RequestIdentity(alice, "alice@example.test", None, has_host_access))
-
-    response = client.get(f"/threads/{thread_id}")
-
-    assert response.status_code == status
-    if status == 200:
-        assert response.json() == {"threadId": "mine"}

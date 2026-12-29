@@ -17,9 +17,15 @@ from backend.routes.canvases import follow_canvas, router, stream_batches, submi
 from backend.routes.deps import get_canvas_store
 from backend.routes.schemas import CanvasMutationBatchRequest
 from backend.sync import CHANNEL, ChangeBroker
-from lib.content.canvas_store import CanvasMutation, CanvasMutationStore, InvalidCanvasSnapshot, with_packed_points
+from lib.content.canvas_store import (
+    CanvasMutation,
+    CanvasMutationStore,
+    InvalidCanvasSnapshot,
+    canonical_snapshot,
+    with_packed_points,
+)
+from lib.content.references import canvas_refs
 from lib.storage.changes import UserScope
-from lib.storage.db_schema import SCHEMA_DIRECTORY
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.listeners import wait_until_listening
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
@@ -159,6 +165,18 @@ def test_a_batch_ends_like_its_mutations_applied_one_by_one(postgres_pool):
     assert [text["text"] for text in document["texts"]] == ["changed", "recreated"]
 
 
+@pytest.mark.parametrize("old_list", ["pages", "imageEmbeds", "pdfEmbeds"])
+@pytest.mark.parametrize("is_nested", [False, True])
+def test_a_canvas_of_the_earliest_shape_is_refused_but_keeps_its_references(old_list, is_nested):
+    canvas = {"version": 1, "frames": [], old_list: [{"id": "old", "path": "files/a.pdf"}]}
+    if is_nested:
+        canvas = {**EMPTY, "attachments": [{"id": "nested", "kind": "canvas", "canvas": canvas}]}
+
+    with pytest.raises(InvalidCanvasSnapshot, match=old_list):
+        canonical_snapshot(json.dumps(canvas).encode())
+    assert canvas_refs(canvas) == ["files/a.pdf"]
+
+
 def test_legacy_canvas_reads_with_the_ids_its_first_write_persists(postgres_pool):
     user_id = create_user(postgres_pool, "legacy@example.test")
     key = "notes/legacy.canvas"
@@ -166,9 +184,6 @@ def test_legacy_canvas_reads_with_the_ids_its_first_write_persists(postgres_pool
     _canvas(postgres_pool, user_id, key, {
         "version": 1,
         "viewport": {"scale": 1, "centerX": 4, "centerY": 8},
-        "pages": [{"id": "page-1", "x": 0, "y": 0}],
-        "imageEmbeds": [{"id": "image-1", "path": "images/a.png", "x": 10, "y": 20, "width": 320}],
-        "pdfEmbeds": [{"id": "pdf-1", "path": "files/a.pdf", "x": 30, "y": 40, "width": 500}],
         "strokes": [legacy_stroke, legacy_stroke],
         "texts": [{"id": "text-1", "x": 1, "y": 2, "text": "legacy"}],
     })
@@ -183,11 +198,8 @@ def test_legacy_canvas_reads_with_the_ids_its_first_write_persists(postgres_pool
     assert json.loads(_stored(postgres_pool, user_id, key)) == {
         "version": 1,
         "viewport": {"scale": 1, "centerX": 4, "centerY": 8},
-        "frames": [
-            {"id": "page-1", "kind": "page", "x": 0, "y": 0, "width": 794},
-            {"id": "image-1", "kind": "image", "path": "images/a.png", "x": 10, "y": 20, "width": 320},
-        ],
-        "attachments": [{"id": "pdf-1", "kind": "pdf", "path": "files/a.pdf", "x": 30, "y": 40, "width": 500}],
+        "frames": [],
+        "attachments": [],
         "strokes": [{**legacy_stroke, "id": stroke_ids[1]}],
         "texts": [{"id": "text-1", "x": 1, "y": 2, "text": "legacy", "width": 240, "height": 80}],
     }
@@ -292,23 +304,17 @@ async def test_old_log_rows_go_with_the_next_batch_and_a_follower_below_them_is_
     _canvas(postgres_pool, user_id, idle, EMPTY)
     scope = UserScope(postgres_pool, user_id)
     store = CanvasMutationStore(scope)
-    store.apply(key, [_text("from before the change")])
-    # Take the schema back to before the retention, then run its step over the row that exists.
-    with postgres_pool.connection() as connection:
-        connection.execute("ALTER TABLE canvas_mutations DROP COLUMN is_prunable")
-        connection.execute((SCHEMA_DIRECTORY / "0041_canvas_mutation_retention.sql").read_text())
     store.apply(key, [_text("old")])
     store.apply(idle, [_text("newest of an idle canvas")])
     _age_log(postgres_pool)
 
     store.apply(key, [_text("recent")])
 
-    assert _logged_revisions(postgres_pool, key) == [1, 3]
+    assert _logged_revisions(postgres_pool, key) == [2]
     assert _logged_revisions(postgres_pool, idle) == [1]
     assert store.replay(key, 0) is None
-    assert store.replay(key, 1) is None
-    assert [batch.revision for batch in store.replay(key, 2)] == [3]
-    events = stream_batches(await follow_canvas(scope, key, 1)).body_iterator
+    assert [batch.revision for batch in store.replay(key, 1)] == [2]
+    events = stream_batches(await follow_canvas(scope, key, 0)).body_iterator
     assert [event["event"] async for event in events] == ["resync"]
 
 

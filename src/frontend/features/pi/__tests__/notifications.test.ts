@@ -1,4 +1,6 @@
+// Tests which desktop notifications agent threads raise, when they close and what a click on one does.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import type { ThreadStatus, ThreadSummary } from "@/lib/domain/threads"
 import { startPiNotifications, type PiNotificationTabs } from "../notifications"
 
@@ -44,12 +46,7 @@ const tabs: PiNotificationTabs = {
 }
 let stop: () => void = () => {}
 
-function thread(threadId: string, status: ThreadStatus): ThreadSummary {
-  return {
-    threadId, title: threadId, cwd: "/git/proj", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status, archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
-  }
-}
+const thread = (threadId: string, status: ThreadStatus) => threadSummary(threadId, { title: threadId, status })
 
 /** Deliver a read of the thread list and let the permission check (a few promise hops) settle. */
 async function deliver(threads: ThreadSummary[]) {

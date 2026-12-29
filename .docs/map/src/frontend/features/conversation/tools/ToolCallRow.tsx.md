@@ -59,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 |  | `src/frontend/features/conversation/tools/ToolCallRow.tsx:172-266` |
+| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 |  | `src/frontend/features/conversation/tools/ToolCallRow.tsx:170-257` |
 
 <a id="interface-ToolCallRow"></a>
 
-**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:172-266` · constant · ×3 files · ×3 uses
+**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:170-257` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const ToolCallRow

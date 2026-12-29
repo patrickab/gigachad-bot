@@ -7,29 +7,20 @@ import { FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/compone
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Field } from "@/components/ui/Field"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { claudeApiKeysResource, refresh, removeClaudeApiKey, saveClaudeApiKey, type ApiCredit } from "@/lib/client"
-import { describeError } from "@/lib/utils"
 
 export function ClaudeApiKeyDialog({ account, stored, onClose }: { account: string; stored: ApiCredit | undefined; onClose: () => void }) {
   const [key, setKey] = useState("")
   const [monthlyUsd, setMonthlyUsd] = useState(stored ? String(stored.monthly_usd) : "")
   const [renewalDay, setRenewalDay] = useState(stored ? String(stored.renewal_day) : "")
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
   const isComplete = key.trim() !== "" && Number(monthlyUsd) > 0 && renewalDay !== ""
 
-  const settle = async (action: () => Promise<void>) => {
-    setBusy(true)
-    setError(undefined)
-    try {
-      await action()
-      await refresh(claudeApiKeysResource)
-      onClose()
-    } catch (cause) {
-      setError(describeError(cause))
-      setBusy(false)
-    }
-  }
+  const { run: settle, pending: busy, error } = useAsyncAction(async (action: () => Promise<void>) => {
+    await action()
+    await refresh(claudeApiKeysResource)
+    onClose()
+  }, "Could not change the API key")
 
   const save = (event: FormEvent) => {
     event.preventDefault()

@@ -75,8 +75,8 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const containerRef = useRef<HTMLDivElement>(null)
   // Set beside the tab's surface: then only keys pressed in that box are this canvas's
   const keyScope = useKeyScope()
-  const isOwnKeyTarget = useCallback((target: EventTarget | null) => isKeyTargetOfCanvas(target, rootRef.current, depth === 0), [depth])
-  const isPasteTarget = useCallback((target: EventTarget | null) => isPasteTargetOfCanvas(target, rootRef.current, keyScope), [keyScope])
+  const isOwnKeyTarget = (target: EventTarget | null) => isKeyTargetOfCanvas(target, rootRef.current, depth === 0)
+  const isPasteTarget = (target: EventTarget | null) => isPasteTargetOfCanvas(target, rootRef.current, keyScope)
   const isTabActive = useTabActive()
   useEffect(() => {
     // Without a key the mark would count for whatever file is being opened
@@ -95,8 +95,8 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const captureScreenshot = useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beginAction })
 
   // A restore can drop or bring back strokes under the highlight
-  const undo = useCallback(() => { if (undoHistory()) clearSelection() }, [undoHistory, clearSelection])
-  const redo = useCallback(() => { if (redoHistory()) clearSelection() }, [redoHistory, clearSelection])
+  const undo = () => { if (undoHistory()) clearSelection() }
+  const redo = () => { if (redoHistory()) clearSelection() }
 
   const ink = useInkSettings()
   const { tool: inkTool, width: inkWidth, highlighting, color: inkStrokeColor, penColor, clearTool: clearInkTool } = ink
@@ -105,10 +105,10 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const { pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown } = useCanvasTextNotes({ liveRef, snapshot, snapshotUnlessOpen, applyChange, endGesture, penColor, pointAtCenter, isOwnTarget: isOwnKeyTarget })
   const { spaceDown, pointerIsPen, containerHandlers } = useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan, movePan, endPan })
 
-  const onBandFinished = useCallback((finished: Band, end: [number, number]) => {
+  const onBandFinished = (finished: Band, end: [number, number]) => {
     if (finished.tool === "select") select(finished.points)
     else void captureScreenshot(finished.points[0]!, end)
-  }, [select, captureScreenshot])
+  }
   const { svgHandlers, livePathRef, isDrawing, isErasing } = useInkSurface({
     screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
     ink, rubberBand, spaceDown, clearSelection, onBandFinished,

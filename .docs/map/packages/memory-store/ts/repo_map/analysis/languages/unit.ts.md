@@ -7,7 +7,6 @@ Each supported language is a unit: tree-sitter queries plus a few small pure fun
 Provides:
 - The shape of a language unit and the meaning of its query captures and properties
 - The optional stand-in text by which a unit makes valid forms readable that its grammar reports as errors
-- The list of directories above a path, a helper other parts of repo-map share
 
 Invariants:
 - A unit parses no source code (the TypeScript unit does parse the config text it is given), reads no file and does not touch the parser library
@@ -15,7 +14,7 @@ Invariants:
 
 Facts:
 - A query pattern with a `#set!` property must be wrapped whole in parentheses together with its predicates
-- Leaving out import resolution makes a language definitions-only: no dependency edges and no cross-file counts
+- Every unit must give definition, import and local queries, a documentation function and import resolution: a definitions-only language is not possible
 
 ## Directory
 
@@ -28,7 +27,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/memory-store/ts/repo_map/affected-tests.ts`](../../affected-tests.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/cache.ts`](../cache.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/extract.ts`](../extract.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/languages/index.ts`](index.ts.md)
@@ -37,20 +35,18 @@ Facts:
 - [`packages/memory-store/ts/repo_map/analysis/languages/typescript.ts`](typescript.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/pool.ts`](../pool.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/resolve.ts`](../resolve.ts.md)
-- [`packages/memory-store/ts/repo_map/module-map/tree.ts`](../../module-map/tree.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LanguageUnit`](#interface-LanguageUnit) | interface | ×8 | ×17 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-31` |
-| [`ImportResolution`](#interface-ImportResolution) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:75-82` |
-| [`directoriesAbove`](#interface-directoriesAbove) | function | ×3 | ×4 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` |
-| [`UnitQueries`](#interface-UnitQueries) | interface | ×1 | ×1 | The tree-sitter queries of a unit. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:39-73` |
+| [`LanguageUnit`](#interface-LanguageUnit) | interface | ×8 | ×16 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:5-23` |
+| [`ImportResolution`](#interface-ImportResolution) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:67-74` |
+| [`UnitQueries`](#interface-UnitQueries) | interface | ×1 | ×1 | The tree-sitter queries of a unit. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:31-65` |
 
 <a id="interface-LanguageUnit"></a>
 
-**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-31` · interface · ×8 files · ×17 uses
+**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:5-23` · interface · ×8 files · ×16 uses
 
 ```ts
 export interface LanguageUnit
@@ -58,25 +54,15 @@ export interface LanguageUnit
 
 <a id="interface-ImportResolution"></a>
 
-**`ImportResolution`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:75-82` · interface · ×3 files · ×3 uses
+**`ImportResolution`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:67-74` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ImportResolution
 ```
 
-<a id="interface-directoriesAbove"></a>
-
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` · function · ×3 files · ×4 uses
-
-```ts
-export function directoriesAbove(path: string): string[]
-```
-
-`a/b/c.py` -> `.`, `a`, `a/b`.
-
 <a id="interface-UnitQueries"></a>
 
-**`UnitQueries`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:39-73` · interface · ×1 files · ×1 uses
+**`UnitQueries`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:31-65` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface UnitQueries

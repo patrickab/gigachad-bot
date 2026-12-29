@@ -9,13 +9,10 @@ import { readUnsavedEdit, storeUnsavedEdit } from "@/lib/storage"
 import { CanvasEditor } from "./CanvasEditor"
 import { EditorShell } from "@/features/editor/EditorShell"
 import { parseCanvasDoc, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
-import { baseName } from "@/lib/paths"
-import { useDisplayName } from "@/contexts/ProjectContext"
 import { useTabActive } from "@/contexts/TabContext"
 import { errorMessage, isModKey } from "@/lib/utils"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
-import { useModeLabel } from "@/hooks/useModeLabel"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { isRefusedOverStored, useRootFileDocument, type DocumentCodec } from "@/hooks/useRootFileDocument"
@@ -34,10 +31,9 @@ interface FileCanvasEditorProps {
   path: string
   slug: string
   onClose: () => void
-  onModeLabel?: (label: string) => void
 }
 
-export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanvasEditorProps) {
+export function FileCanvasEditor({ path, slug, onClose }: FileCanvasEditorProps) {
   // The kept copy this window wrote or restored: a save forgets no copy another window kept since
   const ownKeptText = useRef<string | null>(null)
   const keepDrawing = useCallback((base: string, text: string) => {
@@ -59,8 +55,6 @@ export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanva
   useEffect(() => {
     if (loadError) cancelInteraction("open_file")
   }, [loadError])
-  const shownName = useDisplayName()(slug, path) ?? baseName(path)
-  useModeLabel(shownName, true, onModeLabel)
 
   const [saveError, setSaveError] = useState("")
   const isRefused = useRef(false)

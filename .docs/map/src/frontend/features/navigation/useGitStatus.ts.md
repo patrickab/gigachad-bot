@@ -48,12 +48,12 @@ Facts:
 **`useGitStatus`** · `src/frontend/features/navigation/useGitStatus.ts:32-64` · function · ×1 files · ×1 uses
 
 ```ts
-export function useGitStatus(roots: readonly string[], active: boolean): (path: string) => GitMark | undefined
+export function useGitStatus(roots: readonly string[]): (path: string) => GitMark | undefined
 ```
 
 The mark of a file or folder under the `roots` (absolute paths), undefined when clean. A folder holding changes is "dirty".
 
-- Follows changes on disk while `active` and the page is visible
+- Follows changes on disk while the page is visible
 - A root that is no git repository or cannot be read has no marks
 
 <a id="interface-GitMark"></a>

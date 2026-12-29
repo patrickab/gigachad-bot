@@ -29,7 +29,7 @@ Facts:
 | [`servicePaths`](#interface-servicePaths) | function | ×3 | ×6 |  | `packages/harness-bridge/src/pi/wire/paths.ts:30-39` |
 | [`ServicePaths`](#interface-ServicePaths) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/paths.ts:11-20` |
 | [`defaultStateDir`](#interface-defaultStateDir) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/paths.ts:22-24` |
-| [`isInside`](#interface-isInside) | function | ×2 | ×3 | Whether `path` is `directory` or lies below it, by path alone (symlinks are not followed). | `packages/harness-bridge/src/pi/wire/paths.ts:42-46` |
+| [`isInside`](#interface-isInside) | function | ×2 | ×2 | Whether `path` is `directory` or lies below it, by path alone (symlinks are not followed). | `packages/harness-bridge/src/pi/wire/paths.ts:42-46` |
 
 <a id="interface-defaultSessionsDir"></a>
 
@@ -65,7 +65,7 @@ export function defaultStateDir(agentDir: string): string
 
 <a id="interface-isInside"></a>
 
-**`isInside`** · `packages/harness-bridge/src/pi/wire/paths.ts:42-46` · function · ×2 files · ×3 uses
+**`isInside`** · `packages/harness-bridge/src/pi/wire/paths.ts:42-46` · function · ×2 files · ×2 uses
 
 ```ts
 export function isInside(path: string, directory: string): boolean

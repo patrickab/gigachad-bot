@@ -34,6 +34,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](../factory/panel/agentWindow.ts.md)
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](../threads/WorkspaceSteps.tsx.md)
@@ -53,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | Nothing while the thread has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:52-111` |
+| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | Nothing while the thread has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:53-112` |
 
 <a id="interface-ThreadWorkspaceControls"></a>
 
-**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:52-111` · function · ×1 files · ×1 uses
+**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:53-112` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadWorkspaceControls({ threadId, onToggleDiff }: ThreadWorkspaceControlsProps)

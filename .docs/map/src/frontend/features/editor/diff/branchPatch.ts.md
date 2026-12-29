@@ -31,7 +31,6 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
 - [`src/frontend/features/editor/diff/useBranchDiff.ts`](useBranchDiff.ts.md)
 - [`src/frontend/features/factory/TaskHandoff.tsx`](../../factory/TaskHandoff.tsx.md)
 - [`src/frontend/features/factory/taskReview.ts`](../../factory/taskReview.ts.md)
@@ -41,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×5 | ×10 |  | `src/frontend/features/editor/diff/branchPatch.ts:6-16` |
+| [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×4 | ×9 |  | `src/frontend/features/editor/diff/branchPatch.ts:6-16` |
 | [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×1 | ×1 | The backend takes the diff without renames, so one path names one section | `src/frontend/features/editor/diff/branchPatch.ts:55-69` |
 
 <a id="interface-BranchDiffFile"></a>
 
-**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:6-16` · interface · ×5 files · ×10 uses
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:6-16` · interface · ×4 files · ×9 uses
 
 ```ts
 export interface BranchDiffFile

@@ -55,10 +55,9 @@ export function doubleClickedWord(slot: Element, clientX: number): SelectedWord 
   return { text, offset: character === null ? null : character - (selected.length - selected.trimStart().length) }
 }
 
-/** The index, among the characters of `range`, of the one whose box lies nearest `clientX`, null when the browser measures none. */
+/** The index, among the characters of `range`, of the one whose box lies nearest `clientX`, null when none has a width. */
 function clickedCharacter(range: Range, clientX: number): number | null {
   const glyph = document.createRange()
-  if (typeof glyph.getBoundingClientRect !== "function") return null
   const root = range.commonAncestorContainer
   const nodes: Node[] = root.nodeType === Node.TEXT_NODE ? [root] : []
   for (const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); walker.nextNode();) nodes.push(walker.currentNode)

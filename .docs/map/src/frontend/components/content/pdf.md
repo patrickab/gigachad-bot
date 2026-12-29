@@ -69,17 +69,17 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 | [`PdfWord`](pdf/pdfText.ts.md#interface-PdfWord) | type | ×3 | ×3 | The word at a double-clicked spot: `text` (empty when none), the clicked character's `offset` in it in code points, and… | `src/frontend/components/content/pdf/pdfText.ts:12` |
 | [`PAGE_GAP`](pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×2 | ×2 | Px between two pages. | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PDF_OPTIONS`](pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×2 | ×2 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:9` |
-| [`PDF_SCOPES`](pdf/pdfPassages.ts.md#interface-PDF_SCOPES) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfPassages.ts:22-31` |
+| [`PDF_SCOPES`](pdf/pdfPassages.ts.md#interface-PDF_SCOPES) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfPassages.ts:21-30` |
 | [`readPageAspects`](pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×2 | ×2 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:35-37` |
-| [`readPdfPassage`](pdf/pdfPassages.ts.md#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:34-39` |
+| [`readPdfPassage`](pdf/pdfPassages.ts.md#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:33-38` |
 | [`PdfLoadFailure`](pdf/PdfLoadFailure.tsx.md#interface-PdfLoadFailure) | function | ×1 | ×1 | `error` is what react-pdf's `onLoadError` got for `url`. | `src/frontend/components/content/pdf/PdfLoadFailure.tsx:17-20` |
 | [`PdfPageSlot`](pdf/PdfPageSlot.tsx.md#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size. An earlier or low-res picture covers it while it has no sharp drawing. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:23-200` |
 | [`PdfZoomControls`](pdf/PdfZoomControls.tsx.md#interface-PdfZoomControls) | function | ×1 | ×1 | Controls in the page's top-right corner. They show while the pointer is near them over `hostRef`, or while the zoom… | `src/frontend/components/content/pdf/PdfZoomControls.tsx:18-104` |
-| [`clickedWord`](pdf/pdfText.ts.md#interface-clickedWord) | function | ×1 | ×1 | The `selected` word, or else the word of `pdfPage` nearest the spot `x`, `y` (PDF points from its top-left corner).… | `src/frontend/components/content/pdf/pdfText.ts:112-141` |
+| [`clickedWord`](pdf/pdfText.ts.md#interface-clickedWord) | function | ×1 | ×1 | The `selected` word, or else the word of `pdfPage` nearest the spot `x`, `y` (PDF points from its top-left corner).… | `src/frontend/components/content/pdf/pdfText.ts:111-140` |
 | [`doubleClickedWord`](pdf/pdfText.ts.md#interface-doubleClickedWord) | function | ×1 | ×1 | The word a double-click at `clientX` selected in `slot`, empty when the selection is no word or lies elsewhere. | `src/frontend/components/content/pdf/pdfText.ts:48-56` |
 | [`openPage`](pdf/pdfLayout.ts.md#interface-openPage) | function | ×1 | ×2 | The 1-based `page` of `pdf`, null when the document was closed meanwhile. | `src/frontend/components/content/pdf/pdfLayout.ts:15-22` |
 | [`pageTop`](pdf/pdfLayout.ts.md#interface-pageTop) | function | ×1 | ×1 | Top offset of 1-based `page` at `pageWidth`, relative to the first page. | `src/frontend/components/content/pdf/pdfLayout.ts:51-53` |
-| [`pdfSpotsOf`](pdf/pdfPassages.ts.md#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, none when it lies outside the pages. | `src/frontend/components/content/pdf/pdfPassages.ts:53-61` |
+| [`pdfSpotsOf`](pdf/pdfPassages.ts.md#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, none when it lies outside the pages. | `src/frontend/components/content/pdf/pdfPassages.ts:52-60` |
 | [`readPageAspect`](pdf/pdfLayout.ts.md#interface-readPageAspect) | function | ×1 | ×1 | Height / width of the 1-based `page`, null when it fails to load. | `src/frontend/components/content/pdf/pdfLayout.ts:25-32` |
 | [`revealedY`](pdf/pdfText.ts.md#interface-revealedY) | function | ×1 | ×1 | PDF points from the top of `pdfPage` to the middle of its first text item that holds one of `words`, tried in order.… | `src/frontend/components/content/pdf/pdfText.ts:36-45` |
 | [`scrollTopAfterWidthChange`](pdf/pdfLayout.ts.md#interface-scrollTopAfterWidthChange) | function | ×1 | ×1 | The `scrollTop` that shows the same spot of the same page once pages are `nextWidth` instead of `previousWidth` px wide. | `src/frontend/components/content/pdf/pdfLayout.ts:56-63` |
@@ -133,7 +133,7 @@ export const PDF_OPTIONS
 
 `options` of every react-pdf `Document`: one object, since a changed identity reloads the document.
 
-**`PDF_SCOPES`** · `src/frontend/components/content/pdf/pdfPassages.ts:22-31` · constant · ×2 files · ×2 uses
+**`PDF_SCOPES`** · `src/frontend/components/content/pdf/pdfPassages.ts:21-30` · constant · ×2 files · ×2 uses
 
 ```ts
 export const PDF_SCOPES: PassageScopes
@@ -147,7 +147,7 @@ export async function readPageAspects(pdf: PdfDocument, fallback: number): Promi
 
 Every page's height / width, `fallback` for pages that fail to load.
 
-**`readPdfPassage`** · `src/frontend/components/content/pdf/pdfPassages.ts:34-39` · function · ×2 files · ×2 uses
+**`readPdfPassage`** · `src/frontend/components/content/pdf/pdfPassages.ts:33-38` · function · ×2 files · ×2 uses
 
 ```ts
 export function readPdfPassage(range: Range, document: PassageDocument): ReadPassage | null
@@ -187,7 +187,7 @@ export function PdfZoomControls({ hostRef, zoom, topInset, pageRightGap, lightPa
 
 Controls in the page's top-right corner. They show while the pointer is near them over `hostRef`, or while the zoom menu is open.
 
-**`clickedWord`** · `src/frontend/components/content/pdf/pdfText.ts:112-141` · function · ×1 files · ×1 uses
+**`clickedWord`** · `src/frontend/components/content/pdf/pdfText.ts:111-140` · function · ×1 files · ×1 uses
 
 ```ts
 export async function clickedWord(pdfPage: PdfPage, x: number, y: number, selected: SelectedWord): Promise<PdfWord>
@@ -219,7 +219,7 @@ export function pageTop(aspects: number[], pageWidth: number, page: number): num
 
 Top offset of 1-based `page` at `pageWidth`, relative to the first page.
 
-**`pdfSpotsOf`** · `src/frontend/components/content/pdf/pdfPassages.ts:53-61` · function · ×1 files · ×1 uses
+**`pdfSpotsOf`** · `src/frontend/components/content/pdf/pdfPassages.ts:52-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function pdfSpotsOf(range: Range): PdfSpot[]

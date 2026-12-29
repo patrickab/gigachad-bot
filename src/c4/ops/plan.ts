@@ -1,6 +1,7 @@
 // Turns each diagram operation into the source edits and position changes it makes.
 import type { PlanContext } from './context.ts'
-import { OperationError, type Op, type Operation, type OperationName, type Plan } from './operation.ts'
+import type { Operation } from '../wire.ts'
+import { OperationError, type Op, type OperationName, type Plan } from './operation.ts'
 import { patchPins } from './pins.ts'
 import { deleteElements, pruneDangling } from './plan-delete.ts'
 import { addElement, addRelation, setDescription, setKind, setLabel, setTitle } from './plan-elements.ts'

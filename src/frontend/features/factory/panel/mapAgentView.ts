@@ -3,6 +3,7 @@
 import type { MapAgentView, MapViewPart, MapViewRole } from "agent-factory/answers"
 import { callFactory } from "@/lib/client"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
+import { dirName } from "@/lib/paths"
 
 export interface MapDirectoryNode {
   /** "" for the root. */
@@ -22,11 +23,6 @@ export async function readMapAgentView(repo: string, role: MapViewRole): Promise
   return parsed.answer
 }
 
-function parentPath(path: string): string {
-  const lastSlash = path.lastIndexOf("/")
-  return lastSlash < 0 ? ROOT_PATH : path.slice(0, lastSlash)
-}
-
 function withSubtotals(node: MapDirectoryNode): MapDirectoryNode {
   const children = node.children.map(withSubtotals)
   const ownTokens = node.parts.reduce((sum, part) => sum + part.tokens, 0)
@@ -42,7 +38,7 @@ export function mapDirectoryTree(parts: readonly MapViewPart[]): MapDirectoryNod
     const known = nodeByPath.get(path)
     if (known) return known
     const node: MapDirectoryNode = { path, parts: [], children: [], tokens: 0 }
-    nodeOf(parentPath(path)).children.push(node)
+    nodeOf(dirName(path)).children.push(node)
     nodeByPath.set(path, node)
     return node
   }

@@ -37,7 +37,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | [`pluginLive.ts`](streams/pluginLive.ts.md)         | Tells an open plugin page when its data or its files changed, and keeps the plugin's server running. |
 | [`threadBrowser.ts`](streams/threadBrowser.ts.md)   | Streams the web browser an agent uses as live images and sends the user's mouse and keyboard input to it. |
 | [`threadSocket.ts`](streams/threadSocket.ts.md)     | The page's one WebSocket for agent threads, carrying live events of every open thread and change signals. |
-| [`transports.ts`](streams/transports.ts.md)         | Opens the WebSockets and EventSources of the stream clients. The performance records see only messages of connections… |
+| [`transports.ts`](streams/transports.ts.md)         | Opens the WebSockets and EventSources of the stream clients and parses their JSON messages. The performance records see… |
 
 ## Imports from
 
@@ -57,31 +57,31 @@ Except for the agent browser's stream, each one supplies how to open its connect
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ConnectionState`](streams/connection.ts.md#interface-ConnectionState) | type | ×5 | ×7 |  | `src/frontend/lib/client/streams/connection.ts:5` |
-| [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolves once the change feed delivers every later change. Await it before reading state that change events refresh, or… | `src/frontend/lib/client/streams/changes.ts:101-107` |
-| [`FactoryTopic`](streams/factoryChanges.ts.md#interface-FactoryTopic) | type | ×4 | ×6 | What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id. | `src/frontend/lib/client/streams/factoryChanges.ts:13-21` |
-| [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×4 | ×4 | Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve. | `src/frontend/lib/client/streams/threadSocket.ts:233-243` |
-| [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×3 | ×3 | Run `listener` after each change notice, with `topics` only after those that may concern one of them, and after a… | `src/frontend/lib/client/streams/factoryChanges.ts:74-87` |
+| [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | function | ×5 | ×5 | Resolves once the change feed delivers every later change. Await it before reading state that change events refresh, or… | `src/frontend/lib/client/streams/changes.ts:97-103` |
+| [`FactoryTopic`](streams/factoryChanges.ts.md#interface-FactoryTopic) | type | ×4 | ×6 | What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id. | `src/frontend/lib/client/streams/factoryChanges.ts:12-20` |
+| [`observeThreadSocket`](streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×4 | ×4 | Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve. | `src/frontend/lib/client/streams/threadSocket.ts:219-229` |
+| [`observeFactoryChanges`](streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×3 | ×3 | Run `listener` after each change notice, with `topics` only after those that may concern one of them, and after a… | `src/frontend/lib/client/streams/factoryChanges.ts:49-62` |
 | [`pacedRuns`](streams/pacedRuns.ts.md#interface-pacedRuns) | function | ×3 | ×3 | `run` with at least `restMs` between the end of a run and the next one. A run that answers undefined did nothing and… | `src/frontend/lib/client/streams/pacedRuns.ts:14-50` |
-| [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×3 | ×5 | Hear of the changes other devices make, with `ownDevice` also of this device's own. Returns the unsubscribe. | `src/frontend/lib/client/streams/changes.ts:110-119` |
-| [`watchCheckouts`](streams/fileWatch.ts.md#interface-watchCheckouts) | function | ×3 | ×3 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:182-197` |
-| [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:31-36` |
-| [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Whether a browser runs and who controls it. | `src/frontend/lib/client/streams/threadBrowser.ts:10-20` |
+| [`subscribeToChanges`](streams/changes.ts.md#interface-subscribeToChanges) | function | ×3 | ×5 | Hear of the changes other devices make, with `ownDevice` also of this device's own. Returns the unsubscribe. | `src/frontend/lib/client/streams/changes.ts:106-115` |
+| [`watchCheckouts`](streams/fileWatch.ts.md#interface-watchCheckouts) | function | ×3 | ×3 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:160-175` |
+| [`BrowserPage`](streams/threadBrowser.ts.md#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:32-37` |
+| [`BrowserStatus`](streams/threadBrowser.ts.md#interface-BrowserStatus) | interface | ×2 | ×4 | Whether a browser runs and who controls it. | `src/frontend/lib/client/streams/threadBrowser.ts:11-21` |
 | [`NOTICE_REST_MS`](streams/pacedRuns.ts.md#interface-NOTICE_REST_MS) | constant | ×2 | ×2 | The rest between two reads of factory state: each takes seconds and starts a process on the host. | `src/frontend/lib/client/streams/pacedRuns.ts:4` |
-| [`isThreadSocketOpen`](streams/threadSocket.ts.md#interface-isThreadSocketOpen) | function | ×2 | ×3 | Whether changes are heard now: one made while the socket is not open is announced to nobody here. | `src/frontend/lib/client/streams/threadSocket.ts:209-211` |
+| [`isThreadSocketOpen`](streams/threadSocket.ts.md#interface-isThreadSocketOpen) | function | ×2 | ×3 | Whether changes are heard now: one made while the socket is not open is announced to nobody here. | `src/frontend/lib/client/streams/threadSocket.ts:195-197` |
 | [`subscribeToCanvasMutationBatches`](streams/canvas.ts.md#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Receive every batch of a canvas after `sinceRevision` (the snapshot's revision) once and in order. Returns the… | `src/frontend/lib/client/streams/canvas.ts:113-142` |
-| [`BrowserConnection`](streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:57-61` |
-| [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:23-28` |
-| [`BrowserInput`](streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates. | `src/frontend/lib/client/streams/threadBrowser.ts:47-52` |
-| [`BrowserPageCopy`](streams/threadBrowser.ts.md#interface-BrowserPageCopy) | interface | ×1 | ×1 | The shown page's address and `sessionStorage`: what a copy of it in another browser starts from. | `src/frontend/lib/client/streams/threadBrowser.ts:39-42` |
-| [`MouseButton`](streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:44` |
+| [`BrowserConnection`](streams/threadBrowser.ts.md#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:58-62` |
+| [`BrowserFrame`](streams/threadBrowser.ts.md#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:24-29` |
+| [`BrowserInput`](streams/threadBrowser.ts.md#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates. | `src/frontend/lib/client/streams/threadBrowser.ts:48-53` |
+| [`BrowserPageCopy`](streams/threadBrowser.ts.md#interface-BrowserPageCopy) | interface | ×1 | ×1 | The shown page's address and `sessionStorage`: what a copy of it in another browser starts from. | `src/frontend/lib/client/streams/threadBrowser.ts:40-43` |
+| [`MouseButton`](streams/threadBrowser.ts.md#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:45` |
 | [`PacedRuns`](streams/pacedRuns.ts.md#interface-PacedRuns) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/pacedRuns.ts:6-11` |
-| [`ThreadBrowserSession`](streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:73-85` |
-| [`connectionState`](streams/connection.ts.md#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:66-70` |
-| [`openThreadBrowser`](streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Follow the browser of `threadId`, reconnecting until `close()` or a refusal. | `src/frontend/lib/client/streams/threadBrowser.ts:142-311` |
-| [`subscribeConnectionState`](streams/connection.ts.md#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:73-78` |
-| [`subscribeThread`](streams/threadSocket.ts.md#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread, in place of its earlier subscriber. Returns the unsubscribe, after which a new watch reloads it. | `src/frontend/lib/client/streams/threadSocket.ts:214-230` |
-| [`watchFiles`](streams/fileWatch.ts.md#interface-watchFiles) | function | ×1 | ×1 | Announce disk changes of files and folders to the `onFileChange` listeners until the returned function is called. A… | `src/frontend/lib/client/streams/fileWatch.ts:161-175` |
-| [`watchPlugin`](streams/pluginLive.ts.md#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called, after a reconnect a `changed`. | `src/frontend/lib/client/streams/pluginLive.ts:19-38` |
+| [`ThreadBrowserSession`](streams/threadBrowser.ts.md#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:74-86` |
+| [`connectionState`](streams/connection.ts.md#interface-connectionState) | function | ×1 | ×1 | The worst state among streams with subscribers, `open` when none has any. | `src/frontend/lib/client/streams/connection.ts:78-82` |
+| [`openThreadBrowser`](streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Follow the browser of `threadId`, reconnecting until `close()` or a refusal. | `src/frontend/lib/client/streams/threadBrowser.ts:132-300` |
+| [`subscribeConnectionState`](streams/connection.ts.md#interface-subscribeConnectionState) | function | ×1 | ×1 | Call `listener` whenever `connectionState()` changes. Returns the unsubscribe. | `src/frontend/lib/client/streams/connection.ts:85-90` |
+| [`subscribeThread`](streams/threadSocket.ts.md#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread, in place of its earlier subscriber. Returns the unsubscribe, after which a new watch reloads it. | `src/frontend/lib/client/streams/threadSocket.ts:200-216` |
+| [`watchFiles`](streams/fileWatch.ts.md#interface-watchFiles) | function | ×1 | ×1 | Announce disk changes of files and folders to the `onFileChange` listeners until the returned function is called. A… | `src/frontend/lib/client/streams/fileWatch.ts:139-153` |
+| [`watchPlugin`](streams/pluginLive.ts.md#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called, after a reconnect a `changed`. | `src/frontend/lib/client/streams/pluginLive.ts:14-20` |
 
 **`ConnectionState`** · `src/frontend/lib/client/streams/connection.ts:5` · type · ×5 files · ×7 uses
 
@@ -89,7 +89,7 @@ Except for the agent browser's stream, each one supplies how to open its connect
 export type ConnectionState
 ```
 
-**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:101-107` · function · ×5 files · ×5 uses
+**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:97-103` · function · ×5 files · ×5 uses
 
 ```ts
 export function syncCursorReady(): Promise<void>
@@ -98,7 +98,7 @@ export function syncCursorReady(): Promise<void>
 Resolves once the change feed delivers every later change. Await it before reading state that change events refresh, or
 a change made during the read is missed. It never rejects, and resolves after a few seconds also without a connection.
 
-**`FactoryTopic`** · `src/frontend/lib/client/streams/factoryChanges.ts:13-21` · type · ×4 files · ×6 uses
+**`FactoryTopic`** · `src/frontend/lib/client/streams/factoryChanges.ts:12-20` · type · ×4 files · ×6 uses
 
 ```ts
 export type FactoryTopic
@@ -106,7 +106,7 @@ export type FactoryTopic
 
 What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id.
 
-**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:233-243` · function · ×4 files · ×4 uses
+**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:219-229` · function · ×4 files · ×4 uses
 
 ```ts
 export function observeThreadSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void
@@ -114,7 +114,7 @@ export function observeThreadSocket(observer: SocketObserver, { hold = false }: 
 
 Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve.
 
-**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:74-87` · function · ×3 files · ×3 uses
+**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:49-62` · function · ×3 files · ×3 uses
 
 ```ts
 export function observeFactoryChanges(listener: () => unknown, topics?: readonly FactoryTopic[]): () => void
@@ -134,7 +134,7 @@ export function pacedRuns(run: () => unknown, restMs: () => number): PacedRuns
 
 `run` with at least `restMs` between the end of a run and the next one. A run that answers undefined did nothing and takes no rest.
 
-**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:110-119` · function · ×3 files · ×5 uses
+**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:106-115` · function · ×3 files · ×5 uses
 
 ```ts
 export function subscribeToChanges(listener: Listener, { ownDevice = false }: { ownDevice?: boolean } = {}): () => void
@@ -142,7 +142,7 @@ export function subscribeToChanges(listener: Listener, { ownDevice = false }: { 
 
 Hear of the changes other devices make, with `ownDevice` also of this device's own. Returns the unsubscribe.
 
-**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:182-197` · function · ×3 files · ×3 uses
+**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:160-175` · function · ×3 files · ×3 uses
 
 ```ts
 export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void, listeners: CheckoutListeners = {}): () => void
@@ -152,7 +152,7 @@ Call `onChange` with its path whenever the git state of a checkout in `checkouts
 files, commit or branches. Also once per checkout when its watch starts and after a reconnect. A folder outside a git
 repository is never reported. Returns the unwatch.
 
-**`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:31-36` · interface · ×2 files · ×3 uses
+**`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:32-37` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface BrowserPage
@@ -160,7 +160,7 @@ export interface BrowserPage
 
 A page the agent has open in its browser; the stream shows the active one.
 
-**`BrowserStatus`** · `src/frontend/lib/client/streams/threadBrowser.ts:10-20` · interface · ×2 files · ×4 uses
+**`BrowserStatus`** · `src/frontend/lib/client/streams/threadBrowser.ts:11-21` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface BrowserStatus
@@ -176,7 +176,7 @@ export const NOTICE_REST_MS
 
 The rest between two reads of factory state: each takes seconds and starts a process on the host.
 
-**`isThreadSocketOpen`** · `src/frontend/lib/client/streams/threadSocket.ts:209-211` · function · ×2 files · ×3 uses
+**`isThreadSocketOpen`** · `src/frontend/lib/client/streams/threadSocket.ts:195-197` · function · ×2 files · ×3 uses
 
 ```ts
 export function isThreadSocketOpen(): boolean
@@ -200,13 +200,13 @@ Receive every batch of a canvas after `sinceRevision` (the snapshot's revision) 
 `onResync` says that the server no longer holds those batches and that this subscription ended: load the snapshot again
 and subscribe from its revision.
 
-**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:57-61` · interface · ×1 files · ×3 uses
+**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:58-62` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface BrowserConnection
 ```
 
-**`BrowserFrame`** · `src/frontend/lib/client/streams/threadBrowser.ts:23-28` · interface · ×1 files · ×1 uses
+**`BrowserFrame`** · `src/frontend/lib/client/streams/threadBrowser.ts:24-29` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface BrowserFrame
@@ -214,7 +214,7 @@ export interface BrowserFrame
 
 One screencast frame: a base64 JPEG of the page at its device size in CSS pixels.
 
-**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:47-52` · type · ×1 files · ×2 uses
+**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:48-53` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrowserInput
@@ -222,7 +222,7 @@ export type BrowserInput
 
 Owner input in page coordinates.
 
-**`BrowserPageCopy`** · `src/frontend/lib/client/streams/threadBrowser.ts:39-42` · interface · ×1 files · ×1 uses
+**`BrowserPageCopy`** · `src/frontend/lib/client/streams/threadBrowser.ts:40-43` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface BrowserPageCopy
@@ -230,7 +230,7 @@ export interface BrowserPageCopy
 
 The shown page's address and `sessionStorage`: what a copy of it in another browser starts from.
 
-**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:44` · type · ×1 files · ×1 uses
+**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:45` · type · ×1 files · ×1 uses
 
 ```ts
 export type MouseButton
@@ -242,13 +242,13 @@ export type MouseButton
 export interface PacedRuns
 ```
 
-**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:73-85` · interface · ×1 files · ×1 uses
+**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:74-86` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadBrowserSession
 ```
 
-**`connectionState`** · `src/frontend/lib/client/streams/connection.ts:66-70` · function · ×1 files · ×1 uses
+**`connectionState`** · `src/frontend/lib/client/streams/connection.ts:78-82` · function · ×1 files · ×1 uses
 
 ```ts
 export function connectionState(): ConnectionState
@@ -256,7 +256,7 @@ export function connectionState(): ConnectionState
 
 The worst state among streams with subscribers, `open` when none has any.
 
-**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:142-311` · function · ×1 files · ×1 uses
+**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:132-300` · function · ×1 files · ×1 uses
 
 ```ts
 export function openThreadBrowser(threadId: string, listener: ThreadBrowserListener): ThreadBrowserSession
@@ -264,7 +264,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
 
 Follow the browser of `threadId`, reconnecting until `close()` or a refusal.
 
-**`subscribeConnectionState`** · `src/frontend/lib/client/streams/connection.ts:73-78` · function · ×1 files · ×1 uses
+**`subscribeConnectionState`** · `src/frontend/lib/client/streams/connection.ts:85-90` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeConnectionState(listener: (state: ConnectionState) => void): () => void
@@ -272,7 +272,7 @@ export function subscribeConnectionState(listener: (state: ConnectionState) => v
 
 Call `listener` whenever `connectionState()` changes. Returns the unsubscribe.
 
-**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:214-230` · function · ×1 files · ×1 uses
+**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:200-216` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber): () => void
@@ -280,7 +280,7 @@ export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber
 
 Watch one thread, in place of its earlier subscriber. Returns the unsubscribe, after which a new watch reloads it.
 
-**`watchFiles`** · `src/frontend/lib/client/streams/fileWatch.ts:161-175` · function · ×1 files · ×1 uses
+**`watchFiles`** · `src/frontend/lib/client/streams/fileWatch.ts:139-153` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchFiles({ files, folders }: WatchTargets): () => void
@@ -289,7 +289,7 @@ export function watchFiles({ files, folders }: WatchTargets): () => void
 Announce disk changes of files and folders to the `onFileChange` listeners until the returned function is called. A
 change in a folder names the changed file. After a reconnect every watched path is announced once, a folder by its own.
 
-**`watchPlugin`** · `src/frontend/lib/client/streams/pluginLive.ts:19-38` · function · ×1 files · ×1 uses
+**`watchPlugin`** · `src/frontend/lib/client/streams/pluginLive.ts:14-20` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchPlugin(slug: string, name: string, onEvent: (event: PluginEvent) => void): () => void

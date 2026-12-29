@@ -51,14 +51,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureEdge`](#interface-ArchitectureEdge) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:83-178` |
+| [`ArchitectureEdge`](#interface-ArchitectureEdge) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:83-177` |
 | [`EdgeEdits`](#interface-EdgeEdits) | interface | ×1 | ×3 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:21-27` |
 | [`EdgeGeometry`](#interface-EdgeGeometry) | interface | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:29-38` |
 | [`EdgeGeometryContext`](#interface-EdgeGeometryContext) | constant | ×1 | ×2 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:40` |
 
 <a id="interface-ArchitectureEdge"></a>
 
-**`ArchitectureEdge`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:83-178` · function · ×1 files · ×1 uses
+**`ArchitectureEdge`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:83-177` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureEdge({ id, source, target, data, selected }: EdgeProps<GraphFlowEdge>)

@@ -50,14 +50,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`checkpointsOf`](#interface-checkpointsOf) | function | ×1 | ×1 | Oldest first; the running turn has none. | `packages/harness-bridge/src/pi/service/checkpoints.ts:135-137` |
-| [`cutOfCheckpoint`](#interface-cutOfCheckpoint) | function | ×1 | ×1 | Throws `not_found` unless `checkpoint` ends a turn of this session's `branch`. | `packages/harness-bridge/src/pi/service/checkpoints.ts:140-153` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:41` |
-| [`CheckpointCut`](#interface-CheckpointCut) | type | ×0 | ×0 | A checkpoint and the conversation up to the end of its turn, root first. | `packages/harness-bridge/src/pi/service/checkpoints.ts:15-19` |
+| [`checkpointsOf`](#interface-checkpointsOf) | function | ×1 | ×1 | Oldest first; the running turn has none. | `packages/harness-bridge/src/pi/service/checkpoints.ts:123-125` |
+| [`conversationUpTo`](#interface-conversationUpTo) | function | ×1 | ×1 | `branch` up to the last entry of the checkpoint's turn; throws `not_found` unless it ends a turn of `branch`. | `packages/harness-bridge/src/pi/service/checkpoints.ts:128-141` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:34` |
 
 <a id="interface-checkpointsOf"></a>
 
-**`checkpointsOf`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:135-137` · function · ×1 files · ×1 uses
+**`checkpointsOf`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:123-125` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkpointsOf(session: SessionId, branch: readonly PiEntry[], runningTurnKey?: string): Checkpoint[]
@@ -65,31 +64,21 @@ export function checkpointsOf(session: SessionId, branch: readonly PiEntry[], ru
 
 Oldest first; the running turn has none.
 
-<a id="interface-cutOfCheckpoint"></a>
+<a id="interface-conversationUpTo"></a>
 
-**`cutOfCheckpoint`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:140-153` · function · ×1 files · ×1 uses
+**`conversationUpTo`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:128-141` · function · ×1 files · ×1 uses
 
 ```ts
-export function cutOfCheckpoint(
+export function conversationUpTo(
   session: SessionId,
   branch: readonly PiEntry[],
   checkpoint: CheckpointId,
   runningTurnKey?: string,
-): CheckpointCut
+): PiEntry[]
 ```
 
-Throws `not_found` unless `checkpoint` ends a turn of this session's `branch`.
+`branch` up to the last entry of the checkpoint's turn; throws `not_found` unless it ends a turn of `branch`.
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:41` · unknown · ×1 files · ×1 uses
-
-<a id="interface-CheckpointCut"></a>
-
-**`CheckpointCut`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:15-19` · type · ×0 files · ×0 uses
-
-```ts
-export type CheckpointCut
-```
-
-A checkpoint and the conversation up to the end of its turn, root first.
+**`default`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:34` · unknown · ×1 files · ×1 uses

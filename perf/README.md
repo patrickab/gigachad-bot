@@ -185,8 +185,8 @@ Run from a checkout or release. All days are UTC.
    - `--against-commit <commit>` compares with that commit's records instead, without a change of totals: the periods differ in length
    - `+-bytes` compares bytes per event, so a figure measured or sent more often does not count as grown
    - The `load` column marks a p95 that is at least 1.5 times the p95 without the events under load: it comes from the machine, not the code
-   - The machine counts as loaded from a CPU stalled share of 0.3, in `sample.machine` or in the agent factory's samples. The factory's exist only while it runs and are the only ones of older days
-   - The sample count of the header counts both sources; an event without a sample counts as not loaded
+   - The machine counts as loaded from a CPU stalled share of 0.3 in a `sample.machine` record, whichever instance wrote it
+   - The sample count of the header counts these records; an event without a sample counts as not loaded
 2. **Narrow**: add `--area` (includes the areas below it) and `--name` (part of a name). `--browser` takes `--name`, but neither `--area` nor `--trace`
 3. **Look inside one action**: `--trace <id>` lists its records of all processes in order, with their `detail`
    - The id is the answer's `X-Trace-Id` header, or the `trace` of a record ([load the data](#load-the-data)); a slow interaction's record leads to the server's work for it
@@ -205,7 +205,7 @@ Run from a checkout or release. All days are UTC.
 ### How to read the figures
 
 - `--from` and `--to` are UTC days, as the files are cut there; the header names their Berlin range. Clock times of `perf.report` and `--at` are Europe/Berlin; `perf.follow` prints UTC days
-- `no sample`: none within 15 s after the time, e.g. on days with only the factory's samples, which feed the `load` mark alone
+- `no sample`: none within 15 s after the time
 - The kinds of `sample.machine` mislead about short commands:
   - `git` and `factory_cli` are far too low: most such commands live under 10 s (5 minutes: 1,766 git commands recorded, 9 git processes sampled). Read `child.git` and `child.factory` for the backend's own commands
   - The CPU of a command that ended between two samples counts for the kind of the program that waited for it, e.g. `agent`, `factory`, `backend` or `gates`

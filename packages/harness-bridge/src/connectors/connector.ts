@@ -2,7 +2,7 @@
 // secret.
 import { isDeepStrictEqual } from "node:util";
 import { EngineError } from "../contract";
-import { isFilledString, isPlainObject } from "../values";
+import { isFilledString, isPlainObject, isStringList } from "../values";
 
 export type Connector = {
   /** `[A-Za-z0-9_-]+`; names that differ only in `-` and `_` are the same name. */
@@ -33,7 +33,7 @@ export type ConnectorSignIn =
 
 /** Where defined connectors come from. */
 export type ConnectorSource = {
-  /** The current version of each. */
+  /** The current version of each, one per name. */
   listConnectors(): Promise<Connector[]>;
   /** null: unknown. A given version stays readable after an update or a removal. */
   findConnector(ref: { name: string; version?: string }): Promise<Connector | null>;
@@ -171,8 +171,4 @@ function isHttpAddress(value: unknown): boolean {
 
 function isPort(value: unknown): boolean {
   return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= HIGHEST_PORT;
-}
-
-function isStringList(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
 }

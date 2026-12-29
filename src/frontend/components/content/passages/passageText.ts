@@ -1,8 +1,7 @@
 // The selected passage of rendered Markdown as the agent reads it: Markdown, with formulas and code as their source.
 import { fenceCode } from "@gigachad/chat-ui"
 import { selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
-
-export const elementOf = (node: Node) => node instanceof Element ? node : node.parentElement
+import { elementOf } from "@/components/content/passages/shownText"
 
 /** A selection inside one code block as fenced code with its line breaks, null for any other. */
 function selectedCode(range: Range): string | null {

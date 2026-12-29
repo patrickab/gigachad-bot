@@ -19,7 +19,6 @@ export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement 
       setSize((current) => current.width === next.width && current.height === next.height ? current : next)
     }
     update(element.offsetWidth, element.offsetHeight)
-    if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(([entry]) => {
       // Synchronous: a layout derived from the size would else be one frame late
       if (entry) flushSync(() => update(entry.contentRect.width, entry.contentRect.height))

@@ -20,6 +20,7 @@ GENAI_HOST = address("production", "genaiHost")
 TOOLS = address("production", "tools")
 BACKEND = address("production", "backend")
 EXPLORER = address("shared", "repoMapExplorer")
+C4 = address("production", "c4")
 
 # The only directive texts of a unit that may hold a port or an address
 ADDRESS_TEXTS = {
@@ -140,6 +141,38 @@ def run_backend_launcher(checkout: Path) -> subprocess.CompletedProcess[str]:
         POSTGRES_PASSWORD_DEV="unused",
     )
     return run_script(checkout / "run-backend.sh", environment, "--prod", timeout=30)
+
+
+@pytest.mark.parametrize("is_during_startup", [True, False], ids=["during startup", "after the backend started"])
+@pytest.mark.parametrize(
+    ("service", "program", "first_argument", "health_url_part"),
+    [
+        ("C4", "node", "*/server.ts", f":{C4.port}/health"),
+        ("Jupyter", "uvicorn", "backend.jupyter_service:app", "jupyter-service"),
+        ("plugin", "uvicorn", "backend.plugin_service:app", "plugin-service"),
+    ],
+    ids=["C4", "Jupyter", "plugin"],
+)
+def test_backend_launcher_fails_when_a_service_exits(
+    tmp_path: Path, service: str, program: str, first_argument: str, health_url_part: str, *, is_during_startup: bool
+):
+    backend_started = tmp_path / "backend-started"
+    checkout = checkout_with_backend_launcher(tmp_path, f'touch "{backend_started}"; exec sleep 60')
+    binaries = checkout / ".venv/bin"
+    death = "exit 1"
+    if is_during_startup:
+        fake_command(binaries, "curl", f'[[ "$*" != *{health_url_part}* ]]\n')
+    else:
+        death = f'until [[ -e "{backend_started}" ]]; do sleep 0.05; done; exit 1'
+    body = (binaries / program).read_text().split("\n", 1)[1]
+    fake_command(binaries, program, f"[[ $1 != {first_argument} ]] || {{ {death}; }}\n{body}")
+
+    # Returns only once no process holds the output pipes: one left running would run into the timeout
+    launcher = run_backend_launcher(checkout)
+
+    assert launcher.returncode == 1, launcher.stderr
+    assert f"error: the {service} service exited" in launcher.stderr
+    assert backend_started.exists() != is_during_startup
 
 
 def test_backend_launcher_updates_the_workspace_before_it_starts_the_c4_service(tmp_path: Path):

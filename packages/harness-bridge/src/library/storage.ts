@@ -1,11 +1,12 @@
 // The library's files on disk: the index of everything ever installed and the copied content. A missing index is an
 // empty library; one that cannot be read or parsed is `unavailable`.
 import { randomUUID } from "node:crypto";
-import { cp, mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { cp, mkdir, rm } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { AgentId, GeneralAgent } from "../agents/types";
 import type { Connector } from "../connectors/connector";
 import { EngineError } from "../contract";
+import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { isPlainObject, parsedJson } from "../values";
 import type { LibraryItemKind, LibraryOrigin } from "./types";
 
@@ -80,7 +81,9 @@ export function libraryStorage(directory: string): LibraryStorage {
       const before = await readIndex(indexFile);
       const { index, result } = await change(before, copyContent);
       if (index !== before) {
-        await orUnavailable("The library's index cannot be written", () => replaceFile(indexFile, JSON.stringify(index)));
+        await orUnavailable("The library's index cannot be written", () => {
+          return writeFileByRename(indexFile, JSON.stringify(index), { isSynced: true });
+        });
       }
       return result;
     } catch (error) {
@@ -103,8 +106,8 @@ export function libraryStorage(directory: string): LibraryStorage {
 }
 
 async function readIndex(indexFile: string): Promise<LibraryIndex> {
-  const text = await orUnavailable("The library's index cannot be read", () => readUnlessMissing(indexFile));
-  if (text === null) return { format: INDEX_FORMAT, items: [] };
+  const text = await orUnavailable("The library's index cannot be read", () => readFileUnlessMissing(indexFile));
+  if (text === undefined) return { format: INDEX_FORMAT, items: [] };
 
   const index: unknown = parsedJson(text);
   const isIndex = isPlainObject(index) && index.format === INDEX_FORMAT && Array.isArray(index.items);
@@ -112,37 +115,10 @@ async function readIndex(indexFile: string): Promise<LibraryIndex> {
   return index as LibraryIndex;
 }
 
-async function readUnlessMissing(file: string): Promise<string | null> {
-  try {
-    return await readFile(file, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
-}
-
 // Links are followed: an absolute one would lead back to the caller's download.
 async function copyInto(folder: string, path: string): Promise<void> {
   await mkdir(folder, { recursive: true });
   await cp(path, join(folder, basename(path)), { recursive: true, dereference: true });
-}
-
-// Synced before the rename, so a power failure leaves the old file or the new one, never an empty one.
-async function replaceFile(file: string, content: string): Promise<void> {
-  const temporaryFile = `${file}.${randomUUID()}.tmp`;
-  try {
-    const handle = await open(temporaryFile, "w");
-    try {
-      await handle.writeFile(content);
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-    await rename(temporaryFile, file);
-  } catch (error) {
-    await rm(temporaryFile, { force: true });
-    throw error;
-  }
 }
 
 /** Waits for the lock shared by all processes and answers its release. */

@@ -1,3 +1,4 @@
+// An edit made in the preview: which text it shows, and whether it goes to the file or to Neovim.
 import { act, renderHook } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { ApiError } from "@/lib/client"
@@ -36,15 +37,19 @@ it("takes unsaved text back out of Neovim, which the file sees as no change", as
 })
 
 it("settles once the edit is handed on, false for one that was not saved", async () => {
-  const answers: ((error?: Error) => void)[] = []
-  const { result } = setup(() => new Promise((resolve, reject) => { answers.push((error) => error ? reject(error) : resolve()) }))
+  const answers: PromiseWithResolvers<void>[] = []
+  const { result } = setup(() => {
+    const answer = Promise.withResolvers<void>()
+    answers.push(answer)
+    return answer.promise
+  })
   const settled: boolean[] = []
   await act(async () => { result.current.edit("b\n"); void result.current.settled().then((isSaved) => settled.push(isSaved)) })
   expect(settled).toEqual([])
-  await act(async () => answers[0]())
+  await act(async () => answers[0].resolve())
   expect(settled).toEqual([true])
   await act(async () => { result.current.edit("c\n"); void result.current.settled().then((isSaved) => settled.push(isSaved)) })
-  await act(async () => answers[1](new Error("offline")))
+  await act(async () => answers[1].reject(new Error("offline")))
   expect(settled).toEqual([true, false])
   expect(await result.current.settled()).toBe(true)
 })

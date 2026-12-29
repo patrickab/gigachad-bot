@@ -43,7 +43,6 @@ Facts:
 - [`src/frontend/features/mobile/new/NewSession.tsx`](new/NewSession.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](thread/ThreadScreen.tsx.md)
-- [`src/frontend/features/mobile/thread/transcriptParts.tsx`](thread/transcriptParts.tsx.md)
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](workbench/DocumentScreen.tsx.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchTabs.tsx`](workbench/WorkbenchTabs.tsx.md)
@@ -56,8 +55,8 @@ Facts:
 | [`FACTORY_HREF`](#interface-FACTORY_HREF) | constant | ×6 | ×7 |  | `src/frontend/features/mobile/routes.ts:10` |
 | [`WORKBENCH_HREF`](#interface-WORKBENCH_HREF) | constant | ×5 | ×5 |  | `src/frontend/features/mobile/routes.ts:8` |
 | [`newSessionHref`](#interface-newSessionHref) | function | ×5 | ×6 |  | `src/frontend/features/mobile/routes.ts:66-68` |
-| [`threadHref`](#interface-threadHref) | function | ×5 | ×5 |  | `src/frontend/features/mobile/routes.ts:20-22` |
 | [`CANVASES_HREF`](#interface-CANVASES_HREF) | constant | ×4 | ×4 |  | `src/frontend/features/mobile/routes.ts:7` |
+| [`threadHref`](#interface-threadHref) | function | ×4 | ×4 |  | `src/frontend/features/mobile/routes.ts:20-22` |
 | [`FILES_HREF`](#interface-FILES_HREF) | constant | ×3 | ×5 |  | `src/frontend/features/mobile/routes.ts:9` |
 | [`canvasHref`](#interface-canvasHref) | function | ×3 | ×4 | `key` is a stored canvas's key or a disk path starting with `/`. | `src/frontend/features/mobile/routes.ts:29-31` |
 | [`folderHref`](#interface-folderHref) | function | ×3 | ×10 |  | `src/frontend/features/mobile/routes.ts:50-52` |
@@ -105,20 +104,20 @@ export const WORKBENCH_HREF
 export function newSessionHref(setup: { kind?: NewSessionKind; repo?: string; text?: string }): string
 ```
 
-<a id="interface-threadHref"></a>
-
-**`threadHref`** · `src/frontend/features/mobile/routes.ts:20-22` · function · ×5 files · ×5 uses
-
-```ts
-export function threadHref(threadId: string): string
-```
-
 <a id="interface-CANVASES_HREF"></a>
 
 **`CANVASES_HREF`** · `src/frontend/features/mobile/routes.ts:7` · constant · ×4 files · ×4 uses
 
 ```ts
 export const CANVASES_HREF
+```
+
+<a id="interface-threadHref"></a>
+
+**`threadHref`** · `src/frontend/features/mobile/routes.ts:20-22` · function · ×4 files · ×4 uses
+
+```ts
+export function threadHref(threadId: string): string
 ```
 
 <a id="interface-FILES_HREF"></a>

@@ -1,6 +1,6 @@
 // The inline edit panel's end: a completed reply can be applied, a failed one shows its error and cannot.
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { expect, it, vi } from "vitest"
 import type { SSEEvent } from "@/lib/client"
 import { InlineEditPanel } from "../EditorSidebar"
 
@@ -26,8 +26,6 @@ async function askForEdit(events: SSEEvent[], connectionError?: Error) {
   await act(async () => { fireEvent.keyDown(input, { key: "Enter" }) })
   return { container, onApply }
 }
-
-afterEach(cleanup)
 
 it.each([
   { failure: "an error event at once", events: [ERROR_EVENT], connectionError: undefined, arrived: "" },

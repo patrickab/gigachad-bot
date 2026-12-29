@@ -1,4 +1,4 @@
-"""What the programs a process starts inherit from it, and the end of those it owns.
+"""What the programs a process starts inherit from it, the end of those it owns, and what `/proc` says of a process.
 
 Owned programs are found by a mark in their environment, which their own children inherit. Outside Linux none is found.
 """
@@ -6,6 +6,7 @@ Owned programs are found by a mark in their environment, which their own childre
 from __future__ import annotations
 
 import contextlib
+from dataclasses import dataclass
 import os
 from pathlib import Path
 import signal
@@ -39,19 +40,37 @@ BACKEND_ONLY_ENV = frozenset({
 })
 
 
-def _status(pid: int) -> list[str] | None:
-    """The fields of `/proc/<pid>/stat` after the process name (state first), None when it does not run."""
+@dataclass(frozen=True)
+class ProcessStat:
+    """What `/proc/<pid>/stat` says of a process: `state` is its letter, `Z` for a zombie.
+
+    `start_ticks` (clock ticks after boot) tells it from a later process with the same pid.
+    """
+
+    state: str
+    parent_pid: int
+    process_group: int
+    start_ticks: int
+
+
+def process_stat(pid: int) -> ProcessStat | None:
+    """The `ProcessStat` of *pid*, None when there is no such process."""
     try:
-        stat = (_PROC / str(pid) / "stat").read_text()
+        # A process name need not be UTF-8.
+        stat = (_PROC / str(pid) / "stat").read_text(errors="replace")
     except OSError:
         return None
-    return stat[stat.rindex(")") + 2 :].split()  # the name in parentheses may hold spaces and parentheses
+    # The name in parentheses may hold spaces and parentheses: the fields count from behind it, state being field 3.
+    fields = stat[stat.rindex(")") + 2 :].split()
+    return ProcessStat(
+        state=fields[0], parent_pid=int(fields[1]), process_group=int(fields[2]), start_ticks=int(fields[19])
+    )
 
 
 def _identity(pid: int) -> str | None:
-    """*pid* with its start time (clock ticks after boot), which a reused pid never repeats."""
-    status = _status(pid)
-    return None if status is None else f"{pid}:{status[19]}"
+    """*pid* with its start time, which a reused pid never repeats."""
+    stat = process_stat(pid)
+    return None if stat is None else f"{pid}:{stat.start_ticks}"
 
 
 def user_program_environment() -> dict[str, str]:
@@ -100,8 +119,8 @@ def _lineage() -> set[int]:
     pid = os.getpid()
     while pid > 0 and pid not in lineage:
         lineage.add(pid)
-        status = _status(pid)
-        pid = int(status[1]) if status is not None else 0
+        stat = process_stat(pid)
+        pid = stat.parent_pid if stat is not None else 0
     return lineage
 
 

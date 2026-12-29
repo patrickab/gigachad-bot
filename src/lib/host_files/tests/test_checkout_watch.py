@@ -1,3 +1,5 @@
+"""What the checkout watcher reports when the files or git state of a watched repository change."""
+
 import asyncio
 from collections.abc import AsyncIterator, Callable
 import contextlib
@@ -12,6 +14,7 @@ from watchfiles._rust_notify import WatchfilesRustInternalError
 from lib.foundation.git import GitError
 from lib.host_files import checkout_watch
 from lib.host_files.checkout_watch import CheckoutReport, CheckoutWatcher
+from tests.support.git import git
 
 # Longer than the debounce, git's answers and the shortened rest on a busy host
 QUIET_SECONDS = 0.6
@@ -22,10 +25,6 @@ def short_rest(monkeypatch):
     monkeypatch.setattr(checkout_watch, "REST_SECONDS", 0.05)
     monkeypatch.setattr(checkout_watch, "REST_PER_LOOK", 0)
     monkeypatch.setattr(checkout_watch, "LONGEST_RETRY_SECONDS", 0.05)
-
-
-def git(folder: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", folder, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True, capture_output=True)
 
 
 @pytest.fixture

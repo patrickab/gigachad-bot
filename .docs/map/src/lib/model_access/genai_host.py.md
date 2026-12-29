@@ -7,7 +7,7 @@ Consumes:
 - The answer models of `generated_models`, generated from genai-host's own answer schemas
 
 Provides:
-- One authenticated request function other modules reuse, the gateway URL and tokens, and typed calls of genai-host's routes
+- One authenticated request function other modules reuse, the gateway URL, the bearer token for all of genai-host, and typed calls of genai-host's routes
 - Typed answers validated against the generated models; a changed shape fails with the field's name
 - `ask_cheap_model`: the cheap model's hand-over for one request in the shape of a named contract, as unchecked JSON text with the model and its cost
 
@@ -50,7 +50,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CHEAP_ANSWER_SECONDS`](#interface-CHEAP_ANSWER_SECONDS) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:315` |
+| [`CHEAP_ANSWER_SECONDS`](#interface-CHEAP_ANSWER_SECONDS) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:303` |
 | [`DEFAULT_URL`](#interface-DEFAULT_URL) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:57` |
 | [`GenaiHostBadResponse`](#interface-GenaiHostBadResponse) | class | ×0 | ×0 | genai-host answered with a shape this adapter does not know, the message names the field. | `src/lib/model_access/genai_host.py:81-82` |
 | [`GenaiHostRejected`](#interface-GenaiHostRejected) | class | ×0 | ×0 | genai-host refused the request: `status` and `body` (its JSON, else its text) are its own. | `src/lib/model_access/genai_host.py:85-90` |
@@ -59,56 +59,55 @@ Facts:
 | [`LABEL`](#interface-LABEL) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:63` |
 | [`LIBRARY_TIMEOUT_SECONDS`](#interface-LIBRARY_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:60` |
 | [`SLOW_SECONDS`](#interface-SLOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:58` |
-| [`add_library_connector`](#interface-add_library_connector) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:267-269` |
-| [`answer_login_flow`](#interface-answer_login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:236-238` |
-| [`ask_cheap_model`](#interface-ask_cheap_model) | function | ×0 | ×0 | What the agent factory's cheap model hands over for *request*: for small one-shot chores, no agent. | `src/lib/model_access/genai_host.py:318-324` |
+| [`add_library_connector`](#interface-add_library_connector) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:255-257` |
+| [`answer_login_flow`](#interface-answer_login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:224-226` |
+| [`ask_cheap_model`](#interface-ask_cheap_model) | function | ×0 | ×0 | What the agent factory's cheap model hands over for *request*, for small chores that need no agent. | `src/lib/model_access/genai_host.py:306-312` |
 | [`base_url`](#interface-base_url) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:93-94` |
-| [`cancel_login_flow`](#interface-cancel_login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:241-242` |
-| [`dismiss_findings`](#interface-dismiss_findings) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:411-413` |
-| [`finding_details`](#interface-finding_details) | function | ×0 | ×0 | The details of *findings* in the order asked. | `src/lib/model_access/genai_host.py:405-408` |
-| [`findings_panel`](#interface-findings_panel) | function | ×0 | ×0 | The Findings panel of *repository*, whose primary checkout is *directory*. | `src/lib/model_access/genai_host.py:382-398` |
-| [`gateway_token`](#interface-gateway_token) | function | ×0 | ×0 | The token for the completion gateway alone, for sandboxed callers; `GenaiHostUnavailable` when genai-host never started. | `src/lib/model_access/genai_host.py:125-134` |
+| [`cancel_login_flow`](#interface-cancel_login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:229-230` |
+| [`dismiss_findings`](#interface-dismiss_findings) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:399-401` |
+| [`finding_details`](#interface-finding_details) | function | ×0 | ×0 | The details of *findings* in the order asked. | `src/lib/model_access/genai_host.py:393-396` |
+| [`findings_panel`](#interface-findings_panel) | function | ×0 | ×0 | The Findings panel of *repository*, whose primary checkout is *directory*. | `src/lib/model_access/genai_host.py:370-386` |
 | [`gateway_url`](#interface-gateway_url) | function | ×0 | ×0 | Base URL of genai-host's OpenAI-compatible completion gateway. | `src/lib/model_access/genai_host.py:97-99` |
-| [`install_library_item`](#interface-install_library_item) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:262-264` |
-| [`library_item`](#interface-library_item) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:257-259` |
-| [`library_items`](#interface-library_items) | function | ×0 | ×0 | One page of the store's items of *kind*. | `src/lib/model_access/genai_host.py:249-254` |
-| [`list_logins`](#interface-list_logins) | function | ×0 | ×0 | Everything that can be signed in to, of one *kind* or all. | `src/lib/model_access/genai_host.py:222-225` |
+| [`install_library_item`](#interface-install_library_item) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:250-252` |
+| [`library_item`](#interface-library_item) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:245-247` |
+| [`library_items`](#interface-library_items) | function | ×0 | ×0 | One page of the store's items of *kind*. | `src/lib/model_access/genai_host.py:237-242` |
+| [`list_logins`](#interface-list_logins) | function | ×0 | ×0 | Everything that can be signed in to, of one *kind* or all. | `src/lib/model_access/genai_host.py:210-213` |
 | [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:62` |
-| [`login_flow`](#interface-login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:232-233` |
-| [`memory_edit`](#interface-memory_edit) | function | ×0 | ×0 | Apply *edits* as the user; a bad edit is answered in its result. | `src/lib/model_access/genai_host.py:309-311` |
-| [`memory_topic`](#interface-memory_topic) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:304-306` |
-| [`memory_tree`](#interface-memory_tree) | function | ×0 | ×0 | The user memory's topics below *path*, the whole tree without it. | `src/lib/model_access/genai_host.py:298-301` |
-| [`open_browser_stream`](#interface-open_browser_stream) | function | ×0 | ×0 | A socket that streams the thread's browser. | `src/lib/model_access/genai_host.py:425-431` |
-| [`pick_preview_model`](#interface-pick_preview_model) | function | ×0 | ×0 | Let this preview's calls for the gateway id *model* run on it, which the user picked in a model menu. | `src/lib/model_access/genai_host.py:293-295` |
-| [`preview_models`](#interface-preview_models) | function | ×0 | ×0 | The models of this preview, None outside one. | `src/lib/model_access/genai_host.py:283-290` |
-| [`put_secret_value`](#interface-put_secret_value) | function | ×0 | ×0 | Hand genai-host the value answering the thread's secret request *request_id*. It is never logged. | `src/lib/model_access/genai_host.py:207-209` |
-| [`remove_library_item`](#interface-remove_library_item) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:272-274` |
-| [`renew_login`](#interface-renew_login) | function | ×0 | ×0 | Have Pi renew its login for *provider* unless it stays valid for *min_validity*. | `src/lib/model_access/genai_host.py:212-215` |
-| [`reopen_findings`](#interface-reopen_findings) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:416-417` |
-| [`request_headers`](#interface-request_headers) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:147-148` |
-| [`running_terminal`](#interface-running_terminal) | function | ×0 | ×0 | Where the thread's running `terminal` processes can be attached to, None when none runs. | `src/lib/model_access/genai_host.py:277-280` |
-| [`send_request`](#interface-send_request) | function | ×0 | ×0 | One authenticated request to any route. Failures and slow answers are logged. | `src/lib/model_access/genai_host.py:158-188` |
-| [`sign_out`](#interface-sign_out) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:245-246` |
-| [`start_findings_clean_up`](#interface-start_findings_clean_up) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:420-422` |
-| [`start_login_flow`](#interface-start_login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:228-229` |
+| [`login_flow`](#interface-login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:220-221` |
+| [`memory_edit`](#interface-memory_edit) | function | ×0 | ×0 | Apply *edits* as the user; a bad edit is answered in its result. | `src/lib/model_access/genai_host.py:297-299` |
+| [`memory_topic`](#interface-memory_topic) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:292-294` |
+| [`memory_tree`](#interface-memory_tree) | function | ×0 | ×0 | The user memory's topics below *path*, the whole tree without it. | `src/lib/model_access/genai_host.py:286-289` |
+| [`open_browser_stream`](#interface-open_browser_stream) | function | ×0 | ×0 | A socket that streams the thread's browser. | `src/lib/model_access/genai_host.py:413-419` |
+| [`pick_preview_model`](#interface-pick_preview_model) | function | ×0 | ×0 | Let this preview's calls for the gateway id *model* run on it, which the user picked in a model menu. | `src/lib/model_access/genai_host.py:281-283` |
+| [`preview_models`](#interface-preview_models) | function | ×0 | ×0 | The models of this preview, None outside one. | `src/lib/model_access/genai_host.py:271-278` |
+| [`put_secret_value`](#interface-put_secret_value) | function | ×0 | ×0 | Hand genai-host the value answering the thread's secret request *request_id*. It is never logged. | `src/lib/model_access/genai_host.py:195-197` |
+| [`remove_library_item`](#interface-remove_library_item) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:260-262` |
+| [`renew_login`](#interface-renew_login) | function | ×0 | ×0 | Have Pi renew its login for *provider* unless it stays valid for *min_validity*. | `src/lib/model_access/genai_host.py:200-203` |
+| [`reopen_findings`](#interface-reopen_findings) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:404-405` |
+| [`request_headers`](#interface-request_headers) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:135-136` |
+| [`running_terminal`](#interface-running_terminal) | function | ×0 | ×0 | Where the thread's running `terminal` processes can be attached to, None when none runs. | `src/lib/model_access/genai_host.py:265-268` |
+| [`send_request`](#interface-send_request) | function | ×0 | ×0 | One authenticated request to any route. Failures and slow answers are logged. | `src/lib/model_access/genai_host.py:146-176` |
+| [`sign_out`](#interface-sign_out) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:233-234` |
+| [`start_findings_clean_up`](#interface-start_findings_clean_up) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:408-410` |
+| [`start_login_flow`](#interface-start_login_flow) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:216-217` |
 | [`token`](#interface-token) | function | ×0 | ×0 | The bearer token for all of genai-host, `GenaiHostUnavailable` when it never started. | `src/lib/model_access/genai_host.py:108-122` |
-| [`trace_headers`](#interface-trace_headers) | function | ×0 | ×0 | The header that hands genai-host the current trace, none outside an action. | `src/lib/model_access/genai_host.py:141-144` |
-| [`zettelkasten_create_folder`](#interface-zettelkasten_create_folder) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:359-360` |
-| [`zettelkasten_delete`](#interface-zettelkasten_delete) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:340-341` |
-| [`zettelkasten_delete_folder`](#interface-zettelkasten_delete_folder) | function | ×0 | ×0 | Delete an empty folder. | `src/lib/model_access/genai_host.py:368-370` |
-| [`zettelkasten_edit`](#interface-zettelkasten_edit) | function | ×0 | ×0 | Replace the file of the note *name*; a 409 when it no longer is *replaced*. | `src/lib/model_access/genai_host.py:344-346` |
-| [`zettelkasten_folders`](#interface-zettelkasten_folders) | function | ×0 | ×0 | The names of all folders, the empty ones too. | `src/lib/model_access/genai_host.py:354-356` |
-| [`zettelkasten_image`](#interface-zettelkasten_image) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:378-379` |
-| [`zettelkasten_mark_read`](#interface-zettelkasten_mark_read) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:336-337` |
-| [`zettelkasten_move`](#interface-zettelkasten_move) | function | ×0 | ×0 | Move the note *name* into *folder*, "" for unsorted. | `src/lib/model_access/genai_host.py:349-351` |
-| [`zettelkasten_note`](#interface-zettelkasten_note) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:332-333` |
-| [`zettelkasten_notes`](#interface-zettelkasten_notes) | function | ×0 | ×0 | The notes that match every regular expression in *query*, all of them for an empty one. | `src/lib/model_access/genai_host.py:327-329` |
-| [`zettelkasten_rename_folder`](#interface-zettelkasten_rename_folder) | function | ×0 | ×0 | Rename *folder*; its notes keep their names. | `src/lib/model_access/genai_host.py:363-365` |
-| [`zettelkasten_save_image`](#interface-zettelkasten_save_image) | function | ×0 | ×0 | Store the PNG *data* (base64) under the file name *name*. | `src/lib/model_access/genai_host.py:373-375` |
+| [`trace_headers`](#interface-trace_headers) | function | ×0 | ×0 | The header that hands genai-host the current trace, none outside an action. | `src/lib/model_access/genai_host.py:129-132` |
+| [`zettelkasten_create_folder`](#interface-zettelkasten_create_folder) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:347-348` |
+| [`zettelkasten_delete`](#interface-zettelkasten_delete) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:328-329` |
+| [`zettelkasten_delete_folder`](#interface-zettelkasten_delete_folder) | function | ×0 | ×0 | Delete an empty folder. | `src/lib/model_access/genai_host.py:356-358` |
+| [`zettelkasten_edit`](#interface-zettelkasten_edit) | function | ×0 | ×0 | Replace the file of the note *name*; a 409 when it no longer is *replaced*. | `src/lib/model_access/genai_host.py:332-334` |
+| [`zettelkasten_folders`](#interface-zettelkasten_folders) | function | ×0 | ×0 | The names of all folders, the empty ones too. | `src/lib/model_access/genai_host.py:342-344` |
+| [`zettelkasten_image`](#interface-zettelkasten_image) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:366-367` |
+| [`zettelkasten_mark_read`](#interface-zettelkasten_mark_read) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:324-325` |
+| [`zettelkasten_move`](#interface-zettelkasten_move) | function | ×0 | ×0 | Move the note *name* into *folder*, "" for unsorted. | `src/lib/model_access/genai_host.py:337-339` |
+| [`zettelkasten_note`](#interface-zettelkasten_note) | function | ×0 | ×0 |  | `src/lib/model_access/genai_host.py:320-321` |
+| [`zettelkasten_notes`](#interface-zettelkasten_notes) | function | ×0 | ×0 | The notes that match every regular expression in *query*, all of them for an empty one. | `src/lib/model_access/genai_host.py:315-317` |
+| [`zettelkasten_rename_folder`](#interface-zettelkasten_rename_folder) | function | ×0 | ×0 | Rename *folder*; its notes keep their names. | `src/lib/model_access/genai_host.py:351-353` |
+| [`zettelkasten_save_image`](#interface-zettelkasten_save_image) | function | ×0 | ×0 | Store the PNG *data* (base64) under the file name *name*. | `src/lib/model_access/genai_host.py:361-363` |
 
 <a id="interface-CHEAP_ANSWER_SECONDS"></a>
 
-**`CHEAP_ANSWER_SECONDS`** · `src/lib/model_access/genai_host.py:315` · constant · ×0 files · ×0 uses
+**`CHEAP_ANSWER_SECONDS`** · `src/lib/model_access/genai_host.py:303` · constant · ×0 files · ×0 uses
 
 ```python
 CHEAP_ANSWER_SECONDS
@@ -188,7 +187,7 @@ SLOW_SECONDS
 
 <a id="interface-add_library_connector"></a>
 
-**`add_library_connector`** · `src/lib/model_access/genai_host.py:267-269` · function · ×0 files · ×0 uses
+**`add_library_connector`** · `src/lib/model_access/genai_host.py:255-257` · function · ×0 files · ×0 uses
 
 ```python
 async def add_library_connector(url: str, name: str | None) -> StoreItemDetail
@@ -196,7 +195,7 @@ async def add_library_connector(url: str, name: str | None) -> StoreItemDetail
 
 <a id="interface-answer_login_flow"></a>
 
-**`answer_login_flow`** · `src/lib/model_access/genai_host.py:236-238` · function · ×0 files · ×0 uses
+**`answer_login_flow`** · `src/lib/model_access/genai_host.py:224-226` · function · ×0 files · ×0 uses
 
 ```python
 async def answer_login_flow(flow_id: str, question_id: str, value: str) -> SignInFlow
@@ -204,13 +203,13 @@ async def answer_login_flow(flow_id: str, question_id: str, value: str) -> SignI
 
 <a id="interface-ask_cheap_model"></a>
 
-**`ask_cheap_model`** · `src/lib/model_access/genai_host.py:318-324` · function · ×0 files · ×0 uses
+**`ask_cheap_model`** · `src/lib/model_access/genai_host.py:306-312` · function · ×0 files · ×0 uses
 
 ```python
 async def ask_cheap_model(request: str, contract: str) -> CheapAnswer
 ```
 
-What the agent factory's cheap model hands over for *request*: for small one-shot chores, no agent.
+What the agent factory's cheap model hands over for *request*, for small chores that need no agent.
 
 `text` is JSON in the shape of the agents' contract named *contract*, not checked yet.
 
@@ -224,7 +223,7 @@ def base_url() -> str
 
 <a id="interface-cancel_login_flow"></a>
 
-**`cancel_login_flow`** · `src/lib/model_access/genai_host.py:241-242` · function · ×0 files · ×0 uses
+**`cancel_login_flow`** · `src/lib/model_access/genai_host.py:229-230` · function · ×0 files · ×0 uses
 
 ```python
 async def cancel_login_flow(flow_id: str) -> None
@@ -232,7 +231,7 @@ async def cancel_login_flow(flow_id: str) -> None
 
 <a id="interface-dismiss_findings"></a>
 
-**`dismiss_findings`** · `src/lib/model_access/genai_host.py:411-413` · function · ×0 files · ×0 uses
+**`dismiss_findings`** · `src/lib/model_access/genai_host.py:399-401` · function · ×0 files · ×0 uses
 
 ```python
 async def dismiss_findings(findings: list[FindingRef], reason: str) -> Acknowledged
@@ -240,7 +239,7 @@ async def dismiss_findings(findings: list[FindingRef], reason: str) -> Acknowled
 
 <a id="interface-finding_details"></a>
 
-**`finding_details`** · `src/lib/model_access/genai_host.py:405-408` · function · ×0 files · ×0 uses
+**`finding_details`** · `src/lib/model_access/genai_host.py:393-396` · function · ×0 files · ×0 uses
 
 ```python
 async def finding_details(directory: Path, findings: list[FindingRef]) -> FindingDetailsList
@@ -250,7 +249,7 @@ The details of *findings* in the order asked.
 
 <a id="interface-findings_panel"></a>
 
-**`findings_panel`** · `src/lib/model_access/genai_host.py:382-398` · function · ×0 files · ×0 uses
+**`findings_panel`** · `src/lib/model_access/genai_host.py:370-386` · function · ×0 files · ×0 uses
 
 ```python
 async def findings_panel(
@@ -264,16 +263,6 @@ async def findings_panel(
 
 The Findings panel of *repository*, whose primary checkout is *directory*.
 
-<a id="interface-gateway_token"></a>
-
-**`gateway_token`** · `src/lib/model_access/genai_host.py:125-134` · function · ×0 files · ×0 uses
-
-```python
-def gateway_token() -> str
-```
-
-The token for the completion gateway alone, for sandboxed callers; `GenaiHostUnavailable` when genai-host never started.
-
 <a id="interface-gateway_url"></a>
 
 **`gateway_url`** · `src/lib/model_access/genai_host.py:97-99` · function · ×0 files · ×0 uses
@@ -286,7 +275,7 @@ Base URL of genai-host's OpenAI-compatible completion gateway.
 
 <a id="interface-install_library_item"></a>
 
-**`install_library_item`** · `src/lib/model_access/genai_host.py:262-264` · function · ×0 files · ×0 uses
+**`install_library_item`** · `src/lib/model_access/genai_host.py:250-252` · function · ×0 files · ×0 uses
 
 ```python
 async def install_library_item(kind: str, catalogue: str, entry: str) -> StoreItemDetail
@@ -294,7 +283,7 @@ async def install_library_item(kind: str, catalogue: str, entry: str) -> StoreIt
 
 <a id="interface-library_item"></a>
 
-**`library_item`** · `src/lib/model_access/genai_host.py:257-259` · function · ×0 files · ×0 uses
+**`library_item`** · `src/lib/model_access/genai_host.py:245-247` · function · ×0 files · ×0 uses
 
 ```python
 async def library_item(kind: str, catalogue: str, entry: str) -> StoreItemDetail
@@ -302,7 +291,7 @@ async def library_item(kind: str, catalogue: str, entry: str) -> StoreItemDetail
 
 <a id="interface-library_items"></a>
 
-**`library_items`** · `src/lib/model_access/genai_host.py:249-254` · function · ×0 files · ×0 uses
+**`library_items`** · `src/lib/model_access/genai_host.py:237-242` · function · ×0 files · ×0 uses
 
 ```python
 async def library_items(kind: str, source: str | None, query: str | None, cursor: str | None) -> StoreItemPage
@@ -312,7 +301,7 @@ One page of the store's items of *kind*.
 
 <a id="interface-list_logins"></a>
 
-**`list_logins`** · `src/lib/model_access/genai_host.py:222-225` · function · ×0 files · ×0 uses
+**`list_logins`** · `src/lib/model_access/genai_host.py:210-213` · function · ×0 files · ×0 uses
 
 ```python
 async def list_logins(kind: str | None) -> list[Login]
@@ -330,7 +319,7 @@ logger
 
 <a id="interface-login_flow"></a>
 
-**`login_flow`** · `src/lib/model_access/genai_host.py:232-233` · function · ×0 files · ×0 uses
+**`login_flow`** · `src/lib/model_access/genai_host.py:220-221` · function · ×0 files · ×0 uses
 
 ```python
 async def login_flow(flow_id: str) -> SignInFlow
@@ -338,7 +327,7 @@ async def login_flow(flow_id: str) -> SignInFlow
 
 <a id="interface-memory_edit"></a>
 
-**`memory_edit`** · `src/lib/model_access/genai_host.py:309-311` · function · ×0 files · ×0 uses
+**`memory_edit`** · `src/lib/model_access/genai_host.py:297-299` · function · ×0 files · ×0 uses
 
 ```python
 async def memory_edit(edits: list[object]) -> EditResults
@@ -348,7 +337,7 @@ Apply *edits* as the user; a bad edit is answered in its result.
 
 <a id="interface-memory_topic"></a>
 
-**`memory_topic`** · `src/lib/model_access/genai_host.py:304-306` · function · ×0 files · ×0 uses
+**`memory_topic`** · `src/lib/model_access/genai_host.py:292-294` · function · ×0 files · ×0 uses
 
 ```python
 async def memory_topic(path: str | None) -> Topic
@@ -356,7 +345,7 @@ async def memory_topic(path: str | None) -> Topic
 
 <a id="interface-memory_tree"></a>
 
-**`memory_tree`** · `src/lib/model_access/genai_host.py:298-301` · function · ×0 files · ×0 uses
+**`memory_tree`** · `src/lib/model_access/genai_host.py:286-289` · function · ×0 files · ×0 uses
 
 ```python
 async def memory_tree(path: str | None) -> list[TopicNode]
@@ -366,7 +355,7 @@ The user memory's topics below *path*, the whole tree without it.
 
 <a id="interface-open_browser_stream"></a>
 
-**`open_browser_stream`** · `src/lib/model_access/genai_host.py:425-431` · function · ×0 files · ×0 uses
+**`open_browser_stream`** · `src/lib/model_access/genai_host.py:413-419` · function · ×0 files · ×0 uses
 
 ```python
 async def open_browser_stream(thread_id: str) -> ClientConnection
@@ -376,7 +365,7 @@ A socket that streams the thread's browser.
 
 <a id="interface-pick_preview_model"></a>
 
-**`pick_preview_model`** · `src/lib/model_access/genai_host.py:293-295` · function · ×0 files · ×0 uses
+**`pick_preview_model`** · `src/lib/model_access/genai_host.py:281-283` · function · ×0 files · ×0 uses
 
 ```python
 async def pick_preview_model(model: str) -> PreviewModels
@@ -386,7 +375,7 @@ Let this preview's calls for the gateway id *model* run on it, which the user pi
 
 <a id="interface-preview_models"></a>
 
-**`preview_models`** · `src/lib/model_access/genai_host.py:283-290` · function · ×0 files · ×0 uses
+**`preview_models`** · `src/lib/model_access/genai_host.py:271-278` · function · ×0 files · ×0 uses
 
 ```python
 async def preview_models() -> PreviewModels | None
@@ -396,7 +385,7 @@ The models of this preview, None outside one.
 
 <a id="interface-put_secret_value"></a>
 
-**`put_secret_value`** · `src/lib/model_access/genai_host.py:207-209` · function · ×0 files · ×0 uses
+**`put_secret_value`** · `src/lib/model_access/genai_host.py:195-197` · function · ×0 files · ×0 uses
 
 ```python
 async def put_secret_value(request_id: str, thread_id: str, value: str) -> None
@@ -406,7 +395,7 @@ Hand genai-host the value answering the thread's secret request *request_id*. It
 
 <a id="interface-remove_library_item"></a>
 
-**`remove_library_item`** · `src/lib/model_access/genai_host.py:272-274` · function · ×0 files · ×0 uses
+**`remove_library_item`** · `src/lib/model_access/genai_host.py:260-262` · function · ×0 files · ×0 uses
 
 ```python
 async def remove_library_item(installed_id: str) -> None
@@ -414,7 +403,7 @@ async def remove_library_item(installed_id: str) -> None
 
 <a id="interface-renew_login"></a>
 
-**`renew_login`** · `src/lib/model_access/genai_host.py:212-215` · function · ×0 files · ×0 uses
+**`renew_login`** · `src/lib/model_access/genai_host.py:200-203` · function · ×0 files · ×0 uses
 
 ```python
 async def renew_login(provider: str, min_validity: timedelta) -> None
@@ -424,7 +413,7 @@ Have Pi renew its login for *provider* unless it stays valid for *min_validity*.
 
 <a id="interface-reopen_findings"></a>
 
-**`reopen_findings`** · `src/lib/model_access/genai_host.py:416-417` · function · ×0 files · ×0 uses
+**`reopen_findings`** · `src/lib/model_access/genai_host.py:404-405` · function · ×0 files · ×0 uses
 
 ```python
 async def reopen_findings(findings: list[FindingRef]) -> Acknowledged
@@ -432,7 +421,7 @@ async def reopen_findings(findings: list[FindingRef]) -> Acknowledged
 
 <a id="interface-request_headers"></a>
 
-**`request_headers`** · `src/lib/model_access/genai_host.py:147-148` · function · ×0 files · ×0 uses
+**`request_headers`** · `src/lib/model_access/genai_host.py:135-136` · function · ×0 files · ×0 uses
 
 ```python
 def request_headers() -> dict[str, str]
@@ -440,7 +429,7 @@ def request_headers() -> dict[str, str]
 
 <a id="interface-running_terminal"></a>
 
-**`running_terminal`** · `src/lib/model_access/genai_host.py:277-280` · function · ×0 files · ×0 uses
+**`running_terminal`** · `src/lib/model_access/genai_host.py:265-268` · function · ×0 files · ×0 uses
 
 ```python
 async def running_terminal(thread_id: str) -> RunningTerminal | None
@@ -450,7 +439,7 @@ Where the thread's running `terminal` processes can be attached to, None when no
 
 <a id="interface-send_request"></a>
 
-**`send_request`** · `src/lib/model_access/genai_host.py:158-188` · function · ×0 files · ×0 uses
+**`send_request`** · `src/lib/model_access/genai_host.py:146-176` · function · ×0 files · ×0 uses
 
 ```python
 async def send_request(
@@ -468,7 +457,7 @@ One authenticated request to any route. Failures and slow answers are logged.
 
 <a id="interface-sign_out"></a>
 
-**`sign_out`** · `src/lib/model_access/genai_host.py:245-246` · function · ×0 files · ×0 uses
+**`sign_out`** · `src/lib/model_access/genai_host.py:233-234` · function · ×0 files · ×0 uses
 
 ```python
 async def sign_out(login: str) -> None
@@ -476,7 +465,7 @@ async def sign_out(login: str) -> None
 
 <a id="interface-start_findings_clean_up"></a>
 
-**`start_findings_clean_up`** · `src/lib/model_access/genai_host.py:420-422` · function · ×0 files · ×0 uses
+**`start_findings_clean_up`** · `src/lib/model_access/genai_host.py:408-410` · function · ×0 files · ×0 uses
 
 ```python
 async def start_findings_clean_up(repository: str, directory: Path) -> Acknowledged
@@ -484,7 +473,7 @@ async def start_findings_clean_up(repository: str, directory: Path) -> Acknowled
 
 <a id="interface-start_login_flow"></a>
 
-**`start_login_flow`** · `src/lib/model_access/genai_host.py:228-229` · function · ×0 files · ×0 uses
+**`start_login_flow`** · `src/lib/model_access/genai_host.py:216-217` · function · ×0 files · ×0 uses
 
 ```python
 async def start_login_flow(login: str, method: LoginMethod) -> SignInFlow
@@ -502,7 +491,7 @@ The bearer token for all of genai-host, `GenaiHostUnavailable` when it never sta
 
 <a id="interface-trace_headers"></a>
 
-**`trace_headers`** · `src/lib/model_access/genai_host.py:141-144` · function · ×0 files · ×0 uses
+**`trace_headers`** · `src/lib/model_access/genai_host.py:129-132` · function · ×0 files · ×0 uses
 
 ```python
 def trace_headers() -> dict[str, str]
@@ -512,7 +501,7 @@ The header that hands genai-host the current trace, none outside an action.
 
 <a id="interface-zettelkasten_create_folder"></a>
 
-**`zettelkasten_create_folder`** · `src/lib/model_access/genai_host.py:359-360` · function · ×0 files · ×0 uses
+**`zettelkasten_create_folder`** · `src/lib/model_access/genai_host.py:347-348` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_create_folder(folder: str) -> ZettelkastenDone
@@ -520,7 +509,7 @@ async def zettelkasten_create_folder(folder: str) -> ZettelkastenDone
 
 <a id="interface-zettelkasten_delete"></a>
 
-**`zettelkasten_delete`** · `src/lib/model_access/genai_host.py:340-341` · function · ×0 files · ×0 uses
+**`zettelkasten_delete`** · `src/lib/model_access/genai_host.py:328-329` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_delete(name: str) -> ZettelkastenDone
@@ -528,7 +517,7 @@ async def zettelkasten_delete(name: str) -> ZettelkastenDone
 
 <a id="interface-zettelkasten_delete_folder"></a>
 
-**`zettelkasten_delete_folder`** · `src/lib/model_access/genai_host.py:368-370` · function · ×0 files · ×0 uses
+**`zettelkasten_delete_folder`** · `src/lib/model_access/genai_host.py:356-358` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_delete_folder(folder: str) -> ZettelkastenDone
@@ -538,7 +527,7 @@ Delete an empty folder.
 
 <a id="interface-zettelkasten_edit"></a>
 
-**`zettelkasten_edit`** · `src/lib/model_access/genai_host.py:344-346` · function · ×0 files · ×0 uses
+**`zettelkasten_edit`** · `src/lib/model_access/genai_host.py:332-334` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_edit(name: str, source: str, replaced: str) -> ZettelkastenDone
@@ -548,7 +537,7 @@ Replace the file of the note *name*; a 409 when it no longer is *replaced*.
 
 <a id="interface-zettelkasten_folders"></a>
 
-**`zettelkasten_folders`** · `src/lib/model_access/genai_host.py:354-356` · function · ×0 files · ×0 uses
+**`zettelkasten_folders`** · `src/lib/model_access/genai_host.py:342-344` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_folders() -> list[str]
@@ -558,7 +547,7 @@ The names of all folders, the empty ones too.
 
 <a id="interface-zettelkasten_image"></a>
 
-**`zettelkasten_image`** · `src/lib/model_access/genai_host.py:378-379` · function · ×0 files · ×0 uses
+**`zettelkasten_image`** · `src/lib/model_access/genai_host.py:366-367` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_image(name: str) -> ZettelkastenImageData
@@ -566,7 +555,7 @@ async def zettelkasten_image(name: str) -> ZettelkastenImageData
 
 <a id="interface-zettelkasten_mark_read"></a>
 
-**`zettelkasten_mark_read`** · `src/lib/model_access/genai_host.py:336-337` · function · ×0 files · ×0 uses
+**`zettelkasten_mark_read`** · `src/lib/model_access/genai_host.py:324-325` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_mark_read(name: str) -> ZettelkastenDone
@@ -574,7 +563,7 @@ async def zettelkasten_mark_read(name: str) -> ZettelkastenDone
 
 <a id="interface-zettelkasten_move"></a>
 
-**`zettelkasten_move`** · `src/lib/model_access/genai_host.py:349-351` · function · ×0 files · ×0 uses
+**`zettelkasten_move`** · `src/lib/model_access/genai_host.py:337-339` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_move(name: str, folder: str) -> ZettelkastenDone
@@ -584,7 +573,7 @@ Move the note *name* into *folder*, "" for unsorted.
 
 <a id="interface-zettelkasten_note"></a>
 
-**`zettelkasten_note`** · `src/lib/model_access/genai_host.py:332-333` · function · ×0 files · ×0 uses
+**`zettelkasten_note`** · `src/lib/model_access/genai_host.py:320-321` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_note(name: str) -> ZettelkastenNote
@@ -592,7 +581,7 @@ async def zettelkasten_note(name: str) -> ZettelkastenNote
 
 <a id="interface-zettelkasten_notes"></a>
 
-**`zettelkasten_notes`** · `src/lib/model_access/genai_host.py:327-329` · function · ×0 files · ×0 uses
+**`zettelkasten_notes`** · `src/lib/model_access/genai_host.py:315-317` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_notes(query: str) -> list[ZettelkastenEntry]
@@ -602,7 +591,7 @@ The notes that match every regular expression in *query*, all of them for an emp
 
 <a id="interface-zettelkasten_rename_folder"></a>
 
-**`zettelkasten_rename_folder`** · `src/lib/model_access/genai_host.py:363-365` · function · ×0 files · ×0 uses
+**`zettelkasten_rename_folder`** · `src/lib/model_access/genai_host.py:351-353` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_rename_folder(folder: str, to: str) -> ZettelkastenDone
@@ -612,7 +601,7 @@ Rename *folder*; its notes keep their names.
 
 <a id="interface-zettelkasten_save_image"></a>
 
-**`zettelkasten_save_image`** · `src/lib/model_access/genai_host.py:373-375` · function · ×0 files · ×0 uses
+**`zettelkasten_save_image`** · `src/lib/model_access/genai_host.py:361-363` · function · ×0 files · ×0 uses
 
 ```python
 async def zettelkasten_save_image(name: str, data: str) -> ZettelkastenImage

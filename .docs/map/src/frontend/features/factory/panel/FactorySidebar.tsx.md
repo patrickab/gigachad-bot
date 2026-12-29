@@ -90,7 +90,7 @@ The factory overview of the brainstorm's repository, read only while `isShown`.
 
 ```tsx
 export function FactoryBrainstorm({
-  repo, brainstorm, scrollerRef, onOpenItem, selectedId = null, revealDecisionId = null, onRevealed, shownOwnerIds = null, isShown = true,
+  repo, brainstorm, scrollerRef, onOpenItem, selectedId, revealDecisionId, onRevealed, shownOwnerIds, isShown,
 }: FactoryBrainstormProps)
 ```
 

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+// The browser and desktop platforms over faked Tauri globals: settings, server address, links, zoom and the update on load.
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { zoomForKey, zoomForWheel, zoomFromStored } from "../../../../../packages/memory-store/apps/repo-map-explorer/page/zoom.ts"
 
 type DesktopSettings = { mode: "prod" | "dev"; serverOrigin: string | null; os?: string }
@@ -23,20 +24,10 @@ function fakeTauri(settings: DesktopSettings = { mode: "prod", serverOrigin: nul
 
 const settingsCalls = () => invoke.mock.calls.filter(([command]) => command === "desktop_settings_set")
 
-beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
-})
-
 afterEach(() => {
   delete (window as TauriTestWindow).__TAURI_INTERNALS__
   delete (window as TauriTestWindow).__GIGACHAD_DESKTOP__
   invoke.mockImplementation(async () => undefined)
-  vi.unstubAllGlobals()
 })
 
 describe("browser platform", () => {
@@ -75,23 +66,6 @@ describe("desktop settings", () => {
       return undefined
     })
     await expect(set(await loadPlatform())).rejects.toThrow("no server origin stored")
-  })
-
-  it("migrates an old localStorage server origin once and drops the key", async () => {
-    localStorage.setItem("server-origin", "https://host.example/")
-    fakeTauri()
-    await loadPlatform()
-    expect(settingsCalls()).toEqual([["desktop_settings_set", { serverOrigin: "https://host.example" }]])
-    expect(localStorage.getItem("server-origin")).toBeNull()
-    await loadPlatform()
-    expect(settingsCalls()).toHaveLength(1)
-  })
-
-  it("leaves the old key unread when the global has a server origin", async () => {
-    localStorage.setItem("server-origin", "https://old.example")
-    fakeTauri({ mode: "prod", serverOrigin: "https://host.example" })
-    await loadPlatform()
-    expect(settingsCalls()).toEqual([])
   })
 })
 

@@ -1,6 +1,6 @@
 # `src/frontend/lib/client/streams/transports.ts`
 
-Opens the WebSockets and EventSources of the stream clients. The performance records see only messages of connections…
+Opens the WebSockets and EventSources of the stream clients and parses their JSON messages. The performance records see…
 
 ## Directory
 
@@ -9,6 +9,7 @@ Opens the WebSockets and EventSources of the stream clients. The performance rec
 ## Imports
 
 - [`src/frontend/lib/client/setup.ts`](../setup.ts.md)
+- [`src/frontend/lib/client/streams/connection.ts`](connection.ts.md)
 
 ## Imported by
 
@@ -24,12 +25,39 @@ Opens the WebSockets and EventSources of the stream clients. The performance rec
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`openWebSocket`](#interface-openWebSocket) | function | ×6 | ×6 | A WebSocket whose messages go to `onMessage`; binary ones arrive as `ArrayBuffer`. | `src/frontend/lib/client/streams/transports.ts:6-14` |
-| [`openEventSource`](#interface-openEventSource) | function | ×2 | ×2 | An EventSource whose events go to `listeners` by their name. One added to it later is missing from the performance… | `src/frontend/lib/client/streams/transports.ts:21-28` |
+| [`openJsonSocket`](#interface-openJsonSocket) | function | ×4 | ×4 | One connection of a stream over a WebSocket of JSON messages; `readFrame` answers null for a message to ignore. | `src/frontend/lib/client/streams/transports.ts:35-59` |
+| [`openEventSource`](#interface-openEventSource) | function | ×2 | ×2 | An EventSource whose events go to `listeners` by their name. One added to it later is missing from the performance… | `src/frontend/lib/client/streams/transports.ts:66-73` |
+| [`openWebSocket`](#interface-openWebSocket) | function | ×2 | ×2 | A WebSocket whose messages go to `onMessage`; binary ones arrive as `ArrayBuffer`. | `src/frontend/lib/client/streams/transports.ts:7-15` |
+| [`parseMessage`](#interface-parseMessage) | function | ×2 | ×2 | The JSON of a backend message. One that is no JSON is reported on the console and answers null: the connection goes on. | `src/frontend/lib/client/streams/transports.ts:18-25` |
+
+<a id="interface-openJsonSocket"></a>
+
+**`openJsonSocket`** · `src/frontend/lib/client/streams/transports.ts:35-59` · function · ×4 files · ×4 uses
+
+```ts
+export function openJsonSocket<Frame, Message>(
+  url: string,
+  link: StreamLink<Frame, never>,
+  readFrame: (message: Message) => Frame | null,
+  { onOpen, onClosed }: JsonSocketHooks = {},
+): StreamTransport
+```
+
+One connection of a stream over a WebSocket of JSON messages; `readFrame` answers null for a message to ignore.
+
+<a id="interface-openEventSource"></a>
+
+**`openEventSource`** · `src/frontend/lib/client/streams/transports.ts:66-73` · function · ×2 files · ×2 uses
+
+```ts
+export function openEventSource(url: string, listeners: Record<string, (event: Event) => void>): EventSource
+```
+
+An EventSource whose events go to `listeners` by their name. One added to it later is missing from the performance records.
 
 <a id="interface-openWebSocket"></a>
 
-**`openWebSocket`** · `src/frontend/lib/client/streams/transports.ts:6-14` · function · ×6 files · ×6 uses
+**`openWebSocket`** · `src/frontend/lib/client/streams/transports.ts:7-15` · function · ×2 files · ×2 uses
 
 ```ts
 export function openWebSocket(url: string, onMessage: (data: string | ArrayBuffer) => void): WebSocket
@@ -37,12 +65,12 @@ export function openWebSocket(url: string, onMessage: (data: string | ArrayBuffe
 
 A WebSocket whose messages go to `onMessage`; binary ones arrive as `ArrayBuffer`.
 
-<a id="interface-openEventSource"></a>
+<a id="interface-parseMessage"></a>
 
-**`openEventSource`** · `src/frontend/lib/client/streams/transports.ts:21-28` · function · ×2 files · ×2 uses
+**`parseMessage`** · `src/frontend/lib/client/streams/transports.ts:18-25` · function · ×2 files · ×2 uses
 
 ```ts
-export function openEventSource(url: string, listeners: Record<string, (event: Event) => void>): EventSource
+export function parseMessage<Message>(data: unknown): Message | null
 ```
 
-An EventSource whose events go to `listeners` by their name. One added to it later is missing from the performance records.
+The JSON of a backend message. One that is no JSON is reported on the console and answers null: the connection goes on.

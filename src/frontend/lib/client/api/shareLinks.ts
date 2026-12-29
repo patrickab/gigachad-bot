@@ -29,7 +29,6 @@ export async function createShare(target: ShareTarget): Promise<{ secret: string
 }
 
 export async function revokeShare(target: ShareTarget): Promise<void> {
-  // keepalive: a revocation committed while the page unloads still reaches the backend
   await dataOf(apiClient.DELETE("/api/shares", { params: targetQuery(target), keepalive: true }))
 }
 

@@ -1,3 +1,5 @@
+"""The dictation route: how voxtype's output becomes the answered text, and its errors."""
+
 from pathlib import Path
 
 import pytest
@@ -5,6 +7,7 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes import dictation
 from backend.routes.dictation import dictation_text, router
+from tests.shell import fake_command
 from tests.support.routes import request_identity, route_client
 
 VOXTYPE_OUTPUT = 'Loading audio file: "/tmp/x.wav"\nProcessing 53248 samples (3.33s)...\n\nHello there.\n'
@@ -13,10 +16,8 @@ SIGNED_IN = {get_request_identity: request_identity(has_host_access=False)}
 
 
 def _client(tmp_path: Path, monkeypatch, script: str):
-    voxtype = tmp_path / "voxtype"
-    voxtype.write_text(f"#!/bin/sh\n{script}\n")
-    voxtype.chmod(0o755)
-    monkeypatch.setattr(dictation.shutil, "which", lambda name: str(voxtype))
+    fake_command(tmp_path, "voxtype", script)
+    monkeypatch.setattr(dictation.shutil, "which", lambda name: str(tmp_path / "voxtype"))
     return route_client(router, overrides=SIGNED_IN)
 
 

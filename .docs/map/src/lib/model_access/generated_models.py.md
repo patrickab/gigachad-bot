@@ -25,12 +25,12 @@ What genai-host answers.
 | [`SignInFlow`](#interface-SignInFlow) | class | ×2 | ×9 |  | `src/lib/model_access/generated_models.py:118-126` |
 | [`StoreItemDetail`](#interface-StoreItemDetail) | class | ×2 | ×9 |  | `src/lib/model_access/generated_models.py:155-169` |
 | [`StoreItemPage`](#interface-StoreItemPage) | class | ×2 | ×3 |  | `src/lib/model_access/generated_models.py:172-175` |
-| [`Acknowledged`](#interface-Acknowledged) | class | ×1 | ×6 | genai-host's `{}` answer to a write. | `src/lib/model_access/generated_models.py:366-367` |
+| [`Acknowledged`](#interface-Acknowledged) | class | ×1 | ×6 | genai-host's `{}` answer to a write. | `src/lib/model_access/generated_models.py:354-355` |
 | [`CheapAnswer`](#interface-CheapAnswer) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:178-184` |
 | [`EditResults`](#interface-EditResults) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:48-49` |
-| [`FindingDetailsList`](#interface-FindingDetailsList) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:334-335` |
+| [`FindingDetailsList`](#interface-FindingDetailsList) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:323-324` |
 | [`FindingRef`](#interface-FindingRef) | class | ×1 | ×4 | One finding: its id is only unique within its exploration (`&lt;repository>/explorations/&lt;name>`). | `src/lib/model_access/generated_models.py:252-256` |
-| [`FindingsPanel`](#interface-FindingsPanel) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:354-363` |
+| [`FindingsPanel`](#interface-FindingsPanel) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:342-351` |
 | [`PanelSection`](#interface-PanelSection) | constant | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:249` |
 | [`PreviewModels`](#interface-PreviewModels) | class | ×1 | ×4 | What a preview's model calls run on, as gateway ids: `model`, and the `picked` ones where they are asked for. | `src/lib/model_access/generated_models.py:63-67` |
 | [`RunningTerminal`](#interface-RunningTerminal) | class | ×1 | ×1 | The tmux server (its socket) and session that hold a thread's running processes. | `src/lib/model_access/generated_models.py:52-56` |
@@ -42,7 +42,7 @@ What genai-host answers.
 | [`ZettelkastenImage`](#interface-ZettelkastenImage) | class | ×1 | ×2 | An image stored for the notes; `reference` is the Markdown that shows it in any of them. | `src/lib/model_access/generated_models.py:229-232` |
 | [`ZettelkastenImageData`](#interface-ZettelkastenImageData) | class | ×1 | ×2 |  | `src/lib/model_access/generated_models.py:235-237` |
 | [`ZettelkastenNote`](#interface-ZettelkastenNote) | class | ×1 | ×2 | A note with its text; `source` is the whole file, YAML header included. | `src/lib/model_access/generated_models.py:205-222` |
-| [`CategoryNumbers`](#interface-CategoryNumbers) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:345-351` |
+| [`CategoryNumbers`](#interface-CategoryNumbers) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:334-339` |
 | [`CommandEvidence`](#interface-CommandEvidence) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:295-298` |
 | [`DeviceCode`](#interface-DeviceCode) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:112-115` |
 | [`EditApplied`](#interface-EditApplied) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:37-39` |
@@ -50,11 +50,10 @@ What genai-host answers.
 | [`Explanation`](#interface-Explanation) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:265-270` |
 | [`ExplanationState`](#interface-ExplanationState) | constant | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:246` |
 | [`FileEvidence`](#interface-FileEvidence) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:290-292` |
-| [`FindingDetails`](#interface-FindingDetails) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:308-331` |
+| [`FindingDetails`](#interface-FindingDetails) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:301-320` |
 | [`FindingHead`](#interface-FindingHead) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:273-287` |
 | [`FindingImpact`](#interface-FindingImpact) | constant | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:243` |
-| [`FindingSection`](#interface-FindingSection) | class | ×0 | ×0 | `refs` holds every finding of the section in order; `findings` is null for a collapsed one nobody asked for. | `src/lib/model_access/generated_models.py:338-342` |
-| [`FindingSighting`](#interface-FindingSighting) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:301-305` |
+| [`FindingSection`](#interface-FindingSection) | class | ×0 | ×0 | `refs` holds every finding of the section in order; `findings` is null for a collapsed one nobody asked for. | `src/lib/model_access/generated_models.py:327-331` |
 | [`Level`](#interface-Level) | constant | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:240` |
 | [`LoginMethodChoice`](#interface-LoginMethodChoice) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:73-75` |
 | [`QuestionOption`](#interface-QuestionOption) | class | ×0 | ×0 |  | `src/lib/model_access/generated_models.py:94-97` |
@@ -110,7 +109,7 @@ class StoreItemPage(ContractModel)
 
 <a id="interface-Acknowledged"></a>
 
-**`Acknowledged`** · `src/lib/model_access/generated_models.py:366-367` · class · ×1 files · ×6 uses
+**`Acknowledged`** · `src/lib/model_access/generated_models.py:354-355` · class · ×1 files · ×6 uses
 
 ```python
 class Acknowledged(ContractModel)
@@ -136,7 +135,7 @@ class EditResults(ContractModel)
 
 <a id="interface-FindingDetailsList"></a>
 
-**`FindingDetailsList`** · `src/lib/model_access/generated_models.py:334-335` · class · ×1 files · ×2 uses
+**`FindingDetailsList`** · `src/lib/model_access/generated_models.py:323-324` · class · ×1 files · ×2 uses
 
 ```python
 class FindingDetailsList(ContractModel)
@@ -154,7 +153,7 @@ One finding: its id is only unique within its exploration (`<repository>/explora
 
 <a id="interface-FindingsPanel"></a>
 
-**`FindingsPanel`** · `src/lib/model_access/generated_models.py:354-363` · class · ×1 files · ×2 uses
+**`FindingsPanel`** · `src/lib/model_access/generated_models.py:342-351` · class · ×1 files · ×2 uses
 
 ```python
 class FindingsPanel(ContractModel)
@@ -260,7 +259,7 @@ A note with its text; `source` is the whole file, YAML header included.
 
 <a id="interface-CategoryNumbers"></a>
 
-**`CategoryNumbers`** · `src/lib/model_access/generated_models.py:345-351` · class · ×0 files · ×0 uses
+**`CategoryNumbers`** · `src/lib/model_access/generated_models.py:334-339` · class · ×0 files · ×0 uses
 
 ```python
 class CategoryNumbers(ContractModel)
@@ -324,7 +323,7 @@ class FileEvidence(ContractModel)
 
 <a id="interface-FindingDetails"></a>
 
-**`FindingDetails`** · `src/lib/model_access/generated_models.py:308-331` · class · ×0 files · ×0 uses
+**`FindingDetails`** · `src/lib/model_access/generated_models.py:301-320` · class · ×0 files · ×0 uses
 
 ```python
 class FindingDetails(ContractModel)
@@ -348,21 +347,13 @@ FindingImpact
 
 <a id="interface-FindingSection"></a>
 
-**`FindingSection`** · `src/lib/model_access/generated_models.py:338-342` · class · ×0 files · ×0 uses
+**`FindingSection`** · `src/lib/model_access/generated_models.py:327-331` · class · ×0 files · ×0 uses
 
 ```python
 class FindingSection(ContractModel)
 ```
 
 `refs` holds every finding of the section in order; `findings` is null for a collapsed one nobody asked for.
-
-<a id="interface-FindingSighting"></a>
-
-**`FindingSighting`** · `src/lib/model_access/generated_models.py:301-305` · class · ×0 files · ×0 uses
-
-```python
-class FindingSighting(ContractModel)
-```
 
 <a id="interface-Level"></a>
 

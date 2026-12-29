@@ -1,11 +1,9 @@
 // Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr).
 // What a tool row reads from a call: its name, category, preview text and target, and its figures' labels.
-import { isRecord } from "@/lib/utils"
+import { formatCount, isRecord } from "@/lib/utils"
 import type { ToolCall } from "./types"
 
-export type ToolCategory = "read" | "search" | "edit" | "terminal" | "todo" | "task" | "code" | "web" | "other"
-
-export interface TodoSummary { op: string; action: string; label: string; task?: string }
+export type ToolCategory = "read" | "search" | "edit" | "terminal" | "task" | "code" | "web" | "other"
 
 const PREVIEW_LIMIT = 120
 
@@ -50,40 +48,10 @@ export function getToolCategory(toolName: string): ToolCategory {
   if (name === "grep" || name === "glob" || name === "find" || name.includes("search") || name.endsWith(".grep") || name.endsWith(".glob")) return "search"
   if (name === "edit" || name === "write" || name === "ast_edit" || name.endsWith(".edit") || name.endsWith(".write")) return "edit"
   if (name === "bash" || name === "terminal" || name === "exec" || name === "shell" || name === "cmd") return "terminal"
-  if (name === "todo" || name.endsWith(".todo")) return "todo"
   if (name === "task" || name === "agent" || name.endsWith(".task") || name.endsWith(".agent")) return "task"
   if (name === "eval" || name.endsWith(".eval")) return "code"
   if (name === "web_search" || name === "fetch" || name.includes("browser")) return "web"
   return "other"
-}
-
-/** Null when the arguments carry no `op`. */
-export function getTodoSummary(input: unknown): TodoSummary | null {
-  if (!isRecord(input) || typeof input.op !== "string") return null
-  const op = input.op
-  const task = typeof input.task === "string" ? input.task : undefined
-  const phase = typeof input.phase === "string" ? input.phase : undefined
-  const items = Array.isArray(input.items) ? input.items.filter((item): item is string => typeof item === "string") : undefined
-  const named = (action: string, fallback: string): TodoSummary => ({ op, action, label: task ? `${action} "${task}"` : fallback, task })
-
-  switch (op) {
-    case "done": return named("Completed", "Completed task")
-    case "start": return named("Started", "Started task")
-    case "block": return named("Blocked", "Blocked task")
-    case "unblock": return named("Unblocked", "Unblocked task")
-    case "drop": return named("Dropped", "Dropped task")
-    case "append": {
-      const label = task ? `Added "${task}"` : items?.length ? `Added ${items.length} task${items.length > 1 ? "s" : ""}` : "Added task"
-      return { op, action: "Added", label, task: task ?? items?.[0] }
-    }
-    case "init": {
-      const count = Array.isArray(input.list)
-        ? input.list.reduce<number>((total, phaseItem) => total + (isRecord(phaseItem) && Array.isArray(phaseItem.items) ? phaseItem.items.length : 0), 0)
-        : items?.length ?? 0
-      return { op, action: "Initialized", label: `Initialized plan (${count} tasks)`, task: phase }
-    }
-    default: return { op, action: op, label: `Task: ${op}${task ? ` "${task}"` : ""}`, task }
-  }
 }
 
 function formatPreviewValue(value: unknown): string {
@@ -112,10 +80,6 @@ function getShellDescription(call: ToolCall): string | null {
 export function getToolPreview(call: ToolCall): string {
   const input = call.arguments
   if (!isRecord(input)) return ""
-  if (getToolCategory(call.name) === "todo") {
-    const todo = getTodoSummary(input)
-    if (todo) return todo.label
-  }
   const description = getShellDescription(call)
   if (description !== null) return description
   const key = ["command", "commands", "path", "file_path", "pattern", "query", "queries", "url", "title"].find((name) => name in input) ?? Object.keys(input)[0]
@@ -172,10 +136,8 @@ export function formatDuration(durationMs: number): string {
 const CHARS_PER_TOKEN = 4
 
 // Harnesses report no token count per call
-/** Rough size of `chars` characters in the model's context (`~850`, `~1.2k`), empty for none. */
+/** Rough size of `chars` characters in the model's context (`~850`, `~1.23k`), empty for none. */
 export function formatTokenEstimate(chars: number): string {
   const tokens = Math.ceil(chars / CHARS_PER_TOKEN)
-  if (tokens === 0) return ""
-  if (tokens < 1000) return `~${tokens}`
-  return `~${(tokens / 1000).toFixed(tokens < 9950 ? 1 : 0)}k`
+  return tokens === 0 ? "" : `~${formatCount(tokens)}`
 }

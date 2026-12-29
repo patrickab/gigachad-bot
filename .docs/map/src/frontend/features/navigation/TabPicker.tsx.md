@@ -5,7 +5,7 @@ The tab switcher opened with Space: searches, previews, switches, opens and clos
 It lists every open tab, most recently active first, with a live preview of the highlighted one unless it is the tab in front, and a filter by project. A tab running a coding agent (Pi) is titled and placed by its agent thread and shows an unread mark.
 
 Consumes:
-- The tab strip context from the tab manager: tabs, activity times, loading state, selection and previews
+- The tab strip context from the tab manager: tabs, activity times, selection and previews
 - Agent thread rows and known repositories, for the title, checkout and last update of agent tabs
 
 Provides:
@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:107-193` |
+| [`TabPicker`](#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:103-188` |
 
 <a id="interface-TabPicker"></a>
 
-**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:107-193` · function · ×1 files · ×1 uses
+**`TabPicker`** · `src/frontend/features/navigation/TabPicker.tsx:103-188` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabPicker()

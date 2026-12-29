@@ -32,9 +32,9 @@ A skill is a folder with a `SKILL.md` instruction text. The library is the sourc
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readSkill`](skills/skills.ts.md#interface-readSkill) | function | ×1 | ×1 | The skill called `name`: that of its frontmatter, else its folder's. Rejects `not_found` when the library has none.… | `packages/harness-bridge/src/skills/skills.ts:26-35` |
+| [`readSkill`](skills/skills.ts.md#interface-readSkill) | function | ×1 | ×1 | The skill called `name`: that of its frontmatter, else its folder's. Rejects `not_found` when the library has none.… | `packages/harness-bridge/src/skills/skills.ts:27-36` |
 
-**`readSkill`** · `packages/harness-bridge/src/skills/skills.ts:26-35` · function · ×1 files · ×1 uses
+**`readSkill`** · `packages/harness-bridge/src/skills/skills.ts:27-36` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readSkill(

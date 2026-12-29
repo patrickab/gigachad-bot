@@ -28,11 +28,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerNoticeSuite`](#interface-registerNoticeSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/notices.ts:12-59` |
+| [`registerNoticeSuite`](#interface-registerNoticeSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/notices.ts:12-55` |
 
 <a id="interface-registerNoticeSuite"></a>
 
-**`registerNoticeSuite`** · `packages/harness-bridge/src/conformance/notices.ts:12-59` · function · ×1 files · ×1 uses
+**`registerNoticeSuite`** · `packages/harness-bridge/src/conformance/notices.ts:12-55` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerNoticeSuite(subject: ConformanceSubject): void

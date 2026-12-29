@@ -1,11 +1,12 @@
 import asyncio
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import ANY
 
 import pytest
 
 from lib.assistant import toolcalling
-from lib.assistant.toolcalling import Stage, ToolCall, ToolOutcome
+from lib.assistant.toolcalling import ToolCall, ToolOutcome
 from lib.model_access import completions
 from tests.support.assistant import collect_tool_turn, tool, tool_turn
 from tests.support.completion_chunks import streamed, text_chunk, tool_chunk, usage_chunk
@@ -65,16 +66,18 @@ async def test_tool_call_keeps_ui_detail_out_of_the_answer_round(monkeypatch: py
     )
     sources: list[toolcalling.Source] = [{"label": "ap", "url": "u", "title": "AP"}]
 
-    async def run(call: ToolCall, stage: Stage) -> ToolOutcome:
+    async def run(call: ToolCall) -> ToolOutcome:
         assert (call.name, call.arguments) == ("web_search", {"query": "election"})
-        stage("Searching")
         return ToolOutcome(content="[ap] evidence", summary="1 source", sources=sources, detail={"script": "UI_SCRIPT"})
 
     events = await collect_tool_turn(run=run)
 
     assert names(events) == ["tool_call", "tool_progress", "tool_progress", "tool_result", "token"]
     assert events[0][1] == {"id": "call_a", "name": "web_search", "arguments": {"query": "election"}}
-    assert [events[index][1]["stages"][0]["status"] for index in (1, 2)] == ["running", "done"]
+    (running,), (done,) = (events[index][1]["stages"] for index in (1, 2))
+    assert running == {"id": "stage-1", "label": "Running web_search", "status": "running", "started_at": ANY, "duration": 0.0}
+    assert done == running | {"status": "done", "duration": ANY}
+    assert done["duration"] >= 0
     result = events[3][1]
     assert (result["summary"], result["detail"], result["sources"]) == ("1 source", {"script": "UI_SCRIPT"}, sources)
     assert "evidence" not in str(result)
@@ -87,7 +90,7 @@ async def test_tool_call_keeps_ui_detail_out_of_the_answer_round(monkeypatch: py
 async def test_a_result_with_an_image_shows_it_to_the_model_only(monkeypatch: pytest.MonkeyPatch) -> None:
     model = Model(monkeypatch, [search()], [text_chunk("done")])
 
-    async def run(_call: ToolCall, _stage: Stage) -> ToolOutcome:
+    async def run(_call: ToolCall) -> ToolOutcome:
         return ToolOutcome(content="your draft", images=["data:image/png;base64,AAAA"])
 
     events = await collect_tool_turn(run=run)
@@ -102,24 +105,17 @@ def _thinking_chunk(reasoning: str, *blocks: dict[str, Any]) -> SimpleNamespace:
     return SimpleNamespace(choices=[SimpleNamespace(delta=delta)], usage=None)
 
 
-SIGNED_THINKING_CHUNKS = [
-    _thinking_chunk("Let me ", {"type": "thinking", "thinking": "Let me "}),
-    _thinking_chunk("search.", {"type": "thinking", "thinking": "search."}),
-    _thinking_chunk("", {"type": "thinking", "thinking": "", "signature": "sig-1"}),
-    _thinking_chunk("", {"type": "redacted_thinking", "data": "opaque"}),
-    _thinking_chunk("unsigned", {"type": "thinking", "thinking": "unsigned"}),
-]
 SIGNED_BLOCKS = [
     {"type": "thinking", "thinking": "Let me search.", "signature": "sig-1"},
     {"type": "redacted_thinking", "data": "opaque"},
 ]
+SIGNED_THINKING_CHUNKS = [_thinking_chunk("Let me search."), *(_thinking_chunk("", block) for block in SIGNED_BLOCKS)]
 
 
 @pytest.mark.parametrize(
     ("thinking_chunks", "streamed_text", "sent_back"),
     [
-        # Fragments join into signed blocks, unsigned leftovers are dropped
-        pytest.param(SIGNED_THINKING_CHUNKS, "Let me ", {"thinking_blocks": SIGNED_BLOCKS}, id="signed"),
+        pytest.param(SIGNED_THINKING_CHUNKS, "Let me search.", {"thinking_blocks": SIGNED_BLOCKS}, id="signed"),
         pytest.param([], "Answer", {}, id="no-thinking-sends-no-blocks"),
     ],
 )
@@ -160,7 +156,7 @@ async def test_a_model_that_never_stops_calling_is_ended_by_the_limit(monkeypatc
     monkeypatch.setattr(toolcalling, "MAX_TOOL_CALLS", 3)
     ran: list[str] = []
 
-    async def run(call: ToolCall, _stage: Stage) -> ToolOutcome:
+    async def run(call: ToolCall) -> ToolOutcome:
         ran.append(call.id)
         return ToolOutcome(content="evidence")
 
@@ -179,7 +175,7 @@ async def test_calls_that_do_not_count_leave_the_limit_untouched(monkeypatch: py
     monkeypatch.setattr(toolcalling, "MAX_TOOL_CALLS", 1)
     model = Model(monkeypatch, [search("a")], [search("b")], [search("c")], [text_chunk("Answer")])
 
-    async def run(_call: ToolCall, _stage: Stage) -> ToolOutcome:
+    async def run(_call: ToolCall) -> ToolOutcome:
         return ToolOutcome(content="draft", is_counted=False)
 
     events = await collect_tool_turn(run=run)
@@ -188,18 +184,22 @@ async def test_calls_that_do_not_count_leave_the_limit_untouched(monkeypatch: py
     assert all(offer is not None for offer in model.offered)
 
 
-@pytest.mark.parametrize("fence", ["", "```json\n"])
-async def test_tool_call_written_as_plain_text_is_recovered(monkeypatch: pytest.MonkeyPatch, fence: str) -> None:
+@pytest.mark.parametrize(
+    ("opening", "closing"),
+    [("", ""), ("```json\n", ""), ("```json ", "```"), ("```json ", "\n```")],
+    ids=["bare", "fence-line", "one-line", "one-line-closed-below"],
+)
+async def test_tool_call_written_as_plain_text_is_recovered(monkeypatch: pytest.MonkeyPatch, opening: str, closing: str) -> None:
     """Models without native tool calling, such as Gemma on Ollama, write the call into their answer."""
     Model(
         monkeypatch,
-        [text_chunk(fence + '{"name": "web_search", '), text_chunk('"arguments": {"query": "cheesecake"}}')],
+        [text_chunk(opening + '{"name": "web_search", '), text_chunk('"arguments": {"query": "cheesecake"}}' + closing)],
         [text_chunk("Here you go")],
     )
 
     events = await collect_tool_turn()
 
-    assert names(events) == ["tool_call", "tool_progress", "tool_result", "token"]
+    assert names(events) == ["tool_call", "tool_progress", "tool_progress", "tool_result", "token"]
     assert events[0][1]["arguments"] == {"query": "cheesecake"}
 
 
@@ -217,19 +217,20 @@ async def test_an_answer_that_opens_with_a_diagram_streams_at_once(monkeypatch: 
 
 
 async def test_a_failing_tool_degrades_the_turn_instead_of_the_stream(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def boom(_call: ToolCall, _stage: Stage) -> ToolOutcome:
+    async def boom(_call: ToolCall) -> ToolOutcome:
         raise RuntimeError("search is down")
 
     Model(monkeypatch, [search()], [text_chunk("sorry")])
     events = await collect_tool_turn(run=boom)
 
+    assert [data["stages"][0]["status"] for name, data in events if name == "tool_progress"] == ["running", "error"]
     (result,) = [data for name, data in events if name == "tool_result"]
     assert (result["error"], result["summary"]) == ("search is down", "Failed")
     assert events[-1] == ("token", "sorry")
 
 
 async def test_a_tool_the_turn_did_not_enable_is_refused_without_running(monkeypatch: pytest.MonkeyPatch) -> None:
-    async def never(_call: ToolCall, _stage: Stage) -> ToolOutcome:
+    async def never(_call: ToolCall) -> ToolOutcome:
         raise AssertionError("ran")
 
     Model(monkeypatch, [tool_chunk(0, "call_a", "terminal", "{}")], [text_chunk("cannot do that")])
@@ -240,12 +241,12 @@ async def test_a_tool_the_turn_did_not_enable_is_refused_without_running(monkeyp
     assert events[-1] == ("token", "cannot do that")
 
 
-@pytest.mark.parametrize("stop", ["close", "cancel"])
-async def test_stopping_the_turn_cancels_its_running_tool(monkeypatch: pytest.MonkeyPatch, stop: str) -> None:
+async def test_stopping_the_turn_cancels_its_running_tool(monkeypatch: pytest.MonkeyPatch) -> None:
+    started = asyncio.Event()
     cancelled = asyncio.Event()
 
-    async def forever(_call: ToolCall, stage: Stage) -> ToolOutcome:
-        stage("Drawing")
+    async def forever(_call: ToolCall) -> ToolOutcome:
+        started.set()
         try:
             await asyncio.Event().wait()
         except asyncio.CancelledError:
@@ -254,18 +255,30 @@ async def test_stopping_the_turn_cancels_its_running_tool(monkeypatch: pytest.Mo
         raise AssertionError("unreachable")
 
     Model(monkeypatch, [tool_chunk(0, "call_a", "show_plot", "{}")])
-    turn = tool_turn(tools=[tool("show_plot")], run=forever)
+    reader = asyncio.create_task(collect_tool_turn(tools=[tool("show_plot")], run=forever))
+    await asyncio.wait_for(started.wait(), 5)
+
+    reader.cancel()
+    await asyncio.wait([reader])
+
+    assert cancelled.is_set()
+
+
+async def test_a_turn_closed_before_its_tool_runs_never_starts_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    ran: list[str] = []
+
+    async def run(call: ToolCall) -> ToolOutcome:
+        ran.append(call.id)
+        return ToolOutcome(content="evidence")
+
+    Model(monkeypatch, [search()])
+    turn = tool_turn(run=run)
     assert [(await anext(turn))[0] for _ in range(2)] == ["tool_call", "tool_progress"]
 
-    if stop == "close":
-        await turn.aclose()
-    else:
-        reader = asyncio.ensure_future(anext(turn))
-        await asyncio.sleep(0)  # the reader now waits for the tool's next stage
-        reader.cancel()
-        await asyncio.wait([reader])
+    await turn.aclose()
+    await asyncio.sleep(0)
 
-    await asyncio.wait_for(cancelled.wait(), 5)
+    assert ran == []
 
 
 def test_an_answer_of_images_alone_has_no_empty_text_part() -> None:

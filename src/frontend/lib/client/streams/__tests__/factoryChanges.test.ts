@@ -1,41 +1,18 @@
 // The factory's change notices over a fake socket: one shared socket, and never two overlapping runs of a listener.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { factoryChangesConnection, observeFactoryChanges } from "../factoryChanges"
+import { FakeSocket, latestSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
+import { connectionState } from "../connection"
+import { observeFactoryChanges } from "../factoryChanges"
 
 vi.mock("../../urls", () => ({ apiWsUrl: (path: string) => `ws://backend${path}` }))
 
-class FakeSocket {
-  static instances: FakeSocket[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((event: { data: unknown }) => void) | null = null
-  onclose: (() => void) | null = null
-  isClosedByClient = false
-
-  constructor(readonly url: string) {
-    FakeSocket.instances.push(this)
-  }
-
-  close() {
-    this.isClosedByClient = true
-  }
-
-  open() { this.onopen?.() }
-
-  /** The connection breaks under the client. */
-  drop() { this.onclose?.() }
-
-  receive(data: unknown) { this.onmessage?.({ data }) }
-}
-
 const IDLE_CLOSE_MS = 2_000
 const REST_MS = 2_000
-const latestSocket = () => FakeSocket.instances.at(-1)!
 
 beforeEach(() => {
   vi.useFakeTimers()
-  FakeSocket.instances = []
-  vi.stubGlobal("WebSocket", FakeSocket)
+  stubFakeSocket()
   // The platform's online and focus signals listen on both, the only DOM a stream needs
   vi.stubGlobal("window", new EventTarget())
   vi.stubGlobal("document", new EventTarget())
@@ -56,9 +33,8 @@ describe("observeFactoryChanges", () => {
     expect(FakeSocket.instances.map((socket) => socket.url)).toEqual(["ws://backend/factory/changes"])
 
     latestSocket().open()
-    latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
-    latestSocket().receive(JSON.stringify({ type: "other" }))
-    latestSocket().receive("not json")
+    latestSocket().receive({ type: "factory_changed" })
+    latestSocket().receive({ type: "other" })
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).toHaveBeenCalledTimes(1)
 
@@ -66,10 +42,33 @@ describe("observeFactoryChanges", () => {
     stopSecond()
   })
 
+  it("reports a frame that is no JSON on the console and hears the next one on the same connection", () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => {})
+    const listener = vi.fn()
+    const stop = observeFactoryChanges(listener)
+    latestSocket().open()
+
+    latestSocket().receiveRaw("not json")
+    expect(reported).toHaveBeenCalledTimes(1)
+    expect(listener).not.toHaveBeenCalled()
+    expect(connectionState()).toBe("open")
+
+    latestSocket().receive({ type: "factory_changed" })
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(FakeSocket.instances).toHaveLength(1)
+    expect(latestSocket().isClosedByClient).toBe(false)
+    stop()
+    reported.mockRestore()
+  })
+
   it("never overlaps a listener's runs: notices meanwhile become one more run after its rest", async () => {
-    const finish: (() => void)[] = []
-    const listener = vi.fn(() => new Promise<void>((resolve) => { finish.push(resolve) }))
-    const notice = () => latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
+    const runs: PromiseWithResolvers<void>[] = []
+    const listener = vi.fn(() => {
+      const run = Promise.withResolvers<void>()
+      runs.push(run)
+      return run.promise
+    })
+    const notice = () => latestSocket().receive({ type: "factory_changed" })
     const stop = observeFactoryChanges(listener)
     latestSocket().open()
 
@@ -79,13 +78,13 @@ describe("observeFactoryChanges", () => {
     notice()
     expect(listener).toHaveBeenCalledTimes(1)
 
-    finish[0]()
+    runs[0].resolve()
     await vi.advanceTimersByTimeAsync(REST_MS - 1)
     expect(listener).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(1)
     expect(listener).toHaveBeenCalledTimes(2)
 
-    finish[1]()
+    runs[1].resolve()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(listener).toHaveBeenCalledTimes(2)
     stop()
@@ -93,7 +92,7 @@ describe("observeFactoryChanges", () => {
 
   it("drops the run that waits when the listener leaves", async () => {
     const listener = vi.fn(() => Promise.resolve())
-    const notice = () => latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
+    const notice = () => latestSocket().receive({ type: "factory_changed" })
     const stop = observeFactoryChanges(listener)
     latestSocket().open()
     notice()
@@ -107,17 +106,18 @@ describe("observeFactoryChanges", () => {
   it("runs every listener once as a resync on a reopen after a drop, not on the first open", () => {
     const listener = vi.fn()
     const stop = observeFactoryChanges(listener)
+    expect(connectionState()).toBe("connecting")
     latestSocket().open()
     expect(listener).not.toHaveBeenCalled()
-    expect(factoryChangesConnection.state()).toBe("open")
+    expect(connectionState()).toBe("open")
 
     latestSocket().drop()
-    expect(factoryChangesConnection.state()).toBe("reconnecting")
+    expect(connectionState()).toBe("reconnecting")
     vi.runOnlyPendingTimers()
     expect(FakeSocket.instances).toHaveLength(2)
     latestSocket().open()
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(factoryChangesConnection.state()).toBe("open")
+    expect(connectionState()).toBe("open")
 
     stop()
   })
@@ -135,7 +135,7 @@ describe("observeFactoryChanges", () => {
     const stops = [observeFactoryChanges(withTopics, ["task:1", "decisions"]), observeFactoryChanges(withoutTopics)]
     latestSocket().open()
 
-    latestSocket().receive(JSON.stringify({ type: "factory_changed", topics }))
+    latestSocket().receive({ type: "factory_changed", topics })
     expect(withTopics).toHaveBeenCalledTimes(isHeard ? 1 : 0)
     expect(withoutTopics).toHaveBeenCalledTimes(1)
     stops.forEach((stop) => stop())

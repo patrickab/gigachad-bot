@@ -2,9 +2,8 @@
 // And a message's files: an attachment opens with the message's index, a stored file that is gone is named as missing.
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { Attachment, SandboxOutputRecord } from "@/lib/domain/types"
+import type { Attachment } from "@/lib/domain/types"
 import { AssistantMessageContent, ChatMessage } from "../ChatMessage"
-import { SandboxOutputElement } from "../SandboxOutputElement"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
 vi.mock("@/components/content/PlotElement", () => ({ PlotElement: () => null }))
@@ -60,11 +59,11 @@ describe("reasoning of an answer", () => {
 
 describe("headings of an answer with reasoning between its texts", () => {
   const ANSWER = "## Setup\n\n[go](#result)\n<thought>\n## Setup\n</thought>## Setup\n\n## Result"
-  afterEach(() => { Reflect.deleteProperty(Element.prototype, "scrollIntoView") })
+  afterEach(() => { vi.restoreAllMocks() })
 
   it("share one outline and one set of links, without the reasoning's", async () => {
     const jumped: Element[] = []
-    Element.prototype.scrollIntoView = vi.fn(function (this: Element) { jumped.push(this) })
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { jumped.push(this) })
     render(<AssistantMessageContent content={ANSWER} />)
     fireEvent.click(folds()[0])
     const [first, , second] = screen.getAllByRole("heading", { name: "Setup" })
@@ -81,12 +80,6 @@ describe("headings of an answer with reasoning between its texts", () => {
 
 describe("files of a message", () => {
   const image: Attachment = { name: "img-01.png", mime: "image/png", url: "http://backend/api/assets/attachment/chat/c1/img-01.png", active: true }
-  const output: SandboxOutputRecord = {
-    display_id: null,
-    title: null,
-    text: null,
-    mime_bundle: { "image/png": { asset_path: "sandbox/run/curve.png", size_bytes: 10 } as SandboxOutputRecord["mime_bundle"][string] },
-  }
 
   it("opens a question's attachment with the message's index", () => {
     const notes = { name: "notes.md", mime: "text/markdown", url: "", content: "x", active: true }
@@ -105,15 +98,5 @@ describe("files of a message", () => {
     expect(screen.getByText("File missing")).toBeInTheDocument()
     expect(screen.getByText("img-01.png")).toBeInTheDocument()
     expect(screen.getByText("What does this show?")).toBeInTheDocument()
-  })
-
-  it("names a missing sandbox output image and keeps what surrounds it", () => {
-    render(<div>Loss curve<SandboxOutputElement output={output} /></div>)
-
-    fireEvent.error(screen.getByRole("img"))
-
-    expect(screen.getByText("File missing")).toBeInTheDocument()
-    expect(screen.getByText("curve.png")).toBeInTheDocument()
-    expect(screen.getByText("Loss curve")).toBeInTheDocument()
   })
 })

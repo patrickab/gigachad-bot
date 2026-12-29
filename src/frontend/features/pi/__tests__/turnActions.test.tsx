@@ -1,11 +1,12 @@
+// Tests of the fork and edit actions of a thread's turns, with the backend faked.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
-import { resetResources } from "@/lib/client"
 import type { Capability, TranscriptItem } from "@/lib/domain/threads"
 import { ThreadTranscript, type ThreadTurnActions, type UserItem } from "../ThreadTranscript"
 import { useThreadTurnActions } from "../useThreadTurnActions"
-import { assistantItem, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+import { backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
+import { assistantItem, threadSummary, userItem } from "@/__tests__/threadFixtures"
 
 const AT = "2026-01-01T00:00:00Z"
 const IMAGE_BYTES = "png-bytes"
@@ -70,7 +71,6 @@ beforeAll(() => {
 
 describe("thread turn actions", () => {
   beforeEach(() => {
-    resetResources()
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       const isImage = new URL(String(input)).pathname.endsWith("/threads/t1/images/img-1")
       return isImage ? new Response(IMAGE_BYTES, { headers: { "Content-Type": "image/png" } }) : threadBackendFetch(input, init)
@@ -91,7 +91,7 @@ describe("thread turn actions", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Edit" })) })
 
     await waitFor(() => expect(bodiesOf("POST", "/threads/t1/send")).toHaveLength(1))
-    expect(bodiesOf("POST", "/threads/t1/remove-turn")).toEqual([{ turn: "turn-1", dryRun: false, restoreFiles: true }])
+    expect(bodiesOf("POST", "/threads/t1/remove-turn")).toEqual([{ turn: "turn-1", restoreFiles: true }])
     expect(bodiesOf("POST", "/threads/t1/send")).toEqual([{ text: "first, edited", images: [{ mimeType: "image/png", data: btoa(IMAGE_BYTES) }], mode: "prompt" }])
     const removedBeforeSent = backend.requests.findIndex((request) => request.path.endsWith("/remove-turn")) < backend.requests.findIndex((request) => request.path.endsWith("/send"))
     expect(removedBeforeSent).toBe(true)
@@ -122,7 +122,6 @@ describe("useThreadTurnActions", () => {
     await act(async () => { await actions.onEdit!(FIRST_PROMPT, "first, edited") })
   }
 
-  beforeEach(() => resetResources())
   afterEach(() => {
     cleanup()
     resetFakeThreadBackend()
@@ -135,7 +134,7 @@ describe("useThreadTurnActions", () => {
     await edit(currentActions())
 
     const removeBodies = bodiesOf("POST", "/threads/t1/remove-turn")
-    expect(removeBodies).toEqual([{ turn: "turn-1", dryRun: false, restoreFiles: false }])
+    expect(removeBodies).toEqual([{ turn: "turn-1", restoreFiles: false }])
   })
 
   it("offers only fork when the harness has no checkpoints", async () => {

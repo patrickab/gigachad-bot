@@ -1,9 +1,13 @@
+// Tests of the inbox of open decisions: its rows, how each kind is answered and what an answered one shows.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { Ask } from "@/lib/domain/decisions"
 
 const api = vi.hoisted(() => ({ answerAsk: vi.fn() }))
-vi.mock("@/lib/client/api", () => ({ ...api, ApiError: class extends Error {} }))
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 
 import { DecideInbox } from "../DecideInbox"
 import { answerOptions, decisionItems, type DecisionItem } from "../decideInbox"
@@ -43,7 +47,6 @@ function Inbox({ items = [QUESTION], expandedId, onAskAnswered = vi.fn() }: {
 }
 
 afterEach(() => {
-  cleanup()
   vi.mocked(BRAINSTORM.add).mockClear()
   api.answerAsk.mockReset()
 })

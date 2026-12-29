@@ -280,8 +280,7 @@ def receive(pool: ConnectionPool, user_id: UUID, incoming: Changes) -> Changes:
     }
 
 
-_last_failures: dict[str, str] = {}
-"""The error message by host whose last exchange failed."""
+_failures = background.FailureLog(log, "The settings were not exchanged with %s: %s")
 
 
 async def _exchange(client: httpx.AsyncClient, pool: ConnectionPool, user_id: UUID, address: str, stock: dict[str, _Held]) -> None:
@@ -293,12 +292,9 @@ async def _exchange(client: httpx.AsyncClient, pool: ConnectionPool, user_id: UU
         answer.raise_for_status()
         newer = _CHANGES.validate_json(answer.content)
     except (httpx.HTTPError, ValidationError) as error:
-        message = f"{type(error).__name__}: {error}"
-        if _last_failures.get(address) != message:
-            log.warning("The settings were not exchanged with %s: %s", address, message)
-        _last_failures[address] = message
+        _failures.failed(address, f"{type(error).__name__}: {error}")
         return
-    _last_failures.pop(address, None)
+    _failures.succeeded(address)
     await asyncio.to_thread(_apply, pool, user_id, stock, newer)
 
 

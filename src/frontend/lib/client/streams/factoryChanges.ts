@@ -2,11 +2,10 @@
 "use client"
 
 import { apiWsUrl } from "../urls"
-import { createReconnectingStream, type ConnectionStateSource, type StreamLink, type StreamTransport } from "./connection"
+import { createReconnectingStream } from "./connection"
 import { NOTICE_REST_MS, pacedRuns } from "./pacedRuns"
-import { openWebSocket } from "./transports"
+import { openJsonSocket } from "./transports"
 
-const BACKOFF = { initialMs: 500, maxMs: 3_000 }
 const IDLE_CLOSE_MS = 2_000
 
 /** What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id. */
@@ -29,40 +28,16 @@ function isStringList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === "string")
 }
 
-/** The notice of a socket frame, null for any other frame. */
-function parseNotice(data: unknown): FactoryNotice | null {
-  if (typeof data !== "string") return null
-  try {
-    const { type, topics } = JSON.parse(data) as { type?: unknown; topics?: unknown }
-    if (type !== "factory_changed") return null
-    return { topics: isStringList(topics) ? topics : null }
-  } catch {
-    return null
-  }
-}
-
-function openNoticeSocket(_cursor: null, link: StreamLink<FactoryNotice, never>): StreamTransport {
-  const socket = openWebSocket(apiWsUrl("/factory/changes"), (data) => {
-    const notice = parseNotice(data)
-    if (notice) link.deliver(notice)
-  })
-  socket.onopen = () => link.opened()
-  socket.onclose = () => link.dropped()
-  return {
-    close() {
-      socket.onclose = null
-      socket.close()
-    },
-  }
+/** The notice of a socket message, null for any other message. */
+function readNotice({ type, topics }: { type?: unknown; topics?: unknown }): FactoryNotice | null {
+  if (type !== "factory_changed") return null
+  return { topics: isStringList(topics) ? topics : null }
 }
 
 const factoryNotices = createReconnectingStream<FactoryNotice>({
-  connect: openNoticeSocket,
-  backoff: BACKOFF,
+  connect: (_cursor, link) => openJsonSocket(apiWsUrl("/factory/changes"), link, readNotice),
   idleCloseMs: IDLE_CLOSE_MS,
 })
-
-export const factoryChangesConnection: ConnectionStateSource = factoryNotices
 
 /**
  * Run `listener` after each change notice, with `topics` only after those that may concern one of them, and after a

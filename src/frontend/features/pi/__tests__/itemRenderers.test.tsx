@@ -1,3 +1,4 @@
+// Tests how Pi's own messages, such as subagent and brainstorm notices, are drawn as items of a thread.
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderHarnessItem, type HarnessItem } from "@/features/threads/renderers"
@@ -5,7 +6,6 @@ import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { FACTORY_VIEWS } from "@/lib/client"
 import "../BrainstormDiffNotice"
 import "../FactoryNotices"
-import { isSilentShellNotice } from "../ShellNotices"
 import "../SubagentMessages"
 import "../VideoPreview"
 import { textOf } from "../renderers"
@@ -26,12 +26,6 @@ const SUBAGENT_NOTIFY: HarnessItem = {
 }
 
 describe("Pi custom message renderers as thread item renderers", () => {
-  it("renders a pi custom/subagent-notify item with its Pi renderer", () => {
-    const { container } = render(<>{renderHarnessItem(SUBAGENT_NOTIFY, () => <p>{FALLBACK_TEXT}</p>)}</>)
-    expect(screen.queryByText(FALLBACK_TEXT)).toBeNull()
-    expect(container).not.toBeEmptyDOMElement()
-  })
-
   it("shows which agents a settled background run had, how they ended and what it reported", () => {
     const details = { runs: [{ agent: "scout", status: "completed" }, { agent: "reviewer", status: "failed" }] }
     render(<>{renderHarnessItem({ ...SUBAGENT_NOTIFY, payload: { content: "Found **two** callers", details } }, () => <p>{FALLBACK_TEXT}</p>)}</>)
@@ -97,27 +91,6 @@ describe("subagent message cards", () => {
     expect(screen.getByText("subagent-control")).toBeInTheDocument()
     expect(screen.getByText("Subagent needs attention: worker")).toBeInTheDocument()
     expect(screen.queryByText(/long raw text/)).toBeNull()
-  })
-})
-
-describe("interactive-shell notices", () => {
-  const notice = (details: unknown): CustomMessage => ({ role: "custom", customType: "interactive-shell-transfer", content: "Session w completed. Full output: /x.log", display: true, details } as CustomMessage)
-  const show = (details: unknown) => render(<>{renderCustomMessageItem(notice(details), () => <p>raw text</p>)}</>)
-
-  it("leaves a session that ended well out of the transcript, a failed or unreadable one in", () => {
-    expect(isSilentShellNotice(notice({ sessionId: "wait-w1", duration: "4m 24s", exitCode: 0 }))).toBe(true)
-    expect(isSilentShellNotice(notice({ sessionId: "build", exitCode: 2 }))).toBe(false)
-    expect(isSilentShellNotice(notice(undefined))).toBe(false)
-  })
-
-  it("names a failed session's exit code", () => {
-    show({ sessionId: "build", duration: "2s", exitCode: 2 })
-    expect(screen.getByText("build failed (exit 2) · 2s")).toBeTruthy()
-  })
-
-  it("keeps the text of a notice it cannot read", () => {
-    show(undefined)
-    expect(screen.getByText("raw text")).toBeTruthy()
   })
 })
 
@@ -195,7 +168,7 @@ describe("factory notices", () => {
     })
 
     it("reads the shown waves again, without waiting for a notice", async () => {
-      callFactory.mockResolvedValue({ waveRows: [], activeAgents: [], cost: null, brainstormRef: null })
+      callFactory.mockResolvedValue({ version: 1, waveRows: [], activeAgents: [], cost: null, brainstormRef: null })
       const waveReads = () => callFactory.mock.calls.filter(([action]) => action === "waves.list").length
       const reader = renderHook(() => useFactoryRead(FACTORY_VIEWS.sessionWork.waves("session-1")))
       await waitFor(() => expect(reader.result.current.answer).toBeDefined())

@@ -4,7 +4,7 @@ import type { components } from "../generated/openapi"
 import { ApiError, apiClient, dataOf, fileForm, sseStream } from "../http/request"
 import type { BackendConfig, ProviderUsageReport } from "@/lib/domain/types"
 
-/** Subscription usage per Pi login; `refresh` asks the providers instead of answering a value up to 5 minutes old. */
+/** Subscription usage per Pi login; `refresh` asks the providers instead of answering a value up to a minute old. */
 export async function fetchProviderUsage(refresh = false): Promise<{ reports: ProviderUsageReport[] }> {
   return dataOf(apiClient.GET("/api/provider-usage", { params: { query: { refresh } } }))
 }
@@ -83,8 +83,8 @@ export async function isBackendReachable(): Promise<boolean> {
 export type UserSettingsData = components["schemas"]["UserSettings"]
 
 /** The signed-in user's settings; unset ones are absent. */
-export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSettingsData> {
-  return dataOf(apiClient.GET("/api/settings", { signal }))
+export async function fetchUserSettings(): Promise<UserSettingsData> {
+  return dataOf(apiClient.GET("/api/settings"))
 }
 
 /** Change the named settings, `null` resets one to its default, and answer the stored ones. The request outlives the page. */
@@ -99,13 +99,9 @@ export function createOCRStream(
   return sseStream("/ocr", { img_base64: imgBase64, model })
 }
 
-/** What the schema says of the form: it types the file part as a string. */
-type DictationForm = components["schemas"]["Body_dictation_api_dictation_post"]
-
 /** Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. */
 export async function transcribeDictation(wav: Blob): Promise<string> {
-  const form = fileForm(wav, "speech.wav") as unknown as DictationForm
-  const { text } = await dataOf(apiClient.POST("/api/dictation", { body: form }))
+  const { text } = await dataOf(apiClient.POST("/api/dictation", { body: fileForm(wav, "speech.wav") }))
   return text
 }
 
@@ -127,8 +123,8 @@ export async function fetchHosts(signal?: AbortSignal): Promise<HostChoice[]> {
 }
 
 /** The machines whose compute agents may use. */
-export async function fetchMachines(signal?: AbortSignal): Promise<Machine[]> {
-  return dataOf(apiClient.GET("/api/machines", { signal }))
+export async function fetchMachines(): Promise<Machine[]> {
+  return dataOf(apiClient.GET("/api/machines"))
 }
 
 /** Replace the whole list. */
@@ -137,6 +133,6 @@ export async function saveMachines(machines: Machine[]): Promise<Machine[]> {
 }
 
 /** Asks every machine now; takes seconds when one does not answer. */
-export async function fetchMachineStatuses(signal?: AbortSignal): Promise<MachineStatus[]> {
-  return dataOf(apiClient.GET("/api/machines/status", { signal }))
+export async function fetchMachineStatuses(): Promise<MachineStatus[]> {
+  return dataOf(apiClient.GET("/api/machines/status"))
 }

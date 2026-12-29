@@ -1,4 +1,4 @@
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
@@ -11,6 +11,7 @@ import pytest
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import perf as perf_routes
 from lib.foundation import perf
+from tests.support.perf_records import perf_dir_fixture, stop_and_read_records  # noqa: F401
 
 SENDING_TRACE = "sending-request_01"
 PAGE_TRACE = "interaction_01"
@@ -22,20 +23,14 @@ ReadRecords = Callable[[], list[perf.PerfRecord]]
 
 
 @pytest.fixture
-def record_as(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[perf.Instance], ReadRecords]]:
+def record_as(perf_dir: Path) -> Callable[[perf.Instance], ReadRecords]:
     """Record into a folder of the test; reading stops the recorder, which writes everything."""
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path))
-
-    def read() -> list[perf.PerfRecord]:
-        perf.stop_recording()
-        return [json.loads(line) for file in tmp_path.glob("raw/*/*.jsonl") for line in file.read_text().splitlines()]
 
     def start(instance: perf.Instance) -> ReadRecords:
         perf.start_recording("backend", instance)
-        return read
+        return lambda: stop_and_read_records(perf_dir)
 
-    yield start
-    perf.stop_recording()
+    return start
 
 
 @pytest.fixture

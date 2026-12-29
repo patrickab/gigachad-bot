@@ -1,63 +1,24 @@
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
-import json
-from pathlib import Path
-import socket
 
 import pytest
 
 from perf import follow, report, report_parts, store
+from tests.support.perf_records import perf_dir_fixture, plant_record  # noqa: F401
 
 DAY = date(2026, 1, 8)
 DAY_BEFORE = date(2026, 1, 7)
 RANGE = ["--from", DAY.isoformat(), "--to", DAY.isoformat()]
 
-
-@pytest.fixture(autouse=True)
-def agent_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path / "perf"))
-    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "agent"))
-    return tmp_path / "agent"
+pytestmark = pytest.mark.usefixtures("perf_dir")
 
 
 def write_records(day: date, name: str, times_ms: list[float], hour: int = 10, process: str = "backend", **fields: object) -> None:
     """Write one record per time, a second apart, from `hour` on."""
     start = datetime(day.year, day.month, day.day, hour)
-    record = {"instance": "dev", "commit": "aaaaaaaaaaaa", "area": "http.request", "name": name, "outcome": "ok"}
-    lines = [
-        json.dumps({"at": f"{(start + timedelta(seconds=index)).isoformat()}.000Z", "ms": ms} | record | fields)
-        for index, ms in enumerate(times_ms)
-    ]
-    path = store.raw_day_dir(day) / f"{process}-1-abcd.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as file:
-        file.write("\n".join(lines) + "\n")
-
-
-def write_machine_samples(agent_dir: Path, day: date, hour: int, stalled_share: float) -> None:
-    path = agent_dir / "factory/run-facts/machine/samples" / f"{day}.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    samples = [
-        {
-            "fact": "machine_sample",
-            "at": f"{day}T{hour:02}:00:{second:02}.500Z",
-            "cpuStalledShare": stalled_share,
-            "heavy": None,
-            "machine": socket.gethostname(),
-        }
-        for second in range(0, 60, 10)
-    ]
-    with path.open("a") as file:
-        file.writelines(json.dumps(sample) + "\n" for sample in samples)
-
-
-def write_record_at(at: str, process: str = "backend", **fields: object) -> None:
-    """Write one record of a UTC time like `2026-01-08T10:00:00.000`."""
-    record = {"at": f"{at}Z", "instance": "dev", "commit": "aaaaaaaaaaaa", "area": "http.request", "name": "route"}
-    path = store.raw_day_dir(date.fromisoformat(at[:10])) / f"{process}-1-abcd.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as file:
-        file.write(json.dumps(record | fields) + "\n")
+    for index, ms in enumerate(times_ms):
+        at = f"{(start + timedelta(seconds=index)).isoformat()}.000"
+        plant_record(at, name, process=process, ms=ms, **fields)
 
 
 def write_machine_record(at: str, stalled_share: float = 0.0, agents: Sequence[dict] = (), instance: str = "dev") -> None:
@@ -75,7 +36,7 @@ def write_machine_record(at: str, stalled_share: float = 0.0, agents: Sequence[d
         "busiest_outside": [{"program": "firefox", "processes": 12, "cpu_ms": 9_000, "rss_bytes": 2_000_000_000}],
         "agents": list(agents),
     }
-    write_record_at(at, area="sample.machine", name="machine", instance=instance, detail=detail)
+    plant_record(at, "machine", area="sample.machine", instance=instance, detail=detail)
 
 
 def printed(capsys: pytest.CaptureFixture[str], *arguments: str) -> str:
@@ -163,8 +124,8 @@ def test_the_longest_waits_of_the_user_lead_and_the_browsers_other_records_stay_
     assert [names_in(table) for table in others] == [["route"], ["route"]]
 
 
-def test_a_full_report_stays_short(capsys, agent_dir) -> None:
-    write_machine_samples(agent_dir, DAY, hour=10, stalled_share=0.9)
+def test_a_full_report_stays_short(capsys) -> None:
+    write_machine_record(f"{DAY}T10:00:05.000", stalled_share=0.9)
     for index in range(20):
         for area in ("http.request", "model.request", "bench.search"):
             write_records(DAY, f"name-{index}", [10] * 5, area=area)
@@ -225,33 +186,30 @@ def test_routes_show_their_share_of_not_modified_answers(capsys) -> None:
     assert not any("25%" in line for line in everything)
 
 
-def test_a_figure_that_is_slow_only_on_a_loaded_machine_is_marked(agent_dir) -> None:
-    write_machine_samples(agent_dir, DAY, hour=10, stalled_share=0.01)
-    write_machine_samples(agent_dir, DAY, hour=11, stalled_share=0.8)
+def test_a_figure_that_is_slow_only_on_a_loaded_machine_is_marked() -> None:
+    for hour, stalled_share in ((10, 0.01), (11, 0.8)):
+        for second in (5, 15):
+            write_machine_record(f"{DAY}T{hour}:00:{second:02}.000", stalled_share=stalled_share)
     for hour, slowed_ms in ((10, 20), (11, 200)):
         write_records(DAY, "slowed", [slowed_ms] * 10, hour=hour)
         write_records(DAY, "always slow", [200] * 10, hour=hour)
 
     samples = report.read_machine_samples(DAY, DAY)
-    figures = report_parts.measure_groups(store.scan_records(DAY, DAY), samples).sort("name")
+    events = store.scan_records(DAY, DAY).filter(area="http.request")
+    figures = report_parts.measure_groups(events, samples).sort("name")
 
-    assert samples["is_loaded"].to_list() == [False] * 6 + [True] * 6
+    assert samples["is_loaded"].to_list() == [False] * 2 + [True] * 2
     assert figures.select("name", "p95", "unloaded_p95", "is_slow_under_load").rows() == [
         ("always slow", 200, 200, False),
         ("slowed", 200, 20, True),
     ]
 
 
-@pytest.mark.parametrize("sources", [["records"], ["factory"], ["records", "factory"]], ids=" and ".join)
-def test_the_load_mark_works_from_the_samples_of_either_source(capsys, agent_dir, sources) -> None:
-    # With both, each source covers one of the two hours in which the machine was loaded.
-    for hour, source in ((11, sources[0]), (12, sources[-1])):
-        if source == "factory":
-            write_machine_samples(agent_dir, DAY, hour=hour, stalled_share=0.8)
-        else:
-            for second in (5, 15):
-                write_machine_record(f"{DAY}T{hour}:00:{second:02}.000", stalled_share=0.8, instance="preview")
-        write_records(DAY, "slowed", [200] * 10, hour=hour)
+def test_the_load_mark_counts_the_machine_samples_of_every_instance(capsys) -> None:
+    for second in (5, 15):
+        write_machine_record(f"{DAY}T11:00:{second:02}.000", stalled_share=0.8, instance="preview")
+    write_records(DAY, "slowed", [200] * 10, hour=11)
+    # No sample covers these: they count as not loaded.
     write_records(DAY, "slowed", [20] * 10)
 
     [by_total, _] = printed_tables(capsys, "--instance", "dev")
@@ -264,7 +222,7 @@ def test_samples_count_only_when_their_area_is_asked_for(capsys) -> None:
     write_records(DAY, "route", [10] * 5)
     for day in (DAY_BEFORE, DAY):
         write_machine_record(f"{day}T10:00:08.000")
-        write_record_at(f"{day}T10:00:08.000", area="sample.loop", name="backend", detail={"interval_ms": 10_000, "max_lag_ms": 4})
+        plant_record(f"{day}T10:00:08.000", "backend", area="sample.loop", detail={"interval_ms": 10_000, "max_lag_ms": 4})
 
     everything = printed(capsys, *RANGE)
     samples = printed(capsys, *RANGE, "--area", "sample")
@@ -284,7 +242,7 @@ def test_samples_count_only_when_their_area_is_asked_for(capsys) -> None:
     ids=["at the reach", "beyond the reach", "sample before the end", "sample on the next day"],
 )
 def test_an_event_is_shown_with_the_sample_that_covers_its_end(capsys, ended_at, sampled_at, is_covered) -> None:
-    write_record_at(ended_at, ms=30_000, trace="trace-of-click")
+    plant_record(ended_at, "route", ms=30_000, trace="trace-of-click")
     write_machine_record(sampled_at, stalled_share=0.42, instance="production")
 
     slowest = printed(capsys, *RANGE, "--slowest", "--instance", "dev").splitlines()[-1]
@@ -297,7 +255,7 @@ def test_an_event_is_shown_with_the_sample_that_covers_its_end(capsys, ended_at,
 
 
 def test_the_first_of_two_samples_in_reach_covers_an_event(capsys) -> None:
-    write_record_at("2026-01-08T10:00:00.000", ms=30_000)
+    plant_record("2026-01-08T10:00:00.000", "route", ms=30_000)
     write_machine_record("2026-01-08T10:00:12.000", stalled_share=0.9)
     write_machine_record("2026-01-08T10:00:02.000", stalled_share=0.1)
 
@@ -330,8 +288,8 @@ def test_the_slowest_single_events_of_the_selection_come_first(capsys) -> None:
 def test_a_moment_is_read_as_berlin_time(capsys, moment, utc_time) -> None:
     write_machine_record(utc_time)
     # It ended after the moment, and it ran at it.
-    write_record_at(utc_time.replace("00.000", "40.000"), name="long", ms=60_000)
-    write_record_at(utc_time.replace("00.000", "40.000"), name="later", ms=1_000)
+    plant_record(utc_time.replace("00.000", "40.000"), "long", ms=60_000)
+    plant_record(utc_time.replace("00.000", "40.000"), "later", ms=1_000)
 
     text = printed(capsys, "--at", moment)
 
@@ -349,7 +307,8 @@ def test_a_moment_joins_the_role_and_the_state_of_an_agent(capsys) -> None:
     for second, state in ((9, "tools"), (14, "idle")):
         states = [{"id": "id-of-both", "state": state}, {"id": "id-of-service", "state": "writing"}]
         detail = {"interval_ms": 10_000, "agents": states}
-        write_record_at(f"2026-01-08T10:00:{second:02}.000", "pi-service", area="sample.agents", name="pi-service", detail=detail)
+        at = f"2026-01-08T10:00:{second:02}.000"
+        plant_record(at, "pi-service", process="pi-service", area="sample.agents", detail=detail)
 
     text = printed(capsys, "--at", "2026-01-08 11:00")
 
@@ -362,7 +321,7 @@ def test_a_moment_joins_the_role_and_the_state_of_an_agent(capsys) -> None:
 
 
 def test_a_moment_without_a_sample_says_so_and_still_shows_its_events(capsys) -> None:
-    write_record_at("2026-01-08T10:00:05.000", ms=9_000)
+    plant_record("2026-01-08T10:00:05.000", "route", ms=9_000)
 
     text = printed(capsys, "--at", "2026-01-08 11:00")
 

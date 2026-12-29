@@ -20,8 +20,9 @@ from lib.threads import engine, thread_shell, user_threads
 from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.factory_workspaces import workspace_answer
+from tests.support.routes import route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture, thread_summary  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -56,7 +57,6 @@ VALID_CHANGES = [
     ("POST", "/remove-turn", {"turn": "t1"}),
     ("POST", "/fork", {"checkpointId": "cp-1"}),
     ("POST", "/side-questions", None),
-    ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
     ("POST", "/workspace/review", None),
     ("POST", "/workspace/land", None),
     ("POST", "/workspace/retry", None),
@@ -64,21 +64,6 @@ VALID_CHANGES = [
 ]
 READS = ["", "/items", "/configuration", "/pending", "/checkpoints", "/ui-parts", "/side-questions", "/workspace"]
 CHANGED_TABLES = ("agent_threads", "thread_configs", "thread_workspaces", "thread_ui_parts")
-
-
-def _summary(thread_id: str, cwd: Path) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id,
-        title=None,
-        cwd=str(cwd),
-        harness="pi",
-        model=engine.ModelRef(harness="pi", model="sonnet"),
-        created_at="2026-11-19T10:00:00Z",
-        updated_at="2026-11-19T10:00:00Z",
-        status="idle",
-        archived=False,
-        pinned=False,
-    )
 
 
 @pytest.fixture
@@ -97,11 +82,10 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
     for name in (*changes, "require_deletable", "answer_dialog"):
         fake_engine(name)
     fake_engine("inject", "t1")
-    fake_engine("rewind")
     fake_engine("remove_turn", ["t1"])
-    fake_engine("fork", _summary("forked", tmp_path))
+    fake_engine("fork", thread_summary("forked", cwd=str(tmp_path)))
     fake_engine("checkpoints", [engine.Checkpoint(id="cp-1", turn="t1", at="2026-11-19T10:06:00Z")])
-    fake_engine("get_thread", _summary(FOREIGN, tmp_path))
+    fake_engine("get_thread", thread_summary(FOREIGN, cwd=str(tmp_path)))
     fake_engine("items", [])
     fake_engine("pending_messages", [])
     fake_engine("list_threads", [])
@@ -112,25 +96,7 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
         calls.append(action)
         if action == "workspaces.sync":
             return {"merged": 0, "base": "abc", "conflict": None, "reinstalled": []}
-        return {
-            "id": params["id"],
-            "repo": str(tmp_path / "repo"),
-            "title": "work",
-            "owner": None,
-            "branch": "ws/work",
-            "target": "master",
-            "path": str(tmp_path),
-            "state": "open",
-            "base": "abc",
-            "behind": 0,
-            "conflict": None,
-            "lastLand": None,
-            "review": None,
-            "createdAt": "2026-11-19T10:00:00Z",
-            "lastActiveAt": "2026-11-19T10:00:00Z",
-            "releasesAt": None,
-            "cost": 0,
-        }
+        return workspace_answer(params["id"], repo=str(tmp_path / "repo"), path=str(tmp_path))
 
     monkeypatch.setattr(factory_cli, "factory_call", factory_call)
 
@@ -157,12 +123,6 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
         fake_preview_change(name)
     monkeypatch.setattr(workspace_preview, "forget", lambda _workspace_id: calls.append("preview.forget"))
     return calls
-
-
-@pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
 
 
 @pytest.fixture
@@ -306,7 +266,7 @@ def test_without_the_switch_every_thread_can_be_sent_to(client, effects, monkeyp
 def test_a_thread_with_a_working_subagent_is_found_by_either_id(client, monkeypatch, tmp_path, session_id):
     async def list_threads(thread_ids: list[str]) -> list[engine.ThreadSummary]:
         harness_ids = {OWN: "pi-own", FOREIGN: "pi-foreign"}
-        return [_summary(each, tmp_path).model_copy(update={"harness_session_id": harness_ids[each]}) for each in thread_ids]
+        return [thread_summary(each, cwd=str(tmp_path), harness_session_id=harness_ids[each]) for each in thread_ids]
 
     monkeypatch.setattr(engine, "list_threads", list_threads)
     monkeypatch.setattr(user_threads, "sessions_with_subagents", lambda: {session_id, "pi-of-nobody"})

@@ -6,16 +6,16 @@ import { mkdir } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 import { PAGE_VERDICTS, type PageVerdicts } from "agent-definitions/contracts";
 import { addFindings, type FindingProposal } from "memory-store/exploration";
-import { MemoryStoreError } from "../../plugin-kit.ts";
-import { FINDING_EXAMPLES, FINDING_RULES, knownFindingsRules } from "../explore/findings.ts";
+import { FINDING_EXAMPLES, FINDING_RULES, isMissingExploration, knownFindingsRules } from "../explore/findings.ts";
 import { noteStates } from "../notes/read.ts";
 import { noteLines } from "../notes/render.ts";
 import { readDirectories } from "../notes/snapshot.ts";
+import { ROOT_DIRECTORY } from "../paths.ts";
 import { isInScope, measureTokens } from "../scouting/measure.ts";
-import { depthOf, estimatedTokens, groupDirectories, readDirectoryViewTexts } from "../scouting/directory-views.ts";
+import { depthOf, estimatedTokens, readDirectoryViewTexts } from "../scouting/directory-views.ts";
 import { writeGroupPack, writeParts } from "../scouting/pack.ts";
 import { awaitScout, mapWithConcurrency, MAX_CONCURRENT_SCOUTS, runScoutJobs, type ScoutPass, type ScoutRequest } from "../scouting/scout-rounds.ts";
-import { splitIntoGroups } from "../scouting/split.ts";
+import { groupUpToTarget, splitIntoGroups } from "../scouting/split.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { isChecked, readCheckLog, readPageStates, recordStartedCheck, settleCheck } from "./records.ts";
@@ -36,7 +36,6 @@ import type {
 } from "./types.ts";
 import { readVerdicts } from "./verdicts.ts";
 
-const ROOT_DIRECTORY = "";
 const ROOT_LABEL = ".";
 const HELD_REASON = "its writing scout may still run";
 const ABSOLUTE_WORDS = ["only", "never", "every", "always"];
@@ -175,7 +174,7 @@ async function planRound(kind: PageKind, options: PlanOptions, store: ResolvedSt
 async function overviewGroups({ repositoryDir, targetTokens }: PlanOptions, directories: readonly string[]): Promise<string[][]> {
   const viewTexts = await readDirectoryViewTexts(repositoryDir, directories);
   const sizedDirectories = directories.map((path) => ({ path, tokens: estimatedTokens(entryOf(viewTexts, path)) }));
-  return groupDirectories(sizedDirectories, targetTokens).map((group) => group.map((directory) => directory.path));
+  return groupUpToTarget(sizedDirectories, targetTokens).map((group) => group.map((directory) => directory.path));
 }
 
 /** Waits for the scouts an aborted run left open and settles them; one group each. */
@@ -291,8 +290,7 @@ async function storeFindings(store: ResolvedStore, exploration: string, findings
   try {
     return (await addFindings(exploration, findings, by, { root: store.root })).length;
   } catch (error) {
-    const isExplorationDeleted = error instanceof MemoryStoreError && error.code === "not_found";
-    if (!isExplorationDeleted) throw error;
+    if (!isMissingExploration(error)) throw error;
     // Dropped, else the scout would stay open and fail every later run
     return 0;
   }
@@ -537,8 +535,6 @@ const ERROR_PATTERNS = [
   "| outdated | A called-off merge is reported until the agent got it | That mechanism is gone |",
   "| repeats-documentation | A false promise, word for word from the docstring or README | The code never kept it |",
   "",
-  "Use the kind `other` where none of these fits.",
-  "",
 ];
 
 function correctingRules(kind: PageKind): string[] {
@@ -555,7 +551,6 @@ function correctingRules(kind: PageKind): string[] {
     writeRule,
     "- Follow the writer rules your tool carries for the text you change",
     `- A page that holds is not rewritten. \`map_read\` shows its state: when it is not current, confirm it (${confirmRule}); when it is current, write nothing`,
-    "- Wrong docstrings, comments and READMEs you meet: list them under `documentation`; you cannot change them",
     "",
   ];
 }
@@ -593,10 +588,7 @@ const VERDICT_RULES = [
   ...JSON.stringify(EXAMPLE_VERDICT, null, 2).split("\n"),
   "```",
   "",
-  "- `pages` holds every page listed above exactly once",
-  "- `verdict`: `corrected` when the text stored at the end differs from the text in the `pages` files, with one error for each change; `holds`, without errors, when it is the same word for word",
-  "- `evidence`: at least one line of the source that shows the correction, repository-relative path and 1-based line of the file itself (look it up with `grep -n`; the packed files carry no line numbers)",
-  `- \`absolutes\`: every sentence kept or written with ${ABSOLUTE_WORDS.join(", ")}, with the search you really ran; a page whose text holds one of these words and that names none is refused`,
+  "- The packed files carry no line numbers: look up those of `evidence` in the file itself",
   "- Before you report, read the pages you wrote once more with `map_read`: the verdicts are compared with the stored text",
   "",
 ];

@@ -38,7 +38,6 @@ What the reports over performance records share: which records they take and com
 | [`MACHINE_SAMPLE_AREA`](#interface-MACHINE_SAMPLE_AREA) | constant | ×2 | ×3 |  | `perf/report_parts.py:23` |
 | [`MIN_EVENTS_FOR_PERCENTILES`](#interface-MIN_EVENTS_FOR_PERCENTILES) | constant | ×2 | ×2 |  | `perf/report_parts.py:31` |
 | [`SAMPLE_REACH`](#interface-SAMPLE_REACH) | constant | ×2 | ×7 |  | `perf/report_parts.py:29` |
-| [`SAMPLE_SCHEMA`](#interface-SAMPLE_SCHEMA) | constant | ×2 | ×2 |  | `perf/report_parts.py:34` |
 | [`add_range_arguments`](#interface-add_range_arguments) | function | ×2 | ×2 |  | `perf/report_parts.py:251-254` |
 | [`baseline_line`](#interface-baseline_line) | function | ×2 | ×2 |  | `perf/report_parts.py:191-197` |
 | [`clock_text`](#interface-clock_text) | function | ×2 | ×6 | Format a time for the reader; CET or CEST tells apart the hour that comes twice in autumn. | `perf/report_parts.py:186-188` |
@@ -49,6 +48,7 @@ What the reports over performance records share: which records they take and com
 | [`select_records`](#interface-select_records) | function | ×2 | ×3 | Return the asked records from `start` to `end` and the earlier ones, or those of a commit, to compare them with. | `perf/report_parts.py:85-90` |
 | [`READER_ZONE`](#interface-READER_ZONE) | constant | ×1 | ×2 |  | `perf/report_parts.py:19` |
 | [`SAMPLE_AREA`](#interface-SAMPLE_AREA) | constant | ×1 | ×1 |  | `perf/report_parts.py:22` |
+| [`SAMPLE_SCHEMA`](#interface-SAMPLE_SCHEMA) | constant | ×1 | ×1 |  | `perf/report_parts.py:34` |
 | [`instance_text`](#interface-instance_text) | function | ×1 | ×1 |  | `perf/report_parts.py:166-167` |
 | [`is_of_instance`](#interface-is_of_instance) | function | ×1 | ×1 | Tell the records of an instance; None: of all but previews and agents' browsers. | `perf/report_parts.py:111-115` |
 | [`start_of_day`](#interface-start_of_day) | function | ×1 | ×2 |  | `perf/report_parts.py:182-183` |
@@ -186,14 +186,6 @@ MIN_EVENTS_FOR_PERCENTILES
 SAMPLE_REACH
 ```
 
-<a id="interface-SAMPLE_SCHEMA"></a>
-
-**`SAMPLE_SCHEMA`** · `perf/report_parts.py:34` · constant · ×2 files · ×2 uses
-
-```python
-SAMPLE_SCHEMA
-```
-
 <a id="interface-add_range_arguments"></a>
 
 **`add_range_arguments`** · `perf/report_parts.py:251-254` · function · ×2 files · ×2 uses
@@ -286,6 +278,14 @@ READER_ZONE
 
 ```python
 SAMPLE_AREA
+```
+
+<a id="interface-SAMPLE_SCHEMA"></a>
+
+**`SAMPLE_SCHEMA`** · `perf/report_parts.py:34` · constant · ×1 files · ×1 uses
+
+```python
+SAMPLE_SCHEMA
 ```
 
 <a id="interface-instance_text"></a>

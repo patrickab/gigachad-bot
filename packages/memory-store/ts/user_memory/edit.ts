@@ -7,6 +7,7 @@ import {
   ifMissing,
   isBusy,
   isMemoryStore,
+  isRecord,
   itemId,
   resolveRoot,
   shown,
@@ -114,7 +115,7 @@ async function editLocked(root: string, edits: unknown[], actor: string): Promis
 
 /** The key of the edits that apply together or not at all; an edit without a string topic stands alone. */
 function groupKey(edit: unknown, index: number): string {
-  const topic = isEditObject(edit) ? edit.topic : undefined;
+  const topic = isRecord(edit) ? edit.topic : undefined;
   return typeof topic === "string" ? topic : `\0edit ${index}`;
 }
 
@@ -149,12 +150,8 @@ function resultOf(index: number, group: string, failures: ReadonlyMap<string, Gr
   return factId === undefined ? { ok: true } : { ok: true, id: factId };
 }
 
-function isEditObject(edit: unknown): edit is EditFields {
-  return typeof edit === "object" && edit !== null && !Array.isArray(edit);
-}
-
 async function checkEdit(edit: unknown, plan: Plan): Promise<string | undefined> {
-  if (!isEditObject(edit)) throw new UserMemoryError("invalid", `an edit must be an object with op and topic, got ${shown(edit)}`);
+  if (!isRecord(edit)) throw new UserMemoryError("invalid", `an edit must be an object with op and topic, got ${shown(edit)}`);
   const handler = Object.hasOwn(OPS, String(edit.op)) ? OPS[String(edit.op)] : undefined;
   if (!handler) throw new UserMemoryError("invalid", `unknown op ${shown(edit.op)}; use one of the documented edit ops`);
   return handler(edit, plan);

@@ -16,9 +16,9 @@ Provides:
 
 Invariants:
 - Literal paths such as `/search`, `/all` and `/branch-meta` stay registered before the catch-all filename route, which would capture them.
-- The response models mirror the frontend's `lib/domain/histories.ts` and never change the answer.
 
 Facts:
+- The frontend's chat types in `lib/domain/histories.ts` are derived from these response models through the generated OpenAPI client, so a model change needs that client regenerated.
 - A chat whose body cannot be read appears in the branch overview with an empty entry.
 - Cascade deletion also removes every descendant branch.
 - The 412 of a stale revision comes from the app-wide handler of storage conflicts, not from this file.
@@ -104,7 +104,7 @@ class BranchRequest(BaseModel)
 **`CascadeDeleted`** · `src/backend/routes/histories.py:106-107` · class · ×0 files · ×0 uses
 
 ```python
-class CascadeDeleted(StatusResponse)
+class CascadeDeleted(BaseModel)
 ```
 
 <a id="interface-ChatHistoriesResponse"></a>
@@ -170,7 +170,7 @@ class ChatSearchResponse(BaseModel)
 **`CreatedBranch`** · `src/backend/routes/histories.py:116-118` · class · ×0 files · ×0 uses
 
 ```python
-class CreatedBranch(StatusResponse)
+class CreatedBranch(BaseModel)
 ```
 
 <a id="interface-MergeRequest"></a>
@@ -194,7 +194,7 @@ class MoveRequest(BaseModel)
 **`MovedChat`** · `src/backend/routes/histories.py:110-113` · class · ×0 files · ×0 uses
 
 ```python
-class MovedChat(StatusResponse)
+class MovedChat(BaseModel)
 ```
 
 <a id="interface-SavedChat"></a>
@@ -202,7 +202,7 @@ class MovedChat(StatusResponse)
 **`SavedChat`** · `src/backend/routes/histories.py:101-103` · class · ×0 files · ×0 uses
 
 ```python
-class SavedChat(StatusResponse)
+class SavedChat(BaseModel)
 ```
 
 <a id="interface-UnreadableChatMeta"></a>
@@ -224,7 +224,7 @@ async def cascade_delete(
     filename: str,
     store: ChatStore = Depends(get_chat_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
-) -> dict[str, Any]
+) -> dict[str, list[str]]
 ```
 
 Delete a chat and all its descendant branches, with the uploads and files only they use.
@@ -246,7 +246,7 @@ async def delete_chat_history(
     filename: str,
     store: ChatStore = Depends(get_chat_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
-) -> dict[str, str]
+) -> None
 ```
 
 <a id="interface-get_branch_meta"></a>
@@ -292,7 +292,7 @@ async def merge_branch(
     req: MergeRequest,
     store: ChatStore = Depends(get_chat_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
-) -> dict[str, Any]
+) -> None
 ```
 
 Merge a branch back into its parent and delete it, 409 when the parent went on after the branch point.

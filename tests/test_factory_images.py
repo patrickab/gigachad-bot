@@ -8,9 +8,9 @@ from tests.support.routes import request_identity, route_client
 PNG = b"\x89PNG\r\n\x1a\n"
 
 
-def _client(tmp_path: Path, monkeypatch, has_host_access: bool = True):
+def _client(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(factory_images, "IMAGES_DIRECTORY", tmp_path / "images")
-    return route_client(router, overrides={get_request_identity: request_identity(has_host_access)})
+    return route_client(router, overrides={get_request_identity: request_identity()})
 
 
 def test_an_image_is_stored_under_a_safe_unique_name(tmp_path, monkeypatch):
@@ -41,11 +41,3 @@ def test_an_oversized_image_is_refused(tmp_path, monkeypatch):
     answer = _client(tmp_path, monkeypatch).post("/api/factory/images", files={"file": ("a.png", PNG, "image/png")})
 
     assert answer.status_code == 413
-
-
-def test_a_login_without_host_access_is_refused(tmp_path, monkeypatch):
-    client = _client(tmp_path, monkeypatch, has_host_access=False)
-
-    answer = client.post("/api/factory/images", files={"file": ("a.png", PNG, "image/png")})
-
-    assert answer.status_code == 403

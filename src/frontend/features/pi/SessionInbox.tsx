@@ -15,7 +15,7 @@ import { TimeLeft, timeLeftMs } from "@/features/threads/WorkspaceProgress"
 import { mergeFailure } from "@/features/threads/mergeSteps"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { archiveSessionRow, currentReadMarks, IDLE_SESSION_STATUS, renameSessionRow, sessionRowList, sessionStatus, subagentThreadsResource, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
+import { archiveSessionRow, currentReadMarks, IDLE_SESSION_STATUS, renameSessionRow, sessionRowsResource, sessionStatus, subagentThreadsResource, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { shortPath } from "@/lib/paths"
 import { compactElapsed, errorMessage } from "@/lib/utils"
@@ -54,10 +54,9 @@ const ORDER_READ_MS = 5_000
 
 /** The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. */
 export async function inboxOrder(): Promise<SessionRow[]> {
-  const list = sessionRowList({})
   const signal = AbortSignal.timeout(ORDER_READ_MS)
   const [listed, unmergedIds] = await Promise.all([
-    list.get() ?? list.load(signal).catch(() => []),
+    sessionRowsResource.get() ?? sessionRowsResource.load(signal).catch(() => []),
     unmergedThreadsResource.get() ?? unmergedThreadsResource.load(signal).catch(() => []),
   ])
   const unmerged = new Set(unmergedIds)

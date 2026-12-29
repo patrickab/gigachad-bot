@@ -63,7 +63,6 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/setAgent.ts`](setAgent.ts.md)
 - [`packages/harness-bridge/src/pi/service/stepHooks.ts`](stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](toolHooks.ts.md)
-- [`packages/harness-bridge/src/pi/service/toolLimit.ts`](toolLimit.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](turnControl.ts.md)
 - [`packages/harness-bridge/src/pi/service/visibility.ts`](visibility.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
@@ -95,7 +94,6 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/setAgent.ts`](setAgent.ts.md)
 - [`packages/harness-bridge/src/pi/service/stepHooks.ts`](stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](toolHooks.ts.md)
-- [`packages/harness-bridge/src/pi/service/toolLimit.ts`](toolLimit.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](turnControl.ts.md)
 - [`packages/harness-bridge/src/pi/service/visibility.ts`](visibility.ts.md)
 
@@ -103,13 +101,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OperationGroup`](#interface-OperationGroup) | type | ×27 | ×29 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:44-47` |
-| [`GroupContext`](#interface-GroupContext) | type | ×1 | ×3 | What an operation group works with inside the service. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:37-42` |
-| [`sessionMethods`](#interface-sessionMethods) | function | ×0 | ×0 | The service module of the sessions, with the built-in operation groups and `extraGroups`. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:87-112` |
+| [`OperationGroup`](#interface-OperationGroup) | type | ×26 | ×28 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:43-46` |
+| [`GroupContext`](#interface-GroupContext) | type | ×1 | ×3 | What an operation group works with inside the service. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:36-41` |
+| [`sessionMethods`](#interface-sessionMethods) | function | ×0 | ×0 | The service module of the sessions, with the built-in operation groups and `extraGroups`. | `packages/harness-bridge/src/pi/service/sessionMethods.ts:85-110` |
 
 <a id="interface-OperationGroup"></a>
 
-**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:44-47` · type · ×27 files · ×29 uses
+**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:43-46` · type · ×26 files · ×28 uses
 
 ```ts
 export type OperationGroup
@@ -117,7 +115,7 @@ export type OperationGroup
 
 <a id="interface-GroupContext"></a>
 
-**`GroupContext`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:37-42` · type · ×1 files · ×3 uses
+**`GroupContext`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:36-41` · type · ×1 files · ×3 uses
 
 ```ts
 export type GroupContext
@@ -127,7 +125,7 @@ What an operation group works with inside the service.
 
 <a id="interface-sessionMethods"></a>
 
-**`sessionMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:87-112` · function · ×0 files · ×0 uses
+**`sessionMethods`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:85-110` · function · ×0 files · ×0 uses
 
 ```ts
 export function sessionMethods(extraGroups: readonly OperationGroup[] = []): ServiceModule

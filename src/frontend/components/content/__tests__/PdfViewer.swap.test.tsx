@@ -1,110 +1,16 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type { ReactNode } from "react"
-
-const pdf = vi.hoisted(() => ({
-  /** Loads a mounted Document by its file. */
-  load: new Map<string, () => void>(),
-  /** Finishes drawing a mounted page, keyed `file#page`. */
-  draw: new Map<string, () => void>(),
-  /** The page's text items in place of the default ones. */
-  text: null as unknown[] | null,
-  /** The annotations every page reads. */
-  annotations: [] as { id: string; subtype: string; annotationFlags: number }[],
-}))
-
-vi.mock("react-pdf", async () => {
-  // vi.mock runs before static imports, so the factory loads React itself
-  const React = await import("react")
-  const FileContext = React.createContext("")
-  // Page text 10 pt tall: "Growth doubled" on a baseline 100 pt down a 141 pt page, "Second body" on one 40 pt down
-  const textItem = (str: string, baseline: number) => ({ str, transform: [10, 0, 0, 10, 20, baseline], width: 50, height: 10 })
-  const page = {
-    getViewport: () => ({ width: 100, height: 141, convertToViewportPoint: (x: number, y: number) => [x, 141 - y] }),
-    getTextContent: async () => ({ items: pdf.text ?? [textItem("Growth doubled", 41), { type: "beginMarkedContent" }, textItem("Second body", 101)] }),
-  }
-  const openDocument = () => ({ numPages: 2, getPage: async () => page })
-  function Document({ file, onLoadSuccess, children }: { file: string; onLoadSuccess?: (pdf: unknown) => void; children?: ReactNode }) {
-    const [loaded, setLoaded] = React.useState(false)
-    const onLoadRef = React.useRef(onLoadSuccess)
-    React.useLayoutEffect(() => { onLoadRef.current = onLoadSuccess })
-    React.useEffect(() => {
-      pdf.load.set(file, () => {
-        setLoaded(true)
-        onLoadRef.current?.(openDocument())
-      })
-      return () => { pdf.load.delete(file) }
-    }, [file])
-    return <div>{loaded && <FileContext.Provider value={file}>{children}</FileContext.Provider>}</div>
-  }
-  function Page({ pageNumber, onRenderSuccess, onGetAnnotationsSuccess }: { pageNumber: number; onRenderSuccess?: () => void; onGetAnnotationsSuccess?: (annotations: unknown[]) => void }) {
-    const file = React.useContext(FileContext)
-    const onRenderRef = React.useRef(onRenderSuccess)
-    React.useLayoutEffect(() => { onRenderRef.current = onRenderSuccess })
-    // Like react-pdf, the annotation layer draws the very array `onGetAnnotationsSuccess` got
-    const [annotations] = React.useState(() => {
-      const list = pdf.annotations.map((annotation) => ({ ...annotation }))
-      onGetAnnotationsSuccess?.(list)
-      return list
-    })
-    React.useEffect(() => {
-      const key = `${file}#${pageNumber}`
-      pdf.draw.set(key, () => onRenderRef.current?.())
-      return () => { pdf.draw.delete(key) }
-    }, [file, pageNumber])
-    // The canvas, like react-pdf's text layer the page's text, and its annotation layer
-    return (
-      <>
-        <canvas data-testid={`${file}#${pageNumber}`} />
-        <span data-testid={`${file}#${pageNumber} text`}>Second body paragraph</span>
-        {annotations.map((annotation) => <i key={annotation.id} data-testid={`${file}#${pageNumber} annotation`} data-subtype={annotation.subtype} />)}
-      </>
-    )
-  }
-  return { Document, Page, pdfjs: { GlobalWorkerOptions: {} } }
-})
-
+// The PDF viewer on a faked react-pdf: annotations, swapping to a rebuilt file, double-click spots and words, reveal and overlays.
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { PdfViewer } from "../PdfViewer"
+import { drawPage as draw, fakePdf as pdf, loadPdf as load, stubPdfViewerBrowser } from "./fakeReactPdf"
 
-const clientWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth")
-
-beforeAll(() => {
-  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 800 })
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
-  // Every page is near the viewport
-  vi.stubGlobal("IntersectionObserver", class {
-    constructor(private callback: IntersectionObserverCallback) {}
-    observe(target: Element) {
-      queueMicrotask(() => this.callback([{ target, isIntersecting: true, rootBounds: { height: 1 } } as unknown as IntersectionObserverEntry], this as unknown as IntersectionObserver))
-    }
-    unobserve() {}
-    disconnect() {}
-  })
-})
-
-afterAll(() => {
-  if (clientWidth) Object.defineProperty(HTMLElement.prototype, "clientWidth", clientWidth)
-  vi.unstubAllGlobals()
-})
+vi.mock("react-pdf", () => import("./fakeReactPdf"))
+stubPdfViewerBrowser()
 
 afterEach(() => {
-  cleanup()
-  pdf.load.clear()
-  pdf.draw.clear()
   pdf.text = null
   pdf.annotations = []
 })
-
-async function load(file: string) {
-  await waitFor(() => expect(pdf.load.has(file)).toBe(true))
-  await act(async () => pdf.load.get(file)?.())
-  await waitFor(() => expect(pdf.draw.has(`${file}#2`)).toBe(true))
-}
-
-async function draw(file: string, page: number) {
-  await act(async () => pdf.draw.get(`${file}#${page}`)?.())
-}
 
 describe("PdfViewer annotations", () => {
   it("draws links but neither hidden annotations nor Text note icons, like pdfpc's notes", async () => {

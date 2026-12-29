@@ -35,14 +35,14 @@ Facts:
 
 ## Imports
 
-- [`packages/harness-bridge/src/pi/files.ts`](../files.ts.md)
+- [`packages/harness-bridge/src/files.ts`](../../files.ts.md)
 - [`packages/harness-bridge/src/pi/ids.ts`](../ids.ts.md)
 - [`packages/harness-bridge/src/pi/piProcess.ts`](../piProcess.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
-- [`packages/harness-bridge/src/pi/service/longPoll.ts`](longPoll.ts.md)
 - [`packages/harness-bridge/src/pi/service/server.ts`](server.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
+- [`packages/harness-bridge/src/pi/service/waitingAsks.ts`](waitingAsks.ts.md)
 - [`packages/harness-bridge/src/pi/toolHookExtension.ts`](../toolHookExtension.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 - [`packages/harness-bridge/src/places/expandHome.ts`](../../places/expandHome.ts.md)
@@ -59,18 +59,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:44` |
-| [`isToolApprovalRequest`](#interface-isToolApprovalRequest) | function | ×1 | ×1 | Whether `event` asks for a tool decision, so it is no dialog for the user. | `packages/harness-bridge/src/pi/service/toolHooks.ts:47-50` |
-| [`readToolGate`](#interface-readToolGate) | function | ×1 | ×1 | `undefined` for a session created without `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:53-56` |
-| [`writeToolGate`](#interface-writeToolGate) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:62-64` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:42` |
+| [`isToolApprovalRequest`](#interface-isToolApprovalRequest) | function | ×1 | ×1 | Whether `event` asks for a tool decision, so it is no dialog for the user. | `packages/harness-bridge/src/pi/service/toolHooks.ts:45-48` |
+| [`readToolGate`](#interface-readToolGate) | function | ×1 | ×1 | `undefined` for a session created without `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:51-54` |
+| [`writeToolGate`](#interface-writeToolGate) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:60-62` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:44` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:42` · unknown · ×1 files · ×1 uses
 
 <a id="interface-isToolApprovalRequest"></a>
 
-**`isToolApprovalRequest`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:47-50` · function · ×1 files · ×1 uses
+**`isToolApprovalRequest`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:45-48` · function · ×1 files · ×1 uses
 
 ```ts
 export function isToolApprovalRequest(live: LiveSession, event: PiRecord): boolean
@@ -80,7 +80,7 @@ Whether `event` asks for a tool decision, so it is no dialog for the user.
 
 <a id="interface-readToolGate"></a>
 
-**`readToolGate`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:53-56` · function · ×1 files · ×1 uses
+**`readToolGate`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:51-54` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readToolGate(stateDir: string, id: SessionId): Promise<ToolGate | undefined>
@@ -90,7 +90,7 @@ export async function readToolGate(stateDir: string, id: SessionId): Promise<Too
 
 <a id="interface-writeToolGate"></a>
 
-**`writeToolGate`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:62-64` · function · ×1 files · ×1 uses
+**`writeToolGate`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:60-62` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeToolGate(stateDir: string, id: SessionId, gate: ToolGate): Promise<void>

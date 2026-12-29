@@ -2,10 +2,9 @@
 // Types of the factory release are imported as types only, so the bundle carries none of it.
 
 import type {
-  BrainstormAnswer, BrainstormDetails as FactoryBrainstormDetails, BrainstormGraph, BrainstormItem as FactoryBrainstormItem, BrainstormLog,
-  BrainstormPlanPart as FactoryBrainstormPlanPart, BrainstormRecordName, BrainstormSettledPlan, GraphNode, GraphStatus, GraphTokens, WorkGraph,
+  BrainstormAnswer, BrainstormDetails as FactoryBrainstormDetails, BrainstormItem as FactoryBrainstormItem, BrainstormLog,
+  BrainstormPlanPart as FactoryBrainstormPlanPart, BrainstormRecordName, BrainstormSettledPlan, GraphNode,
 } from "agent-factory/answers"
-import type { FactoryVersioned } from "./factory"
 
 /** Records reported back under a plan: open points of merged waves and the agents' feedback. */
 export type PlanNoteRecord = "point" | "feedback"
@@ -25,8 +24,7 @@ export interface BrainstormFields extends Record<BrainstormRecordName, object> {
   decision: { title: string; text: string; priority: number; from: string[] }
   plan: {
     plan_name: string; approved: "yes" | "no"; architect: "yes" | "no"; factory_plans: string[]; priority: number; from: string[]
-    /** Only older factories write it. */
-    after: string[]; parked: "yes" | "no"
+    parked: "yes" | "no"
   }
   specification: {
     plan_name: string; title: string; repo: string; today: string[]; requirements: string[]; constraints: string[]
@@ -51,25 +49,16 @@ export type BrainstormSpecification = BrainstormItem<"specification">
 export type BrainstormPoint = BrainstormItem<"point">
 export type BrainstormFeedback = BrainstormItem<"feedback">
 
-/** "cancelled": a plan whose waves were all cancelled with none landed, or a specification whose only plan is so. */
-export type BrainstormStatus = GraphStatus
-
-/** `cacheRead` and `cacheWrite` are absent, so unknown, from an older factory. */
-export type BrainstormGraphTokens = Pick<GraphTokens, "input" | "output"> & Partial<Pick<GraphTokens, "cacheRead" | "cacheWrite">>
-export type BrainstormGraphNode = Omit<GraphNode, "tokens"> & { tokens: BrainstormGraphTokens | null }
+export type BrainstormGraphNode = GraphNode
 
 /** The `brainstorm.get` answer, also part of `waves.list`. */
-export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs" | "graph" | "work"> & {
+export type Brainstorm = Omit<BrainstormAnswer, "logs"> & {
   logs: { [R in BrainstormRecordName]: Omit<BrainstormLog, "items"> & { items: BrainstormItem<R>[] } }
-  graph: Omit<BrainstormGraph, "nodes"> & { nodes: BrainstormGraphNode[] }
-  /** Absent from an older factory. */
-  work?: WorkGraph
   /** The ended plans whose part is not loaded, by plan id; a loaded plan is not in it. Absent from a whole answer. */
   settledPlans?: Record<string, BrainstormSettledPlan>
 }
 /** What hangs under one ended plan. */
-export type BrainstormPlanPart = Omit<FactoryBrainstormPlanPart, "graphNodes" | "points" | "feedback"> & {
-  graphNodes: BrainstormGraphNode[]
+export type BrainstormPlanPart = Omit<FactoryBrainstormPlanPart, "points" | "feedback"> & {
   points: BrainstormPoint[]
   feedback: BrainstormFeedback[]
 }
@@ -77,9 +66,6 @@ export type BrainstormPlanPart = Omit<FactoryBrainstormPlanPart, "graphNodes" | 
 export type BrainstormDetails = Omit<FactoryBrainstormDetails, "plans"> & { plans: Record<string, { key: string; part: BrainstormPlanPart }> }
 /** The repository and store of a session's brainstorm. */
 export type BrainstormRef = Pick<BrainstormAnswer, "repo" | "store">
-
-/** Reads the answer's items by their record's fields: the factory writes them, the frontend trusts it without checking each item. */
-export const narrowBrainstorm = (answer: BrainstormAnswer): Brainstorm => answer as Brainstorm
 
 /** The Pi custom message type of the diff the supervisor received at a turn. */
 export const BRAINSTORM_DIFF_TYPE = "brainstorm-diff"

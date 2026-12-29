@@ -1,10 +1,8 @@
 import asyncio
-from collections.abc import Iterator
 from datetime import UTC, datetime
 import json
 import logging
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
@@ -14,6 +12,8 @@ import pytest
 from lib.foundation import perf
 from perf import recorder
 from tests.shell import REPOSITORY
+from tests.support.git import git
+from tests.support.perf_records import perf_dir_fixture, stop_and_read_records  # noqa: F401
 
 RECORDING_PROCESS = """
 import os
@@ -28,19 +28,6 @@ for size in (10, 5):
 perf.record("search", "scan")
 """
 RECORD_CASES = json.loads((REPOSITORY / "perf" / "record-cases.json").read_text())
-
-
-@pytest.fixture
-def perf_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    directory = tmp_path / "perf"
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(directory))
-    yield directory
-    perf.stop_recording()
-
-
-def written_records(directory: Path) -> list[dict]:
-    lines = [line for path in directory.glob("raw/*/*.jsonl") for line in path.read_text().splitlines()]
-    return [json.loads(line) for line in lines]
 
 
 @pytest.mark.parametrize("instance", [None, "staging"])
@@ -63,24 +50,23 @@ def test_the_variable_is_taken_from_the_environment_also_beside_an_argument(perf
 
     perf.start_recording("bench", "dev")
     perf.record("bench.search", "list")
-    perf.stop_recording()
+    records = stop_and_read_records(perf_dir)
 
     assert "GIGACHAD_PERF_INSTANCE" not in os.environ
-    assert [record["instance"] for record in written_records(perf_dir)] == ["dev"]
+    assert [record["instance"] for record in records] == ["dev"]
 
 
 def test_a_record_carries_the_commit_of_the_checkout_given(perf_dir, tmp_path) -> None:
     checkout = tmp_path / "measured"
-    git = ["git", "-C", str(checkout), "-c", "user.name=test", "-c", "user.email=test@example.org"]
-    subprocess.run(["git", "init", "--quiet", str(checkout)], check=True)
-    subprocess.run([*git, "commit", "--quiet", "--allow-empty", "--message", "measured"], check=True)
-    head = subprocess.run([*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout
+    checkout.mkdir()
+    git(checkout, "init", "--quiet")
+    git(checkout, "commit", "--quiet", "--allow-empty", "--message", "measured")
+    head = git(checkout, "rev-parse", "HEAD")
 
     perf.start_recording("bench", "dev", checkout)
     perf.record("bench.search", "list")
-    perf.stop_recording()
 
-    assert [record["commit"] for record in written_records(perf_dir)] == [head[:12]]
+    assert [record["commit"] for record in stop_and_read_records(perf_dir)] == [head[:12]]
 
 
 def test_a_process_leaves_its_records_as_whole_lines_in_its_own_file_of_the_day(tmp_path) -> None:
@@ -100,7 +86,7 @@ def test_a_process_leaves_its_records_as_whole_lines_in_its_own_file_of_the_day(
     assert re.fullmatch(rf"backend-{process.pid}-\w+\.jsonl", file.name)
     assert file.read_bytes().endswith(b"\n")
 
-    records = {record["area"]: record for record in written_records(tmp_path)}
+    records = {record["area"]: record for record in stop_and_read_records(tmp_path)}
     for record in records.values():
         assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", record.pop("at"))
         assert re.fullmatch(r"[0-9a-f]{12}|unknown", record.pop("commit"))
@@ -125,9 +111,8 @@ def test_an_event_is_written_as_the_line_of_its_case(perf_dir, case) -> None:
 
     perf.start_recording("backend", "dev")
     perf.record(**event)
-    perf.stop_recording()
 
-    [line] = written_records(perf_dir)
+    [line] = stop_and_read_records(perf_dir)
     del line["commit"]
     assert line == case["line"]
 
@@ -140,9 +125,8 @@ def test_a_detail_changed_after_the_call_is_recorded_as_it_was_passed(perf_dir, 
     perf.record("search", "scan", detail=detail)
     detail["files"] = 2
     detail["names"].append("second")
-    perf.stop_recording()
 
-    assert [record["detail"] for record in written_records(perf_dir)] == [{"files": 1, "names": ["first"]}]
+    assert [record["detail"] for record in stop_and_read_records(perf_dir)] == [{"files": 1, "names": ["first"]}]
 
 
 def test_an_unwritable_folder_never_raises(tmp_path, monkeypatch, caplog) -> None:
@@ -165,9 +149,8 @@ def test_a_full_buffer_drops_what_does_not_fit(perf_dir, monkeypatch, caplog) ->
     perf.start_recording("backend", "dev")
     for number in range(5):
         perf.record("search", "scan", count=number + 2)
-    perf.stop_recording()
 
-    assert [record["count"] for record in written_records(perf_dir)] == [2, 3]
+    assert [record["count"] for record in stop_and_read_records(perf_dir)] == [2, 3]
     assert caplog.records
 
 
@@ -175,9 +158,8 @@ def test_a_value_json_does_not_know_costs_only_its_own_record(perf_dir) -> None:
     perf.start_recording("backend", "dev")
     perf.record("search", "scan", ms=float("nan"))
     perf.record("search", "parse", ms=1.23456)
-    perf.stop_recording()
 
-    assert [(record["name"], record["ms"]) for record in written_records(perf_dir)] == [("parse", 1.235)]
+    assert [(record["name"], record["ms"]) for record in stop_and_read_records(perf_dir)] == [("parse", 1.235)]
 
 
 def test_an_exception_goes_on_and_is_the_outcome(perf_dir) -> None:
@@ -185,9 +167,8 @@ def test_an_exception_goes_on_and_is_the_outcome(perf_dir) -> None:
     for name, exception in {"fails": ValueError, "is cancelled": asyncio.CancelledError}.items():
         with pytest.raises(exception), perf.measure("child.git", name):
             raise exception
-    perf.stop_recording()
 
-    outcomes = {record["name"]: record["outcome"] for record in written_records(perf_dir)}
+    outcomes = {record["name"]: record["outcome"] for record in stop_and_read_records(perf_dir)}
     assert outcomes == {"fails": "error", "is cancelled": "cancelled"}
 
 
@@ -197,9 +178,8 @@ def test_the_model_time_of_an_action_is_the_sum_of_its_waits(perf_dir) -> None:
         for _ in range(2):
             with perf.model_wait("model.completion", "a-model"):
                 pass
-    perf.stop_recording()
 
-    waits = [record["ms"] for record in written_records(perf_dir)]
+    waits = [record["ms"] for record in stop_and_read_records(perf_dir)]
     assert len(waits) == 2
     assert action.model_ms > 0
     assert action.model_ms == pytest.approx(sum(waits), abs=1)

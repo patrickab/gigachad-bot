@@ -3,6 +3,7 @@
  * backend pushes to it by value.
  */
 import addresses from "../../../deploy/addresses.json";
+import { methodNotAllowed } from "../auth.ts";
 import { isRecord } from "../json.ts";
 
 const { host: DEFAULT_HOST, port: DEFAULT_PORT } = addresses.development.backend;
@@ -87,7 +88,7 @@ export class SecretValues {
   async handle(request: Request, url: URL): Promise<Response | undefined> {
     const match = SECRET_VALUES_PATH.exec(url.pathname);
     if (!match) return undefined;
-    if (request.method !== "PUT") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+    if (request.method !== "PUT") return methodNotAllowed();
     const body: unknown = await request.json().catch(() => undefined);
     const isValidBody = isRecord(body) && typeof body.threadId === "string" && typeof body.value === "string";
     if (!isValidBody) return Response.json({ error: "expected {threadId: string, value: string}" }, { status: 400 });

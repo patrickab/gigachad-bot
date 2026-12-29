@@ -1,7 +1,7 @@
 // The tools with which an agent creates, lists and deletes the user's scheduled tasks, which the backend keeps and runs.
-import type { Tool, ToolResult } from "harness-bridge/tools";
-import { BackendError, threadPath } from "./backend.ts";
-import type { ToolFactory } from "./deps.ts";
+import type { Tool } from "harness-bridge/tools";
+import { threadPath } from "./backend.ts";
+import { answerUnlessRefused, type ToolFactory } from "./deps.ts";
 
 /** A part left out stays as it is, or is the default of a new task. */
 type TaskRequest = {
@@ -26,15 +26,6 @@ export type ScheduledTask = {
 };
 
 const HOST_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-async function answerUnlessRefused(ask: () => Promise<string>): Promise<ToolResult> {
-  try {
-    return { text: await ask() };
-  } catch (error) {
-    if (error instanceof BackendError) return { text: error.message, isError: true };
-    throw error;
-  }
-}
 
 const tasksPath = (session: string, id?: string) => threadPath(session, id === undefined ? "scheduled-tasks" : `scheduled-tasks/${encodeURIComponent(id)}`);
 

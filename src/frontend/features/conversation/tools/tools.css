@@ -8,7 +8,6 @@
 .pi-activity-row,
 .pi-tool-call-standalone {
   --pi-mono: var(--font-mono), var(--font-symbols), 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --pi-panel: var(--surface);
   --pi-subtle: color-mix(in oklab, var(--ink) 4%, transparent);
   --pi-radius: 8px;
   --pi-fast: 150ms ease-out;
@@ -438,34 +437,6 @@
 .pi-activity-row [data-bold] { font-weight: 650; }
 .pi-activity-row [data-italic] { font-style: italic; }
 .pi-activity-row [data-underline] { text-decoration: underline; }
-.pi-tool-call-todo-badge {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 10px;
-  border-bottom: 1px solid var(--divider);
-  background: var(--pi-panel);
-  font-size: 11px;
-}
-.pi-todo-op-tag {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 4px;
-  background: color-mix(in oklab, var(--ink) 10%, var(--paper));
-  color: var(--ink);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-.pi-todo-op-tag[data-op="done"] {
-  background: color-mix(in oklab, var(--diff-added) 15%, var(--paper));
-  color: var(--diff-added);
-}
-.pi-todo-task-name {
-  color: var(--ink);
-  font-weight: 500;
-}
 
 .pi-code {
   padding: 6px 0;

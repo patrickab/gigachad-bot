@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/library/claudeFormats.ts`
 
-The outside agent formats the library reads by default: Claude's plugin bundle and Claude's agent file. What they read…
+The outside agent formats the library reads: Claude's plugin bundle and Claude's agent file. What they read names…
 
 ## Directory
 

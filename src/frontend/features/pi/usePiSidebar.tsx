@@ -1,11 +1,12 @@
-// The agent sessions of the workspace sidebar, a Sessions folder per directory, and the session status dots.
+// The agent sessions of the workspace sidebar, a Sessions folder per directory, the session status dots, and what deleting a
+// session on the desktop does.
 "use client"
 
-import { useMemo, useState } from "react"
+import { useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Bot, Pin, PinOff } from "lucide-react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { itemOf, newPiItem, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { forgetComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "./composerInput"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
@@ -62,6 +63,21 @@ export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[]
   return <MarkDot mark={sessionGroupMark(statuses, useNowUntil(statuses.map((status) => status.cachedUntil)))} />
 }
 
+/** Deletes a session and its composer draft; the front tab falls back to the start page if it shows the session by then. */
+export function useSessionDelete(): (row: SessionRow) => Promise<void> {
+  const front = useTab()
+  // The user may have opened another session in the tab while the delete ran
+  const currentFront = useRef(front)
+  useLayoutEffect(() => { currentFront.current = front }, [front])
+  return async (row) => {
+    await deleteSessionRow(row)
+    // Else the draft stays in `localStorage` for good
+    forgetComposerDraft(piDraftKey(row.key))
+    const { tab, dropItem } = currentFront.current
+    if (piThreadOf(tab) === row.key) dropItem()
+  }
+}
+
 function SessionMeta({ worktree, pinned, status, isSupervisor }: { worktree: string | null; pinned: boolean; status: SessionStatus; isSupervisor: boolean | undefined }) {
   return <span className="flex items-center gap-1.5 text-ink-faint">
     {worktree && <span className="max-w-20 truncate">{worktree}</span>}
@@ -86,7 +102,8 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(() => new Set())
   const [error, setError] = useState("")
   const { confirmRemoval, dialog } = useUnmergedConfirmation()
-  const shownThreadId = itemOf(tab, "pi")?.pi?.threadId ?? null
+  const deleteSession = useSessionDelete()
+  const shownThreadId = piThreadOf(tab)
   const rows = listed.filter((row) => !row.thread.archived && !deleted.has(row.key))
   const statuses = useSessionStatuses(listed)
   const checkouts = useMemo(() => new Map(listed.map((row) => [row.key, piSessionRepository(row, repositories)])), [listed, repositories])
@@ -98,9 +115,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
     setDeleted((current) => new Set(current).add(row.key))
     try {
       if (!await confirmRemoval(row.key, row.title, "delete")) return showAgain()
-      const thread = await deleteSessionRow(row)
-      // Else the draft stays in `localStorage` for good
-      forgetComposerDraft(piDraftKey(thread.threadId))
+      await deleteSession(row)
     } catch (cause) {
       showAgain()
       setError(errorMessage(cause, "Could not delete this session"))

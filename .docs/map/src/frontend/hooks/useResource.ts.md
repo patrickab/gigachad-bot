@@ -87,7 +87,7 @@ Facts:
 | [`useQuietResourceFamily`](#interface-useQuietResourceFamily) | function | ×2 | ×2 | The values of `useQuietResourceFamilyState`. | `src/frontend/hooks/useResource.ts:150-152` |
 | [`useQuietResourceFamilyState`](#interface-useQuietResourceFamilyState) | function | ×1 | ×1 | Like `useResourceFamily`, loading by a quiet read. `errors` says by key why a member without a value could not be read. | `src/frontend/hooks/useResource.ts:140-147` |
 | [`useQuietResourceState`](#interface-useQuietResourceState) | function | ×1 | ×1 | `resource`'s value, undefined until loaded, by a quiet read, and why that read failed. Loads while `enabled` and still… | `src/frontend/hooks/useResource.ts:52-56` |
-| [`useResourceFamily`](#interface-useResourceFamily) | function | ×1 | ×1 | Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while… | `src/frontend/hooks/useResource.ts:133-137` |
+| [`useResourceFamily`](#interface-useResourceFamily) | function | ×1 | ×1 | Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while one… | `src/frontend/hooks/useResource.ts:133-137` |
 
 <a id="interface-useResourceOnMount"></a>
 
@@ -166,7 +166,7 @@ export function useQuietResourceState<T>(resource: Resource<T>, enabled = true):
 **`useResourceFamily`** · `src/frontend/hooks/useResource.ts:133-137` · function · ×1 files · ×1 uses
 
 ```ts
-export function useResourceFamily<T>(label: string, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>
+export function useResourceFamily<T>(label: string, family: ResourceFamily<T>, keys: readonly string[]): Readonly<Record<string, T>>
 ```
 
-Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while `enabled` and one is unloaded.
+Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while one is unloaded.

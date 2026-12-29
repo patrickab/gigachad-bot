@@ -1,3 +1,5 @@
+"""Tests what the model provider store saves and loads, and which providers it offers."""
+
 import pytest
 import yaml
 
@@ -6,7 +8,6 @@ from lib.model_access.model_provider_store import (
     FACTORY_CONFIG,
     MODEL_DEFAULTS_FILE,
     MODEL_PROVIDERS_FILE,
-    MODEL_TAB_ORDER_FILE,
     OPENAI_PROVIDER,
     ModelProviderStore,
     providers_for_ui,
@@ -31,6 +32,13 @@ def test_provider_catalog_round_trips_yaml_and_rejects_duplicates(data_store):
         assert "duplicate" in str(exc)
     else:
         raise AssertionError("duplicate model names must be rejected")
+
+
+def test_a_saved_tab_order_is_loaded_again(data_store):
+    catalog = ModelProviderStore(data_store)
+    catalog.save_tab_order(["Pi", "OpenAI"])
+
+    assert catalog.load_tab_order() == ["Pi", "OpenAI"]
 
 
 def test_provider_catalog_propagates_primary_store_errors():
@@ -72,81 +80,6 @@ def test_a_defaults_file_of_another_shape_keeps_the_other_choices_and_is_not_rew
     assert defaults == {**DEFAULT_MODEL_DEFAULTS, "small_model": "mine/small"}
     content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}")
     assert content == stored
-
-
-def test_legacy_default_keys_are_dropped_once_and_the_other_defaults_survive(data_store):
-    stored = {
-        "default_model": "a/chat",
-        "small_model": "a/small",
-        "memory_model": "a/memory",
-        "vision_model": "a/vision",
-        "sandbox_model": "a/sandbox",
-        "omp_model": "a/omp",
-        "later_model": "a/later",
-    }
-    data_store.write_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}", yaml.safe_dump(stored, sort_keys=False).encode())
-    catalog = ModelProviderStore(data_store)
-
-    defaults = catalog.load_defaults()
-
-    assert defaults == {"small_model": "a/small", "vision_model": "a/vision"}
-    assert list(defaults) == ["small_model", "vision_model"]
-    content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_DEFAULTS_FILE}")
-    assert yaml.safe_load(content) == {**defaults, "later_model": "a/later"}
-    assert catalog.load_defaults() == defaults
-
-
-def test_legacy_gateway_rows_migrate_once_into_the_pi_row(data_store):
-    catalog = ModelProviderStore(data_store)
-    catalog.save({
-        "OMP · Anthropic": {"provider_id": "litellm_proxy", "models": ["anthropic/claude-opus-5"], "source": "omp"},
-        "Gemini": {"provider_id": "gemini", "models": ["gemini-3.1-pro"]},
-        "OMP · OpenAI Codex": {
-            "provider_id": "litellm_proxy",
-            "models": ["openai-codex/gpt-5.2", "anthropic/claude-opus-5"],
-            "source": "omp",
-        },
-    })
-
-    providers = catalog.load()
-
-    assert list(providers) == ["Pi", "Gemini"]
-    assert providers["Pi"] == {
-        "provider_id": "litellm_proxy",
-        "models": ["anthropic/claude-opus-5", "openai-codex/gpt-5.2"],
-        "source": "pi",
-    }
-    content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_PROVIDERS_FILE}")
-    assert "omp" not in content.decode()
-    assert catalog.load() == providers
-
-
-def test_legacy_litellm_id_key_migrates_once_and_keeps_its_value(data_store):
-    legacy = {
-        "Pi": {"litellm_id": "litellm_proxy", "models": ["anthropic/claude-opus-5"], "source": "pi"},
-        "Gemini": {"litellm_id": "gemini", "models": ["gemini-3.1-pro"]},
-    }
-    data_store.write_bytes(f"{MODEL}/{MODEL_PROVIDERS_FILE}", yaml.safe_dump(legacy, sort_keys=False).encode())
-    catalog = ModelProviderStore(data_store)
-
-    providers = catalog.load()
-
-    assert providers == {
-        "Pi": {"provider_id": "litellm_proxy", "models": ["anthropic/claude-opus-5"], "source": "pi"},
-        "Gemini": {"provider_id": "gemini", "models": ["gemini-3.1-pro"]},
-    }
-    content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_PROVIDERS_FILE}")
-    assert "litellm_id" not in content.decode()
-    assert catalog.load() == providers
-
-
-def test_legacy_tab_order_entry_is_renamed_once(data_store):
-    data_store.write_bytes(f"{MODEL}/{MODEL_TAB_ORDER_FILE}", b"- OMP\n- OpenAI\n")
-    catalog = ModelProviderStore(data_store)
-
-    assert catalog.load_tab_order() == ["Pi", "OpenAI"]
-    content, _ = data_store.read_bytes(f"{MODEL}/{MODEL_TAB_ORDER_FILE}")
-    assert content.decode() == "- Pi\n- OpenAI\n"
 
 
 def test_a_preview_offers_the_factorys_models_beside_the_stored_ones(monkeypatch):

@@ -1,85 +1,42 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, readlink, realpath, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+// What closes or keeps a session's idle Pi process: a changed setup from `setAgent` and a move to another workspace,
+// on the fake Pi. A running turn keeps its process.
+import { expect, test } from "bun:test";
+import { mkdir, readFile, readlink, realpath, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
-import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
+import type { AgentDefinition, EngineEvent, SessionId } from "harness-bridge";
 
-import { stopService } from "../../src/pi/client";
+import { assistantTextsOf, completeTurn, EMPTY_AGENT, textMessage } from "../../src/conformance/subject";
 import { sessionLaunchPaths } from "../../src/pi/launch";
-import {
-  FAKE_PI_MODEL,
-  fakePiNativeCommand,
-  fakePiPrompt,
-  loadedDefinition,
-  streamedText,
-} from "../support/fakePi";
-import { startQuietService } from "../support/quietService";
-import { createFakeSession } from "../support/piSessions";
+import { fakePiPrompt, loadedDefinition, streamedText } from "../support/fakePi";
+import { commandLineOf, createFakeSession, pidsMatching } from "../support/piSessions";
+import { usePi } from "../support/quietService";
 
-const execFileAsync = promisify(execFile);
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const TURN_TIMEOUT_MS = 30_000;
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let workspace: string;
-let engine: Engine;
-
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-idle-close-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  await startQuietService({ agentDir, stateDir });
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
+const home = usePi();
 
 function markedDefinition(): AgentDefinition {
-  const systemPrompt = `marker-${crypto.randomUUID().slice(0, 8)}`;
-  return { systemPrompt, tools: [], mcpServers: [], skills: [], contextFiles: [] };
+  return { ...EMPTY_AGENT, systemPrompt: `marker-${crypto.randomUUID().slice(0, 8)}` };
 }
 
 async function newSession(agent = markedDefinition()): Promise<SessionId> {
-  return createFakeSession(engine, { agent, workspace });
+  return createFakeSession(home.engine, { agent, workspace: home.workspace });
 }
 
 async function loadedInstructionsOf(session: SessionId): Promise<string> {
-  const turn = await engine.send(session, { message: [{ type: "text", text: loadedDefinition() }] });
-  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
-  const { items } = await engine.transcript(session);
-  const [reply] = items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : []));
+  const turn = await completeTurn(home.engine, session, loadedDefinition());
+  const [reply] = await assistantTextsOf(home.engine, session, turn);
   return (JSON.parse(reply!) as { instructions: string }).instructions;
 }
 
-async function pidsMatching(pattern: string): Promise<number[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", pattern]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "").map(Number);
-}
-
 async function isAlive(pid: number): Promise<boolean> {
-  const commandLine = await readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
-  return commandLine !== "";
+  return (await commandLineOf(pid)) !== "";
 }
 
 async function turnStarted(session: SessionId): Promise<void> {
   const isTurnStarted = (event: EngineEvent) => event.type === "turn.started";
-  for await (const event of engine.events({ session })) if (isTurnStarted(event)) return;
+  for await (const event of home.engine.events({ session })) if (isTurnStarted(event)) return;
 }
 
 test(
@@ -91,7 +48,7 @@ test(
     expect(idlePid).toBeDefined();
 
     const agent = markedDefinition();
-    await engine.setAgent(session, agent);
+    await home.engine.setAgent(session, agent);
     expect(await isAlive(idlePid!)).toBe(false);
 
     expect(await loadedInstructionsOf(session)).toContain(agent.systemPrompt);
@@ -110,21 +67,21 @@ test(
       return { ...agent, extras };
     };
     const session = await newSession(withCopy("old"));
-    const copiedFile = join(sessionLaunchPaths(stateDir, session).agentDir, "copied.json");
+    const copiedFile = join(sessionLaunchPaths(home.stateDir, session).agentDir, "copied.json");
     await loadedInstructionsOf(session);
     const [idlePid] = await pidsMatching(session);
 
-    await engine.setAgent(session, withCopy("new"));
+    await home.engine.setAgent(session, withCopy("new"));
     expect(await isAlive(idlePid!)).toBe(true);
     expect(await readFile(copiedFile, "utf8")).toBe("old");
 
     // Ends the idle process without a new setup
-    await engine.moveSession(session, root);
+    await home.engine.moveSession(session, home.root);
     await loadedInstructionsOf(session);
     expect(await readFile(copiedFile, "utf8")).toBe("new");
 
     const [nextPid] = await pidsMatching(session);
-    await engine.setAgent(session, withCopy("newer", true));
+    await home.engine.setAgent(session, withCopy("newer", true));
     expect(await isAlive(nextPid!)).toBe(false);
   },
   TURN_TIMEOUT_MS,
@@ -133,18 +90,18 @@ test(
 test(
   "setAgent with an equal definition closes the idle process only when a context file's text changed",
   async () => {
-    const contextFile = join(root, "context.md");
+    const contextFile = join(home.root, "context.md");
     await writeFile(contextFile, "context-v1");
     const agent = { ...markedDefinition(), contextFiles: [{ path: contextFile }] };
     const session = await newSession(agent);
     await loadedInstructionsOf(session);
     const [idlePid] = await pidsMatching(session);
 
-    await engine.setAgent(session, agent);
+    await home.engine.setAgent(session, agent);
     expect(await isAlive(idlePid!)).toBe(true);
 
     await writeFile(contextFile, "context-v2");
-    await engine.setAgent(session, agent);
+    await home.engine.setAgent(session, agent);
     expect(await loadedInstructionsOf(session)).toContain("context-v2");
   },
   TURN_TIMEOUT_MS,
@@ -156,14 +113,14 @@ test(
     const session = await newSession();
     const started = turnStarted(session);
     const slowReply = fakePiPrompt(streamedText(["a slow", " reply"], { pauseMs: 300 }));
-    const turn = await engine.send(session, { message: [{ type: "text", text: slowReply }] });
+    const turn = await home.engine.send(session, { message: textMessage(slowReply) });
     await started;
     const [runningPid] = await pidsMatching(session);
     expect(runningPid).toBeDefined();
 
-    await engine.setAgent(session, markedDefinition());
+    await home.engine.setAgent(session, markedDefinition());
     expect(await isAlive(runningPid!)).toBe(true);
-    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+    expect(await home.engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
     expect(await pidsMatching(session)).toEqual([runningPid!]);
   },
   TURN_TIMEOUT_MS,
@@ -172,22 +129,22 @@ test(
 test(
   "moveSession continues the conversation in the new workspace, also once the old one is gone",
   async () => {
-    const oldWorkspace = join(root, "landed");
-    const newWorkspace = join(root, "fresh");
+    const oldWorkspace = join(home.root, "landed");
+    const newWorkspace = join(home.root, "fresh");
     await Promise.all([mkdir(oldWorkspace), mkdir(newWorkspace)]);
     const agent = markedDefinition();
-    const { id } = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace: oldWorkspace });
+    const id = await createFakeSession(home.engine, { agent, workspace: oldWorkspace });
     await loadedInstructionsOf(id);
-    const { items: itemsBefore } = await engine.transcript(id);
+    const { items: itemsBefore } = await home.engine.transcript(id);
     await rm(oldWorkspace, { recursive: true });
 
-    expect(await engine.moveSession(id, newWorkspace)).toMatchObject({ id, workspace: newWorkspace });
+    expect(await home.engine.moveSession(id, newWorkspace)).toMatchObject({ id, workspace: newWorkspace });
 
-    expect((await engine.transcript(id)).items).toEqual(itemsBefore);
+    expect((await home.engine.transcript(id)).items).toEqual(itemsBefore);
     expect(await loadedInstructionsOf(id)).toContain(agent.systemPrompt);
     const [pid] = await pidsMatching(id);
     expect(await readlink(`/proc/${pid}/cwd`)).toBe(await realpath(newWorkspace));
-    const { items: itemsAfter } = await engine.transcript(id);
+    const { items: itemsAfter } = await home.engine.transcript(id);
     expect(itemsAfter.slice(0, itemsBefore.length)).toEqual(itemsBefore);
     expect(itemsAfter).toHaveLength(2 * itemsBefore.length);
   },
@@ -198,15 +155,15 @@ test(
   "moveSession is refused during a running turn and for a folder that does not exist",
   async () => {
     const session = await newSession();
-    await expect(engine.moveSession(session, join(root, "absent"))).rejects.toMatchObject({ code: "invalid_input" });
+    await expect(home.engine.moveSession(session, join(home.root, "absent"))).rejects.toMatchObject({ code: "invalid_input" });
 
     const started = turnStarted(session);
     const slowReply = fakePiPrompt(streamedText(["a slow", " reply"], { pauseMs: 300 }));
-    const turn = await engine.send(session, { message: [{ type: "text", text: slowReply }] });
+    const turn = await home.engine.send(session, { message: textMessage(slowReply) });
     await started;
-    await expect(engine.moveSession(session, root)).rejects.toMatchObject({ code: "conflict" });
-    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
-    expect(await engine.getSession(session)).toMatchObject({ workspace });
+    await expect(home.engine.moveSession(session, home.root)).rejects.toMatchObject({ code: "conflict" });
+    expect(await home.engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+    expect(await home.engine.getSession(session)).toMatchObject({ workspace: home.workspace });
   },
   TURN_TIMEOUT_MS,
 );

@@ -6,16 +6,15 @@ import type { ReactNode } from "react"
 import type { AgentType, InsightLane } from "agent-factory/answers"
 import { cn } from "@/lib/utils"
 import type { OpenAgentWindow } from "./agentWindow"
+import { CHART_LINE, ChartAxis, ChartLineCells, NOTE, UNKNOWN } from "./InsightCharts"
 import { formatDuration } from "@/lib/domain/factory"
 
 const TICK_FRACTIONS = [0, 0.5, 1]
-const LABEL_CLASS = "w-24 shrink-0 truncate font-sans text-[10px] text-ink-muted"
-const FIGURE_CLASS = "w-16 shrink-0 text-right font-mono text-[12px] tabular-nums"
 
 type TimeAxis = { endMs: number; toPercent: (offsetMs: number) => number }
 
 export function InsightSwimlanes({ lanes, openAgentWindow }: { lanes: InsightLane[]; openAgentWindow: OpenAgentWindow | null }): ReactNode {
-  if (lanes.length === 0) return <p className="font-sans text-[9px] text-ink-faint">No agents in this wave.</p>
+  if (lanes.length === 0) return <p className={NOTE}>No agents in this wave.</p>
   const axis = timeAxis(lanes)
   return (
     <figure aria-label="Swimlanes" className="flex flex-col gap-1">
@@ -27,7 +26,9 @@ export function InsightSwimlanes({ lanes, openAgentWindow }: { lanes: InsightLan
           </div>
         </div>
       ))}
-      <AxisTicks axis={axis} />
+      <div className="pl-2">
+        <ChartAxis ticks={TICK_FRACTIONS.map((fraction) => `+${formatDuration(fraction * axis.endMs)}`)} />
+      </div>
     </figure>
   )
 }
@@ -36,45 +37,28 @@ function Lane({ lane, axis, openAgentWindow }: { lane: InsightLane; axis: TimeAx
   const isKnown = lane.endMs !== null
   const left = axis.toPercent(lane.startMs)
   const width = isKnown ? axis.toPercent(lane.endMs!) - left : 0
-  const timeAtWork = isKnown ? formatDuration(lane.endMs! - lane.startMs) : "unknown"
+  const timeAtWork = isKnown ? formatDuration(lane.endMs! - lane.startMs) : UNKNOWN
   const ending = isKnown ? `to +${formatDuration(lane.endMs!)}` : "end unknown"
   const description = `${lane.name}: +${formatDuration(lane.startMs)} ${ending}, ${timeAtWork}`
   const content = (
-    <>
-      <span className={LABEL_CLASS}>{lane.name}</span>
-      <span className="relative h-3 min-w-0 flex-1">
-        <span
-          data-chart="lane"
-          className={cn("absolute inset-y-0.5 min-w-0.5 rounded-sm", isKnown ? "bg-ink-muted" : "bg-ink-faint")}
-          style={{ left: `${left}%`, width: `${width}%` }}
-        />
-      </span>
-      <span className={cn(FIGURE_CLASS, isKnown ? "text-ink" : "font-sans text-ink-faint")}>{timeAtWork}</span>
-    </>
+    <ChartLineCells label={lane.name} figure={timeAtWork}>
+      <span
+        data-chart="lane"
+        className={cn("absolute inset-y-0.5 min-w-0.5 rounded-sm", isKnown ? "bg-ink-muted" : "bg-ink-faint")}
+        style={{ left: `${left}%`, width: `${width}%` }}
+      />
+    </ChartLineCells>
   )
-  const lineClass = "flex w-full items-center gap-2"
-  if (!openAgentWindow) return <div role="group" aria-label={description} className={lineClass}>{content}</div>
+  if (!openAgentWindow) return <div role="group" aria-label={description} className={CHART_LINE}>{content}</div>
   return (
     <button
       type="button"
       aria-label={`Open ${description}`}
       onClick={() => openAgentWindow(lane.agent)}
-      className={cn(lineClass, "rounded text-left hover:bg-hover")}
+      className={cn(CHART_LINE, "w-full rounded text-left hover:bg-hover")}
     >
       {content}
     </button>
-  )
-}
-
-function AxisTicks({ axis }: { axis: TimeAxis }) {
-  return (
-    <div className="flex items-center gap-2 pl-2 font-mono text-[9px] tabular-nums text-ink-faint">
-      <span className="w-24 shrink-0" />
-      <div className="flex min-w-0 flex-1 justify-between">
-        {TICK_FRACTIONS.map((fraction) => <span key={fraction}>+{formatDuration(fraction * axis.endMs)}</span>)}
-      </div>
-      <span className="w-16 shrink-0" />
-    </div>
   )
 }
 

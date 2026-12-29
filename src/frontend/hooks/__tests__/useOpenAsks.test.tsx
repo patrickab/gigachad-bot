@@ -1,9 +1,14 @@
+// When the open asks are read for their views: on showing, on announced changes and on a reopened socket.
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { latestSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 import type { Ask } from "@/lib/domain/decisions"
 
 const api = vi.hoisted(() => ({ listOpenAsks: vi.fn<() => Promise<Ask[]>>() }))
-vi.mock("@/lib/client/api", () => ({ ...api, ApiError: class extends Error {} }))
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 
 import { useOpenAsks } from "@/hooks/useOpenAsks"
 
@@ -15,30 +20,15 @@ const ask = (id: string): Ask => ({
   options: [], default: null, asker: { session: "s1" }, answer: null, delivery: null, deliveryError: null,
 })
 
-class FakeSocket {
-  static instances: FakeSocket[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((message: { data: string }) => void) | null = null
-  onclose: (() => void) | null = null
-
-  constructor() {
-    FakeSocket.instances.push(this)
-  }
-
-  send() {}
-  close() {}
-}
-
-const currentSocket = () => FakeSocket.instances.at(-1)!
 const pass = (milliseconds: number) => act(async () => { await vi.advanceTimersByTimeAsync(milliseconds) })
 
 async function openSocket() {
-  act(() => { currentSocket().onopen?.() })
+  act(() => { latestSocket().open() })
   await pass(0)
 }
 
 async function announceChange() {
-  act(() => { currentSocket().onmessage?.({ data: JSON.stringify({ type: "asks_changed" }) }) })
+  act(() => { latestSocket().receive({ type: "asks_changed" }) })
   await pass(0)
 }
 
@@ -61,8 +51,7 @@ const idsOf = (reader: Awaited<ReturnType<typeof mountReader>>) => reader.result
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubGlobal("WebSocket", FakeSocket)
-  FakeSocket.instances = []
+  stubFakeSocket()
   api.listOpenAsks.mockReset().mockResolvedValue([ask("a1")])
 })
 
@@ -112,7 +101,7 @@ describe("useOpenAsks", () => {
     await mountReader()
     api.listOpenAsks.mockClear()
 
-    act(() => { currentSocket().onclose?.() })
+    act(() => { latestSocket().drop() })
     await pass(LONGEST_BACKOFF_MS)
     expect(api.listOpenAsks).not.toHaveBeenCalled()
 
@@ -130,13 +119,13 @@ describe("useOpenAsks", () => {
   it("drops an answered ask from every reader, also from a read begun before the answer", async () => {
     const first = await mountReader()
     const second = await mountReader()
-    let finishRead = (_asks: Ask[]) => {}
-    api.listOpenAsks.mockReturnValueOnce(new Promise((resolve) => { finishRead = resolve }))
+    const staleRead = Promise.withResolvers<Ask[]>()
+    api.listOpenAsks.mockReturnValueOnce(staleRead.promise)
     await announceChange()
 
     act(() => first.result.current.markAnswered("a1"))
     expect(idsOf(second)).toEqual([])
-    await act(async () => finishRead([ask("a1")]))
+    await act(async () => staleRead.resolve([ask("a1")]))
     await pass(0)
     expect(idsOf(first)).toEqual([])
     expect(idsOf(second)).toEqual([])

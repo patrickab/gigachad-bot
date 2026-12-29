@@ -7,7 +7,7 @@ threads it did not create but answers 409 to a change of them, except on the rou
 import asyncio
 from collections.abc import Callable, Coroutine
 from contextlib import suppress
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 import re
@@ -27,6 +27,7 @@ from websockets.exceptions import ConnectionClosed
 from backend import thread_feed
 from backend.http_plumbing import content_policy, http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
+from backend.reverse_proxy import relay_until_first_ends
 from backend.routes.deps import (
     FOREIGN_THREAD,
     Configs,
@@ -64,7 +65,7 @@ from lib.threads import (
     user_threads,
 )
 from lib.threads.own_threads import is_foreign_thread
-from lib.threads.thread_configs import ROLE_NAME_PATTERN, AgentRef, Deviations, RoleName
+from lib.threads.thread_configs import AgentRef, Deviations
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.threads.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
@@ -124,7 +125,7 @@ http_router = APIRouter(dependencies=[host_access_only("agent threads")], route_
 
 
 class NewThreadBody(ContractModel):
-    """`role` None is the coding role, `model` None its configured default. `agent` is an `AgentChoice`'s id.
+    """`model` None is the coding role's configured default. `agent` is an `AgentChoice`'s id.
 
     `branch`: where a workspace of the thread's own starts and merges into, None for the repository's default branch.
     """
@@ -132,7 +133,6 @@ class NewThreadBody(ContractModel):
     cwd: str
     branch: str | None = None
     model: engine.ModelRef | None = None
-    role: RoleName | None = None
     agent: str | None = None
     title: str | None = None
 
@@ -192,14 +192,8 @@ class ForkBody(ContractModel):
     checkpoint_id: str
 
 
-class RewindBody(ContractModel):
-    checkpoint_id: str
-    restore_files: bool
-
-
 class RemoveTurnBody(ContractModel):
     turn: str
-    dry_run: bool = False
     restore_files: bool = True
 
 
@@ -207,19 +201,8 @@ class RemoveTurnAnswer(ContractModel):
     dropped_turns: list[str]
 
 
-class StatusLineView(ContractModel):
-    server: str
-    key: str
-    text: str
-    at: datetime
-
-    @classmethod
-    def of(cls, line: StatusLine) -> "StatusLineView":
-        return cls(**asdict(line))
-
-
 class ToolStatusAnswer(ContractModel):
-    lines: list[StatusLineView]
+    lines: list[StatusLine]
 
 
 class EarlierItemsAnswer(ContractModel):
@@ -259,19 +242,8 @@ class SecretAnswerBody(ContractModel):
         return self
 
 
-class SecretRequestView(ContractModel):
-    request_id: str
-    name: str
-    purpose: str
-    created_at: datetime
-
-    @classmethod
-    def of(cls, request: SecretRequest) -> "SecretRequestView":
-        return cls(**asdict(request))
-
-
 class SecretRequestsAnswer(ContractModel):
-    requests: list[SecretRequestView]
+    requests: list[SecretRequest]
 
 
 # The sandbox gives the untrusted page an opaque origin. The panel's frame (`HtmlFrame.tsx`) sets the same limits.
@@ -284,19 +256,8 @@ WIDGET_PAGE_HEADERS = {
 }
 
 
-class UiPartView(ContractModel):
-    call_id: str
-    tool: str
-    at: datetime
-    content: JsonValue
-
-    @classmethod
-    def of(cls, part: UiPart) -> "UiPartView":
-        return cls(**asdict(part))
-
-
 class UiPartsAnswer(ContractModel):
-    parts: list[UiPartView]
+    parts: list[UiPart]
 
 
 class ShellBody(ContractModel):
@@ -319,12 +280,6 @@ def get_change_announcer(identity: Annotated[RequestIdentity, Depends(get_reques
 
 
 AnnounceChanged = Annotated[Callable[[str], None], Depends(get_change_announcer)]
-
-
-def _matches_filter(summary: engine.ThreadSummary, archived: bool | None, cwd: str | None) -> bool:
-    is_archive_match = archived is None or summary.archived == archived
-    is_cwd_match = cwd is None or summary.cwd == cwd
-    return is_archive_match and is_cwd_match
 
 
 @http_router.get("/harnesses")
@@ -352,44 +307,35 @@ async def get_threads(
     roots: Annotated[FileRoots, Depends(get_file_roots)],
     projects: Annotated[ProjectStore, Depends(get_project_store)],
     after_answer: BackgroundTasks,
-    archived: bool | None = None,
-    cwd: str | None = None,
     thread_id: Annotated[list[str] | None, Query(alias="threadId")] = None,
 ) -> list[engine.ThreadSummary]:
     """The user's threads but side questions, newest registered first; *thread_id* asks for these alone.
 
-    Mounts the repositories of the threads as file roots with a project, also of those *archived* and *cwd* filter out.
+    Mounts the repositories of the threads as file roots with a project.
     """
     summaries = await user_threads.list_threads(owners, imports, secrets, thread_id)
     mounted = await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
     if mounted:
         after_answer.add_task(mounted_repositories.register, mounted)
-    matching = [summary for summary in summaries if _matches_filter(summary, archived, cwd)]
-    return await user_threads.with_records(configs, matching)
+    return await user_threads.with_records(configs, summaries)
 
 
-def _agent_ref(agent_id: str | None, role: str) -> AgentRef | None:
-    """The agent to start with; 400 beside another role than coding."""
-    if agent_id is None:
-        return None
-    if role != engine.CODING_ROLE:
-        raise HTTPException(status_code=400, detail=f"An agent runs on the role {engine.CODING_ROLE}, not on {role}")
-    return AgentRef(id=agent_id)
+def _agent_ref(agent_id: str | None) -> AgentRef | None:
+    return None if agent_id is None else AgentRef(id=agent_id)
 
 
 @http_router.post("")
 async def post_thread(
     body: NewThreadBody, pool: Pool, identity: Identity
 ) -> engine.ThreadSummary:
-    """Start a thread in *cwd*, or in a workspace of its own where the settings of *cwd* ask for a worktree."""
-    role = body.role or engine.CODING_ROLE
+    """Start a coding thread in *cwd*, or in a workspace of its own where the settings of *cwd* ask for a worktree."""
     started = spare_threads.start_thread(
         pool,
         identity.user_id,
         Path(body.cwd),
-        role=role,
+        role=engine.CODING_ROLE,
         model=body.model,
-        agent=_agent_ref(body.agent, role),
+        agent=_agent_ref(body.agent),
         title=body.title,
         branch=body.branch,
     )
@@ -398,13 +344,9 @@ async def post_thread(
 
 # Declared before the `/{thread_id}` routes, which would otherwise take `defaults` for a thread id.
 @http_router.get("/defaults")
-async def get_defaults(
-    cwd: str,
-    role: Annotated[str, Query(pattern=ROLE_NAME_PATTERN)] = engine.CODING_ROLE,
-    agent: str | None = None,
-) -> engine.NewThreadDefaults:
-    """What a new thread of *role* and *agent* in *cwd* starts on, and which layer of settings chose the model."""
-    resolution = await engine.resolve(Path(cwd), role, agent=_agent_ref(agent, role))
+async def get_defaults(cwd: str, agent: str | None = None) -> engine.NewThreadDefaults:
+    """What a new coding thread with *agent* in *cwd* starts on, and which layer of settings chose the model."""
+    resolution = await engine.resolve(Path(cwd), engine.CODING_ROLE, agent=_agent_ref(agent))
     return engine.NewThreadDefaults(
         harness=resolution.harness,
         model=resolution.model,
@@ -792,25 +734,25 @@ async def post_steer_pending(thread_id: EngineThread, message_id: str) -> None:
 
 
 @http_router.post("/{thread_id}/remove-turn")
-async def post_remove_turn(thread_id: EngineThread, body: RemoveTurnBody, announce: AnnounceChanged) -> RemoveTurnAnswer:
-    """Remove the turn and every later one; a dry run only answers which, and announces nothing."""
-    dropped_turns = await engine.remove_turn(thread_id, body.turn, body.dry_run, body.restore_files)
-    if not body.dry_run:
-        announce(thread_id)
+async def post_remove_turn(
+    thread_id: EngineThread, body: RemoveTurnBody, pool: Pool, announce: AnnounceChanged
+) -> RemoveTurnAnswer:
+    """Remove the turn and every later one; answers which."""
+    dropped_turns = await engine.remove_turn(thread_id, body.turn, body.restore_files)
+    await thread_workspaces.forget_told_reading(pool, thread_id)
+    announce(thread_id)
     return RemoveTurnAnswer(dropped_turns=dropped_turns)
 
 
 @http_router.get("/{thread_id}/tool-status")
 async def get_tool_status(thread_id: OwnedThread, tool_status: ToolStatus) -> ToolStatusAnswer:
-    lines = await asyncio.to_thread(tool_status.lines, thread_id)
-    return ToolStatusAnswer(lines=[StatusLineView.of(line) for line in lines])
+    return ToolStatusAnswer(lines=await asyncio.to_thread(tool_status.lines, thread_id))
 
 
 @http_router.get("/{thread_id}/secrets")
 async def get_secrets(thread_id: OwnedThread, secrets: Secrets) -> SecretRequestsAnswer:
     """The thread's open secret requests, oldest first."""
-    open_requests = await asyncio.to_thread(secrets.open_requests, thread_id)
-    return SecretRequestsAnswer(requests=[SecretRequestView.of(request) for request in open_requests])
+    return SecretRequestsAnswer(requests=await asyncio.to_thread(secrets.open_requests, thread_id))
 
 
 @http_router.post("/{thread_id}/secrets/{request_id}", status_code=204)
@@ -833,8 +775,7 @@ async def post_secret_answer(
 @http_router.get("/{thread_id}/ui-parts")
 async def get_ui_parts(thread_id: OwnedThread, ui_parts: UiParts) -> UiPartsAnswer:
     """The thread's UI-only parts, oldest first."""
-    parts = await asyncio.to_thread(ui_parts.parts, thread_id)
-    return UiPartsAnswer(parts=[UiPartView.of(part) for part in parts])
+    return UiPartsAnswer(parts=await asyncio.to_thread(ui_parts.parts, thread_id))
 
 
 @http_router.get("/{thread_id}/plots/{call_id}")
@@ -899,13 +840,6 @@ async def get_side_questions(
     return await user_threads.with_records(configs, await user_threads.side_questions(owners, secrets, thread_id))
 
 
-@http_router.post("/{thread_id}/rewind", status_code=204)
-async def post_rewind(thread_id: OwnedThread, body: RewindBody, pool: Pool, announce: AnnounceChanged) -> None:
-    await engine.rewind(thread_id, body.checkpoint_id, body.restore_files)
-    await thread_workspaces.forget_told_reading(pool, thread_id)
-    announce(thread_id)
-
-
 @router.websocket(f"{PREFIX}/ws")
 async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> None:
     # Accepted before any refusal: the browser reads a close before the handshake as 1006, whatever its code.
@@ -941,16 +875,11 @@ async def _browser_stream_to_panel(websocket: WebSocket, upstream: ClientConnect
 
 async def _relay_browser_stream(websocket: WebSocket, upstream: ClientConnection) -> None:
     """Relay both ways until either side closes, then close the other with the same code and reason."""
-    relays = [
-        asyncio.create_task(_panel_to_browser_stream(websocket, upstream)),
-        asyncio.create_task(_browser_stream_to_panel(websocket, upstream)),
-    ]
     try:
-        await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)
+        await relay_until_first_ends(
+            _panel_to_browser_stream(websocket, upstream), _browser_stream_to_panel(websocket, upstream)
+        )
     finally:
-        for relay in relays:
-            relay.cancel()
-        await asyncio.gather(*relays, return_exceptions=True)
         await upstream.close()
     if websocket.client_state == WebSocketState.CONNECTED:
         code = _sendable_close_code(upstream.close_code, status.WS_1011_INTERNAL_ERROR)

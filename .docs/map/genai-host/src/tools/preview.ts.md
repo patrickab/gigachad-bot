@@ -35,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`previewTools`](#interface-previewTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/preview.ts:30-56` |
-| [`workspaceFile`](#interface-workspaceFile) | function | ×1 | ×1 | The real path of `file`, or a refusal when it is no file inside the working directory once symlinks are resolved. | `genai-host/src/tools/preview.ts:14-23` |
+| [`previewTools`](#interface-previewTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/preview.ts:28-54` |
+| [`workspaceFile`](#interface-workspaceFile) | function | ×1 | ×1 | The real path of `file`, or a refusal when it is no file inside the working directory once symlinks are resolved. | `genai-host/src/tools/preview.ts:12-21` |
 
 <a id="interface-previewTools"></a>
 
-**`previewTools`** · `genai-host/src/tools/preview.ts:30-56` · constant · ×1 files · ×1 uses
+**`previewTools`** · `genai-host/src/tools/preview.ts:28-54` · constant · ×1 files · ×1 uses
 
 ```ts
 export const previewTools: ToolFactory
@@ -48,7 +48,7 @@ export const previewTools: ToolFactory
 
 <a id="interface-workspaceFile"></a>
 
-**`workspaceFile`** · `genai-host/src/tools/preview.ts:14-23` · function · ×1 files · ×1 uses
+**`workspaceFile`** · `genai-host/src/tools/preview.ts:12-21` · function · ×1 files · ×1 uses
 
 ```ts
 export async function workspaceFile(deps: ToolDeps, session: SessionId, file: string): Promise<{ path: string } | ToolResult>

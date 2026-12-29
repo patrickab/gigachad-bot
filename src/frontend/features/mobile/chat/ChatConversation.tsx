@@ -1,7 +1,7 @@
 // One chat at phone width: its messages with their tool calls and reasoning, and the composer with the model picker.
 "use client"
 
-import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
+import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useState } from "react"
 import { VisualOutputs } from "@/components/content/VisualActions"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { PlotCallBody } from "@/features/chat/toolRenderers"
@@ -15,16 +15,11 @@ import { readDraft, submitDraft, updateDraft, useDraft, type DraftMessage } from
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { AssistantMessage, ReasoningBlock, ToolCallRow, UserMessage } from "../thread/transcriptParts"
 import { useShownSurface } from "../ui"
+import { useFollowBottom } from "../useFollowBottom"
 import { servedModel } from "@/lib/models"
 import { ChatModelPicker } from "./ChatModelPicker"
 import { chatDraftKey } from "./newChat"
 import type { ChatSession } from "./useChatSession"
-
-const BOTTOM_SLACK_PX = 48
-
-function isNearBottom(scroller: HTMLElement): boolean {
-  return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < BOTTOM_SLACK_PX
-}
 
 function toolOutput(call: ToolCallRecord): string | undefined {
   if (call.status === "running") return undefined
@@ -68,28 +63,13 @@ const ChatMessageView = memo(function ChatMessageView({ message, isStreaming }: 
 })
 
 function ChatMessages({ messages, isStreaming, outgoing }: { messages: Message[]; isStreaming: boolean; outgoing: DraftMessage | null }) {
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const listRef = useRef<HTMLOListElement>(null)
-  const isFollowingRef = useRef(true)
-
-  useLayoutEffect(() => {
-    const scroller = scrollerRef.current
-    if (scroller && isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight
-  }, [messages, outgoing])
-
-  // Formulas and images get their height after the text is drawn
-  useEffect(() => {
-    const [scroller, list] = [scrollerRef.current, listRef.current]
-    if (!scroller || !list || typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(() => { if (isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight })
-    observer.observe(list)
-    return () => observer.disconnect()
-  }, [])
+  const { scrollerRef, listRef, followBottom, trackReader } = useFollowBottom()
+  useLayoutEffect(followBottom, [followBottom, messages, outgoing])
 
   return (
     <div
       ref={scrollerRef}
-      onScroll={(event) => { isFollowingRef.current = isNearBottom(event.currentTarget) }}
+      onScroll={(event) => trackReader(event.currentTarget)}
       className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
     >
       <ol ref={listRef} aria-label="Chat" className="flex flex-col gap-2 px-3 py-3">

@@ -3,7 +3,7 @@
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
 import type { JsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types";
 import { EngineError, type Json, type JsonSchema, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
-import { isPlainObject } from "../values";
+import { errorText, isPlainObject } from "../values";
 
 // Stored messages are recognised by this wording: a change of it leaves the requests of existing sessions unread.
 const INSTRUCTIONS_SEPARATOR = "\n\n";
@@ -25,7 +25,7 @@ export function outputRequestPrompt(text: string, schema: JsonSchema): string {
   try {
     validatorOf(schema);
   } catch (error) {
-    throw new EngineError("invalid_input", `The output schema is no valid JSON Schema: ${messageOf(error)}`);
+    throw new EngineError("invalid_input", `The output schema is no valid JSON Schema: ${errorText(error)}`);
   }
   return `${text}${INSTRUCTIONS_SEPARATOR}${instructionsOf(schema)}`;
 }
@@ -84,19 +84,15 @@ export function outputOf(finalText: string, schema: JsonSchema): { value: Json }
   try {
     value = JSON.parse(finalMessageJson(finalText)) as Json;
   } catch (error) {
-    return { problem: messageOf(error) };
+    return { problem: errorText(error) };
   }
   try {
     const validation = validatorOf(schema)(value);
     return validation.valid ? { value } : { problem: validation.errorMessage };
   } catch (error) {
     // Only a hand-written file holds a schema that does not compile: a prompt with one is refused.
-    return { problem: `its schema does not compile: ${messageOf(error)}` };
+    return { problem: `its schema does not compile: ${errorText(error)}` };
   }
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function validatorOf(schema: JsonSchema): JsonSchemaValidator<Json> {

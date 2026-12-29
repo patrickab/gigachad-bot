@@ -2,7 +2,7 @@
 
 import asyncio
 from contextlib import AbstractContextManager
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path
 from pydantic import BaseModel, Field, SecretStr
@@ -16,7 +16,7 @@ from lib.machine_sync.login_sync import LoginsUnreadable
 from lib.model_access import genai_host, ollama_models, pi_models, reasoning_levels
 from lib.model_access.model_provider_store import ModelProviderStore, providers_for_ui
 from lib.model_access.prompt_store import PromptNameConflict, PromptStore
-from lib.model_access.provider_usage import UsageUnavailable, forget_report, provider_usage, redeem_reset
+from lib.model_access.provider_usage import UsageReset, UsageUnavailable, forget_report, provider_usage, redeem_reset
 from lib.storage.postgres_pool import get_postgres_pool
 
 from .deps import get_model_provider_store, get_prompt_store
@@ -111,24 +111,15 @@ class ProviderUsageWindow(BaseModel):
     resets_in_minutes: int | None
 
 
-class ProviderUsageReset(BaseModel):
-    id: str
-    kind: Literal["5h", "weekly", "model", "full"]
-    count: int
-    ends_at: str | None
-
-
 class ProviderUsageReport(BaseModel):
     provider: str
-    account: str | None
     no_limits: bool
     unavailable: bool | None = None
     windows: list[ProviderUsageWindow]
-    resets: list[ProviderUsageReset] | None = None
+    resets: list[UsageReset] | None = None
 
 
 class ProviderUsage(BaseModel):
-    generated_at: str | None
     reports: list[ProviderUsageReport]
 
 
@@ -158,10 +149,7 @@ class ReasoningLevels(BaseModel):
 
 class PiModel(BaseModel):
     id: str
-    name: str
-    vision: bool
-    context_window: int | None
-    thinking_levels: list[str]
+    context_window: int
 
 
 class PiProvider(BaseModel):
@@ -176,7 +164,6 @@ class PiCatalog(BaseModel):
     gateway: str
     provider_id: str
     providers: list[PiProvider]
-    error: str | None
 
 
 class PromptsResponse(BaseModel):
@@ -194,17 +181,9 @@ class PromptSource(BaseModel):
     content: str
 
 
-class PromptOrderSaved(BaseModel):
-    ok: bool
-
-
 class SavedPrompt(BaseModel):
     slug: str
     name: str
-
-
-class PromptDeleted(BaseModel):
-    deleted: bool
 
 
 @router.get("/models", response_model=ModelsResponse, response_model_exclude_unset=True)
@@ -358,10 +337,9 @@ def get_prompt(slug: Slug, store: Prompts) -> dict[str, str]:
     return {"slug": slug, "content": raw}
 
 
-@router.put("/prompt-order", response_model=PromptOrderSaved)
-def set_prompt_order(body: OrderBody, store: Prompts) -> dict[str, bool]:
+@router.put("/prompt-order", status_code=204)
+def set_prompt_order(body: OrderBody, store: Prompts) -> None:
     store.set_order(body.order)
-    return {"ok": True}
 
 
 class PromptSave(BaseModel):
@@ -378,9 +356,7 @@ def save_prompt(slug: Slug, body: PromptSave, store: Prompts) -> dict[str, str]:
     return {"slug": slug, "name": name}
 
 
-@router.delete("/prompts/{slug}", response_model=PromptDeleted)
-def delete_prompt(slug: Slug, store: Prompts) -> dict[str, bool]:
-    ok = store.delete(slug)
-    if not ok:
+@router.delete("/prompts/{slug}", status_code=204)
+def delete_prompt(slug: Slug, store: Prompts) -> None:
+    if not store.delete(slug):
         raise HTTPException(status_code=404, detail="Prompt not found")
-    return {"deleted": True}

@@ -4,6 +4,7 @@
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { userMemoryPromptBlock } from "memory-store/user-memory";
+import { errorMessage } from "../src/json.ts";
 
 export default function (pi: ExtensionAPI) {
   let promptBlock: string | undefined;
@@ -14,7 +15,7 @@ export default function (pi: ExtensionAPI) {
     try {
       promptBlock = await userMemoryPromptBlock({});
     } catch (error) {
-      ctx.ui.notify(`User memory unavailable, this thread runs without it: ${error instanceof Error ? error.message : String(error)}`, "warning");
+      ctx.ui.notify(`User memory unavailable, this thread runs without it: ${errorMessage(error)}`, "warning");
     }
   });
 

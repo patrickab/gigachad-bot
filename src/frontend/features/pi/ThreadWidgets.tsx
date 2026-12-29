@@ -101,7 +101,7 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
       <VisualOutputs>{children}</VisualOutputs>
       {[...widgets.values()].filter((widget) => openTabs.includes(widgetTab(widget.widget))).map(({ widget, title, html }) => (
         <PinnedPanel key={widget} id={widgetTab(widget)} label={title} icon={PanelsTopLeft} place="result" onClose={() => close(widgetTab(widget))}>
-          <HtmlFrame html={html} title={title} isFilling onScriptError={(message) => reportError(widget, message)} />
+          <HtmlFrame html={html} title={title} onScriptError={(message) => reportError(widget, message)} />
         </PinnedPanel>
       ))}
       {files.filter(({ file }) => openTabs.includes(fileTab(file))).map(({ file, title }) => (

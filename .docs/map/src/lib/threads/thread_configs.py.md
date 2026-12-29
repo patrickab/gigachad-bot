@@ -30,11 +30,11 @@ Each agent thread's configuration record: its role, its agent and where it devia
 | [`ThreadConfigs`](#interface-ThreadConfigs) | class | ×5 | ×14 | The configuration record of every thread; callers check ownership. | `src/lib/threads/thread_configs.py:96-163` |
 | [`AgentRef`](#interface-AgentRef) | class | ×4 | ×8 | An agent in one version; None stands for whatever version is current. | `src/lib/threads/thread_configs.py:62-72` |
 | [`ThreadConfig`](#interface-ThreadConfig) | class | ×4 | ×10 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:90-93` |
-| [`ROLE_NAME_PATTERN`](#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:24` |
-| [`RoleName`](#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:25` |
 | [`ThreadAgent`](#interface-ThreadAgent) | class | ×1 | ×3 | The agent of a thread; `name` as it was at the thread's start. | `src/lib/threads/thread_configs.py:75-78` |
 | [`ThreadIdentity`](#interface-ThreadIdentity) | class | ×1 | ×1 | What a thread's summary shows of its record: its role and its agent, None for the role alone. | `src/lib/threads/thread_configs.py:81-87` |
 | [`HiddenItems`](#interface-HiddenItems) | class | ×0 | ×0 | What a thread hides of its resolved definition. | `src/lib/threads/thread_configs.py:28-33` |
+| [`ROLE_NAME_PATTERN`](#interface-ROLE_NAME_PATTERN) | constant | ×0 | ×0 |  | `src/lib/threads/thread_configs.py:24` |
+| [`RoleName`](#interface-RoleName) | constant | ×0 | ×0 |  | `src/lib/threads/thread_configs.py:25` |
 
 <a id="interface-Deviations"></a>
 
@@ -76,22 +76,6 @@ class ThreadConfig(ThreadIdentity)
 
 A thread's role (file `roles/<role>.role.md`), its agent and its deviations.
 
-<a id="interface-ROLE_NAME_PATTERN"></a>
-
-**`ROLE_NAME_PATTERN`** · `src/lib/threads/thread_configs.py:24` · constant · ×1 files · ×1 uses
-
-```python
-ROLE_NAME_PATTERN
-```
-
-<a id="interface-RoleName"></a>
-
-**`RoleName`** · `src/lib/threads/thread_configs.py:25` · constant · ×1 files · ×1 uses
-
-```python
-RoleName
-```
-
 <a id="interface-ThreadAgent"></a>
 
 **`ThreadAgent`** · `src/lib/threads/thread_configs.py:75-78` · class · ×1 files · ×3 uses
@@ -121,3 +105,19 @@ class HiddenItems(BaseModel)
 ```
 
 What a thread hides of its resolved definition.
+
+<a id="interface-ROLE_NAME_PATTERN"></a>
+
+**`ROLE_NAME_PATTERN`** · `src/lib/threads/thread_configs.py:24` · constant · ×0 files · ×0 uses
+
+```python
+ROLE_NAME_PATTERN
+```
+
+<a id="interface-RoleName"></a>
+
+**`RoleName`** · `src/lib/threads/thread_configs.py:25` · constant · ×0 files · ×0 uses
+
+```python
+RoleName
+```

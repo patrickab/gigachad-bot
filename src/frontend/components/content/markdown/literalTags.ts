@@ -1,19 +1,16 @@
 // Shows raw HTML tags as text that would otherwise vanish (`<skill>`) or format the rest of a paragraph (a lone `<b>`).
+import type { Nodes } from "mdast"
 
 const TAG = /<(\/?)([a-zA-Z][\w-]*)(?:\s[^<>]*)?>/g
-const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"])
+/** Void tags the sanitizer does not allow, so they always show as text. */
+export const VOID_TAGS_SHOWN_AS_TEXT: ReadonlySet<string> = new Set(["area", "base", "col", "embed", "link", "meta", "track", "wbr"])
+export const VOID_TAGS: ReadonlySet<string> = new Set([...VOID_TAGS_SHOWN_AS_TEXT, "br", "hr", "img", "input", "source"])
 
 interface TagToken {
   valueIndex: number
   start: number
   name: string
   isClosing: boolean
-}
-
-interface MarkdownNode {
-  type: string
-  value?: string
-  children?: MarkdownNode[]
 }
 
 function tagsOf(value: string, valueIndex: number): TagToken[] {
@@ -80,10 +77,11 @@ export function escapeLiteralTags(htmlValues: string[], allowedTags: ReadonlySet
 /** Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text. */
 export function remarkLiteralTags(allowedTags: string[]) {
   const allowed = new Set(allowedTags)
-  const escapeChildren = (parent: MarkdownNode): void => {
-    const children = parent.children ?? []
+  const escapeChildren = (parent: Nodes): void => {
+    if (!("children" in parent)) return
+    const children: Nodes[] = parent.children
     const htmlNodes = children.filter((child) => child.type === "html")
-    const escaped = escapeLiteralTags(htmlNodes.map((node) => node.value ?? ""), allowed)
+    const escaped = escapeLiteralTags(htmlNodes.map((node) => node.value), allowed)
     htmlNodes.forEach((node, index) => { node.value = escaped[index] })
     children.forEach(escapeChildren)
   }

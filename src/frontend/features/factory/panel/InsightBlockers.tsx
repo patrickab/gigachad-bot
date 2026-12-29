@@ -6,16 +6,14 @@ import { useState, type ReactNode } from "react"
 import type { AgentType, ErrorLog, ProviderEventKind, RoleWaiting, ToolFailures } from "agent-factory/answers"
 import { cn } from "@/lib/utils"
 import type { OpenAgentWindow } from "./agentWindow"
-import { formatShare, labelOf, NOT_RECORDED, presentEntries } from "./InsightCharts"
+import { CHART_LINE, ChartLineCells, formatRecorded, formatShare, labelOf, NOT_RECORDED, NOTE, presentEntries, TextToggle } from "./InsightCharts"
+import { CELL, FIGURE_CELL } from "./sortableTable"
 import { formatDuration } from "@/lib/domain/factory"
 
 const TOOLS_SHOWN_FIRST = 5
 const TITLE = "font-sans text-[12px] text-ink"
-const NOTE = "font-sans text-[9px] text-ink-faint"
 const LABEL = "font-sans text-[10px] text-ink-muted"
 const FIGURE = "font-mono text-[12px] tabular-nums text-ink"
-const CELL = "whitespace-nowrap px-1.5 py-0.5 text-left font-sans text-[10px]"
-const FIGURE_CELL = "whitespace-nowrap px-1.5 py-0.5 text-right font-mono text-[10px] tabular-nums"
 
 const ERROR_KIND_LABELS: Record<ProviderEventKind, string> = {
   provider_error: "provider error",
@@ -62,7 +60,7 @@ function FailedCallsTable({ failures }: { failures: ToolFailures[] }) {
     <figure className="flex flex-col gap-1">
       <figcaption className={TITLE}>Failed calls</figcaption>
       <div className="overflow-x-auto">
-        <table aria-label="Failed calls" className="text-ink">
+        <table aria-label="Failed calls" className="text-[10px] text-ink">
           <thead className="text-ink-faint">
             <tr>
               <th className={CELL}>tool</th>
@@ -82,14 +80,9 @@ function FailedCallsTable({ failures }: { failures: ToolFailures[] }) {
         </table>
       </div>
       {hiddenCount > 0 && (
-        <button
-          type="button"
-          aria-expanded={isExpanded}
-          onClick={() => setExpanded((wasExpanded) => !wasExpanded)}
-          className="self-start rounded px-1 font-sans text-[10px] text-ink-faint hover:bg-hover"
-        >
+        <TextToggle aria-expanded={isExpanded} onClick={() => setExpanded((wasExpanded) => !wasExpanded)} className="self-start">
           {isExpanded ? "Show fewer tools" : `Show ${hiddenCount} more tools`}
-        </button>
+        </TextToggle>
       )}
       <span className={NOTE}>Counted from the tool-failure logs</span>
     </figure>
@@ -127,17 +120,13 @@ function WaitingShares({ waiting, openAgentWindow }: { waiting: [AgentType, Role
 function WaitingBar({ role, waiting }: { role: AgentType; waiting: RoleWaiting }) {
   const { share } = waiting
   return (
-    <div className="flex items-center gap-2">
-      <span className={cn(LABEL, "w-24 shrink-0 truncate")}>{role}</span>
-      <div className="relative h-3 min-w-0 flex-1">
+    <div className={CHART_LINE}>
+      <ChartLineCells label={role} figure={formatRecorded(share, formatShare)}>
         {/* Waiting is counted over overlapping sessions, so a share can exceed 1 */}
         {share !== null && (
           <div data-chart="bar" className="absolute inset-y-0.5 left-0 rounded-sm bg-ink-muted" style={{ width: `${Math.min(share, 1) * 100}%` }} />
         )}
-      </div>
-      <span className={cn("w-16 shrink-0 text-right", share !== null ? FIGURE : "font-sans text-[12px] text-ink-faint")}>
-        {share !== null ? formatShare(share) : NOT_RECORDED}
-      </span>
+      </ChartLineCells>
     </div>
   )
 }
@@ -197,7 +186,7 @@ function ErrorRows({ errors, openAgentWindow }: { errors: ErrorLog; openAgentWin
   if (errors.rows.length === 0) return null
   return (
     <div className="overflow-x-auto">
-      <table aria-label="Errors" className="text-ink">
+      <table aria-label="Errors" className="text-[10px] text-ink">
         <thead className="text-ink-faint">
           <tr>
             {["time", "agent", "role", "model", "provider", "kind", "message"].map((column) => (

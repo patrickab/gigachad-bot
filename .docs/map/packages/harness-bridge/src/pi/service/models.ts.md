@@ -7,6 +7,7 @@ Consumes:
 
 Provides:
 - The model list and the check that a model id is one Pi offers
+- The check that a model has a thinking level, with the `invalid_input` refusal, shared by session creation and model switching
 - `close`, which resolves once the latest process asked for the models has ended
 
 State:
@@ -28,6 +29,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/launch.ts`](../launch.ts.md)
 - [`packages/harness-bridge/src/pi/piProcess.ts`](../piProcess.ts.md)
 - [`packages/harness-bridge/src/pi/wire/serviceLaunch.ts`](../wire/serviceLaunch.ts.md)
+- [`packages/harness-bridge/src/values.ts`](../../values.ts.md)
 
 ## Imported by
 
@@ -39,12 +41,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelList`](#interface-ModelList) | class | ×3 | ×5 |  | `packages/harness-bridge/src/pi/service/models.ts:21-58` |
+| [`ModelList`](#interface-ModelList) | class | ×3 | ×5 |  | `packages/harness-bridge/src/pi/service/models.ts:22-58` |
+| [`requireThinkingLevel`](#interface-requireThinkingLevel) | function | ×2 | ×2 | Rejects `invalid_input` for a thinking level `model` lacks. | `packages/harness-bridge/src/pi/service/models.ts:61-64` |
 
 <a id="interface-ModelList"></a>
 
-**`ModelList`** · `packages/harness-bridge/src/pi/service/models.ts:21-58` · class · ×3 files · ×5 uses
+**`ModelList`** · `packages/harness-bridge/src/pi/service/models.ts:22-58` · class · ×3 files · ×5 uses
 
 ```ts
 export class ModelList
 ```
+
+<a id="interface-requireThinkingLevel"></a>
+
+**`requireThinkingLevel`** · `packages/harness-bridge/src/pi/service/models.ts:61-64` · function · ×2 files · ×2 uses
+
+```ts
+export function requireThinkingLevel(model: Model, thinking: ThinkingLevel): void
+```
+
+Rejects `invalid_input` for a thinking level `model` lacks.

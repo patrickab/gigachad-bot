@@ -4,6 +4,7 @@
  */
 import { join } from "node:path";
 import { Log, json, line, record, text, type Action, type Item } from "../../plugin-kit.ts";
+import { ROOT_DIRECTORY } from "../paths.ts";
 import { appendToStoreLog, readStoreLog, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author, type DirectoryPath, type OverviewParts, type OverviewVersion } from "../types.ts";
 import { staleReasons } from "./staleness.ts";
@@ -51,7 +52,6 @@ const OVERVIEWS_DIRECTORY = "overviews";
 const ROOT_LOG_NAME = ".root";
 const LOG_EXTENSION = ".jsonl";
 const LEGACY_LOG_FILE = "overviews.jsonl";
-const ROOT_DIRECTORY = "";
 
 const versionFields = {
   text: text(),
@@ -119,15 +119,6 @@ export async function overviewVersions(
 export function versionForBaseline(versions: readonly StoredOverview[], baseline: Baseline): StoredOverview | undefined {
   const newestCurrent = versions.findLast((version) => staleReasons(version.baseline, baseline).length === 0);
   return newestCurrent ?? versions.at(-1);
-}
-
-/** The latest version of each of `directories` that has one, whatever tree it was written for. */
-export async function latestOverviews(
-  store: ResolvedStore,
-  directories: readonly DirectoryPath[],
-): Promise<Map<DirectoryPath, StoredOverview>> {
-  const versionsByDirectory = await overviewVersions(store, directories);
-  return new Map([...versionsByDirectory].map(([directory, versions]) => [directory, versions.at(-1)!] as const));
 }
 
 /** The item a single appended `add` stands for. */

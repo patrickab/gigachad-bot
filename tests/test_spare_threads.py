@@ -1,7 +1,6 @@
 import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
-import subprocess
 from typing import cast
 
 import pytest
@@ -13,6 +12,7 @@ from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_workspaces import ThreadWorkspace
 from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.git import git
 from tests.support.spare_threads import OPUS, fake_fixture, slots_fixture, start_fixture, user_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -274,28 +274,23 @@ def _behind(path: Path) -> thread_workspaces.ThreadWorkspace:
     )
 
 
-def _git(folder: Path, *args: str) -> None:
-    identity = ("-c", "user.name=t", "-c", "user.email=t@example.com")
-    subprocess.run(["git", *identity, *args], cwd=folder, check=True, capture_output=True)
-
-
 @pytest.mark.parametrize(("changed", "is_kept"), [("AGENTS.md", False), ("code.py", True)])
 def test_a_spare_behind_its_target_is_synced_unless_the_target_changed_its_instructions(
     start, fake, postgres_pool, monkeypatch, tmp_path, changed, is_kept
 ):
     repo = tmp_path / "repo"
     repo.mkdir()
-    _git(repo, "init", "-b", "master")
+    git(repo, "init", "-b", "master")
     (repo / "AGENTS.md").write_text("old")
-    _git(repo, "add", ".")
-    _git(repo, "commit", "-m", "first")
+    git(repo, "add", ".")
+    git(repo, "commit", "-m", "first")
     start(str(repo))
     _keep(postgres_pool)
-    _git(repo, "branch", "work")
+    git(repo, "branch", "work")
     (repo / changed).write_text("new")
-    _git(repo, "add", ".")
-    _git(repo, "commit", "-m", "second")
-    _git(repo, "checkout", "work")
+    git(repo, "add", ".")
+    git(repo, "commit", "-m", "second")
+    git(repo, "checkout", "work")
     synced: list[str] = []
 
     async def reconciled_workspace_of(_pool, thread_id):

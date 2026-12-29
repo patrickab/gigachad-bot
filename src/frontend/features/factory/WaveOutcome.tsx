@@ -4,7 +4,7 @@
 import { Bot } from "lucide-react"
 import { formatDuration, type FactoryWave, type FactoryWaveReview } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
-import { KIND_CLASS, METER_CLASS, OUTPUT_CLASS, ReviewStep, reviewFailure, ROW_CLASS, SUMMARY_CLASS, Verdict, type ShownReview } from "./ReviewStep"
+import { KIND_CLASS, METER_CLASS, OutputDisclosure, ReviewStep, reviewFailure, ROW_CLASS, Verdict, type ShownReview } from "./ReviewStep"
 import { ICON_BUTTON_CLASS } from "@/components/ui/controlClasses"
 
 /** Shows once its row, a `group`, is hovered or it has focus. */
@@ -52,12 +52,7 @@ export function WaveOutcome({ wave, onOpenSession }: { wave: Pick<FactoryWave, "
             <span className={METER_CLASS}>{formatDuration(gate.wallMs)}</span>
             <Verdict ok={false}>failed</Verdict>
           </div>
-          {gate.log && (
-            <details className="mt-1">
-              <summary className={SUMMARY_CLASS}>Output</summary>
-              <pre className={OUTPUT_CLASS}>{gate.log}</pre>
-            </details>
-          )}
+          {gate.log && <OutputDisclosure summary="Output" output={gate.log} />}
         </li>
       ))}
       {wave.merge && (

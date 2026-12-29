@@ -7,16 +7,18 @@ An agent sometimes receives text nobody typed, for example the notice that a bac
 Consumes:
 - `contextInjected` thread items, with the process-exit part the transcript paired with them
 - The shared wording of injected-context labels, also used by the phone's transcript
+- The fold-out row shared with the folded and pruned context rows
 
 Provides:
-- One row per injection, styled like the folded and pruned context rows
+- One row per injection
 
 State:
 - Whether the row is expanded, per mounted row
 
 Facts:
 - For an ended process the expanded text is the process's last output, which only people see, not the text the agent got
-- For any other injection the expanded text is what the agent got
+- A message of another agent expands to its Markdown, rendered
+- Any other injection expands to the text the agent got
 - A process injection without a paired exit part does not expand; one with empty output expands to `(no output)`
 
 ## Directory
@@ -26,7 +28,6 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
-- [`src/frontend/components/ui/Collapse.tsx`](../../components/ui/Collapse.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
@@ -39,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InjectedContextRow`](#interface-InjectedContextRow) | function | ×1 | ×1 |  | `src/frontend/features/pi/InjectedContext.tsx:23-58` |
+| [`InjectedContextRow`](#interface-InjectedContextRow) | function | ×1 | ×1 |  | `src/frontend/features/pi/InjectedContext.tsx:21-29` |
 
 <a id="interface-InjectedContextRow"></a>
 
-**`InjectedContextRow`** · `src/frontend/features/pi/InjectedContext.tsx:23-58` · function · ×1 files · ×1 uses
+**`InjectedContextRow`** · `src/frontend/features/pi/InjectedContext.tsx:21-29` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InjectedContextRow({ item }: { item: Extract<ThreadItem, { kind: "contextInjected" }> })

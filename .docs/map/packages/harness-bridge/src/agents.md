@@ -48,13 +48,13 @@ An application that ships its own agents can skip the registry: one agent file i
 | [`AgentIssue`](agents/types.ts.md#interface-AgentIssue) | type | ×4 | ×7 | What a person must know about an agent. `text` is one sentence, ready to show, without secrets. | `packages/harness-bridge/src/agents/types.ts:52-58` |
 | [`GeneralAgent`](agents/types.ts.md#interface-GeneralAgent) | type | ×3 | ×2 |  | `packages/harness-bridge/src/agents/types.ts:12-20` |
 | [`AgentLayers`](agents/types.ts.md#interface-AgentLayers) | type | ×2 | ×4 | All optional; an absent layer means: what the base has. `[]` is a value, not absence. | `packages/harness-bridge/src/agents/types.ts:23-39` |
-| [`LayerRef`](agents/types.ts.md#interface-LayerRef) | type | ×2 | ×11 | Something named by a layer. | `packages/harness-bridge/src/agents/types.ts:42-49` |
+| [`LayerRef`](agents/types.ts.md#interface-LayerRef) | type | ×2 | ×9 | Something named by a layer. | `packages/harness-bridge/src/agents/types.ts:42-49` |
 | [`AgentRef`](agents/types.ts.md#interface-AgentRef) | type | ×1 | ×1 | `version`: null for an agent read live (the owner's files); else fixed, and the same ref always reads the same agent. | `packages/harness-bridge/src/agents/types.ts:10` |
 | [`AgentRegistry`](agents/types.ts.md#interface-AgentRegistry) | type | ×1 | ×1 |  | `packages/harness-bridge/src/agents/types.ts:110-129` |
 | [`AgentSource`](agents/types.ts.md#interface-AgentSource) | type | ×1 | ×1 | Where agents and named skills come from. Asked anew for every resolution: a source that needs a cache keeps its own. | `packages/harness-bridge/src/agents/types.ts:61-70` |
 | [`LayerKind`](agents/types.ts.md#interface-LayerKind) | type | ×1 | ×2 | One kind of layer: how its value is checked and what it adds to a thread. | `packages/harness-bridge/src/agents/types.ts:73-82` |
 | [`agentProblems`](agents/layerKinds.ts.md#interface-agentProblems) | function | ×1 | ×1 | Every problem that the agent's fields and built-in layers show by themselves, each naming its field. | `packages/harness-bridge/src/agents/layerKinds.ts:99-101` |
-| [`agentRole`](agents/agentRole.ts.md#interface-agentRole) | function | ×1 | ×0 | Throws `PlaceError` for an agent that names no tools, a tool that is not built in, or any other layer. | `packages/harness-bridge/src/agents/agentRole.ts:15-38` |
+| [`agentRole`](agents/agentRole.ts.md#interface-agentRole) | function | ×1 | ×0 | Throws `PlaceError` for an agent that names no tools, a tool that is not built in, or any other layer. | `packages/harness-bridge/src/agents/agentRole.ts:15-36` |
 
 **`AgentId`** · `packages/harness-bridge/src/agents/types.ts:7` · type · ×4 files · ×5 uses
 
@@ -86,7 +86,7 @@ export type AgentLayers
 
 All optional; an absent layer means: what the base has. `[]` is a value, not absence.
 
-**`LayerRef`** · `packages/harness-bridge/src/agents/types.ts:42-49` · type · ×2 files · ×11 uses
+**`LayerRef`** · `packages/harness-bridge/src/agents/types.ts:42-49` · type · ×2 files · ×9 uses
 
 ```ts
 export type LayerRef
@@ -132,7 +132,7 @@ export function agentProblems(agent: UncheckedAgent): string[]
 
 Every problem that the agent's fields and built-in layers show by themselves, each naming its field.
 
-**`agentRole`** · `packages/harness-bridge/src/agents/agentRole.ts:15-38` · function · ×1 files · ×0 uses
+**`agentRole`** · `packages/harness-bridge/src/agents/agentRole.ts:15-36` · function · ×1 files · ×0 uses
 
 ```ts
 export function agentRole(agent: GeneralAgent, { path, defaults, serverTools = {} }: AgentRoleOptions): Role

@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 import { folderLabel, MoveMenu } from "./MoveMenu"
 import { linkedNote, linkingTo, withNoteImages, withNoteLinks } from "./noteLinks"
 import { hasDraft, NoteEditor } from "./NoteEditor"
-import { useRefreshed, useZettelkasten } from "./useZettelkasten"
+import { useZettelkasten, useZettelkastenRead } from "./useZettelkasten"
 
 /** Also marks the note as read. */
 async function openedNote(name: string, signal: AbortSignal): Promise<ZettelkastenNote> {
@@ -24,7 +24,7 @@ async function openedNote(name: string, signal: AbortSignal): Promise<Zettelkast
 
 export function Note({ name, isShown, onOpen, onOpenTag, onDeleted }: { name: string; isShown: boolean; onOpen: (name: string) => void; onOpenTag: (tag: string) => void; onDeleted: () => void }) {
   const library = useZettelkasten("", isShown)
-  const { value: note, error } = useRefreshed(name, (signal) => openedNote(name, signal), isShown, library.version)
+  const { value: note, error } = useZettelkastenRead(name, (signal) => openedNote(name, signal), isShown, library.version)
   const [isEditing, setIsEditing] = useState(() => hasDraft(name))
   // The list shows a move at once, the note only with its next read
   const entry = library.notes?.find((listed) => listed.name === name) ?? note

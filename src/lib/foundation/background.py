@@ -1,4 +1,4 @@
-"""Periodic background work: how a job repeats, and how all jobs start and stop together."""
+"""Periodic background work: how a job repeats and logs its failures, and how all jobs start and stop together."""
 
 from __future__ import annotations
 
@@ -28,6 +28,24 @@ async def repeat(
             if retry_seconds is not None:
                 pause_seconds = retry_seconds
         await asyncio.sleep(pause_seconds)
+
+
+class FailureLog:
+    """Warns of a subject's failure once, until it changes or a success follows."""
+
+    def __init__(self, logger: logging.Logger, message: str) -> None:
+        """*message* holds a `%s` for the subject, then one for the failure."""
+        self._logger = logger
+        self._message = message
+        self._last_failures: dict[str, str] = {}
+
+    def failed(self, subject: str, failure: str) -> None:
+        if self._last_failures.get(subject) != failure:
+            self._logger.warning(self._message, subject, failure)
+        self._last_failures[subject] = failure
+
+    def succeeded(self, subject: str) -> None:
+        self._last_failures.pop(subject, None)
 
 
 class BackgroundJobs:

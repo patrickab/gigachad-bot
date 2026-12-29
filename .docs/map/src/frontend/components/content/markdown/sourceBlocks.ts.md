@@ -6,9 +6,10 @@ This is the source side of editing on a rendered document: it maps what the page
 
 Consumes:
 - A markdown parse with the same table and math extensions the renderer uses
+- The renderer's void tag lists from literalTags.ts
 
 Provides:
-- The top-level blocks of a source, checked against the elements shown
+- The top-level blocks of a source that render an element, checked against the elements shown
 - New sources with one block replaced or one task checked or unchecked
 
 Invariants:
@@ -23,6 +24,7 @@ Facts:
 - Blocks are parsed from the math-normalized text and their positions mapped back, so `\[…\]` and `\(…\)` sources are editable
 - An HTML element spread over blank lines, such as `<details>`, counts as one block with all it holds
 - Link definitions are skipped because they render nothing
+- Top-level raw HTML without any tag, such as a plain comment, or with only void tags the sanitizer drops, is skipped
 - Emptying a block also removes the blank lines after it
 - Task toggling parses the source itself, without the kept blocks
 
@@ -32,6 +34,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/markdown/literalTags.ts`](literalTags.ts.md)
 - [`src/frontend/components/content/markdown/math.ts`](math.ts.md)
 
 ## Imported by
@@ -44,15 +47,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`blocksShownBy`](#interface-blocksShownBy) | function | ×2 | ×2 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:48-53` |
-| [`SourceBlock`](#interface-SourceBlock) | interface | ×1 | ×1 |  | `src/frontend/components/content/markdown/sourceBlocks.ts:8` |
-| [`sourceBlocks`](#interface-sourceBlocks) | function | ×1 | ×1 | The blocks of `source` in order. An HTML element spread over blank lines (`&lt;details>`) is one block with all it holds. | `src/frontend/components/content/markdown/sourceBlocks.ts:27-30` |
-| [`withBlock`](#interface-withBlock) | function | ×1 | ×1 | `source` with `block` replaced by `text`; an emptied block goes with the blank lines after it. | `src/frontend/components/content/markdown/sourceBlocks.ts:83-87` |
-| [`withTask`](#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:75-80` |
+| [`blocksShownBy`](#interface-blocksShownBy) | function | ×2 | ×2 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` |
+| [`SourceBlock`](#interface-SourceBlock) | interface | ×1 | ×1 |  | `src/frontend/components/content/markdown/sourceBlocks.ts:9` |
+| [`sourceBlocks`](#interface-sourceBlocks) | function | ×1 | ×1 | The blocks of `source` that render an element, in order. An HTML element spread over blank lines (`&lt;details>`) is one… | `src/frontend/components/content/markdown/sourceBlocks.ts:32-35` |
+| [`withBlock`](#interface-withBlock) | function | ×1 | ×1 | `source` with `block` replaced by `text`; an emptied block goes with the blank lines after it. | `src/frontend/components/content/markdown/sourceBlocks.ts:89-93` |
+| [`withTask`](#interface-withTask) | function | ×1 | ×1 | `source` with task `index` checked or unchecked, or null when it does not hold the `count` tasks shown. | `src/frontend/components/content/markdown/sourceBlocks.ts:81-86` |
 
 <a id="interface-blocksShownBy"></a>
 
-**`blocksShownBy`** · `src/frontend/components/content/markdown/sourceBlocks.ts:48-53` · function · ×2 files · ×2 uses
+**`blocksShownBy`** · `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` · function · ×2 files · ×2 uses
 
 ```ts
 export function blocksShownBy(elements: readonly Element[], source: string): readonly SourceBlock[] | null
@@ -62,7 +65,7 @@ The blocks of `source`, or null when they are not one to one what `elements` sho
 
 <a id="interface-SourceBlock"></a>
 
-**`SourceBlock`** · `src/frontend/components/content/markdown/sourceBlocks.ts:8` · interface · ×1 files · ×1 uses
+**`SourceBlock`** · `src/frontend/components/content/markdown/sourceBlocks.ts:9` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SourceBlock
@@ -70,17 +73,17 @@ export interface SourceBlock
 
 <a id="interface-sourceBlocks"></a>
 
-**`sourceBlocks`** · `src/frontend/components/content/markdown/sourceBlocks.ts:27-30` · function · ×1 files · ×1 uses
+**`sourceBlocks`** · `src/frontend/components/content/markdown/sourceBlocks.ts:32-35` · function · ×1 files · ×1 uses
 
 ```ts
 export function sourceBlocks(source: string): readonly SourceBlock[]
 ```
 
-The blocks of `source` in order. An HTML element spread over blank lines (`<details>`) is one block with all it holds.
+The blocks of `source` that render an element, in order. An HTML element spread over blank lines (`<details>`) is one block with all it holds.
 
 <a id="interface-withBlock"></a>
 
-**`withBlock`** · `src/frontend/components/content/markdown/sourceBlocks.ts:83-87` · function · ×1 files · ×1 uses
+**`withBlock`** · `src/frontend/components/content/markdown/sourceBlocks.ts:89-93` · function · ×1 files · ×1 uses
 
 ```ts
 export function withBlock(source: string, block: SourceBlock, text: string): string
@@ -90,7 +93,7 @@ export function withBlock(source: string, block: SourceBlock, text: string): str
 
 <a id="interface-withTask"></a>
 
-**`withTask`** · `src/frontend/components/content/markdown/sourceBlocks.ts:75-80` · function · ×1 files · ×1 uses
+**`withTask`** · `src/frontend/components/content/markdown/sourceBlocks.ts:81-86` · function · ×1 files · ×1 uses
 
 ```ts
 export function withTask(source: string, index: number, count: number, checked: boolean): string | null

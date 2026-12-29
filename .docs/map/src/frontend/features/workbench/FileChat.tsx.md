@@ -25,6 +25,7 @@ Facts:
 - [`src/frontend/features/pi/PiComposer.tsx`](../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../hooks/useLoaded.ts.md)
 - [`src/frontend/hooks/useOutgoing.ts`](../../hooks/useOutgoing.ts.md)
@@ -40,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileChat`](#interface-FileChat) | function | ×0 | ×0 |  | `src/frontend/features/workbench/FileChat.tsx:29-41` |
+| [`FileChat`](#interface-FileChat) | function | ×0 | ×0 |  | `src/frontend/features/workbench/FileChat.tsx:30-42` |
 
 <a id="interface-FileChat"></a>
 
-**`FileChat`** · `src/frontend/features/workbench/FileChat.tsx:29-41` · function · ×0 files · ×0 uses
+**`FileChat`** · `src/frontend/features/workbench/FileChat.tsx:30-42` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FileChat({ path, ...props }: FileChatProps & { path: string })

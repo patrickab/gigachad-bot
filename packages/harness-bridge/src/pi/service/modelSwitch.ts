@@ -1,11 +1,12 @@
 // Sets a session's model and thinking level, through its running Pi process or else in its file. Rejects `invalid_input`
 // for a model Pi does not offer or a level the model lacks. A running Pi gives a model set without a level its own.
-import { EngineError, type Model, type ModelId, type ThinkingLevel } from "harness-bridge";
+import { EngineError, type Model, type ThinkingLevel } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
+import { providerAndModelId } from "../launch";
 import { MODEL_SWITCH_METHODS, OPERATIONS, type SetModelInput } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
-import type { ModelList } from "./models";
+import { requireThinkingLevel, type ModelList } from "./models";
 import { applyRecordedChange, type RecordedChange } from "./recordedChange";
 import type { OperationGroup } from "./sessionMethods";
 
@@ -34,9 +35,7 @@ async function validatedChange(session: CatalogueEntry, input: SetModelInput, mo
   const model = input.model === undefined ? undefined : await models.find(input.model);
   if (input.thinking === undefined) return { model };
   const targetModel = model ?? (await currentModel(session, models));
-  if (!targetModel.thinkingLevels.includes(input.thinking)) {
-    throw new EngineError("invalid_input", `Model ${targetModel.id} has no thinking level ${input.thinking}`);
-  }
+  requireThinkingLevel(targetModel, input.thinking);
   return { model, thinking: input.thinking };
 }
 
@@ -65,7 +64,3 @@ function isThinkingChanged(change: ModelChange, currentThinking: ThinkingLevel |
   return change.thinking !== undefined && change.thinking !== currentThinking;
 }
 
-function providerAndModelId(model: ModelId): { provider: string; modelId: string } {
-  const separatorIndex = model.indexOf("/");
-  return { provider: model.slice(0, separatorIndex), modelId: model.slice(separatorIndex + 1) };
-}

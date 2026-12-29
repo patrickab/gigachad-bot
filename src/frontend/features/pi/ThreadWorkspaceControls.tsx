@@ -7,6 +7,7 @@
 import { GitBranch } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { usePlainKeys } from "@/hooks/usePlainKeys"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { useAgentWindow } from "@/features/factory/panel/agentWindow"
 import { useThreadWorkspaceState, workspaceJob, workspaceStatus } from "@/features/threads/threadWorkspace"
@@ -101,7 +102,7 @@ export function ThreadWorkspaceControls({ threadId, onToggleDiff }: ThreadWorksp
       align="center"
       panelClassName={cn("max-w-[90vw] max-h-[min(70vh,36rem,var(--panel-space))] overflow-y-auto p-3", hasSteps ? "w-96" : "w-max sm:max-w-96")}
     >
-      {shownRefusal && <p role="alert" className="mb-2.5 text-xs text-danger">{shownRefusal.action} refused: {shownRefusal.message}</p>}
+      <ErrorText className="mb-2.5">{shownRefusal && `${shownRefusal.action} refused: ${shownRefusal.message}`}</ErrorText>
       {hasSteps
         ? <WorkspaceSteps threadId={threadId} workspace={workspace} isAgentWorking={isAgentWorking} onRetry={() => void retry()} isRetrying={isRetrying} onOpenFixTask={openFixTask ?? undefined} />
         : <WorkspaceStart workspace={workspace} isReadOnly={isReadOnly === true} onRename={(branch) => void request("Rename", () => renameThreadWorkspace(threadId, branch))} />}

@@ -43,6 +43,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](module-map/module-lines.ts.md)
+- [`packages/memory-store/ts/repo_map/module-map/test-support.ts`](module-map/test-support.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/tree.ts`](module-map/tree.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](pages/page.ts.md)
@@ -52,9 +53,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`headCommit`](#interface-headCommit) | function | ×4 | ×3 |  | `packages/memory-store/ts/repo_map/git.ts:178-181` |
-| [`repoStoreName`](#interface-repoStoreName) | function | ×4 | ×3 | Memory-store name of the repository: the primary checkout's directory name. | `packages/memory-store/ts/repo_map/git.ts:190-192` |
+| [`headCommit`](#interface-headCommit) | function | ×5 | ×4 |  | `packages/memory-store/ts/repo_map/git.ts:178-181` |
 | [`repositoryRoot`](#interface-repositoryRoot) | function | ×4 | ×5 | Absolute top-level of the worktree containing `directory`. | `packages/memory-store/ts/repo_map/git.ts:51-54` |
+| [`repoStoreName`](#interface-repoStoreName) | function | ×3 | ×2 | Memory-store name of the repository: the primary checkout's directory name. | `packages/memory-store/ts/repo_map/git.ts:190-192` |
 | [`fileBytesAt`](#interface-fileBytesAt) | function | ×2 | ×2 | The bytes of each of `paths` in the tree of `commit`; a path that is no regular file there (missing, a submodule, a… | `packages/memory-store/ts/repo_map/git.ts:116-128` |
 | [`trackedFiles`](#interface-trackedFiles) | function | ×2 | ×3 | Tracked files of the index, relative to `repositoryDir`, without submodules. | `packages/memory-store/ts/repo_map/git.ts:62-64` |
 | [`GitCommandError`](#interface-GitCommandError) | class | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/git.ts:21` |
@@ -68,21 +69,11 @@ Facts:
 
 <a id="interface-headCommit"></a>
 
-**`headCommit`** · `packages/memory-store/ts/repo_map/git.ts:178-181` · function · ×4 files · ×3 uses
+**`headCommit`** · `packages/memory-store/ts/repo_map/git.ts:178-181` · function · ×5 files · ×4 uses
 
 ```ts
 export async function headCommit(repositoryDir: string): Promise<string>
 ```
-
-<a id="interface-repoStoreName"></a>
-
-**`repoStoreName`** · `packages/memory-store/ts/repo_map/git.ts:190-192` · function · ×4 files · ×3 uses
-
-```ts
-export async function repoStoreName(directory: string): Promise<string>
-```
-
-Memory-store name of the repository: the primary checkout's directory name.
 
 <a id="interface-repositoryRoot"></a>
 
@@ -93,6 +84,16 @@ export async function repositoryRoot(directory: string): Promise<string>
 ```
 
 Absolute top-level of the worktree containing `directory`.
+
+<a id="interface-repoStoreName"></a>
+
+**`repoStoreName`** · `packages/memory-store/ts/repo_map/git.ts:190-192` · function · ×3 files · ×2 uses
+
+```ts
+export async function repoStoreName(directory: string): Promise<string>
+```
+
+Memory-store name of the repository: the primary checkout's directory name.
 
 <a id="interface-fileBytesAt"></a>
 

@@ -4,13 +4,12 @@
 
 import { CodeBlock } from "@gigachad/chat-ui"
 import { memo, useId, useMemo, useState, type ReactNode } from "react"
-import { Bot, Check, CheckSquare, CircleAlert, CircleSlash, Code2, FileEdit, FileText, Globe, Search, Terminal, Wrench, type LucideIcon } from "lucide-react"
+import { Bot, Check, CircleAlert, CircleSlash, Code2, FileEdit, FileText, Globe, Search, Terminal, Wrench, type LucideIcon } from "lucide-react"
 import type { ToolDisplay } from "./renderers"
 import type { ToolCall, ToolRun } from "./types"
 import { DiffView, FileText as FileTextView, getResultDiff, PairedResult, ShellCommand } from "./DiffView"
 import {
   formatToolCommand,
-  getTodoSummary,
   getToolCategory,
   getToolFilePath,
   getToolLabel,
@@ -48,7 +47,6 @@ const CATEGORY_ICONS: Record<ToolCategory, LucideIcon> = {
   search: Search,
   edit: FileEdit,
   terminal: Terminal,
-  todo: CheckSquare,
   task: Bot,
   code: Code2,
   web: Globe,
@@ -195,7 +193,6 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
   // A file call's path is in the header already; anything else it was given must stay readable
   const showsArguments = filePath === null || (isDone && !showsChange && Object.keys(call.arguments).length > 1)
   const exit = isError && category === "terminal" ? shellOutcome(resultText ?? "") : null
-  const todoSummary = category === "todo" ? getTodoSummary(call.arguments) : null
   const preview = getToolPreview(call)
   const previewTarget = getPreviewTarget(call, onOpenFile !== undefined)
 
@@ -233,12 +230,6 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
       }
     >
       {code ? <InputCode code={code} /> : command !== null ? <ShellCommand command={command} /> : showsArguments && <ArgumentsInput call={call} />}
-      {todoSummary && (
-        <div className="pi-tool-call-todo-badge">
-          <span className="pi-todo-op-tag" data-op={todoSummary.op}>{todoSummary.action}</span>
-          <span className="pi-todo-task-name">{todoSummary.task ?? todoSummary.label}</span>
-        </div>
-      )}
       {changedFiles ? <DiffView files={changedFiles} path={filePath} />
         : writtenText !== null ? <FileTextView text={writtenText} path={filePath} keep={isDone ? "start" : "end"} />
         : proposedEdit && <DiffView key="proposed" files={proposedEdit} path={filePath} />}

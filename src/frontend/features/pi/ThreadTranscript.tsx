@@ -27,14 +27,12 @@ import { renderHarnessItem, renderUiPart, type HarnessItem, type UiPartItem } fr
 import type { CheckpointId, ThreadImage, ThreadItem, Transcript } from "@/lib/client"
 import { factoryNoticesOf, hasWaveSummary, type FactoryNotice } from "@/lib/domain/factoryNotices"
 import "./BrainstormDiffNotice"
-import { factoryCard } from "./factoryCard"
 import "./FactoryNotices"
 import "./FactoryTool"
-import { createNoticeKeys, FactoryViewProvider, useIsAgentTextShown, type FactoryView } from "./factoryView"
+import { FactoryViewProvider, useIsAgentTextShown, type FactoryView } from "./factoryView"
 import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
 import { FactoryNoticeRows, WaveSummary } from "./FactoryNoticeRows"
 import { InjectedContextRow } from "./InjectedContext"
-import "./MemoryTool"
 import "./ZettelkastenEdit"
 import { OpenFileContext } from "./openFile"
 import { createPrunedStore, PrunedBox, PrunedProvider, prunedIndex, PrunedSummaryRow, usePrunedStates, type PrunedState, type PrunedStore } from "./PrunedContext"
@@ -42,13 +40,12 @@ import "./ShellOutput"
 import "./ThreadWidgets"
 import "./SubagentMessages"
 import "./VideoPreview"
-import { isSilentShellNotice } from "./ShellNotices"
 import { piCustomText, PLOT_UI_PART_TOOL, threadTurnKey } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
 import { useSmoothText } from "@/hooks/useSmoothText"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
 import { isRecord } from "@/lib/utils"
-import type { CustomMessage, ToolCall, ToolRun } from "./types"
+import type { ToolCall, ToolRun } from "./types"
 
 export type UserItem = Extract<ThreadItem, { kind: "user" }>
 type ToolCallItem = Extract<ThreadItem, { kind: "toolCall" }>
@@ -148,11 +145,6 @@ function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefi
   return run
 }
 
-function isSilentShellItem(item: HarnessItem): boolean {
-  if (item.type !== "custom/interactive-shell-transfer" || !isRecord(item.payload)) return false
-  return isSilentShellNotice({ role: "custom", customType: "interactive-shell-transfer", details: item.payload.details } as CustomMessage)
-}
-
 /** A harness item no renderer took: a displayed Pi `custom/*` message's text, nothing else. */
 function unrenderedHarnessItem(item: HarnessItem, fileLinks: FileLinks): ReactNode {
   if (!item.type.startsWith("custom/") || !isRecord(item.payload) || item.payload.display === false) return null
@@ -165,30 +157,10 @@ function unrenderedUiPart(part: UiPartItem): ReactNode {
   return <pre className="my-1 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-xs text-ink-subtle">{text}</pre>
 }
 
-function piCustomType(item: ThreadItem): string | undefined {
-  const isPiCustom = item.kind === "harness" && item.harness === "pi" && item.type.startsWith("custom/")
-  return isPiCustom ? item.type.slice("custom/".length) : undefined
-}
-
-function payloadDetails(item: ThreadItem): unknown {
-  return item.kind === "harness" && isRecord(item.payload) ? item.payload.details : undefined
-}
-
-/** The key of a factory notice shown as a card, undefined for every other item. */
-function factoryNoticeKey(item: ThreadItem): string | undefined {
-  const details = piCustomType(item) === "factory-notice" ? payloadDetails(item) : undefined
-  if (!isRecord(details) || typeof details.key !== "string") return undefined
-  return factoryCard(details) ? details.key : undefined
-}
-
-/** The summaries of merged waves in `item`: a notice's text, or in older sessions its card. */
+/** The summaries of merged waves among the factory notices `item` injected. */
 function waveSummariesOf(item: ThreadItem): { title: string; text: string }[] {
-  if (item.kind === "contextInjected") {
-    const notices = factoryNoticesOf(item) ?? []
-    return notices.filter(hasWaveSummary).map(({ title, body }) => ({ title, text: body }))
-  }
-  const card = piCustomType(item) === "factory-notice" ? factoryCard(payloadDetails(item)) : null
-  return typeof card?.summary === "string" ? [{ title: card.title, text: card.summary }] : []
+  const notices = item.kind === "contextInjected" ? factoryNoticesOf(item) ?? [] : []
+  return notices.filter(hasWaveSummary).map(({ title, body }) => ({ title, text: body }))
 }
 
 /** By item id: the pruned calls, with their call id, and the reasoning of their messages. */
@@ -346,14 +318,11 @@ function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext
         </Fragment>
       )
     }
-    case "harness": return isSilentShellItem(item) ? null : (
-      <Fragment key={item.itemId}>{renderHarnessItem(item, () => unrenderedHarnessItem(item, fileLinks))}</Fragment>
-    )
+    case "harness": return <Fragment key={item.itemId}>{renderHarnessItem(item, () => unrenderedHarnessItem(item, fileLinks))}</Fragment>
     case "contextPruned": return <PrunedSummaryRow key={item.itemId} item={item} />
     case "contextInjected": return <InjectedContextRow key={item.itemId} item={item} />
     // Drawn between the turns, by `useFoldedTurns`
     case "contextFolded": return null
-    case "subagent": return <p key={item.itemId} className="my-1 text-xs text-ink-muted">{item.label}{item.status && ` · ${item.status}`}</p>
     case "notice": return <p key={item.itemId} className={item.level === "error" ? "my-1 text-xs text-danger" : "my-1 text-xs text-ink-muted"}>{item.text}</p>
     case "uiPart": return <Fragment key={item.itemId}>{renderUiPart(item, () => unrenderedUiPart(item))}</Fragment>
     case "user": return null
@@ -568,19 +537,11 @@ function usePrunedStore(turns: readonly ThreadTurn[], jumpTo: TurnJump): PrunedS
 }
 
 /** Alt+V switches the tab between cards and the agent's text, heard only while `isInteractive`. */
-function useFactoryView(items: ThreadItem[], openFile: (path: string, line?: number) => void, jumpTo: TurnJump, isInteractive: boolean): FactoryView {
+function useFactoryView(openFile: (path: string, line?: number) => void, isInteractive: boolean): FactoryView {
   const tabId = useTabId()
   const isTabActive = useTabActive()
   const isAgentTextShown = useIsAgentTextShown(tabId, isTabActive && isInteractive)
-  // One object for all keys: a new notice re-renders only the decisions that answer it
-  const [notices] = useState(createNoticeKeys)
-  const noticeKeys = useMemo(() => new Set(items.flatMap((item) => factoryNoticeKey(item) ?? [])), [items])
-  useLayoutEffect(() => notices.set(noticeKeys), [notices, noticeKeys])
-  const revealNotice = useCallback((noticeKey: string) => jumpTo(
-    (item) => factoryNoticeKey(item) === noticeKey,
-    `[data-factory-notice="${CSS.escape(noticeKey)}"]`,
-  ), [jumpTo])
-  return useMemo(() => ({ isAgentTextShown, openFile, revealNotice, notices }), [isAgentTextShown, openFile, revealNotice, notices])
+  return useMemo(() => ({ isAgentTextShown, openFile }), [isAgentTextShown, openFile])
 }
 
 /** Counts the turns after the one with a given key. Never changes, so a new turn does not re-render the settled ones. */
@@ -617,7 +578,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   const { reveal, jumpTo } = useTurnJumps(turns, showTurn, search?.reveal)
   const prunedStore = usePrunedStore(turns, jumpTo)
   const laterTurnsOf = useLaterTurns(turns)
-  const factoryView = useFactoryView(items, openFile, jumpTo, interactive)
+  const factoryView = useFactoryView(openFile, interactive)
   return (
     <PreviewContext.Provider value={setPreview}>
     <PrunedProvider store={prunedStore}>

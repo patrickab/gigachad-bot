@@ -8,6 +8,7 @@ Consumes:
 
 Provides:
 - Answers in the same shapes the desktop sends: a value, a confirmation or a cancellation
+- The error of a failed read of the secret requests, above the requests read before
 
 Invariants:
 - A secret's value is never shown back, and its input is cleared once the answer was sent
@@ -23,8 +24,10 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/features/threads/useThread.ts`](../../threads/useThread.ts.md)
 - [`src/frontend/features/threads/useThreadSecrets.ts`](../../threads/useThreadSecrets.ts.md)
+- [`src/frontend/hooks/useAsyncAction.ts`](../../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
@@ -37,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadRequests`](#interface-ThreadRequests) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadRequests.tsx:140-166` |
+| [`ThreadRequests`](#interface-ThreadRequests) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadRequests.tsx:120-148` |
 
 <a id="interface-ThreadRequests"></a>
 
-**`ThreadRequests`** · `src/frontend/features/mobile/thread/ThreadRequests.tsx:140-166` · function · ×1 files · ×1 uses
+**`ThreadRequests`** · `src/frontend/features/mobile/thread/ThreadRequests.tsx:120-148` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadRequests({ threadId }: { threadId: string })

@@ -53,7 +53,9 @@ describe("waiting for the microphone", () => {
 
   beforeEach(() => {
     const stream = { getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream
-    getUserMedia.mockImplementation(() => new Promise((resolve) => { grantMicrophone = () => resolve(stream) }))
+    const microphone = Promise.withResolvers<MediaStream>()
+    getUserMedia.mockReturnValue(microphone.promise)
+    grantMicrophone = () => microphone.resolve(stream)
     vi.stubGlobal("navigator", { mediaDevices: { getUserMedia } })
     vi.stubGlobal("AudioContext", FakeAudioContext)
     vi.stubGlobal("AudioWorkletNode", FakeAudioWorkletNode)

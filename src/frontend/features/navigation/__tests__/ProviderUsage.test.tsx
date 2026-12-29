@@ -1,7 +1,7 @@
 // The sidebar's usage section with the app shell's poll: a meter per limit the provider reports, refreshing by hand,
 // and the Claude accounts beside Anthropic's name.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { fireEvent, render, waitFor } from "@testing-library/react"
 import { ProviderUsage, ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 
@@ -17,30 +17,24 @@ const sidebarFrame = vi.hoisted(() => ({ collapsed: false, toggleCollapsed: () =
 vi.mock("@/features/navigation/SidebarContext", () => ({ useSidebar: () => sidebarFrame }))
 
 const reports: ProviderUsageReport[] = [
-  { provider: "openai-codex", account: "me@example.com", no_limits: false, windows: [
+  { provider: "openai-codex", no_limits: false, windows: [
     { id: "5h", percent: 0, resets_in_minutes: 296 }, { id: "7d", percent: 28.4, resets_in_minutes: 9084 },
   ] },
-  { provider: "anthropic", account: null, no_limits: false, windows: [{ id: "5h", percent: 91, resets_in_minutes: 30 }] },
-  { provider: "mistral", account: null, no_limits: false, windows: [
+  { provider: "anthropic", no_limits: false, windows: [{ id: "5h", percent: 91, resets_in_minutes: 30 }] },
+  { provider: "mistral", no_limits: false, windows: [
     { id: "month", percent: 5.04, resets_in_minutes: 15 * 1440 }, { id: "api", percent: 100, resets_in_minutes: 15 * 1440 },
   ] },
-  { provider: "ollama", account: null, no_limits: true, windows: [] },
+  { provider: "ollama", no_limits: true, windows: [] },
 ]
 
 /** The app shell's poll beside the sidebar's usage section. */
 const renderApp = () => render(<><ProviderUsagePoll /><ProviderUsage /></>)
 
 beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
   api.fetchProviderUsage.mockReset().mockResolvedValue({ reports })
   api.fetchClaudeApiKeys.mockReset().mockResolvedValue([])
   sidebarFrame.collapsed = false
   login.hostAccess = false
-})
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
 })
 
 describe("ProviderUsage", () => {
@@ -64,7 +58,7 @@ describe("ProviderUsage", () => {
 
   it("gives each limit its own meter, none for a 5-hour limit the plan lacks", async () => {
     api.fetchProviderUsage.mockResolvedValue({ reports: [
-      { provider: "anthropic", account: null, no_limits: false, windows: [{ id: "7d", percent: 66, resets_in_minutes: 6000 }] },
+      { provider: "anthropic", no_limits: false, windows: [{ id: "7d", percent: 66, resets_in_minutes: 6000 }] },
     ] })
     const view = renderApp()
 
@@ -189,7 +183,7 @@ describe("Claude accounts", () => {
   })
 
   it("spends a banked reset of the account in use only after asking", async () => {
-    api.fetchProviderUsage.mockResolvedValue({ reports: [{ provider: "anthropic", account: null, no_limits: false,
+    api.fetchProviderUsage.mockResolvedValue({ reports: [{ provider: "anthropic", no_limits: false,
       windows: [{ id: "5h", percent: 99, resets_in_minutes: 60 }], resets: [{ id: "launch-1", kind: "full", count: 2, ends_at: null }] }] })
     api.resetProviderUsage.mockReset().mockResolvedValue("reset")
     const view = renderApp()
@@ -205,7 +199,7 @@ describe("Claude accounts", () => {
   })
 
   it("repeats the request id until Anthropic settles the claim, and keeps the outcome once the reset is gone", async () => {
-    const report = (resets?: unknown[]) => ({ reports: [{ provider: "anthropic", account: null, no_limits: false,
+    const report = (resets?: unknown[]) => ({ reports: [{ provider: "anthropic", no_limits: false,
       windows: [{ id: "5h", percent: 99, resets_in_minutes: 60 }], resets }] as ProviderUsageReport[] })
     api.fetchProviderUsage.mockResolvedValue(report([{ id: "launch-2", kind: "full", count: 1, ends_at: null }]))
     api.resetProviderUsage.mockReset().mockRejectedValueOnce(new Error("timed out")).mockResolvedValueOnce("unavailable")
@@ -230,7 +224,7 @@ describe("Claude accounts", () => {
   })
 
   it("can be switched while the usage of the active one is unavailable", async () => {
-    api.fetchProviderUsage.mockResolvedValue({ reports: [{ provider: "anthropic", account: null, no_limits: false, unavailable: true, windows: [] }] })
+    api.fetchProviderUsage.mockResolvedValue({ reports: [{ provider: "anthropic", no_limits: false, unavailable: true, windows: [] }] })
     const view = await openAccounts()
     expect(await view.findByRole("button", { name: "Use team@example.com" })).toBeEnabled()
   })

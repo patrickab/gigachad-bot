@@ -63,7 +63,9 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
 - [`packages/harness-bridge/src/pi/structuredOutput.ts`](../structuredOutput.ts.md)
+- [`packages/harness-bridge/src/pi/transcriptItems.ts`](../transcriptItems.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
+- [`packages/harness-bridge/src/values.ts`](../../values.ts.md)
 
 ## Imported by
 
@@ -79,14 +81,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnControl`](#interface-TurnControl) | class | ×4 | ×5 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:69-394` |
-| [`piImagesOf`](#interface-piImagesOf) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:65-67` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:58` |
-| [`isSteerOpening`](#interface-isSteerOpening) | function | ×1 | ×1 | Whether `event` asks for the held steers, and is no dialog for the user. | `packages/harness-bridge/src/pi/service/turnControl.ts:397-399` |
+| [`TurnControl`](#interface-TurnControl) | class | ×4 | ×5 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:71-396` |
+| [`piImagesOf`](#interface-piImagesOf) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:67-69` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:60` |
+| [`isSteerOpening`](#interface-isSteerOpening) | function | ×1 | ×1 | Whether `event` asks for the held steers, and is no dialog for the user. | `packages/harness-bridge/src/pi/service/turnControl.ts:399-401` |
 
 <a id="interface-TurnControl"></a>
 
-**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:69-394` · class · ×4 files · ×5 uses
+**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:71-396` · class · ×4 files · ×5 uses
 
 ```ts
 export class TurnControl
@@ -94,7 +96,7 @@ export class TurnControl
 
 <a id="interface-piImagesOf"></a>
 
-**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:65-67` · function · ×2 files · ×2 uses
+**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:67-69` · function · ×2 files · ×2 uses
 
 ```ts
 export function piImagesOf(images: WireImage[]): PiImageBlock[]
@@ -102,11 +104,11 @@ export function piImagesOf(images: WireImage[]): PiImageBlock[]
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:58` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:60` · unknown · ×1 files · ×1 uses
 
 <a id="interface-isSteerOpening"></a>
 
-**`isSteerOpening`** · `packages/harness-bridge/src/pi/service/turnControl.ts:397-399` · function · ×1 files · ×1 uses
+**`isSteerOpening`** · `packages/harness-bridge/src/pi/service/turnControl.ts:399-401` · function · ×1 files · ×1 uses
 
 ```ts
 export function isSteerOpening(event: PiRecord): boolean

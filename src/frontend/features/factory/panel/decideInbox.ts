@@ -111,16 +111,3 @@ export function answerOptions(text: string): string[] {
   }
   return letters.length >= 2 ? letters : []
 }
-
-const MS_PER_MINUTE = 60_000
-
-/** How long ago `at` was, in one unit from minutes to weeks; "" for an unreadable time. */
-export function ageLabel(at: string, nowMs: number): string {
-  const minutes = Math.max(0, Math.floor((nowMs - Date.parse(at)) / MS_PER_MINUTE))
-  if (Number.isNaN(minutes)) return ""
-  if (minutes < 60) return `${minutes}m`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h`
-  const days = Math.floor(hours / 24)
-  return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`
-}

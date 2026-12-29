@@ -1,10 +1,12 @@
 # `packages/harness-bridge/src/pi/service/visibility.ts`
 
-Sets a session's visibility, and creates, forks and lists sessions with one.
+Offers the Pi service's method that changes whether an existing session is listed or hidden.
 
-Facts:
-- These are methods of their own so that an older service rejects them `outdated` instead of ignoring the visibility and showing the session
-- A hidden session is marked before its file exists, so no listing or event shows it as listed
+Consumes:
+- The marks, which hold a session's visibility and announce the change
+
+Provides:
+- The `setVisibility` service method; creating, forking and listing with a visibility go through the ordinary session and fork methods
 
 ## Directory
 
@@ -12,7 +14,6 @@ Facts:
 
 ## Imports
 
-- [`packages/harness-bridge/src/pi/service/fork.ts`](fork.ts.md)
 - [`packages/harness-bridge/src/pi/service/marks.ts`](marks.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
@@ -25,8 +26,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/visibility.ts:19` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/visibility.ts:15` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/visibility.ts:19` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/visibility.ts:15` · unknown · ×1 files · ×1 uses

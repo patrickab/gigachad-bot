@@ -6,7 +6,8 @@ import { FilePanelProvider, FilePanelSlot, useOpenFile } from "../FilePanel"
 import { ArchitectureSourceEditor, TextDocumentEditor } from "../TextDocumentEditor"
 import { KeyScope } from "@/contexts/KeyScope"
 import { DocumentEditor } from "../DocumentEditor"
-import { architectureResource, type ChangeEvent } from "@/lib/client"
+import { ApiError, architectureResource, type ChangeEvent } from "@/lib/client"
+import { FakeSocket, latestSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 import type { CanvasDocument } from "@/lib/domain/canvasDocument"
 
 const api = vi.hoisted(() => ({
@@ -15,11 +16,11 @@ const api = vi.hoisted(() => ({
   writeRootFile: vi.fn(),
   writeDocument: vi.fn(),
   writeArchitectureSource: vi.fn(),
-  ApiError: class ApiError extends Error {
-    constructor(message = "", public status = 500) { super(message) }
-  },
 }))
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 const changeFeed = vi.hoisted(() => ({ listeners: new Set<(event: ChangeEvent) => void>() }))
 vi.mock("@/lib/client/streams/changes", () => ({
   syncCursorReady: () => Promise.resolve(),
@@ -31,37 +32,6 @@ vi.mock("@/lib/client/streams/changes", () => ({
 
 // Only the WebSocket is faked, the follow code behind it is real
 vi.mock("@/lib/client/urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
-
-class FakeSocket {
-  static readonly CONNECTING = 0
-  static readonly OPEN = 1
-  static readonly CLOSED = 3
-  static instances: FakeSocket[] = []
-  readyState = FakeSocket.CONNECTING
-  sent: string[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((event: { data: unknown }) => void) | null = null
-  onclose: (() => void) | null = null
-
-  constructor(readonly url: string) { FakeSocket.instances.push(this) }
-
-  send(data: string) { this.sent.push(data) }
-
-  close() {
-    this.readyState = FakeSocket.CLOSED
-    this.onclose?.()
-  }
-
-  open() {
-    this.readyState = FakeSocket.OPEN
-    this.onopen?.()
-  }
-
-  get watched(): { files: string[]; folders: string[] } | undefined {
-    const last = this.sent.at(-1)
-    return last ? JSON.parse(last) : undefined
-  }
-}
 
 const neovim = vi.hoisted(() => ({ enabled: false, setContent: vi.fn(), send: (_command: { type: string; content?: string; path?: string }): boolean => false, save: async (_text: string, _path: string, _base: string): Promise<unknown> => undefined }))
 neovim.send = (command) => command.type === "set_content" && neovim.setContent(command.content, command.path)
@@ -94,22 +64,20 @@ vi.mock("../canvas/CanvasEditor", () => ({
     <button onClick={() => onChange({ ...doc, frames: [...doc.frames, { id: "drawn", kind: "page", x: 0, y: 0, width: 794 }] })}>draw on {doc.frames.length} pages</button>
   ),
 }))
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
 const PATH = "/repo/notes.md"
 
 /** The editor registered its file with the watch socket. Another writer then changes `path` on disk to `text` and the server reports it. */
 async function changeOnDisk(path: string, text: string) {
   const socket = await waitFor(() => {
-    const open = FakeSocket.instances.at(-1)
-    expect(open).toBeDefined()
-    expect(open!.readyState).not.toBe(FakeSocket.CLOSED)
-    return open!
+    const latest = latestSocket()
+    expect(latest.readyState).not.toBe(FakeSocket.CLOSED)
+    return latest
   })
   if (socket.readyState === FakeSocket.CONNECTING) socket.open()
-  await waitFor(() => expect(socket.watched?.files).toContain(path))
+  await waitFor(() => expect(socket.frames.at(-1)).toMatchObject({ files: expect.arrayContaining([path]) }))
   api.loadFileViewerText.mockResolvedValue(text)
-  await act(async () => { socket.onmessage?.({ data: JSON.stringify({ type: "changed", path }) }) })
+  await act(async () => { socket.receive({ type: "changed", path }) })
 }
 
 /** Another device changed the stored document `key`. */
@@ -133,7 +101,7 @@ async function openFilePanel() {
 }
 
 beforeEach(() => {
-  vi.stubGlobal("WebSocket", FakeSocket)
+  stubFakeSocket()
   neovim.enabled = false
   neovim.setContent.mockReset()
   api.writeRootFile.mockReset().mockResolvedValue(undefined)
@@ -146,7 +114,6 @@ afterEach(async () => {
   cleanup()
   // Leaving the last editor closes the shared watch socket after its debounce, the next test starts without it
   await waitFor(() => expect(FakeSocket.instances.every((socket) => socket.readyState === FakeSocket.CLOSED)).toBe(true))
-  FakeSocket.instances = []
 })
 
 it("a followed change reaches a clean plain editor", async () => {
@@ -229,7 +196,7 @@ it("text typed while a merged save runs stays, and is saved over the text it was
 })
 
 it("a save refused over a file changed on disk keeps the text and says so, a further save replaces the file", async () => {
-  api.writeRootFile.mockRejectedValueOnce(new api.ApiError("The file changed on disk", 409))
+  api.writeRootFile.mockRejectedValueOnce(new ApiError("The file changed on disk", 409))
   render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
   const textbox = await documentText()
   type(textbox, "mine")
@@ -277,7 +244,7 @@ it("a refused preview edit beside Neovim says so and never reaches Neovim's buff
   neovim.enabled = true
   render(<TextDocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
   await showPreview()
-  api.writeRootFile.mockRejectedValueOnce(new api.ApiError("The file changed on disk", 409))
+  api.writeRootFile.mockRejectedValueOnce(new ApiError("The file changed on disk", 409))
   api.loadFileViewerText.mockResolvedValue("theirs")
   await act(async () => preview.edit?.("mine"))
   expect(await screen.findByRole("alert")).toHaveTextContent(/edit was not saved/)
@@ -287,7 +254,7 @@ it("a refused preview edit beside Neovim says so and never reaches Neovim's buff
 
 it.each([
   ["arrives", (read: PromiseWithResolvers<string>) => read.resolve("theirs")],
-  ["fails", (read: PromiseWithResolvers<string>) => read.reject(new api.ApiError())],
+  ["fails", (read: PromiseWithResolvers<string>) => read.reject(new ApiError("", 500))],
 ])("text typed while a stored document is read again stays when that read %s", async (_case, finish) => {
   const key = "project/proj/document/notes.md"
   render(<TextDocumentEditor path={key} slug="proj" onClose={vi.fn()} />)
@@ -315,7 +282,7 @@ it.each([
   ["replaces the saved text", null, "stored"],
   ["leaves text typed meanwhile", "typed later", "typed later"],
 ])("the read-back after an architecture save %s", async (_case, typedMeanwhile, shown) => {
-  api.writeArchitectureSource.mockResolvedValue({ created: [], model: { errors: [], kinds: [], elements: [], views: [], tree: [] } })
+  api.writeArchitectureSource.mockResolvedValue({ created: [], model: { errors: [], unreadableLayouts: [], kinds: [], elements: [], views: [], tree: [] } })
   render(<ArchitectureSourceEditor path="graph/proj/backend.c4" slug="proj" onClose={vi.fn()} />)
   const textbox = await documentText()
   const readBack = Promise.withResolvers<string>()
@@ -335,7 +302,7 @@ it.each([
   ["canvas", "/repo/board.canvas", 500],
   ["canvas", "/repo/board.canvas", 403],
 ])("a %s file (%s) whose load fails with %i is not written by saving or closing", async (_kind, path, status) => {
-  api.loadFileViewerText.mockRejectedValue(new api.ApiError("", status))
+  api.loadFileViewerText.mockRejectedValue(new ApiError("", status))
   const { unmount } = render(<DocumentEditor path={path} slug="" onClose={vi.fn()} />)
   expect(await screen.findByRole("alert")).toHaveTextContent("left untouched")
   await act(async () => { pressSave() })
@@ -347,7 +314,7 @@ it.each([
 it("the text of one file is not saved into the next one, whose load failed", async () => {
   const { rerender } = render(<DocumentEditor path={PATH} slug="" onClose={vi.fn()} />)
   await documentText()
-  api.loadFileViewerText.mockRejectedValue(new api.ApiError())
+  api.loadFileViewerText.mockRejectedValue(new ApiError("", 500))
   rerender(<DocumentEditor path="/repo/other.md" slug="" onClose={vi.fn()} />)
   await screen.findByRole("alert")
   await act(async () => { pressSave() })
@@ -420,15 +387,6 @@ it("a followed change reaches the file panel's text view", async () => {
   expect(screen.getByTestId("rendered-markdown")).toHaveTextContent("two")
 })
 
-it("the file panel's Neovim gets the followed text through setContent", async () => {
-  neovim.enabled = true
-  await openFilePanel()
-  await waitFor(() => expect(screen.getByText("neovim")).toBeInTheDocument())
-
-  await changeOnDisk(PATH, "two")
-  expect(neovim.setContent).toHaveBeenCalledWith("two", PATH)
-})
-
 it("a shell script holding [[ never asks for a rendered copy", async () => {
   const script = "if [[ -f x ]]; then echo yes; fi"
   api.loadFileViewerText.mockResolvedValue(script)
@@ -476,7 +434,7 @@ it("a Markdown preview shows the saved text", async () => {
 })
 
 it("a .c4 saved from the document editor updates every open window of its project", async () => {
-  const saved = { created: [], model: { errors: [], kinds: [], elements: [], views: [], tree: [] } }
+  const saved = { created: [], model: { errors: [], unreadableLayouts: [], kinds: [], elements: [], views: [], tree: [] } }
   api.writeArchitectureSource.mockResolvedValue(saved)
   render(<ArchitectureSourceEditor path="graph/proj/backend.c4" slug="proj" onClose={vi.fn()} />)
   fireEvent.change(await screen.findByRole("textbox", { name: "Document text" }), { target: { value: "model {}" } })

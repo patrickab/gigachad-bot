@@ -122,18 +122,6 @@ def token() -> str:
     return value
 
 
-def gateway_token() -> str:
-    """The token for the completion gateway alone, for sandboxed callers; `GenaiHostUnavailable` when genai-host never started."""
-    path = Path(os.environ.get("PI_GATEWAY_TOKEN_FILE") or state_dir() / "pi-gateway.token")
-    try:
-        value = path.read_text().strip()
-    except OSError as exc:
-        raise GenaiHostUnavailable(f"{LABEL} gateway token {path} is unreadable, is genai-host running? ({exc})") from exc
-    if not value:
-        raise GenaiHostUnavailable(f"{LABEL} gateway token {path} is empty")
-    return value
-
-
 def _auth_headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {token()}"}
 
@@ -316,7 +304,7 @@ CHEAP_ANSWER_SECONDS = 35.0
 
 
 async def ask_cheap_model(request: str, contract: str) -> CheapAnswer:
-    """What the agent factory's cheap model hands over for *request*: for small one-shot chores, no agent.
+    """What the agent factory's cheap model hands over for *request*, for small chores that need no agent.
 
     `text` is JSON in the shape of the agents' contract named *contract*, not checked yet.
     """

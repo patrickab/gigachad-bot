@@ -9,10 +9,11 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useNowMs } from "@/hooks/useNowMs"
 import { answerAsk } from "@/lib/client"
 import type { Ask, AskAnswerChoice } from "@/lib/domain/decisions"
+import { formatAge } from "@/lib/domain/factory"
 import { cn, describeError } from "@/lib/utils"
 import { BUTTON_SIZE_CLASS, FIELD_SIZE_CLASS, type ControlSize } from "./AgentLine"
-import { AnswerField, answerQuestion, READ_ONLY_HINT } from "./BrainstormCards"
-import { ageLabel, answerOptions, recommendedIndex, type DecisionItem, type DecisionKind } from "./decideInbox"
+import { AnswerField, answerQuestion, OUTLINED_BUTTON_CLASS, READ_ONLY_HINT } from "./BrainstormCards"
+import { answerOptions, recommendedIndex, type DecisionItem, type DecisionKind } from "./decideInbox"
 import type { BrainstormData } from "./useBrainstorm"
 
 const KIND_MARKERS: Record<DecisionKind, { icon: LucideIcon; label: string }> = {
@@ -22,7 +23,6 @@ const KIND_MARKERS: Record<DecisionKind, { icon: LucideIcon; label: string }> = 
 }
 
 const ROW_CLASS = "flex w-full min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs hover:bg-hover"
-const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink"
 
 /** Answers whether the action succeeded; a failure shows in the row. */
 type RunAction = (action: () => Promise<unknown>) => Promise<boolean>
@@ -46,7 +46,7 @@ export function DecideInbox({ items, expandedId, onToggle, size = "dense", ...co
   return (
     <ul className="flex min-w-0 flex-col">
       {items.map((item) => (
-        <DecisionRow key={item.id} item={item} ageText={ageLabel(item.at, nowMs)} isExpanded={item.id === expandedId}
+        <DecisionRow key={item.id} item={item} ageText={formatAge(item.at, nowMs)} isExpanded={item.id === expandedId}
           onToggle={() => onToggle(item.id)} size={size} {...controlProps} />
       ))}
     </ul>
@@ -108,7 +108,7 @@ function DecisionControl({ item, run, brainstorm, onOpenPlan, onAskAnswered, siz
     case "planApproval":
       return (
         <div className="flex items-center gap-1">
-          <button type="button" className={cn(TEXT_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])} onClick={() => onOpenPlan(item.planId)}>Open plan</button>
+          <button type="button" className={cn(OUTLINED_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])} onClick={() => onOpenPlan(item.planId)}>Open plan</button>
         </div>
       )
   }
@@ -145,7 +145,7 @@ function AskControls({ ask, run, onAnswered, size }: { ask: Ask; run: RunAction;
               <div className="flex min-w-0 items-center gap-1.5">
                 <span className="min-w-0 flex-1 break-words font-medium text-ink">{option.label}</span>
                 {isRecommended && <span className="shrink-0 text-warning">recommended</span>}
-                <button type="button" disabled={isSending} className={cn(TEXT_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}
+                <button type="button" disabled={isSending} className={cn(OUTLINED_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}
                   aria-label={`${isRecommended ? "Accept" : "Choose"} ${option.label}`} onClick={() => void send({ option: index })}>
                   {isRecommended ? "Accept" : "Choose"}
                 </button>
@@ -160,7 +160,7 @@ function AskControls({ ask, run, onAnswered, size }: { ask: Ask; run: RunAction;
         <textarea aria-label="Own answer" value={ownAnswer} readOnly={isSending} rows={Math.max(ownAnswer.split("\n").length, 1)}
           onChange={(event) => setOwnAnswer(event.target.value)}
           className={cn("w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider focus:ring-divider-strong", FIELD_SIZE_CLASS[size])} />
-        <button type="button" disabled={isSending || isOwnAnswerEmpty} className={cn(TEXT_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}
+        <button type="button" disabled={isSending || isOwnAnswerEmpty} className={cn(OUTLINED_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}
           onClick={() => void send({ text: ownAnswer.trim() })}>Send own answer</button>
       </div>
     </div>

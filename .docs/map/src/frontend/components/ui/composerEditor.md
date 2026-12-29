@@ -39,9 +39,9 @@ The message box and the in-place editing of rendered markdown load the same setu
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MARKDOWN_DRAFT`](composerEditor/markdownDraft.ts.md#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 | Its keys run at `Prec.high`: a field's own keys need `Prec.highest` to come first. | `src/frontend/components/ui/composerEditor/markdownDraft.ts:33-43` |
-| [`composerCommandNames`](composerEditor/composerHighlighting.ts.md#interface-composerCommandNames) | constant | ×1 | ×1 | The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft). | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:8-11` |
+| [`composerCommandNames`](composerEditor/composerHighlighting.ts.md#interface-composerCommandNames) | constant | ×1 | ×1 | The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft). | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:9-12` |
 | [`continueListOrBreakLine`](composerEditor/markdownEditing.ts.md#interface-continueListOrBreakLine) | function | ×1 | ×1 | Starts the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:40-42` |
-| [`mathRanges`](composerEditor/liveMath.ts.md#interface-mathRanges) | function | ×1 | ×1 | The formulas outside of code, in document order. | `src/frontend/components/ui/composerEditor/liveMath.ts:66-74` |
+| [`mathRanges`](composerEditor/liveMath.ts.md#interface-mathRanges) | function | ×1 | ×1 | The formulas outside of code, in document order. | `src/frontend/components/ui/composerEditor/liveMath.ts:54-62` |
 
 **`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:33-43` · constant · ×2 files · ×2 uses
 
@@ -51,7 +51,7 @@ export const MARKDOWN_DRAFT: Extension[]
 
 Its keys run at `Prec.high`: a field's own keys need `Prec.highest` to come first.
 
-**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:8-11` · constant · ×1 files · ×1 uses
+**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:9-12` · constant · ×1 files · ×1 uses
 
 ```ts
 export const composerCommandNames
@@ -67,7 +67,7 @@ export function continueListOrBreakLine(view: EditorView): boolean
 
 Starts the next item in a list, else a new line.
 
-**`mathRanges`** · `src/frontend/components/ui/composerEditor/liveMath.ts:66-74` · function · ×1 files · ×1 uses
+**`mathRanges`** · `src/frontend/components/ui/composerEditor/liveMath.ts:54-62` · function · ×1 files · ×1 uses
 
 ```ts
 export function mathRanges(state: EditorState): MathRange[]

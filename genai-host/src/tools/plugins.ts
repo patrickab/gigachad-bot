@@ -2,8 +2,7 @@
 // Plugins are found by the thread's workspace, a worktree counts as its main checkout.
 import { isRecord } from "../json.ts";
 import type { Tool, ToolResult } from "harness-bridge/tools";
-import { BackendError } from "./backend.ts";
-import type { ToolDeps, ToolFactory } from "./deps.ts";
+import { answerUnlessRefused, type ToolDeps, type ToolFactory } from "./deps.ts";
 
 type WorkspacePlugin = {
   plugin: string;
@@ -28,12 +27,7 @@ export const pluginTools: ToolFactory = (deps) => {
   async function inWorkspace(session: Parameters<ToolDeps["sessionWorkspace"]>[0], use: (workspace: string) => Promise<string>): Promise<ToolResult> {
     const workspace = await deps.sessionWorkspace(session);
     if (workspace === undefined) return { text: "Plugins belong to a project: this session has no working directory here.", isError: true };
-    try {
-      return { text: clipped(await use(workspace)) };
-    } catch (error) {
-      if (error instanceof BackendError) return { text: error.message, isError: true };
-      throw error;
-    }
+    return answerUnlessRefused(async () => clipped(await use(workspace)));
   }
 
   const list: Tool = {

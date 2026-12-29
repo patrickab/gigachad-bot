@@ -2,21 +2,20 @@
 "use client"
 
 import Link from "next/link"
-import { memo, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { memo, useLayoutEffect, useRef, useState } from "react"
 import { FileText, FileType, Network, Shapes, type LucideIcon } from "lucide-react"
 import { fileViewerRawUrl } from "@/lib/client"
 import { FALLBACK_ASPECT, type AttachmentKind, type CanvasAttachment, type CanvasDocument, type CanvasFrame, type CanvasText } from "@/lib/domain/canvasDocument"
 import { attachmentName, attachmentTraits } from "@/lib/domain/canvasAttachments"
+import type { OffsetCamera } from "@/lib/domain/viewport"
 import { inkColor, splitHighlights, strokePath, type StrokeData } from "@/lib/drawing"
 import { baseName } from "@/lib/paths"
-import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { frameFontSize, MissingFile, useLoadFailure } from "@/components/content/MissingFile"
 import { canvasHref, fileHref, type MobileFileKind } from "../routes"
-import { attachmentHeight, contentBounds, fitCamera, pinchCamera, type Camera } from "./canvasGeometry"
-
-const PAN_THRESHOLD_PX = 8
+import { attachmentHeight, clampScale, contentBounds, fitCamera } from "./canvasGeometry"
+import { useTouchCamera } from "./useTouchCamera"
 
 const FILE_KIND: Partial<Record<AttachmentKind, MobileFileKind>> = {
   document: "document",
@@ -38,78 +37,19 @@ function attachmentHref(attachment: CanvasAttachment, canvasKey: string): string
   return fileKind ? fileHref(fileKind, attachment.path, canvasHref(canvasKey)) : canvasHref(attachment.path)
 }
 
-interface Pan { pointerId: number; startX: number; startY: number; camera: Camera; isMoving: boolean }
-
 export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument }) {
   const surfaceRef = useRef<HTMLDivElement>(null)
-  const [camera, setCamera] = useState<Camera | null>(null)
-  const cameraRef = useRef(camera)
-  useLayoutEffect(() => {
-    cameraRef.current = camera
-  })
-  const panRef = useRef<Pan | null>(null)
-  const touchIds = useRef(new Set<number>())
-  const wasPanned = useRef(false)
+  const [camera, setCamera] = useState<OffsetCamera | null>(null)
+  const gesture = useTouchCamera(surfaceRef, { camera, setCamera, clampScale })
 
   useLayoutEffect(() => {
-    if (cameraRef.current || !surfaceRef.current) return
+    if (camera || !surfaceRef.current) return
     const { width, height } = surfaceRef.current.getBoundingClientRect()
     setCamera(fitCamera(contentBounds(document), width, height))
-  }, [document])
-
-  useTwoFingerGesture(surfaceRef, {
-    begin: () => {
-      panRef.current = null
-      wasPanned.current = true
-      return cameraRef.current
-    },
-    update: (start, frame) => { if (start) setCamera(pinchCamera(start, frame)) },
-  })
-
-  const startPan = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (event.pointerType === "touch") touchIds.current.add(event.pointerId)
-    wasPanned.current = false
-    const isSingleFinger = touchIds.current.size <= 1
-    panRef.current = camera && event.isPrimary && isSingleFinger
-      ? { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, camera, isMoving: false }
-      : null
-  }
-
-  const movePan = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const pan = panRef.current
-    if (!pan || pan.pointerId !== event.pointerId) return
-    const deltaX = event.clientX - pan.startX
-    const deltaY = event.clientY - pan.startY
-    if (!pan.isMoving && Math.hypot(deltaX, deltaY) < PAN_THRESHOLD_PX) return
-    if (!pan.isMoving) {
-      // Captured only once moving, so that a tap still reaches a tile
-      pan.isMoving = true
-      wasPanned.current = true
-      event.currentTarget.setPointerCapture(event.pointerId)
-    }
-    setCamera({ ...pan.camera, x: pan.camera.x + deltaX, y: pan.camera.y + deltaY })
-  }
-
-  const endPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    touchIds.current.delete(event.pointerId)
-    if (panRef.current?.pointerId === event.pointerId) panRef.current = null
-  }
+  }, [document, camera])
 
   return (
-    <div
-      ref={surfaceRef}
-      className="relative h-full w-full touch-none select-none overflow-hidden"
-      onPointerDown={startPan}
-      onPointerMove={movePan}
-      onPointerUp={endPointer}
-      onPointerCancel={endPointer}
-      // A pan ending on a tile must not open it
-      onClickCapture={(event) => {
-        if (!wasPanned.current) return
-        event.preventDefault()
-        event.stopPropagation()
-      }}
-    >
+    <div ref={surfaceRef} className="relative h-full w-full touch-none select-none overflow-hidden" {...gesture}>
       {camera && (
         <div
           className="absolute left-0 top-0 origin-top-left"

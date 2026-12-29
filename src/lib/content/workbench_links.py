@@ -16,7 +16,7 @@ from lib.storage.json_docs import JsonDocs
 from lib.storage.storage_namespace import WORKBENCH_CHATS
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterable, Mapping
+    from collections.abc import Callable, Iterable
 
     from lib.host_files.file_roots import FileRoots
 
@@ -35,8 +35,6 @@ class Link:
     @classmethod
     def parse(cls, value: object) -> Link:
         """The link stored as *value*, an empty one when it is none."""
-        if isinstance(value, str):  # links stored before a file kept all its threads
-            return cls(active=value, threads=(value,))
         if not isinstance(value, dict):
             return cls()
         threads = tuple(thread_id for thread_id in value.get("sessions", []) if isinstance(thread_id, str))
@@ -95,16 +93,6 @@ class ThreadLinks:
                 moved=tuple(owed for owed in current.moved if owed != thread_id),
             )
         return self._update(path, discarded)
-
-    def rename(self, path: str, renamed: Mapping[str, str]) -> Link:
-        """Replace the ids linked to *path* by those *renamed* maps them to."""
-        def renaming(current: Link) -> Link:
-            return Link(
-                active=None if current.active is None else renamed.get(current.active, current.active),
-                threads=tuple(dict.fromkeys(renamed.get(thread_id, thread_id) for thread_id in current.threads)),
-                moved=tuple(dict.fromkeys(renamed.get(owed, owed) for owed in current.moved)),
-            )
-        return self._update(path, renaming)
 
     def forget_inside(self, folders: list[Path]) -> None:
         """Remove the links of *folders* and of the files inside them."""

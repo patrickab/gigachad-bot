@@ -1,10 +1,8 @@
 /**
  * Runs scouts through the factory command: starts one per job, waits for it, checks what it missed and retries those
  * paths once.
- * A factory that takes no typed answers is asked for a JSON block instead.
  */
 import type { AgentContract } from "agent-definitions/contracts";
-import { jsonBlockRules } from "../../plugin-kit.ts";
 import type { ScoutRun } from "./types.ts";
 
 // A scout queued inside the factory would use up its time limit before it ran
@@ -14,14 +12,9 @@ export const SCOUT_TIME_LIMIT_MS = 60 * 60 * 1000;
 const FINAL_SCOUT_STATES = ["done", "failed", "cancelled"];
 const UNKNOWN_SCOUT_CODE = "not_found";
 
-type ReportLength = "brief" | "normal" | "full";
-
-/**
- * What one scout is asked for. `task` says nothing of the form of a typed answer, `answer` is that answer's contract,
- * default none; `length` is that of its report, default "brief".
- */
+/** What one scout is asked for. `task` says nothing of the form of a typed answer, `answer` is that answer's contract. */
 export type ScoutRequest = { task: string; answer?: AgentContract<unknown> } & (
-  | { role?: "scout"; writes?: string[]; length?: ReportLength }
+  | { role?: "scout"; writes?: string[] }
   | { role: "explainer" }
 );
 
@@ -69,18 +62,13 @@ interface FactoryScout {
   interrupted: boolean;
   usage: { cost?: number } | null;
   report: string | null;
-  /** Absent from an older factory. */
+  /** Absent for a scout that left no typed answer. */
   answer?: unknown;
 }
 
 interface FactoryAnswer {
   result?: { scout?: FactoryScout };
   error?: { code: string; message: string };
-}
-
-/** The parts of the factory's listing of `scouts.start` this module reads. */
-interface StartListing {
-  params: { properties: { answer?: unknown } };
 }
 
 interface ScoutStartParams {
@@ -91,7 +79,7 @@ interface ScoutStartParams {
   /** The params of the type. */
   params: {
     repo: string;
-    length?: ReportLength;
+    length?: "brief";
     writes?: string[];
   };
 }
@@ -112,9 +100,7 @@ interface CommandOutput {
  * not stop the others. Outcomes in job order.
  */
 export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<JobOutcome[]> {
-  let listing: Promise<boolean> | undefined;
-  const takesTypedAnswers = (): Promise<boolean> => (listing ??= listsTypedAnswers(pass.factoryCommand));
-  const firstAttempts = await runScoutRound(pass, jobs, takesTypedAnswers);
+  const firstAttempts = await runScoutRound(pass, jobs);
 
   // The factory cannot cancel a scout, and two scouts must not write the same paths
   const needsRetry = (attempt: ScoutAttempt) => attempt.missed.length > 0 && !attempt.run.mayStillRun;
@@ -123,7 +109,7 @@ export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): 
     paths: firstAttempts[jobIndex].missed,
     deliveryDirectory: `${jobs[jobIndex].deliveryDirectory}-retry`,
   }));
-  const retryAttempts = await runScoutRound(pass, retryJobs, takesTypedAnswers);
+  const retryAttempts = await runScoutRound(pass, retryJobs);
   const retryAttemptByJobIndex = new Map(retriedJobIndices.map((jobIndex, retryIndex) => [jobIndex, retryAttempts[retryIndex]]));
 
   return jobs.map((job, jobIndex) => {
@@ -139,18 +125,11 @@ export function awaitScout(factoryCommand: string, scoutId: string): Promise<Sco
   return waitForEnding(factoryCommand, scoutId, Date.now() + SCOUT_TIME_LIMIT_MS);
 }
 
-async function runScoutRound(
-  pass: ScoutPass,
-  jobs: readonly ScoutJob[],
-  takesTypedAnswers: () => Promise<boolean>,
-): Promise<ScoutAttempt[]> {
+async function runScoutRound(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<ScoutAttempt[]> {
   // All prepared before the first start, so a `prepare` error fails before any scout runs
   const requests: ScoutRequest[] = [];
   for (const job of jobs) {
-    const request = await pass.prepare(job.paths, job.deliveryDirectory);
-    const { answer } = request;
-    const needsJsonBlock = answer !== undefined && !(await takesTypedAnswers());
-    requests.push(needsJsonBlock ? askingForJsonBlock(request, answer) : request);
+    requests.push(await pass.prepare(job.paths, job.deliveryDirectory));
   }
   const jobIndices = jobs.map((_, jobIndex) => jobIndex);
   return mapWithConcurrency(jobIndices, MAX_CONCURRENT_SCOUTS, async (jobIndex) => {
@@ -159,11 +138,6 @@ async function runScoutRound(
     const missed = await pass.missedOf(paths, run);
     return { run, missed };
   });
-}
-
-function askingForJsonBlock(request: ScoutRequest, contract: AgentContract<unknown>): ScoutRequest {
-  const asked = { ...request, answer: undefined, task: [request.task, ...jsonBlockRules(contract)].join("\n") };
-  return asked.role === "explainer" ? asked : { ...asked, length: "full" };
 }
 
 async function runScout(pass: ScoutPass, paths: readonly string[], request: ScoutRequest): Promise<ScoutRun> {
@@ -179,8 +153,7 @@ function startParamsOf(request: ScoutRequest, repositoryDir: string): ScoutStart
   const { task } = request;
   const answer = request.answer?.name;
   if (request.role === "explainer") return { type: "explainer", task, answer, params: { repo: repositoryDir } };
-  const { length = "brief", writes } = request;
-  return { type: "scout", task, answer, params: { repo: repositoryDir, length, writes } };
+  return { type: "scout", task, answer, params: { repo: repositoryDir, length: "brief", writes: request.writes } };
 }
 
 /** Gives up once `deadlineMs` (epoch) is over or a wait fails. */
@@ -223,17 +196,6 @@ function failureOf(scout: FactoryScout): string | null {
 
 function failedRun(scoutId: string | null, failure: string, mayStillRun: boolean): ScoutRun {
   return { scoutId, failure, costDollars: null, report: null, answer: null, mayStillRun };
-}
-
-/** Whether `scouts.start` takes the name of an answer's contract; any other outcome of the listing counts as an older factory. */
-async function listsTypedAnswers(factoryCommand: string): Promise<boolean> {
-  try {
-    const { exitCode, stdout } = await runFactoryCommand(factoryCommand, ["actions", "scouts.start", "--json"], "");
-    const { params } = JSON.parse(stdout) as StartListing;
-    return exitCode === 0 && params.properties.answer !== undefined;
-  } catch {
-    return false;
-  }
 }
 
 async function callFactory(

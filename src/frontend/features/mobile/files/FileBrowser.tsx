@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
 import Link from "next/link"
-import { Bot, ChevronRight, File, FileText, Folder, Image as ImageIcon, Search, Shapes, Sigma, type LucideIcon } from "lucide-react"
+import { Bot, ChevronRight, File, FileText, Folder, Image as ImageIcon, Shapes, Sigma, type LucideIcon } from "lucide-react"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
@@ -21,7 +21,7 @@ import { errorMessage } from "@/lib/utils"
 import { isCanvasPath } from "../canvas/CanvasList"
 import { MobileScreen } from "../MobileScreen"
 import { canvasHref, diskFileHref, documentHref, fileHref, FILES_HREF, folderHref, newSessionHref, projectHref } from "../routes"
-import { EmptyNote, ICON_BUTTON, LinkRow, SectionHeading, useShownSurface } from "../ui"
+import { EmptyNote, ICON_BUTTON, LinkRow, SearchField, SectionHeading, useShownSurface } from "../ui"
 
 function iconOf(path: string): LucideIcon {
   if (isCanvasPath(path) || isArchitecturePath(path)) return Shapes
@@ -74,13 +74,9 @@ function FileSearch({ folder, children }: { folder: string | null; children: Rea
     setQuery(text)
   }
   return <>
-    <label className="sticky top-0 z-10 mx-3 my-1 flex items-center gap-2 rounded-full border border-divider bg-surface px-4">
-      <Search className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
-      <input type="search" aria-label="Search files" placeholder="Search files" value={query} onChange={(event) => changeQuery(event.target.value)}
-        // Has the host list its files ahead of the first query
-        onFocus={() => { searchRootFiles("", null).catch(() => undefined) }}
-        spellCheck={false} autoCapitalize="off" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none [&::-webkit-search-cancel-button]:hidden placeholder:text-ink-faint" />
-    </label>
+    <SearchField label="Search files" query={query} onChange={changeQuery} className="sticky top-0 z-10 mx-3 my-1"
+      // Has the host list its files ahead of the first query
+      onFocus={() => { searchRootFiles("", null).catch(() => undefined) }} />
     {!needle ? children : <>
       <ErrorText className="px-4 py-2">{error}</ErrorText>
       {!shown && <LoadingPlaceholder />}

@@ -1,12 +1,8 @@
+// Tests the row an agent's call of the factory tool shows in the conversation.
 import { fireEvent, render, screen } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
-
-vi.mock("@/components/content/LaTeXMarkdown", () => ({
-  LaTeXMarkdown: ({ content }: { content: string }) => <div data-testid="markdown">{content}</div>,
-}))
+import { describe, expect, it } from "vitest"
 
 import "../FactoryTool"
-import "../MemoryTool"
 import { renderToolCall } from "../renderers"
 import type { ToolCall, ToolRun } from "../types"
 
@@ -28,13 +24,10 @@ const wave = {
 }
 
 describe("factory row", () => {
-  it.each([
-    ["factory", wave],
-    ["read_memories", { memory_store: "user", paths: ["a"] }],
-  ])("marks a %s call as running, done or failed for the row's styles", (name, args) => {
+  it("marks a call as running, done or failed for the row's styles", () => {
     const states: [ToolRun, string][] = [[{ isError: false, running: true }, "running"], [done("ok"), "done"], [done("refused", true), "failed"]]
     for (const [run, state] of states) {
-      const { unmount } = show(name, args, run)
+      const { unmount } = show("factory", wave, run)
       expect(document.querySelector(".pi-activity-row")!.getAttribute("data-status")).toBe(state)
       unmount()
     }
@@ -69,13 +62,6 @@ describe("factory row", () => {
     expect(screen.getByText("failed")).toBeTruthy()
   })
 
-  it("draws the card of a brainstorm result instead of the row", () => {
-    const details = { card: { v: 1, kind: "brainstorm", tone: "quiet", title: "brainstorm open" } }
-    show("factory", { action: "brainstorm.open" }, { ...done("ok"), result: { content: [{ type: "text", text: "ok" }], details } })
-    expect(screen.getByText("brainstorm open")).toBeTruthy()
-    expect(screen.queryByText("brainstorm.open")).toBeNull()
-  })
-
   it("uses the action name for an unknown action and a short id for a known one", () => {
     show("factory", { action: "waves.add", id: "3f2a91c0deadbeef", tasks: [{ key: "fix", title: "fix" }] }, done("building 5/6"))
     expect(screen.getByText("add tasks · 3f2a91c0 · 1 task")).toBeTruthy()
@@ -86,61 +72,6 @@ describe("factory row", () => {
   it("falls back to the default row for a missing action or unreadable tasks", () => {
     show("factory", { repo: "." })
     show("factory", { action: "waves.start", tasks: "two" })
-    expect(screen.getAllByText("default row")).toHaveLength(2)
-  })
-})
-
-describe("memory rows", () => {
-  it("ends in the figures of every tool row: the result's size, and a time from one second on", () => {
-    const figures = () => [...document.querySelectorAll(".pi-activity-row-tokens, .pi-activity-row-duration")].map((cell) => cell.textContent)
-    const args = { memory_store: "user", paths: ["a"] }
-    const { unmount } = show("read_memories", args, { ...done("x".repeat(400)), durationMs: 12 })
-    expect(figures()).toEqual(["~100", ""])
-    unmount()
-    show("read_memories", args, { ...done("x".repeat(400)), durationMs: 2300 })
-    expect(figures()).toEqual(["~100", "2.3s"])
-  })
-
-  it("summarises a read and renders its result as markdown", () => {
-    show("read_memories", { memory_store: "user", paths: ["preferences/food", "people/anna"] }, done("# food\n- oat milk"))
-    expect(screen.getByText("read · user · preferences/food, people/anna")).toBeTruthy()
-    open(/read · user/)
-    fireEvent.click(screen.getByRole("button", { name: "Result" }))
-    expect(screen.getByTestId("markdown").textContent).toBe("# food\n- oat milk")
-  })
-
-  it("matches the MCP name and lists as plain text", () => {
-    show("mcp__memory__list_memories", { memory_store: "gigachad-bot" }, done("plans/ 2 memories"))
-    expect(screen.getByText("list · gigachad-bot")).toBeTruthy()
-    open(/list · gigachad-bot/)
-    fireEvent.click(screen.getByRole("button", { name: "Result" }))
-    expect(document.querySelector(".pi-tool-call-output")?.textContent).toBe("plans/ 2 memories")
-    expect(screen.queryByTestId("markdown")).toBeNull()
-  })
-
-  it("shows one line per op when opened", () => {
-    show("apply_memory_ops", {
-      memory_store: "user",
-      ops: [
-        { op: "add", path: "preferences/food", text: "likes oat milk in coffee" },
-        { op: "update", path: "preferences/food", id: "a3f", text: "allergic to hazelnuts" },
-        { op: "retire", path: "preferences/food", id: "k2p" },
-      ],
-    }, done("ok"))
-    expect(screen.getByText("3 changes · preferences/food")).toBeTruthy()
-    expect(document.querySelector("[data-memory-op]")).toBeNull()
-    open(/3 changes/)
-    const lines = [...document.querySelectorAll("[data-memory-op]")].map((line) => line.textContent)
-    expect(lines).toEqual(["+likes oat milk in coffee", "~a3fallergic to hazelnuts", "−k2pretired"])
-  })
-
-  it("shows an error result in the danger colour and falls back on malformed arguments", () => {
-    show("read_memories", { memory_store: "user", paths: ["x"] }, done("error: not_found: x", true))
-    open(/read · user · x/)
-    fireEvent.click(screen.getByRole("button", { name: "Result" }))
-    expect(screen.getByText("error: not_found: x").closest("[data-error]")).toBeTruthy()
-    show("read_memories", { paths: [] })
-    show("apply_memory_ops", { ops: [{ path: "x" }] })
     expect(screen.getAllByText("default row")).toHaveLength(2)
   })
 

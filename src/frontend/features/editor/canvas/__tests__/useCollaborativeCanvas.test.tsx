@@ -3,19 +3,15 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { CanvasAcceptedBatch, CanvasDocument, CanvasMutation } from "@/lib/domain/canvasDocument"
-import type { CanvasEndpoint, ConnectionState } from "@/lib/client"
+import { ApiError, type CanvasEndpoint, type ConnectionState } from "@/lib/client"
 
-const api = vi.hoisted(() => {
-  class MockApiError extends Error {
-    constructor(message: string, readonly status: number) {
-      super(message)
-    }
-  }
-  return { ApiError: MockApiError, loadCanvasSnapshot: vi.fn(), submitCanvasMutations: vi.fn() }
-})
+const api = vi.hoisted(() => ({ loadCanvasSnapshot: vi.fn(), submitCanvasMutations: vi.fn() }))
 const stream = vi.hoisted(() => ({ subscribeToCanvasMutationBatches: vi.fn() }))
 
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 vi.mock("@/lib/client/streams/canvas", () => stream)
 
 import { useCollaborativeCanvas, type CollaborativeCanvas } from "@/features/editor/canvas/useCollaborativeCanvas"
@@ -120,7 +116,7 @@ describe("useCollaborativeCanvas", () => {
       const inFlight = Promise.withResolvers<{ revision: number }>()
       await closeWithQueuedEdit(inFlight.promise)
 
-      inFlight.reject(new api.ApiError("server restarting", 503))
+      inFlight.reject(new ApiError("server restarting", 503))
       await flush()
       act(() => vi.advanceTimersByTime(250))
       await flush()
@@ -237,7 +233,7 @@ describe("useCollaborativeCanvas", () => {
   })
 
   it("does not retry a rejected mutation or a malformed canvas", async () => {
-    api.submitCanvasMutations.mockRejectedValueOnce(new api.ApiError("invalid mutation", 422))
+    api.submitCanvasMutations.mockRejectedValueOnce(new ApiError("invalid mutation", 422))
     const { result } = renderHook(() => useCollaborativeCanvas(SOURCE))
     await flush()
     await edit(result, [page("first")])
@@ -245,7 +241,7 @@ describe("useCollaborativeCanvas", () => {
     expect(api.submitCanvasMutations).toHaveBeenCalledTimes(1)
     expect(result.current.status).toBe("error")
 
-    api.loadCanvasSnapshot.mockRejectedValueOnce(new api.ApiError("Canvas snapshot is not valid JSON", 422))
+    api.loadCanvasSnapshot.mockRejectedValueOnce(new ApiError("Canvas snapshot is not valid JSON", 422))
     const malformed = renderHook(() => useCollaborativeCanvas("/canvases/project/broken.canvas" as CanvasEndpoint))
     await flush()
     act(() => vi.advanceTimersByTime(60_000))

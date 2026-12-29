@@ -6,6 +6,7 @@ import { createElement, useCallback, useEffect, useRef, useState, type Component
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { loadPluginPage, watchPlugin } from "@/lib/client"
+import { describeError } from "@/lib/utils"
 import { createPluginHost, pageComponent, type PluginHost } from "./hostApi"
 import { HtmlPage } from "./HtmlPage"
 
@@ -30,7 +31,7 @@ export function PluginTab({ slug, name, title }: { slug: string; name: string; t
       setPage({ version, host, ...(kind === "html" ? { html: source } : { component: pageComponent(source, host.importableModules) }) })
       setFailure(null)
     }).catch((cause: unknown) => {
-      if (!loading.signal.aborted) setFailure(cause instanceof Error ? cause.message : String(cause))
+      if (!loading.signal.aborted) setFailure(describeError(cause))
     })
     return () => loading.abort()
   }, [slug, name, version])

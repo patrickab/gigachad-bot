@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 from lib.storage.data_store import InvalidStorageKey, validate_key
@@ -28,7 +27,6 @@ PROJECT_JSON = "project.json"
 # The project catalog: names, slugs, archived flags.
 META_JSON = "projects-meta.json"
 PROJECTS_META = f"{CHAT}/{META_JSON}"
-DEFAULT_SANDBOX_SCOPE = "workspace"
 
 
 def _part(value: str, label: str) -> str:
@@ -111,50 +109,6 @@ def upload_id(key: str) -> str | None:
         case ["attachment", "project", _, "chat", chat_id, *name] if name:
             return "/".join([chat_id, *name])
     return None
-
-
-def sandbox_scope(scope: str) -> str:
-    return _part(scope, "sandbox scope")
-
-
-def sandbox_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
-    return f"{SANDBOX}/{_part(chat_id, 'chat ID')}/{sandbox_scope(scope)}"
-
-
-def sandbox_run(chat_id: str, tool_call_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
-    return f"{sandbox_prefix(chat_id, scope)}/runs/{_part(tool_call_id, 'tool call ID')}.json"
-
-
-def sandbox_run_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
-    return f"{sandbox_prefix(chat_id, scope)}/runs"
-
-
-def sandbox_manifest(chat_id: str, manifest_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
-    return f"{sandbox_prefix(chat_id, scope)}/manifests/{_part(manifest_id, 'manifest ID')}.json"
-
-
-def sandbox_manifest_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str:
-    return f"{sandbox_prefix(chat_id, scope)}/manifests"
-
-
-@dataclass(frozen=True)
-class SandboxKey:
-    """The parts of a `sandbox/<chat_id>/<scope>/<manifests|runs>/<file>` key."""
-
-    chat_id: str
-    scope: str
-    kind: str
-    name: str
-
-
-def parse_sandbox_key(key: str) -> SandboxKey | None:
-    """The parts of a sandbox manifest or run key, None for any other key."""
-    parts = key.split("/")
-    if len(parts) != 5 or parts[0] != SANDBOX or parts[3] not in ("manifests", "runs"):
-        return None
-    return SandboxKey(chat_id=parts[1], scope=parts[2], kind=parts[3], name=parts[4])
-
-
 
 
 def sandbox_asset(sha256: str) -> str:

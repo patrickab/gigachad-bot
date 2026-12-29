@@ -41,13 +41,14 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](decoupling-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/explain-pass.ts`](explain-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/findings.ts`](findings.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](workflow-pass.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`acceptIfReadable`](#interface-acceptIfReadable) | function | ×3 | ×4 | Refuses a report that `read` throws on, with its message; else `accept` stores what was read. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-84` |
+| [`acceptIfReadable`](#interface-acceptIfReadable) | function | ×3 | ×3 | Refuses a report that `read` throws on, with its message; else `accept` stores what was read. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-84` |
 | [`collectOpenJobs`](#interface-collectOpenJobs) | function | ×3 | ×4 | Waits for the scouts of `kinds` an aborted run of this exploration left open and settles them; starts none. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:61-70` |
 | [`runRecordedJobs`](#interface-runRecordedJobs) | function | ×3 | ×3 | One recorded scout per job, then one retry for the paths it missed. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:37-58` |
 | [`pathsOfJob`](#interface-pathsOfJob) | function | ×2 | ×3 | The names under which outcomes list what a job works on. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:22-34` |
@@ -55,7 +56,7 @@ Facts:
 
 <a id="interface-acceptIfReadable"></a>
 
-**`acceptIfReadable`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-84` · function · ×3 files · ×4 uses
+**`acceptIfReadable`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-84` · function · ×3 files · ×3 uses
 
 ```ts
 export async function acceptIfReadable<Content>(

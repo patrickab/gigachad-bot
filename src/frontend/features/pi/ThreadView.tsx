@@ -478,11 +478,13 @@ export function ThreadView({
 
   const connectionNotice: Notice | null = connection === "offline" ? { id: "closed", text: OFFLINE_NOTICE, tone: "error" } : null
   const readNotice: Notice | null = error ? { id: "read", text: error, tone: "error" } : null
+  const secretsNotice: Notice | null = secrets.error ? { id: "secrets", text: secrets.error, tone: "error" } : null
   const waitingNotice: Notice | null = followUps.waiting
     ? { id: "waiting", text: followUps.waiting, tone: "info", action: { label: "Take back", run: () => editTakenBack(followUps.takeBack()), disabled: followUps.isSending } }
     : null
   const compactionNotice: Notice | null = compactionFailure === undefined ? null : { id: "compaction", text: describeError(compactionFailure), tone: "error" }
-  const viewNotices = [connectionNotice, readNotice, waitingNotice, compactionNotice, notice].filter((shown): shown is Notice => shown !== null)
+  const viewNotices = [connectionNotice, readNotice, secretsNotice, waitingNotice, compactionNotice, notice]
+    .filter((shown): shown is Notice => shown !== null)
   const runNoticeCommand = (name: string, args: string) => void actions.command(name, args).catch(showError)
   const notices = [...viewNotices, ...liveNotices.map((live) => composerNotice(live, runNoticeCommand))]
   const secretCards = secrets.requests.map((request) => (

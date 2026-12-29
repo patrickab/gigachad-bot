@@ -62,7 +62,7 @@ interface ControlSizes {
 }
 const MOUSE_CONTROLS: ControlSizes = { hitSize: 28, hitInside: 8, removeOutside: 0, handlesEdge: 32, gripsEdge: 44, removeWidth: 72 }
 const FINGER_CONTROLS: ControlSizes = { hitSize: 44, hitInside: 10, removeOutside: 12, handlesEdge: 44, gripsEdge: 64, removeWidth: 96 }
-const controlSizes = () => window.matchMedia?.("(pointer: coarse)").matches ? FINGER_CONTROLS : MOUSE_CONTROLS
+const controlSizes = () => window.matchMedia("(pointer: coarse)").matches ? FINGER_CONTROLS : MOUSE_CONTROLS
 
 const TEXT_INPUT_CLASS = "nodrag nopan nowheel absolute inset-0 h-full w-full resize-none overflow-hidden border-0 bg-transparent p-0 outline-none"
 const KIND_CLASS = "block max-w-full truncate text-[11px] leading-(--kind-line-height) text-ink-subtle"

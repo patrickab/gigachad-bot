@@ -3,6 +3,7 @@
  * and removed file. Files parsed with errors are listed on stderr; a usage error exits 2.
  */
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { renderMap } from "../render/render.ts";
 import { resolveRepositoryArgument } from "./repository.ts";
 
@@ -16,29 +17,21 @@ interface RenderCommandOptions {
   outDir: string | null;
 }
 
-/** Null for a usage error. */
-function parseArguments(args: readonly string[]): RenderCommandOptions | null {
-  const positionals: string[] = [];
-  let outDir: string | null = null;
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index]!;
-    if (arg === "--out") {
-      const value = args[++index];
-      // A following flag is no value: `--out --x` must not render into a directory named "--x"
-      const isValueMissing = value === undefined || value.startsWith("-");
-      if (isValueMissing) return null;
-      outDir = resolve(value);
-    } else if (arg.startsWith("-")) return null;
-    else positionals.push(arg);
-  }
-  if (positionals.length !== 1) return null;
+function parseArguments(args: readonly string[]): RenderCommandOptions {
+  // parseArgs would take a lone dash as a repository or a value
+  if (args.includes("-")) throw new Error('unknown argument "-"');
+  const { values, positionals } = parseArgs({ args: [...args], options: { out: { type: "string" } }, allowPositionals: true });
+  if (positionals.length !== 1) throw new Error(`expected one repository, got ${positionals.length}`);
+  const outDir = values.out === undefined ? null : resolve(values.out);
   return { repositoryArgument: positionals[0]!, outDir };
 }
 
 export async function run(args: readonly string[]): Promise<number> {
-  const options = parseArguments(args);
-  if (options === null) {
-    process.stderr.write(`${USAGE}\n`);
+  let options: RenderCommandOptions;
+  try {
+    options = parseArguments(args);
+  } catch (error) {
+    process.stderr.write(`repo-map render: ${(error as Error).message}\n${USAGE}\n`);
     return EXIT_USAGE;
   }
   const { store, findRepositoryDir } = await resolveRepositoryArgument(options.repositoryArgument);

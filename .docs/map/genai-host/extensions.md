@@ -18,4 +18,5 @@ Agent threads run as processes of Pi, the coding agent program, outside genai-ho
 
 ## Imports from
 
+- [`genai-host/src/`](src.md)
 - [`genai-host/src/zettelkasten/`](src/zettelkasten.md)

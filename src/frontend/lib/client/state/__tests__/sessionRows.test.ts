@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import type { SocketObserver } from "../../streams/threadSocket"
-import { sessionRowList, watchSessionRows } from "../sessionRows"
+import { sessionRowsResource, watchSessionRows } from "../sessionRows"
 import { resetResources } from "../resource"
 import { backendConfigResource } from "../resources"
 
@@ -14,7 +14,7 @@ const backend = vi.hoisted(() => ({
 }))
 
 vi.mock("../../api", () => ({
-  fetchThreads: async ({ threadIds }: { threadIds?: readonly string[] }) => {
+  fetchThreads: async (threadIds?: string[]) => {
     backend.reads.push(threadIds ?? null)
     return [...backend.threads].filter(([id]) => threadIds?.includes(id) ?? true).map(([, thread]) => thread)
   },
@@ -29,12 +29,12 @@ function put(threadId: string, title: string, minute: number, extra: Partial<Thr
   backend.threads.set(threadId, { threadId, title, updatedAt, cwd: "/app", pinned: false, status: "idle", ...extra } as Partial<ThreadSummary>)
 }
 
-const titles = () => sessionRowList().get()?.map((row) => row.title)
+const titles = () => sessionRowsResource.get()?.map((row) => row.title)
 let stops: (() => void)[] = []
 
 async function watchList() {
-  stops = [sessionRowList().subscribe(() => {}), watchSessionRows()]
-  await sessionRowList().load()
+  stops = [sessionRowsResource.subscribe(() => {}), watchSessionRows()]
+  await sessionRowsResource.load()
 }
 
 beforeEach(async () => {
@@ -47,7 +47,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   for (const stop of stops) stop()
-  resetResources()
 })
 
 it("re-reads only the announced threads, also when one of them is gone", async () => {

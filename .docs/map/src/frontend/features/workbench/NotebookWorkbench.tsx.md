@@ -52,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookWorkbench`](#interface-NotebookWorkbench) | function | ×0 | ×0 | The notebook stays the source of truth: Neovim's buffer of its percent text is never on disk, `:w` applies it. `:q`… | `src/frontend/features/workbench/NotebookWorkbench.tsx:31-91` |
+| [`NotebookWorkbench`](#interface-NotebookWorkbench) | function | ×0 | ×0 | The notebook stays the source of truth: Neovim's buffer of its percent text is never on disk, `:w` applies it. `:q`… | `src/frontend/features/workbench/NotebookWorkbench.tsx:31-90` |
 
 <a id="interface-NotebookWorkbench"></a>
 
-**`NotebookWorkbench`** · `src/frontend/features/workbench/NotebookWorkbench.tsx:31-91` · function · ×0 files · ×0 uses
+**`NotebookWorkbench`** · `src/frontend/features/workbench/NotebookWorkbench.tsx:31-90` · function · ×0 files · ×0 uses
 
 ```tsx
 export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkbenchProps)

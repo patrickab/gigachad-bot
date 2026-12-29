@@ -11,7 +11,7 @@ import { callFactory } from "@/lib/client"
 import { parseFactoryAnswer, type FactoryInsights } from "@/lib/domain/factoryAnswers"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
 import {
-  DistributionChart, formatShare, presentEntries, StackedBarChart, type ChartPoint, type ChartRow, type StackedRow,
+  DistributionChart, Figure, formatShare, NOTE, presentEntries, StackedBarChart, UNKNOWN, type ChartPoint, type ChartRow, type StackedRow,
 } from "./InsightCharts"
 import { BlockerViews, ErrorLogView } from "./InsightBlockers"
 import { ContextViews } from "./InsightContext"
@@ -22,15 +22,12 @@ import { StandstillViews } from "./InsightStandstills"
 import { SummaryViews, type OpenWave } from "./InsightSummary"
 import { InsightSwimlanes } from "./InsightSwimlanes"
 import { formatCost, formatDuration, formatTokens } from "@/lib/domain/factory"
-import { nextWaveSort, roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveSort } from "./waveAnalytics"
+import { CELL, FIGURE_CELL, SortableHead, type Sort } from "./sortableTable"
+import { roleSumCellText, sortedWaveRows, waveCellText, waveColumns } from "./waveAnalytics"
 import { describeError } from "@/lib/utils"
 
-const UNKNOWN = "unknown"
 const ALL_WAVES = ""
-const CELL = "whitespace-nowrap px-1.5 py-0.5 text-left"
-const FIGURE_CELL = "whitespace-nowrap px-1.5 py-0.5 text-right font-mono tabular-nums"
 const SECTION_TITLE = "font-sans text-[12px] text-ink"
-const NOTE = "font-sans text-[9px] text-ink-faint"
 
 type Wave = { id: string; tag: string }
 type Loaded<T> = ReturnType<typeof useLoaded<string, T>>
@@ -91,7 +88,7 @@ export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode {
 }
 
 function Insights({ answer, onOpenWave }: { answer: FactoryInsights; onOpenWave: OpenWave }) {
-  // An older factory release answers without a summary
+  // The factory summarizes only all waves together, not one wave
   if (!answer.summary) return <InsightDetails answer={answer} />
   return (
     <>
@@ -182,16 +179,6 @@ function Headline({ answer }: { answer: FactoryInsights }) {
         <Figure label="Cache share" value={formatKnown(totals.cacheShare, formatShare)} />
       </div>
     </section>
-  )
-}
-
-function Figure({ label, value, isLarge = false }: { label: string; value: string; isLarge?: boolean }) {
-  const figureClass = value === UNKNOWN ? "font-sans text-ink-faint" : "font-mono tabular-nums text-ink"
-  return (
-    <div className="flex flex-col">
-      <span className="text-[10px] text-ink-faint">{label}</span>
-      <span aria-label={label} className={`${figureClass} ${isLarge ? "text-[15px]" : "text-[12px]"}`}>{value}</span>
-    </div>
   )
 }
 
@@ -355,7 +342,7 @@ function LoadedWaveTable({ wave }: { wave: Wave }) {
 
 function WaveAgentsTable({ table }: { table: WaveTable }) {
   const openAgentWindow = useAgentWindow()
-  const [sort, setSort] = useState<WaveSort>(null)
+  const [sort, setSort] = useState<Sort>(null)
   const columns = waveColumns(table.rows)
   const rows = sortedWaveRows(table.rows, columns, sort)
   const roleSums = Object.entries(table.byRole) as [AgentType, RoleSum][]
@@ -363,25 +350,7 @@ function WaveAgentsTable({ table }: { table: WaveTable }) {
   return (
     <div className="overflow-x-auto">
       <table aria-label={`Agents of ${table.tag}`} className="border-collapse">
-        <thead>
-          <tr>
-            {columns.map((column) => {
-              const direction = sort?.key === column.key ? sort.direction : null
-              return (
-                <th
-                  key={column.key}
-                  scope="col"
-                  aria-sort={direction === null ? undefined : direction === "asc" ? "ascending" : "descending"}
-                  onClick={() => setSort((latest) => nextWaveSort(latest, column.key))}
-                  className={`${CELL} cursor-pointer select-none font-normal text-ink-faint hover:bg-hover`}
-                >
-                  {column.label}
-                  {direction !== null && (direction === "asc" ? " ▲" : " ▼")}
-                </th>
-              )
-            })}
-          </tr>
-        </thead>
+        <SortableHead columns={columns} sort={sort} setSort={setSort} />
         <tbody>
           {rows.map((row) => (
             <tr

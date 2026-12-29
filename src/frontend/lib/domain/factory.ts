@@ -2,11 +2,12 @@
 // Types of the factory release are imported as types only, so the bundle carries none of it.
 
 import type {
-  AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
-  GatePhase, Promotion, TaskListRow, ReleaseStatus, ResolvedSettings, ReviewStatus, RoundTrigger, ScoutView, Settings, StoredSettings, TaskActionName,
-  TaskView, TimelineData, TimelineKind, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
+  AgentRow, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
+  Promotion, RoundTrigger, TaskListRow, ReleaseStatus, ResolvedSettings, ScoutView, Settings, StoredSettings, TaskActionName,
+  TaskView, TimelineData, TimelineEntry, TimelineKind, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
+import { formatCount } from "@/lib/utils"
 
 type Schemas = components["schemas"]
 
@@ -95,7 +96,7 @@ export function compactStateLabel(state: string): string {
 /** `input` is uncached input tokens; `cost` is dollars rounded to cents. */
 export type FactoryUsage = Usage
 
-/** A row of `tasks.list`; an older factory lists whole tasks. */
+/** A row of `tasks.list`. */
 export type FactoryTask = TaskListRow
 export type FactoryTaskDetail = TaskView
 
@@ -126,24 +127,11 @@ export interface FactoryTaskRemoval {
 
 export type FactoryPreview = Schemas["Preview"]
 
-/** What opened a round; `hooks` only in rounds an older factory stored. */
-export type FactoryRoundTrigger = RoundTrigger | "hooks"
-/** `hooks` only from an older factory. */
-export type FactoryGatePhase = GatePhase | "hooks"
-/** `timeout` only from an older factory. */
-export type FactoryReviewStatus = ReviewStatus | "timeout"
-
-export type FactoryTimelineData = Omit<TimelineData, "round" | "gate" | "review"> & {
-  round: Omit<TimelineData["round"], "trigger"> & { trigger: FactoryRoundTrigger }
-  gate: Omit<TimelineData["gate"], "phase"> & { phase: FactoryGatePhase }
-  review: Omit<TimelineData["review"], "status"> & { status: FactoryReviewStatus }
-}
-
+/** What opened a round. */
+export type FactoryRoundTrigger = RoundTrigger
+export type FactoryTimelineData = TimelineData
 export type FactoryTimelineKind = TimelineKind
-
-export type FactoryTimelineEntry = {
-  [Kind in FactoryTimelineKind]: { at: string; kind: Kind; data: FactoryTimelineData[Kind] }
-}[FactoryTimelineKind]
+export type FactoryTimelineEntry = TimelineEntry
 
 /** `tasks.timeline`: the entries after `since`, `next` the cursor for the following read. */
 export interface FactoryTimeline {
@@ -174,16 +162,12 @@ export type FactoryAgentRow = AgentRow
 export type FactoryScout = ScoutView
 /** A wave's orchestrator; `wave`, its wave's id, is its key. */
 export type FactoryOrchestrator = OrchestratorView
-/** An answer without `version`, from an older factory or a stored copy, counts as version 1. */
-export type FactoryVersioned<Answer extends { version: number }> = Omit<Answer, "version"> & { version?: number }
 /** `waves.list`; `brainstorm` is null outside a factory session. */
-export type FactoryWaveList = FactoryVersioned<Omit<WavesListAnswer, "brainstorm" | "workspaces">> & { brainstorm: FactoryVersioned<BrainstormAnswer> | null }
-/** A row of part `waveRows` of `waves.list`. */
-export type FactoryWaveRow = WaveListRow
-/** A wave row with the fields an older factory's row lacks. */
-export type FactoryBoardWave = FactoryWaveRow & Required<Pick<FactoryWaveRow, "origin" | "createdAt" | "usage" | "endedAt">>
+export type FactoryWaveList = Omit<WavesListAnswer, "workspaces">
+/** A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. */
+export type FactoryWaveRow = Required<WaveListRow>
 /** `waves.list` read with `parts`: only the parts asked for are there. */
-export type FactoryWaveListParts = Partial<FactoryWaveList & Pick<WavesListParts, "waveRows" | "activeAgents" | "cost">>
+export type FactoryWaveListParts = Pick<FactoryWaveList, "version"> & Partial<Omit<FactoryWaveList, "version"> & Pick<WavesListParts, "activeAgents" | "cost"> & { waveRows: FactoryWaveRow[] }>
 
 export type FactoryWaveTaskReview = FactoryWaveReview & { key: string; taskId: string }
 
@@ -195,7 +179,7 @@ export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks"> {
   contracts: string[]
 }
 
-export type FactoryPlan = FactoryVersioned<PlanAnswer>
+export type FactoryPlan = PlanAnswer
 /** `cost` is in dollars, `waves` are tags, oldest first. */
 export type FactoryPlanSpecification = PlanAnswer["specifications"][number]
 /** `cost` is in dollars. */
@@ -240,12 +224,22 @@ export function formatCost(dollars: MaybeKnown): string {
   return formatKnown(dollars, (known) => `$${known.toFixed(known < ONE_CENT ? 4 : 2)}`)
 }
 
-/** `950`, `48.2k`, `3.1M`. */
+/** `950`, `48.2k`, `3.14M`. */
 export function formatTokens(count: MaybeKnown): string {
-  return formatKnown(count, (known) => {
-    if (known >= 1_000_000) return `${(known / 1_000_000).toFixed(1)}M`
-    return known >= 1_000 ? `${(known / 1_000).toFixed(1)}k` : String(Math.round(known))
-  })
+  return formatKnown(count, (known) => formatCount(Math.round(known)))
+}
+
+const MS_PER_MINUTE = 60_000
+
+/** How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. */
+export function formatAge(at: string, nowMs: number): string {
+  const minutes = Math.max(0, Math.floor((nowMs - Date.parse(at)) / MS_PER_MINUTE))
+  if (Number.isNaN(minutes)) return ""
+  if (minutes < 60) return `${minutes}min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h`
+  const days = Math.floor(hours / 24)
+  return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`
 }
 
 /** `42s`, `12m 34s`, `1h 5m`. */

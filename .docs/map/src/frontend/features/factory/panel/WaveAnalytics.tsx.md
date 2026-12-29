@@ -22,7 +22,7 @@ State:
 Facts:
 - The load functions passed to `useLoaded` are module level on purpose: they have to keep their identity
 - `waves.table` is not run through the answer parser, unlike `insights`
-- An older factory release answers without a summary: the details then show directly instead of behind a fold
+- The factory summarizes only all waves together: for a single wave the details show directly instead of behind a fold
 - Reasoning tokens are part of the output tokens, so they are left out of the token stack
 - The per-task bars show the median, because the answer gives no mean
 - Specifications and the chart of wall time by role appear only for all waves; swimlanes only for one wave
@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/features/factory/panel/InsightSummary.tsx`](InsightSummary.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](agentWindow.ts.md)
+- [`src/frontend/features/factory/panel/sortableTable.tsx`](sortableTable.tsx.md)
 - [`src/frontend/features/factory/panel/waveAnalytics.ts`](waveAnalytics.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
@@ -61,11 +62,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:61-91` |
+| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` |
 
 <a id="interface-WaveAnalytics"></a>
 
-**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:61-91` · function · ×1 files · ×2 uses
+**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` · function · ×1 files · ×2 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

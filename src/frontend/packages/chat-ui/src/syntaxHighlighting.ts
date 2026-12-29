@@ -60,17 +60,13 @@ const SHIKI_OPTIONS = {
   defaultColor: false,
 } as const
 
-/** Highlighted HTML. Unknown languages show as plain text, "" when highlighting fails. */
+/** Highlighted HTML. Unknown languages and code their grammar cannot colour show as plain text. */
 export async function highlightCode(code: string, lang: string): Promise<string> {
   const { highlighter: hl, language } = await getShikiFor(lang)
   try {
     return hl.codeToHtml(code, { lang: language, ...SHIKI_OPTIONS })
   } catch {
-    try {
-      return hl.codeToHtml(code, { lang: PLAIN_TEXT, ...SHIKI_OPTIONS })
-    } catch {
-      return ""
-    }
+    return hl.codeToHtml(code, { lang: PLAIN_TEXT, ...SHIKI_OPTIONS })
   }
 }
 
@@ -86,8 +82,8 @@ export interface HighlightedLines {
 }
 
 export interface IncrementalHighlighter {
-  /** Null when highlighting fails. Calls resolve in the order made. */
-  highlight(code: string): Promise<HighlightedLines | null>
+  /** Calls resolve in the order made. */
+  highlight(code: string): Promise<HighlightedLines>
 }
 
 const lineMarkup = (html: string) => html.slice(html.indexOf("<code>") + 6, html.lastIndexOf("</code>"))
@@ -150,12 +146,7 @@ export function createIncrementalHighlighter(lang: string): IncrementalHighlight
       } catch {
         startOver(null)
         language = PLAIN_TEXT
-        try {
-          return run()
-        } catch {
-          startOver(null)
-          return null
-        }
+        return run()
       }
     },
   }

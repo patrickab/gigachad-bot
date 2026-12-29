@@ -78,7 +78,7 @@ const server = await createToolServer({
 });
 ```
 
-- The types and what each promises: [`src/messagePools/types.ts`](../src/messagePools/types.ts). A complete small owner: [`test/consumer/messagePools.consumer.ts`](../test/consumer/messagePools.consumer.ts)
+- The types and what each promises: [`src/messagePools/types.ts`](../src/messagePools/types.ts). A complete small owner: [`test/messagePools/poolConsumer.ts`](../test/messagePools/poolConsumer.ts)
 - The tool is an ordinary tool: a session has it once its grant names it. `toolName` is its name, which the texts agents read mention
 - Delivery to sessions starts with the server, with what an earlier run left undelivered. Pools belong to one server at most
 - Without a server everything works except reaching sessions addressed by their own id: enough when every address is a post

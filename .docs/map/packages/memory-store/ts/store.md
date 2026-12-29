@@ -57,15 +57,15 @@ A batch of edits first has its store checked, then runs under the one lock of th
 | [`MemoryOpResult`](store/write.ts.md#interface-MemoryOpResult) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:9` |
 | [`MemoryOpResult`](store/write.ts.md#interface-MemoryOpResult) | type | ×1 | ×1 |  | `packages/memory-store/ts/store/write.ts:38-40` |
 | [`applyMemoryOps`](store/write.ts.md#interface-applyMemoryOps) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:5` |
-| [`applyMemoryOps`](store/write.ts.md#interface-applyMemoryOps) | function | ×1 | ×1 | One result per op of the unvalidated `ops`, in their order; a failed op does not stop the others. | `packages/memory-store/ts/store/write.ts:265-273` |
+| [`applyMemoryOps`](store/write.ts.md#interface-applyMemoryOps) | function | ×1 | ×1 | One result per op of the unvalidated `ops`, in their order; a failed op does not stop the others. | `packages/memory-store/ts/store/write.ts:261-269` |
 | [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:6` |
 | [`defaultRoot`](store/paths.ts.md#interface-defaultRoot) | function | ×1 | ×2 |  | `packages/memory-store/ts/store/paths.ts:36-39` |
 | [`listMemories`](store/read.ts.md#interface-listMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:12` |
-| [`listMemories`](store/read.ts.md#interface-listMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:100-139` |
+| [`listMemories`](store/read.ts.md#interface-listMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:94-133` |
 | [`readMemories`](store/read.ts.md#interface-readMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:13` |
-| [`readMemories`](store/read.ts.md#interface-readMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:218-228` |
+| [`readMemories`](store/read.ts.md#interface-readMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:212-222` |
 | [`renderList`](store/read.ts.md#interface-renderList) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:15` |
-| [`renderList`](store/read.ts.md#interface-renderList) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:141-168` |
+| [`renderList`](store/read.ts.md#interface-renderList) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:135-162` |
 
 **`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:82-97` · function · ×5 files · ×5 uses
 
@@ -142,7 +142,7 @@ export type MemoryOpResult
 
 Defined in [`packages/memory-store/ts/store/write.ts`](store/write.ts.md#interface-applyMemoryOps)
 
-**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:265-273` · function · ×1 files · ×1 uses
+**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:261-269` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyMemoryOps(
@@ -168,7 +168,7 @@ export function defaultRoot(): string
 
 Defined in [`packages/memory-store/ts/store/read.ts`](store/read.ts.md#interface-listMemories)
 
-**`listMemories`** · `packages/memory-store/ts/store/read.ts:100-139` · function · ×1 files · ×1 uses
+**`listMemories`** · `packages/memory-store/ts/store/read.ts:94-133` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listMemories(memoryStore = "", path = "", options: StoreOptions = {}): Promise<MemoryListing>
@@ -178,7 +178,7 @@ export async function listMemories(memoryStore = "", path = "", options: StoreOp
 
 Defined in [`packages/memory-store/ts/store/read.ts`](store/read.ts.md#interface-readMemories)
 
-**`readMemories`** · `packages/memory-store/ts/store/read.ts:218-228` · function · ×1 files · ×1 uses
+**`readMemories`** · `packages/memory-store/ts/store/read.ts:212-222` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readMemories(
@@ -192,7 +192,7 @@ export async function readMemories(
 
 Defined in [`packages/memory-store/ts/store/read.ts`](store/read.ts.md#interface-renderList)
 
-**`renderList`** · `packages/memory-store/ts/store/read.ts:141-168` · function · ×1 files · ×1 uses
+**`renderList`** · `packages/memory-store/ts/store/read.ts:135-162` · function · ×1 files · ×1 uses
 
 ```ts
 export function renderList(listing: MemoryListing): string

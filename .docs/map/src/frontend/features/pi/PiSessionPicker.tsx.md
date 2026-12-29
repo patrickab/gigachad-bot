@@ -7,6 +7,7 @@ It gives one keyboard-driven place over all agent threads, whatever project they
 Consumes:
 - The live list of session rows with their statuses, read since the app's chrome mounted, not on opening
 - Archive, restore, pin and delete that write their result into that list
+- The sidebar's session delete, which also removes the composer draft
 - Transcripts for the previews (newest page): from the live state of a loaded thread, else requested
 - The content search over threads
 - A confirmation step before archiving or deleting a session with unmerged work
@@ -35,7 +36,7 @@ Facts:
 - A failed preview is not read again until it is retried or its row was left
 - The project list and status map are computed over all rows on every render, also while the panel is closed
 - Content hits leave out threads already matched by title or folder
-- Removing the thread of the front tab sends that tab to the start page while the picker stays open
+- Archiving or deleting the thread of the front tab sends that tab to the start page while the picker stays open
 
 ## Directory
 
@@ -72,11 +73,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:174-333` |
+| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:170-331` |
 
 <a id="interface-PiSessionPicker"></a>
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:174-333` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:170-331` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })

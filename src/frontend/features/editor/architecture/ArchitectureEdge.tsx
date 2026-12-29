@@ -154,7 +154,6 @@ export function ArchitectureEdge({ id, source, target, data, selected }: EdgePro
         onDoubleClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => {
           if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur() }
-          else if (event.key === "Escape") { event.preventDefault(); setEditingLabel(false) }
         }}
         className="block nodrag nopan nowheel h-7 w-36 rounded-md bg-surface-elevated px-2 text-center text-ink outline-none ring-1 ring-inset ring-divider placeholder:text-ink-faint focus:ring-divider-strong pointer-coarse:h-11"
       />

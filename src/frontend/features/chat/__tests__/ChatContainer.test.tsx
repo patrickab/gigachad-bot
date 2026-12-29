@@ -1,16 +1,12 @@
-// The chat column with stubbed messages: following the end, pages of a long history, jumps to a question, keys, wide mode;
+// The chat column with stubbed messages: following the end, jumps to a question, keys, pairs' open state;
 // and what it records of an opened chat and a sent message (the real `@/lib/perf`).
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { composerEditor, sendText } from "@/components/ui/__tests__/composerDriver"
 import { sendPageRecords } from "@/lib/client"
 import type { Message } from "@/lib/domain/types"
 import { cancelInteraction, startInteraction, startPageRecording } from "@/lib/perf"
 import { ChatContainer } from "../ChatContainer"
-
-// jsdom has no layout or scrolling, the chat pins itself to the bottom on mount
-beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
 vi.mock("@/lib/client/api/perf", () => ({ sendPageRecords: vi.fn(async () => {}) }))
 vi.mock("@/features/chat/useEnabledTools", () => ({ useEnabledTools: () => ({ enabledTools: [], toggleTool: () => {} }) }))
@@ -56,7 +52,6 @@ describe("ChatContainer column", () => {
     })
   })
   afterEach(() => {
-    cleanup()
     vi.restoreAllMocks()
     Reflect.deleteProperty(HTMLElement.prototype, "scrollTop")
   })
@@ -101,14 +96,6 @@ describe("ChatContainer column", () => {
     ])
   })
 
-  it("mounts the newest page of a long history, earlier pairs on request", () => {
-    render(chat({ messages: pairsOf(25) }))
-    expect(screen.queryByText("Question 4")).toBeNull()
-    expect(screen.getByText("Question 5")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: "Show earlier turns" }))
-    expect(screen.getByText("Question 0")).toBeTruthy()
-  })
-
   it("announces a collapsed answer without its reasoning while its preview waits to render", () => {
     vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} })
     try {
@@ -122,12 +109,8 @@ describe("ChatContainer column", () => {
 
   function scrolledDuring(run: () => void): Element[] {
     const scrolled: Element[] = []
-    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
-    try {
-      run()
-    } finally {
-      Element.prototype.scrollIntoView = () => {}
-    }
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { scrolled.push(this) })
+    run()
     return scrolled
   }
 

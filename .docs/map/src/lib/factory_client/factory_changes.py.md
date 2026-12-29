@@ -46,13 +46,12 @@ Facts:
 - [`src/lib/factory_client/factory_agent_sessions.py`](factory_agent_sessions.py.md)
 - [`src/lib/factory_client/factory_supervisors.py`](factory_supervisors.py.md)
 - [`src/lib/factory_client/factory_workspaces.py`](factory_workspaces.py.md)
-- [`src/lib/threads/factory_agents_migration.py`](../threads/factory_agents_migration.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_home`](#interface-factory_home) | function | ×4 | ×6 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
+| [`factory_home`](#interface-factory_home) | function | ×3 | ×5 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
 | [`FactoryChanges`](#interface-FactoryChanges) | class | ×1 | ×3 | One watch of the factory's state for all listeners, running while there is one. | `src/lib/factory_client/factory_changes.py:265-386` |
 | [`Topics`](#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
 | [`BATCH_MS`](#interface-BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_changes.py:30` |
@@ -66,7 +65,7 @@ Facts:
 
 <a id="interface-factory_home"></a>
 
-**`factory_home`** · `src/lib/factory_client/factory_changes.py:110-112` · function · ×4 files · ×6 uses
+**`factory_home`** · `src/lib/factory_client/factory_changes.py:110-112` · function · ×3 files · ×5 uses
 
 ```python
 def factory_home() -> Path

@@ -1,5 +1,4 @@
-// A memory-store plugin as a library: an overview of its topics, and one topic as a page to edit.
-// A source that takes no edits shows no controls for them.
+// The user's memory as a library: an overview of its topics, and one topic as a page to edit.
 "use client"
 
 import { useState, type FormEvent } from "react"
@@ -14,32 +13,28 @@ import type { TopicNode } from "@/lib/domain/memory"
 import { cn } from "@/lib/utils"
 import { EditableText } from "./EditableText"
 import { matchingTopics, topicSections, topicTitle } from "./memoryUtils"
-import type { MemoryStoreSource } from "./snapMemoryView"
 import { useMemoryLibrary, type MemoryPage } from "./useMemoryLibrary"
 
-export function MemoryLibrary({ source, isShown, shownTopic, onOpen }: { source: MemoryStoreSource; isShown: boolean; shownTopic: string | null; onOpen: (topic: string) => void }) {
-  const { tree, error, dismissError, createTopic } = useMemoryLibrary(source, null, isShown)
+export function MemoryLibrary({ isShown, shownTopic, onOpen }: { isShown: boolean; shownTopic: string | null; onOpen: (topic: string) => void }) {
+  const { tree, error, dismissError, createTopic } = useMemoryLibrary(null, isShown)
   return (
     <div className={cn(LIBRARY_CLASS, "flex-col")}>
-      <TopicList tree={tree} shownTopic={shownTopic} onOpen={onOpen} onCreate={source.edit && createTopic} />
+      <TopicList tree={tree} shownTopic={shownTopic} onOpen={onOpen} onCreate={createTopic} />
       {!tree && !error && <Spinner label="Loading memory" />}
       <MemoryError error={error} onDismiss={dismissError} />
     </div>
   )
 }
 
-export function MemoryTopic({ source, topic, isShown }: { source: MemoryStoreSource; topic: string; isShown: boolean }) {
-  const library = useMemoryLibrary(source, topic, isShown)
+export function MemoryTopic({ topic, isShown }: { topic: string; isShown: boolean }) {
+  const library = useMemoryLibrary(topic, isShown)
   const { page, error, dismissError, describe } = library
-  const canEdit = source.edit !== undefined
   return (
     <EditorPage title={topicTitle(topic)} notice={<MemoryError error={error} onDismiss={dismissError} />}
       properties={page && <EditorProperty label="About">
-        {canEdit
-          ? <EditableText value={page.descriptor} label="Descriptor" onCommit={describe} className="min-w-0 flex-1 text-xs leading-5 text-ink" />
-          : <p className="min-w-0 flex-1 text-xs leading-5 text-ink">{page.descriptor}</p>}
+        <EditableText value={page.descriptor} label="Descriptor" onCommit={describe} className="min-w-0 flex-1 text-xs leading-5 text-ink" />
       </EditorProperty>}>
-      {page ? <Facts page={page} library={library} canEdit={canEdit} /> : !error && <Spinner label="Loading memory" />}
+      {page ? <Facts page={page} library={library} /> : !error && <Spinner label="Loading memory" />}
     </EditorPage>
   )
 }
@@ -57,7 +52,7 @@ function TopicList({ tree, shownTopic, onOpen, onCreate }: {
   tree: TopicNode[] | null
   shownTopic: string | null
   onOpen: (topic: string) => void
-  onCreate?: (path: string, descriptor: string) => void
+  onCreate: (path: string, descriptor: string) => void
 }) {
   const [query, setQuery] = useState("")
   const [isCreating, setIsCreating] = useState(false)
@@ -65,10 +60,10 @@ function TopicList({ tree, shownTopic, onOpen, onCreate }: {
   return (
     <>
       <LibrarySearch label="Search topics" query={query} onQuery={setQuery}
-        actions={onCreate && <IconButton icon={Plus} label="New topic" onClick={() => setIsCreating(true)} />} />
+        actions={<IconButton icon={Plus} label="New topic" onClick={() => setIsCreating(true)} />} />
       {tree && (
         <LibraryScroll>
-          {isCreating && onCreate && <NewTopic onCreate={onCreate} onDone={() => setIsCreating(false)} />}
+          {isCreating && <NewTopic onCreate={onCreate} onDone={() => setIsCreating(false)} />}
           {sections.length === 0 && <LibraryNote>{query.trim() ? "No matches" : "No topics yet"}</LibraryNote>}
           {sections.map(({ name, topics }) => {
             const rows = (
@@ -115,10 +110,10 @@ function NewTopic({ onCreate, onDone }: { onCreate: (path: string, descriptor: s
   )
 }
 
-function Facts({ page: { facts }, library, canEdit }: { page: MemoryPage; library: ReturnType<typeof useMemoryLibrary>; canEdit: boolean }) {
+function Facts({ page: { facts }, library }: { page: MemoryPage; library: ReturnType<typeof useMemoryLibrary> }) {
   const [isAdding, setIsAdding] = useState(false)
   return (
-    <EditorSection name="Facts" actions={canEdit && <IconButton icon={Plus} label="New fact" className={LIBRARY_ICON_CLASS} onClick={() => setIsAdding(true)} />}>
+    <EditorSection name="Facts" actions={<IconButton icon={Plus} label="New fact" className={LIBRARY_ICON_CLASS} onClick={() => setIsAdding(true)} />}>
       <ul aria-label="Facts" className="divide-y divide-divider/40 text-xs leading-5 text-ink @2xl:text-sm @2xl:leading-6">
         {isAdding && (
           <li className="py-1.5">
@@ -127,11 +122,9 @@ function Facts({ page: { facts }, library, canEdit }: { page: MemoryPage; librar
         )}
         {facts.map((fact) => (
           <li key={fact.id} className="group/fact flex items-start gap-1 py-1.5">
-            {canEdit
-              ? <EditableText value={fact.text} label="Fact" multiline className="min-w-0 flex-1 break-words" onCommit={(text, seen) => library.update(fact.id, text, seen)} />
-              : <p className="min-w-0 flex-1 whitespace-pre-wrap break-words">{fact.text}</p>}
-            {canEdit && <IconButton icon={Trash2} label="Delete fact" onClick={() => library.remove(fact.id)}
-              className={cn(LIBRARY_ICON_CLASS, "opacity-0 focus-visible:opacity-100 group-hover/fact:opacity-100 [@media(hover:none)]:opacity-100")} />}
+            <EditableText value={fact.text} label="Fact" multiline className="min-w-0 flex-1 break-words" onCommit={(text, seen) => library.update(fact.id, text, seen)} />
+            <IconButton icon={Trash2} label="Delete fact" onClick={() => library.remove(fact.id)}
+              className={cn(LIBRARY_ICON_CLASS, "opacity-0 focus-visible:opacity-100 group-hover/fact:opacity-100 [@media(hover:none)]:opacity-100")} />
           </li>
         ))}
       </ul>

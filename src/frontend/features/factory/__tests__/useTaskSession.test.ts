@@ -93,22 +93,19 @@ describe("useTaskSession", () => {
 
   it("shows nothing of the former session once the id changes, not even its read still under way", async () => {
     const hook = await mountSession()
-    let answerFormer: (items: LegacySessionItems) => void = () => {}
-    let answerNew: (items: LegacySessionItems) => void = () => {}
-    api.fetchLegacySessionItems.mockImplementation((id) => new Promise((resolve) => {
-      if (id === "s1") answerFormer = resolve
-      else answerNew = resolve
-    }))
+    const formerRead = Promise.withResolvers<LegacySessionItems>()
+    const newRead = Promise.withResolvers<LegacySessionItems>()
+    api.fetchLegacySessionItems.mockImplementation((id) => (id === "s1" ? formerRead : newRead).promise)
     await notify()
     expect(hook.result.current.transcript?.items).toHaveLength(1)
 
     hook.rerender({ sessionId: "s2" })
     expect(hook.result.current).toEqual({ transcript: null, error: "" })
-    answerFormer(read(3))
+    formerRead.resolve(read(3))
     await advance(0)
     expect(hook.result.current.transcript).toBeNull()
 
-    answerNew(read(2))
+    newRead.resolve(read(2))
     await advance(0)
     expect(hook.result.current.transcript?.items).toHaveLength(2)
   })

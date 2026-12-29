@@ -1,10 +1,10 @@
-// The rows a task's timeline and a wave's outcome share: a review, a verdict and the classes of a row.
+// The rows a task's timeline and a wave's outcome share: a review, a verdict, a foldable output and the classes of a row.
 "use client"
 
 import type { ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
-import { isRejecting, withReadSeverities, type Severity } from "@/lib/domain/severities"
+import { isRejecting, type Severity } from "@/lib/domain/severities"
 import { cn } from "@/lib/utils"
 import { formatUsage } from "./usage"
 
@@ -12,11 +12,10 @@ export const ROW_CLASS = "flex items-baseline gap-2"
 export const KIND_CLASS = "w-14 shrink-0 text-ink-subtle"
 export const METER_CLASS = "shrink-0 tabular-nums text-ink-faint"
 export const SUMMARY_CLASS = "cursor-pointer text-ink-subtle hover:text-ink"
-export const OUTPUT_CLASS = "mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-elevated p-2 font-mono text-[10px] text-ink-muted scrollbar-thin"
+const OUTPUT_CLASS = "mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-elevated p-2 font-mono text-[10px] text-ink-muted scrollbar-thin"
 
 const REVIEW_FAILURE_LABELS: Record<string, string> = {
   malformed: "malformed verdict",
-  timeout: "timed out",
   aborted: "aborted",
   failed: "failed",
   no_diff: "no diff",
@@ -31,6 +30,15 @@ export function Verdict({ ok, children }: { ok: boolean; children: string }) {
   return <span className={cn("shrink-0", ok ? "text-diff-added" : "text-diff-removed")}>{children}</span>
 }
 
+export function OutputDisclosure({ summary, output }: { summary: string; output: string }) {
+  return (
+    <details className="mt-1">
+      <summary className={SUMMARY_CLASS}>{summary}</summary>
+      <pre className={OUTPUT_CLASS}>{output}</pre>
+    </details>
+  )
+}
+
 export interface ShownReview {
   model: string | null
   usage: { input: number; output: number; cost: number } | null
@@ -43,9 +51,8 @@ export interface ShownReview {
 
 /** A review as a row with `action` at its end, its findings below, unfolded when `open`. */
 export function ReviewStep({ review, open, action }: { review: ShownReview; open: boolean; action?: ReactNode }) {
-  const findings = withReadSeverities(review.findings)
+  const { findings, usage } = review
   const count = findings.length
-  const usage = review.usage
   return (
     <li className="group">
       <div className={ROW_CLASS}>

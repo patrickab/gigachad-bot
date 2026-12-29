@@ -1,30 +1,13 @@
 // The real CanvasEditor: undo and redo, the keyboard, nested canvases, attachment windows and the add menu.
 import { useState } from "react"
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, act, fireEvent, waitFor, within } from "@testing-library/react"
 import { KeyScope } from "@/contexts/KeyScope"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
-import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
+import { TabContext } from "@/contexts/TabContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import type { CanvasAttachment, CanvasDocument } from "@/lib/domain/canvasDocument"
 import { CompanionCanvas } from "@/features/editor/canvas/CompanionCanvas"
 import { type ChangeEvent, watchDocumentLists, onFileChange, onFileMove, announceFileMove, announceFileRemoval, type FileMove } from "@/lib/client"
-
-const noop = () => {}
-
-function TabActiveProvider({ value, children }: { value: boolean; children: React.ReactNode }) {
-  const tab: TabContextValue = {
-    tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
-    isActive: value,
-    setModeLabel: noop,
-    updateConfig: noop,
-    hideItem: noop, dropItem: noop,
-    setWorkspaceItem: noop,
-    setHistoryFile: noop,
-    setTitle: noop,
-  }
-  return <TabContext.Provider value={tab}>{children}</TabContext.Provider>
-}
 
 const renders = vi.hoisted(() => ({ pdf: 0, markdown: 0 }))
 vi.mock("@/features/editor/pdf/LazyAnnotatedPdfViewer", () => ({
@@ -61,17 +44,11 @@ const api = vi.hoisted(() => ({
   writeDocument: vi.fn<typeof import("@/lib/client/api").writeDocument>(async () => ({ path: "project/proj/document/notes.canvas", name: "notes.canvas", mime: "application/json" })),
   renameDocument: vi.fn(async (_slug: string, path: string, name: string) => ({ path, name: `${name}.md`, mime: "text/markdown", changed: [] as string[] })),
   removeDocument: vi.fn<typeof import("@/lib/client/api/documents").removeDocument>(async () => []),
-  ApiError: class ApiError extends Error {
-    status: number
-    constructor(message: string, status: number) {
-      super(message)
-      this.status = status
-    }
-  },
 }))
-vi.mock("@/lib/client/api", () => {
+vi.mock("@/lib/client/api", async () => {
   const { renameDocument: _rename, removeDocument: _remove, ...publicApi } = api
-  return publicApi
+  const { ApiError } = await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")
+  return { ...publicApi, ApiError }
 })
 vi.mock("@/lib/client/api/documents", () => ({ renameDocument: api.renameDocument, removeDocument: api.removeDocument }))
 
@@ -108,25 +85,8 @@ import { CanvasEditor } from "@/features/editor/canvas/CanvasEditor"
 import { SharedCanvas } from "@/features/editor/canvas/SharedCanvas"
 import { FileCanvasEditor } from "@/features/editor/canvas/FileCanvasEditor"
 import { emptyCanvasDoc, parseCanvasDoc, serializeCanvasDoc } from "@/lib/domain/canvasDocument"
-
-class RO {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-globalThis.ResizeObserver ??= RO as unknown as typeof ResizeObserver
-
-function Harness({ seen, slug, active = true, initialDoc = emptyCanvasDoc() }: { seen: CanvasDocument[]; slug?: string; active?: boolean; initialDoc?: CanvasDocument }) {
-  const [doc, setDoc] = useState<CanvasDocument>(initialDoc)
-  seen.push(doc)
-  return (
-    <UndoDeleteProvider>
-      <TabActiveProvider value={active}>
-        <CanvasEditor doc={doc} onChange={setDoc} slug={slug} docPath="project/proj/document/host.canvas" />
-      </TabActiveProvider>
-    </UndoDeleteProvider>
-  )
-}
+import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { Harness, pasteImage, renderCanvas, setUpPointerInput } from "./canvasHarness"
 
 /** A canvas with a text field beside it that takes image pastes itself, as the chat composer does. */
 function ComposerHarness({ seen }: { seen: CanvasDocument[] }) {
@@ -135,42 +95,6 @@ function ComposerHarness({ seen }: { seen: CanvasDocument[] }) {
       <Harness seen={seen} slug="proj" />
       <textarea data-testid="composer" onPaste={(e) => e.preventDefault()} />
     </>
-  )
-}
-
-function pasteImage(target: EventTarget) {
-  const item = { type: "image/png", getAsFile: () => new File(["fake"], "pasted.png", { type: "image/png" }) }
-  const paste = Object.assign(new Event("paste", { bubbles: true, cancelable: true }), { clipboardData: { items: [item] } })
-  return act(async () => { target.dispatchEvent(paste) })
-}
-
-function CollaborativeHarness({ seen }: { seen: CanvasDocument[] }) {
-  const [doc, setDoc] = useState<CanvasDocument>(emptyCanvasDoc())
-  seen.push(doc)
-  return (
-    <UndoDeleteProvider>
-    <TabActiveProvider value={true}>
-      <CanvasEditor doc={doc} onChange={setDoc} docPath="project/proj/document/host.canvas" />
-      <button
-        type="button"
-        onClick={() => setDoc((current) => ({
-          ...current,
-          frames: [...current.frames, { id: "remote-frame", kind: "page", x: 100, y: 100, width: 794 }],
-        }))}
-      >
-        Remote add
-      </button>
-      <button
-        type="button"
-        onClick={() => setDoc((current) => ({
-          ...current,
-          frames: current.frames.map((frame) => frame.id === "remote-frame" ? frame : { ...frame, width: 999 }),
-        }))}
-      >
-        Remote update
-      </button>
-    </TabActiveProvider>
-    </UndoDeleteProvider>
   )
 }
 
@@ -227,23 +151,28 @@ describe("canvas history", () => {
   })
 
   it("does not undo or redo entities added or changed remotely after a local gesture", () => {
-    const seen: CanvasDocument[] = []
-    const { container, getByText } = render(<CollaborativeHarness seen={seen} />)
+    const { container, doc, changeRemotely } = renderCanvas()
 
     addPage(container)
-    act(() => { fireEvent.click(getByText("Remote add")) })
-    act(() => { fireEvent.click(getByText("Remote update")) })
+    changeRemotely((current) => ({
+      ...current,
+      frames: [...current.frames, { id: "remote-frame", kind: "page", x: 100, y: 100, width: 794 }],
+    }))
+    changeRemotely((current) => ({
+      ...current,
+      frames: current.frames.map((frame) => frame.id === "remote-frame" ? frame : { ...frame, width: 999 }),
+    }))
 
     act(() => { toolbarButton(container, "Undo").click() })
-    expect(latest(seen).frames).toHaveLength(2)
-    expect(latest(seen).frames).toEqual(expect.arrayContaining([
+    expect(doc().frames).toHaveLength(2)
+    expect(doc().frames).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "remote-frame" }),
       expect.objectContaining({ width: 999 }),
     ]))
 
     act(() => { toolbarButton(container, "Redo").click() })
-    expect(latest(seen).frames).toHaveLength(2)
-    expect(latest(seen).frames).toEqual(expect.arrayContaining([
+    expect(doc().frames).toHaveLength(2)
+    expect(doc().frames).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: "remote-frame" }),
       expect.objectContaining({ width: 999 }),
     ]))
@@ -410,9 +339,9 @@ describe("Escape inside a canvas overlay", () => {
     const onClose = vi.fn()
     const { container } = render(
       <UndoDeleteProvider>
-        <TabActiveProvider value>
+        <TabContext.Provider value={fakeTabContext()}>
           <FileCanvasEditor path="project/proj/document/overlay.canvas" slug="proj" onClose={onClose} />
-        </TabActiveProvider>
+        </TabContext.Provider>
       </UndoDeleteProvider>,
     )
     const surface = await waitFor(() => {
@@ -800,12 +729,8 @@ describe("followed files", () => {
 })
 
 describe("panning", () => {
-  // jsdom has no PointerEvent: without it the canvas never sees that a mouse pans
-  beforeEach(() => vi.stubGlobal("PointerEvent", class extends MouseEvent {
-    pointerType: string
-    constructor(type: string, init: PointerEventInit = {}) { super(type, init); this.pointerType = init.pointerType ?? "" }
-  }))
-  afterEach(() => vi.unstubAllGlobals())
+  // Without pointer events the canvas never sees that a mouse pans
+  setUpPointerInput()
 
   it("moves attachment windows and notes without re-rendering their bodies", () => {
     const doc: CanvasDocument = {
@@ -816,7 +741,6 @@ describe("panning", () => {
     const { container } = render(<Harness seen={[]} initialDoc={doc} />)
     const surface = container.querySelector<HTMLElement>("[tabindex=\"0\"]")!
     const note = container.querySelector<HTMLElement>("[data-testid=\"document-markdown\"]")!.parentElement!.parentElement!
-    surface.setPointerCapture = noop
     fireEvent.pointerDown(surface, { button: 0, pointerType: "mouse", clientX: 0, clientY: 0 })
     renders.pdf = 0
     renders.markdown = 0

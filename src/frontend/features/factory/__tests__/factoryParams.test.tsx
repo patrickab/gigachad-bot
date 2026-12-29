@@ -1,11 +1,12 @@
 // The params the frontend sends to the factory, checked against the factory's own schemas (`actions.json`).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react"
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { SAMPLE_BRAINSTORM } from "@/lib/domain/__tests__/brainstormSample"
 import FACTORY_ACTIONS from "@/lib/factory-answers/actions.json"
-import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
-import type { FactoryRepoSettings, FactoryResolvedSettings } from "@/lib/domain/factory"
+import { type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
+import type { FactoryRepoSettings } from "@/lib/domain/factory"
 import type { ModelsResponse } from "@/lib/domain/types"
+import { RESOLVED_SETTINGS } from "./factoryTask"
 
 /** The JSON-schema subset `factory actions --json` uses. */
 interface ParamSchema {
@@ -27,18 +28,10 @@ const REPO = "/home/me/git/gigachad-bot"
 /** What the backend's `login_tag` makes of a login. */
 const BACKEND_TAG = "me"
 const MODELS = ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"]
-const RESOLVED: FactoryResolvedSettings = {
-  maxRounds: 3,
-  preview: false,
-  fixMinors: false,
-  outputReportTokens: 0,
-  outputStopTokens: 0,
-  models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-sonnet-5-5", huge: "anthropic/claude-fable-5-2" },
-  roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" },
-}
+const RESOLVED = { ...RESOLVED_SETTINGS, models: { ...RESOLVED_SETTINGS.models, big: MODELS[0] } }
 const REPO_SETTINGS: FactoryRepoSettings = { stored: {}, resolved: RESOLVED, defaults: RESOLVED, source: null }
 const BRAINSTORM_REF: BrainstormRef = { repo: REPO, store: "repo/brainstorm" }
-const BRAINSTORM: Brainstorm = { ...narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"]), ...BRAINSTORM_REF }
+const BRAINSTORM: Brainstorm = { ...SAMPLE_BRAINSTORM, ...BRAINSTORM_REF }
 const [IDEA] = BRAINSTORM.logs.idea.items
 
 const sent = vi.hoisted(() => ({ calls: [] as { action: string; params: Record<string, unknown> }[] }))

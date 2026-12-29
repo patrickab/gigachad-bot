@@ -32,12 +32,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StoreWindow`](#interface-StoreWindow) | function | ×0 | ×0 |  | `src/frontend/features/store/StoreWindow.tsx:14-59` |
+| [`StoreWindow`](#interface-StoreWindow) | function | ×0 | ×0 |  | `src/frontend/features/store/StoreWindow.tsx:14-53` |
 
 <a id="interface-StoreWindow"></a>
 
-**`StoreWindow`** · `src/frontend/features/store/StoreWindow.tsx:14-59` · function · ×0 files · ×0 uses
+**`StoreWindow`** · `src/frontend/features/store/StoreWindow.tsx:14-53` · function · ×0 files · ×0 uses
 
 ```tsx
-export function StoreWindow({ tabs, initialTab, onClose }: { tabs: readonly StoreTab[]; initialTab?: string; onClose: () => void })
+export function StoreWindow({ tabs, onClose }: { tabs: readonly StoreTab[]; onClose: () => void })
 ```

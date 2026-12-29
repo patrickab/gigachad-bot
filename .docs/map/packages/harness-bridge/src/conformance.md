@@ -4,17 +4,16 @@ Shared test kit that every engine adapter must pass to prove it runs coding agen
 
 An engine adapter connects a coding agent, called a harness, to harness-bridge. The kit holds all adapters to the same behaviour, so that applications can rely on it whichever harness runs a session.
 
-An adapter's own tests pass in a subject: how to connect, which harness and model to use, and messages that make the harness, typically a fake one, play a given turn such as a slow reply or a failing tool call. The kit then registers one suite per topic, each with engine connections of its own. Suites check a feature that has a capability only where the harness declares it, except notices, which are checked wherever the subject has their scenario, and one suite checks that operations behind missing capabilities are refused. When a declared capability's optional scenario is missing from the subject, some suites fail and others skip silently, so a passing run does not prove every declared capability.
+An adapter's own tests pass in a subject: how to connect, which harness and model to use, and messages that make the harness, typically a fake one, play a given turn such as a slow reply or a failing tool call. The kit then registers one suite per topic, each with engine connections of its own. Suites check a feature that has a capability only where the harness declares it, except notices, which are checked wherever the subject has their scenario. Refusal of what a harness does not support is checked only in the cases single suites name, such as restoring files without that capability or a built-in tool the harness has no name for. When a declared capability's optional scenario is missing from the subject, some suites fail and others skip silently, so a passing run does not prove every declared capability.
 
 ## Boundaries
 
 - Imports no adapter: suites reach one only through the subject it supplies, whose `readsPiExtras` turns on the checks of Pi's own `extras`
-- Suites keep to the engine contract; only the tool server suite also uses role running and the tool server kit
+- Suites keep to the engine contract, except that the definitions and tool server suites also use the tool server kit, and the latter role running
 
 ## Where to change
 
 - Add a suite for a new topic: `packages/harness-bridge/src/conformance/index.ts`, `packages/harness-bridge/src/conformance/subject.ts`
-- Add a capability to the engine contract: `packages/harness-bridge/src/conformance/capabilities.ts`
 - Add a scenario an adapter must play, or a helper several suites share: `packages/harness-bridge/src/conformance/subject.ts`
 - Change how an agent definition reaches the harness, or which definitions are refused: `packages/harness-bridge/src/conformance/definitions.ts`, `packages/harness-bridge/src/conformance/setAgent.ts`
 
@@ -27,7 +26,6 @@ An adapter's own tests pass in a subject: how to connect, which harness and mode
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
 | [`btw.ts`](conformance/btw.ts.md)                           | Conformance tests that asking an agent a side question or for a handoff leaves its conversation unchanged. |
-| [`capabilities.ts`](conformance/capabilities.ts.md)         | Conformance tests that operations a harness does not support are refused as unsupported, naming the capability. |
 | [`checkpoints.ts`](conformance/checkpoints.ts.md)           | Conformance tests for checkpoints: listing them, rewinding a session to one, and forking a session. |
 | [`commands.ts`](conformance/commands.ts.md)                 | Conformance tests for listing and running a harness's own slash commands in a session. |
 | [`contextBreakdown.ts`](conformance/contextBreakdown.ts.md) | Conformance tests for how a session's used context tokens are split into prompt, tools, skills and conversation. |

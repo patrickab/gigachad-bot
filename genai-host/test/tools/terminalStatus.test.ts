@@ -1,73 +1,52 @@
+/** The status line the `terminal` tool reports for a session's running processes, with each test driving the poll passes. */
 import { afterEach, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createProcessTools, type ProcessTools, type ProcessToolsOptions } from "../../src/tools/process";
-import { fakeToolDeps, startToolServer, TEST_SESSION, type FakeToolDeps, type TestToolServer } from "../support/toolServer";
-import { recordRun } from "./terminalHarness";
+import type { ProcessToolsOptions } from "../../src/tools/process";
+import { TEST_SESSION, type TestToolServer } from "../support/toolServer";
+import { cleanUpTerminals, recordRun, serveTerminal, temporaryTerminalOptions, waitFor, type ServedTerminal } from "./terminalHarness";
 
 /** So long that each test drives the passes itself. */
 const MANUAL_POLL_INTERVAL_MS = 600_000;
-const WAIT_TIMEOUT_MS = 10_000;
-const WAIT_STEP_MS = 50;
 const STATUS_KEY = "agent-proc";
 
-type Terminal = { deps: FakeToolDeps; processTools: ProcessTools; server: TestToolServer };
+afterEach(cleanUpTerminals);
 
-const cleanups: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
-});
-
-async function terminalOptions(): Promise<ProcessToolsOptions> {
-  const root = await mkdtemp(join(tmpdir(), "terminal-status-test-"));
-  const tmuxSocketPath = join(root, "tmux.sock");
-  cleanups.push(async () => {
-    spawnSync("tmux", ["-S", tmuxSocketPath, "kill-server"]);
-    await rm(root, { recursive: true, force: true });
-  });
-  return { stateDirectory: join(root, "state"), tmuxSocketPath, pollIntervalMs: MANUAL_POLL_INTERVAL_MS, isolateFromService: false };
+async function manualPollOptions(): Promise<ProcessToolsOptions> {
+  const { options } = await temporaryTerminalOptions();
+  return { ...options, pollIntervalMs: MANUAL_POLL_INTERVAL_MS };
 }
 
-/** A terminal tool over `options`, as one genai-host process would run it. */
-async function startTerminal(options: ProcessToolsOptions): Promise<Terminal> {
-  const deps = fakeToolDeps({ sessionWorkspace: async () => tmpdir() });
-  const processTools = createProcessTools(deps, options);
-  cleanups.push(async () => processTools.close());
-  const server = await startToolServer({ tools: processTools.tools });
-  cleanups.push(() => server.close());
-  return { deps, processTools, server };
+function startTerminal(options: ProcessToolsOptions): Promise<ServedTerminal> {
+  return serveTerminal(options, { sessionWorkspace: async () => tmpdir() });
 }
 
-async function run(terminal: Terminal, args: Parameters<TestToolServer["callTool"]>[1]): Promise<void> {
+async function run(terminal: ServedTerminal, args: Parameters<TestToolServer["callTool"]>[1]): Promise<void> {
   const result = await terminal.server.callTool("terminal", args);
   if (result.isError) throw new Error(`terminal ${JSON.stringify(args)} failed: ${result.text}`);
   await terminal.processTools.poll();
 }
 
-function statusTexts(terminal: Terminal): (string | null)[] {
+function statusTexts(terminal: ServedTerminal): (string | null)[] {
   for (const status of terminal.deps.statuses) expect({ session: status.session, key: status.key }).toEqual({ session: TEST_SESSION, key: STATUS_KEY });
   return terminal.deps.statuses.map((status) => status.text);
 }
 
-async function waitForStatusCount(terminal: Terminal, count: number): Promise<void> {
-  const deadline = Date.now() + WAIT_TIMEOUT_MS;
-  while (terminal.deps.statuses.length < count) {
-    if (Date.now() > deadline) throw new Error(`timed out waiting for ${count} status lines, got ${JSON.stringify(statusTexts(terminal))}`);
+/** Drives passes until `isReached`. */
+async function pollUntil(terminal: ServedTerminal, what: string, isReached: () => boolean): Promise<void> {
+  await waitFor(what, async () => {
+    if (isReached()) return true;
     await terminal.processTools.poll();
-    await Bun.sleep(WAIT_STEP_MS);
-  }
+  });
 }
 
-async function waitForLastStatus(terminal: Terminal, text: string | null): Promise<void> {
-  const deadline = Date.now() + WAIT_TIMEOUT_MS;
-  while (terminal.deps.statuses.at(-1)?.text !== text) {
-    if (Date.now() > deadline) throw new Error(`timed out waiting for status ${text}, got ${JSON.stringify(statusTexts(terminal))}`);
-    await terminal.processTools.poll();
-    await Bun.sleep(WAIT_STEP_MS);
-  }
+async function waitForStatusCount(terminal: ServedTerminal, count: number): Promise<void> {
+  await pollUntil(terminal, `${count} status lines`, () => terminal.deps.statuses.length >= count);
+}
+
+async function waitForLastStatus(terminal: ServedTerminal, text: string | null): Promise<void> {
+  await pollUntil(terminal, `status ${text}`, () => terminal.deps.statuses.at(-1)?.text === text);
 }
 
 /** The run files in `options`' state directory whose name ends with `suffix`. */
@@ -77,15 +56,11 @@ async function runFiles(options: ProcessToolsOptions, suffix: string): Promise<s
 }
 
 async function waitForRunFile(options: ProcessToolsOptions, suffix: string): Promise<void> {
-  const deadline = Date.now() + WAIT_TIMEOUT_MS;
-  while ((await runFiles(options, suffix)).length === 0) {
-    if (Date.now() > deadline) throw new Error(`timed out waiting for a file ending with ${suffix}`);
-    await Bun.sleep(WAIT_STEP_MS);
-  }
+  await waitFor(`a file ending with ${suffix}`, async () => (await runFiles(options, suffix)).length > 0);
 }
 
 test("reports the running count only when it changes and clears it when the last process ends", async () => {
-  const options = await terminalOptions();
+  const options = await manualPollOptions();
   await recordRun(options.stateDirectory, { name: "server" });
   const terminal = await startTerminal(options);
 
@@ -101,7 +76,7 @@ test("reports the running count only when it changes and clears it when the last
 });
 
 test("a restarted genai-host reports the line again with a process still running", async () => {
-  const options = await terminalOptions();
+  const options = await manualPollOptions();
   const earlier = await startTerminal(options);
   await run(earlier, { op: "start", name: "server", command: "sleep 30" });
   await waitForLastStatus(earlier, "1 running");
@@ -113,7 +88,7 @@ test("a restarted genai-host reports the line again with a process still running
 });
 
 test("a restarted genai-host reports the line again with no process running", async () => {
-  const options = await terminalOptions();
+  const options = await manualPollOptions();
   await recordRun(options.stateDirectory, { name: "server", exit: "0", isReported: true });
 
   const restarted = await startTerminal(options);
@@ -123,7 +98,7 @@ test("a restarted genai-host reports the line again with no process running", as
 });
 
 test("after a restart a run that ended meanwhile is reported once and later passes read no finished run", async () => {
-  const options = await terminalOptions();
+  const options = await manualPollOptions();
   await recordRun(options.stateDirectory, { name: "reported", exit: "0", isReported: true });
   const earlier = await startTerminal(options);
   const releaseFile = join(options.stateDirectory, "release");
@@ -148,7 +123,7 @@ test("after a restart a run that ended meanwhile is reported once and later pass
 });
 
 test("a finished name started again is watched again", async () => {
-  const options = await terminalOptions();
+  const options = await manualPollOptions();
   await recordRun(options.stateDirectory, { name: "job", exit: "3" });
   const terminal = await startTerminal(options);
   await waitForLastStatus(terminal, null);

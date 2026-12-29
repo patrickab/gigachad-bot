@@ -20,7 +20,7 @@ const isSameTheme = (one: CustomTheme | null, other: CustomTheme | null) => JSON
 const gradient = (colors: string[]) => `linear-gradient(to right, ${colors.join(", ")})`
 const steps = (count: number) => Array.from({ length: count }, (_, index) => index / (count - 1))
 
-const scrollIntoView = (section: HTMLElement | null) => section?.scrollIntoView?.({ block: "nearest" })
+const scrollIntoView = (section: HTMLElement | null) => section?.scrollIntoView({ block: "nearest" })
 
 function useThemeDraft() {
   const [stored] = useUserSetting("custom_theme")

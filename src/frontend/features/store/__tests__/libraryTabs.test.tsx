@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/client/api", () => api)
 
-import { agentsResource, resetResources } from "@/lib/client"
+import { agentsResource } from "@/lib/client"
 import type { StoreTab } from "../defineStoreTab"
 import { AGENTS_TAB, CONNECTORS_TAB, SKILLS_TAB } from "../libraryTabs"
 import { StoreWindow } from "../StoreWindow"
@@ -52,10 +52,7 @@ beforeEach(() => {
   api.fetchLogins.mockResolvedValue([])
 })
 
-afterEach(() => {
-  resetResources()
-  vi.resetAllMocks()
-})
+afterEach(() => vi.resetAllMocks())
 
 async function open(tab: StoreTab, ...items: StoreItemDetail[]) {
   library = items

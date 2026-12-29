@@ -25,6 +25,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](camera/liveCamera.ts.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useRubberBand.ts`](selection/useRubberBand.ts.md)
+- [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 
 ## Imported by
 
@@ -34,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:33-70` |
+| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:34-71` |
 
 <a id="interface-CanvasToolbar"></a>
 
-**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:33-70` · function · ×1 files · ×1 uses
+**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:34-71` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasToolbar({

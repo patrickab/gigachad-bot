@@ -10,6 +10,7 @@ import sys
 import pytest
 
 from tests.shell import REPOSITORY, environment_with, fake_command
+from tests.support.git import git
 
 # TypeScript outside these folders is emptied in the copy, to save parsing it: no test may expect an import in it.
 READ_TYPESCRIPT = (
@@ -49,11 +50,6 @@ if (!existsSync(marker)) {
 test("passes", () => {});
 """
 PASSING_BUN = 'import { test } from "bun:test";\ntest("runs", () => {});\n'
-
-
-def git(directory: Path, *arguments: str) -> str:
-    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
-    return subprocess.run(["git", *identity, *arguments], cwd=directory, text=True, capture_output=True, check=True).stdout
 
 
 @pytest.fixture(scope="module", name="repository_copy")

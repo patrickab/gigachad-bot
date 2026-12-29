@@ -8,7 +8,6 @@ Consumes:
 - Terminal session files under the Pi agent directory's `sessions`
 - The engine, asked per candidate session for its creation time and visibility
 - The record of thread ids the host's backends created
-- The factory agent sessions of the old record, from `factory_agents_migration`, which each round runs first
 - The configured owner login
 
 Provides:
@@ -16,8 +15,7 @@ Provides:
 
 Invariants:
 - An engine-created thread is not adopted when the record of created threads names it: development and production share the engine but not the database
-- While the record of created threads or the factory's old record cannot be read, nothing is adopted
-- The migration runs in every round, also while no owner resolves
+- While the record of created threads cannot be read, nothing is adopted
 - The grace counts from the round's start, so a slow round does not adopt a session recorded after it read the records
 
 State:
@@ -37,7 +35,6 @@ Facts:
 - [`src/config.py`](../../config.py.md)
 - [`src/lib/foundation/background.py`](../foundation/background.py.md)
 - [`src/lib/threads/engine.py`](engine.py.md)
-- [`src/lib/threads/factory_agents_migration.py`](factory_agents_migration.py.md)
 - [`src/lib/threads/thread_imports.py`](thread_imports.py.md)
 - [`src/lib/threads/thread_owners.py`](thread_owners.py.md)
 
@@ -52,8 +49,8 @@ Facts:
 | [`ADOPTION_GRACE_SECONDS`](#interface-ADOPTION_GRACE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/factory_sessions.py:31` |
 | [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/factory_sessions.py:29` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/factory_sessions.py:27` |
-| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Make every terminal session that no user owns and the engine does not hide a thread of the owner; the number adopted. | `src/lib/threads/factory_sessions.py:78-102` |
-| [`sweep_forever`](#interface-sweep_forever) | function | ×0 | ×0 |  | `src/lib/threads/factory_sessions.py:123-124` |
+| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Make every terminal session that no user owns and the engine does not hide a thread of the owner; the number adopted. | `src/lib/threads/factory_sessions.py:78-101` |
+| [`sweep_forever`](#interface-sweep_forever) | function | ×0 | ×0 |  | `src/lib/threads/factory_sessions.py:122-123` |
 | [`terminal_session_roots`](#interface-terminal_session_roots) | function | ×0 | ×0 |  | `src/lib/threads/factory_sessions.py:40-41` |
 
 <a id="interface-ADOPTION_GRACE_SECONDS"></a>
@@ -82,7 +79,7 @@ log
 
 <a id="interface-sweep"></a>
 
-**`sweep`** · `src/lib/threads/factory_sessions.py:78-102` · function · ×0 files · ×0 uses
+**`sweep`** · `src/lib/threads/factory_sessions.py:78-101` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep(pool: ConnectionPool) -> int
@@ -92,7 +89,7 @@ Make every terminal session that no user owns and the engine does not hide a thr
 
 <a id="interface-sweep_forever"></a>
 
-**`sweep_forever`** · `src/lib/threads/factory_sessions.py:123-124` · function · ×0 files · ×0 uses
+**`sweep_forever`** · `src/lib/threads/factory_sessions.py:122-123` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep_forever(pool: ConnectionPool) -> None

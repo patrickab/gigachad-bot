@@ -23,7 +23,7 @@ from backend.routes.deps import (
     get_references,
     get_relocate,
 )
-from backend.routes.schemas import FileListResponse, FileMeta, StatusResponse, file_meta, folder_meta
+from backend.routes.schemas import FileListResponse, FileMeta, file_meta, folder_meta
 from lib.content import document_service
 from lib.content.architecture_workspace import ArchitectureStore
 from lib.content.attachments import kind_of, sync_pdf
@@ -103,7 +103,7 @@ class RenamedDocument(FileMeta):
     changed: list[str]
 
 
-class RemovedDocuments(StatusResponse):
+class RemovedDocuments(BaseModel):
     """The keys and absolute paths a removal deleted."""
 
     removed: list[str]
@@ -272,7 +272,7 @@ def remove_document(
     store: ProjectStore = Depends(get_project_store),
     references: References = Depends(get_references),
     files: DiskFiles = Depends(get_disk_files),
-) -> dict[str, str | list[str]]:
+) -> RemovedDocuments:
     """Remove a document from a project, and delete it with what was derived from it once nothing else references it.
 
     - An empty slug names a note, which is deleted outright
@@ -287,7 +287,7 @@ def remove_document(
     for key in removed:
         if Path(key).is_absolute():
             jupyter_service.host().shutdown_kernels_under(key)
-    return {"status": "ok", "removed": removed}
+    return RemovedDocuments(removed=removed)
 
 
 @router.post("/move", response_model=FileMeta)

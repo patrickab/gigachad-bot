@@ -17,6 +17,7 @@ Invariants:
 
 ## Imports
 
+- [`src/frontend/components/diagram/useUnchangedItems.ts`](../../../components/diagram/useUnchangedItems.ts.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
@@ -35,13 +36,13 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UnloadedPlan`](#interface-UnloadedPlan) | function | ×3 | ×4 |  | `src/frontend/features/factory/panel/UnloadedPlan.tsx:43-56` |
-| [`UnloadedPlans`](#interface-UnloadedPlans) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/UnloadedPlan.tsx:12-15` |
-| [`usePlanLoads`](#interface-usePlanLoads) | function | ×1 | ×1 | `failures` holds by plan id why a load failed, until `retry` or another set of ids. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:20-41` |
+| [`UnloadedPlan`](#interface-UnloadedPlan) | function | ×3 | ×4 |  | `src/frontend/features/factory/panel/UnloadedPlan.tsx:44-57` |
+| [`UnloadedPlans`](#interface-UnloadedPlans) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/UnloadedPlan.tsx:13-16` |
+| [`usePlanLoads`](#interface-usePlanLoads) | function | ×1 | ×1 | `failures` holds by plan id why a load failed, until `retry` or another set of ids. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:21-42` |
 
 <a id="interface-UnloadedPlan"></a>
 
-**`UnloadedPlan`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:43-56` · function · ×3 files · ×4 uses
+**`UnloadedPlan`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:44-57` · function · ×3 files · ×4 uses
 
 ```tsx
 export function UnloadedPlan({ planId, loadPlan, className }: { planId: string; loadPlan: LoadPlan; className?: string })
@@ -49,7 +50,7 @@ export function UnloadedPlan({ planId, loadPlan, className }: { planId: string; 
 
 <a id="interface-UnloadedPlans"></a>
 
-**`UnloadedPlans`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:12-15` · interface · ×3 files · ×3 uses
+**`UnloadedPlans`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:13-16` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface UnloadedPlans
@@ -57,7 +58,7 @@ export interface UnloadedPlans
 
 <a id="interface-usePlanLoads"></a>
 
-**`usePlanLoads`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:20-41` · function · ×1 files · ×1 uses
+**`usePlanLoads`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:21-42` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePlanLoads(planIds: readonly string[], loadPlan: LoadPlan)

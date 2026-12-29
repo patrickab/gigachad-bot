@@ -13,7 +13,6 @@ defaults:
   harness: pi
   model: claude-opus
   thinking: high
-handoff: coder.handoff.json
 ---
 
 You are a coder of the agent factory: you build one task in your own worktree.

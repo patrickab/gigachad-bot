@@ -1,16 +1,15 @@
 # `src/frontend/features/editor/diff/DiffViewer.tsx`
 
-Folder diff view of a git checkout: live changes, line notes, sending the review, editing a file in Neovim
+Folder diff view of a git checkout: live changes, line notes, copying the review, editing a file in Neovim.
 
-Lets a person read a checkout's uncommitted changes live, write notes on lines and hand them over as one review. `DiffSurface` draws the view; this file adds the live file list, the Neovim editing and the review footer. The review goes to the receiver the caller names, or to the clipboard when there is none.
+Lets a person read a checkout's uncommitted changes live, write notes on lines and copy them as one review. `DiffSurface` draws the view; this file adds the live file list, the Neovim editing and the review footer.
 
 Consumes:
 - The working-tree changes and patches of `root`, kept current while the view is shown
-- An optional review target that says whether it can receive now and may offer several receivers
 - The Neovim user setting: only when enabled do files that are not deleted get an edit button
 
 Provides:
-- Pending notes with their count and the send or copy action, shown only while notes exist
+- Pending notes with their count and the copy action, shown only while notes exist; the review goes to the clipboard
 
 Invariants:
 - `root` is fixed per mount: callers key the viewer by it
@@ -29,7 +28,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
-- [`src/frontend/components/ui/StyledSelect.tsx`](../../../components/ui/StyledSelect.tsx.md)
+- [`src/frontend/components/ui/controlClasses.ts`](../../../components/ui/controlClasses.ts.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
@@ -47,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffViewer`](#interface-DiffViewer) | function | ×0 | ×0 | The review goes to `review`, or without it to the clipboard. `root` must stay the same for one mount: key the viewer by… | `src/frontend/features/editor/diff/DiffViewer.tsx:25-71` |
+| [`DiffViewer`](#interface-DiffViewer) | function | ×0 | ×0 | The review is copied to the clipboard. `root` must stay the same for one mount: key the viewer by it. | `src/frontend/features/editor/diff/DiffViewer.tsx:25-63` |
 
 <a id="interface-DiffViewer"></a>
 
-**`DiffViewer`** · `src/frontend/features/editor/diff/DiffViewer.tsx:25-71` · function · ×0 files · ×0 uses
+**`DiffViewer`** · `src/frontend/features/editor/diff/DiffViewer.tsx:25-63` · function · ×0 files · ×0 uses
 
 ```tsx
-export function DiffViewer({ root, review }: { root: string; review?: ReviewTarget })
+export function DiffViewer({ root }: { root: string })
 ```
 
-The review goes to `review`, or without it to the clipboard. `root` must stay the same for one mount: key the viewer by it.
+The review is copied to the clipboard. `root` must stay the same for one mount: key the viewer by it.

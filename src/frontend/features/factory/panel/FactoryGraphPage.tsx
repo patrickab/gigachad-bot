@@ -16,12 +16,12 @@ import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { LazyPlanGraph } from "./planGraph/LazyPlanGraph"
 import { coderHandle, PLAN_SCOPES, usePlanPages } from "./usePlanPages"
 
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown = true, onOpenItem }: {
+export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem }: {
   brainstormRef: BrainstormRef
   origin: string | null
   /** The ids the page's session owns records as. */
   ownIds: readonly string[]
-  isShown?: boolean
+  isShown: boolean
   onOpenItem: (target: DocumentTarget, title: string) => void
 }) {
   const { brainstorm, answer, work, cards, factsById, unloadedPlans } = usePlanPages(brainstormRef, origin, isShown)
@@ -35,7 +35,7 @@ export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown = true
     <div className="flex h-full min-h-0 flex-col bg-surface">
       <LibraryPageHead place="All plans" actions={ownPlans.length > 0 && <ViewSwitch label="Plans of" value={scope} onChange={setScope} options={PLAN_SCOPES} {...ROW_SWITCH_CLASSES} />} />
       {brainstorm.readError !== null && <ErrorText className="px-4 py-3">The plans could not be read: {brainstorm.readError}</ErrorText>}
-      {answer !== null && work && factsById && (
+      {answer !== null && (
         <div className="relative min-h-0 flex-1">
           <LazyPlanGraph work={work} factsById={factsById} shownPlanIds={shownPlanIds} selectedId={selectedId} unloadedPlans={unloadedPlans}
             onClear={() => setSelectedId(null)}
@@ -47,7 +47,6 @@ export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown = true
             }} />
         </div>
       )}
-      {answer !== null && !answer.work && <p className="px-4 py-3 text-xs text-ink-faint">The running factory release is too old to draw its plans as a graph.</p>}
       {answer === null && brainstorm.readError === null && <p className="px-4 py-3 text-xs text-ink-faint">{brainstorm.isMissing ? "This repository has no plans yet." : "Loading…"}</p>}
     </div>
   )

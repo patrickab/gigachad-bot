@@ -45,12 +45,12 @@ export function useCompletions(complete: CompleteDraft | undefined, editorRef: R
 
   useEffect(() => () => window.clearTimeout(timerRef.current), [])
 
-  const close = useCallback(() => {
+  const close = () => {
     dropCompletion()
     openQueryRef.current = null
     window.clearTimeout(timerRef.current)
     setAnswered(NO_ANSWER)
-  }, [dropCompletion])
+  }
 
   const request = useCallback((text: string, caret: number) => {
     if (!complete) return
@@ -71,13 +71,13 @@ export function useCompletions(complete: CompleteDraft | undefined, editorRef: R
     if (query) request(query.text, query.caret)
   }, [request])
 
-  const apply = useCallback((item: ComposerCompletion) => {
+  const apply = (item: ComposerCompletion) => {
     close()
     editorRef.current?.replace(item.from, item.to, item.insert, item.from + item.caretOffset)
     editorRef.current?.focus()
-  }, [close, editorRef])
+  }
 
-  const handleKey = useCallback((event: KeyboardEvent): boolean => {
+  const handleKey = (event: KeyboardEvent): boolean => {
     if (items.length === 0 || event.isComposing) return false
     const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0
     if (step !== 0) setActiveIndex((index) => (index + step + items.length) % items.length)
@@ -85,7 +85,7 @@ export function useCompletions(complete: CompleteDraft | undefined, editorRef: R
     else return false
     event.preventDefault()
     return true
-  }, [items, activeIndex, apply])
+  }
 
   useEscapeLayer(close, items.length > 0 || note !== undefined)
 
@@ -154,7 +154,7 @@ export function CompletionMenu<Item extends MenuItem>({ items, activeIndex, onHo
 }) {
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    listRef.current?.querySelector(`[data-index="${activeIndex}"]`)?.scrollIntoView?.({ block: "nearest" })
+    listRef.current?.querySelector(`[data-index="${activeIndex}"]`)?.scrollIntoView({ block: "nearest" })
   }, [activeIndex, items])
 
   if (items.length === 0 && emptyText === undefined && note === undefined) return null

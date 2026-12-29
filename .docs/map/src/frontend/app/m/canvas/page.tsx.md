@@ -19,7 +19,6 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
-- [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../../../features/mobile/MobileScreen.tsx.md)
 - [`src/frontend/features/mobile/canvas/CanvasList.tsx`](../../../features/mobile/canvas/CanvasList.tsx.md)
 - [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../../../features/mobile/canvas/CanvasViewer.tsx.md)
@@ -31,11 +30,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/canvas/page.tsx:15-21` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/canvas/page.tsx:14-20` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/m/canvas/page.tsx:15-21` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/m/canvas/page.tsx:14-20` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function MobileCanvasPage()

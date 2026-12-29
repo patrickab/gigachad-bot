@@ -1,3 +1,5 @@
+"""run-frontend.sh against a throwaway repository: when it keeps, restarts or stops the dev server."""
+
 from collections.abc import Callable
 import json
 from pathlib import Path
@@ -8,6 +10,7 @@ import time
 import pytest
 
 from tests.shell import REPOSITORY, environment_with, fake_command
+from tests.support.git import git
 
 SERVE = "echo serving; exec sleep 60\n"
 # Records each round of the launcher's watch, which pauses 2 seconds, and shortens it. Any other sleep is a real one.
@@ -15,11 +18,6 @@ SLEEP = f"""if [[ $1 == 2 ]]; then echo round >>"$WATCH_ROUNDS"; set -- 0.05; fi
 exec {shutil.which("sleep")} "$@"
 """
 WATCH_SECONDS = 20
-
-
-def _git(root: Path, *arguments: str) -> None:
-    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.hooksPath=/dev/null"]
-    subprocess.run(["git", *identity, *arguments], cwd=root, check=True, capture_output=True)
 
 
 def _start(root: Path, npm: str, *, follow_deps: str = "1", frontend_port: int | None = None) -> subprocess.Popen[str]:
@@ -39,9 +37,10 @@ def _start(root: Path, npm: str, *, follow_deps: str = "1", frontend_port: int |
         addresses = json.loads(addresses_file.read_text())
         addresses["development"]["frontend"]["port"] = frontend_port
         addresses_file.write_text(json.dumps(addresses))
-    _git(root, "init", "-q")
-    _git(root, "add", "src/frontend/package.json", "src/frontend/package-lock.json", "src/frontend/.npmrc")
-    _git(root, "commit", "-qm", "start")
+    git(root, "init", "-q")
+    git(root, "config", "core.hooksPath", "/dev/null")
+    git(root, "add", "src/frontend/package.json", "src/frontend/package-lock.json", "src/frontend/.npmrc")
+    git(root, "commit", "-qm", "start")
     binaries = root / ".venv/bin"
     binaries.mkdir(parents=True)
     fake_command(binaries, "npm", npm)
@@ -81,7 +80,7 @@ def _is_kept_running(launcher: subprocess.Popen[str], root: Path) -> bool:
 
 def _commit_lock(launcher: subprocess.Popen[str], root: Path) -> None:
     (root / "src/frontend/package-lock.json").write_text("new\n")
-    _git(root, "commit", "-qam", "update")
+    git(root, "commit", "-qam", "update")
 
 
 def _replace_packages(launcher: subprocess.Popen[str], root: Path) -> None:
@@ -118,7 +117,7 @@ def test_an_ended_server_is_a_failure(tmp_path: Path, status: int) -> None:
 def test_an_unrelated_commit_keeps_the_server_and_term_stops_it(tmp_path: Path) -> None:
     launcher = _start(tmp_path, f"echo $$ >{tmp_path}/server.pid; {SERVE}")
     _wait_until_serving(launcher)
-    _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "unrelated")
+    git(tmp_path, "commit", "-q", "--allow-empty", "-m", "unrelated")
     assert _is_kept_running(launcher, tmp_path)
     launcher.terminate()
     assert launcher.wait(timeout=20) == 0

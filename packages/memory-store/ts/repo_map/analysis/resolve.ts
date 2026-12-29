@@ -2,21 +2,16 @@
 import type { Extraction, ExtractedImport } from "./extract.ts";
 import { unitFor } from "./languages/index.ts";
 import type { LanguageUnit } from "./languages/unit.ts";
-import type { AnalysisContext, Definition, FileAnalysis, ImportRecord, LanguageSupport, NameUse, ReExport } from "./types.ts";
-
-export function supportOf(unit: LanguageUnit | null): LanguageSupport {
-  if (unit === null) return { language: null, grammar: false, importResolution: false };
-  return { language: unit.id, grammar: true, importResolution: unit.resolution !== undefined, codeFence: unit.codeFence };
-}
+import type { AnalysisContext, Definition, FileAnalysis, ImportRecord, NameUse, ReExport } from "./types.ts";
 
 /** The config files whose content the import resolution of `path` needs. */
 export function configPathsFor(path: string, files: ReadonlySet<string>): string[] {
-  return unitFor(path)?.resolution?.configPaths?.(path, files) ?? [];
+  return unitFor(path)?.resolution.configPaths?.(path, files) ?? [];
 }
 
 export function resolveExtraction(path: string, unit: LanguageUnit, extraction: Extraction, context: AnalysisContext): FileAnalysis {
-  const candidatesOf = unit.resolution?.resolverFor(path, context.files, context.configs) ?? (() => []);
-  const submoduleSpecifier = unit.resolution?.submoduleSpecifier;
+  const candidatesOf = unit.resolution.resolverFor(path, context.files, context.configs);
+  const submoduleSpecifier = unit.resolution.submoduleSpecifier;
   const extractedImports =
     submoduleSpecifier === undefined
       ? extraction.imports
@@ -27,7 +22,6 @@ export function resolveExtraction(path: string, unit: LanguageUnit, extraction: 
   const singleFileImports = resolvedImports.filter(({ record }) => record.resolved.length === 1);
   return {
     path,
-    support: supportOf(unit),
     outcome: extraction.outcome,
     imports: resolvedImports.map(({ record }) => record),
     definitions: firstDefinitionPerName(extraction.definitions),
@@ -74,7 +68,6 @@ function importRecord(extracted: ExtractedImport, path: string, target: string |
     line: extracted.line,
     resolved: target === null || target === path ? [] : [target],
     names: extracted.names.map(({ name, local }) => ({ name, local })),
-    wholeModule: extracted.names.length === 0 || extracted.binding !== null,
   };
   if (extracted.memberUses !== undefined) record.memberUses = extracted.memberUses;
   if (extracted.isTypeOnly) record.isTypeOnly = true;

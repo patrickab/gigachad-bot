@@ -8,6 +8,7 @@ Details of agents, skills and connectors, and the installs, updates and removals
 
 ## Imports
 
+- [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/store.ts`](../../lib/store.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -22,12 +23,12 @@ Details of agents, skills and connectors, and the installs, updates and removals
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LibraryAction`](#interface-LibraryAction) | type | ×1 | ×3 |  | `src/frontend/features/store/libraryItems.ts:11` |
-| [`addConnector`](#interface-addConnector) | function | ×1 | ×1 |  | `src/frontend/features/store/libraryItems.ts:70-73` |
+| [`addConnector`](#interface-addConnector) | function | ×1 | ×1 |  | `src/frontend/features/store/libraryItems.ts:69-72` |
 | [`libraryItemId`](#interface-libraryItemId) | function | ×1 | ×1 |  | `src/frontend/features/store/libraryItems.ts:21-23` |
 | [`libraryItemResource`](#interface-libraryItemResource) | constant | ×1 | ×1 |  | `src/frontend/features/store/libraryItems.ts:25` |
 | [`renewComposerAgents`](#interface-renewComposerAgents) | function | ×1 | ×1 | Also after a skill or connector changes: that can settle an agent's issue | `src/frontend/features/store/libraryItems.ts:28-30` |
-| [`runLibraryAction`](#interface-runLibraryAction) | function | ×1 | ×1 | Does nothing while an action on `item` is under way. A failure is kept in its action state, not thrown. | `src/frontend/features/store/libraryItems.ts:54-68` |
-| [`useLibraryAction`](#interface-useLibraryAction) | function | ×1 | ×1 |  | `src/frontend/features/store/libraryItems.ts:32-35` |
+| [`runLibraryAction`](#interface-runLibraryAction) | function | ×1 | ×1 | Does nothing while an action on `item` is under way. A failure is kept in its action state, not thrown. | `src/frontend/features/store/libraryItems.ts:53-67` |
+| [`useLibraryAction`](#interface-useLibraryAction) | function | ×1 | ×1 |  | `src/frontend/features/store/libraryItems.ts:32-34` |
 | [`LibraryActionState`](#interface-LibraryActionState) | interface | ×0 | ×0 |  | `src/frontend/features/store/libraryItems.ts:13-16` |
 
 <a id="interface-LibraryAction"></a>
@@ -40,7 +41,7 @@ export type LibraryAction
 
 <a id="interface-addConnector"></a>
 
-**`addConnector`** · `src/frontend/features/store/libraryItems.ts:70-73` · function · ×1 files · ×1 uses
+**`addConnector`** · `src/frontend/features/store/libraryItems.ts:69-72` · function · ×1 files · ×1 uses
 
 ```ts
 export async function addConnector(url: string, name: string | undefined): Promise<void>
@@ -74,7 +75,7 @@ Also after a skill or connector changes: that can settle an agent's issue
 
 <a id="interface-runLibraryAction"></a>
 
-**`runLibraryAction`** · `src/frontend/features/store/libraryItems.ts:54-68` · function · ×1 files · ×1 uses
+**`runLibraryAction`** · `src/frontend/features/store/libraryItems.ts:53-67` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runLibraryAction(item: StoreItem, action: LibraryAction, onChanged: () => void): Promise<void>
@@ -84,7 +85,7 @@ Does nothing while an action on `item` is under way. A failure is kept in its ac
 
 <a id="interface-useLibraryAction"></a>
 
-**`useLibraryAction`** · `src/frontend/features/store/libraryItems.ts:32-35` · function · ×1 files · ×1 uses
+**`useLibraryAction`** · `src/frontend/features/store/libraryItems.ts:32-34` · function · ×1 files · ×1 uses
 
 ```ts
 export function useLibraryAction(id: string): LibraryActionState

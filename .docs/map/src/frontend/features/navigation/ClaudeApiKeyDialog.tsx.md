@@ -12,8 +12,8 @@ The API key of one Claude account: entering, replacing and removing it. The stor
 - [`src/frontend/components/ui/Field.tsx`](../../components/ui/Field.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
+- [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
-- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -23,11 +23,11 @@ The API key of one Claude account: entering, replacing and removing it. The stor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ClaudeApiKeyDialog`](#interface-ClaudeApiKeyDialog) | function | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeApiKeyDialog.tsx:13-71` |
+| [`ClaudeApiKeyDialog`](#interface-ClaudeApiKeyDialog) | function | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeApiKeyDialog.tsx:13-62` |
 
 <a id="interface-ClaudeApiKeyDialog"></a>
 
-**`ClaudeApiKeyDialog`** · `src/frontend/features/navigation/ClaudeApiKeyDialog.tsx:13-71` · function · ×1 files · ×1 uses
+**`ClaudeApiKeyDialog`** · `src/frontend/features/navigation/ClaudeApiKeyDialog.tsx:13-62` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ClaudeApiKeyDialog({ account, stored, onClose }: { account: string; stored: ApiCredit | undefined; onClose: () => void })

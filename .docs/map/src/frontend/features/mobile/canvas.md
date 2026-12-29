@@ -2,7 +2,7 @@
 
 Drawing canvases on the phone: a list of canvases, without archived projects, and a read-only viewer with pan and zoom.
 
-Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanvasDocument.ts` loads a snapshot and then applies the server's stream of edits, so changes from other devices appear live; a canvas kept as a file on disk is read once, without updates. `CanvasViewer.tsx` fits the canvas to the screen once and moves it by a transform only. Files embedded in a canvas as windows show as tiles that open the phone's own page for that file.
+Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanvasDocument.ts` loads a snapshot and then applies the server's stream of edits, so changes from other devices appear live; a canvas kept as a file on disk is read once, without updates. `CanvasViewer.tsx` fits the canvas to the screen once and moves it by a transform only, following the touch gestures of `useTouchCamera.ts`, which also moves the phone's architecture diagrams. Files embedded in a canvas as windows show as tiles that open the phone's own page for that file.
 
 ## Boundaries
 
@@ -11,7 +11,8 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 ## Where to change
 
 - Change what a tile for an embedded file shows or opens: `src/frontend/features/mobile/canvas/CanvasViewer.tsx`
-- Change the first fit or the zoom of the viewer: `src/frontend/features/mobile/canvas/canvasGeometry.ts`
+- Change how one or two fingers pan and zoom, or when a tap still reaches what lies below: `src/frontend/features/mobile/canvas/useTouchCamera.ts`
+- Change the viewer's first fit or its zoom limits: `src/frontend/features/mobile/canvas/canvasGeometry.ts`
 
 ## Parent
 
@@ -25,6 +26,7 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 | [`CanvasViewer.tsx`](canvas/CanvasViewer.tsx.md)         | Shows a whole canvas read-only on the phone, moved with one finger and zoomed with two. |
 | [`canvasGeometry.ts`](canvas/canvasGeometry.ts.md)       | Geometry of the phone's canvas viewer: how large things are and how the canvas maps onto the screen. |
 | [`useCanvasDocument.ts`](canvas/useCanvasDocument.ts.md) | Loads a canvas for the phone's viewer and applies other devices' edits to it live. |
+| [`useTouchCamera.ts`](canvas/useTouchCamera.ts.md)       | Moves the camera of a read-only phone surface by touch: one finger pans, two zoom about their centre. A tap still… |
 
 ## Imports from
 
@@ -49,10 +51,11 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CanvasList`](canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:26-39` |
-| [`CanvasViewer`](canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-123` |
+| [`CanvasViewer`](canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:40-63` |
 | [`canvasName`](canvas/CanvasList.tsx.md#interface-canvasName) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:21-24` |
 | [`isCanvasPath`](canvas/CanvasList.tsx.md#interface-isCanvasPath) | function | ×1 | ×2 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:17-19` |
 | [`useCanvasDocument`](canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | The document is null until loaded; mount once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:21-62` |
+| [`useTouchCamera`](canvas/useTouchCamera.ts.md#interface-useTouchCamera) | function | ×1 | ×1 | Answers the event handlers of the surface in `surfaceRef`. | `src/frontend/features/mobile/canvas/useTouchCamera.ts:21-79` |
 
 **`CanvasList`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:26-39` · function · ×1 files · ×1 uses
 
@@ -60,7 +63,7 @@ Editing a canvas stays on the desktop; the phone shows it as it is now. `useCanv
 export function CanvasList()
 ```
 
-**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-123` · function · ×1 files · ×1 uses
+**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:40-63` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument })
@@ -85,3 +88,11 @@ export function useCanvasDocument(canvasKey: string): CanvasLoad
 ```
 
 The document is null until loaded; mount once per key.
+
+**`useTouchCamera`** · `src/frontend/features/mobile/canvas/useTouchCamera.ts:21-79` · function · ×1 files · ×1 uses
+
+```ts
+export function useTouchCamera(surfaceRef: RefObject<HTMLElement | null>, { camera, setCamera, clampScale }: TouchCameraOptions)
+```
+
+Answers the event handlers of the surface in `surfaceRef`.

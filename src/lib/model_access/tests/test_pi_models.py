@@ -24,9 +24,8 @@ ENTRIES = [
         "reasoning": True,
         "thinking_levels": ["off", "minimal", "low", "medium", "high"],
     },
-    {"id": "anthropic/claude-3-haiku", "owned_by": "anthropic", "name": "Claude Haiku 3", "input": ["text"], "thinking_levels": []},
-    {"id": "openrouter/vendor/model", "owned_by": "openrouter"},
-    {"id": "", "owned_by": "anthropic"},
+    {"id": "anthropic/claude-3-haiku", "owned_by": "anthropic", "context_window": 200000, "input": ["text"], "thinking_levels": []},
+    {"id": "openrouter/vendor/model", "owned_by": "openrouter", "context_window": 32000, "input": ["text"], "thinking_levels": []},
 ]
 
 
@@ -74,14 +73,16 @@ def test_catalog_groups_gateway_models_by_provider(tmp_path, monkeypatch):
     assert (catalog["installed"], catalog["online"], catalog["provider_id"]) == (True, True, "litellm_proxy")
     anthropic, openrouter = catalog["providers"]
     assert (anthropic["label"], openrouter["label"]) == ("Anthropic", "OpenRouter")
-    # Sorted by id, blank ids dropped, vision from the input modalities, a bare row still has a usable name.
     assert [model["id"] for model in anthropic["models"]] == ["anthropic/claude-3-haiku", "anthropic/claude-opus-4-5"]
-    assert [model["vision"] for model in anthropic["models"]] == [False, True]
-    assert anthropic["models"][1]["context_window"] == 200000
-    # Pi's thinking ladder per model, empty for a model that cannot reason or a row without one.
-    assert [model["thinking_levels"] for model in anthropic["models"]] == [[], ["off", "minimal", "low", "medium", "high"]]
-    assert openrouter["models"][0]["thinking_levels"] == []
-    assert openrouter["models"][0]["name"] == "openrouter/vendor/model"
+    assert openrouter["models"] == [{"id": "openrouter/vendor/model", "context_window": 32000}]
+
+
+def test_a_model_list_with_one_broken_row_is_unavailable_not_shortened(tmp_path, monkeypatch):
+    _start_genai_host(tmp_path)
+    _serve(monkeypatch, lambda _request: httpx.Response(200, json={"data": [*ENTRIES, {"id": "anthropic/bare"}]}))
+
+    with pytest.raises(pi_models.GatewayUnavailable, match=r"data\.3"):
+        pi_models.served_models()
 
 
 def test_catalog_reports_an_offline_gateway_instead_of_raising(tmp_path, monkeypatch):
@@ -94,7 +95,6 @@ def test_catalog_reports_an_offline_gateway_instead_of_raising(tmp_path, monkeyp
     catalog = pi_models.catalog()
 
     assert (catalog["installed"], catalog["online"]) == (True, False)
-    assert "connection refused" in catalog["error"]
 
 
 def test_thinking_levels_are_pis_ladder_and_unknown_reads_as_none(tmp_path, monkeypatch):

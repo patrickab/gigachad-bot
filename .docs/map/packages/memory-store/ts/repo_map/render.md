@@ -41,7 +41,6 @@ This puts the stored map, which lives outside the repository, into documentation
 | --- | --- | --- | --- | --- | --- |
 | [`renderMap`](render/render.ts.md#interface-renderMap) | function | ×3 | ×2 | Touches only the files that change. | `packages/memory-store/ts/repo_map/render/render.ts:31-38` |
 | [`RenderResult`](render/render.ts.md#interface-RenderResult) | interface | ×2 | ×2 | Paths are relative to `outDir`, POSIX, sorted. | `packages/memory-store/ts/repo_map/render/render.ts:22-28` |
-| [`RenderOptions`](render/render.ts.md#interface-RenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/render/render.ts:14-19` |
 
 **`renderMap`** · `packages/memory-store/ts/repo_map/render/render.ts:31-38` · function · ×3 files · ×2 uses
 
@@ -58,9 +57,3 @@ export interface RenderResult extends SyncResult
 ```
 
 Paths are relative to `outDir`, POSIX, sorted.
-
-**`RenderOptions`** · `packages/memory-store/ts/repo_map/render/render.ts:14-19` · interface · ×1 files · ×0 uses
-
-```ts
-export interface RenderOptions extends Partial<StoreOptions>
-```

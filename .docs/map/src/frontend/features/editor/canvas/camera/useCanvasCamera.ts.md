@@ -40,6 +40,7 @@ Facts:
 - [`src/frontend/hooks/useViewportReframe.ts`](../../../../hooks/useViewportReframe.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../../../lib/domain/edgeRouting.ts.md)
 - [`src/frontend/lib/domain/viewport.ts`](../../../../lib/domain/viewport.ts.md)
+- [`src/frontend/lib/store.ts`](../../../../lib/store.ts.md)
 
 ## Imported by
 
@@ -49,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`INK_MARGIN`](#interface-INK_MARGIN) | constant | ×1 | ×8 | How far the ink is drawn beyond each edge of the view, in screen px at the last layout. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:20` |
-| [`useCanvasCamera`](#interface-useCanvasCamera) | function | ×1 | ×1 | Pan/zoom state of one canvas. `scale` is the on-screen scale, the host's zoom included. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:37-180` |
+| [`INK_MARGIN`](#interface-INK_MARGIN) | constant | ×1 | ×8 | How far the ink is drawn beyond each edge of the view, in screen px at the last layout. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:21` |
+| [`useCanvasCamera`](#interface-useCanvasCamera) | function | ×1 | ×1 | Pan/zoom state of one canvas. `scale` is the on-screen scale, the host's zoom included. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:38-181` |
 
 <a id="interface-INK_MARGIN"></a>
 
-**`INK_MARGIN`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:20` · constant · ×1 files · ×8 uses
+**`INK_MARGIN`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:21` · constant · ×1 files · ×8 uses
 
 ```ts
 export const INK_MARGIN
@@ -64,7 +65,7 @@ How far the ink is drawn beyond each edge of the view, in screen px at the last 
 
 <a id="interface-useCanvasCamera"></a>
 
-**`useCanvasCamera`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:37-180` · function · ×1 files · ×1 uses
+**`useCanvasCamera`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:38-181` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, { viewport, hostScale, depth }: CanvasCameraOptions)

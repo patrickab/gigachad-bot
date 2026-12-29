@@ -4,10 +4,10 @@
 import { useState } from "react"
 import { CircleHelp } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useOpenAsks } from "@/hooks/useOpenAsks"
 import { answerAsk } from "@/lib/client"
 import type { Ask, AskAnswerChoice } from "@/lib/domain/decisions"
-import { describeError } from "@/lib/utils"
 import { BottomSheet, FIELD, PRIMARY_BUTTON, SectionHeading, SheetRow } from "../ui"
 
 export function OpenAsks() {
@@ -29,19 +29,10 @@ export function OpenAsks() {
 
 function AskSheet({ ask, onClose, onAnswered }: { ask: Ask; onClose: () => void; onAnswered: () => void }) {
   const [text, setText] = useState("")
-  const [isSending, setSending] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const answer = async (choice: AskAnswerChoice) => {
-    setSending(true)
-    setError(null)
-    try {
-      await answerAsk(ask.id, choice)
-      onAnswered()
-    } catch (reason) {
-      setError(describeError(reason))
-      setSending(false)
-    }
-  }
+  const { run: answer, pending: isSending, error } = useAsyncAction(async (choice: AskAnswerChoice) => {
+    await answerAsk(ask.id, choice)
+    onAnswered()
+  }, "The answer could not be sent")
   return (
     <BottomSheet title="Decision" isOpen onClose={onClose}>
       <div className="flex flex-col gap-3 px-3 pb-3">

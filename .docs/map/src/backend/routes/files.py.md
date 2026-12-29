@@ -26,7 +26,6 @@ Facts:
 
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
-- [`src/backend/routes/schemas.py`](schemas.py.md)
 - [`src/lib/content/attachments.py`](../../lib/content/attachments.py.md)
 - [`src/lib/content/references.py`](../../lib/content/references.py.md)
 - [`src/lib/storage/asset_store.py`](../../lib/storage/asset_store.py.md)
@@ -40,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`delete_single_file`](#interface-delete_single_file) | function | ×0 | ×0 | Delete an upload, and its library PDF, extraction and annotations unless something else uses them. | `src/backend/routes/files.py:49-63` |
-| [`parse_attachments`](#interface-parse_attachments) | function | ×0 | ×0 |  | `src/backend/routes/files.py:38-45` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/files.py:15` |
-| [`upload_file`](#interface-upload_file) | function | ×0 | ×0 |  | `src/backend/routes/files.py:22-34` |
+| [`delete_single_file`](#interface-delete_single_file) | function | ×0 | ×0 | Delete an upload, and its library PDF, extraction and annotations unless something else uses them. | `src/backend/routes/files.py:48-61` |
+| [`parse_attachments`](#interface-parse_attachments) | function | ×0 | ×0 |  | `src/backend/routes/files.py:37-44` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/files.py:14` |
+| [`upload_file`](#interface-upload_file) | function | ×0 | ×0 |  | `src/backend/routes/files.py:21-33` |
 
 <a id="interface-delete_single_file"></a>
 
-**`delete_single_file`** · `src/backend/routes/files.py:49-63` · function · ×0 files · ×0 uses
+**`delete_single_file`** · `src/backend/routes/files.py:48-61` · function · ×0 files · ×0 uses
 
 ```python
 def delete_single_file(
@@ -56,14 +55,14 @@ def delete_single_file(
     slug: str | None = Query(default=None),
     assets: AssetStore = Depends(get_asset_store),
     references: References = Depends(get_references),
-) -> dict[str, str]
+) -> None
 ```
 
 Delete an upload, and its library PDF, extraction and annotations unless something else uses them.
 
 <a id="interface-parse_attachments"></a>
 
-**`parse_attachments`** · `src/backend/routes/files.py:38-45` · function · ×0 files · ×0 uses
+**`parse_attachments`** · `src/backend/routes/files.py:37-44` · function · ×0 files · ×0 uses
 
 ```python
 async def parse_attachments(
@@ -76,7 +75,7 @@ async def parse_attachments(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/files.py:15` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/files.py:14` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -84,7 +83,7 @@ router
 
 <a id="interface-upload_file"></a>
 
-**`upload_file`** · `src/backend/routes/files.py:22-34` · function · ×0 files · ×0 uses
+**`upload_file`** · `src/backend/routes/files.py:21-33` · function · ×0 files · ×0 uses
 
 ```python
 def upload_file(
