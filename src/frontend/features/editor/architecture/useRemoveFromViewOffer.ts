@@ -22,10 +22,10 @@ export function useRemoveFromViewOffer({ run, view, workspace }: {
     setOffered(elements)
   }, [run, view])
   const offeredElements = workspace ? workspace.model.elements.filter((element) => offered.includes(element.id)) : []
-  const answer = useCallback((remove: boolean) => {
+  const answer = (remove: boolean) => {
     if (remove) run([{ op: "delete", elements: offered, relations: [] }])
     setOffered([])
-  }, [run, offered])
+  }
   const isOwnKeyTarget = useIsOwnKeyTarget()
   useEventListener("window", "keydown", (event) => {
     if (event.key !== "Enter" || !isOwnKeyTarget(event.target)) return

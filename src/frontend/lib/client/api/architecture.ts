@@ -43,6 +43,5 @@ export function createArchitectureSource(slug: string, path: string): Promise<Ar
 /** Deletes the files together, rejected while the remaining files still use what they declare. */
 export function deleteArchitectureSources(slug: string, paths: string[]): Promise<ArchitectureWorkspace> {
   const params = { ...slugPath(slug), query: { path: paths } }
-  // keepalive: a deletion committed while the page unloads still reaches the backend
   return asWorkspace(dataOf(apiClient.DELETE("/api/architecture/{slug}/source", { params, keepalive: true })))
 }

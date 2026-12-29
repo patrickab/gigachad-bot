@@ -6,10 +6,7 @@ import { errorMessage } from "@/lib/utils"
 import { formatReview, type NoteAnchor, type ReviewNote, type StoredReviewNotes } from "./review"
 import type { FilePatch } from "./useRootDiff"
 
-/** The receivers the user picks among. */
-export type ReviewTargetChoice = { options: { id: string; label: string }[]; chosen: string; choose: (id: string) => void }
-
-export type ReviewTarget = { send: (text: string) => Promise<void>; canSend: boolean; choice?: ReviewTargetChoice }
+export type ReviewTarget = { send: (text: string) => Promise<void>; canSend: boolean }
 
 /** `noteId` is null for a new note. */
 export type Draft = { anchor: NoteAnchor; noteId: string | null; comment: string }

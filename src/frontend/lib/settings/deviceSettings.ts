@@ -4,7 +4,7 @@
 import { useCallback } from "react"
 import { useStoredString, writeStoredString } from "@/hooks/useStoredString"
 import { readStorage } from "@/lib/storage"
-import { SERVER_ORIGIN_STORAGE_KEY, ZOOM_STORAGE_KEY } from "@/lib/platform/desktop"
+import { ZOOM_STORAGE_KEY } from "@/lib/platform/desktop"
 
 /** A setting stored as a string under `key`; `fallback` applies while it is unset or unreadable. */
 export interface DeviceSetting<T> {
@@ -73,8 +73,6 @@ export const DEVICE_SETTINGS = {
   chatColumnWidth: ownedBy("chat-column-width"),
   factoryColumnGap: ownedBy("gigachad:factory-column-gap"),
   desktopZoom: ownedBy(ZOOM_STORAGE_KEY),
-  /** Legacy key of the desktop app, read once for migration. */
-  desktopServerOrigin: ownedBy(SERVER_ORIGIN_STORAGE_KEY),
 
   // Open folders and sections
   workspaceTree: ownedBy("expanded_workspace_projects"),

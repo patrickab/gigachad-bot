@@ -28,11 +28,11 @@ class JsonDocs:
         except ValueError:
             return default
 
-    def read_many(self, keys: Iterable[str], default: object = None) -> dict[str, Any]:
-        """The JSON at each of *keys*, *default* for a missing or malformed one."""
+    def read_many(self, keys: Iterable[str]) -> dict[str, Any]:
+        """The JSON at each of *keys*, None for a missing or malformed one."""
         keys = list(keys)
         stored = self._store.read_many(keys)
-        return {key: _parse(stored[key][0], default) if key in stored else default for key in keys}
+        return {key: _parse(stored[key][0]) if key in stored else None for key in keys}
 
     def list_meta(
         self, prefix: str, select: Callable[[str], bool], derive: Callable[[Any], Meta | None], *, require: Sequence[str] = ()
@@ -48,7 +48,7 @@ class JsonDocs:
         found.update(dict.fromkeys(missing))
         derived: dict[str, tuple[Meta, str]] = {}
         for key, (content, _) in self._store.read_many(missing).items():
-            meta = found[key] = derive(_parse(content, None))
+            meta = found[key] = derive(_parse(content))
             if meta is not None:
                 derived[key] = (meta, hashlib.sha256(content).hexdigest())
         self._store.write_meta(derived)
@@ -101,8 +101,9 @@ class JsonDocs:
         self._store.delete(key, recursive=recursive)
 
 
-def _parse(content: bytes, default: object) -> Any:  # noqa: ANN401 - untyped until the caller checks it
+def _parse(content: bytes) -> Any:  # noqa: ANN401 - untyped until the caller checks it
+    """The JSON in *content*, None when it is malformed."""
     try:
         return load_json(content)
     except ValueError:
-        return default
+        return None

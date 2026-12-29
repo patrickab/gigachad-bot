@@ -13,6 +13,7 @@ from xdist.scheduler import LoadFileScheduling
 import conftest
 from factory.test_progress import finished_files, pytest_share
 from tests.shell import REPOSITORY, environment_with, fake_command
+from tests.support.git import git
 from tests.support.processes import still_running
 
 SCRIPT_FILES = [
@@ -59,11 +60,6 @@ AssertionError: expected 1 to be 2
 B_FAILED = f" FAIL  {FRONTEND_FILES[1]} [ {FRONTEND_FILES[1]} ]\n"
 UNHANDLED_ERROR = "Vitest caught 1 unhandled error during the test run.\nError: thrown late\n"
 UNHANDLED_ERROR_IN_C = f'{UNHANDLED_ERROR}This error originated in "{FRONTEND_FILES[2]}" test file. It does not mean\n'
-
-
-def git(repository: Path, *arguments: str) -> None:
-    identity = ["-c", "user.name=test", "-c", "user.email=test@example.com"]
-    subprocess.run(["git", *identity, *arguments], cwd=repository, check=True)
 
 
 @pytest.fixture

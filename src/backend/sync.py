@@ -1,21 +1,24 @@
-"""Fan PostgreSQL change notifications out to per-user subscribers.
+"""Fan PostgreSQL change notifications out to per-user subscribers, and the listening every such fan-out shares.
 
 A subscriber that could miss a change is closed: its stream ends, and its client resumes from the last change it saw.
 """
 
 from __future__ import annotations
 
+from abc import ABC, abstractmethod
 import asyncio
 from contextlib import asynccontextmanager, suppress
 import json
 import logging
-import time
-from typing import TYPE_CHECKING, AsyncIterator
+from typing import TYPE_CHECKING, AsyncIterator, override
 
+from lib.foundation import background
 from lib.storage.changes import CHANNEL
 from lib.storage.postgres_pool import listen
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from contextlib import AbstractAsyncContextManager
     from uuid import UUID
 
     from psycopg_pool import ConnectionPool
@@ -23,11 +26,10 @@ if TYPE_CHECKING:
 # Enough to absorb a bulk import.
 QUEUE_MAXSIZE = 256
 
-_BACKOFF_SECONDS = (1, 2, 5, 10, 30)
-# A connection that lasted this long resets the backoff.
-_HEALTHY_SECONDS = 30
+RETRY_SECONDS = 1
 
 logger = logging.getLogger(__name__)
+_failures = background.FailureLog(logger, "Listening for %s failed; retrying: %s")
 
 # None ends the subscriber's stream.
 _Queue = asyncio.Queue["dict | None"]
@@ -40,29 +42,85 @@ def _close_queue(queue: _Queue) -> None:
     queue.put_nowait(None)
 
 
-class ChangeBroker:
+class BackgroundWatch(ABC):
+    """Follows a source in the background from `start` to `stop`; a new start may come while the last run still ends."""
+
+    _task: asyncio.Task[None] | None = None
+
+    async def start(self, pool: ConnectionPool) -> None:
+        """Follow the source unless already doing so; returns once the watch is ready."""
+        if self._task is not None:
+            return
+        is_ready = asyncio.Event()
+        self._task = asyncio.create_task(self._watch_forever(pool, is_ready))
+        await is_ready.wait()
+
+    async def stop(self) -> None:
+        task, self._task = self._task, None
+        if task is None:
+            return
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+    @abstractmethod
+    async def _watch_forever(self, pool: ConnectionPool, is_ready: asyncio.Event) -> None:
+        """Follow the source until cancelled, and set *is_ready* once `start` may return."""
+
+
+class ChangeListener[Payload](BackgroundWatch):
+    """Listens for one kind of database change, reconnecting when that fails; ready once its first attempt is over."""
+
+    def __init__(
+        self, subject: str, changes: Callable[[ConnectionPool], AbstractAsyncContextManager[AsyncIterator[Payload]]]
+    ) -> None:
+        self._subject = subject
+        self._changes = changes
+
+    @abstractmethod
+    async def _handle(self, pool: ConnectionPool, payload: Payload) -> None:
+        """Pass one change on."""
+
+    @abstractmethod
+    def _disconnect_consumers(self) -> None:
+        """End every consumer's connection, so that it reads again what it may have missed."""
+
+    async def _watch_forever(self, pool: ConnectionPool, is_ready: asyncio.Event) -> None:
+        has_missed_changes = False
+        while True:
+            try:
+                async with self._changes(pool) as payloads:
+                    _failures.succeeded(self._subject)
+                    if has_missed_changes:
+                        # Postgres repeats nothing. Only now: who resumed before the LISTEN could miss a change again
+                        self._disconnect_consumers()
+                    is_ready.set()
+                    async for payload in payloads:
+                        await self._handle(pool, payload)
+            except Exception as error:
+                _failures.failed(self._subject, f"{type(error).__name__}: {error}")
+            has_missed_changes = True
+            is_ready.set()
+            await asyncio.sleep(RETRY_SECONDS)
+
+
+class ChangeBroker(ChangeListener[str]):
     """Listens for committed changes and hands each to the subscribers of its user."""
 
     def __init__(self) -> None:
+        super().__init__("changes", lambda pool: listen(pool, CHANNEL))
         self._subscribers: dict[str, set[_Queue]] = {}
-        self._task: asyncio.Task[None] | None = None
-
-    async def start(self, pool: ConnectionPool) -> None:
-        """Begin listening to the pool's database in the background, unless already running."""
-        if self._task is not None:
-            return
-        self._task = asyncio.create_task(self._listen_forever(pool))
 
     async def stop(self) -> None:
         """Stop listening, if started, and close every subscriber."""
-        task, self._task = self._task, None
-        if task is not None:
-            task.cancel()
-            with suppress(asyncio.CancelledError):
-                await task
-        self._close_subscribers()
+        await super().stop()
+        self._disconnect_consumers()
 
-    def _close_subscribers(self) -> None:
+    @override
+    async def _handle(self, pool: ConnectionPool, payload: str) -> None:
+        self.dispatch(payload)
+
+    def _disconnect_consumers(self) -> None:
         for queues in self._subscribers.values():
             for queue in queues:
                 _close_queue(queue)
@@ -107,27 +165,6 @@ class ChangeBroker:
             if event is None:
                 return
             yield event
-
-    async def _listen_forever(self, pool: ConnectionPool) -> None:
-        attempt = 0
-        is_reconnect = False
-        while True:
-            started = time.monotonic()
-            try:
-                await self._listen_once(pool, is_reconnect=is_reconnect)
-            except Exception:
-                logger.exception("Change listener failed; reconnecting")
-            is_reconnect = True
-            attempt = 0 if time.monotonic() - started >= _HEALTHY_SECONDS else min(attempt + 1, len(_BACKOFF_SECONDS) - 1)
-            await asyncio.sleep(_BACKOFF_SECONDS[attempt])
-
-    async def _listen_once(self, pool: ConnectionPool, *, is_reconnect: bool) -> None:
-        async with listen(pool, CHANNEL) as payloads:
-            if is_reconnect:
-                # Only now: a client that resumed before the LISTEN could miss a change again.
-                self._close_subscribers()
-            async for payload in payloads:
-                self.dispatch(payload)
 
 
 _broker = ChangeBroker()

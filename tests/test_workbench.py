@@ -13,7 +13,6 @@ from backend.routes.deps import (
     get_project_store,
     get_relocate,
 )
-import config
 from lib.content import attachment_materialize
 from lib.content.chat_store import ChatStore
 from lib.content.project_rename import PostgresKeyRelocator
@@ -26,31 +25,19 @@ from lib.storage.data_store import StorageConflictError
 from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.storage_namespace import WORKBENCH_CHATS
 from tests.support.database import clean_database_fixture, create_user_and_device, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.documents import (  # noqa: F401
+    document_store_fixture,
+    documents_fixture,
+    documents_root_fixture,
+    vault_fixture,
+    workbench_root_fixture,
+)
 from tests.support.file_roots import mounted_roots
 from tests.support.latex_templates import PRESENTATION_SOURCE, template_sets_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
-from tests.support.stores import MemoryAssetStore, MemoryDataStore, MirroringAssets, StoredAsset
+from tests.support.stores import MemoryAssetStore, MirroringAssets, StoredAsset
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
-
-
-@pytest.fixture
-def root(tmp_path, monkeypatch):
-    root = tmp_path / "workbench"
-    monkeypatch.setattr(config, "WORKBENCH", root)
-    return root
-
-
-@pytest.fixture
-def vault(tmp_path):
-    vault = tmp_path / "vault"
-    vault.mkdir()
-    return vault
-
-
-@pytest.fixture
-def docs():
-    return MemoryDataStore()
 
 
 def thesis_project(docs):
@@ -88,13 +75,6 @@ def client(root, vault, docs, projects, scope):
     return workbench_client(projects, docs, mounted_roots(vault, root), scope=scope)
 
 
-@pytest.fixture
-def documents(tmp_path, monkeypatch):
-    documents = tmp_path / "Documents"
-    monkeypatch.setattr(config, "DOCUMENTS", documents)
-    return documents
-
-
 def test_a_stored_pdf_is_read_from_its_library_copy_on_disk_and_never_moved(root, vault, docs, projects, documents):
     assets = MirroringAssets()
     assets.assets["PDFs/paper.pdf"] = StoredAsset("PDFs/paper.pdf", b"%PDF-1", "pdf", "application/pdf")
@@ -111,8 +91,7 @@ def test_a_stored_pdf_is_read_from_its_library_copy_on_disk_and_never_moved(root
     assert client.post("/api/workbench/prepare", json={"path": "PDFs/missing.pdf"}).status_code == 404
 
 
-def test_preparing_a_project_pdf_puts_its_own_bytes_on_disk_not_its_namesakes(root, vault, docs, projects, documents, monkeypatch):
-    monkeypatch.setattr(attachment_materialize, "DOCUMENTS", documents)
+def test_preparing_a_project_pdf_puts_its_own_bytes_on_disk_not_its_namesakes(root, vault, docs, projects, documents):
     projects.create_project("Lecture")
     assets = MirroringAssets()
     for slug, content in (("thesis", b"%PDF thesis"), ("lecture", b"%PDF lecture")):
@@ -352,12 +331,6 @@ def test_a_failed_create_keeps_the_folders_that_existed_before(client, root, pro
     with pytest.raises(StorageConflictError):
         client.post("/api/workbench/create", json={"slug": "thesis", "name": "deck.tex", "template": "demo"})
     assert [path.name for path in project.iterdir()] == ["other.tex"]
-
-
-def test_a_bare_session_id_stored_before_session_lists_reads_as_one_active_session(docs):
-    store_links(docs, {"/a.md": "old"})
-    assert ThreadLinks(docs).activate("/a.md", "new") == Link("new", ("old", "new"))
-    assert stored_links(docs) == {"/a.md": {"active": "new", "sessions": ["old", "new"]}}
 
 
 def test_sessions_of_a_moved_file_name_it_again_until_each_was_told(docs):

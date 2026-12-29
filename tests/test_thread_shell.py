@@ -7,16 +7,21 @@ from uuid import UUID
 
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import threads
 from lib.foundation.upstream import UpstreamUnavailable
 from lib.threads import engine, thread_shell
 from lib.threads.thread_imports import ImportedThread
-from lib.threads.thread_owners import ThreadOwners
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
 from tests.support.thread_imports import record_import
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.threads import (  # noqa: F401
+    idle_all_threads_events_fixture,
+    install_engine,
+    repository_store_fixture,
+    thread_owner,
+    thread_summary,
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -34,19 +39,7 @@ class FakeEngine:
         self.does_sent_turn_know_keys = True
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
-        return engine.ThreadSummary(
-            thread_id=thread_id,
-            title=None,
-            cwd=str(self.cwd),
-            harness="pi",
-            model=engine.ModelRef(harness="pi", model="sonnet"),
-            created_at="2026-11-19T10:00:00Z",
-            updated_at="2026-11-19T10:00:00Z",
-            status="idle",
-            archived=False,
-            pinned=False,
-            is_read_only=self.is_read_only,
-        )
+        return thread_summary(thread_id, cwd=str(self.cwd), is_read_only=self.is_read_only)
 
     async def send(self, thread_id: str, text: str, images: list[Any], mode: str) -> None:
         if self.send_failure is not None:
@@ -68,27 +61,20 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch, tmp_path: Path) -> FakeEngine:
     fake = FakeEngine(tmp_path)
-    monkeypatch.setattr(engine, "get_thread", fake.get_thread)
-    monkeypatch.setattr(engine, "send", fake.send)
-    monkeypatch.setattr(engine, "send_once", fake.send_once)
-    monkeypatch.setattr(engine, "sent_turn", fake.sent_turn)
+    install_engine(monkeypatch, fake)
     return fake
 
 
 @pytest.fixture
-def user(postgres_pool, monkeypatch, tmp_path: Path) -> UUID:
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    user_id = create_user(postgres_pool)
-    owners = ThreadOwners(postgres_pool, user_id)
-    owners.register(THREAD)
-    owners.register(READ_ONLY)
-    record_import(postgres_pool, ImportedThread(READ_ONLY, "pi", tmp_path / "old.jsonl", False, None))
+def user(pool, tmp_path: Path) -> UUID:
+    user_id = thread_owner(pool, THREAD, READ_ONLY)
+    record_import(pool, ImportedThread(READ_ONLY, "pi", tmp_path / "old.jsonl", False, None))
     return user_id
 
 
 def _client(user_id: UUID):
     # Fresh for each call, as a request may reach any backend worker.
-    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
+    identity = request_identity(user_id=user_id)
     return route_client(threads.router, overrides={get_request_identity: identity})
 
 

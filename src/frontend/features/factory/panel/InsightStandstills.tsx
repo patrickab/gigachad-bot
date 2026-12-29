@@ -30,18 +30,17 @@ const causeLabel = (cause: string): string => labelOf(CAUSE_LABELS, cause)
 const waveCount = (count: number): string => `${count} ${count === 1 ? "wave" : "waves"}`
 const totalMs = (figures: StandstillFigure[]): number => figures.reduce((sum, figure) => sum + figure.ms, 0)
 
-export function StandstillViews({ standstills }: { standstills: StandstillInsight | undefined }): ReactNode {
-  // `standstills` is undefined in the answer of an older factory release
-  if (!standstills || standstills.coveredWaves === 0) {
+export function StandstillViews({ standstills }: { standstills: StandstillInsight }): ReactNode {
+  const { figures, coveredWaves, uncoveredWaves } = standstills
+  if (coveredWaves === 0) {
     return (
       <>
         <p className="text-ink-faint">{NOT_RECORDED}</p>
-        {standstills && <UncoveredNote count={standstills.uncoveredWaves} />}
+        <UncoveredNote count={uncoveredWaves} />
       </>
     )
   }
 
-  const { figures, coveredWaves, uncoveredWaves } = standstills
   const newestFirst = [...figures].sort((first, second) => second.week.localeCompare(first.week))
   return (
     <>

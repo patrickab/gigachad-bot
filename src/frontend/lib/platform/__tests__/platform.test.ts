@@ -76,23 +76,6 @@ describe("desktop settings", () => {
     })
     await expect(set(await loadPlatform())).rejects.toThrow("no server origin stored")
   })
-
-  it("migrates an old localStorage server origin once and drops the key", async () => {
-    localStorage.setItem("server-origin", "https://host.example/")
-    fakeTauri()
-    await loadPlatform()
-    expect(settingsCalls()).toEqual([["desktop_settings_set", { serverOrigin: "https://host.example" }]])
-    expect(localStorage.getItem("server-origin")).toBeNull()
-    await loadPlatform()
-    expect(settingsCalls()).toHaveLength(1)
-  })
-
-  it("leaves the old key unread when the global has a server origin", async () => {
-    localStorage.setItem("server-origin", "https://old.example")
-    fakeTauri({ mode: "prod", serverOrigin: "https://host.example" })
-    await loadPlatform()
-    expect(settingsCalls()).toEqual([])
-  })
 })
 
 describe("desktop platform", () => {

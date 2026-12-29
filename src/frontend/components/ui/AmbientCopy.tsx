@@ -1,17 +1,16 @@
 // The app's animated background, shown again inside a floating window.
 "use client"
 
-import { useEffect, useRef, useSyncExternalStore } from "react"
-import { getAmbientCanvas, subscribeAmbientCanvas } from "@/lib/ambientCanvas"
-
-const NO_CANVAS = () => null
+import { useEffect, useRef } from "react"
+import { useStore } from "@/hooks/useStore"
+import { ambientCanvas } from "@/lib/ambientCanvas"
 
 /**
  * The part of the app's background that lies behind a window at `left` and `top`, as that window's own background.
  * Shows nothing while there is no background or the browser cannot copy it.
  */
 export function AmbientCopy({ left, top }: { left: number; top: number }) {
-  const source = useSyncExternalStore(subscribeAmbientCanvas, getAmbientCanvas, NO_CANVAS)
+  const source = useStore(ambientCanvas)
   const video = useRef<HTMLVideoElement>(null)
   useEffect(() => {
     const element = video.current

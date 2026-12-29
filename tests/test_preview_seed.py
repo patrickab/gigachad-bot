@@ -1,15 +1,11 @@
 from base64 import urlsafe_b64decode
-from collections.abc import Iterator
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
-from uuid import uuid4
 
-import psycopg
-from psycopg.conninfo import make_conninfo
 from psycopg_pool import ConnectionPool
 import pytest
 
@@ -22,6 +18,7 @@ from lib.storage.changes import UserScope
 from lib.storage.identity_store import resolve_user
 from lib.storage.postgres_data_store import PostgresDataStore
 from lib.threads.thread_owners import ThreadOwners
+from tests.support.database import empty_database_url_fixture  # noqa: F401
 from tests.support.git import git
 from tests.support.processes import requires_proc
 
@@ -30,19 +27,6 @@ LOGIN = "factory-preview"
 
 # The seed writes its sample plan with bun.
 pytestmark = [requires_proc, pytest.mark.skipif(shutil.which("bun") is None, reason="needs bun")]
-
-
-@pytest.fixture
-def empty_database_url(worker_database_url: str | None) -> Iterator[str]:
-    if not worker_database_url:
-        pytest.skip("POSTGRES_TEST_DATABASE_URL is required for Postgres-backed tests")
-    name = f"preview_seed_{uuid4().hex}"
-    with psycopg.connect(worker_database_url, autocommit=True) as admin:
-        admin.execute(f"CREATE DATABASE {name}")
-        try:
-            yield make_conninfo(worker_database_url, dbname=name)
-        finally:
-            admin.execute(f"DROP DATABASE {name} WITH (FORCE)")
 
 
 def run_seed(environment: dict[str, str]) -> subprocess.CompletedProcess[str]:

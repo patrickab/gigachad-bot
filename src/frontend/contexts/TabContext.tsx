@@ -121,8 +121,6 @@ export function chatProjectOf(tab: Tab): string | null {
 
 /** Actions bound to one tab; each is stable for the tab's lifetime. */
 export interface TabActions {
-  /** Describe tab activity and optionally show a loading spinner in the workspace switcher. */
-  setModeLabel: (label: string, loading?: boolean) => void
   updateConfig: (config: Partial<TabConfig>) => void
   setWorkspaceItem: (item: WorkspaceItem) => void
   /** Cover the held item with the chat. */

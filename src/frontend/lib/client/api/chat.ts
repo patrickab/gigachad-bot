@@ -50,8 +50,8 @@ export async function loadChatHistory(filename: string): Promise<ChatHistory> {
   return history as ChatHistory
 }
 
-/** Omitting a field leaves it unchanged server-side; passing null clears it. */
-interface SaveChatHistoryOptions {
+/** Omitting a field leaves it unchanged server-side. */
+export interface SaveChatOptions {
   chatId?: string
   title?: string
   usage?: Usage
@@ -59,11 +59,16 @@ interface SaveChatHistoryOptions {
   expectedRevision?: string
 }
 
-export async function saveChatHistory(filename: string, messages: Message[] = [], opts: SaveChatHistoryOptions = {}): Promise<Schemas["SavedChat"]> {
-  const body = {
-    messages, chat_id: opts.chatId ?? null, title: opts.title ?? null, usage: opts.usage ?? null,
-    expected_revision: opts.expectedRevision ?? null,
+/** The request body that saves a chat, loose or as a project's tab. */
+export function savedChatBody(messages: Message[], options: SaveChatOptions) {
+  return {
+    messages, chat_id: options.chatId ?? null, title: options.title ?? null, usage: options.usage ?? null,
+    expected_revision: options.expectedRevision ?? null,
   }
+}
+
+export async function saveChatHistory(filename: string, messages: Message[], options: SaveChatOptions): Promise<Schemas["SavedChat"]> {
+  const body = savedChatBody(messages, options)
   return dataOf(apiClient.PUT("/api/chat-histories/{filename}", { params: { path: { filename } }, pathSerializer: historyFilePath, body }))
 }
 
@@ -71,16 +76,15 @@ export async function moveHistoryItem(filename: string, targetDir: string): Prom
   return dataOf(apiClient.POST("/api/chat-histories/move", { body: { filename, target_dir: targetDir } }))
 }
 
-export async function createBranch(parentFile: string, branchMessageIdx: number): Promise<{ status: string; child_file: string; chat_id: string }> {
+export async function createBranch(parentFile: string, branchMessageIdx: number): Promise<Schemas["CreatedBranch"]> {
   return dataOf(apiClient.POST("/api/chat-histories/branch", { body: { parent_file: parentFile, branch_message_idx: branchMessageIdx } }))
 }
 
-export async function mergeBranch(childFile: string): Promise<{ status: string }> {
-  return dataOf(apiClient.POST("/api/chat-histories/merge", { body: { child_file: childFile } }))
+export async function mergeBranch(childFile: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/chat-histories/merge", { body: { child_file: childFile } }))
 }
 
-export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }> {
-  // keepalive: a deletion committed while the page unloads still reaches the backend
+export async function cascadeDelete(filename: string): Promise<Schemas["CascadeDeleted"]> {
   const path = { filename }
   return dataOf(apiClient.DELETE("/api/chat-histories/cascade/{filename}", { params: { path }, pathSerializer: historyFilePath, keepalive: true }))
 }

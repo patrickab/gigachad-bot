@@ -26,14 +26,14 @@ async function readMarks(root: string): Promise<Marks> {
 /**
  * The mark of a file or folder under the `roots` (absolute paths), undefined when clean. A folder holding changes is "dirty".
  *
- * - Follows changes on disk while `active` and the page is visible
+ * - Follows changes on disk while the page is visible
  * - A root that is no git repository or cannot be read has no marks
  */
-export function useGitStatus(roots: readonly string[], active: boolean): (path: string) => GitMark | undefined {
+export function useGitStatus(roots: readonly string[]): (path: string) => GitMark | undefined {
   const [marksByRoot, setMarksByRoot] = useState<ReadonlyMap<string, Marks>>(new Map())
   const rootsKey = roots.join("\n")
   const isPageVisible = usePageVisible()
-  const isReading = active && isPageVisible && roots.length > 0
+  const isReading = isPageVisible && roots.length > 0
 
   useEffect(() => {
     if (!isReading) return

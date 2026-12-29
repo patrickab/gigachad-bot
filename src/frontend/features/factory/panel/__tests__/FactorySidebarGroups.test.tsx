@@ -2,8 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { BrainstormRecordName, GraphNode, GraphStatus } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
 import { planTree } from "../planTree"
-import { narrowBrainstorm, type Brainstorm, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { type Brainstorm, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -27,7 +28,6 @@ import { BrainstormWithPage } from "./brainstormWithPage"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 
-const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => SAMPLE.logs[record].items[0]
 const idea = (id: string, title: string, parked: "yes" | "no" = "no") =>
   ({ ...sampleItem("idea"), id, title, text: title, priority: 0, parked, from: [] })
@@ -39,8 +39,7 @@ const graphNode = (kind: GraphNode["kind"], id: string, title: string, status: G
 /** One card per section but Landed, which has two: planning 3 (Needs you, Ideas, Parked), building 1, landed 2. */
 const BRAINSTORM: Brainstorm = {
   ...SAMPLE, ...REF,
-  // Without the plan graph the panel shows the list these tests read
-  work: undefined,
+  work: { nodes: [] },
   logs: {
     idea: { seq: 1, items: [idea("iN", "Asking idea"), idea("iI", "Open idea"), idea("iL", "Landed idea"), idea("iP", "Parked idea", "yes")] },
     question: { seq: 1, items: [{ ...sampleItem("question"), id: "qN", title: "Which way?", text: "", from: ["iN"] }] },

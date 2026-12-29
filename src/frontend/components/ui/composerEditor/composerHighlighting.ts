@@ -3,6 +3,7 @@ import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/lang
 import { type EditorState, type Extension, Facet, type Range } from "@codemirror/state"
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate, WidgetType } from "@codemirror/view"
 import { tags as t } from "@lezer/highlight"
+import { codeRanges } from "./markdownLanguage"
 
 /** The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft). */
 export const composerCommandNames = Facet.define<readonly string[], readonly string[]>({
@@ -50,7 +51,6 @@ const CANDIDATE = /(?<=^|\s)[/$@]\S+/g
 const SKILL_PREFIX = "/skill:"
 const TRAILING_PUNCTUATION = /[.,;!?)\]]+$/
 const MENTION = /^@[^\s@]+/
-const CODE_NODES = new Set(["InlineCode", "FencedCode", "CodeBlock"])
 
 function tokenKind(candidate: string, isAtStart: boolean, commandNames: readonly string[]): { kind: TokenKind; length: number } | null {
   const word = candidate.replace(TRAILING_PUNCTUATION, "")
@@ -59,18 +59,6 @@ function tokenKind(candidate: string, isAtStart: boolean, commandNames: readonly
   if (word.startsWith("/")) return commandNames.includes(word.slice(1)) ? { kind: "command", length: word.length } : null
   const mention = MENTION.exec(word)
   return mention ? { kind: "mention", length: mention[0].length } : null
-}
-
-function codeRanges(state: EditorState): { from: number; to: number }[] {
-  const ranges: { from: number; to: number }[] = []
-  syntaxTree(state).iterate({
-    enter: (node) => {
-      if (!CODE_NODES.has(node.name)) return undefined
-      ranges.push({ from: node.from, to: node.to })
-      return false
-    },
-  })
-  return ranges
 }
 
 /** lucide `lightbulb` (ISC licence): lucide-react exposes only React components and the token renders outside React. */

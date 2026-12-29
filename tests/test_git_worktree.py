@@ -331,7 +331,7 @@ def test_clone_route_mounts_the_clone_and_reports_refusals(remote):
     invalid = client.post("/api/fileroots/clone", json={"url": "nonsense"})
     listed = client.get("/api/fileroots/roots")
 
-    assert cloned.status_code == 200
+    assert cloned.status_code == 204
     assert saved == [str((remote.home / "repo").resolve())]
     assert listed.json() == {"roots": [str((remote.home / "repo").resolve())]}
     assert (again.status_code, invalid.status_code) == (400, 400)

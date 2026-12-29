@@ -10,8 +10,6 @@ export type PiRepository = Schemas["RepositoryOut"]
 /** Where `@` completion finds files: a checkout under `~/git` by name, or an absolute folder. */
 export type PiFileScope = { repo: string } | { cwd: string }
 
-const PI_FILE_LIMIT = 500
-
 /** Git checkouts directly under `~/git` a Pi session may start in. */
 export async function fetchPiRepositories(): Promise<PiRepository[]> {
   return dataOf(apiClient.GET("/api/pi/repos"))
@@ -24,16 +22,13 @@ export function fetchAgents(signal?: AbortSignal): Promise<AgentChoice[]> {
 
 /** Up to 500 files of `scope`, unranked. */
 export async function fetchPiFiles(scope: PiFileScope): Promise<string[]> {
-  const query = { ...scope, limit: PI_FILE_LIMIT }
-  const { files } = await dataOf(apiClient.GET("/api/pi/files", { params: { query } }))
+  const { files } = await dataOf(apiClient.GET("/api/pi/files", { params: { query: scope } }))
   return files.map((file) => file.path)
 }
 
 /** Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). */
 export async function pastePiVideo(video: File, scope: PiFileScope): Promise<string> {
-  // The schema types the file part as a string: the serializer sends the form in place of the body
-  const bodySerializer = () => fileForm(video)
-  const { mention } = await dataOf(apiClient.POST("/api/pi/pastes", { params: { query: scope }, body: { file: "" }, bodySerializer }))
+  const { mention } = await dataOf(apiClient.POST("/api/pi/pastes", { params: { query: scope }, body: fileForm(video) }))
   return mention
 }
 

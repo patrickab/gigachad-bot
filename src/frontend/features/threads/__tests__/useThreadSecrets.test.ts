@@ -78,6 +78,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (path.endsWith("/checkpoints")) return jsonResponse([])
   if (path.endsWith("/pending")) return jsonResponse([])
   if (path.endsWith("/tool-status")) return jsonResponse({ lines: [] })
+  if (path.endsWith("/ui-parts")) return jsonResponse({ parts: [] })
   return jsonResponse(summary(THREAD))
 }
 

@@ -1,9 +1,9 @@
 // The params the frontend sends to the factory, checked against the factory's own schemas (`actions.json`).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react"
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { SAMPLE_BRAINSTORM } from "@/lib/domain/__tests__/brainstormSample"
 import FACTORY_ACTIONS from "@/lib/factory-answers/actions.json"
-import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
 import type { FactoryRepoSettings, FactoryResolvedSettings } from "@/lib/domain/factory"
 import type { ModelsResponse } from "@/lib/domain/types"
 
@@ -37,7 +37,7 @@ const RESOLVED: FactoryResolvedSettings = {
 }
 const REPO_SETTINGS: FactoryRepoSettings = { stored: {}, resolved: RESOLVED, defaults: RESOLVED, source: null }
 const BRAINSTORM_REF: BrainstormRef = { repo: REPO, store: "repo/brainstorm" }
-const BRAINSTORM: Brainstorm = { ...narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"]), ...BRAINSTORM_REF }
+const BRAINSTORM: Brainstorm = { ...SAMPLE_BRAINSTORM, ...BRAINSTORM_REF }
 const [IDEA] = BRAINSTORM.logs.idea.items
 
 const sent = vi.hoisted(() => ({ calls: [] as { action: string; params: Record<string, unknown> }[] }))

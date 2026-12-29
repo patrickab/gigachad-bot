@@ -5,9 +5,10 @@ import { useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { refresh, signOut, type Login } from "@/lib/client"
-import { cn, describeError } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { loginsResourceFor } from "./loginsResource"
 import { SignInDialog } from "./SignInDialog"
 
@@ -62,31 +63,22 @@ export function SignInButton({ login: loginId, onChanged }: { login: string; onC
 /** State of the login with sign in, sign in again and sign out. An unknown id renders nothing. */
 export function SignInControl({ login: loginId, onChanged }: { login: string; onChanged?: () => void }) {
   const { logins, login, placeholder } = useListedLogin(loginId)
-  const [signOutStep, setSignOutStep] = useState<"asked" | "running" | null>(null)
-  const [error, setError] = useState<string>()
+  const [isAskingSignOut, setIsAskingSignOut] = useState(false)
+  const { run: leave, pending: isLeaving, error } = useAsyncAction(async () => {
+    await signOut(loginId)
+    await refresh(logins)
+    onChanged?.()
+  }, "Could not sign out")
   if (!login) return placeholder
 
-  const leave = async () => {
-    setSignOutStep("running")
-    setError(undefined)
-    try {
-      await signOut(loginId)
-      await refresh(logins)
-      onChanged?.()
-    } catch (cause) {
-      setError(describeError(cause))
-    } finally {
-      setSignOutStep(null)
-    }
-  }
   const { tone, label } = STATE_LOOK[login.state]
   return <div className="text-[11px] text-ink-subtle">
-    {signOutStep
-      ? <InlineConfirm question={`Sign out of ${login.label}?`} busy={signOutStep === "running"} onYes={() => void leave()} onNo={() => setSignOutStep(null)} />
+    {isAskingSignOut
+      ? <InlineConfirm question={`Sign out of ${login.label}?`} busy={isLeaving} onYes={() => void leave().then(() => setIsAskingSignOut(false))} onNo={() => setIsAskingSignOut(false)} />
       : <div className="flex items-center gap-1.5 py-0.5">
         <StatusDot tone={tone} /><span className="flex-1">{label}</span>
         <SignInAction login={login} onChanged={onChanged} />
-        {login.canSignOut && <button type="button" onClick={() => setSignOutStep("asked")} className={ACTION_CLASS}>Sign out</button>}
+        {login.canSignOut && <button type="button" onClick={() => setIsAskingSignOut(true)} className={ACTION_CLASS}>Sign out</button>}
       </div>}
     {login.note && <p>{login.note}</p>}
     <ErrorText className="text-[11px]">{error}</ErrorText>

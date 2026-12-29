@@ -1,3 +1,5 @@
+"""Tests of drawing a model-written plot script: the figure it answers and the errors it names."""
+
 import base64
 import subprocess
 import sys
@@ -28,7 +30,6 @@ async def _error(script: str) -> str:
     return str(failure.value)
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "ending",
     ["", "print(fig.to_json())", "print('done')"],
@@ -38,18 +39,15 @@ async def test_draw_answers_the_figure_left_in_fig_whatever_is_printed(ending: s
     assert figure["data"][0]["type"] == "scatter"
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("script", ["", "print('hello')", "fig = 3", _FIGURE + "chart = fig; del fig; print(chart.to_json())"])
 async def test_draw_refuses_a_script_without_a_figure(script: str) -> None:
     assert "drew no figure" in await _error(script)
 
 
-@pytest.mark.asyncio
 async def test_a_script_that_only_looks_at_its_numbers_gets_them() -> None:
     assert (await _error("print(6 * 7)")).endswith("It printed:\n42")
 
 
-@pytest.mark.asyncio
 async def test_an_unknown_property_is_named_without_the_list_of_all_others() -> None:
     error = await _error(_FIGURE + "fig.update_layout(y2axis=dict(title='a'))")
     assert error.startswith("line 3: fig.update_layout(y2axis=dict(title='a'))")
@@ -58,7 +56,6 @@ async def test_an_unknown_property_is_named_without_the_list_of_all_others() -> 
     assert len(error) < 400
 
 
-@pytest.mark.asyncio
 async def test_an_invalid_value_keeps_what_is_allowed() -> None:
     error = await _error(_FIGURE + "fig.add_annotation(x=0, y=0, text='a', xref='x1 domain')")
     assert "'x1 domain'" in error
@@ -66,7 +63,6 @@ async def test_an_invalid_value_keeps_what_is_allowed() -> None:
     assert "basevalidators" not in error
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("change", "suggestion"),
     [
@@ -82,14 +78,12 @@ async def test_a_long_list_of_allowed_values_is_cut_to_the_close_ones(change: st
     assert len(error) < 1100
 
 
-@pytest.mark.asyncio
 async def test_a_syntax_error_names_its_line() -> None:
     error = await _error("x = 1\ny = (")
     assert "line 2" in error
     assert "SyntaxError" in error
 
 
-@pytest.mark.asyncio
 async def test_a_killed_script_keeps_the_end_of_the_error() -> None:
     with pytest.raises(PlotFailed) as failure:
         await plots.draw(_Killed(), "script")
@@ -97,7 +91,6 @@ async def test_a_killed_script_keeps_the_end_of_the_error() -> None:
     assert len(str(failure.value)) == 2000
 
 
-@pytest.mark.asyncio
 async def test_a_figure_above_the_sandbox_output_limit_arrives_compressed() -> None:
     printed: list[int] = []
 
@@ -112,7 +105,6 @@ async def test_a_figure_above_the_sandbox_output_limit_arrives_compressed() -> N
     assert printed[0] < 4 * 1024 * 1024
 
 
-@pytest.mark.asyncio
 async def test_a_figure_the_sandbox_refuses_says_what_to_do() -> None:
     class Overflowing:
         async def run_script(self, script: str, *, profile: str, interpreter: str, timeout: float) -> str:
@@ -122,20 +114,17 @@ async def test_a_figure_the_sandbox_refuses_says_what_to_do() -> None:
         await plots.draw(Overflowing(), "script")
 
 
-@pytest.mark.asyncio
 async def test_an_answer_that_unpacks_too_large_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(plots, "_MAX_ANSWER_BYTES", 100)
     assert "Draw fewer points" in await _error(_FIGURE)
 
 
-@pytest.mark.asyncio
 async def test_numbers_leave_the_sandbox_as_exact_as_they_were() -> None:
     script = "import numpy as np\nimport plotly.graph_objects as go\nfig = go.Figure(go.Contour(z=np.array([[0.1, 0.4], [0.7, 0.9]])))"
     numbers = (await plots.draw(_LocalPython(), script))["data"][0]["z"]
     assert np.frombuffer(base64.b64decode(numbers["bdata"]), numbers["dtype"]).tolist() == [0.1, 0.4, 0.7, 0.9]
 
 
-@pytest.mark.asyncio
 async def test_a_trace_no_frame_changes_is_sent_once() -> None:
     script = """
 import plotly.graph_objects as go
@@ -152,7 +141,6 @@ fig.frames = [
     assert figure["data"][0]["type"] == "contour"
 
 
-@pytest.mark.asyncio
 @pytest.mark.parametrize("traces", ["1", "np.array([1])"])
 async def test_frames_that_name_their_traces_otherwise_stay_as_they_are(traces: str) -> None:
     script = f"""
@@ -165,7 +153,6 @@ fig.frames = [go.Frame(data=[go.Scatter(x=[1], y=[1])], traces={traces})]
     assert figure["frames"][0]["data"][0]["x"] == [1]
 
 
-@pytest.mark.asyncio
 async def test_a_script_that_takes_too_long_names_its_line(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(plots, "_SCRIPT_SECONDS", 1)
     error = await _error("x = 1\nwhile True:\n    try:\n        x += 1\n    except Exception:\n        pass")

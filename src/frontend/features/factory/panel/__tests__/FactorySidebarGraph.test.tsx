@@ -2,8 +2,8 @@
 import { useMemo, useState, type ReactElement } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
+import { type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
 import type { Ask } from "@/lib/domain/decisions"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import type { NodeFacts } from "../planGraph/planGraphModel"
@@ -61,7 +61,6 @@ function AllPlans() {
 }
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const [SAMPLE_PLAN] = SAMPLE.logs.plan.items
 const EMPTY_LOG = { seq: 0, items: [] }
 
@@ -70,8 +69,8 @@ const planItem = (id: string, seq: number, sessions: string[]) =>
 const planWork = (id: string): WorkNode =>
   ({ kind: "plan", id, title: id, state: "draft", why: null, progress: null, parent: null, after: [], actions: ["approve", "edit_links"] })
 
-const WITHOUT_WORK: Brainstorm = {
-  ...SAMPLE, ...REF, work: undefined,
+const WITH_WORK: Brainstorm = {
+  ...SAMPLE, ...REF, work: { nodes: [planWork("my-plan"), planWork("other-plan")] },
   logs: {
     ...SAMPLE.logs, idea: EMPTY_LOG, question: EMPTY_LOG, decision: EMPTY_LOG, specification: EMPTY_LOG,
     plan: { seq: 8, items: [planItem("my-plan", 7, ["mine"]), planItem("other-plan", 8, ["other"])] },
@@ -81,7 +80,6 @@ const WITHOUT_WORK: Brainstorm = {
     roots: ["my-plan", "other-plan"],
   },
 }
-const WITH_WORK: Brainstorm = { ...WITHOUT_WORK, work: { nodes: [planWork("my-plan"), planWork("other-plan")] } }
 
 let storedEntries: Map<string, string>
 
@@ -140,11 +138,6 @@ it("opens a started plan's card at work and another plan's at its details", asyn
   expect(opened.map(({ documentId, view }) => [documentId, view])).toEqual([["my-plan", "work"], ["other-plan", "details"]])
 })
 
-it("says why the page of all plans is empty for an answer without `work`", async () => {
-  renderPlans(WITHOUT_WORK, <AllPlans />)
-  expect(await screen.findByText(/too old to draw/)).toBeInTheDocument()
-})
-
 it("draws a plan together with the plans it or its waves are linked to", async () => {
   renderPlans({ ...WITH_WORK, work: { nodes: [
     planWork("my-plan"), planWork("other-plan"), planWork("unlinked-plan"),
@@ -178,18 +171,6 @@ it("points the graph to a specification's latest wave, and the tree to a wave's 
   await findGraph()
   press("Tree")
   expect(broughtIntoSight).toEqual(["specification"])
-})
-
-it("shows the list and no graph for an answer without `work`", async () => {
-  renderPlans(WITHOUT_WORK, <FactorySidebar brainstormRef={REF} hasBrainstorm origin="mine" isShown onOpenItem={() => {}} selectedId={null} />)
-  await screen.findByRole("region", { name: "Planning" })
-  expect(screen.getByRole("group", { name: "Plans of" })).toBeInTheDocument()
-  cleanup()
-
-  renderPlans(WITHOUT_WORK, <PlanPage />)
-  const viewSwitch = await screen.findByRole("group", { name: "Show the plan as" })
-  expect(within(viewSwitch).getAllByRole("button").map((button) => button.textContent)).toEqual(["Tree", "Details"])
-  expect(screen.queryByRole("group", { name: "Plan graph" })).toBeNull()
 })
 
 it("draws only the session's plans in Local and every plan in Global", async () => {

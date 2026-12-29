@@ -10,13 +10,13 @@ import { parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import {
   depthOf,
   estimatedTokens,
-  groupDirectories,
   readDirectoryViewTexts,
   type SizedDirectory,
 } from "../scouting/directory-views.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { writeParts } from "../scouting/pack.ts";
 import { runScoutJobs, type ScoutPass } from "../scouting/scout-rounds.ts";
+import { groupUpToTarget } from "../scouting/split.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 
 const ROOT_WRITES_ENTRY = ".";
@@ -209,7 +209,7 @@ function groupsOfDepth(
   firstIndex: number,
 ): OverviewGroup[] {
   const sizedDirectories = candidates.map((path) => ({ path, tokens: estimatedTokens(viewTextOf(viewTexts, path)) }));
-  return groupDirectories(sizedDirectories, targetTokens).map((directories, groupOffset) => ({
+  return groupUpToTarget(sizedDirectories, targetTokens).map((directories, groupOffset) => ({
     index: firstIndex + groupOffset,
     depth,
     directories,

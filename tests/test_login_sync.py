@@ -17,6 +17,7 @@ from lib.foundation import background
 from lib.machine_sync import login_sync
 from lib.machine_sync.login_sync import HeldLogin, LoginsUnreadable, NewerLogin, holdings, newer_than, signing_out, take_over
 from tests.support.database import database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import genai_host_token_fixture, serve_genai_host  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 if TYPE_CHECKING:
@@ -369,19 +370,13 @@ def test_a_logout_of_the_only_login_writes_the_file_once(hosts) -> None:
     assert (one.read(), one.file.stat().st_ino) == ({}, written)
 
 
+@pytest.mark.usefixtures("genai_host_token")
 def test_genai_host_is_asked_to_renew_by_provider_and_validity(monkeypatch) -> None:
-    requests: list[httpx.Request] = []
-
-    def answer(request: httpx.Request) -> httpx.Response:
-        requests.append(request)
-        return httpx.Response(200, json={"ok": True})
-
-    monkeypatch.setattr(login_sync.genai_host, "token", lambda: "full")
-    monkeypatch.setattr(login_sync.genai_host, "_transport", httpx.MockTransport(answer))
+    fake = serve_genai_host(monkeypatch, (200, {"ok": True}))
 
     asyncio.run(login_sync.genai_host.renew_login("anthropic", timedelta(hours=1)))
 
-    [request] = requests
+    [request] = fake.requests
     assert (request.method, request.url.path) == ("POST", "/logins/renew")
     assert json.loads(request.content) == {"provider": "anthropic", "minValidityMs": 3_600_000}
 

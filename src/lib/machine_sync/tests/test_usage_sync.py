@@ -10,7 +10,7 @@ import pytest
 
 from lib.machine_sync import usage_sync
 from lib.model_access import usage_report
-from tests.support.database import database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.database import database_url_fixture, postgres_pool_fixture, usage_pool_fixture  # noqa: F401
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -35,13 +35,6 @@ def sessions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setattr(usage_report, "_ROOTS", ((tmp_path / "sessions", "pi"),))
     monkeypatch.setenv("TZ", "UTC")
     return tmp_path / "sessions"
-
-
-@pytest.fixture
-def pool(postgres_pool: ConnectionPool) -> ConnectionPool:
-    with postgres_pool.connection() as connection, connection.transaction():
-        connection.execute("TRUNCATE usage_files, usage_records, usage_daily, usage_hosts")
-    return postgres_pool
 
 
 def _record(entry_key: str, cost: float) -> tuple:

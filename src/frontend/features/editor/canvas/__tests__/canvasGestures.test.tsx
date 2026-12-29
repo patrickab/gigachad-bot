@@ -41,7 +41,7 @@ const noop = () => {}
 const activeTab: TabContextValue = {
   tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
   isActive: true,
-  setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
+  updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
 }
 
 const capturedBy = new Map<number, Element>()
@@ -173,7 +173,10 @@ describe("erasing", () => {
 })
 
 describe("moving the camera", () => {
-  beforeEach(() => { vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] }) })
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }))
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] })
+  })
   afterEach(() => { vi.useRealTimers() })
 
   const laidOut = (container: Element) => inkLayer(container).querySelector("g")!.getAttribute("transform")

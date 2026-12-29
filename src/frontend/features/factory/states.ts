@@ -1,7 +1,7 @@
 // What the factory screens show of a task's state: its status line, tone and board column. Also whether a task's or wave's row moved.
 import { RATE_LIMIT_WAIT_REASON } from "agent-factory/answers"
 import type { StatusTone } from "@/components/ui/StatusDot"
-import { TASK_STATE_LABELS, type FactoryBoardWave, type FactoryShownState, type FactoryTask, type FactoryTaskState } from "@/lib/domain/factory"
+import { TASK_STATE_LABELS, type FactoryShownState, type FactoryTask, type FactoryTaskState, type FactoryWaveRow } from "@/lib/domain/factory"
 
 /** The state the screens show for `task`: `interrupted` before any other, `starting` until it has one. */
 export function shownState(task: Pick<FactoryTask, "state" | "interrupted">): FactoryShownState {
@@ -9,7 +9,7 @@ export function shownState(task: Pick<FactoryTask, "state" | "interrupted">): Fa
   return task.state === null ? "starting" : knownState(task.state)
 }
 
-/** `unknown` for a state only an older factory stored. */
+/** `unknown` for a state this frontend does not know. */
 export function knownState(state: FactoryTaskState): FactoryShownState {
   return Object.hasOwn(TASK_STATE_LABELS, state) ? state : "unknown"
 }
@@ -66,7 +66,7 @@ export function taskRevision(task: FactoryTask | undefined): string {
 }
 
 /** Differs once the wave's stage, tasks or usage moved, so that its details are read again. */
-export function waveRevision(wave: FactoryBoardWave): string {
+export function waveRevision(wave: FactoryWaveRow): string {
   const taskStates = wave.tasks.map((task) => task.state).join(",")
   return `${wave.stage}|${wave.reason ?? ""}|${Number(wave.running)}|${Number(wave.interrupted)}|${Number(wave.attention)}|${taskStates}|${wave.endedAt ?? ""}|${wave.usage?.output ?? ""}`
 }

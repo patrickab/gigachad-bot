@@ -33,10 +33,6 @@ interface TabEntry {
   activeAt: number | null
 }
 
-function Spinner() {
-  return <span className="h-2.5 w-2.5 shrink-0 animate-spin rounded-full border border-ink-faint border-t-working" />
-}
-
 function UnreadMark({ threadId }: { threadId: string | null }) {
   const unread = usePiThreadUnread(threadId)
   return unread ? <span role="img" aria-label="Unread" className="h-1.5 w-1.5 shrink-0 self-center rounded-full bg-ink" /> : null
@@ -146,7 +142,7 @@ export function TabPicker() {
     groups={[{ key: "tabs", items: shown }]}
     itemKey={(entry) => entry.tab.id}
     searchPlaceholder="Search tabs…"
-    searchText={(entry) => `${entry.project} ${entry.title} ${entry.detail} ${strip.labelOf(entry.tab)}`}
+    searchText={(entry) => `${entry.project} ${entry.title} ${entry.detail}`}
     header={filter.bar ?? undefined}
     searchAction={(closePicker) => <button type="button" aria-label="New tab" onClick={() => { strip.add(); closePicker() }}
       className="rounded p-1 text-ink-faint hover:text-ink">
@@ -158,7 +154,6 @@ export function TabPicker() {
           <span className="min-w-0 truncate">{entry.detail}</span>
           {entry.tab.id === strip.activeTabId && <span className="shrink-0">current</span>}
         </>} />
-      {strip.isLoading(entry.tab) && <Spinner />}
       <button type="button" aria-label={`Close ${entry.project} / ${entry.category} / ${entry.title}`}
         onClick={(event) => { event.stopPropagation(); if (entry.tab.id === strip.activeTabId) setStayOpen(true); strip.close(entry.tab.id) }}
         className="rounded p-0.5 text-ink-faint opacity-0 hover:text-ink focus-visible:opacity-100 in-data-highlighted:opacity-100">

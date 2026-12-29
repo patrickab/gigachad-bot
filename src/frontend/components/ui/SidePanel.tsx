@@ -218,7 +218,6 @@ export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: out
     const content = contentRef.current
     if (!scroller || !content) return
     layout()
-    if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(layout)
     observer.observe(scroller)
     observer.observe(content)

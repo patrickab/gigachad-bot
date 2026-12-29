@@ -5,13 +5,19 @@ from uuid import UUID
 
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import threads
 from lib.threads import engine, thread_workspaces
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import (  # noqa: F401
+    idle_all_threads_events_fixture,
+    install_engine,
+    repository_store_fixture,
+    thread_owner,
+    thread_summary,
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -19,22 +25,6 @@ PARENT = "parent"
 SIDE_QUESTION = "side-question"
 LOST_SIDE_QUESTION = "lost-side-question"
 FACTORY_SESSION = "factory-session"
-
-
-def _summary(thread_id: str, parent_thread_id: str | None = None) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id,
-        title=None,
-        cwd="/repo",
-        harness="pi",
-        model=engine.ModelRef(harness="pi", model="anthropic/sonnet"),
-        created_at="2026-11-19T10:00:00Z",
-        updated_at="2026-11-19T10:00:00Z",
-        status="idle",
-        archived=False,
-        pinned=False,
-        parent_thread_id=parent_thread_id,
-    )
 
 
 def _item(kind: str, text: str, at: datetime) -> engine.Item:
@@ -57,13 +47,13 @@ class FakeEngine:
 
     async def fork(self, thread_id: str, checkpoint_id: str) -> engine.ThreadSummary:
         self.calls.append(("fork", (thread_id, checkpoint_id)))
-        return _summary(SIDE_QUESTION, thread_id)
+        return thread_summary(SIDE_QUESTION, parent_thread_id=thread_id)
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
-        return _summary(thread_id)
+        return thread_summary(thread_id)
 
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
-        return [_summary(thread_id) for thread_id in thread_ids]
+        return [thread_summary(thread_id) for thread_id in thread_ids]
 
     async def search_threads(self, thread_ids, query: str) -> list[engine.ThreadSearchResult]:
         return [engine.ThreadSearchResult(thread_id=thread_id, hits=[]) for thread_id in thread_ids]
@@ -81,22 +71,18 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("checkpoints", "fork", "get_thread", "list_threads", "search_threads", "require_deletable", "delete_thread"):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
 @pytest.fixture
-def user(postgres_pool, monkeypatch) -> UUID:
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    user_id = create_user(postgres_pool)
-    ThreadOwners(postgres_pool, user_id).register(PARENT)
-    return user_id
+def user(pool) -> UUID:
+    return thread_owner(pool, PARENT)
 
 
 @pytest.fixture
 def client(user):
-    identity = RequestIdentity(user, "someone@example.test", None, has_host_access=True)
+    identity = request_identity(user_id=user)
     return route_client(threads.router, overrides={get_request_identity: identity})
 
 
@@ -121,13 +107,13 @@ def test_a_side_question_of_a_reading_thread_without_a_checkpoint_is_reading_too
         return []
 
     async def reading_parent(thread_id: str) -> engine.ThreadSummary:
-        return _summary(thread_id).model_copy(update={"is_read_only": True})
+        return thread_summary(thread_id, is_read_only=True)
 
     async def create_thread(cwd: Path, deviations, role: str, agent=None) -> engine.ThreadSummary:
-        return _summary(SIDE_QUESTION)
+        return thread_summary(SIDE_QUESTION)
 
     async def move_thread(thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:
-        return _summary(thread_id).model_copy(update={"cwd": str(folder), "is_read_only": read_only})
+        return thread_summary(thread_id, cwd=str(folder), is_read_only=read_only)
 
     monkeypatch.setattr(engine, "checkpoints", no_checkpoints)
     monkeypatch.setattr(engine, "get_thread", reading_parent)

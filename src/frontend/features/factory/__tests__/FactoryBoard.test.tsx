@@ -374,7 +374,7 @@ describe("FactoryBoard", () => {
       task("Task fresh", "running"),
     ])
 
-    expect(within(card("Task used")).getByLabelText("Tokens and cost")).toHaveTextContent("↑3.0M ↓21.0k · $2.90")
+    expect(within(card("Task used")).getByLabelText("Tokens and cost")).toHaveTextContent("↑3M ↓21k · $2.90")
     expect(within(card("Task fresh")).queryByLabelText("Tokens and cost")).toBeNull()
   })
 

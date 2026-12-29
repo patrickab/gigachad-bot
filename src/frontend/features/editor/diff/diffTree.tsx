@@ -82,7 +82,7 @@ export const ChangedFiles = memo(function ChangedFiles({ files, activePath, onSe
   const [filter, setFilter] = useState("")
   const tree = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    tree.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" })
+    tree.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" })
   }, [activePath])
   const hasFilter = files.length >= FILTER_MIN_FILES
   const wanted = hasFilter ? filter.trim().toLowerCase() : ""

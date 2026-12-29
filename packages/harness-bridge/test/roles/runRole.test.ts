@@ -155,7 +155,7 @@ describe("the handoff", () => {
   test.each(endedTurns)("settles with the result of a first turn that ended $status and reads no transcript", async (result) => {
     const engine = engineWithAllCapabilities();
     const transcript = spyOn(engine, "transcript");
-    engine.scriptTurn({ result, assistantTexts: ["the answer"] });
+    engine.scriptTurn({ result });
     const run = await runRole(engine, plainRole, { workspace, task: "t" });
 
     expect(run.session.id).toBe(engine.sendCalls[0]!.session);

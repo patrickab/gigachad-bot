@@ -1,3 +1,5 @@
+"""Tests of what follows a workspace's review and merge: telling the thread, fixing, landing again and waiting for it."""
+
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -9,6 +11,7 @@ import time
 from typing import Any
 from uuid import UUID
 
+from fastapi.testclient import TestClient
 import psycopg
 from psycopg import OperationalError
 from psycopg.sql import SQL, Identifier
@@ -16,7 +19,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import thread_workspace, tool_server
 from lib.factory_client import factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
@@ -42,8 +45,15 @@ from lib.threads.thread_owners import ThreadOwners, owner_of
 from lib.threads.thread_ui_parts import ThreadUiParts
 from lib.threads.workspace_reviews import DisputeUndecided, FixReport, NoReviewToAnswer, ReviewFix, ReviewRound
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.factory_workspaces import workspace_answer
+from tests.support.genai_host import AUTHORIZED, genai_host_token_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client
+from tests.support.threads import (
+    idle_all_threads_events_fixture,  # noqa: F401
+    install_engine,
+    repository_store_fixture,  # noqa: F401
+    thread_summary,
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -103,19 +113,7 @@ class FakeFactory:
         self.during_sync: Callable[[], Awaitable[None]] | None = None
 
     def view_of(self, workspace_id: str) -> dict[str, Any]:
-        opened = {
-            "id": workspace_id,
-            "repo": "/repo",
-            "title": "work",
-            "branch": "ws/work",
-            "target": "master",
-            "path": "/worktree",
-            "state": "open",
-            "behind": 0,
-            "conflict": None,
-            "lastLand": None,
-            "review": None,
-        }
+        opened = workspace_answer(workspace_id, repo="/repo", path="/worktree")
         return self.views.setdefault(workspace_id, opened)
 
     async def call(self, action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
@@ -208,22 +206,14 @@ class FakeEngine:
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         if thread_id in self.unreadable:
             raise self.unreadable[thread_id]
-        return engine.ThreadSummary(
-            thread_id=thread_id,
+        is_read_only = thread_id in self.reading
+        return thread_summary(
+            thread_id,
             title=f"work of {thread_id}",
-            cwd="/repo" if thread_id in self.reading else "/worktree",
-            harness="pi",
-            model=engine.ModelRef(harness="pi", model="opus"),
-            created_at="2026-11-19T10:00:00Z",
-            updated_at="2026-11-19T10:00:00Z",
+            cwd="/repo" if is_read_only else "/worktree",
             status=self.status_by_thread.get(thread_id, self.status),
-            archived=False,
-            pinned=False,
-            is_read_only=thread_id in self.reading,
+            is_read_only=is_read_only,
         )
-
-    async def require_move(self, thread_id: str) -> None:
-        pass
 
     async def move_thread(self, thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:
         self.reading = self.reading | {thread_id} if read_only else self.reading - {thread_id}
@@ -292,20 +282,7 @@ def factory(monkeypatch) -> FakeFactory:
 @pytest.fixture
 def fake_engine(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in (
-        "get_thread",
-        "require_move",
-        "move_thread",
-        "inject",
-        "add_context",
-        "send",
-        "command",
-        "take_back_pending",
-        "latest_turn",
-        "pending_messages",
-        "turn_outcome",
-    ):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
@@ -316,8 +293,17 @@ def client(pool, factory, fake_engine, monkeypatch):
     user = create_user(pool)
     for thread_id in (THREAD, OTHER_THREAD):
         _bind_workspace(pool, user, thread_id)
-    identity = RequestIdentity(user, "someone@example.test", None, has_host_access=True)
+    identity = request_identity(user_id=user)
     return route_client(thread_workspace.router, overrides={get_request_identity: identity})
+
+
+@pytest.fixture
+def agent_tools(pool, genai_host_token, monkeypatch) -> TestClient:
+    """The tool server as an agent's thread calls it."""
+    monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: pool)
+    tools = route_client(tool_server.router)
+    tools.headers.update(AUTHORIZED)
+    return tools
 
 
 def _bind_workspace(pool: ConnectionPool, user: UUID, thread_id: str) -> None:
@@ -363,6 +349,16 @@ def _advance(pool, rounds: int = 1) -> None:
         asyncio.run(workspace_follow_ups.advance(pool))
 
 
+def _advance_twice_at_once(pool) -> None:
+    """Three rounds of two drivers advancing side by side."""
+
+    async def drive() -> None:
+        for _ in range(3):
+            await asyncio.gather(*(workspace_follow_ups.advance(pool) for _ in range(2)))
+
+    asyncio.run(drive())
+
+
 def _notices(pool) -> list[Any]:
     return [part.content for part in ThreadUiParts(pool).parts(THREAD) if part.tool == thread_workspaces.NOTICE_TOOL]
 
@@ -399,19 +395,22 @@ def _land_without_a_free_slot(factory: FakeFactory) -> None:
     factory.open_refusal = FactoryCallError("busy", "no free pi-slot")
 
 
-STORED_REVIEW = {
+STORED_WAKE_CHOICE = {"wake_notes": "Then the table.", "wakes_in_new_worktree": True}
+STORED_REVIEW = STORED_WAKE_CHOICE | {
     "kind": "review",
-    "attempt": 2,
+    "review_number": 2,
     "step": "reviewing",
-    "turn": None,
-    "skips_gates": False,
     "is_merge_called_off": False,
-    "after_merge": "Then the table.",
-    "new_worktree": True,
 }
-STORED_MERGE = STORED_REVIEW | {"kind": "fix", "attempt": None, "step": "waiting", "turn": TURN}
-STORED_WAKE = STORED_REVIEW | {"kind": "continue", "attempt": None, "step": "landed"}
-STORED_REQUEST = {"task": "Build the chart.", "step": "waiting", "attempt": None}
+STORED_MERGE = STORED_WAKE_CHOICE | {
+    "kind": "fix",
+    "fix_attempt": None,
+    "step": "waiting",
+    "turn": TURN,
+    "skips_gates": False,
+}
+STORED_WAKE = STORED_WAKE_CHOICE | {"kind": "continue", "used_tries": None, "step": "landed"}
+STORED_REQUEST = {"task": "Build the chart.", "step": "waiting", "used_tries": None}
 
 
 @pytest.mark.parametrize(
@@ -421,16 +420,20 @@ STORED_REQUEST = {"task": "Build the chart.", "step": "waiting", "attempt": None
         pytest.param("follow_up", STORED_REVIEW, _approve_review, STORED_MERGE, id="approved-review"),
         pytest.param(
             "follow_up",
-            STORED_MERGE | {"attempt": 1, "step": "landing", "turn": USER_TURN, "skips_gates": True},
+            STORED_MERGE | {"fix_attempt": 1, "step": "landing", "turn": USER_TURN, "skips_gates": True},
             _fail_landing,
-            STORED_MERGE | {"attempt": 2, "skips_gates": True},
+            STORED_MERGE | {"fix_attempt": 2, "skips_gates": True},
             id="merge",
         ),
         pytest.param(
-            "follow_up", STORED_WAKE | {"attempt": 3}, _land_without_a_free_slot, STORED_WAKE | {"attempt": 4}, id="wake"
+            "follow_up", STORED_WAKE | {"used_tries": 3}, _land_without_a_free_slot, STORED_WAKE | {"used_tries": 4}, id="wake"
         ),
         pytest.param(
-            "worktree_request", STORED_REQUEST, _land_without_a_free_slot, STORED_REQUEST | {"attempt": 1}, id="worktree-request"
+            "worktree_request",
+            STORED_REQUEST,
+            _land_without_a_free_slot,
+            STORED_REQUEST | {"used_tries": 1},
+            id="worktree-request",
         ),
     ],
 )
@@ -446,7 +449,7 @@ def test_a_stored_follow_up_is_read_advanced_and_written_back_in_the_same_form(
 
 
 def test_a_landed_merge_is_stored_as_the_wake_of_its_agent(client, pool, factory, fake_engine):
-    _store_raw(pool, "follow_up", STORED_MERGE | {"attempt": 1, "step": "landing", "skips_gates": True})
+    _store_raw(pool, "follow_up", STORED_MERGE | {"fix_attempt": 1, "step": "landing", "skips_gates": True})
     factory.view_of(f"ws-{THREAD}").update(state="landed", path=None)
 
     _workspace(client)
@@ -934,14 +937,11 @@ def test_merge_now_skips_the_gates_also_after_a_fix(client, pool, factory, fake_
 
 
 @pytest.mark.parametrize("refusal", [None, FactoryCallError("invalid", "an older factory", None)])
-def test_the_agents_changelog_entry_reaches_the_factory_and_never_blocks_the_merge(client, pool, factory, monkeypatch, refusal):
-    monkeypatch.setattr(genai_host, "token", lambda: "token")
-    monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: pool)
+def test_the_agents_changelog_entry_reaches_the_factory_and_never_blocks_the_merge(client, pool, factory, agent_tools, refusal):
     factory.changelog_refusal = refusal
 
     path = f"/api/internal/tools/threads/{THREAD}/workspace/merge"
-    headers = {"Authorization": "Bearer token"}
-    response = route_client(tool_server.router).post(path, json={"changelog": "- A form"}, headers=headers)
+    response = agent_tools.post(path, json={"changelog": "- A form"})
 
     assert response.status_code == 204, response.text
     assert factory.changelogs == ([] if refusal else [{"id": f"ws-{THREAD}", "text": "- A form"}])
@@ -1080,11 +1080,7 @@ def test_two_drivers_tell_a_result_once(client, pool, factory, fake_engine):
     _start_review(pool)
     factory.finish_review()
 
-    async def advance_twice_at_once() -> None:
-        for _ in range(3):
-            await asyncio.gather(*(workspace_follow_ups.advance(pool) for _ in range(2)))
-
-    asyncio.run(advance_twice_at_once())
+    _advance_twice_at_once(pool)
 
     assert len(fake_engine.told) == 1
 
@@ -1632,17 +1628,12 @@ def test_a_conflict_is_merged_into_the_worktree_before_its_fix_is_asked_for(clie
     assert "`git merge master`" in text
 
 
-def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client, pool, factory, fake_engine, monkeypatch):
-    monkeypatch.setattr(genai_host, "token", lambda: "token")
-    monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: pool)
-    tools = route_client(tool_server.router)
-    headers = {"Authorization": "Bearer token"}
-
+def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client, pool, factory, fake_engine, agent_tools):
     bodies = {"review": {"brief": BRIEF}, "worktree": {"task": "Build the chart."}}
 
     def ask(thread_id: str, action: str) -> tuple[int, Any]:
         path = f"/api/internal/tools/threads/{thread_id}/workspace/{action}"
-        response = tools.post(path, json=bodies.get(action), headers=headers)
+        response = agent_tools.post(path, json=bodies.get(action))
         return response.status_code, response.json() if response.content else None
 
     assert ask(THREAD, "review") == (200, {"number": 1, "limit": 3})
@@ -1667,15 +1658,12 @@ def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client,
     assert ask(OTHER_THREAD, "review") == (409, {"detail": "nothing to review"})
 
 
-def test_the_agents_answers_and_the_users_rulings_are_stored_as_reported(client, pool, factory, fake_engine, monkeypatch):
-    monkeypatch.setattr(genai_host, "token", lambda: "token")
-    monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: pool)
-    tools = route_client(tool_server.router)
+def test_the_agents_answers_and_the_users_rulings_are_stored_as_reported(client, pool, factory, fake_engine, agent_tools):
     _finish_with_dispute(pool, factory)
 
     def ask(action: str, body: dict[str, Any]) -> int:
         path = f"/api/internal/tools/threads/{THREAD}/workspace/{action}"
-        return tools.post(path, json=body, headers={"Authorization": "Bearer token"}).status_code
+        return agent_tools.post(path, json=body).status_code
 
     answer = {"finding": "f-one", "answer": "left_open", "reason": "Later"}
     ruling = {"finding": "f-one", "mustFix": False, "reason": "Rare"}
@@ -1812,11 +1800,7 @@ def test_two_drivers_send_one_fix_and_land_once(client, pool, factory, fake_engi
     _click_merge(client)
     factory.fail_landing()
 
-    async def advance_twice_at_once() -> None:
-        for _ in range(3):
-            await asyncio.gather(*(workspace_follow_ups.advance(pool) for _ in range(2)))
-
-    asyncio.run(advance_twice_at_once())
+    _advance_twice_at_once(pool)
 
     assert (len(fake_engine.told), factory.landing_count) == (1, 2)
 

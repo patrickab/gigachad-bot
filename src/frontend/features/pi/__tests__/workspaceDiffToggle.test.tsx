@@ -8,7 +8,7 @@ import type { ThreadWorkspace } from "@/lib/domain/threads"
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn() }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
-vi.mock("@/features/editor/diff/BranchDiff", () => ({ BranchDiff: () => <p>the diff</p> }))
+vi.mock("@/features/editor/diff/DiffSurface", () => ({ DiffSurface: () => <p>the diff</p> }))
 vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => false }))
 
 import { useThreadWorkspace } from "../useThreadWorkspace"

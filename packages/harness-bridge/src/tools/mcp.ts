@@ -12,6 +12,7 @@ import {
   type RequestId,
 } from "@modelcontextprotocol/sdk/types.js";
 import type { Json, SessionId } from "../contract";
+import { errorText } from "../values";
 import type { CallOrders, ClientMessage, Turn } from "./callOrder";
 import type { ResolvedToken } from "./tokenStore";
 import type { Tool, ToolContext, ToolResult } from "./types";
@@ -170,7 +171,7 @@ async function runTool(tool: Tool, input: JsonObject, context: ToolContext): Pro
   try {
     return await tool.call(input, context);
   } catch (error) {
-    return { text: error instanceof Error ? error.message : String(error), isError: true };
+    return { text: errorText(error), isError: true };
   }
 }
 

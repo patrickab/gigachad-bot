@@ -11,8 +11,9 @@ log = logging.getLogger(__name__)
 SWEEP_SECONDS = 300
 
 
-# By repository, or by action when the call names none.
-_last_failures: dict[str, str] = {}
+# A deleted repository fails the same way on every sweep: say it once.
+_plan_failures = background.FailureLog(log, "The due plans of %s could not be started: %s")
+_wake_failures = background.FailureLog(log, "The factory's explainers could not be woken by %s: %s")
 
 
 async def sweep() -> None:
@@ -22,18 +23,9 @@ async def sweep() -> None:
         try:
             await _start_due_plans(repository)
         except Exception as exc:
-            _report_failure(repository, f"The due plans of {repository} could not be started", exc)
+            _plan_failures.failed(repository, _in_one_line(exc))
         else:
-            _last_failures.pop(repository, None)
-
-
-def _report_failure(call: str, summary: str, exc: Exception) -> None:
-    # A deleted repository fails the same way on every sweep: say it once.
-    message = _in_one_line(exc)
-    if _last_failures.get(call) == message:
-        return
-    _last_failures[call] = message
-    log.warning("%s: %s", summary, message)
+            _plan_failures.succeeded(repository)
 
 
 async def _start_due_plans(repository: str) -> None:
@@ -61,9 +53,9 @@ async def _wake_explainers() -> None:
     try:
         await factory_cli.factory_call("explainers.wake", {})
     except Exception as exc:
-        _report_failure("explainers.wake", "The factory's explainers could not be woken", exc)
+        _wake_failures.failed("explainers.wake", _in_one_line(exc))
     else:
-        _last_failures.pop("explainers.wake", None)
+        _wake_failures.succeeded("explainers.wake")
 
 
 async def sweep_round() -> None:

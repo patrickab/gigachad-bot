@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 
 from lib.foundation import heavy_jobs
-from lib.foundation.git import run_git
 from lib.foundation.heavy_jobs import (
     INSTALL_COMMAND,
     MAIN_CHECKOUT_VARIABLE,
@@ -13,10 +12,11 @@ from lib.foundation.heavy_jobs import (
     environment_error,
     heavy_jobs_python,
 )
+from tests.shell import fake_command
+from tests.support.git import git
 
 # Answers as `uv sync --frozen --check`: an environment is current when it holds the file `current`.
-UV_STAND_IN = """#!/bin/sh
-[ "$*" = "sync --frozen --check --project src/heavy_jobs" ] && [ -e "$UV_PROJECT_ENVIRONMENT/current" ]
+UV_STAND_IN = """[ "$*" = "sync --frozen --check --project src/heavy_jobs" ] && [ -e "$UV_PROJECT_ENVIRONMENT/current" ]
 """
 
 
@@ -25,16 +25,14 @@ def checkouts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Pa
     """The main checkout and the linked worktree whose code runs, neither with an environment."""
     main, own = tmp_path / "main", tmp_path / "own"
     main.mkdir()
-    run_git(main, "init", "--quiet")
-    identity = ("-c", "user.name=t", "-c", "user.email=t@t")
-    run_git(main, *identity, "commit", "--quiet", "--allow-empty", "--message", "first")
-    run_git(main, "worktree", "add", "--quiet", str(own))
+    git(main, "init", "--quiet")
+    git(main, "commit", "--quiet", "--allow-empty", "--message", "first")
+    git(main, "worktree", "add", "--quiet", str(own))
 
-    uv = tmp_path / "commands/uv"
-    uv.parent.mkdir()
-    uv.write_text(UV_STAND_IN)
-    uv.chmod(0o755)
-    monkeypatch.setenv("PATH", str(uv.parent), prepend=":")
+    commands = tmp_path / "commands"
+    commands.mkdir()
+    fake_command(commands, "uv", UV_STAND_IN)
+    monkeypatch.setenv("PATH", str(commands), prepend=":")
     monkeypatch.setattr(heavy_jobs, "CHECKOUT", own)
     return main, own
 

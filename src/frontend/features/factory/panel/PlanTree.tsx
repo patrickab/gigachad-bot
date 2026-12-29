@@ -126,8 +126,7 @@ const figureText = (value: number | null | undefined, format: (known: number) =>
   value === null || value === undefined ? ABSENT_FIGURE : format(value)
 
 function cachedTokens(tokens: TreeTokens | null): number | null {
-  if (tokens === null || tokens.cacheRead === null || tokens.cacheWrite === null) return null
-  return tokens.cacheRead + tokens.cacheWrite
+  return tokens === null ? null : tokens.cacheRead + tokens.cacheWrite
 }
 
 // Uncached input stays small: a plain count, no unit
@@ -478,7 +477,7 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, planHeader
     const row = box.current?.querySelector(`[data-part="${CSS.escape(focusId)}"]`)
     if (!row) return
     broughtIntoSight.current = focusId
-    row.scrollIntoView?.({ block: "nearest" })
+    row.scrollIntoView({ block: "nearest" })
   }, [focusId, tree])
   const toggleBranch = (branch: PlanTreeBranch) => setOpenOverrides((overrides) => new Map(overrides).set(branch.id, !isBranchOpen(branch)))
 

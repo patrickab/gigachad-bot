@@ -1,8 +1,8 @@
 // The sidebar tree against a stubbed backend, alone and with the tab manager and tab picker: renaming, creating, mounting, moving, sessions.
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest"
-import { createRef, type ReactElement } from "react"
+import { createRef, type ComponentProps, type ReactElement } from "react"
 import { act, cleanup, render as testingRender, fireEvent, waitFor, within, type RenderResult } from "@testing-library/react"
-import { Sidebar } from "@/features/navigation/Sidebar"
+import { Sidebar as SidebarFrame } from "@/features/navigation/Sidebar"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { nextTab } from "@/features/navigation/tabs"
@@ -16,10 +16,18 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import { platform } from "@/lib/platform"
 
 const render = (element: ReactElement) => testingRender(
-  <TabContext.Provider value={{ tab: nextTab(), isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+  <TabContext.Provider value={{ tab: nextTab(), isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
     {element}
   </TabContext.Provider>,
 )
+
+const IDLE_PROPS: ComponentProps<typeof SidebarFrame> = {
+  onProjectSelect: () => {}, onProjectRenamed: () => {}, onNewChat: () => {}, onItemOpen: () => {},
+  renderSettings: () => null, workbench: false, activeQaIndex: null,
+}
+
+/** The sidebar with idle props for those a test leaves out. */
+const Sidebar = (props: Partial<ComponentProps<typeof SidebarFrame>>) => <SidebarFrame {...IDLE_PROPS} {...props} />
 
 /** The entry `name` of row `row`'s "…" menu, opened in `scope`. */
 const rowMenuItem = (scope: Pick<RenderResult, "getByRole">, row: string, name: string) => {
@@ -242,7 +250,7 @@ describe("Project navigation", () => {
   it("re-reads the mount tree and worktrees once when another tab comes to the front, only while the sidebar shows them", async () => {
     const [first, second] = [nextTab(), nextTab()]
     const inTab = (tab: typeof first) => (
-      <TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      <TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
         <Sidebar />
       </TabContext.Provider>
     )
@@ -268,7 +276,7 @@ describe("Project navigation", () => {
     afterEach(() => { sidebarFrame.collapsed = false })
 
     const inTab = (tab: ReturnType<typeof nextTab>) => (
-      <TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      <TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
         <Sidebar renderSettings={() => <button>Settings</button>} />
       </TabContext.Provider>
     )
@@ -915,7 +923,7 @@ describe("Project navigation", () => {
       expect(onItemOpen).toHaveBeenCalledTimes(3)
 
       login.hostAccess = false
-      view.rerender(<TabContext.Provider value={{ tab: nextTab(), isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      view.rerender(<TabContext.Provider value={{ tab: nextTab(), isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
         <Sidebar onItemOpen={onItemOpen} />
       </TabContext.Provider>)
       expect(view.queryByRole("button", { name: /Open factory for/ })).not.toBeInTheDocument()
@@ -1107,7 +1115,7 @@ describe("Project navigation", () => {
     api.fetchBranchMeta.mockResolvedValue({ "loose.json": root, "child.json": child })
     const shown = (activeQaIndex: number | null) => (
       <BranchProvider onFileClick={vi.fn()}>
-        <TabContext.Provider value={{ tab: { ...nextTab(), historyFile: "loose.json" }, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+        <TabContext.Provider value={{ tab: { ...nextTab(), historyFile: "loose.json" }, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
           <Sidebar activeQaIndex={activeQaIndex} />
         </TabContext.Provider>
       </BranchProvider>

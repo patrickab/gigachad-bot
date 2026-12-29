@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import { narrowBrainstorm, type Brainstorm, type BrainstormGraphNode, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
+import { type Brainstorm, type BrainstormGraphNode, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -23,7 +23,6 @@ vi.stubGlobal("localStorage", {
 })
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const [SAMPLE_IDEA] = SAMPLE.logs.idea.items
 const [SAMPLE_PLAN] = SAMPLE.logs.plan.items
 const [SAMPLE_SPECIFICATION] = SAMPLE.logs.specification.items

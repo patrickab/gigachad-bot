@@ -21,15 +21,7 @@ from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes import documents as documents_route
 from backend.routes import jupyter as jupyter_route
-from backend.routes.deps import (
-    get_asset_store,
-    get_disk_files,
-    get_document_store,
-    get_file_roots,
-    get_project_store,
-    get_references,
-    get_relocate,
-)
+from backend.routes.deps import get_file_roots
 import config
 from lib.content.chat_store import ChatStore
 from lib.content.project_rename import PostgresProjectRenamer
@@ -43,12 +35,12 @@ from lib.host_programs.jupyter_service import RemoteJupyterHost
 from lib.storage.asset_store import AssetStore
 from lib.storage.changes import UserScope
 from lib.storage.postgres_data_store import PostgresDataStore
+from tests.shell import fake_command
 from tests.support.database import clean_database_fixture, create_user_and_device, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.file_roots import mounted_roots
 from tests.support.processes import SRC, reaper_lock_fixture, requires_proc, still_running  # noqa: F401
-from tests.support.routes import request_identity, route_client
+from tests.support.routes import document_route_client, request_identity, route_client
 from tests.support.scope import RecordingScope
-from tests.support.stores import MemoryAssetStore, MemoryDataStore
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 ORIGIN = "http://localhost:2999"
@@ -61,8 +53,7 @@ IDLE_KERNEL_CODE = "import signal; signal.signal(signal.SIGINT, signal.SIG_DFL);
 
 def executable(path: Path, script: str) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"#!/bin/sh\n{script}\n")
-    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+    fake_command(path.parent, path.name, f"{script}\n")
     return path
 
 
@@ -679,16 +670,6 @@ def test_the_websocket_proxy_refuses_other_paths_untrusted_origins_and_logins_wi
         assert refused.value.code == 1008, (url, origin)
 
 
-def test_logins_without_host_access_get_nothing(world):
-    denied = client_for(world.host, host_access=False)
-    notebook_path = str(world.project / "a.ipynb")
-
-    assert denied.get(f"{SERVER}/api/status").status_code == 403
-    assert denied.get("/api/jupyter/kernelspecs", params={"path": notebook_path}).status_code == 403
-    assert denied.post("/api/jupyter/kernel", json={"path": notebook_path, "name": "python3"}).status_code == 403
-    assert denied.delete("/api/jupyter/kernel", params={"path": notebook_path}).status_code == 403
-
-
 def test_a_server_that_cannot_start_is_unavailable(tmp_path, home, monkeypatch):
     monkeypatch.setattr(jupyter, "_BOOTSTRAP", "raise SystemExit(3)")
     client = client_for(JupyterHost(tmp_path / "jupyter"))
@@ -718,20 +699,8 @@ def documents(world):
     """The documents routes over memory stores and a mount `world.home / "mount"`."""
     mount = world.home / "mount"
     mount.mkdir(exist_ok=True)
-    roots = mounted_roots(mount)
-    docs = MemoryDataStore()
-    assets = MemoryAssetStore()
-    store = ProjectStore(ChatStore(data_store=docs), rename=lambda *_: None)
-    overrides = {
-        get_file_roots: roots,
-        get_project_store: store,
-        get_document_store: docs,
-        get_asset_store: assets,
-        get_relocate: lambda old, new: None,
-        get_references: References(docs, assets),
-        get_disk_files: DiskFiles(roots, RecordingScope()),
-    }
-    return SimpleNamespace(client=route_client(documents_route.router, overrides=overrides), mount=mount, store=store)
+    client = document_route_client(mounted_roots(mount), RecordingScope())
+    return SimpleNamespace(client=client, mount=mount)
 
 
 def test_renaming_a_notebook_moves_its_kernel_with_it(world, documents):
@@ -755,9 +724,9 @@ def test_deleting_a_document_folder_shuts_down_the_kernels_of_its_notebooks(worl
     projects.add_file(slug, str(nb))
     kernel = start(world, nb, IDLE_KERNEL)
 
-    removed = documents_route.remove_document(slug, str(nb), projects, References(docs, assets), DiskFiles(mounted_roots(), scope))[
-        "removed"
-    ]
+    removed = documents_route.remove_document(
+        slug, str(nb), projects, References(docs, assets), DiskFiles(mounted_roots(), scope)
+    ).removed
 
     assert removed == [str(nb.parent)]
     assert world.client.get(f"{SERVER}/api/kernels/{kernel['kernel_id']}").status_code == 404

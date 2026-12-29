@@ -1,3 +1,5 @@
+"""Library PDFs and their extracted text are stored, mirrored and kept in step when a PDF is replaced."""
+
 import hashlib
 from threading import Thread
 
@@ -21,6 +23,7 @@ from tests.support.database import (  # noqa: F401
     postgres_pool_fixture,
 )
 from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
+from tests.support.stores import write_as_the_replacement_arrives
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 
@@ -85,15 +88,7 @@ def test_a_replacement_between_check_and_store_leaves_no_old_text(tmp_path, asse
     md_path = tmp_path / "paper.md"
     md_path.write_text("old text", encoding="utf-8")
     replacement = Thread(target=replace_library_pdf, args=(asset_store, "paper.pdf", b"%PDF new"))
-    write = asset_store.write
-
-    def write_as_the_replacement_arrives(kind: str, *args, **kwargs):
-        if kind == "mineru_markdown":
-            replacement.start()
-            replacement.join(timeout=0.5)  # ends early unless the store keeps it out
-        return write(kind, *args, **kwargs)
-
-    monkeypatch.setattr(asset_store, "write", write_as_the_replacement_arrives)
+    write_as_the_replacement_arrives(monkeypatch, asset_store, replacement)
     queued[0].store("paper", md_path, tmp_path / "images")
     replacement.join()
 

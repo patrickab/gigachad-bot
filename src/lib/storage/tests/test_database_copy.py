@@ -8,13 +8,21 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import psycopg
-from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 import pytest
 
 from lib.storage import database_copy
 from lib.storage.database_copy import DatabaseCopyError, copy_database
-from tests.support.database import database_url_fixture  # noqa: F401
+from tests.shell import fake_command
+from tests.support.database import (
+    create_database,
+    database_exists,
+    database_url_fixture,  # noqa: F401
+    drop_database,
+    execute_sql,
+    query_rows,
+    throwaway_database,
+)
 
 BINARY = bytes(range(256)) * 400
 ROWS = [(1, "größe\t\\N\n", BINARY), (2, None, b"")]
@@ -50,61 +58,37 @@ FROM pg_constraint WHERE contype = 'f' ORDER BY 1, 2
 """
 
 
-def _query(url: str, query: str) -> list[tuple]:
-    with psycopg.connect(url) as connection:
-        return connection.execute(query).fetchall()
-
-
-def _run(url: str, script: str) -> None:
-    with psycopg.connect(url) as connection:
-        connection.execute(script)
-
-
-def _execute(url: str, statement: str, name: str) -> None:
-    with psycopg.connect(url, autocommit=True) as connection:
-        connection.execute(sql.SQL(statement).format(sql.Identifier(name)))
-
-
-def _exists(url: str, name: str) -> bool:
-    with psycopg.connect(url) as connection:
-        return connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
-
-
 def _rows(url: str) -> list[tuple]:
-    return _query(url, "SELECT id, label, content FROM item ORDER BY id")
+    return query_rows(url, "SELECT id, label, content FROM item ORDER BY id")
 
 
 @pytest.fixture
 def source_url(database_url, tmp_path, monkeypatch) -> Iterator[str]:
     """A database of the test's own that holds `ROWS`."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
-    name = f"gigachad_copy_source_{uuid4().hex[:12]}"
-    _execute(database_url, "CREATE DATABASE {}", name)
-    url = make_conninfo(database_url, dbname=name)
-    with psycopg.connect(url) as connection:
-        connection.execute("CREATE TABLE item (id int PRIMARY KEY, label text, content bytea)")
-        connection.cursor().executemany("INSERT INTO item VALUES (%s, %s, %s)", ROWS)
-    yield url
-    _execute(database_url, "DROP DATABASE IF EXISTS {} WITH (FORCE)", name)
+    with throwaway_database(database_url, "gigachad_copy_source") as url:
+        with psycopg.connect(url) as connection:
+            connection.execute("CREATE TABLE item (id int PRIMARY KEY, label text, content bytea)")
+            connection.cursor().executemany("INSERT INTO item VALUES (%s, %s, %s)", ROWS)
+        yield url
 
 
 @pytest.fixture
 def copy_name(database_url) -> Iterator[str]:
     name = f"gigachad_copy_{uuid4().hex[:12]}"
     yield name
-    _execute(database_url, "DROP DATABASE IF EXISTS {} WITH (FORCE)", name)
+    drop_database(database_url, name)
 
 
 def _replace_pg_dump(tmp_path: Path, monkeypatch, script: str) -> None:
-    executable = tmp_path / "bin" / "pg_dump"
-    executable.parent.mkdir()
-    executable.write_text(f"#!/bin/sh\n{script}\n")
-    executable.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{executable.parent}{os.pathsep}{os.environ['PATH']}")
+    binaries = tmp_path / "bin"
+    binaries.mkdir()
+    fake_command(binaries, "pg_dump", f"{script}\n")
+    monkeypatch.setenv("PATH", f"{binaries}{os.pathsep}{os.environ['PATH']}")
 
 
 def test_a_copy_holds_the_sources_content_replaces_an_earlier_one_and_leaves_the_source_unchanged(source_url, copy_name):
-    _execute(source_url, "CREATE DATABASE {}", copy_name)
+    create_database(source_url, copy_name)
 
     copy_database(source_url, copy_name)
 
@@ -114,26 +98,26 @@ def test_a_copy_holds_the_sources_content_replaces_an_earlier_one_and_leaves_the
 
 @pytest.mark.parametrize("left_out", ["file", "public.file"])
 def test_a_left_out_table_and_all_that_reference_it_are_empty_and_the_rest_is_complete(source_url, copy_name, left_out):
-    _run(source_url, REFERENCING)
+    execute_sql(source_url, REFERENCING)
 
     copy_database(source_url, copy_name, [left_out])
 
     copy_url = make_conninfo(source_url, dbname=copy_name)
     for table in ("file", "link", '"Visit"'):
-        assert _query(copy_url, f"SELECT * FROM {table}") == []
-    assert _query(copy_url, "SELECT item_id FROM note") == [(2,)]
+        assert query_rows(copy_url, f"SELECT * FROM {table}") == []
+    assert query_rows(copy_url, "SELECT item_id FROM note") == [(2,)]
     assert _rows(copy_url) == ROWS
-    foreign_keys = _query(copy_url, FOREIGN_KEYS)
+    foreign_keys = query_rows(copy_url, FOREIGN_KEYS)
     assert len(foreign_keys) == 3
-    assert foreign_keys == _query(source_url, FOREIGN_KEYS)
+    assert foreign_keys == query_rows(source_url, FOREIGN_KEYS)
 
 
 def test_a_partitioned_table_is_left_out_with_its_partitions(source_url, copy_name):
-    _run(source_url, PARTITIONED)
+    execute_sql(source_url, PARTITIONED)
 
     copy_database(source_url, copy_name, ["file"])
 
-    assert _query(make_conninfo(source_url, dbname=copy_name), "SELECT * FROM file") == []
+    assert query_rows(make_conninfo(source_url, dbname=copy_name), "SELECT * FROM file") == []
 
 
 @pytest.mark.parametrize("unknown", ["no_such_table", "other.item", "pg_class", "it*"])
@@ -142,12 +126,12 @@ def test_an_unknown_table_raises_naming_it_and_creates_no_database(source_url, c
         copy_database(source_url, copy_name, ["item", unknown])
 
     assert str(raised.value).endswith(f": {unknown}")
-    assert not _exists(source_url, copy_name)
+    assert not database_exists(source_url, copy_name)
 
 
 def test_a_left_out_table_needs_no_free_space(source_url, copy_name, monkeypatch):
-    _run(source_url, "CREATE TABLE file AS SELECT repeat('x', 1000) AS content FROM generate_series(1, 4000)")
-    [(source_bytes,)] = _query(source_url, "SELECT pg_database_size(current_database())")
+    execute_sql(source_url, "CREATE TABLE file AS SELECT repeat('x', 1000) AS content FROM generate_series(1, 4000)")
+    [(source_bytes,)] = query_rows(source_url, "SELECT pg_database_size(current_database())")
     free_bytes = database_copy.RESERVE_BYTES + source_bytes - 1024**2
     monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=free_bytes))
 
@@ -155,16 +139,16 @@ def test_a_left_out_table_needs_no_free_space(source_url, copy_name, monkeypatch
         copy_database(source_url, copy_name)
     copy_database(source_url, copy_name, ["file"])
 
-    assert _exists(source_url, copy_name)
+    assert database_exists(source_url, copy_name)
 
 
 def test_a_failing_restore_raises_and_leaves_no_database(source_url, copy_name):
-    _run(source_url, UNRESTORABLE)
+    execute_sql(source_url, UNRESTORABLE)
 
     with pytest.raises(DatabaseCopyError, match="pg_restore ended with 1"):
         copy_database(source_url, copy_name)
 
-    assert not _exists(source_url, copy_name)
+    assert not database_exists(source_url, copy_name)
 
 
 def test_a_dump_that_dies_midway_raises_and_leaves_no_database(source_url, copy_name, tmp_path, monkeypatch):
@@ -173,17 +157,17 @@ def test_a_dump_that_dies_midway_raises_and_leaves_no_database(source_url, copy_
     with pytest.raises(DatabaseCopyError, match="pg_dump ended with -9"):
         copy_database(source_url, copy_name)
 
-    assert not _exists(source_url, copy_name)
+    assert not database_exists(source_url, copy_name)
 
 
 def test_too_little_free_space_raises_with_both_sizes_before_a_database_is_touched(source_url, copy_name, monkeypatch):
-    _execute(source_url, "CREATE DATABASE {}", copy_name)
+    create_database(source_url, copy_name)
     monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=database_copy.RESERVE_BYTES))
 
     with pytest.raises(DatabaseCopyError, match=r"it needs 0\.01 GiB plus .* 2\.00 GiB are free"):
         copy_database(source_url, copy_name)
 
-    assert _exists(source_url, copy_name)
+    assert database_exists(source_url, copy_name)
 
 
 def test_a_copy_onto_the_source_is_refused(source_url):

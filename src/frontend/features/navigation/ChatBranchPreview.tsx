@@ -3,9 +3,10 @@
 "use client"
 
 import { GitMerge, Trash2 } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { cn, errorMessage } from "@/lib/utils"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
+import { cn } from "@/lib/utils"
 import type { BranchChild, BranchMeta } from "@/lib/domain/histories"
 import { useBranches, isAncestorOf } from "@/features/navigation/BranchContext"
 import { useDeleteChat } from "@/features/navigation/useDeleteChat"
@@ -88,18 +89,9 @@ function BranchTree({ root, activeFile, activeQaIndex }: Active & { root: Branch
 function BranchRow({ node, activeFile, activeQaIndex }: Active & { node: BranchNode }) {
   const { onFileClick, mergeBranch } = useBranches()
   const deleteChat = useDeleteChat()
-  const [mergeError, setMergeError] = useState("")
+  const merge = useAsyncAction(() => mergeBranch(node.file), "Could not merge the branch")
   const isActive = activeFile === node.file && activeQaIndex == null
   const hasBranches = node.children.length > 0
-
-  const merge = async () => {
-    setMergeError("")
-    try {
-      await mergeBranch(node.file)
-    } catch (cause) {
-      setMergeError(errorMessage(cause, "Could not merge the branch"))
-    }
-  }
 
   return (
     <div className="relative">
@@ -116,7 +108,7 @@ function BranchRow({ node, activeFile, activeQaIndex }: Active & { node: BranchN
           {hasBranches && node.qaCount > 0 && <span className="text-ink-muted ml-0.5 text-[10px]">@{node.qaCount - 1}</span>}
         </button>
         {!node.hasParentDiverged && (
-          <button aria-label={`Merge ${node.file}`} onClick={() => void merge()} className="p-0.5 rounded text-ink-faint hover:text-ink transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 shrink-0">
+          <button aria-label={`Merge ${node.file}`} disabled={merge.pending} onClick={() => void merge.run()} className="p-0.5 rounded text-ink-faint hover:text-ink transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 shrink-0">
             <GitMerge className="h-3 w-3" />
           </button>
         )}
@@ -130,7 +122,7 @@ function BranchRow({ node, activeFile, activeQaIndex }: Active & { node: BranchN
         </button>
       </div>
 
-      <ErrorText className="ml-6 px-1 py-0.5">{mergeError}</ErrorText>
+      <ErrorText className="ml-6 px-1 py-0.5">{merge.error}</ErrorText>
 
       {hasBranches && (
         <div className="relative ml-6">

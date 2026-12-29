@@ -14,7 +14,7 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from psycopg.types.json import Jsonb
 
-from lib.content.references import canvas_meta
+from lib.content.references import UNSUPPORTED_CANVAS_COLLECTIONS, canvas_meta
 from lib.foundation.json_io import dump_json, load_json
 from lib.storage.changes import UserScope
 from lib.storage.data_store import InvalidStorageKey, validate_key
@@ -32,10 +32,7 @@ _COLLECTIONS: dict[Entity, str] = {
     "attachment": "attachments",
     "text": "texts",
 }
-# Pre-frame canvases stored their frames and attachments in these fields.
-_LEGACY_COLLECTIONS = ("pages", "imageEmbeds", "pdfEmbeds")
-# What canvases saved before these sizes were stored get, in px.
-_A4_PAGE_WIDTH = 794
+# What notes saved before these sizes were stored get, in px.
 _DEFAULT_TEXT_WIDTH = 240
 _DEFAULT_TEXT_HEIGHT = 80
 
@@ -113,6 +110,16 @@ def _entities(value: object, name: str) -> list[dict[str, Any]]:
     return value
 
 
+def _refuse_unsupported_collections(canvas: dict[str, Any]) -> None:
+    """Raise `InvalidCanvasSnapshot` when *canvas* or a canvas nested in it has the earliest shape."""
+    for name in UNSUPPORTED_CANVAS_COLLECTIONS:
+        if name in canvas:
+            raise InvalidCanvasSnapshot(f'Canvas is stored in an old format that is no longer supported: it holds "{name}"')
+    for attachment in _entities(canvas.get("attachments"), "attachments"):
+        if isinstance(nested := attachment.get("canvas"), dict):
+            _refuse_unsupported_collections(nested)
+
+
 def _with_ids(entity: Entity, values: list[dict[str, Any]]) -> list[dict[str, Any]]:
     # Deterministic, so that every read of an old canvas names an entity as its first write will store it.
     used: set[str] = set()
@@ -126,9 +133,10 @@ def _with_ids(entity: Entity, values: list[dict[str, Any]]) -> list[dict[str, An
 
 
 def canonical_snapshot(content: bytes) -> dict[str, Any]:
-    """The canvas in *content*, older shapes upgraded and every entity with an id; blank content is an empty canvas.
+    """The canvas in *content*, every entity with an id and every note with a size; blank content is an empty canvas.
 
-    Unknown top-level fields stay, so a write does not lose what a newer version stored.
+    - Unknown top-level fields stay, so a write does not lose what a newer version stored
+    - A canvas of the earliest shape is refused, since reading it without its old lists would lose them
     """
     if not content.strip():
         return {"version": 1, "frames": [], "strokes": [], "attachments": [], "texts": []}
@@ -138,28 +146,20 @@ def canonical_snapshot(content: bytes) -> dict[str, Any]:
         raise InvalidCanvasSnapshot("Canvas snapshot is not valid JSON") from exc
     if not isinstance(document, dict) or document.get("version") != 1:
         raise InvalidCanvasSnapshot("Canvas snapshot has an unsupported shape")
-    frames = _entities(document["frames"], "frames") if "frames" in document else [
-        *({**page, "kind": "page", "width": _A4_PAGE_WIDTH} for page in _entities(document.get("pages"), "pages")),
-        *({**image, "kind": "image"} for image in _entities(document.get("imageEmbeds"), "imageEmbeds")),
-    ]
-    attachments = _entities(document["attachments"], "attachments") if "attachments" in document else [
-        {**pdf, "kind": "pdf"} for pdf in _entities(document.get("pdfEmbeds"), "pdfEmbeds")
-    ]
+    _refuse_unsupported_collections(document)
     texts = [
         {**text, "width": _DEFAULT_TEXT_WIDTH if text.get("width") is None else text["width"],
          "height": _DEFAULT_TEXT_HEIGHT if text.get("height") is None else text["height"]}
         for text in _entities(document.get("texts"), "texts")
     ]
-    for field in _LEGACY_COLLECTIONS:
-        document.pop(field, None)
     if not isinstance(document.get("viewport"), dict):
         document.pop("viewport", None)
     return {
         **document,
         "version": 1,
-        "frames": _with_ids("frame", frames),
+        "frames": _with_ids("frame", _entities(document.get("frames"), "frames")),
         "strokes": _with_ids("stroke", _entities(document.get("strokes"), "strokes")),
-        "attachments": _with_ids("attachment", attachments),
+        "attachments": _with_ids("attachment", _entities(document.get("attachments"), "attachments")),
         "texts": _with_ids("text", texts),
     }
 

@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { Blend, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
 import { ThemeSection } from "./ThemeSection"
+import { SMALL_FIELD_CLASS, SMALL_ICON_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Field } from "@/components/ui/Field"
 import { MenuPopover } from "@/components/ui/MenuPopover"
@@ -35,7 +36,7 @@ function ChevronToggle({ ariaLabel, open, onToggle }: { ariaLabel: string; open:
       onClick={onToggle}
       aria-expanded={open}
       aria-label={ariaLabel}
-      className="p-0.5 rounded text-ink-faint hover:bg-hover hover:text-ink transition-colors"
+      className={SMALL_ICON_BUTTON_CLASS}
     >
       <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
     </button>
@@ -44,6 +45,7 @@ function ChevronToggle({ ariaLabel, open, onToggle }: { ariaLabel: string; open:
 
 const ROW_CLASS = "flex h-7 items-center justify-between"
 const ROW_LABEL_CLASS = "flex items-center gap-2 text-xs font-medium text-ink-subtle"
+const ACTION_ROW_CLASS = cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink")
 const SECTION_CLASS = "border-t border-divider/50 pt-2"
 
 function SwitchRow({ icon: Icon, label, checked, onToggle }: { icon: LucideIcon; label: string; checked: boolean; onToggle: () => void }) {
@@ -109,7 +111,7 @@ export function SettingsMenu({
                   System Prompt
                   <ChevronToggle ariaLabel="System Prompt" open={promptOpen} onToggle={() => setPromptOpen((o) => !o)} />
                 </div>
-                <button aria-label="Edit prompts" onClick={() => { onEditPrompts(); close() }} className="p-0.5 rounded hover:bg-hover text-ink-faint hover:text-ink transition-colors">
+                <button aria-label="Edit prompts" onClick={() => { onEditPrompts(); close() }} className={SMALL_ICON_BUTTON_CLASS}>
                   <Pencil className="h-3 w-3" />
                 </button>
               </div>
@@ -148,7 +150,7 @@ export function SettingsMenu({
                       onChange={(e) => onConfigChange({ searchDomain: e.target.value })}
                       placeholder="site:nature.com -reddit.com"
                       spellCheck={false}
-                      className="w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
+                      className={SMALL_FIELD_CLASS}
                     />
                   </Field>
                   <Field label="System instructions" compact>
@@ -158,7 +160,7 @@ export function SettingsMenu({
                       placeholder="Optional guidance for the answer…"
                       rows={2}
                       spellCheck={false}
-                      className="w-full resize-none rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
+                      className={cn(SMALL_FIELD_CLASS, "resize-none")}
                     />
                   </Field>
                 </div>
@@ -200,7 +202,7 @@ export function SettingsMenu({
                 <button
                   type="button"
                   onClick={() => { onOpenStore(); close() }}
-                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink")}
+                  className={ACTION_ROW_CLASS}
                 >
                   <Store className="h-3.5 w-3.5" />
                   Store
@@ -208,7 +210,7 @@ export function SettingsMenu({
                 <button
                   type="button"
                   onClick={() => { onOpenMachines(); close() }}
-                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink")}
+                  className={ACTION_ROW_CLASS}
                 >
                   <Network className="h-3.5 w-3.5" />
                   gigachad network
@@ -217,7 +219,7 @@ export function SettingsMenu({
                   type="button"
                   onClick={() => void redeploy.run()}
                   disabled={redeploy.pending || redeployStarted}
-                  className={cn(ROW_CLASS, ROW_LABEL_CLASS, "-mx-2 w-[calc(100%+1rem)] justify-start rounded-md px-2 transition-colors hover:bg-hover hover:text-ink disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-ink-subtle")}
+                  className={cn(ACTION_ROW_CLASS, "disabled:opacity-60 disabled:hover:bg-transparent disabled:hover:text-ink-subtle")}
                 >
                   <Rocket className="h-3.5 w-3.5" />
                   {redeploy.pending ? "Starting redeploy…" : redeployStarted ? "Redeploy started" : "Redeploy"}

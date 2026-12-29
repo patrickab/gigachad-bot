@@ -6,20 +6,18 @@ import subprocess
 import time
 from uuid import UUID
 
-import httpx
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
 from backend import websocket_origin
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import terminal as terminal_route
 from lib.host_programs import pty_process
 from lib.host_programs.pty_process import PtyProcess
-from lib.model_access import genai_host
-from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import request_identity, route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.genai_host import FakeGenaiHost, genai_host_token_fixture, serve_genai_host  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture, thread_owner  # noqa: F401
 
 TRUSTED_ORIGIN = {"origin": "http://localhost:2999"}
 
@@ -101,26 +99,13 @@ def test_escape_leaves_at_the_prompt_and_reaches_a_running_program(shell_home):
 TMUX_SESSION = "gc-0123456789ab"
 
 
-@pytest.fixture
-def pool(clean_database, postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
+RUNNING_TERMINAL = "GET /tools/running-terminal"
 
 
 @pytest.fixture
-def terminal_answer(tmp_path, monkeypatch):
-    """genai-host's answer for the running processes of `alice-thread`, to be set by the test."""
-    answer = {"terminal": None}
-
-    def handle(request: httpx.Request) -> httpx.Response:
-        assert (request.url.path, request.url.params["session"]) == ("/tools/running-terminal", "alice-thread")
-        return httpx.Response(200, json=answer)
-
-    token_file = tmp_path / "genai-host.token"
-    token_file.write_text("token")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(handle))
-    return answer
+def terminal_host(genai_host_token, monkeypatch) -> FakeGenaiHost:
+    """genai-host, which knows no running processes until the test sets another answer."""
+    return serve_genai_host(monkeypatch, {RUNNING_TERMINAL: (200, {"terminal": None})})
 
 
 def _tmux(socket_path: Path, *arguments: str) -> str:
@@ -136,14 +121,8 @@ def process_socket(tmp_path):
     _tmux(socket_path, "kill-server")
 
 
-def _alice(pool) -> UUID:
-    alice = create_user(pool)
-    ThreadOwners(pool, alice).register("alice-thread")
-    return alice
-
-
 def _thread_terminal(user_id: UUID):
-    identity = RequestIdentity(user_id, "user@example.test", None, has_host_access=True)
+    identity = request_identity(user_id=user_id)
     client = route_client(terminal_route.router, overrides={get_request_identity: identity})
     return client.websocket_connect("/api/terminal/session", headers=TRUSTED_ORIGIN)
 
@@ -151,24 +130,28 @@ def _thread_terminal(user_id: UUID):
 OPEN_ALICES_THREAD = {"type": "open", "rows": 24, "cols": 80, "thread": "alice-thread"}
 
 
-def test_a_threads_running_processes_are_attached_on_the_tools_own_tmux_server(shell_home, pool, terminal_answer, process_socket):
-    terminal_answer["terminal"] = {"socketPath": str(process_socket), "session": TMUX_SESSION}
-    with _thread_terminal(_alice(pool)) as socket:
+@pytest.mark.usefixtures("clean_database")
+def test_a_threads_running_processes_are_attached_on_the_tools_own_tmux_server(shell_home, pool, terminal_host, process_socket):
+    terminal = {"socketPath": str(process_socket), "session": TMUX_SESSION}
+    terminal_host.answers[RUNNING_TERMINAL] = (200, {"terminal": terminal})
+    with _thread_terminal(thread_owner(pool, "alice-thread")) as socket:
         socket.send_json(OPEN_ALICES_THREAD)
         _read_until(socket, b"agent-nap")
         assert _tmux(process_socket, "list-clients", "-F", "#{session_name}/#{window_name}") == f"{TMUX_SESSION}/agent-nap\n"
         assert _tmux(process_socket, "list-sessions", "-F", "#{session_name}") == f"{TMUX_SESSION}\n"
         _tmux(process_socket, "detach-client", "-s", TMUX_SESSION)
         _read_to_close(socket)
+    assert [request.url.params["session"] for request in terminal_host.requests] == ["alice-thread"]
 
 
+@pytest.mark.usefixtures("clean_database", "terminal_host")
 @pytest.mark.parametrize(
     ("is_owner", "code", "reason"),
     [(False, 1008, "Thread not found"), (True, 1000, "The agent's processes have ended.")],
     ids=["another user's thread", "no running process"],
 )
-def test_a_login_without_running_processes_gets_no_terminal(shell_home, pool, terminal_answer, is_owner, code, reason):
-    alice = _alice(pool)
+def test_a_login_without_running_processes_gets_no_terminal(shell_home, pool, is_owner, code, reason):
+    alice = thread_owner(pool, "alice-thread")
     with _thread_terminal(alice if is_owner else create_user(pool)) as socket, pytest.raises(WebSocketDisconnect) as closed:
         socket.send_json(OPEN_ALICES_THREAD)
         socket.receive_bytes()

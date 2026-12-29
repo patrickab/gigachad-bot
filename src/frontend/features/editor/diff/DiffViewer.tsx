@@ -2,7 +2,7 @@
 "use client"
 
 import { useState } from "react"
-import { StyledSelect } from "@/components/ui/StyledSelect"
+import { PRIMARY_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
@@ -10,7 +10,7 @@ import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { DiffSurface } from "./DiffSurface"
 import { useDiffNeovim } from "./useDiffNeovim"
 import { useReviewNotes } from "./review"
-import { useReviewSession, type ReviewTarget } from "./useReviewSession"
+import { useReviewSession } from "./useReviewSession"
 import { useRootDiff } from "./useRootDiff"
 
 const NO_FILES: RootDiffFiles["files"] = []
@@ -21,34 +21,26 @@ function unavailableReason(changes: RootDiffFiles | null | undefined): string | 
   return undefined
 }
 
-/** The review goes to `review`, or without it to the clipboard. `root` must stay the same for one mount: key the viewer by it. */
-export function DiffViewer({ root, review }: { root: string; review?: ReviewTarget }) {
+/** The review is copied to the clipboard. `root` must stay the same for one mount: key the viewer by it. */
+export function DiffViewer({ root }: { root: string }) {
   const neovim = useNeovimSetting()
   const [revision, setRevision] = useState(0)
   const { changes, patches } = useRootDiff(root, revision)
   const files = changes?.files
   const { editing, openingPath, editError, clearEditError, editFile, session } = useDiffNeovim(root, () => setRevision((value) => value + 1))
-  const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(useReviewNotes(root), review, files ?? NO_FILES, patches)
+  const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(useReviewNotes(root), undefined, files ?? NO_FILES, patches)
 
   const footer = notes.length > 0 && <div aria-label="Review" className="border-t border-divider/50 px-3 py-2.5">
-    {review?.choice && <div className="mb-2"><StyledSelect
-      quiet
-      ariaLabel="Send review to"
-      value={review.choice.chosen}
-      onChange={review.choice.choose}
-      options={review.choice.options.map((option) => ({ value: option.id, label: option.label }))}
-    /></div>}
     <div className="flex items-center gap-2 text-xs text-ink-muted">
       <span className="flex-1 tabular-nums">{notes.length} {notes.length === 1 ? "note" : "notes"}</span>
       <button
         type="button"
-        disabled={(review && !review.canSend) || sending}
+        disabled={sending}
         onClick={() => void send()}
-        className="button-primary rounded-full px-3 py-1.5 text-xs font-medium focus-visible:outline-offset-2 disabled:opacity-40"
-      >{sending ? "Exporting…" : review ? "Send review" : "Copy review"}</button>
+        className={PRIMARY_BUTTON_CLASS}
+      >{sending ? "Exporting…" : "Copy review"}</button>
     </div>
-    {review && !review.canSend && <p className="mt-1.5 text-[11px] text-ink-faint">Sendable once the agent waits for you</p>}
-    {!review && copied && <p role="status" className="mt-1.5 text-[11px] text-ink-faint">Review copied</p>}
+    {copied && <p role="status" className="mt-1.5 text-[11px] text-ink-faint">Review copied</p>}
     <ErrorText className="mt-1.5">{sendError}</ErrorText>
   </div>
 

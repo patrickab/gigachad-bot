@@ -54,11 +54,7 @@ const COMMITTED = { commit: { hash: "abc1234", title: "feat: plan tree" } }
 const FOUR_TOKENS = { tokens: { input: 10, output: 5, cacheRead: 300, cacheWrite: 20 } }
 const graphWithNewFacts = withGraphNodes((node) => ({ ...node, ...TIMED, ...COMMITTED, ...FOUR_TOKENS }))
 const graphWithRunningAgent = withGraphNodes((node) => ({ ...node, ...RUNNING }))
-// An older factory's node: no span, no commit, tokens input and output only
-const NEWER_NODE_KEYS = ["span", "commit"]
-const graphOfOlderFactory = withGraphNodes((node) => ({
-  ...Object.fromEntries(Object.entries(node).filter(([key]) => !NEWER_NODE_KEYS.includes(key))), tokens: { input: 10, output: 5 },
-}))
+const graphWithoutCacheKinds = withGraphNodes((node) => ({ ...node, tokens: { input: 10, output: 5 } }))
 const graphWithSpanUnended = withGraphNodes((node) => ({ ...node, span: { start: "2026-01-01T10:00:00.000Z" } }))
 const graphWithSpanNull = withGraphNodes((node) => ({ ...node, span: null }))
 const graphWithCacheReadText = withGraphNodes((node) => ({ ...node, tokens: { ...FOUR_TOKENS.tokens, cacheRead: "300" } }))
@@ -89,8 +85,6 @@ const FAILED_PROMOTION = {
 const releaseWithPromotion = { ...CAPTURED_RELEASE_STATUS, lastPromotion: FAILED_PROMOTION }
 const releaseWithoutLog = { ...CAPTURED_RELEASE_STATUS, lastPromotion: { ...FAILED_PROMOTION, log: undefined } }
 
-const wavesOfOlderFactory = { ...LIST, waves: LIST.waves.map((wave) => ({ ...wave, unreachable: undefined })) }
-
 const SLIM = ANSWER_SAMPLES["brainstorm.get slim"]
 const DETAILS = ANSWER_SAMPLES["brainstorm.details"]
 const slimWithCostText = { ...SLIM, settledPlans: { "plan-1": { ...SLIM.settledPlans["plan-1"], cost: "1" } } }
@@ -111,9 +105,9 @@ const CASES: Case[] = [
   ["the plans.get sample", "plans.get", PLAN, null],
   ["an answer of version 1", "plans.get", { ...PLAN, version: 1 }, null],
   ["unknown keys at the root and in a row", "waves.list", withUnknownKeys, null],
-  ["an older factory's waves without unreachable", "waves.list", wavesOfOlderFactory, null],
   ["a newer answer", "plans.get", { ...PLAN, version: 2 }, "the frontend is older than the factory"],
   ["a newer nested brainstorm", "waves.list", { ...LIST, brainstorm: { ...BRAINSTORM, version: 2 } }, "brainstorm answer version 2"],
+  ["an answer without version", "brainstorm.get", { ...BRAINSTORM, version: undefined }, "version is missing"],
   ["a fractional version", "brainstorm.get", { ...BRAINSTORM, version: 1.5 }, "version 1.5 is not a positive integer"],
   ["a string version", "brainstorm.get", { ...BRAINSTORM, version: "1" }, "is not a positive integer"],
   ["null", "waves.list", null, "(answer)"],
@@ -132,16 +126,17 @@ const CASES: Case[] = [
   ["graph nodes with span, commit and four token kinds", "brainstorm.get", graphWithNewFacts, null],
   ["a running agent's span", "waves.list", { ...LIST, brainstorm: graphWithRunningAgent }, null],
   ["a span null", "brainstorm.get", graphWithSpanNull, null],
-  ["an older factory's graph", "brainstorm.get", graphOfOlderFactory, null],
+  ["a graph node's tokens without the cache kinds", "brainstorm.get", graphWithoutCacheKinds, "graph.nodes[0].tokens.cacheRead is missing"],
   ["a span without end", "brainstorm.get", graphWithSpanUnended, "graph.nodes[0].span.end is missing"],
   ["a cache kind as text", "brainstorm.get", graphWithCacheReadText, "graph.nodes[0].tokens.cacheRead is string"],
   ["a commit hash null", "brainstorm.get", graphWithCommitHashNull, "graph.nodes[0].commit.hash is null"],
   ["a brainstorm with work", "brainstorm.get", withWork(WORK_PLAN, WORK_WAVE), null],
   ["a nested brainstorm with work", "waves.list", { ...LIST, brainstorm: withWork(WORK_PLAN, WORK_WAVE) }, null],
-  ["a brainstorm without work", "brainstorm.get", brainstormWithoutWork, null],
+  ["a brainstorm without work", "brainstorm.get", brainstormWithoutWork, "work is missing"],
   ["a work state and action this frontend does not know", "brainstorm.get", workOfNewerFactory, null],
   ["a work link's fulfilled as text", "brainstorm.get", workWithFulfilledText, "work.nodes[0].after[0].fulfilled is string"],
   ["the insights sample", "insights", INSIGHTS, null],
+  ["insights without standstills", "insights", { ...INSIGHTS, standstills: undefined }, "standstills is missing"],
   ["insights with unknown keys", "insights", insightsExtraKeys, null],
   ["a newer insights answer", "insights", { ...INSIGHTS, version: 2 }, "the frontend is older than the factory"],
   ["an insights role's cost a string", "insights", insightsCostString, "insights: roles.coder.cost is string"],
@@ -159,15 +154,16 @@ const CASES: Case[] = [
   ["tokens as text", "map.agentView", { ...CAPTURED_MAP_AGENT_VIEW, totalTokens: "298k" }, "totalTokens is string"],
 ]
 
-const SESSION_ANSWER = { version: 2, waveRows: [{ ...LIST.waves[0] }], activeAgents: LIST.agents.rows, cost: null, brainstormRef: null }
+const SESSION_ANSWER = { version: 2, waveRows: [{ ...LIST.waves[0], endedAt: null }], activeAgents: LIST.agents.rows, cost: null, brainstormRef: null }
 const SESSION_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"] as const
 type PartsCase = [name: string, parts: readonly WavesListPart[], value: unknown, problemPart: string | null]
 const PARTS_CASES: PartsCase[] = [
   ["the parts asked alone", SESSION_PARTS, SESSION_ANSWER, null],
-  ["one part of the full answer alone", ["waves"], { waves: LIST.waves }, null],
+  ["one part of the full answer alone", ["waves"], { version: 1, waves: LIST.waves }, null],
   ["an answer lacking a part asked", SESSION_PARTS, { ...SESSION_ANSWER, cost: undefined }, "waves.list: cost is missing"],
   ["a malformed part asked", SESSION_PARTS, { ...SESSION_ANSWER, waveRows: [{ ...SESSION_ANSWER.waveRows[0], counts: 3 }] }, "waveRows[0].counts is number"],
-  ["a malformed part not asked", ["waves"], { waves: LIST.waves, agents: "none" }, "agents is string"],
+  ["a wave row without its end", SESSION_PARTS, { ...SESSION_ANSWER, waveRows: LIST.waves }, "waveRows[0].endedAt is missing"],
+  ["a malformed part not asked", ["waves"], { version: 2, waves: LIST.waves, agents: "none" }, "agents is string"],
   ["a newer version", ["waves"], { version: 3, waves: LIST.waves }, "the frontend is older than the factory"],
 ]
 
@@ -179,7 +175,7 @@ describe("parseFactoryAnswer of a waves.list call with parts", () => {
   })
 
   it("rejects a full answer that lacks a part", () => {
-    expect(parseFactoryAnswer("waves.list", { waves: LIST.waves })).toEqual({ ok: false, problem: "waves.list: orchestrators is missing" })
+    expect(parseFactoryAnswer("waves.list", { version: 1, waves: LIST.waves })).toEqual({ ok: false, problem: "waves.list: orchestrators is missing" })
   })
 })
 

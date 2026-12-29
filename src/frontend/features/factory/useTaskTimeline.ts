@@ -5,7 +5,7 @@ import { callFactory } from "@/lib/client"
 import type { FactoryRoundTrigger, FactoryTimeline, FactoryTimelineData, FactoryTimelineEntry, FactoryUsage } from "@/lib/domain/factory"
 import { errorMessage } from "@/lib/utils"
 
-/** What ran in a round: a hook or gate, the review, the merge. */
+/** What ran in a round: a gate, the review, the merge. */
 export type TimelineStep = Extract<FactoryTimelineEntry, { kind: "gate" | "review" | "merge" }>
 
 /** A message of a round's conversation; a `question` is the coder's to the user. */

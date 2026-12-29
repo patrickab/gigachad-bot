@@ -21,7 +21,6 @@ interface TextData {
 }
 
 function handwritingFontFamily(): string {
-  if (typeof document === "undefined") return "cursive"
   const name = getComputedStyle(document.documentElement).getPropertyValue("--font-handwriting").trim()
   return name ? `${name}, cursive` : "cursive"
 }

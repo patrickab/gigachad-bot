@@ -1,5 +1,6 @@
 // The selected passage of an answer in a conversation.
-import { elementOf, passageText } from "@/components/content/passages/passageText"
+import { passageText } from "@/components/content/passages/passageText"
+import { elementOf } from "@/components/content/passages/shownText"
 import type { ReadPassage } from "@/components/content/passages/Passages"
 
 const ANSWER = '.gc-turn-region[data-role="answer"]'

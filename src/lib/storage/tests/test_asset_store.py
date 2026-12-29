@@ -1,6 +1,7 @@
+"""Tests of the asset store against PostgreSQL."""
+
 from dataclasses import replace
 import hashlib
-from uuid import uuid4
 
 import pytest
 
@@ -35,7 +36,6 @@ def test_write_then_read_round_trip(asset_store):
     assert read.size_bytes == len(b"%PDF-1.7 body")
     assert read.sha256 == written.sha256 == hashlib.sha256(b"%PDF-1.7 body").hexdigest()
     assert read.version == 1
-    assert asset_store.read_by_id(written.id).content == b"%PDF-1.7 body"
 
 
 def test_rewrite_bumps_version_and_replaces_content(asset_store):
@@ -52,9 +52,6 @@ def test_rewrite_bumps_version_and_replaces_content(asset_store):
 def test_read_missing_path_raises_not_found(asset_store):
     with pytest.raises(StorageNotFoundError):
         asset_store.read("PDFs/absent.pdf")
-
-    with pytest.raises(StorageNotFoundError):
-        asset_store.read_by_id(uuid4())
 
 
 def test_list_filters_by_prefix_and_kind_without_content(asset_store):
@@ -85,7 +82,7 @@ def test_one_user_cannot_touch_another_users_identical_path(postgres_pool):
     assert bob.list() == []
     assert alice.read("PDFs/shared.pdf").content == b"alice bytes"
     with pytest.raises(StorageNotFoundError):
-        bob.read_by_id(alice_asset.id)
+        bob.read(alice_asset.logical_path)
 
 
 def test_each_mutation_records_a_change_row_superseding_the_last(postgres_pool):
@@ -109,15 +106,6 @@ def test_mirror_writes_allowed_mineru_asset_bytes_under_root(asset_store, tmp_pa
     assert path == tmp_path / "Mineru" / "doc" / "images" / "0.png"
     assert path.read_bytes() == b"\x89PNG\r\n\x1a\nbody"
     assert list(path.parent.iterdir()) == [path]
-
-
-def test_mirror_reads_content_back_when_listing_omitted_it(asset_store, tmp_path):
-    asset_store.write("pdf", "PDFs/paper.pdf", b"%PDF-1.7 body")
-    listed = asset_store.list("PDFs")[0]
-
-    path = asset_store.mirror(listed, tmp_path)
-
-    assert path.read_bytes() == b"%PDF-1.7 body"
 
 
 def test_mirror_rejects_non_pdf_and_non_mineru_assets(asset_store, tmp_path):

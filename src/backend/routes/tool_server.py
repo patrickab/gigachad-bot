@@ -125,15 +125,6 @@ class ResolvedSecret(ContractModel):
     value: str
 
 
-class UiOnlyPartBody(ContractModel):
-    """harness-bridge's `UiOnlyPart`, of which `session` and `role` are ignored."""
-
-    call_id: str
-    tool: str
-    at: datetime
-    content: JsonValue
-
-
 class ToolServerOrigin(ContractModel):
     kind: Literal["toolServer"]
     server: str
@@ -184,9 +175,8 @@ async def post_secret_request(thread_id: str, body: SecretRequestBody, secrets: 
 
 
 @router.post("/threads/{thread_id}/ui-parts", status_code=204)
-async def post_ui_part(thread_id: str, body: UiOnlyPartBody, ui_parts: UiParts) -> None:
-    """Show the user a tool call's output in the thread."""
-    part = UiPart(call_id=body.call_id, tool=body.tool, at=body.at, content=body.content)
+async def post_ui_part(thread_id: str, part: UiPart, ui_parts: UiParts) -> None:
+    """Show the user a tool call's output in the thread: harness-bridge's `UiOnlyPart`, its `session` and `role` ignored."""
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         await asyncio.to_thread(ui_parts.add, thread_id, part)
 

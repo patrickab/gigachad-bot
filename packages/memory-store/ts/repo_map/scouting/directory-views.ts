@@ -1,12 +1,11 @@
 /**
- * What a scout that writes or checks overviews is shown of a directory: the view text, its estimated tokens and the
- * grouping of directories by a token target. Directory paths are repo-map's: "" is the root, no trailing "/".
+ * What a scout that writes or checks overviews is shown of a directory: the view text and its estimated tokens.
+ * Directory paths are repo-map's: "" is the root, no trailing "/".
  */
 import { directoryMapViewOf, readRepository, renderMapViews } from "../index.ts";
 import type { DirectoryMapView, DirectoryView, FileView, RepositorySnapshot } from "../index.ts";
 import { NOTE_LISTS } from "../notes/render.ts";
 import { parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
-import { groupUpToTarget } from "./split.ts";
 
 const CHARACTERS_PER_TOKEN = 4;
 
@@ -82,9 +81,4 @@ export async function readDirectoryViewTexts(
 
 export function estimatedTokens(text: string): number {
   return Math.ceil(text.length / CHARACTERS_PER_TOKEN);
-}
-
-/** Groups consecutive directories up to `targetTokens`; a single larger one is a group of its own. */
-export function groupDirectories(directories: readonly SizedDirectory[], targetTokens: number): SizedDirectory[][] {
-  return groupUpToTarget(directories, targetTokens);
 }

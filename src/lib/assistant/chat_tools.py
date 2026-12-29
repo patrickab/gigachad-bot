@@ -14,7 +14,7 @@ import uuid
 
 from pydantic import BaseModel
 
-from lib.assistant.toolcalling import Source, Stage, Tool, ToolCall, ToolOutcome, stream_tool_turn
+from lib.assistant.toolcalling import Source, Tool, ToolCall, ToolOutcome, stream_tool_turn
 from lib.model_access import genai_host
 
 if TYPE_CHECKING:
@@ -48,7 +48,7 @@ _CALL_TIMEOUT_SECONDS = 240.0
 _WEB_TOOLS = ("web_search", "web_fetch")
 # What the browser shows and saves of a tool's text; the model gets all of it.
 _SHOWN_TEXT_CHARS = 20_000
-_STAGES = {"web_search": "Searching the web", "web_fetch": "Reading the page", "show_plot": "Drawing the plot"}
+_STAGE_LABELS = {"web_search": "Searching the web", "web_fetch": "Reading the page", "show_plot": "Drawing the plot"}
 
 
 def _source_label(url: str, used: set[str]) -> str:
@@ -95,7 +95,10 @@ async def _rpc(chat_id: str, method: str, params: dict[str, Any], timeout: float
 async def offered_tools(chat_id: str = "", *, has_host_access: bool) -> list[Tool]:
     """Every tool a chat may call, fewer without host access."""
     listed = await _rpc(chat_id, "tools/list", {}, _LIST_TIMEOUT_SECONDS, has_host_access=has_host_access)
-    return [Tool(tool["name"], tool.get("description", ""), tool["inputSchema"]) for tool in listed["tools"]]
+    return [
+        Tool(tool["name"], tool.get("description", ""), tool["inputSchema"], _STAGE_LABELS.get(tool["name"], "Tool call"))
+        for tool in listed["tools"]
+    ]
 
 
 async def list_tools(chat_id: str, enabled: list[str], *, has_host_access: bool) -> list[Tool]:
@@ -126,8 +129,7 @@ class ChatTools:
     _latest_draft: int | None = None
     _shown_drafts: set[str] = field(default_factory=set)
 
-    async def run(self, call: ToolCall, stage: Stage) -> ToolOutcome:
-        stage(_STAGES.get(call.name, "Tool call"))
+    async def run(self, call: ToolCall) -> ToolOutcome:
         arguments = self._with_search_domains(call.arguments) if call.name == "web_search" else call.arguments
         params = {"name": call.name, "arguments": arguments}
         result = await _rpc(self.chat_id, "tools/call", params, _CALL_TIMEOUT_SECONDS, has_host_access=self.has_host_access)
@@ -156,7 +158,7 @@ class ChatTools:
         call = ToolCall(f"{uuid.uuid4().hex}-shown", "show_plot", {"draft": self._latest_draft})
         # The answer is complete by now: a plot that fails here must not fail the turn.
         try:
-            outcome = await self.run(call, lambda _label: None)
+            outcome = await self.run(call)
         except Exception:
             logger.exception("Could not show the plot a chat left as a draft")
             return None

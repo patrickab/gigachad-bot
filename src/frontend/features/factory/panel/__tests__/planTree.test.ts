@@ -1,12 +1,11 @@
 // @vitest-environment node
 import type { BrainstormRecordName, GraphNodeKind, GraphStatus } from "agent-factory/answers"
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
 import { describe, expect, it } from "vitest"
-import { narrowBrainstorm, type Brainstorm, type BrainstormGraphNode, type BrainstormItem } from "@/lib/domain/brainstorm"
+import { type Brainstorm, type BrainstormGraphNode, type BrainstormItem } from "@/lib/domain/brainstorm"
 import { brainstormOverview, type PlanCard } from "../brainstormOverview"
 
-// The release sample carries no span, commit or cache kinds of its own: every timed or committed node is built here.
-const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
+// The sample carries no span or commit of its own: every timed or committed node is built here.
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
   const [item] = SAMPLE.logs[record].items
   if (item === undefined) throw new Error(`the sample has no ${record} item`)
@@ -164,20 +163,6 @@ describe("a plan card's tree", () => {
     const { tree } = planCardOf(landed)
     expect(tree.branches.find((branch) => branch.id === "s1")?.tasks.map((task) => task.commit)).toEqual([{ hash: "abc1234", title: "t1 lands" }, null])
     expect([tree.landing, tree.status]).toEqual([landing, "done"])
-  })
-
-  it("builds an older answer without span, cache kinds or commit with nulls", () => {
-    const olderTokens = { input: 10, output: 5 }
-    const brainstorm = brainstormOf({ plan: [plan("p")], specification: [specification("s1", "p")] }, [
-      graphNode("wave", "w1", ["s1"], { state: "building", tokens: olderTokens }),
-      graphNode("task", "t1", ["w1"], { state: "done", tokens: olderTokens }),
-      agentNode("coder1", "coder", "t1", { tokens: olderTokens }),
-    ])
-    const { tree } = planCardOf(brainstorm)
-    const [branch] = tree.branches
-    const [coder] = branch.tasks[0].agents
-    expect([coder.status, coder.span, coder.tokens]).toEqual(["waiting", null, { ...olderTokens, cacheRead: null, cacheWrite: null }])
-    expect([branch.summary.span, branch.summary.tokens?.cacheRead, branch.tasks[0].commit, tree.landing]).toEqual([null, null, null, null])
   })
 
   it("gives a plan not started no branch agents, no tasks and no spans", () => {

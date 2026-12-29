@@ -277,7 +277,7 @@ function PickerList<T>({
   useLayoutEffect(() => {
     if (!revealHighlight.current) return
     revealHighlight.current = false
-    root?.querySelector<HTMLElement>("[data-highlighted]")?.scrollIntoView?.({ block: "nearest" })
+    root?.querySelector<HTMLElement>("[data-highlighted]")?.scrollIntoView({ block: "nearest" })
   }, [activeKey, query, root])
 
   const onSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -440,7 +440,7 @@ export function useProjectFilter(projects: readonly string[], extras: readonly s
   useLayoutEffect(() => {
     const bar = barRef.current
     const chip = bar?.querySelector<HTMLElement>("[data-active]")
-    if (bar && chip && typeof bar.scrollTo === "function") bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" })
+    if (bar && chip) bar.scrollTo({ left: chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" })
   }, [active, shown])
   const onKeyDown = (event: KeyboardEvent): boolean => {
     if (event.key !== "Tab" || event.ctrlKey || event.altKey || event.metaKey) return false

@@ -13,9 +13,11 @@ import { useOpenItem } from "@/components/ui/snap-view/SnapContent"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { Switch } from "@/components/ui/Switch"
 import { threadItem } from "@/contexts/TabContext"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
+import { useBusyCount } from "@/hooks/useBusyCount"
 import { useIsMounted } from "@/hooks/useIsMounted"
 import { useNowMs } from "@/hooks/useNowMs"
-import { usePolling } from "@/hooks/usePolling"
+import { useRefreshed } from "@/hooks/useRefreshed"
 import { useStore } from "@/hooks/useStore"
 import { Spinner } from "@/components/ui/Spinner"
 import { deleteScheduledTask, enableScheduledTask, fetchScheduledTasks, fetchTaskRuns, fetchThread, runScheduledTask } from "@/lib/client"
@@ -32,44 +34,26 @@ const RUN_TONE: Record<TaskRun["status"], StatusTone> = {
   starting: "active", running: "active", completed: "done", interrupted: "ready", failed: "error",
 }
 
-const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
-
 /** Counts the changes made here, so the overview and an open task show each other's at once. */
 const changeCount = createStore(0)
 
+async function makeChange(act: () => Promise<unknown>): Promise<void> {
+  await act()
+  changeCount.set(changeCount.get() + 1)
+}
+
 function useScheduledTasks(isVisible: boolean) {
   const openItem = useOpenItem()
-  const changes = useStore(changeCount)
-  const [tasks, setTasks] = useState<ScheduledTask[] | null>(null)
+  const version = useStore(changeCount)
+  const { value: tasks, error: readError } = useRefreshed("tasks", fetchScheduledTasks,
+    { intervalMs: REFRESH_MS, active: isVisible, version, fallback: "Could not read the scheduled tasks" })
   // Kept apart: a good read clears only why reading failed, not why a change was refused
-  const [error, setError] = useState<string | null>(null)
-  const [readError, setReadError] = useState<string | null>(null)
-  usePolling(async (signal) => {
-    try {
-      const read = await fetchScheduledTasks(signal)
-      if (signal.aborted) return
-      setTasks(read)
-      setReadError(null)
-    } catch (failure) {
-      if (!signal.aborted) setReadError(messageOf(failure))
-    }
-  }, { intervalMs: REFRESH_MS, active: isVisible, restartKey: String(changes) })
-
-  const change = async (act: () => Promise<unknown>) => {
-    setError(null)
-    try {
-      await act()
-      changeCount.set(changeCount.get() + 1)
-      return true
-    } catch (failure) {
-      setError(messageOf(failure))
-      return false
-    }
+  const { run: change, pending: isChanging, error } = useAsyncAction(makeChange, "Could not change the scheduled tasks")
+  const openThread = (threadId: string) => {
+    if (isChanging) return
+    void change(async () => openItem(threadItem(await fetchThread(threadId), null)))
   }
-  const openThread = (threadId: string) => change(async () => {
-    openItem(threadItem(await fetchThread(threadId), null))
-  })
-  return { tasks, error: error ?? readError, change, openThread }
+  return { tasks, error: error || readError, change, isChanging, openThread }
 }
 
 export function ScheduledTasks({ isShown, shownId, onOpen }: { isShown: boolean; shownId: string | null; onOpen: (taskId: string, title: string) => void }) {
@@ -89,7 +73,7 @@ export function ScheduledTasks({ isShown, shownId, onOpen }: { isShown: boolean;
 
 /** Task `taskId` as a page to edit, or an empty one for `NEW_TASK`; `onCreated` is not called once the page was left. */
 export function ScheduledTaskPage({ taskId, isShown, onCreated }: { taskId: string; isShown: boolean; onCreated: (task: ScheduledTask) => void }) {
-  const { tasks, error, change, openThread } = useScheduledTasks(isShown)
+  const { tasks, error, change, isChanging, openThread } = useScheduledTasks(isShown)
   const now = useNowMs()
   const isOpen = useIsMounted()
   const task = tasks?.find((candidate) => candidate.id === taskId)
@@ -110,7 +94,7 @@ export function ScheduledTaskPage({ taskId, isShown, onCreated }: { taskId: stri
   return (
     <TaskForm task={task} onSave={save} notice={notice}
       state={task && stateOf(task, now) !== "Finished" && <EditorProperty label="Active">
-        <Switch label={`${task.title} enabled`} checked={task.enabled} onToggle={() => void change(() => enableScheduledTask(task.id, !task.enabled))} />
+        <Switch label={`${task.title} enabled`} checked={task.enabled} disabled={isChanging} onToggle={() => void change(() => enableScheduledTask(task.id, !task.enabled))} />
       </EditorProperty>}>
       {task && <Runs task={task} isShown={isShown} onOpenThread={openThread} />}
     </TaskForm>
@@ -160,19 +144,22 @@ function timeOf(task: ScheduledTask, now: number): string {
 
 function TaskRow({ task, now, shownId, onOpen, onChange }: TaskRowProps & { task: ScheduledTask; now: number }) {
   const [isDeleting, setIsDeleting] = useState(false)
+  // Per row: a change of one task does not hold up the others
+  const { busy, track } = useBusyCount()
+  const change = (act: () => Promise<unknown>) => void track(() => onChange(act))
   const { lastRun, title, enabled } = task
   if (isDeleting) {
     return <div className="px-2 py-1.5 text-xs">
-      <InlineConfirm question={`Delete “${title}”?`} onNo={() => setIsDeleting(false)} onYes={() => void onChange(() => deleteScheduledTask(task.id).then(() => dropEdits(task.id)))} />
+      <InlineConfirm question={`Delete “${title}”?`} busy={busy} onNo={() => setIsDeleting(false)} onYes={() => change(() => deleteScheduledTask(task.id).then(() => dropEdits(task.id)))} />
     </div>
   }
-  const toggle = { icon: enabled ? Pause : Power, label: `${enabled ? "Pause" : "Resume"} ${title}`, onClick: () => void onChange(() => enableScheduledTask(task.id, !enabled)) }
+  const toggle = { icon: enabled ? Pause : Power, label: `${enabled ? "Pause" : "Resume"} ${title}`, isDisabled: busy, onClick: () => change(() => enableScheduledTask(task.id, !enabled)) }
   return (
     <ListRow title={title} label={`Open ${title}`} note={lastRun?.error}
       mark={lastRun && <StatusDot tone={RUN_TONE[lastRun.status]} label={`Last run ${lastRun.status}`} />} end={timeOf(task, now)}
       isMuted={!enabled} isShown={task.id === shownId} onOpen={() => onOpen(task.id, title)}
       actions={[
-        { icon: Play, label: `Run ${title} now`, isDisabled: lastRun !== null && lastRun.finishedAt === null, onClick: () => void onChange(() => runScheduledTask(task.id)) },
+        { icon: Play, label: `Run ${title} now`, isDisabled: busy || (lastRun !== null && lastRun.finishedAt === null), onClick: () => change(() => runScheduledTask(task.id)) },
         ...(stateOf(task, now) === "Finished" ? [] : [toggle]),
         { icon: Trash2, label: `Delete ${title}`, onClick: () => setIsDeleting(true) },
       ]} />
@@ -181,18 +168,8 @@ function TaskRow({ task, now, shownId, onOpen, onChange }: TaskRowProps & { task
 
 function Runs({ task, isShown, onOpenThread }: { task: ScheduledTask; isShown: boolean; onOpenThread: (threadId: string) => void }) {
   const now = useNowMs()
-  const [runs, setRuns] = useState<TaskRun[] | null>(null)
-  const [readError, setReadError] = useState<string | null>(null)
-  usePolling(async (signal) => {
-    try {
-      const read = await fetchTaskRuns(task.id, signal)
-      if (signal.aborted) return
-      setRuns(read)
-      setReadError(null)
-    } catch (failure) {
-      if (!signal.aborted) setReadError(messageOf(failure))
-    }
-  }, { intervalMs: REFRESH_MS, active: isShown })
+  const { value: runs, error: readError } = useRefreshed(task.id, (signal) => fetchTaskRuns(task.id, signal),
+    { intervalMs: REFRESH_MS, active: isShown, fallback: "Could not read the runs" })
   if (!runs?.length && !readError) return null
   return (
     <EditorSection name="Runs">

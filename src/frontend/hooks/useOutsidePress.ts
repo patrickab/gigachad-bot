@@ -8,9 +8,9 @@ import { useEventListener } from "@/hooks/useEventListener"
 export function useOutsidePress(
   ref: RefObject<HTMLElement | null>,
   onOutside: () => void,
-  { active = true, event = "mousedown", capture = false }: { active?: boolean; event?: "mousedown" | "pointerdown"; capture?: boolean } = {},
+  { active = true }: { active?: boolean } = {},
 ) {
-  useEventListener("document", event, (e) => {
+  useEventListener("document", "mousedown", (e) => {
     if (ref.current && !ref.current.contains(e.target as Node)) onOutside()
-  }, { active, capture })
+  }, { active })
 }

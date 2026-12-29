@@ -20,7 +20,6 @@ from psycopg_pool import ConnectionPool
 
 import config
 from lib.content.chat_store import ChatStore
-from lib.content.sandbox_store import SandboxStore
 from lib.content.workbench import KINDS
 from lib.content.workbench_links import ThreadLinks
 from lib.storage.asset_store import Asset, AssetStore
@@ -37,12 +36,9 @@ from lib.storage.storage_namespace import (
     PDFS,
     PROJECT,
     PROJECT_JSON,
-    SANDBOX,
     chat_upload_prefix,
     library_pdf,
-    parse_sandbox_key,
     pdf_annotations,
-    sandbox_asset,
     upload_id,
 )
 
@@ -52,8 +48,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 _CANVAS = ".canvas"
-# Current canvases keep `frames` and `attachments`, older ones `pages`, `imageEmbeds` and `pdfEmbeds`.
-_CANVAS_COLLECTIONS = ("frames", "attachments", "pages", "imageEmbeds", "pdfEmbeds")
+# What the earliest canvases held instead of `frames` and `attachments`. Such a canvas can no longer be opened, but what it
+# points at counts as used, else a cleanup would delete it.
+UNSUPPORTED_CANVAS_COLLECTIONS = ("pages", "imageEmbeds", "pdfEmbeds")
+_CANVAS_COLLECTIONS = ("frames", "attachments", *UNSUPPORTED_CANVAS_COLLECTIONS)
 _PDF_MIME = "application/pdf"
 _REMEMBERED_HOST_HASHES = 4096
 
@@ -354,21 +352,6 @@ class References:
             if _upload_chat_id(asset.logical_path) not in holders.chat_ids and not holders.shows_upload(asset.logical_path)
         ]
 
-    def orphan_sandbox_chats(self) -> list[str]:
-        """The IDs of chats that have sandbox records but are not stored."""
-        chat_ids = {meta["chat_id"] for meta in self._chats.tree_metas().values() if meta}
-        entries = self._docs.list(SANDBOX, recursive=True)
-        sandbox_ids = {key.chat_id for entry in entries if not entry.is_dir and (key := parse_sandbox_key(entry.key))}
-        return sorted(sandbox_ids - chat_ids)
-
-    def sandbox_size(self, chat_id: str) -> int:
-        """Stored bytes of the sandbox records of *chat_id* and of the assets they reference."""
-        entries = [entry for entry in self._docs.list(f"{SANDBOX}/{chat_id}", recursive=True) if not entry.is_dir]
-        scopes = {key.scope for entry in entries if (key := parse_sandbox_key(entry.key))}
-        shas = {sha for scope in scopes for sha in SandboxStore(self._docs, scope=scope).referenced_chat_shas(chat_id)}
-        assets = [asset for sha in shas if (asset := self._assets.stat(sandbox_asset(sha)))]
-        return sum(entry.size or 0 for entry in entries) + sum(asset.size_bytes for asset in assets)
-
     def size(self, key: str) -> int:
         """Stored bytes of *key*, 0 when it is gone."""
         if assets := self._assets.list(key):
@@ -504,7 +487,6 @@ def main() -> None:
             references = References(PostgresDataStore(scope), AssetStore(scope))
             rows = [(key, references.size(key)) for key in references.orphans()]
             rows += [(asset.logical_path, asset.size_bytes) for asset in references.orphan_uploads()]
-            rows += [(f"{SANDBOX}/{chat_id}", references.sandbox_size(chat_id)) for chat_id in references.orphan_sandbox_chats()]
             print(f"{login}: {len(rows)} unused, {_megabytes(sum(size for _, size in rows))}")
             for key, size in rows:
                 print(f"  {_megabytes(size):>12}  {key}")

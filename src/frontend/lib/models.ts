@@ -1,7 +1,5 @@
-// Helpers for model selectors: gateway ids, display names, the model pickers' groups and the reasoning levels.
+// Helpers for model selectors: gateway ids, display names, and the model pickers' groups.
 import type { ModelProvider, ModelsResponse } from "@/lib/domain/types"
-
-export const REASONING_LEVELS = ["none", "low", "medium", "high"] as const
 
 /** Prefix of a Pi model in stored selectors: `litellm_proxy/<pi-provider>/<id>`. */
 export const PI_LITELLM_ID = "litellm_proxy"

@@ -113,8 +113,7 @@ function withoutItems(brainstorm: Brainstorm, ids: ReadonlySet<string>): Brainst
     ([record, log]) => [record, { ...log, items: log.items.filter((item) => !ids.has(item.id)) }],
   ))
   // SAFETY: the same records with the same item types, fewer items.
-  const remaining = { ...brainstorm, logs: logs as unknown as Brainstorm["logs"] }
-  return brainstorm.work === undefined ? remaining : { ...remaining, work: withoutPlans(brainstorm.work, ids) }
+  return { ...brainstorm, logs: logs as unknown as Brainstorm["logs"], work: withoutPlans(brainstorm.work, ids) }
 }
 
 /** `work` without the plans of `ids`, their waves and tasks, and the links to them. */
