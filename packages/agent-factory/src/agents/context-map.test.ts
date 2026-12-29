@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addFindings, startExploration } from "memory-store/exploration";
-import { readMapViews, renderMapViews, repoStoreName, writeOverview } from "memory-store/repo-map";
+import { repoStoreName, writeOverview } from "memory-store/repo-map";
 import { agentMapView, goalMap, goalNamesMapDirectory, taskMap } from "./context-map.ts";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
@@ -215,7 +215,7 @@ test("agentMapView of a directory without a map answers no parts and a note", as
   expect(view.note).toBeDefined();
 });
 
-test("goalMap's directory views hold the overview and files but not the interfaces that map_read's full view lists", async () => {
+test("goalMap's directory views list the interfaces of a named directory for the architect, not for the orchestrator", async () => {
   const repo = await mapRepo();
   const signature = "sharedHelper(count: number): string";
   commitFiles(repo, {
@@ -223,11 +223,11 @@ test("goalMap's directory views hold the overview and files but not the interfac
     "lib/c.ts": '/** C-HEADER */\nimport { sharedHelper } from "../src/pi/b.ts";\nsharedHelper(1);\n',
   });
 
-  const goalViews = (await goalMap(repo, "Change src/pi/")).inputs.mapViews;
-  const readViews = renderMapViews(await readMapViews(repo, { directories: ["src/pi"], detail: "full" }, { store: await repoStoreName(repo) }));
+  const architectViews = (await goalMap(repo, "Change src/pi/")).inputs.mapViews;
+  const orchestratorViews = (await goalMap(repo, "Change src/pi/", undefined, { includesInterfaces: false })).inputs.mapViews;
 
-  expect(goalViews).toContain("PI-OVERVIEW");
-  expect(goalViews).toContain("b.ts");
-  expect(goalViews).not.toContain(signature);
-  expect(readViews).toContain(signature);
+  expect(architectViews).toContain(signature);
+  expect(orchestratorViews).toContain("PI-OVERVIEW");
+  expect(orchestratorViews).toContain("b.ts");
+  expect(orchestratorViews).not.toContain(signature);
 });
