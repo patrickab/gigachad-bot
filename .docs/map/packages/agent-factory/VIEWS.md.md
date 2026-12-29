@@ -13,11 +13,12 @@ Provides:
 - The rules of the agent's text: only what the next decision needs, then the actions valid now; the code shortens UUIDs and hides paths outside the home, but keeps the path in a notice's details line and in `repos.*` answers, and prints timestamps in release and statistics answers
 - The meaning of the cost and time figures in the header and in the agents section
 - The grouping rules of the tree: work in progress, plans, history
+- Which parts `waves.list` answers for a session: among them the agents table, the header's cost and the unknown entries, but not the tree
 
 Invariants:
 - A surface renders the card and does not parse the agent's text; gigachad-bot shows a notice without a card (from an old transcript) as its text
 - No card field is undefined and no list empty, so a card survives JSON unchanged
-- The terminal widget and the waves listing of a session use one tree assembly, so both show the same tree for the same state on disk, but the widget adds the repository's plan waves that were declared without a session
+- The terminal widget and the waves listing of a session build the agents table and cost with one view model, so both show the same for the same state on disk; the tree is the widget's alone
 
 Facts:
 - A renderer has to ignore card fields it does not know

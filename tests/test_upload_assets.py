@@ -1,3 +1,5 @@
+"""Tests of chat uploads and of the route that serves stored assets."""
+
 import asyncio
 import hashlib
 import io
@@ -28,20 +30,18 @@ from tests.support.threads import idle_all_threads_events_fixture, repository_st
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
 
 
-def upload(content: bytes, filename: str, mime: str) -> UploadFile:
-    return UploadFile(file=io.BytesIO(content), filename=filename, headers=Headers({"content-type": mime}))
+def upload_to_chat(
+    asset_store, chat_id: str, filename: str, content: bytes, mime: str, *, slug: str | None = None, overwrite: bool = False
+):
+    """`POST /api/files/upload`."""
+    file = UploadFile(file=io.BytesIO(content), filename=filename, headers=Headers({"content-type": mime}))
+    return files.upload_file(file=file, chat_id=chat_id, slug=slug, overwrite=overwrite, assets=asset_store)
 
 
 def test_upload_stores_asset_at_database_native_path(asset_store):
     chat_id = "chat-1"
 
-    result = files.upload_file(
-        file=upload(b"id,name\n1,a\n", "table.csv", "text/csv"),
-        chat_id=chat_id,
-        slug=None,
-        overwrite=False,
-        assets=asset_store,
-    )
+    result = upload_to_chat(asset_store, chat_id, "table.csv", b"id,name\n1,a\n", "text/csv")
 
     assert result.name == "table.csv"
     asset = asset_store.read(f"attachment/chat/{chat_id}/table.csv")
@@ -50,26 +50,14 @@ def test_upload_stores_asset_at_database_native_path(asset_store):
 
 
 def test_project_upload_lands_under_the_project_slug(asset_store):
-    files.upload_file(
-        file=upload(b"%PDF-1.7", "paper.pdf", "application/pdf"),
-        chat_id="chat-2",
-        slug="my-project",
-        overwrite=False,
-        assets=asset_store,
-    )
+    upload_to_chat(asset_store, "chat-2", "paper.pdf", b"%PDF-1.7", "application/pdf", slug="my-project")
 
     assert asset_store.read("attachment/project/my-project/chat/chat-2/paper.pdf").content == b"%PDF-1.7"
 
 
 def test_duplicate_filename_is_deduped_not_overwritten(asset_store):
     for body in (b"first", b"second"):
-        result = files.upload_file(
-            file=upload(body, "notes.txt", "text/plain"),
-            chat_id="chat-3",
-            slug=None,
-            overwrite=False,
-            assets=asset_store,
-        )
+        result = upload_to_chat(asset_store, "chat-3", "notes.txt", body, "text/plain")
 
     assert result.name == "notes (1).txt"
     assert asset_store.read("attachment/chat/chat-3/notes.txt").content == b"first"
@@ -78,13 +66,7 @@ def test_duplicate_filename_is_deduped_not_overwritten(asset_store):
 
 def test_overwrite_reuses_the_same_logical_path(asset_store):
     for body in (b"first", b"second"):
-        result = files.upload_file(
-            file=upload(body, "notes.txt", "text/plain"),
-            chat_id="chat-4",
-            slug=None,
-            overwrite=True,
-            assets=asset_store,
-        )
+        result = upload_to_chat(asset_store, "chat-4", "notes.txt", body, "text/plain", overwrite=True)
 
     assert result.name == "notes.txt"
     assert [asset.logical_path for asset in asset_store.list("attachment/chat/chat-4")] == [
@@ -212,13 +194,7 @@ def test_asset_route_rejects_traversal(asset_store):
 
 
 def test_pdf_chat_upload_mirrors_to_nextcloud_immediately(asset_store, documents_root):
-    files.upload_file(
-        file=upload(b"%PDF-1.7 body", "paper.pdf", "application/pdf"),
-        chat_id="chat-9",
-        slug=None,
-        overwrite=False,
-        assets=asset_store,
-    )
+    upload_to_chat(asset_store, "chat-9", "paper.pdf", b"%PDF-1.7 body", "application/pdf")
 
     asset = asset_store.read("PDFs/paper.pdf")
     assert (asset.kind, asset.content) == ("pdf", b"%PDF-1.7 body")

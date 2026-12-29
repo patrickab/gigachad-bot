@@ -15,7 +15,12 @@ from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
 from tests.support.thread_imports import record_import
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.threads import (
+    idle_all_threads_events_fixture,  # noqa: F401
+    install_engine,
+    repository_store_fixture,  # noqa: F401
+    thread_summary,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -51,19 +56,7 @@ def owners(postgres_pool, owner_id: UUID) -> ThreadOwners:
 def _summary(
     thread_id: str, created_at: str = LONG_AGO, updated_at: str | None = None, visibility: engine.Visibility = "listed"
 ) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id,
-        title=thread_id,
-        cwd="/repo",
-        harness="pi-bare",
-        model=engine.ModelRef(harness="pi-bare", model="anthropic/sonnet"),
-        created_at=created_at,
-        updated_at=updated_at or created_at,
-        status="idle",
-        archived=False,
-        pinned=False,
-        visibility=visibility,
-    )
+    return thread_summary(thread_id, created_at=created_at, updated_at=updated_at or created_at, visibility=visibility)
 
 
 def _session_file(path: Path, session_id: str, *entry_times: str) -> Path:
@@ -125,8 +118,7 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch: pytest.MonkeyPatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("harnesses", "list_sessions", "get_thread", "list_threads", "search_threads"):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 

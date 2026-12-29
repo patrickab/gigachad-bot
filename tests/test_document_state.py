@@ -73,9 +73,16 @@ def status_of(call) -> int:
     return exc.value.status_code
 
 
-def write_project_document(alice, slug, name, content="x"):
-    route.write_document(route.WriteDocumentRequest(slug=slug, name=name, content=content), alice.projects, alice.docs, alice.assets)
-    return f"project/{slug}/document/{name}"
+def write_document(alice, slug, name, content="x", create=False):
+    """`POST /api/documents/write`."""
+    request = route.WriteDocumentRequest(slug=slug, name=name, content=content, create=create)
+    return route.write_document(request, alice.projects, alice.docs, alice.assets)
+
+
+def move_document(alice, path, from_slug, to_slug):
+    """`POST /api/documents/move`."""
+    request = route.MoveDocumentRequest(path=path, from_slug=from_slug, to_slug=to_slug)
+    return route.move_document(request, alice.projects, alice.docs, alice.relocate)
 
 
 def mounted_file(tmp_path, name="notes.md", content="hello"):
@@ -89,9 +96,7 @@ def mounted_file(tmp_path, name="notes.md", content="hello"):
 def test_writing_a_project_document_registers_it_in_database(alice, documents_root):
     slug = alice.projects.create_project("Thesis")["slug"]
 
-    meta = route.write_document(
-        route.WriteDocumentRequest(slug=slug, name="spec.md", content="# spec"), alice.projects, alice.docs, alice.assets
-    )
+    meta = write_document(alice, slug, "spec.md", "# spec")
 
     assert meta.path == f"project/{slug}/document/spec.md"
     assert alice.projects.list_files(slug) == [f"project/{slug}/document/spec.md"]
@@ -101,8 +106,7 @@ def test_writing_a_project_document_registers_it_in_database(alice, documents_ro
 
 def create_document(alice, slug, name, content=""):
     """`POST /api/documents/write` as a creation."""
-    request = route.WriteDocumentRequest(slug=slug, name=name, content=content, create=True)
-    return route.write_document(request, alice.projects, alice.docs, alice.assets)
+    return write_document(alice, slug, name, content, create=True)
 
 
 @pytest.mark.parametrize("in_project", [True, False], ids=["project", "notes"])
@@ -113,7 +117,7 @@ def test_a_creation_under_a_taken_name_is_refused_while_a_save_overwrites(alice,
     assert status_of(lambda: create_document(alice, slug, "board.canvas")) == 409
     assert alice.docs.read_bytes(key)[0] == b"drawing"
 
-    write_project_document(alice, slug, "board.canvas", "more drawing")
+    write_document(alice, slug, "board.canvas", "more drawing")
     assert alice.docs.read_bytes(key)[0] == b"more drawing"
 
 
@@ -175,9 +179,7 @@ def test_writing_a_document_refreshes_the_chat_upload_copies(alice):
     alice.assets.write("upload", f"attachment/project/{slug}/chat/chat-1/spec.md", b"stale")
     alice.assets.write("upload", f"attachment/project/{slug}/chat/chat-1/other.md", b"untouched")
 
-    route.write_document(
-        route.WriteDocumentRequest(slug=slug, name="spec.md", content="fresh"), alice.projects, alice.docs, alice.assets
-    )
+    write_document(alice, slug, "spec.md", "fresh")
 
     assert alice.assets.read(f"attachment/project/{slug}/chat/chat-1/spec.md").content == b"fresh"
     assert alice.assets.read(f"attachment/project/{slug}/chat/chat-1/other.md").content == b"untouched"
@@ -185,16 +187,9 @@ def test_writing_a_document_refreshes_the_chat_upload_copies(alice):
 
 def test_move_relocates_the_document_key_leaving_nothing_behind(alice):
     slug = alice.projects.create_project("Thesis")["slug"]
-    route.write_document(
-        route.WriteDocumentRequest(slug="", name="sketch.canvas", content="{}"), alice.projects, alice.docs, alice.assets
-    )
+    write_document(alice, "", "sketch.canvas", "{}")
 
-    meta = route.move_document(
-        route.MoveDocumentRequest(path="note/sketch.canvas", from_slug="", to_slug=slug),
-        alice.projects,
-        alice.docs,
-        alice.relocate,
-    )
+    meta = move_document(alice, "note/sketch.canvas", "", slug)
 
     assert meta.path == f"project/{slug}/document/sketch.canvas"
     assert alice.docs.read_bytes(f"project/{slug}/document/sketch.canvas")[0] == b"{}"
@@ -205,8 +200,8 @@ def test_move_relocates_the_document_key_leaving_nothing_behind(alice):
 def test_renaming_a_project_document_moves_its_key_and_every_reference(alice):
     first = alice.projects.create_project("First")["slug"]
     second = alice.projects.create_project("Second")["slug"]
-    key = write_project_document(alice, first, "mindmap.md", "# Mind map")
-    board = write_project_document(alice, first, "board.canvas", json.dumps({"attachments": [{"path": key}]}))
+    key = write_document(alice, first, "mindmap.md", "# Mind map").path
+    board = write_document(alice, first, "board.canvas", json.dumps({"attachments": [{"path": key}]})).path
     alice.projects.add_file(second, key)
     alice.projects.set_file_name(second, key, "Legacy.md")
     alice.docs.write_bytes("note/links.md", f"[map]({key})".encode())
@@ -228,7 +223,7 @@ def test_renaming_a_project_document_moves_its_key_and_every_reference(alice):
 
 def test_renaming_a_project_document_to_its_own_name_changes_nothing(alice):
     slug = alice.projects.create_project("Thesis")["slug"]
-    key = write_project_document(alice, slug, "mindmap.md", "# Mind map")
+    key = write_document(alice, slug, "mindmap.md", "# Mind map").path
 
     meta = rename(alice, key, slug, "mindmap")
 
@@ -239,8 +234,8 @@ def test_renaming_a_project_document_to_its_own_name_changes_nothing(alice):
 
 def test_renaming_onto_an_existing_name_is_a_conflict(alice):
     slug = alice.projects.create_project("Thesis")["slug"]
-    first = write_project_document(alice, slug, "a.md", "first")
-    second = write_project_document(alice, slug, "b.md", "second")
+    first = write_document(alice, slug, "a.md", "first").path
+    second = write_document(alice, slug, "b.md", "second").path
 
     assert status_of(lambda: rename(alice, first, slug, "b")) == 409
 
@@ -251,7 +246,7 @@ def test_renaming_onto_an_existing_name_is_a_conflict(alice):
 @pytest.mark.parametrize("name", ["", "   ", "a/b", "..", "a\\b"])
 def test_renaming_to_an_unusable_name_is_refused(alice, name):
     slug = alice.projects.create_project("Thesis")["slug"]
-    key = write_project_document(alice, slug, "a.md")
+    key = write_document(alice, slug, "a.md").path
 
     assert status_of(lambda: rename(alice, key, slug, name)) == 400
 
@@ -339,7 +334,7 @@ def test_a_project_never_shows_two_files_under_one_name(alice, tmp_path):
     slug = alice.projects.create_project("Thesis")["slug"]
     alice.projects.add_file(slug, str(source))
     alice.projects.add_file(slug, str(elsewhere / "ideas.md"))
-    stored = write_project_document(alice, slug, "draft.md")
+    stored = write_document(alice, slug, "draft.md").path
 
     assert status_of(lambda: rename(alice, str(source), slug, "IDEAS", mounted_roots(tmp_path.resolve()))) == 409
     assert status_of(lambda: rename(alice, stored, slug, "ideas")) == 409
@@ -412,22 +407,18 @@ def test_a_project_still_reads_plain_string_file_entries(alice):
 def test_moving_a_renamed_canvas_keeps_its_name(alice):
     first = alice.projects.create_project("First")["slug"]
     second = alice.projects.create_project("Second")["slug"]
-    key = write_project_document(alice, first, "sketch.canvas", "{}")
+    key = write_document(alice, first, "sketch.canvas", "{}").path
     renamed = rename(alice, key, first, "Plan").path
 
-    moved = route.move_document(
-        route.MoveDocumentRequest(path=renamed, from_slug=first, to_slug=second), alice.projects, alice.docs, alice.relocate
-    )
+    moved = move_document(alice, renamed, first, second)
     assert alice.projects.list_named_files(second) == [(moved.path, "Plan.canvas")]
 
-    note = route.move_document(
-        route.MoveDocumentRequest(path=moved.path, from_slug=second, to_slug=""), alice.projects, alice.docs, alice.relocate
-    )
+    note = move_document(alice, moved.path, second, "")
     assert note.path == "note/Plan.canvas"
 
 
 def test_renaming_a_note_moves_it_and_the_links_to_it(alice):
-    route.write_document(route.WriteDocumentRequest(slug="", name="idea.md", content="x"), alice.projects, alice.docs, alice.assets)
+    write_document(alice, "", "idea.md")
     alice.docs.write_bytes("note/links.md", b"[idea](note/idea.md)")
 
     meta = rename(alice, "note/idea.md", "", "plan")
@@ -440,28 +431,16 @@ def test_renaming_a_note_moves_it_and_the_links_to_it(alice):
 
 def test_move_onto_an_existing_name_is_a_conflict(alice):
     slug = alice.projects.create_project("Thesis")["slug"]
-    for request in (
-        route.WriteDocumentRequest(slug="", name="spec.md", content="note"),
-        route.WriteDocumentRequest(slug=slug, name="spec.md", content="project"),
-    ):
-        route.write_document(request, alice.projects, alice.docs, alice.assets)
+    write_document(alice, "", "spec.md", "note")
+    write_document(alice, slug, "spec.md", "project")
 
-    with pytest.raises(HTTPException) as exc:
-        route.move_document(
-            route.MoveDocumentRequest(path="note/spec.md", from_slug="", to_slug=slug),
-            alice.projects,
-            alice.docs,
-            alice.relocate,
-        )
-    assert exc.value.status_code == 409
+    assert status_of(lambda: move_document(alice, "note/spec.md", "", slug)) == 409
     assert alice.docs.read_bytes("note/spec.md")[0] == b"note"
 
 
 def test_delete_refuses_to_touch_a_document_outside_the_project_directory(alice):
     slug = alice.projects.create_project("Thesis")["slug"]
-    route.write_document(
-        route.WriteDocumentRequest(slug="", name="idea.md", content="x"), alice.projects, alice.docs, alice.assets
-    )
+    write_document(alice, "", "idea.md")
 
     remove(alice, slug, "note/idea.md")
 
@@ -470,9 +449,7 @@ def test_delete_refuses_to_touch_a_document_outside_the_project_directory(alice)
 
 def test_another_users_document_is_invisible_and_answers_404(alice, bob):
     slug = alice.projects.create_project("Thesis")["slug"]
-    meta = route.write_document(
-        route.WriteDocumentRequest(slug=slug, name="secret.md", content="mine"), alice.projects, alice.docs, alice.assets
-    )
+    meta = write_document(alice, slug, "secret.md", "mine")
 
     listed = route.list_all_documents(bob.projects)
     assert listed.documents == []
@@ -561,9 +538,7 @@ def workbench_document(alice, workbench, slug, folder, name):
 
 def test_deleting_a_stored_file_reports_its_key_and_records_it_as_deleted(alice):
     slug = alice.projects.create_project("Thesis")["slug"]
-    meta = route.write_document(
-        route.WriteDocumentRequest(slug=slug, name="idea.md", content="x"), alice.projects, alice.docs, alice.assets
-    )
+    meta = write_document(alice, slug, "idea.md")
 
     removed = remove(alice, slug, meta.path)
 

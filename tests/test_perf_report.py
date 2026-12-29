@@ -1,43 +1,24 @@
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
-import json
-from pathlib import Path
 
 import pytest
 
 from perf import follow, report, report_parts, store
+from tests.support.perf_records import perf_dir_fixture, plant_record  # noqa: F401
 
 DAY = date(2026, 1, 8)
 DAY_BEFORE = date(2026, 1, 7)
 RANGE = ["--from", DAY.isoformat(), "--to", DAY.isoformat()]
 
-
-@pytest.fixture(autouse=True)
-def perf_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path / "perf"))
+pytestmark = pytest.mark.usefixtures("perf_dir")
 
 
 def write_records(day: date, name: str, times_ms: list[float], hour: int = 10, process: str = "backend", **fields: object) -> None:
     """Write one record per time, a second apart, from `hour` on."""
     start = datetime(day.year, day.month, day.day, hour)
-    record = {"instance": "dev", "commit": "aaaaaaaaaaaa", "area": "http.request", "name": name, "outcome": "ok"}
-    lines = [
-        json.dumps({"at": f"{(start + timedelta(seconds=index)).isoformat()}.000Z", "ms": ms} | record | fields)
-        for index, ms in enumerate(times_ms)
-    ]
-    path = store.raw_day_dir(day) / f"{process}-1-abcd.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as file:
-        file.write("\n".join(lines) + "\n")
-
-
-def write_record_at(at: str, process: str = "backend", **fields: object) -> None:
-    """Write one record of a UTC time like `2026-01-08T10:00:00.000`."""
-    record = {"at": f"{at}Z", "instance": "dev", "commit": "aaaaaaaaaaaa", "area": "http.request", "name": "route"}
-    path = store.raw_day_dir(date.fromisoformat(at[:10])) / f"{process}-1-abcd.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as file:
-        file.write(json.dumps(record | fields) + "\n")
+    for index, ms in enumerate(times_ms):
+        at = f"{(start + timedelta(seconds=index)).isoformat()}.000"
+        plant_record(at, name, process=process, ms=ms, **fields)
 
 
 def write_machine_record(at: str, stalled_share: float = 0.0, agents: Sequence[dict] = (), instance: str = "dev") -> None:
@@ -55,7 +36,7 @@ def write_machine_record(at: str, stalled_share: float = 0.0, agents: Sequence[d
         "busiest_outside": [{"program": "firefox", "processes": 12, "cpu_ms": 9_000, "rss_bytes": 2_000_000_000}],
         "agents": list(agents),
     }
-    write_record_at(at, area="sample.machine", name="machine", instance=instance, detail=detail)
+    plant_record(at, "machine", area="sample.machine", instance=instance, detail=detail)
 
 
 def printed(capsys: pytest.CaptureFixture[str], *arguments: str) -> str:
@@ -241,7 +222,7 @@ def test_samples_count_only_when_their_area_is_asked_for(capsys) -> None:
     write_records(DAY, "route", [10] * 5)
     for day in (DAY_BEFORE, DAY):
         write_machine_record(f"{day}T10:00:08.000")
-        write_record_at(f"{day}T10:00:08.000", area="sample.loop", name="backend", detail={"interval_ms": 10_000, "max_lag_ms": 4})
+        plant_record(f"{day}T10:00:08.000", "backend", area="sample.loop", detail={"interval_ms": 10_000, "max_lag_ms": 4})
 
     everything = printed(capsys, *RANGE)
     samples = printed(capsys, *RANGE, "--area", "sample")
@@ -261,7 +242,7 @@ def test_samples_count_only_when_their_area_is_asked_for(capsys) -> None:
     ids=["at the reach", "beyond the reach", "sample before the end", "sample on the next day"],
 )
 def test_an_event_is_shown_with_the_sample_that_covers_its_end(capsys, ended_at, sampled_at, is_covered) -> None:
-    write_record_at(ended_at, ms=30_000, trace="trace-of-click")
+    plant_record(ended_at, "route", ms=30_000, trace="trace-of-click")
     write_machine_record(sampled_at, stalled_share=0.42, instance="production")
 
     slowest = printed(capsys, *RANGE, "--slowest", "--instance", "dev").splitlines()[-1]
@@ -274,7 +255,7 @@ def test_an_event_is_shown_with_the_sample_that_covers_its_end(capsys, ended_at,
 
 
 def test_the_first_of_two_samples_in_reach_covers_an_event(capsys) -> None:
-    write_record_at("2026-01-08T10:00:00.000", ms=30_000)
+    plant_record("2026-01-08T10:00:00.000", "route", ms=30_000)
     write_machine_record("2026-01-08T10:00:12.000", stalled_share=0.9)
     write_machine_record("2026-01-08T10:00:02.000", stalled_share=0.1)
 
@@ -307,8 +288,8 @@ def test_the_slowest_single_events_of_the_selection_come_first(capsys) -> None:
 def test_a_moment_is_read_as_berlin_time(capsys, moment, utc_time) -> None:
     write_machine_record(utc_time)
     # It ended after the moment, and it ran at it.
-    write_record_at(utc_time.replace("00.000", "40.000"), name="long", ms=60_000)
-    write_record_at(utc_time.replace("00.000", "40.000"), name="later", ms=1_000)
+    plant_record(utc_time.replace("00.000", "40.000"), "long", ms=60_000)
+    plant_record(utc_time.replace("00.000", "40.000"), "later", ms=1_000)
 
     text = printed(capsys, "--at", moment)
 
@@ -326,7 +307,8 @@ def test_a_moment_joins_the_role_and_the_state_of_an_agent(capsys) -> None:
     for second, state in ((9, "tools"), (14, "idle")):
         states = [{"id": "id-of-both", "state": state}, {"id": "id-of-service", "state": "writing"}]
         detail = {"interval_ms": 10_000, "agents": states}
-        write_record_at(f"2026-01-08T10:00:{second:02}.000", "pi-service", area="sample.agents", name="pi-service", detail=detail)
+        at = f"2026-01-08T10:00:{second:02}.000"
+        plant_record(at, "pi-service", process="pi-service", area="sample.agents", detail=detail)
 
     text = printed(capsys, "--at", "2026-01-08 11:00")
 
@@ -339,7 +321,7 @@ def test_a_moment_joins_the_role_and_the_state_of_an_agent(capsys) -> None:
 
 
 def test_a_moment_without_a_sample_says_so_and_still_shows_its_events(capsys) -> None:
-    write_record_at("2026-01-08T10:00:05.000", ms=9_000)
+    plant_record("2026-01-08T10:00:05.000", "route", ms=9_000)
 
     text = printed(capsys, "--at", "2026-01-08 11:00")
 

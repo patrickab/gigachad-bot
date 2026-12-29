@@ -6,6 +6,7 @@ Part of the factory's Analytics tab. A specification is a written work order the
 
 Consumes:
 - The specifications part of the factory's insights answer, which is null when only one wave is in scope
+- The analytics tables' shared sortable head and row sort
 
 Provides:
 - The specifications table; nothing at all when there are none
@@ -18,10 +19,9 @@ State:
 - The sorted column and direction, per mounted table
 
 Facts:
-- Clicking a header cycles ascending, descending, then back to the answer's order
-- The answer has no title for a specification, so a row shows its id, with the plan on hover
+- The answer has no title for a specification, so a row shows its id
 - Rows are keyed by plan and id together
-- The map column shows only up-to-date map files; the other states are in its tooltip
+- The "Map current" column counts only the up-to-date map files
 
 ## Directory
 
