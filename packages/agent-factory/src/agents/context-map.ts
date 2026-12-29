@@ -85,9 +85,12 @@ function descriptionViewsOf(read: Pick<DirectoriesRead, "directories">, director
   return directories.map((directory) => directoryMapViewOf(read, directory, "description") as DirectoryMapView);
 }
 
-/** The `full` views of `directories`, each a directory of `snapshot`. */
+/** The `full` views of `directories`, each a directory of `snapshot`, without interface lists: agents look those up in the code. */
 function fullViewsOf(snapshot: RepositorySnapshot, directories: readonly DirectoryPath[]): DirectoryMapView[] {
-  return directories.map((directory) => directoryMapViewOf(snapshot, directory, "full") as DirectoryMapView);
+  return directories.map((directory) => {
+    const view = directoryMapViewOf(snapshot, directory, "full") as DirectoryMapView;
+    return { ...view, interfaces: undefined };
+  });
 }
 
 /** The index and the views rendered, with the overviews the views deliver. */

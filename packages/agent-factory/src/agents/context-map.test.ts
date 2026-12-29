@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addFindings, startExploration } from "memory-store/exploration";
-import { repoStoreName, writeOverview } from "memory-store/repo-map";
+import { readMapViews, renderMapViews, repoStoreName, writeOverview } from "memory-store/repo-map";
 import { agentMapView, goalMap, goalNamesMapDirectory, taskMap } from "./context-map.ts";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
@@ -213,4 +213,21 @@ test("agentMapView of a directory without a map answers no parts and a note", as
 
   expect(view).toMatchObject({ parts: [], alwaysTokens: 0, onDemandTokens: 0, totalTokens: 0 });
   expect(view.note).toBeDefined();
+});
+
+test("goalMap's directory views hold the overview and files but not the interfaces that map_read's full view lists", async () => {
+  const repo = await mapRepo();
+  const signature = "sharedHelper(count: number): string";
+  commitFiles(repo, {
+    "src/pi/b.ts": `/** B-HEADER */\nexport function ${signature} {\n  return String(count);\n}\n`,
+    "lib/c.ts": '/** C-HEADER */\nimport { sharedHelper } from "../src/pi/b.ts";\nsharedHelper(1);\n',
+  });
+
+  const goalViews = (await goalMap(repo, "Change src/pi/")).inputs.mapViews;
+  const readViews = renderMapViews(await readMapViews(repo, { directories: ["src/pi"], detail: "full" }, { store: await repoStoreName(repo) }));
+
+  expect(goalViews).toContain("PI-OVERVIEW");
+  expect(goalViews).toContain("b.ts");
+  expect(goalViews).not.toContain(signature);
+  expect(readViews).toContain(signature);
 });
