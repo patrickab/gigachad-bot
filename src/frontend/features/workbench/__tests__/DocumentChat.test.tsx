@@ -7,6 +7,7 @@ import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import type { ThreadHeaderProps } from "@/features/pi/ThreadView"
 import { dropRestingThreads, type OpenedWorkbenchChat, type WorkbenchChatLink } from "@/lib/client"
 import type { ModelRef, ThreadItem, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import { FIRST_ARRANGEMENT, type WorkbenchPlaces } from "../arrangement"
 import { openedChat, workbenchThread } from "./chatFixtures"
 
 type OpenRequest = { path: string; threadId?: string; new?: boolean; model?: ModelRef | null }
@@ -76,26 +77,27 @@ import { fileLead, projectLead, owedLeads } from "@/lib/workbenchLead"
 const MARKDOWN = "/work/markdown/notes.md"
 const MARKDOWN_CWD = "/work/markdown"
 
-/** A workbench's chat as its owner wires it: the item holds the shown thread (starting at `threadId`), the drawer starts `open`, a button quotes `quoted` into the draft. */
-function Harness({ chatKey, lead, threadId, onThreadChange = () => {}, quoted = "", open = true }: {
+const PLACES: WorkbenchPlaces = { arrangement: FIRST_ARRANGEMENT, arrange: () => {} }
+
+/** A workbench's chat as its owner wires it: the item holds the shown thread (starting at `threadId`), a button quotes `quoted` into the draft. */
+function Harness({ chatKey, lead, threadId, originThread, onThreadChange = () => {}, quoted = "" }: {
   chatKey: string
   lead: (cwd: string) => string
   threadId?: string
+  originThread?: string
   onThreadChange?: (threadId: string) => void
   quoted?: string
-  open?: boolean
 }) {
   const [itemThread, setItemThread] = useState(threadId)
-  const [drawerOpen, setDrawerOpen] = useState(open)
   const onChatSessionChange = (next: string) => {
     setItemThread(next)
     onThreadChange(next)
   }
-  const props = { chatSessionId: itemThread, onChatSessionChange, drawerOpen, onDrawerOpenChange: setDrawerOpen, modelProps: MODEL_PROPS }
+  const props = { chatSessionId: itemThread, originThread, onChatSessionChange, places: PLACES, modelProps: MODEL_PROPS }
   const state = useWorkbenchChat(chatKey, lead, props)
   return <>
     <button type="button" onClick={() => state.quote(quoted)}>quote</button>
-    <WorkbenchChat state={state} {...props} />
+    <WorkbenchChat state={state} place="left" modelProps={MODEL_PROPS} />
   </>
 }
 
@@ -165,17 +167,11 @@ describe("Opening a file's chat", () => {
   })
 })
 
-describe("Workbench chat drawer", () => {
-  it("opens no thread while the drawer is closed, a quote opens the drawer and then the chat", async () => {
-    render(<Harness chatKey={MARKDOWN} lead={markdownLead} quoted="picked" open={false} />)
-    await act(async () => {})
-    expect(api.openWorkbenchChat).not.toHaveBeenCalled()
-
-    fireEvent.click(screen.getByRole("button", { name: "quote" }))
-    expect(await screen.findByText(/thread t1/)).toBeTruthy()
-    expect(api.openWorkbenchChat).toHaveBeenCalledExactlyOnceWith({ path: MARKDOWN, threadId: undefined })
-    expect(screen.getByText("insert picked files 0")).toBeTruthy()
-  })
+it("puts a quote into the chat's draft", async () => {
+  render(<Harness chatKey={MARKDOWN} lead={markdownLead} quoted="picked" />)
+  await screen.findByText(/thread t1/)
+  fireEvent.click(screen.getByRole("button", { name: "quote" }))
+  expect(screen.getByText("insert picked files 0")).toBeTruthy()
 })
 
 describe("Markdown workbench chat", () => {
@@ -298,7 +294,7 @@ describe("A chat that began elsewhere", () => {
   it("gets no message through the document's earlier chat when it cannot be attached, and is tried again with the next one", async () => {
     api.openWorkbenchChat.mockResolvedValueOnce(openedChat({ id: "t1", cwd: MARKDOWN_CWD }))
     const { result, rerender } = renderHook(({ chatSessionId }) => useWorkbenchChat(MARKDOWN, markdownLead, {
-      chatSessionId, onChatSessionChange: () => {}, drawerOpen: true, onDrawerOpenChange: () => {}, modelProps: MODEL_PROPS,
+      chatSessionId, onChatSessionChange: () => {}, places: PLACES, modelProps: MODEL_PROPS,
     }), { initialProps: { chatSessionId: "t1" } })
     await waitFor(() => expect(result.current.chat.opened?.thread.threadId).toBe("t1"))
 
@@ -316,13 +312,13 @@ describe("A chat that began elsewhere", () => {
     expect(result.current.outgoing?.take()?.text).toBe("shorten it")
   })
 
-  it("answers a question about a passage while its drawer is closed", async () => {
+  it("answers a question about a passage before its chat has opened", async () => {
     api.openWorkbenchChat.mockResolvedValue(attached())
     const { result } = renderHook(() => useWorkbenchChat(MARKDOWN, markdownLead, {
-      chatSessionId: "t9", onChatSessionChange: () => {}, drawerOpen: false, onDrawerOpenChange: () => {}, modelProps: MODEL_PROPS,
+      chatSessionId: "t9", onChatSessionChange: () => {}, places: PLACES, modelProps: MODEL_PROPS,
     }))
     expect(await result.current.threadId()).toBe("t9")
-    expect(api.openWorkbenchChat).toHaveBeenCalledExactlyOnceWith({ path: MARKDOWN, threadId: "t9" })
+    expect(api.openWorkbenchChat).toHaveBeenLastCalledWith({ path: MARKDOWN, threadId: "t9" })
   })
 })
 
@@ -381,5 +377,52 @@ describe("PDF chat", () => {
     render(<FileChat path={PDF} width={320} onClose={() => {}} modelProps={MODEL_PROPS} />)
     expect(await screen.findByText(/thread p2/)).toBeTruthy()
     expect(leadShown()).toBe("none")
+  })
+})
+
+describe("A document opened from an agent's chat", () => {
+  it("shows that chat without attaching it, a quote included, until a message goes out", async () => {
+    api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "agent", cwd: MARKDOWN_CWD }))
+    api.markWorkbenchChatInformed.mockResolvedValue(openedChat({ id: "agent", cwd: MARKDOWN_CWD }).link)
+    userMessageThreads.add("agent")
+    const onThreadChange = vi.fn()
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} originThread="agent" onThreadChange={onThreadChange} quoted="picked" />)
+    await waitFor(() => expect(leadShown()).toBe("File: notes.md"))
+    fireEvent.click(screen.getByRole("button", { name: "quote" }))
+    expect(screen.getByText("insert picked files 0")).toBeTruthy()
+    expect(api.openWorkbenchChat).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: "send" }))
+    await waitFor(() => expect(onThreadChange).toHaveBeenCalledWith("agent"))
+    expect(api.openWorkbenchChat).toHaveBeenCalledWith({ path: MARKDOWN, threadId: "agent" })
+    expect(api.markWorkbenchChatInformed).toHaveBeenCalledWith(MARKDOWN, "agent")
+    await waitFor(() => expect(leadShown()).toBe("none"))
+  })
+
+  it("does not bring a document back that was closed while its first message attached the chat", async () => {
+    const { promise, resolve } = Promise.withResolvers<OpenedWorkbenchChat>()
+    api.openWorkbenchChat.mockReturnValue(promise)
+    api.markWorkbenchChatInformed.mockResolvedValue(openedChat({ id: "agent", cwd: MARKDOWN_CWD }).link)
+    const onThreadChange = vi.fn()
+    const { unmount } = render(<Harness chatKey={MARKDOWN} lead={markdownLead} originThread="agent" onThreadChange={onThreadChange} />)
+    await waitFor(() => expect(leadShown()).toBe("File: notes.md"))
+    fireEvent.click(screen.getByRole("button", { name: "send" }))
+    await waitFor(() => expect(api.openWorkbenchChat).toHaveBeenCalled())
+    unmount()
+    await act(async () => resolve(openedChat({ id: "agent", cwd: MARKDOWN_CWD })))
+    await waitFor(() => expect(api.markWorkbenchChatInformed).toHaveBeenCalled())
+    expect(onThreadChange).not.toHaveBeenCalled()
+  })
+
+  it("opens the document's own chat when that chat was deleted", async () => {
+    const { ApiError } = await import("@/lib/client/http/request")
+    const readThread = api.fetchThread.getMockImplementation()!
+    api.fetchThread.mockImplementation(async (threadId) => {
+      if (threadId === "deleted") throw new ApiError("Unknown thread", 404)
+      return readThread(threadId)
+    })
+    render(<Harness chatKey={MARKDOWN} lead={markdownLead} originThread="deleted" />)
+    expect(await screen.findByText(/thread t1/)).toBeTruthy()
+    expect(api.openWorkbenchChat).toHaveBeenCalledExactlyOnceWith({ path: MARKDOWN, threadId: undefined })
   })
 })

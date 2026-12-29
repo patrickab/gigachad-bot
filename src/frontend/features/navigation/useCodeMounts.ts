@@ -3,7 +3,10 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Factory } from "lucide-react"
+import { SquareKanban } from "lucide-react"
+import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
+import { sidebarToolKinds } from "@/components/ui/snap-view/defineSnapView"
+import { toggleMode, useShownModeKind, useModeRepo } from "@/components/ui/snap-view/sidebarTools"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { useTabId, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
@@ -44,9 +47,13 @@ interface CodeMountsOptions {
   /** Paths of the open folders, the only ones whose entries are read. */
   expandedFolders: ReadonlySet<string>
   onItemOpen: (item: WorkspaceItem, inNewTab?: boolean) => void
+  /** False shows every mount as its main checkout, since no list picks a worktree. */
+  showsSessions: boolean
 }
 
-export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions) {
+const NO_WORKTREES: string[] = []
+
+export function useCodeMounts({ expandedFolders, onItemOpen, showsSessions }: CodeMountsOptions) {
   const hostAccess = useHostAccess()
   const tabId = useTabId()
   const { schedule } = useUndoDelete()
@@ -59,10 +66,9 @@ export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions
   const sessions = usePiSidebar({
     onOpen: onItemOpen,
     workspaceActions: (directory, label, reportError) => !hostAccess ? [] : [{
-      label: `Open factory for ${label}`,
-      menuLabel: "Open factory",
-      icon: Factory,
-      inline: true,
+      label: `Open task board for ${label}`,
+      menuLabel: "Open task board",
+      icon: SquareKanban,
       onClick: async () => {
         reportError("")
         try {
@@ -75,8 +81,9 @@ export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions
   })
   const repositories = usePiRepositories()
   const worktrees = useWorktrees(mounts)
-  const shownWorktrees = worktrees.activeWorktrees.join("\n")
-  const rootTree = rootTreeResource(rootTreeKey({ worktrees: worktrees.activeWorktrees, expanded: [...expandedFolders] }))
+  const activeWorktrees = showsSessions ? worktrees.activeWorktrees : NO_WORKTREES
+  const shownWorktrees = activeWorktrees.join("\n")
+  const rootTree = rootTreeResource(rootTreeKey({ worktrees: activeWorktrees, expanded: [...expandedFolders] }))
   const loadedTree = useResource("Sidebar file mounts", rootTree)
   if (loadedTree !== undefined && loadedTree !== shownTree) setShownTree(loadedTree)
 
@@ -114,8 +121,19 @@ export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions
   })
   const mountRepository = (path: string) => changeMounts(() => addFileRoot(path))
 
+  const shownMode = useShownModeKind()
+  const modeRepo = useModeRepo(shownMode ?? "")
+  /** The project's own modes, e.g. its factory, as buttons of its strip. */
+  const modeButtons = (mount: string): FileTreeItem<string>[] => !hostAccess ? [] : sidebarToolKinds()
+    .filter(({ sidebarTool }) => sidebarTool?.scope === "project")
+    .map((tool) => ({
+      id: `mode:${tool.kind}:${mount}`, label: tool.noun, icon: tool.icon, type: "element",
+      isActive: shownMode === tool.kind && modeRepo === mount,
+      onSelect: () => toggleMode(tool, { repo: mount, isOfRepo: true }),
+    }))
+
   return {
-    hostAccess, sessions, rootTreeData, mounts, unmounted, unused, mountRepository, folder: worktrees.folder,
+    hostAccess, modeButtons, sessions, rootTreeData, mounts, unmounted, unused, mountRepository, folder: worktrees.folder,
     archived, setArchived, removeMount, gitOf,
   }
 }

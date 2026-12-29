@@ -46,7 +46,7 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`canvasView`](#interface-canvasView) | constant | ×2 | ×3 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
+| [`canvasView`](#interface-canvasView) | constant | ×2 | ×5 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
 | [`fileView`](#interface-fileView) | constant | ×2 | ×2 | A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown. | `src/frontend/features/editor/snapViews.tsx:76-82` |
 | [`diagramView`](#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:50-57` |
 | [`documentView`](#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
@@ -54,7 +54,7 @@ Invariants:
 
 <a id="interface-canvasView"></a>
 
-**`canvasView`** · `src/frontend/features/editor/snapViews.tsx:31-38` · constant · ×2 files · ×3 uses
+**`canvasView`** · `src/frontend/features/editor/snapViews.tsx:31-38` · constant · ×2 files · ×5 uses
 
 ```tsx
 export const canvasView

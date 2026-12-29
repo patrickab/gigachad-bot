@@ -24,6 +24,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -33,12 +34,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`jumpToNote`](#interface-jumpToNote) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/useDiffScroll.ts:8-13` |
-| [`useDiffScroll`](#interface-useDiffScroll) | function | ×1 | ×1 | `blocked` pauses scroll tracking. `jumpToFile` and `registerSection` keep their identity. | `src/frontend/features/editor/diff/useDiffScroll.ts:20-55` |
+| [`jumpToNote`](#interface-jumpToNote) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/useDiffScroll.ts:14-19` |
+| [`useDiffScroll`](#interface-useDiffScroll) | function | ×1 | ×1 | `blocked` pauses scroll tracking. `jumpToFile` and `registerSection` keep their identity. | `src/frontend/features/editor/diff/useDiffScroll.ts:58-100` |
 
 <a id="interface-jumpToNote"></a>
 
-**`jumpToNote`** · `src/frontend/features/editor/diff/useDiffScroll.ts:8-13` · function · ×1 files · ×1 uses
+**`jumpToNote`** · `src/frontend/features/editor/diff/useDiffScroll.ts:14-19` · function · ×1 files · ×1 uses
 
 ```ts
 export function jumpToNote(container: HTMLElement, direction: 1 | -1)
@@ -46,7 +47,7 @@ export function jumpToNote(container: HTMLElement, direction: 1 | -1)
 
 <a id="interface-useDiffScroll"></a>
 
-**`useDiffScroll`** · `src/frontend/features/editor/diff/useDiffScroll.ts:20-55` · function · ×1 files · ×1 uses
+**`useDiffScroll`** · `src/frontend/features/editor/diff/useDiffScroll.ts:58-100` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDiffScroll(container: RefObject<HTMLElement | null>, files: RootDiffFiles["files"], blocked: boolean)

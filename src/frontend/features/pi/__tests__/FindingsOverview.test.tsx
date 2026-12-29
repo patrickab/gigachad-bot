@@ -45,7 +45,7 @@ afterEach(() => { frontThread.set(null) })
 
 it("asks for a thread while none was in front", () => {
   render(<FindingsOverview isShown shownPath={null} onOpen={vi.fn()} />, { wrapper: UndoDeleteProvider })
-  expect(screen.getByText(/Open an agent's chat/)).toBeInTheDocument()
+  expect(screen.getByText(/Open a project or an agent's chat/)).toBeInTheDocument()
   expect(client.readFindingsPanel).not.toHaveBeenCalled()
 })
 

@@ -5,6 +5,7 @@ import type { LucideIcon } from "lucide-react"
 import { createPortal } from "react-dom"
 import { QUIET_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
+import { useIsHydrated } from "@/hooks/useIsHydrated"
 
 const CONFIRM_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-danger transition-colors focus-visible:outline-offset-2"
 
@@ -17,7 +18,8 @@ export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm
   onConfirm: () => void
   onCancel: () => void
 }) {
-  if (typeof document === "undefined") return null
+  const isHydrated = useIsHydrated()
+  if (!isHydrated) return null
   // The wrapper keeps presses from the menu or picker that asked, which would close on one outside
   return createPortal(
     <div className="contents" onMouseDown={(event) => event.stopPropagation()}>

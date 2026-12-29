@@ -29,6 +29,7 @@ Facts:
 - [`src/frontend/components/ui/PillPopover.tsx`](../components/ui/PillPopover.tsx.md)
 - [`src/frontend/components/ui/SelectionCard.tsx`](../components/ui/SelectionCard.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../components/ui/file-tree/FileTree.tsx.md)
+- [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](../components/ui/snap-view/ModeKeys.tsx.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../features/chat/useProjectDocuments.ts.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../features/conversation/composer/DrawingCanvas.tsx.md)
@@ -51,6 +52,7 @@ Facts:
 - [`src/frontend/features/pi/factoryView.tsx`](../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
 - [`src/frontend/features/settings/ThemeSection.tsx`](../features/settings/ThemeSection.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
 - [`src/frontend/hooks/useCameraGestures.ts`](useCameraGestures.ts.md)
 - [`src/frontend/hooks/useOutsidePress.ts`](useOutsidePress.ts.md)
 - [`src/frontend/hooks/usePlainKeys.ts`](usePlainKeys.ts.md)
@@ -61,11 +63,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](#interface-useEventListener) | function | ×42 | ×81 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
+| [`useEventListener`](#interface-useEventListener) | function | ×44 | ×84 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
 
 <a id="interface-useEventListener"></a>
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:9` · function · ×42 files · ×81 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:9` · function · ×44 files · ×84 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void

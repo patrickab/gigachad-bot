@@ -25,17 +25,18 @@ Facts:
 - [`src/frontend/features/mobile/files/PdfFileView.tsx`](../features/mobile/files/PdfFileView.tsx.md)
 - [`src/frontend/features/pi/BrowserPanel.tsx`](../features/pi/BrowserPanel.tsx.md)
 - [`src/frontend/features/settings/NetworkMap.tsx`](../features/settings/NetworkMap.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](../features/workbench/WorkbenchSplit.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useElementSize`](#interface-useElementSize) | function | ×10 | ×11 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
+| [`useElementSize`](#interface-useElementSize) | function | ×11 | ×12 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
 
 <a id="interface-useElementSize"></a>
 
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×10 files · ×11 uses
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×11 files · ×12 uses
 
 ```ts
 export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size

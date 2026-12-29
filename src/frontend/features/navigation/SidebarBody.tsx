@@ -9,6 +9,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { FileTree } from "@/components/ui/file-tree/FileTree"
 import { useFileTree, usePathTree } from "@/components/ui/file-tree/useFileTree"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
+import { useShowsSessions } from "@/contexts/useShowsSessions"
 import { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
 import { useProject } from "@/contexts/ProjectContext"
 import { fileItem, itemOf, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -59,6 +60,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
     appMode: tabSurface(tab), activeCanvasPath: itemOf(tab, "canvas")?.path ?? null, activeDocumentPath: (itemOf(tab, "document") ?? itemOf(tab, "workbench"))?.path,
     activePlugin: itemOf(tab, "plugin")?.path ?? null,
   }
+  const [showsSessions] = useShowsSessions()
   const branches = useBranches()
   const { projects, createProject } = useProject()
   const { pending } = useUndoDelete()
@@ -84,7 +86,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const projectActions = useProjectActions(props.onProjectRenamed)
   const { renameOf } = useInlineRename()
   const documents = useWorkspaceDocuments({ ...props, projects, moveHistory: branches.moveHistory })
-  const code = useCodeMounts({ ...props, expandedFolders: paths.expanded })
+  const code = useCodeMounts({ ...props, expandedFolders: paths.expanded, showsSessions })
   const plugins = useQuietResource(pluginsResource, code.hostAccess) ?? NO_PLUGINS
   // No change event reports the plugin folders that agents write
   usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess })
@@ -109,10 +111,10 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const activeFile = tab.historyFile
   const { activeQaIndex } = props
   const items = projectItems({
-    plugins,
+    plugins, showsSessions,
     ...props, ...front, ...branches, activeFile, ...documents, ...projectActions, ...folderRows, projects, pending, deleteChat, activeProjectSlug: tab.projectSlug,
   })
-  const codeContext = { ...props, ...front, ...code, ...folderRows, projects, pending }
+  const codeContext = { ...props, ...front, ...code, ...folderRows, projects, pending, showsSessions }
   const archiveEntries = [
     ...projects.filter((project) => !pending(`project:${project.slug}`)).map((project) => ({ key: `project:${project.slug}`, name: project.name, archived: Boolean(project.archived) })),
     ...directoryEntries(codeContext).map((entry) => ({ ...entry, key: `directory:${entry.key}` })),

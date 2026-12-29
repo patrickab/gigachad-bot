@@ -53,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AmbientBackdrop`](#interface-AmbientBackdrop) | function | ×1 | ×1 | A fixed layer under the whole app, showing wherever the shell paints no surface of its own. | `src/frontend/features/ambient/AmbientBackdrop.tsx:33-41` |
+| [`AmbientBackdrop`](#interface-AmbientBackdrop) | function | ×1 | ×1 | A fixed layer under the whole app, showing wherever the shell paints no surface of its own. | `src/frontend/features/ambient/AmbientBackdrop.tsx:42-50` |
 
 <a id="interface-AmbientBackdrop"></a>
 
-**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:33-41` · function · ×1 files · ×1 uses
+**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:42-50` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AmbientBackdrop()
@@ -66,5 +66,5 @@ export function AmbientBackdrop()
 A fixed layer under the whole app, showing wherever the shell paints no surface of its own.
 
 - The scene follows the newest `anchorScene` on screen and stays where that left it
-- Stands still for reduced motion and while the window has no focus
+- Stands still for reduced motion, while the window has no focus and where the browser draws without a graphics card
 - Hidden while it has no picture, so the page color shows

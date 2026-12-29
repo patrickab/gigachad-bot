@@ -62,13 +62,22 @@ export const DEVICE_SETTINGS = {
   // Layout
   sidebarCollapsed: flag("sidebar-collapsed", true),
   sidebarWidth: pixels("sidebar-width", 280),
+  /** The left sidebar's width with the list of a mode or the diff's files. */
+  sidebarListWidth: pixels("sidebar-list-width", 280),
+  /** The left sidebar's width with the chat of the document in the center. */
+  sidebarChatWidth: pixels("sidebar-chat-width", 360),
+  /** The left sidebar's share of the window with a document or canvas. */
+  sidebarContentShare: share("sidebar-content-share", 0.4),
+  /** Whether projects list their chats, agents and worktrees; "auto" goes by the editor. */
+  sidebarSessions: choice("sidebar-sessions", ["auto", "shown", "hidden"] as const, "auto"),
   /** The file panel's share of the width it splits with the chat. */
   filePanelShare: share("file-panel-share", 0.5),
   ocrSidebarWidth: pixels("ocr-sidebar-width", 340),
-  workbenchView: choice("workbench_view", ["split", "editor", "render"] as const, "split"),
-  /** The pane a workbench shows in a window or docked, where it has no split. */
+  /** The part of the document a workbench shows in a window or docked, where only one fits. */
   workbenchFramedView: choice("workbench_framed_view", ["render", "editor"] as const, "render"),
-  /** The page width of the workbench's single views; null is the split's default. */
+  /** The document's share of the center it splits with the editor. */
+  workbenchSplitShare: share("workbench-split-share", 0.5),
+  /** The page width of a workbench's document alone in the center or in a window; null is its default. */
   workbenchPageWidth: optionalPixels("workbench_page_width"),
   chatColumnWidth: ownedBy("chat-column-width"),
   factoryColumnGap: ownedBy("gigachad:factory-column-gap"),
@@ -80,6 +89,8 @@ export const DEVICE_SETTINGS = {
   diskFolders: ownedBy("expanded_disk_folders"),
   architectureTree: ownedBy("expanded_architecture_tree"),
   wikiTree: (folder: string) => ownedBy(`expanded_wiki:${folder}`),
+  /** The inbox groups that are shut. */
+  inboxGroups: ownedBy("collapsed-inbox-groups"),
   factoryPlanGroups: ownedBy("factory-plans-groups"),
   /** Whose work the factory overview lists: this session's or every session's. */
   factoryPlanScope: choice("factory-plans-scope", ["local", "global"] as const, "local"),

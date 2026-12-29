@@ -122,8 +122,8 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`FileVideo`](content/MissingFile.tsx.md#interface-FileVideo) | function | ×2 | ×2 |  | `src/frontend/components/content/MissingFile.tsx:51-55` |
 | [`PAGE_SIDE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×2 | ×2 | Px left and right of a fitted page. | `src/frontend/components/content/pdf/pdfLayout.ts:12` |
 | [`PDF_SCOPES`](content/pdf/pdfPassages.ts.md#interface-PDF_SCOPES) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfPassages.ts:21-30` |
-| [`PdfPageBox`](content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page `width`, and the space above the first page and below the last, in px. | `src/frontend/components/content/PdfViewer.tsx:22` |
-| [`PdfReveal`](content/PdfViewer.tsx.md#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: the page's first text line that holds one of `words`, else `y` PDF points down from its top.… | `src/frontend/components/content/PdfViewer.tsx:25` |
+| [`PdfPageBox`](content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page `width`, and the space above the first page and below the last, in px. | `src/frontend/components/content/PdfViewer.tsx:24` |
+| [`PdfReveal`](content/PdfViewer.tsx.md#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: the page's first text line that holds one of `words`, else `y` PDF points down from its top.… | `src/frontend/components/content/PdfViewer.tsx:27` |
 | [`PdfWord`](content/pdf/pdfText.ts.md#interface-PdfWord) | type | ×2 | ×2 | The word at a double-clicked spot: `text` (empty when none), the clicked character's `offset` in it in code points, and… | `src/frontend/components/content/pdf/pdfText.ts:12` |
 | [`PlotDraft`](content/PlotDraft.tsx.md#interface-PlotDraft) | function | ×2 | ×2 |  | `src/frontend/components/content/PlotDraft.tsx:6-12` |
 | [`ReadPassage`](content/passages/Passages.tsx.md#interface-ReadPassage) | interface | ×2 | ×2 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:20-26` |
@@ -144,7 +144,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`PAGE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 | Px between two pages. | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PDF_OPTIONS`](content/pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×1 | ×1 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:9` |
 | [`PassageActions`](content/passages/PassageActions.tsx.md#interface-PassageActions) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/PassageActions.tsx:20-34` |
-| [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same. | `src/frontend/components/content/PdfViewer.tsx:43-412` |
+| [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same. | `src/frontend/components/content/PdfViewer.tsx:47-419` |
 | [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×1 | ×1 |  | `src/frontend/components/content/AssistantChat.tsx:118-136` |
 | [`SourcePlace`](content/passages/sourceLines.ts.md#interface-SourcePlace) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/sourceLines.ts:6` |
 | [`Visual`](content/VisualActions.tsx.md#interface-Visual) | interface | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:20-27` |
@@ -373,7 +373,7 @@ Px left and right of a fitted page.
 export const PDF_SCOPES: PassageScopes
 ```
 
-**`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:22` · type · ×2 files · ×2 uses
+**`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:24` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PdfPageBox
@@ -381,7 +381,7 @@ export type PdfPageBox
 
 Page `width`, and the space above the first page and below the last, in px.
 
-**`PdfReveal`** · `src/frontend/components/content/PdfViewer.tsx:25` · type · ×2 files · ×2 uses
+**`PdfReveal`** · `src/frontend/components/content/PdfViewer.tsx:27` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PdfReveal
@@ -531,7 +531,7 @@ export const PDF_OPTIONS
 export function PassageActions({ bounds, onAsk, onComment }: { bounds: DOMRect; onAsk?: () => void; onComment?: () => void })
 ```
 
-**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:43-412` · function · ×1 files · ×2 uses
+**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:47-419` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PdfViewer({

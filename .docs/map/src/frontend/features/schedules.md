@@ -31,3 +31,15 @@ A scheduled task says when an agent runs, where, and what it is told; the list a
 ## Imported by
 
 - [`src/frontend/app/_components/`](../app/_components.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`scheduleView`](schedules/snapScheduleView.tsx.md#interface-scheduleView) | constant | ×1 | ×1 |  | `src/frontend/features/schedules/snapScheduleView.tsx:32-40` |
+
+**`scheduleView`** · `src/frontend/features/schedules/snapScheduleView.tsx:32-40` · constant · ×1 files · ×1 uses
+
+```tsx
+export const scheduleView
+```

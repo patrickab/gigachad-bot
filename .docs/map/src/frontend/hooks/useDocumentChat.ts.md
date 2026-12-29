@@ -57,8 +57,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useDocumentChat`](#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path`: the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:77-161` |
-| [`DocumentChat`](#interface-DocumentChat) | interface | ×2 | ×3 |  | `src/frontend/hooks/useDocumentChat.ts:30-49` |
-| [`openChatOn`](#interface-openChatOn) | function | ×1 | ×1 | Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread. | `src/frontend/hooks/useDocumentChat.ts:21-28` |
+| [`DocumentChat`](#interface-DocumentChat) | interface | ×2 | ×4 |  | `src/frontend/hooks/useDocumentChat.ts:30-49` |
+| [`openChatOn`](#interface-openChatOn) | function | ×1 | ×2 | Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread. | `src/frontend/hooks/useDocumentChat.ts:21-28` |
 | [`DocumentChatBinding`](#interface-DocumentChatBinding) | interface | ×0 | ×0 | The thread id a tab's item keeps, and how the item learns another one. | `src/frontend/hooks/useDocumentChat.ts:15-18` |
 
 <a id="interface-useDocumentChat"></a>
@@ -76,7 +76,7 @@ The chat of `path`: the thread `binding` names, else the file's active one, else
 
 <a id="interface-DocumentChat"></a>
 
-**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:30-49` · interface · ×2 files · ×3 uses
+**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:30-49` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface DocumentChat
@@ -84,7 +84,7 @@ export interface DocumentChat
 
 <a id="interface-openChatOn"></a>
 
-**`openChatOn`** · `src/frontend/hooks/useDocumentChat.ts:21-28` · function · ×1 files · ×1 uses
+**`openChatOn`** · `src/frontend/hooks/useDocumentChat.ts:21-28` · function · ×1 files · ×2 uses
 
 ```ts
 export async function openChatOn(path: string, threadId: string | undefined): Promise<OpenedWorkbenchChat>

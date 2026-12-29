@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)
+- [`src/frontend/features/pi/projectThread.ts`](projectThread.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](useSkillCommands.ts.md)
 
@@ -52,7 +53,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`piDraftKey`](#interface-piDraftKey) | function | ×7 | ×9 | The composer's draft key of session `sessionKey`. | `src/frontend/features/pi/composerInput.ts:15-17` |
+| [`piDraftKey`](#interface-piDraftKey) | function | ×8 | ×10 | The composer's draft key of session `sessionKey`. | `src/frontend/features/pi/composerInput.ts:15-17` |
+| [`newThreadSessionKey`](#interface-newThreadSessionKey) | function | ×4 | ×6 |  | `src/frontend/features/pi/composerInput.ts:99-101` |
 | [`ComposerAction`](#interface-ComposerAction) | type | ×1 | ×3 | `!cmd` runs in the session's shell, `!!cmd` keeps its output out of the model's context, `/compact [instructions]`… | `src/frontend/features/pi/composerInput.ts:9-12` |
 | [`commandNames`](#interface-commandNames) | function | ×1 | ×1 | The names a `/` or `$` token is highlighted for, skills as `skill:&lt;name>`. | `src/frontend/features/pi/composerInput.ts:36-38` |
 | [`composerAction`](#interface-composerAction) | function | ×1 | ×1 | The action of sending `message`, which is `typed` and the staged texts. Only typed text ever reaches the shell. | `src/frontend/features/pi/composerInput.ts:41-51` |
@@ -63,13 +65,21 @@ Facts:
 
 <a id="interface-piDraftKey"></a>
 
-**`piDraftKey`** · `src/frontend/features/pi/composerInput.ts:15-17` · function · ×7 files · ×9 uses
+**`piDraftKey`** · `src/frontend/features/pi/composerInput.ts:15-17` · function · ×8 files · ×10 uses
 
 ```ts
 export function piDraftKey(sessionKey: string): string
 ```
 
 The composer's draft key of session `sessionKey`.
+
+<a id="interface-newThreadSessionKey"></a>
+
+**`newThreadSessionKey`** · `src/frontend/features/pi/composerInput.ts:99-101` · function · ×4 files · ×6 uses
+
+```ts
+export function newThreadSessionKey(repo: string): string
+```
 
 <a id="interface-ComposerAction"></a>
 

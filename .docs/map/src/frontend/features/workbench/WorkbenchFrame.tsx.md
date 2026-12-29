@@ -24,12 +24,25 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
+- [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
+- [`src/frontend/components/ui/SidebarTakeover.tsx`](../../components/ui/SidebarTakeover.tsx.md)
+- [`src/frontend/components/ui/center.ts`](../../components/ui/center.ts.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../../components/ui/snap-view/SnapContent.tsx.md)
-- [`src/frontend/components/ui/top-bar/TopBar.tsx`](../../components/ui/top-bar/TopBar.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarFit.tsx`](../../components/ui/top-bar/TopBarFit.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
+- [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
+- [`src/frontend/features/workbench/JoinedHalves.tsx`](JoinedHalves.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchChat.tsx`](WorkbenchChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](WorkbenchSplit.tsx.md)
+- [`src/frontend/features/workbench/arrangement.ts`](arrangement.ts.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](snapWorkbenchView.tsx.md)
+- [`src/frontend/features/workbench/useScaledWhileResizing.ts`](useScaledWhileResizing.ts.md)
+- [`src/frontend/hooks/useElementSize.ts`](../../hooks/useElementSize.ts.md)
+- [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
+- [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
+- [`src/frontend/lib/pointer.ts`](../../lib/pointer.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -45,14 +58,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EditorNote`](#interface-EditorNote) | function | ×6 | ×16 | A quiet centered note filling a page or chat. A parent that is no flex column needs `h-full`. | `src/frontend/features/workbench/WorkbenchFrame.tsx:103-105` |
-| [`WorkbenchFrame`](#interface-WorkbenchFrame) | function | ×2 | ×2 | Neovim's page and the rendered pane side by side or alone, the chat drawer on the right. A hidden pane stays mounted. A… | `src/frontend/features/workbench/WorkbenchFrame.tsx:17-89` |
-| [`PanePage`](#interface-PanePage) | function | ×1 | ×2 | A page of the split, sized by `layout` and centered in its pane. | `src/frontend/features/workbench/WorkbenchFrame.tsx:92-100` |
-| [`WorkbenchNotice`](#interface-WorkbenchNotice) | function | ×1 | ×2 |  | `src/frontend/features/workbench/WorkbenchFrame.tsx:107-109` |
+| [`EditorNote`](#interface-EditorNote) | function | ×6 | ×14 | A quiet centered note filling a page or chat. A parent that is no flex column needs `h-full`. | `src/frontend/features/workbench/WorkbenchFrame.tsx:245-247` |
+| [`WorkbenchFrame`](#interface-WorkbenchFrame) | function | ×2 | ×2 | The parts of a workbench where `places` puts them. The document's halves stay mounted wherever they go, also out of… | `src/frontend/features/workbench/WorkbenchFrame.tsx:78-219` |
+| [`WorkbenchNotice`](#interface-WorkbenchNotice) | function | ×2 | ×4 |  | `src/frontend/features/workbench/WorkbenchFrame.tsx:249-251` |
+| [`PanePage`](#interface-PanePage) | function | ×1 | ×2 | A page sized by `layout` and centered in its pane. | `src/frontend/features/workbench/WorkbenchFrame.tsx:234-242` |
 
 <a id="interface-EditorNote"></a>
 
-**`EditorNote`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:103-105` · function · ×6 files · ×16 uses
+**`EditorNote`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:245-247` · function · ×6 files · ×14 uses
 
 ```tsx
 export function EditorNote({ children, className, role }: { children: ReactNode; className?: string; role?: "status" })
@@ -62,42 +75,44 @@ A quiet centered note filling a page or chat. A parent that is no flex column ne
 
 <a id="interface-WorkbenchFrame"></a>
 
-**`WorkbenchFrame`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:17-89` · function · ×2 files · ×2 uses
+**`WorkbenchFrame`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:78-219` · function · ×2 files · ×2 uses
 
 ```tsx
-export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, renderPane, chat, status, center, snap }: {
-  /** Ignored without an editor, which shows `render`. */
-  view: WorkbenchView
-  onViewChange: (view: WorkbenchView) => void
-  /** Neovim's page content. Null: no editor pane, no view switch, the pane takes the width. */
-  editor: ReactNode | null
+export function WorkbenchFrame({ places, framedView, onFramedViewChange, title, editor: renderEditor, renderPane, renderChat, status, editorActions, snap }: {
+  places: WorkbenchPlaces
+  framedView: FramedView
+  onFramedViewChange: (view: FramedView) => void
+  title: string
+  /** Neovim's page content. Null: there is no editor to open. */
+  editor: ((layout: PaneLayout) => ReactNode) | null
   /** Draws inside a box of Neovim's page height, so `top` and `bottom` are 0. */
   renderPane: (layout: PaneLayout) => ReactNode
-  chat: ReactNode
+  renderChat: (place: ChatPlace) => ReactNode
+  /** What the document says of itself, e.g. its build. It stays with the document. */
   status?: ReactNode
-  center?: ReactNode
-  /** Without it the document cannot leave the tab. */
-  snap?: WorkbenchSnap
+  /** Controls that write into the editor, shown with it. */
+  editorActions?: ReactNode
+  snap: WorkbenchSnap
 })
 ```
 
-Neovim's page and the rendered pane side by side or alone, the chat drawer on the right. A hidden pane stays mounted.
-A document that left the tab (`snap.isFramed`) shows one pane in its frame, the tab then shows `chat` alone.
+The parts of a workbench where `places` puts them. The document's halves stay mounted wherever they go, also out of view.
+A document that left the tab (`snap.isFramed`) shows one half in its frame, the tab then shows the chat alone.
+
+<a id="interface-WorkbenchNotice"></a>
+
+**`WorkbenchNotice`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:249-251` · function · ×2 files · ×4 uses
+
+```tsx
+export function WorkbenchNotice({ children }: { children: ReactNode })
+```
 
 <a id="interface-PanePage"></a>
 
-**`PanePage`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:92-100` · function · ×1 files · ×2 uses
+**`PanePage`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:234-242` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PanePage({ layout, children }: { layout: PaneLayout; children: ReactNode })
 ```
 
-A page of the split, sized by `layout` and centered in its pane.
-
-<a id="interface-WorkbenchNotice"></a>
-
-**`WorkbenchNotice`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:107-109` · function · ×1 files · ×2 uses
-
-```tsx
-export function WorkbenchNotice({ children }: { children: ReactNode })
-```
+A page sized by `layout` and centered in its pane.

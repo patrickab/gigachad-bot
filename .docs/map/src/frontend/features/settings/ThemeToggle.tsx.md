@@ -28,11 +28,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThemeToggle`](#interface-ThemeToggle) | function | ×2 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
+| [`ThemeToggle`](#interface-ThemeToggle) | function | ×2 | ×6 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 
 <a id="interface-ThemeToggle"></a>
 
-**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-32` · function · ×2 files · ×5 uses
+**`ThemeToggle`** · `src/frontend/features/settings/ThemeToggle.tsx:10-32` · function · ×2 files · ×6 uses
 
 ```tsx
 export function ThemeToggle()

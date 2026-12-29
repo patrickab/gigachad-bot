@@ -35,6 +35,7 @@ Facts:
 - [`src/frontend/components/diagram/PictureHost.tsx`](../../components/diagram/PictureHost.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/pages.ts`](../../components/ui/pages.ts.md)
+- [`src/frontend/features/editor/openDocuments.ts`](../editor/openDocuments.ts.md)
 - [`src/frontend/features/editor/useEditorView.ts`](../editor/useEditorView.ts.md)
 - [`src/frontend/features/editor/usePreviewEdits.ts`](../editor/usePreviewEdits.ts.md)
 - [`src/frontend/features/workbench/InsertIntoDocument.tsx`](InsertIntoDocument.tsx.md)
@@ -53,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 |  | `src/frontend/features/workbench/MarkdownWorkbench.tsx:108-120` |
+| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 |  | `src/frontend/features/workbench/MarkdownWorkbench.tsx:117-129` |
 
 <a id="interface-MarkdownWorkbench"></a>
 
-**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:108-120` · function · ×0 files · ×0 uses
+**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:117-129` · function · ×0 files · ×0 uses
 
 ```tsx
 export function MarkdownWorkbench({ projectSlug, onNavigate, ...props }: MarkdownWorkbenchProps)

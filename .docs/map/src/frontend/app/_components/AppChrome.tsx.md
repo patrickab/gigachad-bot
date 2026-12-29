@@ -27,12 +27,19 @@ Facts:
 
 - [`src/frontend/app/_components/AppSidebar.tsx`](AppSidebar.tsx.md)
 - [`src/frontend/components/ui/ErrorBoundary.tsx`](../../components/ui/ErrorBoundary.tsx.md)
+- [`src/frontend/components/ui/center.ts`](../../components/ui/center.ts.md)
+- [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](../../components/ui/snap-view/ModeKeys.tsx.md)
+- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
+- [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
+- [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../../features/chat/ChatContainer.tsx.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../../features/chat/ChatPicker.tsx.md)
+- [`src/frontend/features/navigation/SidebarContext.tsx`](../../features/navigation/SidebarContext.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/settings/LazySettings.ts`](../../features/settings/LazySettings.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -42,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppChrome`](#interface-AppChrome) | function | ×1 | ×2 |  | `src/frontend/app/_components/AppChrome.tsx:24-48` |
+| [`AppChrome`](#interface-AppChrome) | function | ×1 | ×2 |  | `src/frontend/app/_components/AppChrome.tsx:31-70` |
 
 <a id="interface-AppChrome"></a>
 
-**`AppChrome`** · `src/frontend/app/_components/AppChrome.tsx:24-48` · function · ×1 files · ×2 uses
+**`AppChrome`** · `src/frontend/app/_components/AppChrome.tsx:31-70` · function · ×1 files · ×2 uses
 
 ```tsx
 export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewChat, onOpenItem, reveal, children }: AppChromeProps)

@@ -30,6 +30,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/Collapse.tsx`](../../components/ui/Collapse.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/InlineText.tsx`](../../components/ui/InlineText.tsx.md)
 - [`src/frontend/components/ui/ListRow.tsx`](../../components/ui/ListRow.tsx.md)
@@ -44,9 +45,11 @@ Facts:
 - [`src/frontend/features/threads/useSupervisedWork.ts`](../threads/useSupervisedWork.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/hooks/useResetOnChange.ts`](../../hooks/useResetOnChange.ts.md)
+- [`src/frontend/hooks/useStoredJson.ts`](../../hooks/useStoredJson.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
+- [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -58,12 +61,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionInbox`](#interface-SessionInbox) | function | ×1 | ×1 | Unarchived sessions only, newest first in each group; nothing without one. | `src/frontend/features/pi/SessionInbox.tsx:78-147` |
-| [`inboxOrder`](#interface-inboxOrder) | function | ×1 | ×1 | The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. | `src/frontend/features/pi/SessionInbox.tsx:56-75` |
+| [`SessionInbox`](#interface-SessionInbox) | function | ×1 | ×1 | Unarchived sessions only, newest first in each group; nothing without one. | `src/frontend/features/pi/SessionInbox.tsx:83-161` |
+| [`inboxOrder`](#interface-inboxOrder) | function | ×1 | ×1 | The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. | `src/frontend/features/pi/SessionInbox.tsx:61-80` |
 
 <a id="interface-SessionInbox"></a>
 
-**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:78-147` · function · ×1 files · ×1 uses
+**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:83-161` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem) => void })
@@ -73,7 +76,7 @@ Unarchived sessions only, newest first in each group; nothing without one.
 
 <a id="interface-inboxOrder"></a>
 
-**`inboxOrder`** · `src/frontend/features/pi/SessionInbox.tsx:56-75` · function · ×1 files · ×1 uses
+**`inboxOrder`** · `src/frontend/features/pi/SessionInbox.tsx:61-80` · function · ×1 files · ×1 uses
 
 ```tsx
 export async function inboxOrder(): Promise<SessionRow[]>

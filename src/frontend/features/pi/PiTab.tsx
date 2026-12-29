@@ -23,7 +23,7 @@ import { useThreadShell } from "@/features/threads/useThreadShell"
 import type { Attachment, PiView } from "@/lib/domain/types"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import type { ChatInputHandle, SendOutcome } from "@/features/conversation/composer/ChatInput"
-import { piDraftKey } from "./composerInput"
+import { piDraftKey, newThreadSessionKey } from "./composerInput"
 import { AgentPicker, ThreadAgentLabel } from "./AgentPicker"
 import { COMPOSER_PICKER_PANEL_CLASS, COMPOSER_PICKER_TRIGGER_CLASS, HostPicker } from "./HostPicker"
 import { PiWorkspacePicker } from "./PiWorkspacePicker"
@@ -40,7 +40,7 @@ import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
 import { useThreadWork } from "./useThreadWork"
 import { PublishFrontThread } from "./frontThread"
 import { findingsView } from "./findings/snapFindingsView"
-import { toggleToolByKey } from "@/components/ui/snap-view/sidebarTools"
+import { toggleMode } from "@/components/ui/snap-view/sidebarTools"
 import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { useThreadPreview } from "./useThreadPreview"
 import { ThreadWidgets } from "./ThreadWidgets"
@@ -99,10 +99,6 @@ export function useLaunchHarness(): LaunchHarness {
   }
   if (!picked) return { choice, controls: null, modelRef: null }
   return { choice, controls: threadModelControls(harnesses, picked, setPicked).controls, modelRef: picked }
-}
-
-export function newThreadSessionKey(repo: string): string {
-  return `new:${repo}`
 }
 
 const NO_STATUS_LINES = {}
@@ -189,7 +185,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   const [fixInsertion, setFixInsertion] = useState<PiInsertion | null>(null)
   const insertFix = useCallback((text: string) => setFixInsertion({ id: Date.now(), text }), [])
   const repositories = usePiRepositories()
-  usePlainKeys({ i: () => toggleToolByKey(findingsView) })
+  usePlainKeys({ i: () => toggleMode(findingsView) })
   return (
     <ThreadWidgets threadId={threadId}>
       <ThreadTabView

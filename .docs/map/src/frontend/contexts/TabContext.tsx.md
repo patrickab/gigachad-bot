@@ -59,6 +59,7 @@ Facts:
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../components/ui/snap-view/SnapContent.tsx.md)
+- [`src/frontend/components/ui/snap-view/Stage.tsx`](../components/ui/snap-view/Stage.tsx.md)
 - [`src/frontend/components/ui/snap-view/TabView.tsx`](../components/ui/snap-view/TabView.tsx.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../components/ui/snap-view/defineSnapView.ts.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](tabWorkingDirectory.ts.md)
@@ -73,6 +74,7 @@ Facts:
 - [`src/frontend/features/conversation/useAttachmentLabel.ts`](../features/conversation/useAttachmentLabel.ts.md)
 - [`src/frontend/features/conversation/useConversationRecording.ts`](../features/conversation/useConversationRecording.ts.md)
 - [`src/frontend/features/editor/DockedViews.tsx`](../features/editor/DockedViews.tsx.md)
+- [`src/frontend/features/editor/FilePanel.tsx`](../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/architecture/useNodeClipboard.ts`](../features/editor/architecture/useNodeClipboard.ts.md)
@@ -104,11 +106,13 @@ Facts:
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../features/pi/ThreadWidgets.tsx.md)
 - [`src/frontend/features/pi/frontThread.ts`](../features/pi/frontThread.ts.md)
+- [`src/frontend/features/pi/projectThread.ts`](../features/pi/projectThread.ts.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../features/pi/useThreadPreview.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../features/threads/threadWorkspace.ts.md)
+- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../features/workbench/snapWorkbenchView.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useFactoryNotices.ts`](../hooks/useFactoryNotices.ts.md)
@@ -119,18 +123,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](#interface-useTabActive) | function | ×28 | ×30 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
+| [`useTabActive`](#interface-useTabActive) | function | ×30 | ×32 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×25 | ×50 |  | `src/frontend/contexts/TabContext.tsx:13-45` |
-| [`useTab`](#interface-useTab) | function | ×17 | ×20 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
+| [`useTab`](#interface-useTab) | function | ×18 | ×21 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`threadItem`](#interface-threadItem) | function | ×9 | ×9 |  | `src/frontend/contexts/TabContext.tsx:69-71` |
+| [`useTabId`](#interface-useTabId) | function | ×8 | ×9 | Id of the enclosing tab, in the app's chrome of the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:174-176` |
 | [`piThreadOf`](#interface-piThreadOf) | function | ×7 | ×17 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:109-111` |
-| [`useTabId`](#interface-useTabId) | function | ×7 | ×8 | Id of the enclosing tab, in the app's chrome of the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:174-176` |
-| [`fileItem`](#interface-fileItem) | function | ×6 | ×5 |  | `src/frontend/contexts/TabContext.tsx:73-75` |
-| [`shownItem`](#interface-shownItem) | function | ×6 | ×11 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:94-96` |
+| [`shownItem`](#interface-shownItem) | function | ×7 | ×12 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:94-96` |
+| [`fileItem`](#interface-fileItem) | function | ×6 | ×6 |  | `src/frontend/contexts/TabContext.tsx:73-75` |
 | [`Tab`](#interface-Tab) | interface | ×5 | ×57 |  | `src/frontend/contexts/TabContext.tsx:77-91` |
+| [`newPiItem`](#interface-newPiItem) | function | ×4 | ×4 |  | `src/frontend/contexts/TabContext.tsx:64-67` |
 | [`useMarkTabActivity`](#interface-useMarkTabActivity) | function | ×4 | ×4 | Marks the enclosing tab as worked in, for the tab picker's order. | `src/frontend/contexts/TabContext.tsx:190-194` |
 | [`itemOf`](#interface-itemOf) | function | ×3 | ×6 |  | `src/frontend/contexts/TabContext.tsx:103-106` |
-| [`newPiItem`](#interface-newPiItem) | function | ×3 | ×3 |  | `src/frontend/contexts/TabContext.tsx:64-67` |
 | [`showingItem`](#interface-showingItem) | function | ×3 | ×12 |  | `src/frontend/contexts/TabContext.tsx:113-115` |
 | [`useTabShown`](#interface-useTabShown) | function | ×3 | ×3 | Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab. | `src/frontend/contexts/TabContext.tsx:200-204` |
 | [`useTabValue`](#interface-useTabValue) | function | ×3 | ×3 | The enclosing tab, in the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:147-150` |
@@ -150,7 +154,7 @@ Facts:
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×28 files · ×30 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×30 files · ×32 uses
 
 ```tsx
 export function useTabActive(): boolean
@@ -168,7 +172,7 @@ export interface WorkspaceItem
 
 <a id="interface-useTab"></a>
 
-**`useTab`** · `src/frontend/contexts/TabContext.tsx:153-157` · function · ×17 files · ×20 uses
+**`useTab`** · `src/frontend/contexts/TabContext.tsx:153-157` · function · ×18 files · ×21 uses
 
 ```tsx
 export function useTab(): TabContextValue
@@ -184,6 +188,16 @@ The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabMa
 export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, projectSlug: string | null): WorkspaceItem
 ```
 
+<a id="interface-useTabId"></a>
+
+**`useTabId`** · `src/frontend/contexts/TabContext.tsx:174-176` · function · ×8 files · ×9 uses
+
+```tsx
+export function useTabId(): string | null
+```
+
+Id of the enclosing tab, in the app's chrome of the tab in front, null outside both.
+
 <a id="interface-piThreadOf"></a>
 
 **`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:109-111` · function · ×7 files · ×17 uses
@@ -194,27 +208,9 @@ export function piThreadOf(tab: Tab): string | null
 
 The agent thread the tab shows, null on any other surface or before its first message.
 
-<a id="interface-useTabId"></a>
-
-**`useTabId`** · `src/frontend/contexts/TabContext.tsx:174-176` · function · ×7 files · ×8 uses
-
-```tsx
-export function useTabId(): string | null
-```
-
-Id of the enclosing tab, in the app's chrome of the tab in front, null outside both.
-
-<a id="interface-fileItem"></a>
-
-**`fileItem`** · `src/frontend/contexts/TabContext.tsx:73-75` · function · ×6 files · ×5 uses
-
-```tsx
-export function fileItem(path: string, projectSlug: string | null, isWorkbenchAvailable: boolean): WorkspaceItem
-```
-
 <a id="interface-shownItem"></a>
 
-**`shownItem`** · `src/frontend/contexts/TabContext.tsx:94-96` · function · ×6 files · ×11 uses
+**`shownItem`** · `src/frontend/contexts/TabContext.tsx:94-96` · function · ×7 files · ×12 uses
 
 ```tsx
 export function shownItem(tab: Tab): WorkspaceItem | null
@@ -222,12 +218,28 @@ export function shownItem(tab: Tab): WorkspaceItem | null
 
 The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat).
 
+<a id="interface-fileItem"></a>
+
+**`fileItem`** · `src/frontend/contexts/TabContext.tsx:73-75` · function · ×6 files · ×6 uses
+
+```tsx
+export function fileItem(path: string, projectSlug: string | null, isWorkbenchAvailable: boolean): WorkspaceItem
+```
+
 <a id="interface-Tab"></a>
 
 **`Tab`** · `src/frontend/contexts/TabContext.tsx:77-91` · interface · ×5 files · ×57 uses
 
 ```tsx
 export interface Tab
+```
+
+<a id="interface-newPiItem"></a>
+
+**`newPiItem`** · `src/frontend/contexts/TabContext.tsx:64-67` · function · ×4 files · ×4 uses
+
+```tsx
+export function newPiItem(directory: string, projectSlug: string | null): WorkspaceItem
 ```
 
 <a id="interface-useMarkTabActivity"></a>
@@ -246,14 +258,6 @@ Marks the enclosing tab as worked in, for the tab picker's order.
 
 ```tsx
 export function itemOf<K extends WorkspaceItem["kind"]>(tab: Tab, kind: K): (WorkspaceItem & { kind: K }) | null
-```
-
-<a id="interface-newPiItem"></a>
-
-**`newPiItem`** · `src/frontend/contexts/TabContext.tsx:64-67` · function · ×3 files · ×3 uses
-
-```tsx
-export function newPiItem(directory: string, projectSlug: string | null): WorkspaceItem
 ```
 
 <a id="interface-showingItem"></a>

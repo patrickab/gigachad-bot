@@ -1,4 +1,4 @@
-// The workbench of one Markdown file: Neovim, its rendered preview, which can be edited, and the chat drawer.
+// The workbench of one Markdown file: Neovim, its rendered preview, which can be edited, and the chat.
 "use client"
 
 import { useCallback, useState } from "react"
@@ -13,10 +13,11 @@ import { selectionToMarkdown } from "@/components/content/markdown/selectionToMa
 import { PictureHost } from "@/components/diagram/PictureHost"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { followFileLink, isToolArtifact } from "@/features/editor/useEditorView"
+import { useSavesOnMove } from "@/features/editor/openDocuments"
 import { usePreviewEdits } from "@/features/editor/usePreviewEdits"
 import { writeRootFile } from "@/lib/client"
 import { dirName } from "@/lib/paths"
-import { cn } from "@/lib/utils"
+import { cn, errorMessage } from "@/lib/utils"
 import { InsertIntoDocument } from "./InsertIntoDocument"
 import { FRAMED_PAGE, PREVIEW_PAGE } from "@/components/ui/pages"
 import { useWorkbenchNotice, type ReportNotice } from "./useWorkbenchNotice"
@@ -41,13 +42,21 @@ function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, ref
   onNavigate: (path: string) => void
   onNotice: ReportNotice
 }) {
-  const { shownText, edit } = usePreviewEdits({
+  const { shownText, edit, settled } = usePreviewEdits({
     text,
     unsaved,
     editUnsaved,
     write: useCallback((next, base) => writeRootFile(path, next, base), [path]),
     refresh: useCallback(() => refresh(path), [path, refresh]),
     report: useCallback((notice) => onNotice("preview", notice), [onNotice]),
+  })
+  // An edit still on its way to Neovim would miss the workbench's own save. A refused one is reported already
+  useSavesOnMove(path, async () => {
+    if (!await settled()) return false
+    return saveUnsaved().then(() => true, (cause: unknown) => {
+      onNotice("preview", errorMessage(cause, "The edit was not saved, so the document stays open"))
+      return false
+    })
   })
   const hasComments = useComments(comments.recipient).length > 0
   const [page, setPage] = useState<HTMLElement | null>(null)
@@ -114,7 +123,7 @@ export function MarkdownWorkbench({ projectSlug, onNavigate, ...props }: Markdow
       renderPane={(pane) => <MarkdownPage key={props.path} path={props.path} onNavigate={onNavigate} onNotice={notices.report} {...pane} />}
       notices={notices}
       quoteLanguage="markdown"
-      center={(editor) => <InsertIntoDocument path={props.path} projectSlug={projectSlug} editor={editor} onNotice={notices.report} />}
+      editorActions={(editor) => <InsertIntoDocument path={props.path} projectSlug={projectSlug} editor={editor} onNotice={notices.report} />}
     />
   )
 }

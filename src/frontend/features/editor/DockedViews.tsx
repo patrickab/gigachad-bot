@@ -30,7 +30,7 @@ export function DockedViews() {
   const tabId = useTabId()
   const views = useStore(openViews)
   if (tabId === null) return null
-  return views.filter((view) => view.dockedIn === tabId).map((view) => {
+  return views.filter((view) => view.dockedIn === tabId && !view.isStage).map((view) => {
     const kind = snapViewKind(view.kind)
     return kind && <ViewTab key={view.id} view={view} kind={kind} />
   })

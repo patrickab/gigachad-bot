@@ -18,6 +18,7 @@ Provides:
 - [`src/frontend/features/latex/useSynctex.ts`](../latex/useSynctex.ts.md)
 - [`src/frontend/features/workbench/InsertIntoDocument.tsx`](InsertIntoDocument.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](MarkdownWorkbench.tsx.md)
+- [`src/frontend/features/workbench/NotebookWorkbench.tsx`](NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
 
 ## Interfaces
@@ -25,7 +26,7 @@ Provides:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ReportNotice`](#interface-ReportNotice) | type | ×5 | ×7 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:7` |
-| [`useWorkbenchNotice`](#interface-useWorkbenchNotice) | function | ×2 | ×2 | The latest notice wins. Reporting null clears it only when it came from the same source. | `src/frontend/features/workbench/useWorkbenchNotice.ts:15-21` |
+| [`useWorkbenchNotice`](#interface-useWorkbenchNotice) | function | ×3 | ×3 | The latest notice wins. Reporting null clears it only when it came from the same source. | `src/frontend/features/workbench/useWorkbenchNotice.ts:15-21` |
 | [`WorkbenchNoticeChannel`](#interface-WorkbenchNoticeChannel) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/useWorkbenchNotice.ts:9-12` |
 
 <a id="interface-ReportNotice"></a>
@@ -40,7 +41,7 @@ Report what went wrong in `source`, null once its next attempt worked.
 
 <a id="interface-useWorkbenchNotice"></a>
 
-**`useWorkbenchNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:15-21` · function · ×2 files · ×2 uses
+**`useWorkbenchNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:15-21` · function · ×3 files · ×3 uses
 
 ```ts
 export function useWorkbenchNotice(): WorkbenchNoticeChannel

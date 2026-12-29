@@ -46,7 +46,7 @@ Chat replies and text recognition come back as event streams from a POST request
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×26 | ×35 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×26 | ×36 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
 | [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×26 | ×232 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
 | [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×23 | ×213 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`, absolute (also `blob:` and `data:`) or a backend path from `/api` on. Rejects with `ApiError`… | `src/frontend/lib/client/http/bytes.ts:6-8` |
@@ -65,7 +65,7 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`request`](http/request.ts.md#interface-request) | function | ×1 | ×1 | The JSON answer of the backend route at `path`, which starts below `/api`. | `src/frontend/lib/client/http/request.ts:182-184` |
 | [`settleRunningToolCalls`](http/streaming.ts.md#interface-settleRunningToolCalls) | function | ×1 | ×1 | Ends the tool calls of `msg` that still run as failed with `reason`, in place. | `src/frontend/lib/client/http/streaming.ts:62-80` |
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:13-18` · class · ×26 files · ×35 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:13-18` · class · ×26 files · ×36 uses
 
 ```ts
 export class ApiError extends Error

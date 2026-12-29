@@ -34,6 +34,8 @@ export interface LiveThreadState {
   revision: number
   connection: ConnectionState
   error: string | null
+  /** The last read found no such thread: it was deleted. */
+  isMissing: boolean
   /** Notices that arrived live, oldest first, each shown for `NOTICE_DURATION_MS`; never filled from a read. */
   notices: LiveNotice[]
 }
@@ -98,7 +100,7 @@ export function seedThreadSummary(summary: ThreadSummary): void {
 }
 
 function initialState(): LiveThreadState {
-  return { summary: null, thread: emptyThreadState(), isLoaded: false, hasLoadedUiParts: false, revision: 0, connection: "connecting", error: null, notices: [] }
+  return { summary: null, thread: emptyThreadState(), isLoaded: false, hasLoadedUiParts: false, revision: 0, connection: "connecting", error: null, isMissing: false, notices: [] }
 }
 
 /** `read`'s answer, or none when the thread's harness lacks the capability (409). */
@@ -280,14 +282,14 @@ function createLiveThread(threadId: string): LiveThread {
         const placed = withToolStatusLines(withUiParts(withNewestHistory, threadId, uiParts ?? []), threadId, toolStatusLines)
         const { revision } = store.get()
         const isFirstLoad = revision === 0
-        update({ summary, thread: withLiveProgress(placed, threadId, store.get().thread), isLoaded: true, hasLoadedUiParts: uiParts !== null, revision: revision + 1, error: null })
+        update({ summary, thread: withLiveProgress(placed, threadId, store.get().thread), isLoaded: true, hasLoadedUiParts: uiParts !== null, revision: revision + 1, error: null, isMissing: false })
         flush()
         // A readout reads the sums itself when it mounts
         if (!isFirstLoad) threadUsageResource(threadId).invalidate()
       },
       (error: unknown) => {
         if (generation !== reloadGeneration) return
-        update({ error: messageOf(error) })
+        update({ error: messageOf(error), isMissing: error instanceof ApiError && error.status === 404 })
         if (isTransientFailure(error)) scheduleReloadRetry()
       },
     )

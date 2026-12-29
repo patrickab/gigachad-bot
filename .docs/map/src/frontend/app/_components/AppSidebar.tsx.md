@@ -38,6 +38,7 @@ Facts:
 - [`src/frontend/features/chat/useEnabledTools.ts`](../../features/chat/useEnabledTools.ts.md)
 - [`src/frontend/features/navigation/Sidebar.tsx`](../../features/navigation/Sidebar.tsx.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../../features/navigation/SidebarContext.tsx.md)
+- [`src/frontend/features/schedules/snapScheduleView.tsx`](../../features/schedules/snapScheduleView.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../../features/settings/SettingsMenu.tsx.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
@@ -51,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | Takes only stable callbacks and stores the chat stream never touches, so streamed tokens do not re-render navigation | `src/frontend/app/_components/AppSidebar.tsx:34-69` |
+| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | Takes only stable callbacks and stores the chat stream never touches, so streamed tokens do not re-render navigation | `src/frontend/app/_components/AppSidebar.tsx:36-71` |
 
 <a id="interface-AppSidebar"></a>
 
-**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:34-69` · constant · ×1 files · ×1 uses
+**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:36-71` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const AppSidebar

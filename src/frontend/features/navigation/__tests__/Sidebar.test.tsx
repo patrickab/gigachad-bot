@@ -795,7 +795,7 @@ describe("Project navigation", () => {
     expect(section.queryByRole("button", { name: "tool" })).not.toBeInTheDocument()
   })
 
-  it("opens the factory of any workspace, registering its checkout first unless the engine knows it, for host access only", async () => {
+  it("opens the task board of any workspace, registering its checkout first unless the engine knows it, for host access only", async () => {
     pi.repositories = piRepositories("known", "fresh", "broken")
     pi.threads = [piThread("a", "/git/known"), piThread("b", "/git/fresh"), piThread("c", "/git/broken")]
     login.hostAccess = true
@@ -809,28 +809,31 @@ describe("Project navigation", () => {
     const adds = () => api.callFactory.mock.calls.filter(([action]) => action === "repos.add")
     const onItemOpen = vi.fn()
     const view = render(<Sidebar onItemOpen={onItemOpen} />)
+    const pick = (name: string) => {
+      fireEvent.click(rowMenuItem(view, name, `Open task board for ${name}`))
+    }
     await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("repos.list"))
     await act(async () => {})
 
-    fireEvent.click(view.getByRole("button", { name: "Open factory for known" }))
+    pick("known")
     await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "factory", path: "/git/known", projectSlug: null }))
     expect(added).toBe(0)
 
-    fireEvent.click(view.getByRole("button", { name: "Open factory for fresh" }))
+    pick("fresh")
     await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "factory", path: "/git/fresh", projectSlug: null }))
     expect(adds()).toEqual([["repos.add", { repo: "/git/fresh" }]])
 
-    fireEvent.click(view.getByRole("button", { name: "Open factory for fresh" }))
+    pick("fresh")
     await waitFor(() => expect(onItemOpen).toHaveBeenCalledTimes(3))
     expect(adds()).toHaveLength(1)
 
-    fireEvent.click(view.getByRole("button", { name: "Open factory for broken" }))
+    pick("broken")
     expect(await view.findByRole("alert")).toHaveTextContent("/git/broken is not inside a git repository")
     expect(onItemOpen).toHaveBeenCalledTimes(3)
 
     login.hostAccess = false
     view.rerender(inTab(nextTab(), <Sidebar onItemOpen={onItemOpen} />))
-    expect(view.queryByRole("button", { name: /Open factory for/ })).not.toBeInTheDocument()
+    expect(view.queryByRole("button", { name: "More actions for known" })).not.toBeInTheDocument()
   })
 
   it("asks before it deletes a session with unmerged work, and brings it back on Cancel", async () => {

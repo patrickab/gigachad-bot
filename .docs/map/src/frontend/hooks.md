@@ -43,6 +43,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useFactoryRead.ts`](hooks/useFactoryRead.ts.md)           | React hook through which a view reads a list of the agent factory and keeps it current while visible |
 | [`useFileOpening.ts`](hooks/useFileOpening.ts.md)           | Finishes the timing of opening a file once a view shows its content, or cancels it when loading fails. |
 | [`useFollowFiles.ts`](hooks/useFollowFiles.ts.md)           | React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents |
+| [`useIsHydrated.ts`](hooks/useIsHydrated.ts.md)             | Whether the page has taken over its prerendered HTML: only then may a component render a portal. |
 | [`useIsMounted.ts`](hooks/useIsMounted.ts.md)               | Tells a late asynchronous answer whether its component is still on screen. |
 | [`useLatestRequest.ts`](hooks/useLatestRequest.ts.md)       | React hook that lets only the newest of several overlapping requests deliver its answer |
 | [`useLatexBuild.ts`](hooks/useLatexBuild.ts.md)             | React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes |
@@ -145,16 +146,16 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×37 | ×71 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
+| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×39 | ×74 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×35 | ×37 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×35 | ×58 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×32 | ×36 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×31 | ×38 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
-| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×31 | ×46 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×20 | ×23 | Current time in ms, renewed every `intervalMs` while `active`. | `src/frontend/hooks/useNowMs.ts:7-15` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×20 | ×33 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes. | `src/frontend/hooks/useResetOnChange.ts:7-13` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×12 | ×13 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
-| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×10 | ×11 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
+| [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×11 | ×12 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
 | [`useQuietResource`](hooks/useResource.ts.md#interface-useQuietResource) | function | ×10 | ×13 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×10 | ×12 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:13-26` |
@@ -175,18 +176,19 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×4 | ×4 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:7-14` |
 | [`useFileOpening`](hooks/useFileOpening.ts.md#interface-useFileOpening) | function | ×4 | ×5 |  | `src/frontend/hooks/useFileOpening.ts:7-12` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a press outside `ref` while `active`. | `src/frontend/hooks/useOutsidePress.ts:8-16` |
+| [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×4 | ×5 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×4 | ×4 |  | `src/frontend/hooks/useTwoFingerGesture.ts:19-87` |
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×3 | ×3 |  | `src/frontend/hooks/useRootFileDocument.ts:17` |
 | [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:38-40` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path`: the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:77-161` |
 | [`useFactoryNotices`](hooks/useFactoryNotices.ts.md#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each… | `src/frontend/hooks/useFactoryNotices.ts:28-69` |
+| [`useIsHydrated`](hooks/useIsHydrated.ts.md#interface-useIsHydrated) | function | ×3 | ×3 | False while hydrating: a portal rendered then makes React discard the prerendered page and draw it anew. | `src/frontend/hooks/useIsHydrated.ts:9-11` |
 | [`useIsMounted`](hooks/useIsMounted.ts.md#interface-useIsMounted) | function | ×3 | ×3 |  | `src/frontend/hooks/useIsMounted.ts:4-11` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | `run` hands a request's answer or failure to its callbacks unless a later `run` or `cancel` overtook it. | `src/frontend/hooks/useLatestRequest.ts:11-32` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×3 | ×3 | `resource`'s value, undefined until loaded, and why its startup read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:40-44` |
-| [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×3 | ×4 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×4 | The value is null when missing or `key` is null, and is kept in sync across components and tabs. Setting null removes… | `src/frontend/hooks/useStoredString.ts:27-33` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Rewrites the camera on a resize of the frame in `ref` and on a change of `hostScale`. | `src/frontend/hooks/useViewportReframe.ts:22-56` |
-| [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×3 |  | `src/frontend/hooks/useDocumentChat.ts:30-49` |
+| [`DocumentChat`](hooks/useDocumentChat.ts.md#interface-DocumentChat) | interface | ×2 | ×4 |  | `src/frontend/hooks/useDocumentChat.ts:30-49` |
 | [`DocumentCodec`](hooks/useRootFileDocument.ts.md#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:12-15` |
 | [`loadFailureOf`](hooks/useRootFileDocument.ts.md#interface-loadFailureOf) | function | ×2 | ×2 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:43-49` |
 | [`useBusyCount`](hooks/useBusyCount.ts.md#interface-useBusyCount) | function | ×2 | ×2 |  | `src/frontend/hooks/useBusyCount.ts:6-17` |
@@ -200,7 +202,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`LatexBuildState`](hooks/useLatexBuild.ts.md#interface-LatexBuildState) | interface | ×1 | ×2 |  | `src/frontend/hooks/useLatexBuild.ts:19-26` |
 | [`lastLineBounds`](hooks/useSelectionAction.ts.md#interface-lastLineBounds) | function | ×1 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:9-11` |
 | [`liftToTopLayer`](hooks/useTopLayer.ts.md#interface-liftToTopLayer) | function | ×1 | ×1 | Lift `menu` above everything at the place it has now, and keep it there relative to `anchor` while something scrolls.… | `src/frontend/hooks/useTopLayer.ts:10-44` |
-| [`openChatOn`](hooks/useDocumentChat.ts.md#interface-openChatOn) | function | ×1 | ×1 | Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread. | `src/frontend/hooks/useDocumentChat.ts:21-28` |
+| [`openChatOn`](hooks/useDocumentChat.ts.md#interface-openChatOn) | function | ×1 | ×2 | Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread. | `src/frontend/hooks/useDocumentChat.ts:21-28` |
 | [`useConnectionState`](hooks/useConnectionState.ts.md#interface-useConnectionState) | function | ×1 | ×1 | The aggregate state of the data layer's streams; `open` on the server and before hydration. | `src/frontend/hooks/useConnectionState.ts:10-12` |
 | [`useDebouncedCall`](hooks/useDebouncedSave.ts.md#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, at the latest `maxWaitMs` after the… | `src/frontend/hooks/useDebouncedSave.ts:12-38` |
 | [`useDebouncedSave`](hooks/useDebouncedSave.ts.md#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount, null saves nothing. The returned… | `src/frontend/hooks/useDebouncedSave.ts:44-61` |
@@ -218,7 +220,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×1 | ×1 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:34-78` |
 | [`writeStoredString`](hooks/useStoredString.ts.md#interface-writeStoredString) | function | ×1 | ×1 | Null removes the key. Readers in this tab see the change. | `src/frontend/hooks/useStoredString.ts:20-24` |
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:9` · function · ×37 files · ×71 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:9` · function · ×39 files · ×74 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void
@@ -233,6 +235,14 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 ```
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
+
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×35 files · ×58 uses
+
+```ts
+export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
+```
+
+`select` must return a primitive or a reference the value holds, never a new object.
 
 **`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×32 files · ×36 uses
 
@@ -254,14 +264,6 @@ export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Prom
 ```
 
 `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments.
-
-**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×31 files · ×46 uses
-
-```ts
-export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
-```
-
-`select` must return a primitive or a reference the value holds, never a new object.
 
 **`useNowMs`** · `src/frontend/hooks/useNowMs.ts:7-15` · function · ×20 files · ×23 uses
 
@@ -299,7 +301,7 @@ Run `load` at once and then every `intervalMs`, never twice at the same time.
 - `load` gets a signal that aborts when polling stops, so a late result can be dropped
 - `load` may be an inline closure: the latest one is called
 
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×10 files · ×11 uses
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×11 files · ×12 uses
 
 ```ts
 export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
@@ -477,6 +479,17 @@ export function useOutsidePress(
 
 Call `onOutside` on a press outside `ref` while `active`.
 
+**`useStoredJson`** · `src/frontend/hooks/useStoredJson.ts:24-31` · function · ×4 files · ×5 uses
+
+```ts
+export function useStoredJson<T>(key: string, parse: (raw: unknown) => T): [T, (update: (latest: T) => T) => void]
+```
+
+JSON value under `key` in `localStorage`, kept in sync across components and tabs.
+
+- `parse` turns the decoded JSON (undefined when missing or malformed) into a `T`, which must survive `JSON.stringify`; it must be stable
+- `update` applies to the stored value, so a write from another tab is not lost
+
 **`useTwoFingerGesture`** · `src/frontend/hooks/useTwoFingerGesture.ts:19-87` · function · ×4 files · ×4 uses
 
 ```ts
@@ -524,6 +537,14 @@ its topics or reopened connection, never twice at the same time.
 - Changed topics cause one run
 - `read` may be an inline closure: the latest one is called
 
+**`useIsHydrated`** · `src/frontend/hooks/useIsHydrated.ts:9-11` · function · ×3 files · ×3 uses
+
+```ts
+export function useIsHydrated(): boolean
+```
+
+False while hydrating: a portal rendered then makes React discard the prerendered page and draw it anew.
+
 **`useIsMounted`** · `src/frontend/hooks/useIsMounted.ts:4-11` · function · ×3 files · ×3 uses
 
 ```ts
@@ -548,17 +569,6 @@ export function useResourceState<T>(label: string, resource: Resource<T>, enable
 
 `resource`'s value, undefined until loaded, and why its startup read failed. Loads while `enabled` and still unloaded.
 
-**`useStoredJson`** · `src/frontend/hooks/useStoredJson.ts:24-31` · function · ×3 files · ×4 uses
-
-```ts
-export function useStoredJson<T>(key: string, parse: (raw: unknown) => T): [T, (update: (latest: T) => T) => void]
-```
-
-JSON value under `key` in `localStorage`, kept in sync across components and tabs.
-
-- `parse` turns the decoded JSON (undefined when missing or malformed) into a `T`, which must survive `JSON.stringify`; it must be stable
-- `update` applies to the stored value, so a write from another tab is not lost
-
 **`useStoredString`** · `src/frontend/hooks/useStoredString.ts:27-33` · function · ×3 files · ×4 uses
 
 ```ts
@@ -575,7 +585,7 @@ export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostSca
 
 Rewrites the camera on a resize of the frame in `ref` and on a change of `hostScale`.
 
-**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:30-49` · interface · ×2 files · ×3 uses
+**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:30-49` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface DocumentChat
@@ -692,7 +702,7 @@ export function liftToTopLayer(anchor: HTMLElement, menu: HTMLElement): (() => v
 Lift `menu` above everything at the place it has now, and keep it there relative to `anchor` while something scrolls.
 Returns the undo, nothing for a menu left alone: one not placed absolutely in `anchor`, one under CSS zoom, a browser without popovers.
 
-**`openChatOn`** · `src/frontend/hooks/useDocumentChat.ts:21-28` · function · ×1 files · ×1 uses
+**`openChatOn`** · `src/frontend/hooks/useDocumentChat.ts:21-28` · function · ×1 files · ×2 uses
 
 ```ts
 export async function openChatOn(path: string, threadId: string | undefined): Promise<OpenedWorkbenchChat>

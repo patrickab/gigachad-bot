@@ -5,7 +5,7 @@ import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { chatProjectOf, showingItem, shownItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { holdsFile, ITEM_KINDS, type ShownName } from "@/features/navigation/itemKinds"
 import { relocatedWorkbenchPath, workbenchKindOf } from "@/lib/domain/workbench"
-import { baseName, isInside, kindOf } from "@/lib/paths"
+import { baseName, isInside, isNotebookPath, kindOf } from "@/lib/paths"
 
 /** The open tabs, one of them in front. */
 export interface OpenTabs { tabs: Tab[]; activeId: string }
@@ -52,12 +52,12 @@ export function projectOfMovedFile(path: string, currentSlug: string | null): st
  * `tab` after the file `oldPath` moved to `newPath`, `tab` itself when it does not hold it.
  *
  * - The item takes the project of `newPath`, the tab too unless its chat covers the item
- * - A workbench item keeps its editor session
+ * - A workbench item and a notebook keep their editor session
  */
 export function renamedTab(tab: Tab, oldPath: string, newPath: string): Tab {
   const item = tab.workspaceItem
   if (!item || item.path !== oldPath || !holdsFile(item)) return tab
-  const sessionKey = item.kind === "workbench" ? { sessionKey: item.sessionKey ?? oldPath } : {}
+  const sessionKey = item.kind === "workbench" || isNotebookPath(newPath) ? { sessionKey: item.sessionKey ?? oldPath } : {}
   const movedItem = { ...item, path: newPath, projectSlug: projectOfMovedFile(newPath, item.projectSlug), viewName: undefined, ...sessionKey }
   return { ...tab, projectSlug: tab.itemHidden ? tab.projectSlug : movedItem.projectSlug, workspaceItem: movedItem }
 }

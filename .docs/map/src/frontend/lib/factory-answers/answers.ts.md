@@ -43,7 +43,6 @@ Facts:
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/factory/panel/AgentLine.tsx`](../../features/factory/panel/AgentLine.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../../features/factory/panel/FactoryDocs.tsx.md)
-- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](../../features/factory/panel/InsightBlockers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightContext.tsx`](../../features/factory/panel/InsightContext.tsx.md)
 - [`src/frontend/features/factory/panel/InsightHandOvers.tsx`](../../features/factory/panel/InsightHandOvers.tsx.md)
@@ -84,8 +83,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`AgentType`](#interface-AgentType) | type | ×11 | ×25 |  | `src/frontend/lib/factory-answers/answers.ts:727` |
 | [`WorkGraph`](generated-answers.ts.md#interface-WorkGraph) | re-export | ×10 | ×17 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:15` |
-| [`WorkNode`](generated-answers.ts.md#interface-WorkNode) | re-export | ×6 | ×47 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:15` |
 | [`BrainstormSettledPlan`](#interface-BrainstormSettledPlan) | type | ×5 | ×6 | An ended plan as its closed row shows it. | `src/frontend/lib/factory-answers/answers.ts:1340-1351` |
+| [`WorkNode`](generated-answers.ts.md#interface-WorkNode) | re-export | ×5 | ×46 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:15` |
 | [`Tier`](#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:207` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×7 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:1298-1314` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×3 | ×14 |  | `src/frontend/lib/factory-answers/answers.ts:699` |
@@ -331,12 +330,6 @@ export type AgentType
 
 Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkGraph)
 
-<a id="interface-WorkNode"></a>
-
-**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:15` · re-export · ×6 files · ×47 uses
-
-Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkNode)
-
 <a id="interface-BrainstormSettledPlan"></a>
 
 **`BrainstormSettledPlan`** · `src/frontend/lib/factory-answers/answers.ts:1340-1351` · type · ×5 files · ×6 uses
@@ -346,6 +339,12 @@ export type BrainstormSettledPlan
 ```
 
 An ended plan as its closed row shows it.
+
+<a id="interface-WorkNode"></a>
+
+**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:15` · re-export · ×5 files · ×46 uses
+
+Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](generated-answers.ts.md#interface-WorkNode)
 
 <a id="interface-Tier"></a>
 

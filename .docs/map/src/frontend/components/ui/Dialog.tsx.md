@@ -20,6 +20,7 @@ Facts:
 
 - [`src/frontend/components/ui/FloatingWindow.tsx`](FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/controlClasses.ts`](controlClasses.ts.md)
+- [`src/frontend/hooks/useIsHydrated.ts`](../../hooks/useIsHydrated.ts.md)
 
 ## Imported by
 
@@ -31,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConfirmDialog`](#interface-ConfirmDialog) | function | ×3 | ×3 |  | `src/frontend/components/ui/Dialog.tsx:11-42` |
+| [`ConfirmDialog`](#interface-ConfirmDialog) | function | ×3 | ×3 |  | `src/frontend/components/ui/Dialog.tsx:12-44` |
 
 <a id="interface-ConfirmDialog"></a>
 
-**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:11-42` · function · ×3 files · ×3 uses
+**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:12-44` · function · ×3 files · ×3 uses
 
 ```tsx
 export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {

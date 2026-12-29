@@ -1,7 +1,8 @@
 // The sidebar's inbox: the recent sessions and those that still need attention, grouped by what they need.
 // Unmerged work keeps its session listed: its idle worktree is released, and nothing else would tell of its branch.
 import { useState } from "react"
-import { Archive, GitBranch, Pencil, Pin } from "lucide-react"
+import { Archive, ChevronRight, GitBranch, Pencil, Pin } from "lucide-react"
+import { Collapse } from "@/components/ui/Collapse"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { InlineText } from "@/components/ui/InlineText"
 import { ListRow } from "@/components/ui/ListRow"
@@ -13,18 +14,22 @@ import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { useUnmergedThreads, useHeldWorkspaces, useWatchedThreadWorkspace, workspaceJob } from "@/features/threads/threadWorkspace"
 import { TimeLeft, timeLeftMs } from "@/features/threads/WorkspaceProgress"
 import { mergeFailure } from "@/features/threads/mergeSteps"
+import { useStoredJson } from "@/hooks/useStoredJson"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { archiveSessionRow, currentReadMarks, IDLE_SESSION_STATUS, renameSessionRow, sessionRowsResource, sessionStatus, subagentThreadsResource, threadWorkspaceResource, unmergedThreadsResource, type SessionRow, type SessionStatus } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { shortPath } from "@/lib/paths"
-import { compactElapsed, errorMessage } from "@/lib/utils"
+import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
+import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { PiStatusDot } from "./usePiSidebar"
 
 const INBOX_AGE_MS = 60 * 60_000
 
 const INBOX_GROUPS = ["Needs you", "Running", "Pinned", "Recent"] as const
 type InboxGroup = typeof INBOX_GROUPS[number]
+
+const parseShutGroups = (raw: unknown): InboxGroup[] => Array.isArray(raw) ? INBOX_GROUPS.filter((group) => raw.includes(group)) : []
 
 // Reviews, merges, waves and subagents run without the user, so they count as running
 function inboxGroup({ waiting, failed, running, workspaceJob, mergeFailure, factoryWork, hasSubagents }: SessionStatus, pinned: boolean): InboxGroup {
@@ -86,6 +91,8 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   const archived = new Set(listed.filter((row) => row.thread.archived).map((row) => row.key))
   useResetOnChange(JSON.stringify([...archived]), () => setArchiving((current) => new Set([...current].filter((key) => !archived.has(key)))))
   const [error, setError] = useState("")
+  const [shutGroups, updateShutGroups] = useStoredJson(DEVICE_SETTINGS.inboxGroups.key, parseShutGroups)
+  const toggleGroup = (group: InboxGroup) => updateShutGroups((latest) => latest.includes(group) ? latest.filter((other) => other !== group) : [...latest, group])
   // Of every session, so one whose merge began in its tab is listed too
   const workspaces = useHeldWorkspaces(listed.map((row) => row.key).sort())
   const unmerged = useUnmergedThreads()
@@ -132,15 +139,22 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
     <ErrorText className="px-2 py-1">{error}</ErrorText>
     {INBOX_GROUPS.map((group) => {
       const members = groups.get(group)
+      const isOpen = !shutGroups.includes(group)
       return members && <section key={group} aria-label={group}>
-        <h2 className="flex h-7 items-center px-2 text-xs font-medium text-ink-subtle">{group}</h2>
-        <ul>
+        <h2>
+          <button type="button" aria-expanded={isOpen} onClick={() => toggleGroup(group)} className="flex h-7 w-full items-center gap-2 rounded px-2 text-xs font-medium text-ink-subtle transition-colors hover:text-ink">
+            <ChevronRight aria-hidden className={cn("h-3 w-3 shrink-0 transition-transform", isOpen && "rotate-90")} />
+            {group}
+            {!isOpen && <span className="text-[10px] tabular-nums text-ink-faint">{members.length}</span>}
+          </button>
+        </h2>
+        <Collapse open={isOpen}><ul>
           {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} need={needOf(statusOf(row), group)} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
             project={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
             onOpen={() => onOpenItem?.(threadItem(row.thread, null))} isRenaming={renaming?.key === row.key}
             onStartRename={() => setRenaming({ key: row.key, group })} onRename={(title) => rename(row, title)}
             onEndRename={() => setRenaming((current) => current?.key === row.key ? null : current)} onArchive={() => void archive(row)} />)}
-        </ul>
+        </ul></Collapse>
       </section>
     })}
   </section></>

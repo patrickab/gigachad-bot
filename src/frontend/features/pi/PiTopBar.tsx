@@ -210,7 +210,7 @@ export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
   const tone = usage ? `inline-flex items-center ${contextTone(usage.tokens)}` : ""
   const activeCount = <span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin text-working" />{active}</span>
   return (
-    <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted">
+    <span data-context-usage aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted">
       {active > 0 && <>{openAgentWindow && activeAgents
         ? <ActiveAgentsPopover agents={activeAgents} count={activeCount} openAgentWindow={openAgentWindow} />
         : activeCount}{usage && <Dot />}</>}
@@ -289,7 +289,8 @@ export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHea
     <div className="flex min-w-0 flex-1 items-center gap-1">
       {header && <span className="flex shrink-0 px-1"><StatusDot tone={header.tone} /></span>}
       {shown && <PiThinkingSelector controls={shown} />}
-      {shown && <PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={header?.harnessChoice} />}
+      {/* A long model name gives way in a narrow panel */}
+      {shown && <div className="min-w-0 [&_*]:min-w-0 [&_button]:max-w-full"><PiModelDropdown controls={shown} modelProps={modelProps} harnessChoice={header?.harnessChoice} /></div>}
       <div className="ml-auto flex shrink-0 items-center">
         <PiUsage stats={header?.controls.stats ?? null} context={header?.controls.context} harnessSessionId={header?.controls.harnessSessionId} activeAgents={header?.activeAgents} />
         {actions}

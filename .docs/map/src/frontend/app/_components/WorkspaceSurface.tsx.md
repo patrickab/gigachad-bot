@@ -46,9 +46,12 @@ Facts:
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/PanelToggleButton.tsx`](../../components/ui/PanelToggleButton.tsx.md)
+- [`src/frontend/components/ui/SidebarTakeover.tsx`](../../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/snap-view/TabView.tsx`](../../components/ui/snap-view/TabView.tsx.md)
+- [`src/frontend/components/ui/snap-view/content.ts`](../../components/ui/snap-view/content.ts.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../../components/ui/snap-view/openViews.ts.md)
+- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/components/ui/top-bar/TopBar.tsx`](../../components/ui/top-bar/TopBar.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarFit.tsx`](../../components/ui/top-bar/TopBarFit.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
@@ -61,6 +64,7 @@ Facts:
 - [`src/frontend/features/editor/architecture/LazyArchitectureWindow.ts`](../../features/editor/architecture/LazyArchitectureWindow.ts.md)
 - [`src/frontend/features/editor/canvas/LazyCanvas.ts`](../../features/editor/canvas/LazyCanvas.ts.md)
 - [`src/frontend/features/editor/diff/LazyDiffViewer.ts`](../../features/editor/diff/LazyDiffViewer.ts.md)
+- [`src/frontend/features/editor/openDocuments.ts`](../../features/editor/openDocuments.ts.md)
 - [`src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts`](../../features/editor/pdf/LazyAnnotatedPdfViewer.ts.md)
 - [`src/frontend/features/editor/pdf/LazyPdfAssistant.ts`](../../features/editor/pdf/LazyPdfAssistant.ts.md)
 - [`src/frontend/features/editor/snapViews.tsx`](../../features/editor/snapViews.tsx.md)
@@ -80,6 +84,7 @@ Facts:
 - [`src/frontend/features/settings/ThemeToggle.tsx`](../../features/settings/ThemeToggle.tsx.md)
 - [`src/frontend/features/sharing/ShareButton.tsx`](../../features/sharing/ShareButton.tsx.md)
 - [`src/frontend/features/workbench/LazyWorkbench.ts`](../../features/workbench/LazyWorkbench.ts.md)
+- [`src/frontend/features/workbench/arrangement.ts`](../../features/workbench/arrangement.ts.md)
 - [`src/frontend/features/workbench/snapWorkbenchView.tsx`](../../features/workbench/snapWorkbenchView.tsx.md)
 - [`src/frontend/features/workbench/usePreparedWorkbench.ts`](../../features/workbench/usePreparedWorkbench.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
@@ -101,13 +106,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:59` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:160-462` |
-| [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface under the sidebar cards, over the whole width of the app and tab, by setting its `left` and `right`… | `src/frontend/app/_components/WorkspaceSurface.tsx:133-158` |
+| [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:65` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:166-498` |
+| [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface under the sidebar cards, over the whole width of the app and tab, by setting its `left` and `right`… | `src/frontend/app/_components/WorkspaceSurface.tsx:139-164` |
 
 <a id="interface-ModelProps"></a>
 
-**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:59` · type · ×1 files · ×1 uses
+**`ModelProps`** · `src/frontend/app/_components/WorkspaceSurface.tsx:65` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ModelProps
@@ -115,7 +120,7 @@ export type ModelProps
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:160-462` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:166-498` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps)
@@ -123,7 +128,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
 
 <a id="interface-useSidebarInsets"></a>
 
-**`useSidebarInsets`** · `src/frontend/app/_components/WorkspaceSurface.tsx:133-158` · function · ×0 files · ×0 uses
+**`useSidebarInsets`** · `src/frontend/app/_components/WorkspaceSurface.tsx:139-164` · function · ×0 files · ×0 uses
 
 ```tsx
 export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runsUnderSidebars: boolean)

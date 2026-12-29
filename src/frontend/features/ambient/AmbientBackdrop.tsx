@@ -18,6 +18,15 @@ const SCENE_FOLLOW_SHARE_PER_FRAME = 0.16
 const LOST_CONTEXT_WAIT_MS = 3000
 const MAX_CONTEXT_RETRY_MS = 60_000
 
+// Renderers that draw on the processor: a moving sea there takes every core and slows the whole page
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|basic render/i
+
+function isDrawnInSoftware(canvas: HTMLCanvasElement): boolean {
+  const gl = canvas.getContext("webgl2")
+  const info = gl?.getExtension("WEBGL_debug_renderer_info")
+  return Boolean(gl && info && SOFTWARE_RENDERER.test(String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))))
+}
+
 function toRgb(cssColor: string): [number, number, number] {
   const [red, green, blue] = toRgba(cssColor) ?? [0, 0, 0]
   return [red / 255, green / 255, blue / 255]
@@ -27,7 +36,7 @@ function toRgb(cssColor: string): [number, number, number] {
  * A fixed layer under the whole app, showing wherever the shell paints no surface of its own.
  *
  * - The scene follows the newest `anchorScene` on screen and stays where that left it
- * - Stands still for reduced motion and while the window has no focus
+ * - Stands still for reduced motion, while the window has no focus and where the browser draws without a graphics card
  * - Hidden while it has no picture, so the page color shows
  */
 export function AmbientBackdrop() {
@@ -121,6 +130,7 @@ function NightOcean() {
     if (!canvas) return
     ambientCanvas.set(canvas)
     const isMotionReduced = prefersReducedMotion()
+    let isAlwaysStill = isMotionReduced
     let scene: typeof DEFAULT_SCENE | null = null
     const frame = (): NightOceanFrame => {
       const anchor = readSceneAnchor()
@@ -139,7 +149,7 @@ function NightOcean() {
       }
       const { horizon, moonX, moonY } = scene ?? DEFAULT_SCENE
       // Not the `blur` event: it also fires when the focus moves into an embedded frame of the app
-      const still = isMotionReduced || !document.hasFocus()
+      const still = isAlwaysStill || !document.hasFocus()
       return { ...colorsRef.current, horizon, moon: [moonX, moonY], still }
     }
     let replace: ReturnType<typeof setTimeout> | undefined
@@ -155,7 +165,8 @@ function NightOcean() {
         replace = setTimeout(() => setCanvasKey((key) => key + 1), LOST_CONTEXT_WAIT_MS)
       },
     })
-    if (!stop) {
+    if (stop) isAlwaysStill ||= isDrawnInSoftware(canvas)
+    else {
       // No context at all (WebGL refused after a GPU reset): try again on a fresh canvas
       const wait = Math.min(MAX_CONTEXT_RETRY_MS, LOST_CONTEXT_WAIT_MS * 2 ** canvasKey)
       replace = setTimeout(() => setCanvasKey((key) => key + 1), wait)

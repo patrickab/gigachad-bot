@@ -17,6 +17,7 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import { cn, errorMessage } from "@/lib/utils"
 import { withoutFileLead } from "@/lib/workbenchLead"
 import type { DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
+import type { ShownThread } from "./WorkbenchChat"
 import { EditorNote } from "./WorkbenchFrame"
 
 const ICON_BUTTON = "rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink"
@@ -109,45 +110,71 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
   </>
 }
 
-/** One file's chat in the tab's file panel. A new thread starts on the shown thread's model. */
-export function DocumentChat({ chat, width, onClose, modelProps, insertion, onInserted, outgoing }: {
+interface DocumentThreadProps {
   chat: DocumentChatState
-  width: number
-  onClose: () => void
+  /** Shown in place of `chat`'s thread. */
+  visited?: ShownThread | null
   modelProps: PiCatalogProps
   insertion?: PiInsertion | null
   onInserted?: () => void
   outgoing?: OutgoingText | null
-}) {
-  const [bar, setBar] = useState<HTMLDivElement | null>(null)
+}
+
+/** The open thread of `chat`, null while it opens or may not be sent anything yet. */
+export function threadOf({ opened, pending, lead, onLeadSent }: DocumentChatState): ShownThread | null {
+  return opened && !pending ? { threadId: opened.thread.threadId, cwd: opened.thread.cwd, lead, onLeadSent } : null
+}
+
+/** A file's thread, its controls drawn into `bar`. A new thread starts on the shown thread's model. */
+function DocumentThread({ chat, visited, bar, modelProps, insertion, onInserted, outgoing }: DocumentThreadProps & { bar: HTMLElement | null }) {
   const { opened, error, pending } = chat
+  const thread = visited ?? threadOf(chat)
   const inBar = (header: ThreadHeaderProps | null) => bar && createPortal(
     <PiPanelBar header={header} modelProps={modelProps} actions={<SessionMenu chat={chat} onNew={() => chat.reset(header?.summary?.model ?? null)} />} />,
     bar,
   )
 
+  return <>
+    {opened && error && <ErrorText className="px-4 pt-2">{error}</ErrorText>}
+    {opened?.pdfText?.state === "failed" && <ErrorText className="px-4 pt-2">The PDF&apos;s text could not be extracted</ErrorText>}
+    {thread ? (
+      <ThreadView
+        key={thread.threadId}
+        threadId={thread.threadId}
+        cwd={thread.cwd}
+        renderHeader={inBar}
+        insertion={insertion}
+        onInserted={onInserted}
+        outgoing={outgoing}
+        lead={thread.lead}
+        onLeadSent={thread.onLeadSent}
+      />
+    ) : <>
+      {inBar(null)}
+      <EditorNote role="status">
+        {error && !opened ? <ErrorText>{error}</ErrorText> : pending ? "Extracting the PDF text…" : "Loading…"}
+      </EditorNote>
+    </>}
+  </>
+}
+
+/** One file's chat in the tab's file panel. */
+export function DocumentChat({ width, onClose, ...thread }: DocumentThreadProps & { width: number; onClose: () => void }) {
+  const [bar, setBar] = useState<HTMLDivElement | null>(null)
   return (
     <FilePanel label="Chat" bare onClose={onClose} width={width} actions={<div ref={setBar} className="flex min-w-0 flex-1" />}>
-      {opened && error && <ErrorText className="px-4 pt-2">{error}</ErrorText>}
-      {opened?.pdfText?.state === "failed" && <ErrorText className="px-4 pt-2">The PDF&apos;s text could not be extracted</ErrorText>}
-      {opened && !pending ? (
-        <ThreadView
-          key={opened.thread.threadId}
-          threadId={opened.thread.threadId}
-          cwd={opened.thread.cwd}
-          renderHeader={inBar}
-          insertion={insertion}
-          onInserted={onInserted}
-          outgoing={outgoing}
-          lead={chat.lead}
-          onLeadSent={chat.onLeadSent}
-        />
-      ) : <>
-        {inBar(null)}
-        <EditorNote role="status">
-          {error && !opened ? <ErrorText>{error}</ErrorText> : pending ? "Extracting the PDF text…" : "Loading…"}
-        </EditorNote>
-      </>}
+      <DocumentThread bar={bar} {...thread} />
     </FilePanel>
+  )
+}
+
+/** One file's chat in the left sidebar. */
+export function SidebarDocumentChat(thread: DocumentThreadProps) {
+  const [bar, setBar] = useState<HTMLDivElement | null>(null)
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div ref={setBar} className="flex h-9 shrink-0 items-center px-3 text-[11px] text-ink-subtle" />
+      <DocumentThread bar={bar} {...thread} />
+    </div>
   )
 }

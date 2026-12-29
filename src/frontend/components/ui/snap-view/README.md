@@ -26,11 +26,22 @@ openSnapView(plotView, { path, projectSlug })
 
 ## A tool of the sidebar
 
-`sidebarTool: { order, windowSize }` gives a kind a button in the sidebar's head (`sidebarTools.ts`): memory, zettelkasten, scheduled tasks, findings, factory.
+`sidebarTool: { order, scope, altKey, windowSize }` makes a kind a **mode** (`sidebarTools.ts`): its list in the left sidebar with everything opened from it.
+
+| Region | Holds | Opened with |
+|---|---|---|
+| Navigator (left sidebar) | the mode's list | `enterMode`, `toggleMode` |
+| Stage (middle, over the chat) | one large view, e.g. the graph of all plans | `showStage` |
+| Inspector (side panel) | details of what was picked | `showContent` |
+
+- `scope` decides where its button is: `app` in the sidebar's head (memory, zettelkasten), `project` in the project's strip (factory, findings), `settings` in the settings menu (scheduled tasks)
+- One way out: `leaveMode` closes the list and all views opened from it (`OpenView.mode`) and puts the sidebar back. A view taken out as a window stays
+- Each tab has its own mode; the sidebar follows the tab in front
+- A project's mode shows that project (`useModeRepo`), or the session in front while it belongs to it
+- `ModeKeys` is the keyboard: Alt+`altKey` toggles, arrows walk the list, Escape closes the stage, then the mode, then what the tab shows (`stepOutOfTab`: a workbench goes back to its chat, then closes). Its Escape is heard last, after menus, windows and a running turn
 
 - Its button opens it in the sidebar, is lit while the tool is open anywhere, and closes it. The head itself never changes
-- A shortcut opens it with `toggleToolByKey`, also in a shut or covered sidebar; closing the tool puts that back
-- One tool takes the place of another, which closes and later opens again at its `path`. Any other view in the sidebar floats again
+- One tool takes the place of another, which closes and later opens again at its `path`. Any other view in the sidebar, e.g. a canvas, is covered and returns once the tool leaves
 - Its content is made of `components/ui/Library.tsx` (search, sections, cards) and `ListRow.tsx`, a page to edit of `EditorPage.tsx`, so it looks alike in the sidebar and in a window
 - It opens tabs with `useOpenItem()`
 

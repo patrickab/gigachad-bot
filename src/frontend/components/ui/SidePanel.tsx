@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
+import { isGliding, isResizing, SNAP_IN_PX, SNAP_OUT_PX, stretched } from "@/components/ui/center"
 import { capturePointerDrag } from "@/lib/pointer"
 import { cn } from "@/lib/utils"
 
@@ -25,6 +26,10 @@ interface SideCard {
   width: number
   /** Makes the inner edge a drag handle; runs with the final width. */
   onWidthChange?: (width: number) => void
+  /**
+   * Widest card beside the center. Pulled further it stretches over the center like a rubber band, then lets go of the pointer
+   * and reports a greater width: its owner decides what the snap does. A card wider than this is pulled back the same way.
+   */
   maxWidth?: number
 }
 
@@ -62,21 +67,28 @@ function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() =>
   const shown = useRef({ open, isSheet })
   /** Ends the running drag's listeners and body styles, null while not dragging. */
   const stopDrag = useRef<(() => void) | null>(null)
+  /** Eases the card back when a drag ended where its owner does not let it stay. */
+  const [dragCount, setDragCount] = useState(0)
   const reduceMotion = useReducedMotion()
   const settled = useEffectEvent(() => { if (!open) onShut?.() })
 
   useEffect(() => {
-    if (stopDrag.current) return
     const previous = shown.current
+    if (stopDrag.current) {
+      if (previous.open === open) return
+      stopDrag.current()
+      stopDrag.current = null
+    }
     shown.current = { open, isSheet }
     // A sheet follows its box, and a switch between card and sheet, at once
     const isSheetInvolved = isSheet || previous.isSheet
-    const isInstant = reduceMotion || (isSheetInvolved && previous.open === open)
+    // Easing after the edge another sidebar is dragged by, this one would trail behind the hand
+    const isInstant = reduceMotion || isGliding.get() || isResizing.get() || (isSheetInvolved && previous.open === open)
     // The content keeps its open extent while the card eases, so it slides instead of reflowing
     if (open) contentExtent.set(extent)
     const controls = animate(cardExtent, open ? extent : 0, { duration: isInstant ? 0 : EASE_S, ease: "easeOut", onComplete: () => settled() })
     return controls.stop
-  }, [open, extent, isSheet, cardExtent, contentExtent, reduceMotion])
+  }, [open, extent, isSheet, cardExtent, contentExtent, reduceMotion, dragCount])
   // A drag cut short by unmounting (e.g. closing the tab) must not leave the app unselectable
   useEffect(() => () => stopDrag.current?.(), [])
 
@@ -84,24 +96,40 @@ function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() =>
   const handleEdgePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || placement.side === "bottom" || !placement.onWidthChange) return
     event.preventDefault()
-    const { side, onWidthChange, maxWidth = MAX_WIDTH } = placement
+    const { side, onWidthChange, maxWidth } = placement
     const startX = event.clientX
     const startWidth = cardExtent.get()
     // The inner edge moves: rightward widens a left card, leftward a right one
     const direction = side === "left" ? 1 : -1
-    const clamp = (px: number) => Math.min(maxWidth, Math.max(MIN_WIDTH, px))
-    stopDrag.current = capturePointerDrag(event.currentTarget, event.pointerId, {
+    const widest = maxWidth ?? MAX_WIDTH
+    const isSnapping = maxWidth !== undefined
+    const isOverCenter = isSnapping && startWidth > widest
+    const clamp = (px: number) => Math.min(widest, Math.max(MIN_WIDTH, px))
+    const finish = (width: number) => {
+      stopDrag.current = null
+      isResizing.set(false)
+      onWidthChange(width)
+      setDragCount((count) => count + 1)
+    }
+    isResizing.set(true)
+    const release = capturePointerDrag(event.currentTarget, event.pointerId, {
       pageCursor: "col-resize",
       onMove: (moved) => {
-        const next = clamp(startWidth + direction * (moved.clientX - startX))
+        const pointerWidth = startWidth + direction * (moved.clientX - startX)
+        const pulled = isOverCenter ? startWidth - pointerWidth : isSnapping ? pointerWidth - widest : 0
+        const next = isOverCenter ? startWidth - stretched(pulled) : clamp(pointerWidth) + stretched(pulled)
         cardExtent.set(next)
         contentExtent.set(next)
+        if (pulled < (isOverCenter ? SNAP_OUT_PX : SNAP_IN_PX)) return
+        release()
+        finish(isOverCenter ? widest : widest + 1)
       },
-      onEnd: () => {
-        stopDrag.current = null
-        onWidthChange(clamp(cardExtent.get()))
-      },
+      onEnd: () => finish(isOverCenter ? startWidth : clamp(cardExtent.get())),
     })
+    stopDrag.current = () => {
+      release()
+      isResizing.set(false)
+    }
   }
 
   const handleGripPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -141,7 +169,10 @@ export function SidePanel({ open, onShut, label, className, children, ref, ...pl
   const isResizable = !isSheet && placement.onWidthChange !== undefined
   const { cardExtent, contentExtent, handleEdgePointerDown, handleGripPointerDown } = usePanelExtent(placement, open, onShut)
   const gutter = useTransform(cardExtent, (px) => Math.min(GUTTER_PX, px))
-  const gutters = { marginLeft: side === "left" ? gutter : 0, marginRight: side === "right" ? gutter : 0 }
+  // Stretched it lies over the center instead of squeezing it
+  const widest = side === "bottom" ? undefined : placement.maxWidth
+  const overlap = useTransform(cardExtent, (px) => widest === undefined ? 0 : Math.min(0, widest - px))
+  const gutters = side === "left" ? { marginLeft: gutter, marginRight: overlap } : { marginLeft: side === "right" ? overlap : 0, marginRight: side === "right" ? gutter : 0 }
   return (
     <motion.aside
       ref={ref}

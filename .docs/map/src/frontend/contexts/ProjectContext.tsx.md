@@ -32,6 +32,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/App.tsx`](../app/_components/App.tsx.md)
+- [`src/frontend/app/_components/AppChrome.tsx`](../app/_components/AppChrome.tsx.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../features/chat/ChatPicker.tsx.md)
 - [`src/frontend/features/conversation/useAttachmentLabel.ts`](../features/conversation/useAttachmentLabel.ts.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../features/editor/canvas/CanvasEditor.tsx.md)
@@ -44,9 +45,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`useProject`](#interface-useProject) | function | ×5 | ×5 |  | `src/frontend/contexts/ProjectContext.tsx:24-26` |
 | [`useDisplayName`](#interface-useDisplayName) | function | ×4 | ×4 | Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`. | `src/frontend/contexts/ProjectContext.tsx:56-59` |
-| [`useProject`](#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:24-26` |
 | [`ProjectProvider`](#interface-ProjectProvider) | function | ×1 | ×2 |  | `src/frontend/contexts/ProjectContext.tsx:61-73` |
+
+<a id="interface-useProject"></a>
+
+**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:24-26` · function · ×5 files · ×5 uses
+
+```tsx
+export function useProject(): ProjectContextState
+```
 
 <a id="interface-useDisplayName"></a>
 
@@ -57,14 +66,6 @@ export function useDisplayName(): (slug: string | null | undefined, path: string
 ```
 
 Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`.
-
-<a id="interface-useProject"></a>
-
-**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:24-26` · function · ×4 files · ×4 uses
-
-```tsx
-export function useProject(): ProjectContextState
-```
 
 <a id="interface-ProjectProvider"></a>
 

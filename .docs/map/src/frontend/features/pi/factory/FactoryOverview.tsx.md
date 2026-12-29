@@ -32,10 +32,9 @@ Facts:
 - [`src/frontend/features/factory/panel/brainstormDocument.ts`](../../factory/panel/brainstormDocument.ts.md)
 - [`src/frontend/features/pi/factory/factoryPaths.ts`](factoryPaths.ts.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
-- [`src/frontend/features/pi/frontThread.ts`](../frontThread.ts.md)
+- [`src/frontend/features/pi/projectThread.ts`](../projectThread.ts.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](../useThreadWork.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../../hooks/useAsyncAction.ts.md)
-- [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
@@ -48,11 +47,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryOverview`](#interface-FactoryOverview) | function | ×0 | ×0 | `isSlim`: it lies in the sidebar, where the trees show no figures. | `src/frontend/features/pi/factory/FactoryOverview.tsx:79-96` |
+| [`FactoryOverview`](#interface-FactoryOverview) | function | ×0 | ×0 | `isSlim`: it lies in the sidebar, where the trees show no figures. | `src/frontend/features/pi/factory/FactoryOverview.tsx:78-95` |
 
 <a id="interface-FactoryOverview"></a>
 
-**`FactoryOverview`** · `src/frontend/features/pi/factory/FactoryOverview.tsx:79-96` · function · ×0 files · ×0 uses
+**`FactoryOverview`** · `src/frontend/features/pi/factory/FactoryOverview.tsx:78-95` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryOverview({ isSlim = false, ...props }: OverviewProps & { isSlim?: boolean })

@@ -3,10 +3,12 @@
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { flushSync } from "react-dom"
 import { Document } from "react-pdf"
 import "react-pdf/dist/Page/AnnotationLayer.css"
 import "react-pdf/dist/Page/TextLayer.css"
 import "./pdf/pdf.css"
+import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { useEventListener } from "@/hooks/useEventListener"
 import { PdfLoadFailure } from "./pdf/PdfLoadFailure"
 import { PdfPageSlot } from "./pdf/PdfPageSlot"
@@ -30,6 +32,8 @@ const A4_ASPECT = Math.SQRT2
 const REVEAL_SHARE_ABOVE = 1 / 3
 /** How long the mark on a revealed spot takes to fade out. */
 const REVEAL_MARK_MS = 1500
+/** Pages are drawn anew once their width rests this long, until then their pictures scale: a drag or zoom would else redraw them every frame. */
+const WIDTH_SETTLE_MS = 150
 
 /** `aspects`: height / width per page. */
 type PdfLayout = { url: string; pdf: PdfDocument; aspects: number[] }
@@ -147,6 +151,7 @@ export function PdfViewer({
     onPageRenderSettledRef.current?.(swapped.url)
   }, [swapped])
 
+  const hasPageBox = pageBox !== undefined
   useEffect(() => {
     const el = rootRef.current
     if (!el) return
@@ -161,15 +166,17 @@ export function PdfViewer({
     update()
 
     const ro = new ResizeObserver(() => {
+      // In the same frame as the page box, else the pages keep their old width for a moment
+      if (hasPageBox) { flushSync(update); return }
       if (timer) clearTimeout(timer)
       timer = setTimeout(update, 150)
     })
     ro.observe(el)
     return () => { ro.disconnect(); if (timer) clearTimeout(timer) }
-  }, [])
+  }, [hasPageBox])
 
   const zoomState = usePdfZoom(scrollRef)
-  const { zoom, rasterZoom } = zoomState
+  const { zoom } = zoomState
 
   useEventListener(scrollRef, "keydown", (e) => {
     if (!numPages) return
@@ -218,7 +225,7 @@ export function PdfViewer({
   const renderWidth = availWidth == null ? RENDER_WIDTH : Math.round(Math.min(pageBox?.width ?? RENDER_WIDTH, availWidth - scrollbarGutters - 2 * PAGE_SIDE_GAP))
 
   const pageWidth = Math.round(renderWidth * zoom)
-  const rasterPageWidth = Math.round(renderWidth * rasterZoom)
+  const rasterPageWidth = useDebouncedValue(pageWidth, WIDTH_SETTLE_MS)
 
   // Keep the spot at the viewport's top edge in place when the width changes. A zoom positions itself (usePdfZoom)
   const prevRenderWidthRef = useRef(renderWidth)

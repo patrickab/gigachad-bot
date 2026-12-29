@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode, type RefCallback } from "react"
 import { createPortal } from "react-dom"
 
-export type TopBarSlotName = "wideToggle" | "pdf" | "drawing" | "view" | "reasoning" | "model" | "usage" | "workbenchStatus" | "center" | "title" | "sessions"
+export type TopBarSlotName = "wideToggle" | "pdf" | "drawing" | "view" | "reasoning" | "model" | "usage" | "workbenchTools" | "documentControls" | "center" | "title" | "sessions"
 
 type Slots = Record<TopBarSlotName, HTMLElement | null>
 
@@ -12,7 +12,7 @@ interface TopBarSlotRegistry {
   register: (name: TopBarSlotName, element: HTMLElement) => () => void
 }
 
-const NO_SLOTS: Slots = { wideToggle: null, pdf: null, drawing: null, view: null, reasoning: null, model: null, usage: null, workbenchStatus: null, center: null, title: null, sessions: null }
+const NO_SLOTS: Slots = { wideToggle: null, pdf: null, drawing: null, view: null, reasoning: null, model: null, usage: null, workbenchTools: null, documentControls: null, center: null, title: null, sessions: null }
 
 const TopBarSlotContext = createContext<TopBarSlotRegistry>({ slots: NO_SLOTS, register: () => () => {} })
 

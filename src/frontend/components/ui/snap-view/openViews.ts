@@ -28,11 +28,15 @@ export interface OpenView extends SnapParams {
   shown?: number
   /** Opened from an overview and not taken elsewhere since: the next thing opened there replaces it. */
   isPreview?: boolean
+  /** Kind of the sidebar's view it was opened from: it closes together with that mode. */
+  mode?: string
+  /** Fills the middle of the tab `dockedIn` instead of its side panel. */
+  isStage?: boolean
 }
 
 /** `dockedIn` of the view in the left sidebar. */
 export const SIDEBAR_DOCK = "sidebar"
-/** `dockedIn` of a closed view that its tab renders: it shows nowhere but keeps e.g. unsaved text. */
+/** `dockedIn` of a view that shows nowhere but keeps e.g. unsaved text: a closed one that its tab renders, or one a tool covers in the left sidebar. */
 export const PUT_AWAY = "away"
 
 const STORAGE_KEY = sessionKey("gigachad:snap-views")
@@ -47,7 +51,19 @@ const CASCADE_STEPS = 6
 /** In stacking order, the last one on top. */
 export const openViews = createStore<readonly OpenView[]>([])
 
-function update(next: readonly OpenView[]) {
+/** Whether a tool took the view's place in the left sidebar. */
+export function isCoveredInSidebar(view: OpenView): boolean {
+  return view.dockedIn === PUT_AWAY && !view.owner
+}
+
+/** `views` with the covered one back in the left sidebar once that is free. */
+function uncovered(views: readonly OpenView[]): readonly OpenView[] {
+  if (views.some((view) => view.dockedIn === SIDEBAR_DOCK)) return views
+  return views.map((view) => isCoveredInSidebar(view) ? { ...view, dockedIn: SIDEBAR_DOCK } : view)
+}
+
+function update(views: readonly OpenView[]) {
+  const next = uncovered(views)
   openViews.set(next)
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next))
@@ -109,17 +125,17 @@ function raise(id: string, change: (view: OpenView) => OpenView) {
 
 /** Show the open view as a window on top, at `rect` or its last place. Returns its id. */
 export function floatView(id: string, rect?: SnapRect): string {
-  raise(id, (view) => ({ ...view, rect: rect ?? view.rect, dockedIn: null, isPreview: undefined }))
+  raise(id, (view) => ({ ...view, rect: rect ?? view.rect, dockedIn: null, isPreview: undefined, mode: undefined, isStage: undefined }))
   return id
 }
 
-/** Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before it floats again. */
-export function dockView(id: string, dock: string) {
+/** Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before it floats again or, with `isCovering`, returns once this one leaves. */
+export function dockView(id: string, dock: string, { isCovering = false } = {}) {
   const views = openViews.get()
   const view = views.find((open) => open.id === id)
   if (!view) return
-  const others = views.filter((open) => open !== view).map((open) => dock === SIDEBAR_DOCK && open.dockedIn === dock ? { ...open, dockedIn: null } : open)
-  update([...others, { ...view, dockedIn: dock, shown: (view.shown ?? 0) + 1 }])
+  const others = views.filter((open) => open !== view).map((open) => dock === SIDEBAR_DOCK && open.dockedIn === dock ? { ...open, dockedIn: isCovering && !open.owner ? PUT_AWAY : null } : open)
+  update([...others, { ...view, dockedIn: dock, isStage: undefined, shown: (view.shown ?? 0) + 1 }])
 }
 
 /**
@@ -131,14 +147,32 @@ export function showBeside(kind: string, params: SnapParams, tabId: string | nul
   if (open?.dockedIn === null || (open && tabId === null)) placeView(open.id)
   else if (open && tabId !== null) dockView(open.id, tabId)
   if (open) return open.id
-  const preview = openViews.get().find((view) => view.isPreview && view.kind === kind && view.dockedIn === tabId)
+  const preview = openViews.get().find((view) => view.isPreview && !view.isStage && view.kind === kind && view.dockedIn === tabId)
   if (preview && tabId !== null) {
     raise(preview.id, (view) => ({ ...view, title: undefined, ...params, shown: (view.shown ?? 0) + 1 }))
     return preview.id
   }
   const id = crypto.randomUUID()
-  update([...openViews.get(), { ...params, id, kind, rect: floatingRect(undefined), dockedIn: tabId, shown: 1, isPreview: true }])
+  update([...openViews.get(), { ...params, id, kind, rect: floatingRect(undefined), dockedIn: tabId, shown: 1, isPreview: true, mode: sidebarKind() }])
   return id
+}
+
+/** Kind of the view docked in the left sidebar, undefined without one. */
+function sidebarKind(): string | undefined {
+  return openViews.get().find((view) => view.dockedIn === SIDEBAR_DOCK)?.kind
+}
+
+/** Fill the middle of tab `tabId` with a view of `kind`, in place of the one there before. Returns its id. */
+export function showOnStage(kind: string, params: SnapParams, tabId: string): string {
+  const id = findView(kind, params)?.id ?? crypto.randomUUID()
+  const others = openViews.get().filter((view) => view.id !== id && !(view.isStage && view.dockedIn === tabId))
+  update([...others, { ...params, id, kind, rect: floatingRect(id), dockedIn: tabId, isStage: true, mode: sidebarKind() }])
+  return id
+}
+
+/** Close what was opened from the mode `kind` in tab `tabId`, in one step. */
+export function closeModeViews(kind: string, tabId: string) {
+  update(closing(openViews.get(), (view) => view.mode === kind && view.dockedIn === tabId))
 }
 
 /** Put the window on top, optionally at a new place. */

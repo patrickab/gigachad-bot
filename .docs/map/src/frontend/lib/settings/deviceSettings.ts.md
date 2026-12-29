@@ -40,6 +40,7 @@ Facts:
 - [`src/frontend/components/ui/columnResize.tsx`](../../components/ui/columnResize.tsx.md)
 - [`src/frontend/components/ui/snap-view/magnet.ts`](../../components/ui/snap-view/magnet.ts.md)
 - [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
+- [`src/frontend/contexts/useShowsSessions.ts`](../../contexts/useShowsSessions.ts.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/OCRPanel.tsx`](../../features/editor/OCRPanel.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureTree.tsx`](../../features/editor/architecture/ArchitectureTree.tsx.md)
@@ -52,22 +53,24 @@ Facts:
 - [`src/frontend/features/navigation/SidebarBody.tsx`](../../features/navigation/SidebarBody.tsx.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../../features/navigation/SidebarContext.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../../features/pi/RepoWiki.tsx.md)
+- [`src/frontend/features/pi/SessionInbox.tsx`](../../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../../features/pi/findings/FindingsOverview.tsx.md)
+- [`src/frontend/features/workbench/JoinedHalves.tsx`](../../features/workbench/JoinedHalves.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](../../features/workbench/WorkbenchSplit.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEVICE_SETTINGS`](#interface-DEVICE_SETTINGS) | constant | ×18 | ×29 |  | `src/frontend/lib/settings/deviceSettings.ts:61-93` |
-| [`useDeviceSetting`](#interface-useDeviceSetting) | function | ×12 | ×15 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:110-114` |
-| [`readDeviceSetting`](#interface-readDeviceSetting) | function | ×4 | ×5 | The value now, for event handlers whose rendered value may be stale. | `src/frontend/lib/settings/deviceSettings.ts:101-103` |
-| [`writeDeviceSetting`](#interface-writeDeviceSetting) | function | ×1 | ×2 |  | `src/frontend/lib/settings/deviceSettings.ts:105-107` |
+| [`DEVICE_SETTINGS`](#interface-DEVICE_SETTINGS) | constant | ×21 | ×34 |  | `src/frontend/lib/settings/deviceSettings.ts:61-104` |
+| [`useDeviceSetting`](#interface-useDeviceSetting) | function | ×14 | ×19 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:121-125` |
+| [`readDeviceSetting`](#interface-readDeviceSetting) | function | ×3 | ×4 | The value now, for event handlers whose rendered value may be stale. | `src/frontend/lib/settings/deviceSettings.ts:112-114` |
+| [`writeDeviceSetting`](#interface-writeDeviceSetting) | function | ×1 | ×1 |  | `src/frontend/lib/settings/deviceSettings.ts:116-118` |
 | [`DeviceSetting`](#interface-DeviceSetting) | interface | ×0 | ×0 | A setting stored as a string under `key`; `fallback` applies while it is unset or unreadable. | `src/frontend/lib/settings/deviceSettings.ts:10-16` |
 
 <a id="interface-DEVICE_SETTINGS"></a>
 
-**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:61-93` · constant · ×18 files · ×29 uses
+**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:61-104` · constant · ×21 files · ×34 uses
 
 ```ts
 export const DEVICE_SETTINGS
@@ -75,7 +78,7 @@ export const DEVICE_SETTINGS
 
 <a id="interface-useDeviceSetting"></a>
 
-**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:110-114` · function · ×12 files · ×15 uses
+**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:121-125` · function · ×14 files · ×19 uses
 
 ```ts
 export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) => void]
@@ -85,7 +88,7 @@ The value and its setter, in sync across components and tabs.
 
 <a id="interface-readDeviceSetting"></a>
 
-**`readDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:101-103` · function · ×4 files · ×5 uses
+**`readDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:112-114` · function · ×3 files · ×4 uses
 
 ```ts
 export function readDeviceSetting<T>(setting: DeviceSetting<T>): T
@@ -95,7 +98,7 @@ The value now, for event handlers whose rendered value may be stale.
 
 <a id="interface-writeDeviceSetting"></a>
 
-**`writeDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:105-107` · function · ×1 files · ×2 uses
+**`writeDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:116-118` · function · ×1 files · ×1 uses
 
 ```ts
 export function writeDeviceSetting<T>(setting: DeviceSetting<T>, value: T)

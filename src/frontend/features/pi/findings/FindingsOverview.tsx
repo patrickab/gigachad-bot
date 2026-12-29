@@ -13,12 +13,12 @@ import { StyledSelect } from "@/components/ui/StyledSelect"
 import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { usePolling } from "@/hooks/usePolling"
-import { useStore } from "@/hooks/useStore"
 import { readFindingsPanel, type FindingHead, type FindingsPanel, type PanelSection } from "@/lib/client"
 import { baseName } from "@/lib/paths"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { cn, describeError } from "@/lib/utils"
-import { frontThread, type FrontThread } from "../frontThread"
+import type { FrontThread } from "../frontThread"
+import { useProjectThread } from "../projectThread"
 import { useThreadSessionIds } from "../useThreadWork"
 import { CleanUpButton, FindingActionsContext, findingKey, openFindings, SelectFindings, SelectionControls, useFindingActions, useFindingActionsContext, withoutFindings } from "./FindingActions"
 import { byCategory, findingPath, findingsOf, isQuickWin, levelOf, levelsOf, type FindingSource } from "./findingLevels"
@@ -36,11 +36,11 @@ interface OverviewProps {
 }
 
 export function FindingsOverview(props: OverviewProps) {
-  const thread = useStore(frontThread)
+  const thread = useProjectThread("findings")
   return (
     <section aria-label="Findings" className={cn(LIBRARY_CLASS, "min-w-0 flex-col")}>
       {thread === null
-        ? <LibraryScroll><LibraryNote>Open an agent&apos;s chat to see the findings of its repository.</LibraryNote></LibraryScroll>
+        ? <LibraryScroll><LibraryNote>Open a project or an agent&apos;s chat to see its findings.</LibraryNote></LibraryScroll>
         : thread.threadId === null
           ? <RepositoryFindings key={thread.repo} thread={thread} ownIds={NO_SESSIONS} {...props} />
           : <ThreadFindings key={thread.repo} thread={thread} threadId={thread.threadId} {...props} />}

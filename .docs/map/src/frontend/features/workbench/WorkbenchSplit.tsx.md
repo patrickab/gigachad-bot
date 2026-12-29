@@ -27,9 +27,8 @@ Facts:
 
 - [`src/frontend/components/content/PdfViewer.tsx`](../../components/content/PdfViewer.tsx.md)
 - [`src/frontend/components/content/pdf/pdfLayout.ts`](../../components/content/pdf/pdfLayout.ts.md)
-- [`src/frontend/components/ui/PillTabs.tsx`](../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapBar.tsx`](../../components/ui/snap-view/SnapBar.tsx.md)
-- [`src/frontend/components/ui/top-bar/TopBarFit.tsx`](../../components/ui/top-bar/TopBarFit.tsx.md)
+- [`src/frontend/features/workbench/arrangement.ts`](arrangement.ts.md)
 - [`src/frontend/hooks/useElementSize.ts`](../../hooks/useElementSize.ts.md)
 - [`src/frontend/lib/pointer.ts`](../../lib/pointer.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
@@ -44,19 +43,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PaneLayout`](#interface-PaneLayout) | type | ×2 | ×3 | Shared by the editor's and the rendered page: same width and top edge, `height` is the editor's. | `src/frontend/features/workbench/WorkbenchSplit.tsx:18-22` |
-| [`useWorkbenchView`](#interface-useWorkbenchView) | function | ×2 | ×2 | The view, remembered on this device, and `show(side)` to bring a hidden side back. A framed document has its own view,… | `src/frontend/features/workbench/WorkbenchSplit.tsx:27-37` |
-| [`FramedViewSwitch`](#interface-FramedViewSwitch) | function | ×1 | ×1 | The view switch in a framed document's bar, without split. | `src/frontend/features/workbench/WorkbenchSplit.tsx:108-112` |
-| [`PageResizeHandles`](#interface-PageResizeHandles) | function | ×1 | ×1 | Strips on both edges of a single page: dragging resizes it symmetrically, a double click restores the default. | `src/frontend/features/workbench/WorkbenchSplit.tsx:68-95` |
-| [`WorkbenchView`](#interface-WorkbenchView) | type | ×1 | ×2 |  | `src/frontend/features/workbench/WorkbenchSplit.tsx:15` |
-| [`WorkbenchViewSwitch`](#interface-WorkbenchViewSwitch) | function | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchSplit.tsx:103-105` |
-| [`usePaneLayout`](#interface-usePaneLayout) | function | ×1 | ×1 | The page layout in the split area of `areaRef`. `resize` sets a single view's page width, null in split view or a frame. | `src/frontend/features/workbench/WorkbenchSplit.tsx:52-65` |
-| [`PageResize`](#interface-PageResize) | interface | ×0 | ×0 |  | `src/frontend/features/workbench/WorkbenchSplit.tsx:45-49` |
-| [`WorkbenchSide`](#interface-WorkbenchSide) | type | ×0 | ×0 |  | `src/frontend/features/workbench/WorkbenchSplit.tsx:24` |
+| [`PaneLayout`](#interface-PaneLayout) | type | ×2 | ×6 | Shared by the editor's and the rendered page: same width and top edge, `height` is the editor's. | `src/frontend/features/workbench/WorkbenchSplit.tsx:15-19` |
+| [`useFramedView`](#interface-useFramedView) | function | ×2 | ×2 | Remembered on this device. | `src/frontend/features/workbench/WorkbenchSplit.tsx:25-27` |
+| [`FramedView`](#interface-FramedView) | type | ×1 | ×2 | The half a document shows in a window or panel. | `src/frontend/features/workbench/WorkbenchSplit.tsx:22` |
+| [`FramedViewSwitch`](#interface-FramedViewSwitch) | function | ×1 | ×1 | The view switch in a framed document's bar. | `src/frontend/features/workbench/WorkbenchSplit.tsx:88-92` |
+| [`PageResizeHandles`](#interface-PageResizeHandles) | function | ×1 | ×1 | Strips on both edges of a single page: dragging resizes it symmetrically, a double click restores the default. | `src/frontend/features/workbench/WorkbenchSplit.tsx:53-80` |
+| [`usePaneLayout`](#interface-usePaneLayout) | function | ×1 | ×1 | The page layout in the area of `areaRef`. `resize` sets the page's width, null in a frame. | `src/frontend/features/workbench/WorkbenchSplit.tsx:40-50` |
+| [`PageResize`](#interface-PageResize) | interface | ×0 | ×0 |  | `src/frontend/features/workbench/WorkbenchSplit.tsx:33-37` |
 
 <a id="interface-PaneLayout"></a>
 
-**`PaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:18-22` · type · ×2 files · ×3 uses
+**`PaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:15-19` · type · ×2 files · ×6 uses
 
 ```tsx
 export type PaneLayout
@@ -64,29 +61,39 @@ export type PaneLayout
 
 Shared by the editor's and the rendered page: same width and top edge, `height` is the editor's.
 
-<a id="interface-useWorkbenchView"></a>
+<a id="interface-useFramedView"></a>
 
-**`useWorkbenchView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:27-37` · function · ×2 files · ×2 uses
+**`useFramedView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:25-27` · function · ×2 files · ×2 uses
 
 ```tsx
-export function useWorkbenchView(isFramed = false): [WorkbenchView, (view: WorkbenchView) => void, (side: WorkbenchSide) => void]
+export function useFramedView()
 ```
 
-The view, remembered on this device, and `show(side)` to bring a hidden side back. A framed document has its own view, without split.
+Remembered on this device.
+
+<a id="interface-FramedView"></a>
+
+**`FramedView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:22` · type · ×1 files · ×2 uses
+
+```tsx
+export type FramedView
+```
+
+The half a document shows in a window or panel.
 
 <a id="interface-FramedViewSwitch"></a>
 
-**`FramedViewSwitch`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:108-112` · function · ×1 files · ×1 uses
+**`FramedViewSwitch`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:88-92` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FramedViewSwitch({ view, onChange }: { view: WorkbenchView; onChange: (view: WorkbenchView) => void })
+export function FramedViewSwitch({ view, onChange }: { view: FramedView; onChange: (view: FramedView) => void })
 ```
 
-The view switch in a framed document's bar, without split.
+The view switch in a framed document's bar.
 
 <a id="interface-PageResizeHandles"></a>
 
-**`PageResizeHandles`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:68-95` · function · ×1 files · ×1 uses
+**`PageResizeHandles`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:53-80` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PageResizeHandles({ layout, resize }: { layout: PaneLayout; resize: PageResize })
@@ -94,44 +101,20 @@ export function PageResizeHandles({ layout, resize }: { layout: PaneLayout; resi
 
 Strips on both edges of a single page: dragging resizes it symmetrically, a double click restores the default.
 
-<a id="interface-WorkbenchView"></a>
-
-**`WorkbenchView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:15` · type · ×1 files · ×2 uses
-
-```tsx
-export type WorkbenchView
-```
-
-<a id="interface-WorkbenchViewSwitch"></a>
-
-**`WorkbenchViewSwitch`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:103-105` · function · ×1 files · ×1 uses
-
-```tsx
-export function WorkbenchViewSwitch({ view, onChange }: { view: WorkbenchView; onChange: (view: WorkbenchView) => void })
-```
-
 <a id="interface-usePaneLayout"></a>
 
-**`usePaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:52-65` · function · ×1 files · ×1 uses
+**`usePaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:40-50` · function · ×1 files · ×1 uses
 
 ```tsx
-export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, view: WorkbenchView, isFramed = false): { layout: PaneLayout; resize: PageResize | null }
+export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, isFramed = false): { layout: PaneLayout; resize: PageResize | null }
 ```
 
-The page layout in the split area of `areaRef`. `resize` sets a single view's page width, null in split view or a frame.
+The page layout in the area of `areaRef`. `resize` sets the page's width, null in a frame.
 
 <a id="interface-PageResize"></a>
 
-**`PageResize`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:45-49` · interface · ×0 files · ×0 uses
+**`PageResize`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:33-37` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PageResize
-```
-
-<a id="interface-WorkbenchSide"></a>
-
-**`WorkbenchSide`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:24` · type · ×0 files · ×0 uses
-
-```tsx
-export type WorkbenchSide
 ```

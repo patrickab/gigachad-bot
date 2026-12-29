@@ -10,15 +10,16 @@ import { ChatContainer, type ChatContainerProps, type ChatReveal } from "@/featu
 import type { ChatStore } from "@/features/chat/chatStore"
 import { joinNotices, NO_MODEL } from "@/features/chat/useChatTurns"
 import { moveComposerDraft } from "@/features/conversation/composer/useComposerDraft"
-import { piDraftKey } from "@/features/pi/composerInput"
+import { newThreadSessionKey, piDraftKey } from "@/features/pi/composerInput"
 import { FileViewer } from "@/features/editor/FileViewer"
 import { DocumentPicker } from "@/features/editor/DocumentPicker"
+import { Stage } from "@/components/ui/snap-view/Stage"
 import { DockedViews } from "@/features/editor/DockedViews"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
-import { fileItem, newPiItem, shownItem, threadItem, useMarkTabActivity, useTab, useTabShown, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, shownItem, threadItem, useMarkTabActivity, useTab, useTabShown, type WorkspaceItem } from "@/contexts/TabContext"
 import type { Attachment } from "@/lib/domain/types"
-import { newThreadSessionKey, UPLOAD_RUNNING, useLaunchHarness, type CarriedDraft } from "@/features/pi/PiTab"
+import { UPLOAD_RUNNING, useLaunchHarness, type CarriedDraft } from "@/features/pi/PiTab"
 import { HostPicker } from "@/features/pi/HostPicker"
 import { imagesAmong } from "@/features/pi/PiComposer"
 import { useHostAccess } from "@/contexts/SettingsContext"
@@ -160,8 +161,8 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
     // Unclipped: a surface running under the sidebar reaches left of the tab stack, the app's chrome clips
     <div className="relative flex h-full">
       {/* No paper of its own: the ocean backdrop, or a shared frame laid under this tab, shows through */}
-      <main ref={setMainArea} className="flex-1 min-w-0 flex flex-col relative">
-        <WorkspaceSurface
+      <main ref={setMainArea} className="flex-1 min-w-0 flex flex-col relative has-[+.covers-center]:invisible">
+        <Stage><WorkspaceSurface
           modelProps={modelProps}
           reasoningLevels={reasoningLevels}
           reasoningEffort={reasoningEffort}
@@ -169,7 +170,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
           chatBody={chatBody}
           launcher={{ carried, onCarriedTaken: dropCarried, onFolder: openFolder, onOpenThread }}
           launchHarness={isEmptyChat && hostAccess ? launchHarness : null}
-        />
+        /></Stage>
       </main>
       <FilePanelSlot />
       <SaveAsModal {...saveAs} />

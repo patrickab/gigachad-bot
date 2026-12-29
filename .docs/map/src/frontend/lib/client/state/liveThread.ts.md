@@ -65,18 +65,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×19 | ×62 |  | `src/frontend/lib/client/state/liveThread.ts:26-39` |
-| [`liveThread`](#interface-liveThread) | function | ×17 | ×21 |  | `src/frontend/lib/client/state/liveThread.ts:85-92` |
+| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×19 | ×62 |  | `src/frontend/lib/client/state/liveThread.ts:26-41` |
+| [`liveThread`](#interface-liveThread) | function | ×18 | ×23 |  | `src/frontend/lib/client/state/liveThread.ts:87-94` |
 | [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:19-24` |
-| [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:41-51` |
-| [`seedThreadSummary`](#interface-seedThreadSummary) | function | ×1 | ×2 | Show `summary`, e.g. of a thread just created, for its thread until the first read answers. | `src/frontend/lib/client/state/liveThread.ts:95-98` |
-| [`NOTICE_DURATION_MS`](#interface-NOTICE_DURATION_MS) | constant | ×0 | ×0 |  | `src/frontend/lib/client/state/liveThread.ts:63` |
-| [`dropRestingThreads`](#interface-dropRestingThreads) | function | ×0 | ×0 | Empty every thread that is kept live without a view. | `src/frontend/lib/client/state/liveThread.ts:81-83` |
-| [`errorLine`](#interface-errorLine) | function | ×0 | ×0 | A failure as one short line, as the thread shows `error`. | `src/frontend/lib/client/state/liveThread.ts:153-156` |
+| [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:43-53` |
+| [`seedThreadSummary`](#interface-seedThreadSummary) | function | ×1 | ×2 | Show `summary`, e.g. of a thread just created, for its thread until the first read answers. | `src/frontend/lib/client/state/liveThread.ts:97-100` |
+| [`NOTICE_DURATION_MS`](#interface-NOTICE_DURATION_MS) | constant | ×0 | ×0 |  | `src/frontend/lib/client/state/liveThread.ts:65` |
+| [`dropRestingThreads`](#interface-dropRestingThreads) | function | ×0 | ×0 | Empty every thread that is kept live without a view. | `src/frontend/lib/client/state/liveThread.ts:83-85` |
+| [`errorLine`](#interface-errorLine) | function | ×0 | ×0 | A failure as one short line, as the thread shows `error`. | `src/frontend/lib/client/state/liveThread.ts:155-158` |
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-39` · interface · ×19 files · ×62 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-41` · interface · ×19 files · ×62 uses
 
 ```ts
 export interface LiveThreadState
@@ -84,7 +84,7 @@ export interface LiveThreadState
 
 <a id="interface-liveThread"></a>
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:85-92` · function · ×17 files · ×21 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:87-94` · function · ×18 files · ×23 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread
@@ -102,7 +102,7 @@ A notice shown live, as a toast: from the harness or a tool server.
 
 <a id="interface-LiveThread"></a>
 
-**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:41-51` · interface · ×1 files · ×1 uses
+**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:43-53` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveThread
@@ -110,7 +110,7 @@ export interface LiveThread
 
 <a id="interface-seedThreadSummary"></a>
 
-**`seedThreadSummary`** · `src/frontend/lib/client/state/liveThread.ts:95-98` · function · ×1 files · ×2 uses
+**`seedThreadSummary`** · `src/frontend/lib/client/state/liveThread.ts:97-100` · function · ×1 files · ×2 uses
 
 ```ts
 export function seedThreadSummary(summary: ThreadSummary): void
@@ -120,7 +120,7 @@ Show `summary`, e.g. of a thread just created, for its thread until the first re
 
 <a id="interface-NOTICE_DURATION_MS"></a>
 
-**`NOTICE_DURATION_MS`** · `src/frontend/lib/client/state/liveThread.ts:63` · constant · ×0 files · ×0 uses
+**`NOTICE_DURATION_MS`** · `src/frontend/lib/client/state/liveThread.ts:65` · constant · ×0 files · ×0 uses
 
 ```ts
 export const NOTICE_DURATION_MS
@@ -128,7 +128,7 @@ export const NOTICE_DURATION_MS
 
 <a id="interface-dropRestingThreads"></a>
 
-**`dropRestingThreads`** · `src/frontend/lib/client/state/liveThread.ts:81-83` · function · ×0 files · ×0 uses
+**`dropRestingThreads`** · `src/frontend/lib/client/state/liveThread.ts:83-85` · function · ×0 files · ×0 uses
 
 ```ts
 export function dropRestingThreads(): void
@@ -138,7 +138,7 @@ Empty every thread that is kept live without a view.
 
 <a id="interface-errorLine"></a>
 
-**`errorLine`** · `src/frontend/lib/client/state/liveThread.ts:153-156` · function · ×0 files · ×0 uses
+**`errorLine`** · `src/frontend/lib/client/state/liveThread.ts:155-158` · function · ×0 files · ×0 uses
 
 ```ts
 export function errorLine(message: string): string

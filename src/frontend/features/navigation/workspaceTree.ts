@@ -1,5 +1,5 @@
 // The sidebar's rows: projects with their chats, canvases, files and plugins, and the mounted code folders. Pure, keeps no state.
-import { Archive, Blocks, FileText, FolderPlus, GitCompare, History, MessageSquare, Shapes, Upload } from "lucide-react"
+import { Archive, Blocks, FileText, FolderPlus, GitCompare, History, MessageSquare, MessageSquarePlus, Shapes, Upload } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
 import { DEFAULT_DRAG_KIND, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
@@ -44,6 +44,8 @@ type ProjectTreeContext =
     activeFile: string | null
     activeQaIndex: number | null
     projects: ProjectListItem[]
+    /** Whether the lists of chats, agents and worktrees show. */
+    showsSessions: boolean
     /** Each project's plugins by its slug. */
     plugins: Record<string, PluginEntry[]>
     /** Name of the plugin in the tab in front, of the active project. */
@@ -60,10 +62,11 @@ type ProjectTreeContext =
   }
 
 type CodeTreeContext =
-  & Pick<CodeMounts, "rootTreeData" | "unmounted" | "unused" | "mountRepository" | "folder" | "archived" | "setArchived" | "removeMount">
+  & Pick<CodeMounts, "modeButtons" | "rootTreeData" | "unmounted" | "unused" | "mountRepository" | "folder" | "archived" | "setArchived" | "removeMount">
   & FolderRowContext
   & {
     sessions: Pick<CodeMounts["sessions"], "directoryCode" | "directoryActions">
+    showsSessions: boolean
     projects: ProjectListItem[]
     pending: (key: string) => boolean
     onItemOpen: (item: WorkspaceItem) => void
@@ -99,6 +102,7 @@ export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[
       rename: context.renameOf(`project:${project.slug}`, (name) => context.renameProjectTo(project, name)),
       onDelete: () => context.removeProject(project),
       actions: [
+        ...(context.showsSessions ? [] : [{ label: `New chat in ${project.name}`, menuLabel: "New chat", icon: MessageSquarePlus, onClick: () => context.onNewChat(project.slug) }]),
         { label: `Archive ${project.name}`, menuLabel: "Archive", icon: Archive, onClick: () => context.changeArchive(project.slug, true) },
         { label: `${hasArchitecture(project.slug) ? "Open" : "Create"} architecture for ${project.name}`,
           menuLabel: `${hasArchitecture(project.slug) ? "Open" : "Create"} architecture`, icon: ArchitectureIcon,
@@ -135,11 +139,11 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
   const extractionsOf = (pdf: ProjectDocument) => files.filter((doc) => doc.extraction_of === pdf.path)
   const chats = project ? projectChats(project, projectMeta) : context.visibleRootFiles.map((path) => ({ path, label: path.replace(/\.json$/, "") }))
   return [
-    {
-      id: `${prefix}:chats`, label: "Chats", icon: MessageSquare, type: "folder",
+    ...(context.showsSessions ? [{
+      id: `${prefix}:chats`, label: "Chats", icon: MessageSquare, type: "folder" as const,
       create: { label: `New chat in ${owner}`, onClick: () => context.onNewChat(scope || null) },
-      onMoveHere: (path) => move(path, scope),
-      children: chats.filter((chat) => !pending(`history:${chat.path}`)).map((chat) => {
+      onMoveHere: (path: string) => move(path, scope),
+      children: chats.filter((chat) => !pending(`history:${chat.path}`)).map((chat): FileTreeItem<string> => {
         const count = branchMeta[chat.path]?.qa_count ?? 0
         return {
           id: chat.path, label: chat.label, type: "element", data: chat.path, draggable: true,
@@ -149,7 +153,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
           onDelete: () => context.deleteChat(chat.path),
         }
       }),
-    },
+    }] : []),
     {
       id: `${prefix}:canvases`, label: "Canvases", icon: Shapes, type: "folder",
       onMoveHere: (path) => move(path, scope),
@@ -271,7 +275,7 @@ function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
         onDelete: () => context.removeMount(mount, node.name),
         onMoveHere: (path) => context.moveToFolder(path, node.path),
         accepts: [PROJECT_FILE_DRAG_KIND],
-        sections: [context.folder(mount), code].filter((section) => section !== null),
+        sections: [...(context.showsSessions ? [context.folder(mount), code] : []), ...context.modeButtons(mount)].filter((section) => section !== null),
         children: rootFileItems(context, node.children ?? []),
       }
     })
@@ -306,7 +310,8 @@ function rootFileItems(context: FolderRowContext, nodes: FileTreeNode[]): FileTr
 }
 
 /** The checkouts with sessions outside every mount, each a row holding only its sessions. */
-function unmountedItems({ unmounted, archived, sessions, setArchived }: CodeTreeContext): FileTreeItem<string>[] {
+function unmountedItems({ unmounted, archived, sessions, setArchived, showsSessions }: CodeTreeContext): FileTreeItem<string>[] {
+  if (!showsSessions) return []
   return unmounted
     .filter((workspace) => !archived.has(workspace.path))
     .map((workspace) => {

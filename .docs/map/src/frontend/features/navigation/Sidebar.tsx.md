@@ -42,6 +42,7 @@ Facts:
 - [`src/frontend/features/navigation/SidebarContext.tsx`](SidebarContext.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](useCodeMounts.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -51,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). | `src/frontend/features/navigation/Sidebar.tsx:32-61` |
+| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). | `src/frontend/features/navigation/Sidebar.tsx:33-62` |
 
 <a id="interface-Sidebar"></a>
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:32-61` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:33-62` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyProps & { cover?: ReactNode; coverHasHead?: boolean })

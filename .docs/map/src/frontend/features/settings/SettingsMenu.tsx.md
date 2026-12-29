@@ -33,6 +33,7 @@ Facts:
 - [`src/frontend/components/ui/Switch.tsx`](../../components/ui/Switch.tsx.md)
 - [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
+- [`src/frontend/contexts/useShowsSessions.ts`](../../contexts/useShowsSessions.ts.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](ServerAddress.tsx.md)
 - [`src/frontend/features/settings/ThemeSection.tsx`](ThemeSection.tsx.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
@@ -49,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:63-235` |
+| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:65-249` |
 
 <a id="interface-SettingsMenu"></a>
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:63-235` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:65-249` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -61,6 +62,7 @@ export function SettingsMenu({
   config,
   onConfigChange,
   onEditPrompts,
+  onOpenSchedules,
   onOpenStore,
   onOpenMachines,
   searchEnabled,

@@ -26,36 +26,44 @@ Invariants:
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
+- [`src/frontend/features/workbench/arrangement.ts`](arrangement.ts.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
 - [`src/frontend/hooks/useOutgoing.ts`](../../hooks/useOutgoing.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
 
 ## Imported by
 
+- [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:75-88` |
-| [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:17-26` |
-| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×2 | ×2 | The chat linked to `key`, a new thread gets `lead(cwd)`. It opens only once the drawer is open, so browsing starts no… | `src/frontend/features/workbench/WorkbenchChat.tsx:44-73` |
-| [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:28-39` |
-| [`WorkbenchMainChat`](#interface-WorkbenchMainChat) | function | ×1 | ×1 | The chat as the tab's main view while its document shows in a window or panel. | `src/frontend/features/workbench/WorkbenchChat.tsx:91-117` |
+| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×2 | ×2 | The chat in its place: the tab's main view or the left sidebar. | `src/frontend/features/workbench/WorkbenchChat.tsx:149-153` |
+| [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:20-28` |
+| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×2 | ×2 | The chat linked to `key`, a new thread gets `lead(cwd)`. | `src/frontend/features/workbench/WorkbenchChat.tsx:109-144` |
+| [`ChatPlace`](#interface-ChatPlace) | type | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:146` |
+| [`ShownThread`](#interface-ShownThread) | interface | ×1 | ×2 | A thread as a workbench shows it, and the lines its next message starts with. | `src/frontend/features/workbench/WorkbenchChat.tsx:31-36` |
+| [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:38-51` |
 
 <a id="interface-WorkbenchChat"></a>
 
-**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:75-88` · function · ×2 files · ×2 uses
+**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:149-153` · function · ×2 files · ×2 uses
 
 ```tsx
-export function WorkbenchChat({ state, drawerOpen, onDrawerOpenChange, modelProps }: Pick<WorkbenchChatProps, "drawerOpen" | "onDrawerOpenChange" | "modelProps"> & { state: WorkbenchChatState })
+export function WorkbenchChat({ state, place, modelProps }: Pick<WorkbenchChatProps, "modelProps"> & { state: WorkbenchChatState; place: ChatPlace })
 ```
+
+The chat in its place: the tab's main view or the left sidebar.
 
 <a id="interface-WorkbenchChatProps"></a>
 
-**`WorkbenchChatProps`** · `src/frontend/features/workbench/WorkbenchChat.tsx:17-26` · interface · ×2 files · ×2 uses
+**`WorkbenchChatProps`** · `src/frontend/features/workbench/WorkbenchChat.tsx:20-28` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface WorkbenchChatProps
@@ -63,28 +71,36 @@ export interface WorkbenchChatProps
 
 <a id="interface-useWorkbenchChat"></a>
 
-**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:44-73` · function · ×2 files · ×2 uses
+**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:109-144` · function · ×2 files · ×2 uses
 
 ```tsx
-export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, drawerOpen, onDrawerOpenChange }: WorkbenchChatProps): WorkbenchChatState
+export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, originThread: openedFrom, places }: WorkbenchChatProps): WorkbenchChatState
 ```
 
-The chat linked to `key`, a new thread gets `lead(cwd)`. It opens only once the drawer is open, so browsing starts no thread.
+The chat linked to `key`, a new thread gets `lead(cwd)`.
+
+<a id="interface-ChatPlace"></a>
+
+**`ChatPlace`** · `src/frontend/features/workbench/WorkbenchChat.tsx:146` · type · ×1 files · ×1 uses
+
+```tsx
+export type ChatPlace
+```
+
+<a id="interface-ShownThread"></a>
+
+**`ShownThread`** · `src/frontend/features/workbench/WorkbenchChat.tsx:31-36` · interface · ×1 files · ×2 uses
+
+```tsx
+export interface ShownThread
+```
+
+A thread as a workbench shows it, and the lines its next message starts with.
 
 <a id="interface-WorkbenchChatState"></a>
 
-**`WorkbenchChatState`** · `src/frontend/features/workbench/WorkbenchChat.tsx:28-39` · interface · ×1 files · ×1 uses
+**`WorkbenchChatState`** · `src/frontend/features/workbench/WorkbenchChat.tsx:38-51` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchChatState
 ```
-
-<a id="interface-WorkbenchMainChat"></a>
-
-**`WorkbenchMainChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:91-117` · function · ×1 files · ×1 uses
-
-```tsx
-export function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatState; modelProps: PiCatalogProps })
-```
-
-The chat as the tab's main view while its document shows in a window or panel.

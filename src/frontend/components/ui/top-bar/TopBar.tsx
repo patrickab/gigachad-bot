@@ -2,6 +2,7 @@
 "use client"
 
 import { useContext, useEffect, useEffectEvent, useRef, type ReactNode, type Ref, type RefObject } from "react"
+import { centerNeeds, MIN_CONTENT_PX } from "@/components/ui/center"
 import { NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/top-bar/TopBarFit"
 
 /** The bar's `px-3`. */
@@ -15,7 +16,7 @@ function widthOf(element: Element): number {
 const GROUP_GAP_PX = 12
 
 /** A group's width with its `TopBarExtra` parts collapsed and in full, without the controls marked `fitIgnore`. */
-function groupWidths(group: HTMLElement): { collapsed: number; full: number } {
+function groupWidths(group: Element): { collapsed: number; full: number } {
   let visible = 0
   let natural = 0
   let ignored = 0
@@ -29,6 +30,35 @@ function groupWidths(group: HTMLElement): { collapsed: number; full: number } {
   }
   const width = widthOf(group) - visible - ignored
   return { collapsed: width, full: width + natural }
+}
+
+/** The shortest model name where the bar shows no context use yet. */
+const SHORTEST_NAME_PX = 100
+
+/** `widths` side by side in `row`. */
+function rowWidth(row: Element, widths: number[]): number {
+  const gap = parseFloat(getComputedStyle(row).columnGap) || 0
+  return widths.reduce((sum, width) => sum + width, gap * Math.max(0, widths.length - 1))
+}
+
+/** Keeps the control that may shrink at least as wide as the context use, and returns the width the bar then needs. */
+function fitShrinking(header: HTMLElement): number {
+  const usage = header.querySelector("[data-context-usage]")
+  const shortestName = usage ? groupWidths(usage).full : SHORTEST_NAME_PX
+  const leastWidths = [...header.children].map((group) => {
+    const controls = [...group.children].filter((control) => getComputedStyle(control).display !== "none")
+    const widths = controls.map((control) => {
+      const { full } = groupWidths(control)
+      if (!(control instanceof HTMLElement) || !control.hasAttribute("data-can-shrink")) return full
+      const least = Math.min(full, shortestName)
+      control.style.minWidth = `${least}px`
+      return least
+    })
+    const least = rowWidth(group, widths)
+    if (group instanceof HTMLElement) group.style.minWidth = `${least}px`
+    return least
+  })
+  return Math.ceil(rowWidth(header, leastWidths)) + 2 * BAR_PADDING_PX
 }
 
 /** The first shown turn card under the bar; all cards share its left and right edge. */
@@ -85,6 +115,7 @@ function useBarFit(enabled: boolean, isShown: boolean, onFit: ((fit: TopBarFit) 
       if (main) watch(visibleCard(main))
       for (const inner of headerEl!.querySelectorAll("[data-extra-inner]")) watch(inner)
       publish(measureFit(headerEl!, leftEl!, rightEl!))
+      if (isShown && widthOf(headerEl!) > 0) centerNeeds.set(Math.max(MIN_CONTENT_PX, fitShrinking(headerEl!)))
     }
     for (const element of [headerEl, leftEl, rightEl]) watch(element)
     // Cards and controls that arrive later resize nothing the observer watches
@@ -118,8 +149,9 @@ function useBarFit(enabled: boolean, isShown: boolean, onFit: ((fit: TopBarFit) 
 /**
  * A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a `TopBarTransparent`.
  *
- * - `center` stays in the middle until a side outgrows its half. Such a bar is a size container, so a caller can hide controls in a narrow one
- * - `adaptive` measures the bar against the turn cards under it and reports the `TopBarFit` to `onFit`; the caller provides it as `TopBarFitContext`
+ * - `center` stays in the middle until a side outgrows its half. The bar is a size container, so a caller can hide controls in a narrow one
+ * - `adaptive`, a chat's bar: measured against the turn cards under it it reports the `TopBarFit` to `onFit`, which the caller provides as `TopBarFitContext`.
+ *   In front it also says what room the chat needs (`centerNeeds`)
  */
 export function TopBar({ left, center, right, adaptive = false, isShown = true, onFit }: {
   left?: ReactNode
@@ -138,7 +170,7 @@ export function TopBar({ left, center, right, adaptive = false, isShown = true, 
   const state = fit.card ? "card" : fit.left || fit.right ? "compact" : "full"
   // Clicks between the controls reach the content beneath
   const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center px-3 ${isShown ? "[anchor-name:--top-bar]" : ""}`
-  if (center === undefined) return <header ref={headerRef} data-fit={state} className={`${bar} flex justify-between gap-3`}>
+  if (center === undefined) return <header ref={headerRef} data-fit={state} className={`${bar} @container flex justify-between gap-3`}>
     <div ref={leftRef} className="relative z-10 flex min-w-0 items-center gap-3">{left}</div>
     <div ref={rightRef} className="relative z-10 flex shrink-0 items-center justify-end gap-3">{right}</div>
   </header>
@@ -149,14 +181,14 @@ export function TopBar({ left, center, right, adaptive = false, isShown = true, 
   </header>
 }
 
-/** A solid pill around selectors and readouts, hidden when empty. */
-export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement> }) {
-  return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-full bg-surface-elevated shadow-[var(--shadow-topbar),var(--inner-highlight)] group-data-[fit=card]/topbar:shadow-[var(--shadow-sm)] empty:hidden">
+/** A solid pill around selectors and readouts, hidden when empty. It keeps its size in a narrow bar unless it `canShrink`, which one per bar may. */
+export function TopBarPill({ children, ref, canShrink = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; canShrink?: boolean }) {
+  return <div ref={ref} data-can-shrink={canShrink || undefined} className="pointer-events-auto relative flex h-8.5 shrink-0 items-center data-can-shrink:min-w-0 data-can-shrink:shrink gap-1 rounded-full bg-surface-elevated shadow-[var(--shadow-topbar),var(--inner-highlight)] group-data-[fit=card]/topbar:shadow-[var(--shadow-sm)] empty:hidden">
     {children}
   </div>
 }
 
-/** Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for a control invisible until hovered. */
+/** Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for a control invisible until hovered: a narrow bar drops it. */
 export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean }) {
-  return <div ref={ref} data-fit-ignore={fitIgnore || undefined} className="pointer-events-auto flex items-center empty:hidden">{children}</div>
+  return <div ref={ref} data-fit-ignore={fitIgnore || undefined} className={`pointer-events-auto flex shrink-0 items-center empty:hidden ${fitIgnore ? "@max-[620px]:hidden" : ""}`}>{children}</div>
 }

@@ -201,7 +201,7 @@ export function renamedTab(tab: Tab, oldPath: string, newPath: string): Tab
 `tab` after the file `oldPath` moved to `newPath`, `tab` itself when it does not hold it.
 
 - The item takes the project of `newPath`, the tab too unless its chat covers the item
-- A workbench item keeps its editor session
+- A workbench item and a notebook keep their editor session
 
 <a id="interface-tabAfterClosing"></a>
 

@@ -80,7 +80,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ApiError`](#interface-ApiError) | class | ×26 | ×35 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
+| [`ApiError`](#interface-ApiError) | class | ×26 | ×36 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
 | [`apiClient`](#interface-apiClient) | constant | ×26 | ×232 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
 | [`dataOf`](#interface-dataOf) | function | ×24 | ×214 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 | The multipart body of an upload, the file under `file`. | `src/frontend/lib/client/http/request.ts:205-211` |
@@ -95,7 +95,7 @@ Facts:
 
 <a id="interface-ApiError"></a>
 
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:13-18` · class · ×26 files · ×35 uses
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:13-18` · class · ×26 files · ×36 uses
 
 ```ts
 export class ApiError extends Error

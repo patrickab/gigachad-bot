@@ -10,11 +10,11 @@ import { TabManager, type TabManagerHandle } from "@/features/navigation/TabMana
 import { nextTab, projectOfMovedFile, tabShowingItem } from "@/features/navigation/tabs"
 import { BranchProvider } from "@/features/navigation/BranchContext"
 import { appendComposerDraft, forgetComposerDraft, newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
-import { piDraftKey } from "@/features/pi/composerInput"
+import { newThreadSessionKey, piDraftKey } from "@/features/pi/composerInput"
 import { frontTab } from "@/components/ui/snap-view/content"
 import { openSnapView, snapViewKind, viewTabItem } from "@/components/ui/snap-view/defineSnapView"
 import { uncoverSidebar } from "@/components/ui/SidebarTakeover"
-import { closeView, closeViewsOfTab, dockView, findView, floatViewsOfTab, openViews, relocateViewProject, returnView, SIDEBAR_DOCK, watchOpenViews, type OpenView } from "@/components/ui/snap-view/openViews"
+import { closeView, closeViewsOfTab, dockView, findView, floatViewsOfTab, isCoveredInSidebar, openView, openViews, relocateViewProject, returnView, SIDEBAR_DOCK, watchOpenViews, type OpenView } from "@/components/ui/snap-view/openViews"
 import { dockInSidebar } from "@/components/ui/snap-view/sidebarTools"
 import { OpenItemProvider, SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
 import { SnapWindows } from "@/components/ui/snap-view/SnapWindows"
@@ -40,7 +40,6 @@ import { useSettings } from "@/contexts/SettingsContext"
 import { ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 import { useEventListener } from "@/hooks/useEventListener"
-import { newThreadSessionKey } from "@/features/pi/PiTab"
 import { takeHostHandoff } from "@/lib/hostHandoff"
 import { startPiNotifications } from "@/features/pi/notifications"
 import { fileItem, newPiItem, piThreadOf, showingItem, threadItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -146,7 +145,7 @@ export function AppShell() {
     uncoverSidebar()
   }, [setSidebarCollapsed])
 
-  /** Show a stored canvas where it is open already, else in a new window. */
+  /** Show a stored canvas where it is open already, else in the left sidebar in place of the canvas there. */
   const showCanvas = useCallback((item: WorkspaceItem) => {
     const manager = tabManagerRef.current
     if (!manager) return
@@ -157,11 +156,16 @@ export function AppShell() {
     }
     const view = findView(canvasView.kind, item)
     const dockedIn = view?.dockedIn
-    if (view && dockedIn === SIDEBAR_DOCK) showInSidebar(view)
+    if (view && (dockedIn === SIDEBAR_DOCK || isCoveredInSidebar(view))) showInSidebar(view)
     else if (view && dockedIn && tabs.some((tab) => tab.id === dockedIn)) {
       manager.switchToTab(dockedIn)
       dockView(view.id, dockedIn)
-    } else openSnapView(canvasView, { path: item.path, projectSlug: item.projectSlug })
+    } else if (view) openSnapView(canvasView, view)
+    else {
+      const canvasBefore = openViews.get().find((open) => open.kind === canvasView.kind && (open.dockedIn === SIDEBAR_DOCK || isCoveredInSidebar(open)))
+      if (canvasBefore) closeView(canvasBefore.id)
+      showInSidebar({ id: openView(canvasView.kind, { path: item.path, projectSlug: item.projectSlug }) })
+    }
   }, [showInSidebar])
 
   // A document snapped in beside an agent's chat belongs to it: the chat gets its comments and lists it in its history

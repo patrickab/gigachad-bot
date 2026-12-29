@@ -41,8 +41,8 @@ Invariants:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PLAN_SCOPES`](#interface-PLAN_SCOPES) | constant | ×2 | ×2 | The options of whose plans show. | `src/frontend/features/factory/panel/usePlanPages.ts:16` |
-| [`coderHandle`](#interface-coderHandle) | function | ×2 | ×3 | The agent page of a task that was started, null for every other node. | `src/frontend/features/factory/panel/usePlanPages.ts:44-47` |
 | [`usePlanPages`](#interface-usePlanPages) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/usePlanPages.ts:22-41` |
+| [`coderHandle`](#interface-coderHandle) | function | ×1 | ×1 | The agent page of a task that was started, null for every other node. | `src/frontend/features/factory/panel/usePlanPages.ts:44-47` |
 
 <a id="interface-PLAN_SCOPES"></a>
 
@@ -54,16 +54,6 @@ export const PLAN_SCOPES
 
 The options of whose plans show.
 
-<a id="interface-coderHandle"></a>
-
-**`coderHandle`** · `src/frontend/features/factory/panel/usePlanPages.ts:44-47` · function · ×2 files · ×3 uses
-
-```ts
-export function coderHandle(answer: Brainstorm | null, nodeId: string): string | null
-```
-
-The agent page of a task that was started, null for every other node.
-
 <a id="interface-usePlanPages"></a>
 
 **`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:22-41` · function · ×2 files · ×2 uses
@@ -71,3 +61,13 @@ The agent page of a task that was started, null for every other node.
 ```ts
 export function usePlanPages(brainstormRef: BrainstormRef, origin: string | null, isShown: boolean)
 ```
+
+<a id="interface-coderHandle"></a>
+
+**`coderHandle`** · `src/frontend/features/factory/panel/usePlanPages.ts:44-47` · function · ×1 files · ×1 uses
+
+```ts
+export function coderHandle(answer: Brainstorm | null, nodeId: string): string | null
+```
+
+The agent page of a task that was started, null for every other node.

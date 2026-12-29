@@ -31,6 +31,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../components/diagram/DiagramSurface.tsx.md)
+- [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](../components/ui/snap-view/ModeKeys.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapBar.tsx`](../components/ui/snap-view/SnapBar.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../components/ui/snap-view/SnapContent.tsx.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
@@ -51,7 +52,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useIsOwnKeyTarget`](#interface-useIsOwnKeyTarget) | function | ×11 | ×11 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:38-41` |
-| [`keyScopeOf`](#interface-keyScopeOf) | function | ×2 | ×2 | The box a key or press on `target` belongs to, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:29-35` |
+| [`keyScopeOf`](#interface-keyScopeOf) | function | ×3 | ×3 | The box a key or press on `target` belongs to, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:29-35` |
 | [`useKeyScope`](#interface-useKeyScope) | constant | ×2 | ×2 | The box around a component, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:10` |
 | [`KeyScope`](#interface-KeyScope) | function | ×1 | ×4 |  | `src/frontend/contexts/KeyScope.tsx:55-81` |
 | [`KeyScopeHandle`](#interface-KeyScopeHandle) | function | ×1 | ×2 | A part of the box `name` that lies elsewhere on the page, such as the bar of a window. | `src/frontend/contexts/KeyScope.tsx:44-53` |
@@ -68,7 +69,7 @@ Tells whether a press on `target` belongs to the box around the calling componen
 
 <a id="interface-keyScopeOf"></a>
 
-**`keyScopeOf`** · `src/frontend/contexts/KeyScope.tsx:29-35` · function · ×2 files · ×2 uses
+**`keyScopeOf`** · `src/frontend/contexts/KeyScope.tsx:29-35` · function · ×3 files · ×3 uses
 
 ```tsx
 export function keyScopeOf(target: EventTarget | null): Element | null

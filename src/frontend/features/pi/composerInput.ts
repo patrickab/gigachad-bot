@@ -95,3 +95,7 @@ export function piCompletions(commands: readonly PiCommand[], files: readonly st
     return fileCompletions(text, caret, files)
   }
 }
+
+export function newThreadSessionKey(repo: string): string {
+  return `new:${repo}`
+}

@@ -23,6 +23,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
+- [`src/frontend/hooks/useIsHydrated.ts`](../../hooks/useIsHydrated.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -72,31 +73,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useShownSurface`](#interface-useShownSurface) | function | ×15 | ×17 | Records what a screen shows, `count` being what it lists; `isReady` once that content is painted. | `src/frontend/features/mobile/ui.tsx:27-30` |
-| [`EmptyNote`](#interface-EmptyNote) | function | ×14 | ×42 |  | `src/frontend/features/mobile/ui.tsx:238-240` |
-| [`ICON_BUTTON`](#interface-ICON_BUTTON) | constant | ×12 | ×18 |  | `src/frontend/features/mobile/ui.tsx:18` |
-| [`AlertNote`](#interface-AlertNote) | function | ×10 | ×28 | Why a screen has nothing to show: a failed load, or a link that names nothing. | `src/frontend/features/mobile/ui.tsx:243-245` |
-| [`SectionHeading`](#interface-SectionHeading) | function | ×8 | ×34 |  | `src/frontend/features/mobile/ui.tsx:229-236` |
-| [`BottomSheet`](#interface-BottomSheet) | function | ×7 | ×18 |  | `src/frontend/features/mobile/ui.tsx:55-64` |
-| [`Segments`](#interface-Segments) | function | ×7 | ×7 | Views or filters side by side; scrolls sideways when they do not fit. | `src/frontend/features/mobile/ui.tsx:266-287` |
-| [`QUIET_BUTTON`](#interface-QUIET_BUTTON) | constant | ×5 | ×8 |  | `src/frontend/features/mobile/ui.tsx:17` |
-| [`SheetRow`](#interface-SheetRow) | function | ×5 | ×17 | The issues lie beside the button, as a button must not hold their controls; its `after:` press area spans them | `src/frontend/features/mobile/ui.tsx:133-162` |
-| [`LinkRow`](#interface-LinkRow) | function | ×4 | ×9 |  | `src/frontend/features/mobile/ui.tsx:209-227` |
-| [`PRIMARY_BUTTON`](#interface-PRIMARY_BUTTON) | constant | ×4 | ×8 |  | `src/frontend/features/mobile/ui.tsx:16` |
-| [`useFilePainted`](#interface-useFilePainted) | function | ×4 | ×4 |  | `src/frontend/features/mobile/ui.tsx:32-41` |
-| [`Choice`](#interface-Choice) | interface | ×3 | ×6 |  | `src/frontend/features/mobile/ui.tsx:164-171` |
-| [`SearchField`](#interface-SearchField) | function | ×3 | ×3 |  | `src/frontend/features/mobile/ui.tsx:247-263` |
-| [`startSessionOpening`](#interface-startSessionOpening) | function | ×3 | ×3 | Records the opening of a session; call at the tap on its row. | `src/frontend/features/mobile/ui.tsx:44-47` |
-| [`FIELD`](#interface-FIELD) | constant | ×2 | ×3 | 16 px text: iOS zooms into smaller inputs on focus | `src/frontend/features/mobile/ui.tsx:20` |
-| [`HeaderPicker`](#interface-HeaderPicker) | function | ×2 | ×2 | The choice a whole screen is about, for its header. | `src/frontend/features/mobile/ui.tsx:199-207` |
-| [`BrowserOnly`](#interface-BrowserOnly) | function | ×1 | ×2 | Renders `children` in the browser only: phone screens read device storage and abilities in their first render. | `src/frontend/features/mobile/ui.tsx:50-53` |
-| [`ChoiceSheet`](#interface-ChoiceSheet) | function | ×1 | ×1 | The choices of one setting in a sheet; a pick closes it. | `src/frontend/features/mobile/ui.tsx:176-196` |
-| [`IssueLine`](#interface-IssueLine) | function | ×1 | ×1 |  | `src/frontend/features/mobile/ui.tsx:125-130` |
-| [`RowIssue`](#interface-RowIssue) | interface | ×1 | ×1 |  | `src/frontend/features/mobile/ui.tsx:119-123` |
+| [`useShownSurface`](#interface-useShownSurface) | function | ×15 | ×17 | Records what a screen shows, `count` being what it lists; `isReady` once that content is painted. | `src/frontend/features/mobile/ui.tsx:26-29` |
+| [`EmptyNote`](#interface-EmptyNote) | function | ×14 | ×42 |  | `src/frontend/features/mobile/ui.tsx:236-238` |
+| [`ICON_BUTTON`](#interface-ICON_BUTTON) | constant | ×12 | ×18 |  | `src/frontend/features/mobile/ui.tsx:19` |
+| [`AlertNote`](#interface-AlertNote) | function | ×10 | ×28 | Why a screen has nothing to show: a failed load, or a link that names nothing. | `src/frontend/features/mobile/ui.tsx:241-243` |
+| [`SectionHeading`](#interface-SectionHeading) | function | ×8 | ×34 |  | `src/frontend/features/mobile/ui.tsx:227-234` |
+| [`BottomSheet`](#interface-BottomSheet) | function | ×7 | ×18 |  | `src/frontend/features/mobile/ui.tsx:53-62` |
+| [`Segments`](#interface-Segments) | function | ×7 | ×7 | Views or filters side by side; scrolls sideways when they do not fit. | `src/frontend/features/mobile/ui.tsx:264-285` |
+| [`QUIET_BUTTON`](#interface-QUIET_BUTTON) | constant | ×5 | ×8 |  | `src/frontend/features/mobile/ui.tsx:18` |
+| [`SheetRow`](#interface-SheetRow) | function | ×5 | ×17 | The issues lie beside the button, as a button must not hold their controls; its `after:` press area spans them | `src/frontend/features/mobile/ui.tsx:131-160` |
+| [`LinkRow`](#interface-LinkRow) | function | ×4 | ×9 |  | `src/frontend/features/mobile/ui.tsx:207-225` |
+| [`PRIMARY_BUTTON`](#interface-PRIMARY_BUTTON) | constant | ×4 | ×8 |  | `src/frontend/features/mobile/ui.tsx:17` |
+| [`useFilePainted`](#interface-useFilePainted) | function | ×4 | ×4 |  | `src/frontend/features/mobile/ui.tsx:31-40` |
+| [`Choice`](#interface-Choice) | interface | ×3 | ×6 |  | `src/frontend/features/mobile/ui.tsx:162-169` |
+| [`SearchField`](#interface-SearchField) | function | ×3 | ×3 |  | `src/frontend/features/mobile/ui.tsx:245-261` |
+| [`startSessionOpening`](#interface-startSessionOpening) | function | ×3 | ×3 | Records the opening of a session; call at the tap on its row. | `src/frontend/features/mobile/ui.tsx:43-46` |
+| [`FIELD`](#interface-FIELD) | constant | ×2 | ×3 | 16 px text: iOS zooms into smaller inputs on focus | `src/frontend/features/mobile/ui.tsx:21` |
+| [`HeaderPicker`](#interface-HeaderPicker) | function | ×2 | ×2 | The choice a whole screen is about, for its header. | `src/frontend/features/mobile/ui.tsx:197-205` |
+| [`BrowserOnly`](#interface-BrowserOnly) | function | ×1 | ×2 | Renders `children` in the browser only: phone screens read device storage and abilities in their first render. | `src/frontend/features/mobile/ui.tsx:49-51` |
+| [`ChoiceSheet`](#interface-ChoiceSheet) | function | ×1 | ×1 | The choices of one setting in a sheet; a pick closes it. | `src/frontend/features/mobile/ui.tsx:174-194` |
+| [`IssueLine`](#interface-IssueLine) | function | ×1 | ×1 |  | `src/frontend/features/mobile/ui.tsx:123-128` |
+| [`RowIssue`](#interface-RowIssue) | interface | ×1 | ×1 |  | `src/frontend/features/mobile/ui.tsx:117-121` |
 
 <a id="interface-useShownSurface"></a>
 
-**`useShownSurface`** · `src/frontend/features/mobile/ui.tsx:27-30` · function · ×15 files · ×17 uses
+**`useShownSurface`** · `src/frontend/features/mobile/ui.tsx:26-29` · function · ×15 files · ×17 uses
 
 ```tsx
 export function useShownSurface(surface: Surface, { count, isReady }: { count?: number; isReady: boolean })
@@ -106,7 +107,7 @@ Records what a screen shows, `count` being what it lists; `isReady` once that co
 
 <a id="interface-EmptyNote"></a>
 
-**`EmptyNote`** · `src/frontend/features/mobile/ui.tsx:238-240` · function · ×14 files · ×42 uses
+**`EmptyNote`** · `src/frontend/features/mobile/ui.tsx:236-238` · function · ×14 files · ×42 uses
 
 ```tsx
 export function EmptyNote({ children }: { children: ReactNode })
@@ -114,7 +115,7 @@ export function EmptyNote({ children }: { children: ReactNode })
 
 <a id="interface-ICON_BUTTON"></a>
 
-**`ICON_BUTTON`** · `src/frontend/features/mobile/ui.tsx:18` · constant · ×12 files · ×18 uses
+**`ICON_BUTTON`** · `src/frontend/features/mobile/ui.tsx:19` · constant · ×12 files · ×18 uses
 
 ```tsx
 export const ICON_BUTTON
@@ -122,7 +123,7 @@ export const ICON_BUTTON
 
 <a id="interface-AlertNote"></a>
 
-**`AlertNote`** · `src/frontend/features/mobile/ui.tsx:243-245` · function · ×10 files · ×28 uses
+**`AlertNote`** · `src/frontend/features/mobile/ui.tsx:241-243` · function · ×10 files · ×28 uses
 
 ```tsx
 export function AlertNote({ children }: { children: ReactNode })
@@ -132,7 +133,7 @@ Why a screen has nothing to show: a failed load, or a link that names nothing.
 
 <a id="interface-SectionHeading"></a>
 
-**`SectionHeading`** · `src/frontend/features/mobile/ui.tsx:229-236` · function · ×8 files · ×34 uses
+**`SectionHeading`** · `src/frontend/features/mobile/ui.tsx:227-234` · function · ×8 files · ×34 uses
 
 ```tsx
 export function SectionHeading({ children, count }: { children: string; count?: number })
@@ -140,7 +141,7 @@ export function SectionHeading({ children, count }: { children: string; count?: 
 
 <a id="interface-BottomSheet"></a>
 
-**`BottomSheet`** · `src/frontend/features/mobile/ui.tsx:55-64` · function · ×7 files · ×18 uses
+**`BottomSheet`** · `src/frontend/features/mobile/ui.tsx:53-62` · function · ×7 files · ×18 uses
 
 ```tsx
 export function BottomSheet({ title, isOpen, onClose, children, footer }: {
@@ -155,7 +156,7 @@ export function BottomSheet({ title, isOpen, onClose, children, footer }: {
 
 <a id="interface-Segments"></a>
 
-**`Segments`** · `src/frontend/features/mobile/ui.tsx:266-287` · function · ×7 files · ×7 uses
+**`Segments`** · `src/frontend/features/mobile/ui.tsx:264-285` · function · ×7 files · ×7 uses
 
 ```tsx
 export function Segments<T extends string>({ label, options, value, onChange, disabled = false, className }: {
@@ -172,7 +173,7 @@ Views or filters side by side; scrolls sideways when they do not fit.
 
 <a id="interface-QUIET_BUTTON"></a>
 
-**`QUIET_BUTTON`** · `src/frontend/features/mobile/ui.tsx:17` · constant · ×5 files · ×8 uses
+**`QUIET_BUTTON`** · `src/frontend/features/mobile/ui.tsx:18` · constant · ×5 files · ×8 uses
 
 ```tsx
 export const QUIET_BUTTON
@@ -180,7 +181,7 @@ export const QUIET_BUTTON
 
 <a id="interface-SheetRow"></a>
 
-**`SheetRow`** · `src/frontend/features/mobile/ui.tsx:133-162` · function · ×5 files · ×17 uses
+**`SheetRow`** · `src/frontend/features/mobile/ui.tsx:131-160` · function · ×5 files · ×17 uses
 
 ```tsx
 export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = [], selected, danger = false, disabled, onClick, trailing }: {
@@ -203,7 +204,7 @@ The issues lie beside the button, as a button must not hold their controls; its 
 
 <a id="interface-LinkRow"></a>
 
-**`LinkRow`** · `src/frontend/features/mobile/ui.tsx:209-227` · function · ×4 files · ×9 uses
+**`LinkRow`** · `src/frontend/features/mobile/ui.tsx:207-225` · function · ×4 files · ×9 uses
 
 ```tsx
 export function LinkRow({ href, onClick, icon: Icon, label, detail, trailing }: {
@@ -218,7 +219,7 @@ export function LinkRow({ href, onClick, icon: Icon, label, detail, trailing }: 
 
 <a id="interface-PRIMARY_BUTTON"></a>
 
-**`PRIMARY_BUTTON`** · `src/frontend/features/mobile/ui.tsx:16` · constant · ×4 files · ×8 uses
+**`PRIMARY_BUTTON`** · `src/frontend/features/mobile/ui.tsx:17` · constant · ×4 files · ×8 uses
 
 ```tsx
 export const PRIMARY_BUTTON
@@ -226,7 +227,7 @@ export const PRIMARY_BUTTON
 
 <a id="interface-useFilePainted"></a>
 
-**`useFilePainted`** · `src/frontend/features/mobile/ui.tsx:32-41` · function · ×4 files · ×4 uses
+**`useFilePainted`** · `src/frontend/features/mobile/ui.tsx:31-40` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useFilePainted(isPainted: boolean, hasFailed = false)
@@ -234,7 +235,7 @@ export function useFilePainted(isPainted: boolean, hasFailed = false)
 
 <a id="interface-Choice"></a>
 
-**`Choice`** · `src/frontend/features/mobile/ui.tsx:164-171` · interface · ×3 files · ×6 uses
+**`Choice`** · `src/frontend/features/mobile/ui.tsx:162-169` · interface · ×3 files · ×6 uses
 
 ```tsx
 export interface Choice
@@ -242,7 +243,7 @@ export interface Choice
 
 <a id="interface-SearchField"></a>
 
-**`SearchField`** · `src/frontend/features/mobile/ui.tsx:247-263` · function · ×3 files · ×3 uses
+**`SearchField`** · `src/frontend/features/mobile/ui.tsx:245-261` · function · ×3 files · ×3 uses
 
 ```tsx
 export function SearchField({ label, placeholder = label, query, onChange, onFocus, className }: {
@@ -257,7 +258,7 @@ export function SearchField({ label, placeholder = label, query, onChange, onFoc
 
 <a id="interface-startSessionOpening"></a>
 
-**`startSessionOpening`** · `src/frontend/features/mobile/ui.tsx:44-47` · function · ×3 files · ×3 uses
+**`startSessionOpening`** · `src/frontend/features/mobile/ui.tsx:43-46` · function · ×3 files · ×3 uses
 
 ```tsx
 export function startSessionOpening(threadId: string)
@@ -267,7 +268,7 @@ Records the opening of a session; call at the tap on its row.
 
 <a id="interface-FIELD"></a>
 
-**`FIELD`** · `src/frontend/features/mobile/ui.tsx:20` · constant · ×2 files · ×3 uses
+**`FIELD`** · `src/frontend/features/mobile/ui.tsx:21` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const FIELD
@@ -277,7 +278,7 @@ export const FIELD
 
 <a id="interface-HeaderPicker"></a>
 
-**`HeaderPicker`** · `src/frontend/features/mobile/ui.tsx:199-207` · function · ×2 files · ×2 uses
+**`HeaderPicker`** · `src/frontend/features/mobile/ui.tsx:197-205` · function · ×2 files · ×2 uses
 
 ```tsx
 export function HeaderPicker({ label, choices, current, onChange }: { label: string; choices: readonly Choice[]; current: Choice; onChange: (value: string) => void })
@@ -287,7 +288,7 @@ The choice a whole screen is about, for its header.
 
 <a id="interface-BrowserOnly"></a>
 
-**`BrowserOnly`** · `src/frontend/features/mobile/ui.tsx:50-53` · function · ×1 files · ×2 uses
+**`BrowserOnly`** · `src/frontend/features/mobile/ui.tsx:49-51` · function · ×1 files · ×2 uses
 
 ```tsx
 export function BrowserOnly({ children }: { children: ReactNode })
@@ -297,7 +298,7 @@ Renders `children` in the browser only: phone screens read device storage and ab
 
 <a id="interface-ChoiceSheet"></a>
 
-**`ChoiceSheet`** · `src/frontend/features/mobile/ui.tsx:176-196` · function · ×1 files · ×1 uses
+**`ChoiceSheet`** · `src/frontend/features/mobile/ui.tsx:174-194` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChoiceSheet({ label, choices, value, isOpen, onChange, onClose }: {
@@ -314,7 +315,7 @@ The choices of one setting in a sheet; a pick closes it.
 
 <a id="interface-IssueLine"></a>
 
-**`IssueLine`** · `src/frontend/features/mobile/ui.tsx:125-130` · function · ×1 files · ×1 uses
+**`IssueLine`** · `src/frontend/features/mobile/ui.tsx:123-128` · function · ×1 files · ×1 uses
 
 ```tsx
 export function IssueLine({ text, action }: RowIssue)
@@ -322,7 +323,7 @@ export function IssueLine({ text, action }: RowIssue)
 
 <a id="interface-RowIssue"></a>
 
-**`RowIssue`** · `src/frontend/features/mobile/ui.tsx:119-123` · interface · ×1 files · ×1 uses
+**`RowIssue`** · `src/frontend/features/mobile/ui.tsx:117-121` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface RowIssue

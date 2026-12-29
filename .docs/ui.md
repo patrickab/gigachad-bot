@@ -27,12 +27,16 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
   - A small pop-up is a `FloatingWindow` too: variant `dialog` for a question or a few fields, `form` for a wider one. A yes/no question is `ConfirmDialog`.
 - **Sidebars**: every sidebar is a `SidePanel` with a `SidePanelScroll` for its scrolling content. No hand-rolled `<aside>` panels.
   - One surface; sections are parted by the thin line (`SIDEBAR_LINE_CLASS`), which also cuts scrolling content. No fades.
-  - What the left sidebar's head opens (memory, zettelkasten, factory, scheduled tasks, findings) is a sidebar tool: it fills the sidebar, its lit button closes it, and it can be taken out as a window (`components/ui/snap-view/README.md`).
+  - Its head holds only what belongs to the whole app (memory, zettelkasten); what belongs to a project (factory, findings) lies in the project's strip, rarely used things in the settings menu.
+  - Each of these is a mode: a list at the left, details at the right, a large view in the middle. Its lit button or Escape closes all of it at once (`components/ui/snap-view/README.md`).
+  - A press selects and shows details; opening a session or leaving the view is a separate, named action.
   - Its entries are one of three: a line (`ListRow`: state dot, title, details, icon buttons) by default, a card (`StatusCard`: such a line as its head) when it has more to show below, e.g. a plan with its tree, a `LibraryCard` when the entry needs a summary to be recognized: larger title, a summary of up to four lines, a quiet last line, no box and no line, only generous space between two entries.
   - An entry edited in place opens as an `EditorPage`: title, one line per property, content, without boxes around the fields.
   - What the right sidebar can open is a tab in its row, there before it is opened (`PanelLauncher`).
   - Closing a pinned tab there, by any button or key, leaves the sidebar as it was before the tab came to the front; a file opened from a link does not (`PinnedPanel` does it; open and toggle through `usePanelView`). A view that also fills the left sidebar closes on both sides at once.
-  - A view with a navigation of its own (the diff's changed files) takes over the left sidebar while it shows (`components/ui/SidebarTakeover.tsx`), instead of a second list beside it. Its bar has a way back to the navigation.
+  - A view with a navigation of its own (the diff's changed files, a workbench's document or chat) takes over the left sidebar while it shows (`components/ui/SidebarTakeover.tsx`), instead of a second list beside it. Its bar has a way back to the navigation.
+  - The center is wide enough for its top bar or not there at all (`components/ui/center.ts`). In a narrow bar only the model name shrinks (`canShrink`), down to the width of the context use; the bar measures what that takes. Content dragged too wide, or in a window too narrow for both, takes its place, and Escape brings it back. A list in the left sidebar never does, nor what the app opens by itself, which gets slim instead.
+  - Closing the last thing over a chat leads back to the default view: the left sidebar at its default width, open or shut as before, the right one collapsed with its tabs kept.
 - **Accessible**: icon-only buttons have an `aria-label`. Keyboard focus is always visible.
 
 ## Hints
@@ -40,6 +44,7 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - Prefer intuitive, minimal UI over explanatory hints for every input or keybinding. Do not add routine helper text or instructional placeholders.
 - Use consistent keybindings: Enter confirms, Esc cancels or closes, Shift+Enter inserts a newline in multiline inputs. The composer's markdown draft is the exception: Enter and Shift+Enter insert a newline, Ctrl+Enter sends. A block opened in rendered markdown is another: Enter continues the list or adds a line, Ctrl+Enter or leaving it saves; where the file is saved while typing, Esc closes it and keeps the text.
 - A shortcut of a single key without a modifier goes through `usePlainKeys`. Taken: `f` click hints, `t` terminal; in a session `d` diff, `i` findings, `b` the agent's browser, `p` preview, and `r`, `m` while the workspace popover is open.
+- Alt and a letter works from anywhere, also while typing: `a` sessions, `c` chats, `p` factory, `i` findings, `m` memory, `z` zettelkasten, `t` new tab, `w` close tab, `d` project dashboard, `v` factory cards, `s`, `o`, `x`, `r` for files and documents; in a workbench `1` chat, `2` document, `3` editor, `4` puts the chat away or brings it back.
 - Keep accessible labels and meaningful errors, they are not instructional hints.
 - No hover tooltips, except on rendered markdown and the composer's send button (it names the send keys).
 - While the backend is unreachable, the composer refuses sends and new uploads and says so in a status line above the draft. One failing live stream does not block it. The sidebar foot and the mobile header show the state of the live streams.

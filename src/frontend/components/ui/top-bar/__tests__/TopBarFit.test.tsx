@@ -1,6 +1,7 @@
 // When the top bar turns into a card because content under it would be covered.
 import { act, render } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { centerNeeds } from "@/components/ui/center"
 import { NO_TOP_BAR_FIT, type TopBarFit } from "@/components/ui/top-bar/TopBarFit"
 import { TopBar } from "../TopBar"
 
@@ -71,4 +72,18 @@ it("leaves the bar clear while its groups sit beside the column, and turns it in
   } finally {
     BOXES.COLUMN = fullColumn
   }
+})
+
+it("asks for the room of all controls, of which only the model name gives way, down to the width of the context use", async () => {
+  const widths: Record<string, number> = { reasoning: 40, model: 300, usage: 110, theme: 50 }
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return { width: this.tagName === "HEADER" ? 900 : widths[(this as HTMLElement).dataset.testid ?? ""] ?? 0 } as DOMRect
+  })
+  const { getByTestId } = render(<main><TopBar adaptive
+    left={<><div data-testid="reasoning" /><div data-testid="model" data-can-shrink /></>}
+    right={<><div data-testid="usage" data-context-usage /><div data-testid="theme" /></>} /></main>)
+  await flush()
+  const barPadding = 24
+  expect(centerNeeds.get()).toBe(40 + 110 + 110 + 50 + barPadding)
+  expect(getByTestId("model").style.minWidth).toBe("110px")
 })

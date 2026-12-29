@@ -31,15 +31,19 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/pages.ts`](../../components/ui/pages.ts.md)
+- [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../editor/NeovimEditor.tsx.md)
+- [`src/frontend/features/editor/openDocuments.ts`](../editor/openDocuments.ts.md)
 - [`src/frontend/features/notebook/NotebookDocument.tsx`](../notebook/NotebookDocument.tsx.md)
 - [`src/frontend/features/notebook/notebookTextStore.ts`](../notebook/notebookTextStore.ts.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](WorkbenchChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](WorkbenchSplit.tsx.md)
 - [`src/frontend/features/workbench/quote.ts`](quote.ts.md)
+- [`src/frontend/features/workbench/snapWorkbenchView.tsx`](snapWorkbenchView.tsx.md)
+- [`src/frontend/features/workbench/useWorkbenchNotice.ts`](useWorkbenchNotice.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
@@ -52,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookWorkbench`](#interface-NotebookWorkbench) | function | ×0 | ×0 | The notebook stays the source of truth: Neovim's buffer of its percent text is never on disk, `:w` applies it. `:q`… | `src/frontend/features/workbench/NotebookWorkbench.tsx:31-90` |
+| [`NotebookWorkbench`](#interface-NotebookWorkbench) | function | ×0 | ×0 | The notebook stays the source of truth: Neovim's buffer of its percent text is never on disk, `:w` applies it. `:q`… | `src/frontend/features/workbench/NotebookWorkbench.tsx:35-114` |
 
 <a id="interface-NotebookWorkbench"></a>
 
-**`NotebookWorkbench`** · `src/frontend/features/workbench/NotebookWorkbench.tsx:31-90` · function · ×0 files · ×0 uses
+**`NotebookWorkbench`** · `src/frontend/features/workbench/NotebookWorkbench.tsx:35-114` · function · ×0 files · ×0 uses
 
 ```tsx
 export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkbenchProps)

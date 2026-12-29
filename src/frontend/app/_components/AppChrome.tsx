@@ -1,14 +1,21 @@
 // The desktop app's frame around the tab stack: sidebar, pickers, and the windows the settings menu opens over every tab.
 "use client"
 
-import { useCallback, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { ModeKeys } from "@/components/ui/snap-view/ModeKeys"
+import { lastModeRepo } from "@/components/ui/snap-view/sidebarTools"
+import { uncoverCenter } from "@/components/ui/center"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
-import type { WorkspaceItem } from "@/contexts/TabContext"
+import { useProject } from "@/contexts/ProjectContext"
+import { useHostAccess } from "@/contexts/SettingsContext"
+import { shownItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import type { ChatReveal, ChatRevealHit } from "@/features/chat/ChatContainer"
 import { ChatPicker } from "@/features/chat/ChatPicker"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { PiSessionPicker } from "@/features/pi/PiSessionPicker"
 import { LazyMachinesWindow, LazyPromptEditor, LazyStoreWindow } from "@/features/settings/LazySettings"
+import { useSidebar } from "@/features/navigation/SidebarContext"
+import { cn } from "@/lib/utils"
 import { AppSidebar } from "./AppSidebar"
 
 interface AppChromeProps {
@@ -28,13 +35,28 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
   const openStore = useCallback(() => setStoreOpen(true), [])
   const [machinesOpen, setMachinesOpen] = useState(false)
   const openMachines = useCallback(() => setMachinesOpen(true), [])
+  const { tab } = useTab()
+  const { projects } = useProject()
+  const { isCoveringCenter } = useSidebar()
+  // What the user picked shows in the center, e.g. another session
+  const shown = shownItem(tab)
+  const inCenter = `${tab.id} ${shown?.path ?? ""} ${shown?.pi?.threadId ?? ""}`
+  const lastInCenter = useRef(inCenter)
+  useEffect(() => {
+    if (lastInCenter.current !== inCenter) uncoverCenter()
+    lastInCenter.current = inCenter
+  }, [inCenter])
+  // A session names its repository itself; a chat without a project goes on with the last one
+  const repoInFront = () => tab.workspaceItem?.pi ? null : projects.find(({ slug }) => slug === tab.projectSlug)?.folder ?? lastModeRepo()
   return (
     // Clips the page: a surface running under the sidebar reaches left of the tab stack
     <div className="relative flex h-screen overflow-hidden">
       <ErrorBoundary resetLabel="Reload sidebar">
         <AppSidebar onOpenProject={onOpenProject} onProjectRenamed={onProjectRenamed} onNewChat={onNewChat} onOpenItem={onOpenItem} onEditPrompts={editPrompts} onOpenStore={openStore} onOpenMachines={openMachines} reveal={reveal} />
       </ErrorBoundary>
-      {children}
+      {/* Kept at full size under the sidebar, so nothing in it is laid out anew */}
+      <div className={cn("contents", isCoveringCenter && "invisible")} inert={isCoveringCenter}>{children}</div>
+      <ModeKeys isEnabled={useHostAccess()} repoInFront={repoInFront} />
       <ErrorBoundary resetLabel="Reload">
         <TabPicker />
         <ChatPicker onOpenChat={onOpenChat} />

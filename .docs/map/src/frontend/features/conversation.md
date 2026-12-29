@@ -100,6 +100,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`ToolRowFrame`](conversation/tools/ToolRowFrame.tsx.md#interface-ToolRowFrame) | function | ×2 | ×4 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` |
 | [`TurnAnswer`](conversation/TurnQuestion.tsx.md#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer with copy and, with `onBranch`, branch actions; a `live` turn has none. | `src/frontend/features/conversation/TurnQuestion.tsx:100-119` |
 | [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×2 | ×4 | A turn's question with its edit action, offered with `onEdit` while the turn is not `live`. An edit that removes later… | `src/frontend/features/conversation/TurnQuestion.tsx:43-97` |
+| [`appendComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×2 | ×2 |  | `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` |
 | [`composerDraftText`](conversation/composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×2 | ×2 | The message the composer of `draftKey` would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:53-56` |
 | [`currentRange`](conversation/useTextHighlights.ts.md#interface-currentRange) | function | ×2 | ×2 | The shown hit's range, null when its text is not rendered the way the store counted it. | `src/frontend/features/conversation/useTextHighlights.ts:57-62` |
 | [`forgetComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
@@ -128,7 +129,6 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TextFinder`](conversation/useTextHighlights.ts.md#interface-TextFinder) | type | ×1 | ×2 | Where a query matches in one text: its spans in text order, never overlapping. | `src/frontend/features/conversation/useTextHighlights.ts:7` |
 | [`TextMatcher`](conversation/useTextHighlights.ts.md#interface-TextMatcher) | type | ×1 | ×1 | Null for a query with nothing to find. Must be a module-level function: an effect keys on it. | `src/frontend/features/conversation/useTextHighlights.ts:9` |
 | [`TurnEditsPaused`](conversation/TurnQuestion.tsx.md#interface-TurnEditsPaused) | constant | ×1 | ×2 | True while no turn may offer its edit, e.g. as a reply streams. A context: a settled turn's props stay as they are when… | `src/frontend/features/conversation/TurnQuestion.tsx:12` |
-| [`appendComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` |
 | [`attachmentText`](conversation/attachments.ts.md#interface-attachmentText) | function | ×1 | ×1 | The text an edit changes. | `src/frontend/features/conversation/attachments.ts:38-40` |
 | [`newChatDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab. | `src/frontend/features/conversation/composer/useComposerDraft.ts:21-23` |
 | [`readReferences`](conversation/attachments.ts.md#interface-readReferences) | function | ×1 | ×2 |  | `src/frontend/features/conversation/attachments.ts:19-24` |
@@ -365,6 +365,12 @@ export function TurnQuestion({ text, live = false, onEdit: edit, laterTurns, ico
 A turn's question with its edit action, offered with `onEdit` while the turn is not `live`.
 An edit that removes later turns asks first; an unchanged or empty text cancels it.
 
+**`appendComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` · function · ×2 files · ×2 uses
+
+```ts
+export function appendComposerDraft(draftKey: string, text: string): void
+```
+
 **`composerDraftText`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:53-56` · function · ×2 files · ×2 uses
 
 ```ts
@@ -579,12 +585,6 @@ export const TurnEditsPaused
 
 True while no turn may offer its edit, e.g. as a reply streams. A context: a settled turn's props stay as they are
 when a send starts or ends
-
-**`appendComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` · function · ×1 files · ×1 uses
-
-```ts
-export function appendComposerDraft(draftKey: string, text: string): void
-```
 
 **`attachmentText`** · `src/frontend/features/conversation/attachments.ts:38-40` · function · ×1 files · ×1 uses
 

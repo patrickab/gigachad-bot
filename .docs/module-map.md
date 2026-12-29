@@ -1387,6 +1387,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── ComposerMicButton.tsx         Dictation button of a message box, with the live transcript shown above it.
 │   │   │       ├── ConnectionStatus.tsx          Small status line telling the user the backend connection is connecting, reconnecting or offline.
 │   │   │       ├── ContainerCard.tsx             A collapsible card in a board column that groups other cards, with title, progress and meta line.
+│   │   │       ├── CoverCenterButton.tsx         Lets what lies in the left sidebar take the center's place, and gives it back.
 │   │   │       ├── DataTable.tsx                 Sortable, filterable table over plain records, offered to plugin pages as their table.
 │   │   │       ├── Dialog.tsx                    A yes/no question in a small dialog window, asked before a destructive action.
 │   │   │       ├── Disclosure.tsx                The app's fold-out row with a chevron, and a static row that lines up with it.
@@ -1424,6 +1425,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── TreeGuides.tsx                Drawing parts of the compact tree lists: connecting lines, row marks and aligned value columns.
 │   │   │       ├── ViewSwitch.tsx                Segmented switch between a few views or modes, one pressed button per option.
 │   │   │       ├── WorktreesIcon.tsx             The icon for git worktrees: one node branching into three, drawn in lucide's style.
+│   │   │       ├── center.ts                     The room of the center between the two sidebars: it is wide enough to work in, or a sidebar takes its place whole.
 │   │   │       ├── columnResize.tsx              Lets the user drag the chat column's width by the side edges of its cards and remembers it.
 │   │   │       ├── composerEditor/               Editor extensions for markdown text fields: colours, rendered formulas and typing aids while text is written.
 │   │   │       │   ├── composerHighlighting.ts   Colours the message draft as markdown while typing and marks skills, commands and file mentions in it.
@@ -1438,11 +1440,13 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       │   └── useInlineRename.ts        Tracks which tree row is being renamed in place, one at a time.
 │   │   │       ├── pages.ts                      Style classes of the pages that editors, previews and notebooks lie on.
 │   │   │       ├── snap-view/                    Lets views float as windows or dock in the sidebar, side panel or a tab, keeping their content as they move.
+│   │   │       │   ├── ModeKeys.tsx              The keyboard of the modes: Alt and a letter enters or leaves one, arrows walk its list, Escape steps out.
 │   │   │       │   ├── README.md                 Guide to floating views that snap into the sidebar, side panel or a tab, and how to add one.
 │   │   │       │   ├── SidebarView.tsx           Shows the view docked in the left sidebar, under its bar, and lets it be dragged out again.
 │   │   │       │   ├── SnapBar.tsx               Title bar of a floating view or one docked in the left sidebar, used to drag and close it.
 │   │   │       │   ├── SnapContent.tsx           Renders each open view's content once and moves it between window, side panel and sidebar without remounting.
 │   │   │       │   ├── SnapWindows.tsx           Draws the floating view windows and handles their dragging, resizing and snapping into docks.
+│   │   │       │   ├── Stage.tsx                 The middle of a tab: a view opened on its stage covers the chat, which stays mounted beneath and cannot be reached…
 │   │   │       │   ├── TabView.tsx               Shows a floating view as the content of a tab.
 │   │   │       │   ├── content.ts                Opens an entry picked in an overview beside the front tab and tells which views are on screen.
 │   │   │       │   ├── defineSnapView.ts         Registry of the kinds of floating views, through which a feature defines and opens its view.
@@ -1463,7 +1467,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── StartupReadContext.tsx            Limits how long the app's startup reads may take, retries them, and shows failures in one banner.
 │   │   │   ├── TabContext.tsx                    Defines what a workspace tab is and can show, and hands the current tab to the components inside it.
 │   │   │   ├── UndoDeleteContext.tsx             Lets the user undo a deletion or dismissal for six seconds before it is carried out, with a notice on screen.
-│   │   │   └── tabWorkingDirectory.ts            Records which folder each tab is working in, as claimed by the surface the tab shows.
+│   │   │   ├── tabWorkingDirectory.ts            Records which folder each tab is working in, as claimed by the surface the tab shows.
+│   │   │   └── useShowsSessions.ts               Whether the sidebar's projects list their chats, agents and worktrees.
 │   │   ├── css-escape.d.ts                       Type declaration for the `css.escape` package, which ships none.
 │   │   ├── eslint.config.mjs                     Lint rules of the web frontend, including which folders may import from which.
 │   │   ├── features/                             The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more.
@@ -1941,6 +1946,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── notifications.ts              Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer
 │   │   │   │   ├── openFile.tsx                  Opens the file an agent thread's `/files` command picked, and shows it as a transcript row.
 │   │   │   │   ├── piModels.ts                   Translates a model's name between the harness's form, Pi's provider and id, and catalogue selectors.
+│   │   │   │   ├── projectThread.ts              The thread an overview of a project works with: the one in front while it belongs to the project, else none yet.
 │   │   │   │   ├── renderers.ts                  Lets a feature register its own card for a Pi extension's custom messages or for a tool call in the transcript.
 │   │   │   │   ├── repoWiki.ts                   Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
 │   │   │   │   ├── searchFocus.ts                Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.
@@ -2026,6 +2032,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── DocumentChat.tsx              The chat panel beside an open file: the file's agent thread, its model controls and the menu of its earlier threads.
 │   │   │   │   ├── FileChat.tsx                  The agent chat beside a file that is only viewed, such as a PDF or a canvas.
 │   │   │   │   ├── InsertIntoDocument.tsx        Inserts a saved plot or diagram into the workbench document being edited in Neovim.
+│   │   │   │   ├── JoinedHalves.tsx              Document and editor as one surface: the seam between them moves, and its grip pulls them apart like a rubber band.
 │   │   │   │   ├── LazyWorkbench.ts              Loads the Markdown and notebook workbenches and the file chat on demand, outside the start page's bundle.
 │   │   │   │   ├── MarkdownWorkbench.tsx         The workbench for a Markdown file: Neovim, the editable rendered preview and the agent chat side by side.
 │   │   │   │   ├── NotebookWorkbench.tsx         The workbench for a Jupyter notebook: the notebook view, optional Neovim editing of its cells, and the agent chat.
@@ -2033,9 +2040,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── WorkbenchChat.tsx             The chat drawer of a workbench, including putting quoted lines from the editor into the message draft.
 │   │   │   │   ├── WorkbenchFrame.tsx            The layout of a workbench: editor page and rendered pane side by side, the chat drawer and the top bar controls.
 │   │   │   │   ├── WorkbenchSplit.tsx            Decides how a workbench splits editor and rendered file: the view switch, page sizes and drag-to-resize edges.
+│   │   │   │   ├── arrangement.ts                Where a workbench's parts lie: chat and rendered pane share the center and the left sidebar, the editor opens in the…
 │   │   │   │   ├── quote.ts                      Turns lines selected in Neovim into a quote for the chat draft, with file name and line range.
 │   │   │   │   ├── snapWorkbenchView.tsx         Lets the workbench's document float or snap aside while its chat fills the tab.
 │   │   │   │   ├── usePreparedWorkbench.ts       Gets a file ready on disk before the workbench opens it, asking the backend only once per file.
+│   │   │   │   ├── useScaledWhileResizing.ts     Keeps a drag smooth: a part of the workbench is only scaled while its place changes size, and laid out anew once on…
 │   │   │   │   └── useWorkbenchNotice.ts         Holds the single error notice a workbench shows when something beside the editor fails.
 │   │   │   └── zettelkasten/                     The app's views of the zettelkasten, the user's notes: browse, search, follow links, read and edit them.
 │   │   │       ├── MoveMenu.tsx                  The menu that moves a zettelkasten note into another folder.
@@ -2062,6 +2071,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useFactoryRead.ts                 React hook through which a view reads a list of the agent factory and keeps it current while visible
 │   │   │   ├── useFileOpening.ts                 Finishes the timing of opening a file once a view shows its content, or cancels it when loading fails.
 │   │   │   ├── useFollowFiles.ts                 React hook that reports changes to a set of files and folders, whoever made them, except moves of stored documents
+│   │   │   ├── useIsHydrated.ts                  Whether the page has taken over its prerendered HTML: only then may a component render a portal.
 │   │   │   ├── useIsMounted.ts                   Tells a late asynchronous answer whether its component is still on screen.
 │   │   │   ├── useLatestRequest.ts               React hook that lets only the newest of several overlapping requests deliver its answer
 │   │   │   ├── useLatexBuild.ts                  React hook that builds a LaTeX project's PDF on demand and whenever a file in its folder changes

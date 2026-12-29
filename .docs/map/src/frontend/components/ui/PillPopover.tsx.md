@@ -33,6 +33,7 @@ Facts:
 - [`src/frontend/components/ui/MenuPopover.tsx`](MenuPopover.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
+- [`src/frontend/hooks/useIsHydrated.ts`](../../hooks/useIsHydrated.ts.md)
 - [`src/frontend/hooks/useTopLayer.ts`](../../hooks/useTopLayer.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -56,7 +57,7 @@ Facts:
 | [`PillPopover`](#interface-PillPopover) | function | ×8 | ×16 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-161` |
 | [`PillPopoverState`](#interface-PillPopoverState) | interface | ×1 | ×1 |  | `src/frontend/components/ui/PillPopover.tsx:33-40` |
 | [`centredPanelLeft`](#interface-centredPanelLeft) | function | ×0 | ×0 | Left edge centring a panel on `anchorCenter`, clamped inside the viewport. | `src/frontend/components/ui/PillPopover.tsx:28-31` |
-| [`surfaceClass`](#interface-surfaceClass) | constant | ×0 | ×0 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:15` |
+| [`surfaceClass`](#interface-surfaceClass) | constant | ×0 | ×0 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:16` |
 
 <a id="interface-usePillPopover"></a>
 
@@ -113,7 +114,7 @@ Left edge centring a panel on `anchorCenter`, clamped inside the viewport.
 
 <a id="interface-surfaceClass"></a>
 
-**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:15` · constant · ×0 files · ×0 uses
+**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:16` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const surfaceClass

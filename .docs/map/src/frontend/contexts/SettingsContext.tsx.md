@@ -36,11 +36,13 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/App.tsx`](../app/_components/App.tsx.md)
+- [`src/frontend/app/_components/AppChrome.tsx`](../app/_components/AppChrome.tsx.md)
 - [`src/frontend/app/_components/AppShell.tsx`](../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/AppSidebar.tsx`](../app/_components/AppSidebar.tsx.md)
 - [`src/frontend/app/_components/TabContent.tsx`](../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](TabContext.tsx.md)
+- [`src/frontend/contexts/useShowsSessions.ts`](useShowsSessions.ts.md)
 - [`src/frontend/features/ambient/AmbientBackdrop.tsx`](../features/ambient/AmbientBackdrop.tsx.md)
 - [`src/frontend/features/chat/useChatTurns.ts`](../features/chat/useChatTurns.ts.md)
 - [`src/frontend/features/conversation/composer/ComposerControls.tsx`](../features/conversation/composer/ComposerControls.tsx.md)
@@ -69,8 +71,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHostAccess`](#interface-useHostAccess) | function | ×14 | ×13 | Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:61-63` |
-| [`useNeovimSetting`](#interface-useNeovimSetting) | function | ×9 | ×9 | Unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:56-58` |
+| [`useHostAccess`](#interface-useHostAccess) | function | ×15 | ×14 | Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:61-63` |
+| [`useNeovimSetting`](#interface-useNeovimSetting) | function | ×10 | ×10 | Unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:56-58` |
 | [`TabConfig`](#interface-TabConfig) | interface | ×5 | ×8 |  | `src/frontend/contexts/SettingsContext.tsx:10-19` |
 | [`DEFAULT_TAB_CONFIG`](#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | The blank model is filled with the user's last used one: never name a model here | `src/frontend/contexts/SettingsContext.tsx:22-30` |
 | [`useAnimatedBackground`](#interface-useAnimatedBackground) | function | ×2 | ×2 | Null while the setting is not yet known. | `src/frontend/contexts/SettingsContext.tsx:66-69` |
@@ -80,7 +82,7 @@ Facts:
 
 <a id="interface-useHostAccess"></a>
 
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:61-63` · function · ×14 files · ×13 uses
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:61-63` · function · ×15 files · ×14 uses
 
 ```tsx
 export function useHostAccess(): boolean
@@ -90,7 +92,7 @@ Whether this login may use host-only features such as the factory; false outside
 
 <a id="interface-useNeovimSetting"></a>
 
-**`useNeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:56-58` · function · ×9 files · ×9 uses
+**`useNeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:56-58` · function · ×10 files · ×10 uses
 
 ```tsx
 export function useNeovimSetting(): NeovimSetting

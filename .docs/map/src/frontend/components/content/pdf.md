@@ -85,7 +85,7 @@ Every page has a box and a known offset before it is drawn (`pdfLayout.ts`): the
 | [`scrollTopAfterWidthChange`](pdf/pdfLayout.ts.md#interface-scrollTopAfterWidthChange) | function | ×1 | ×1 | The `scrollTop` that shows the same spot of the same page once pages are `nextWidth` instead of `previousWidth` px wide. | `src/frontend/components/content/pdf/pdfLayout.ts:56-63` |
 | [`useDevicePixelRatio`](pdf/pdfCanvas.ts.md#interface-useDevicePixelRatio) | function | ×1 | ×1 | Live `window.devicePixelRatio`, it changes with browser zoom and when moving between monitors. | `src/frontend/components/content/pdf/pdfCanvas.ts:27-29` |
 | [`usePdfPageWindow`](pdf/usePdfPageWindow.ts.md#interface-usePdfPageWindow) | function | ×1 | ×1 | The page window of `scrollRef`. Placeholders render one at a time once `ready`, outward from the page of… | `src/frontend/components/content/pdf/usePdfPageWindow.ts:31-109` |
-| [`usePdfZoom`](pdf/usePdfZoom.ts.md#interface-usePdfZoom) | function | ×1 | ×1 | Zoom of the pages in `scrollRef`, with Ctrl/Cmd + wheel zooming at the cursor. | `src/frontend/components/content/pdf/usePdfZoom.ts:34-82` |
+| [`usePdfZoom`](pdf/usePdfZoom.ts.md#interface-usePdfZoom) | function | ×1 | ×1 | Zoom of the pages in `scrollRef`, with Ctrl/Cmd + wheel zooming at the cursor. | `src/frontend/components/content/pdf/usePdfZoom.ts:29-76` |
 
 **`PdfDocument`** · `src/frontend/components/content/pdf/pdfLayout.ts:4` · type · ×5 files · ×11 uses
 
@@ -267,7 +267,7 @@ export function usePdfPageWindow(scrollRef: RefObject<HTMLDivElement | null>, re
 
 The page window of `scrollRef`. Placeholders render one at a time once `ready`, outward from the page of `currentPageRef`.
 
-**`usePdfZoom`** · `src/frontend/components/content/pdf/usePdfZoom.ts:34-82` · function · ×1 files · ×1 uses
+**`usePdfZoom`** · `src/frontend/components/content/pdf/usePdfZoom.ts:29-76` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePdfZoom(scrollRef: RefObject<HTMLDivElement | null>): PdfZoom

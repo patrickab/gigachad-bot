@@ -24,7 +24,6 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/hooks/useDebouncedValue.ts`](../../../hooks/useDebouncedValue.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -37,14 +36,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MAX_ZOOM`](#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/usePdfZoom.ts:10` |
-| [`MIN_ZOOM`](#interface-MIN_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/usePdfZoom.ts:9` |
-| [`PdfZoom`](#interface-PdfZoom) | interface | ×1 | ×1 |  | `src/frontend/components/content/pdf/usePdfZoom.ts:23-31` |
-| [`usePdfZoom`](#interface-usePdfZoom) | function | ×1 | ×1 | Zoom of the pages in `scrollRef`, with Ctrl/Cmd + wheel zooming at the cursor. | `src/frontend/components/content/pdf/usePdfZoom.ts:34-82` |
+| [`MAX_ZOOM`](#interface-MAX_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/usePdfZoom.ts:9` |
+| [`MIN_ZOOM`](#interface-MIN_ZOOM) | constant | ×1 | ×1 |  | `src/frontend/components/content/pdf/usePdfZoom.ts:8` |
+| [`PdfZoom`](#interface-PdfZoom) | interface | ×1 | ×1 |  | `src/frontend/components/content/pdf/usePdfZoom.ts:20-26` |
+| [`usePdfZoom`](#interface-usePdfZoom) | function | ×1 | ×1 | Zoom of the pages in `scrollRef`, with Ctrl/Cmd + wheel zooming at the cursor. | `src/frontend/components/content/pdf/usePdfZoom.ts:29-76` |
 
 <a id="interface-MAX_ZOOM"></a>
 
-**`MAX_ZOOM`** · `src/frontend/components/content/pdf/usePdfZoom.ts:10` · constant · ×1 files · ×1 uses
+**`MAX_ZOOM`** · `src/frontend/components/content/pdf/usePdfZoom.ts:9` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MAX_ZOOM
@@ -52,7 +51,7 @@ export const MAX_ZOOM
 
 <a id="interface-MIN_ZOOM"></a>
 
-**`MIN_ZOOM`** · `src/frontend/components/content/pdf/usePdfZoom.ts:9` · constant · ×1 files · ×1 uses
+**`MIN_ZOOM`** · `src/frontend/components/content/pdf/usePdfZoom.ts:8` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MIN_ZOOM
@@ -60,7 +59,7 @@ export const MIN_ZOOM
 
 <a id="interface-PdfZoom"></a>
 
-**`PdfZoom`** · `src/frontend/components/content/pdf/usePdfZoom.ts:23-31` · interface · ×1 files · ×1 uses
+**`PdfZoom`** · `src/frontend/components/content/pdf/usePdfZoom.ts:20-26` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PdfZoom
@@ -68,7 +67,7 @@ export interface PdfZoom
 
 <a id="interface-usePdfZoom"></a>
 
-**`usePdfZoom`** · `src/frontend/components/content/pdf/usePdfZoom.ts:34-82` · function · ×1 files · ×1 uses
+**`usePdfZoom`** · `src/frontend/components/content/pdf/usePdfZoom.ts:29-76` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePdfZoom(scrollRef: RefObject<HTMLDivElement | null>): PdfZoom

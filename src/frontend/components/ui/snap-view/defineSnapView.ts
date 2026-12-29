@@ -21,12 +21,16 @@ export interface SnapViewKind {
   tabItem?: (params: SnapParams) => WorkspaceItem
   /** False when `path` is no file, so moved and deleted files never match it. */
   showsFile?: boolean
-  /** Gives the view a button in the left sidebar's head, which opens it there. */
+  /** Makes the view a mode: it opens in the left sidebar and closes together with what was opened from it. */
   sidebarTool?: SidebarTool
 }
 
 export interface SidebarTool {
   order: number
+  /** Whose content it shows. The sidebar's head has a button for an app tool only, a project's strip for its own; settings opens the rest. */
+  scope: "app" | "project" | "settings"
+  /** Opens it with Alt, from anywhere. */
+  altKey?: string
   /** Size in px of the window it first gets when it is taken out of the sidebar. */
   windowSize: { width: number; height: number }
 }

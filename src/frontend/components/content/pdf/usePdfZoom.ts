@@ -2,15 +2,12 @@
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react"
-import { useDebouncedValue } from "@/hooks/useDebouncedValue"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isModKey } from "@/lib/utils"
 
 export const MIN_ZOOM = 1
 export const MAX_ZOOM = 2.5
 const ZOOM_STEP = 0.25
-/** Pages draw anew once the zoom rests this long, until then their pictures scale. */
-const ZOOM_SETTLE_MS = 150
 
 interface ScrollAnchor {
   mouseX: number
@@ -22,8 +19,6 @@ interface ScrollAnchor {
 
 export interface PdfZoom {
   zoom: number
-  /** The zoom pages are drawn at: `zoom` once it rests. */
-  rasterZoom: number
   /** Zooms around `point` in client coordinates, by default the viewport's center. */
   zoomAt: (nextZoom: number, point?: { x: number; y: number }) => void
   /** 1 zooms in, -1 out. */
@@ -33,7 +28,6 @@ export interface PdfZoom {
 /** Zoom of the pages in `scrollRef`, with Ctrl/Cmd + wheel zooming at the cursor. */
 export function usePdfZoom(scrollRef: RefObject<HTMLDivElement | null>): PdfZoom {
   const [zoom, setZoom] = useState(1)
-  const rasterZoom = useDebouncedValue(zoom, ZOOM_SETTLE_MS)
   const zoomRef = useRef(1)
   const anchorRef = useRef<ScrollAnchor | null>(null)
 
@@ -78,5 +72,5 @@ export function usePdfZoom(scrollRef: RefObject<HTMLDivElement | null>): PdfZoom
     el.scrollTop = anchor.scrollTop * anchor.ratio + anchor.mouseY * (anchor.ratio - 1)
   }, [zoom, scrollRef])
 
-  return { zoom, rasterZoom, zoomAt, step }
+  return { zoom, zoomAt, step }
 }

@@ -144,18 +144,18 @@ export function InSnapBar({ id, children }: { id: string; children: ReactNode })
 }
 
 const openNothing = () => {}
-const OpenItemContext = createContext<(item: WorkspaceItem) => void>(openNothing)
+const OpenItemContext = createContext<(item: WorkspaceItem, inNewTab?: boolean) => void>(openNothing)
 
 /** Lets `useOpenItem` work in views that fill a tab. */
 export const OpenItemProvider = OpenItemContext.Provider
 
 /** Shows an item in the tabs, for the content of a view. */
-export function useOpenItem(): (item: WorkspaceItem) => void {
+export function useOpenItem(): (item: WorkspaceItem, inNewTab?: boolean) => void {
   return useContext(OpenItemContext)
 }
 
 /** The content of every open view. Render it once, inside the providers the views need. */
-export function SnapContentLayer({ onOpenItem = openNothing }: { onOpenItem?: (item: WorkspaceItem) => void }) {
+export function SnapContentLayer({ onOpenItem = openNothing }: { onOpenItem?: (item: WorkspaceItem, inNewTab?: boolean) => void }) {
   const views = useStore(openViews)
   return (
     <OpenItemContext value={onOpenItem}>

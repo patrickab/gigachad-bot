@@ -4,6 +4,7 @@
 
 import { Activity, memo, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { SidePanel } from "@/components/ui/SidePanel"
+import { cn } from "@/lib/utils"
 import { SidebarHead } from "@/components/ui/snap-view/SidebarView"
 import { useOffersSidebar } from "@/components/ui/SidebarTakeover"
 import { useHostAccess } from "@/contexts/SettingsContext"
@@ -30,7 +31,7 @@ const SidebarContent = memo(function SidebarContent({ mode, frontTab, body }: Si
 
 /** `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). */
 export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyProps & { cover?: ReactNode; coverHasHead?: boolean }) {
-  const { collapsed, toggleCollapsed, width, setWidth } = useSidebar()
+  const { collapsed, toggleCollapsed, width, setWidth, maxWidth, isCoveringCenter } = useSidebar()
   const hostAccess = useHostAccess()
   const frontTab = useTab()
   const tabId = frontTab.tab.id
@@ -48,7 +49,7 @@ export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyPr
 
   const isCovered = Boolean(cover)
   return <>
-    <SidePanel ref={panel} side="left" open={!collapsed} width={width} onWidthChange={setWidth} label="Sidebar" className="z-10"
+    <SidePanel ref={panel} side="left" open={!collapsed} width={width} onWidthChange={setWidth} maxWidth={maxWidth} label="Sidebar" className={cn("z-10", isCoveringCenter && "absolute inset-y-0 left-0")}
       onShut={() => setContent((current) => current === "visible" ? "hidden" : current)}>
       {content !== "unopened" && !coverHasHead && <SidebarHead hasTools={hostAccess} onCollapse={toggleCollapsed} />}
       {content !== "unopened" && <SidebarContent mode={isCovered ? "hidden" : content} collapsed={collapsed || isCovered} frontTab={frontTab}

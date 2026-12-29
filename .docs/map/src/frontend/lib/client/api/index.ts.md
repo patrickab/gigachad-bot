@@ -71,7 +71,7 @@ Facts:
 | [`fetchThreadHistory`](threads.ts.md#interface-fetchThreadHistory) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreadItems`](threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`ApiCredit`](system.ts.md#interface-ApiCredit) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
-| [`ApiError`](../http/request.ts.md#interface-ApiError) | re-export | ×1 | ×2 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
+| [`ApiError`](../http/request.ts.md#interface-ApiError) | re-export | ×1 | ×3 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/api/index.ts:2` |
 | [`ClaudeAccounts`](system.ts.md#interface-ClaudeAccounts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`NewThread`](threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`ShownFolders`](fileroots.ts.md#interface-ShownFolders) | re-export | ×1 | ×3 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:9` |
@@ -160,7 +160,7 @@ Defined in [`src/frontend/lib/client/api/system.ts`](system.ts.md#interface-ApiC
 
 <a id="interface-ApiError"></a>
 
-**`ApiError`** · `src/frontend/lib/client/api/index.ts:2` · re-export · ×1 files · ×2 uses
+**`ApiError`** · `src/frontend/lib/client/api/index.ts:2` · re-export · ×1 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md#interface-ApiError)
 

@@ -33,7 +33,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WorkGraph`](#interface-WorkGraph) | type | ×11 | ×18 |  | `src/frontend/lib/factory-answers/generated-answers.ts:236-238` |
-| [`WorkNode`](#interface-WorkNode) | type | ×7 | ×49 |  | `src/frontend/lib/factory-answers/generated-answers.ts:210-234` |
+| [`WorkNode`](#interface-WorkNode) | type | ×6 | ×48 |  | `src/frontend/lib/factory-answers/generated-answers.ts:210-234` |
 | [`WorkKind`](#interface-WorkKind) | type | ×2 | ×3 |  | `src/frontend/lib/factory-answers/generated-answers.ts:166` |
 | [`WorkspaceView`](#interface-WorkspaceView) | type | ×2 | ×2 | The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. | `src/frontend/lib/factory-answers/generated-answers.ts:112-149` |
 | [`EarlierFinding`](#interface-EarlierFinding) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/generated-answers.ts:26-33` |
@@ -67,7 +67,7 @@ export type WorkGraph
 
 <a id="interface-WorkNode"></a>
 
-**`WorkNode`** · `src/frontend/lib/factory-answers/generated-answers.ts:210-234` · type · ×7 files · ×49 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/generated-answers.ts:210-234` · type · ×6 files · ×48 uses
 
 ```ts
 export type WorkNode

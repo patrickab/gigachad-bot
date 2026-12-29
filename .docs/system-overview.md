@@ -21,7 +21,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 | Document | A file the app owns, or a reference to a mounted file. Editing a reference edits the original |
 | Canvas | An infinite drawing surface with ink, notes, pages, images and document windows |
 | Architecture workspace | A project's LikeC4 model, edited as diagrams or as `.c4` source |
-| Workbench | One file or LaTeX project as Neovim, rendered view and agent chat side by side |
+| Workbench | One file or LaTeX project as Neovim, rendered view and agent chat: chat and rendered view share the center and the left sidebar, Neovim opens on the right |
 | Factory task, wave | A task is a coding run the factory drives through checks and merge. A wave is a set of tasks reviewed and merged as a whole |
 | Decision | A question an agent asks you, or a choice it made for you that you can overrule |
 | Memory | Durable facts about you in a topic tree that coding threads read and extend |
@@ -130,6 +130,11 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 ## Workbench
 
 - Markdown and LaTeX files open as Neovim, rendered view and agent chat. That needs host access, Neovim and the "Neovim editor" setting, which is off by default; otherwise they open in the regular editor.
+- A file opens on its chat, with the rendered file in the left sidebar and the editor in the right panel. The keys are in `ui.md`.
+- Without room for all three, or when both sidebars are pushed together, document and editor join to one surface in the center and the chat steps aside.
+- The document's controls and the file's chat sessions travel with the document. While it is hidden, they are in the chat's top bar.
+- While an edge is dragged, document and editor only scale. They are drawn anew on release.
+- Escape goes from the document back to the chat, then saves and closes the file.
 - A project document moves to disk the first time, so the agent can edit it. Mounted files stay where they are.
 - A click on the rendered Markdown opens that block for editing. Its formulas stay drawn except the one the cursor is in, and the file and Neovim follow while you type. Text typed in Neovim shows on the page at once but is stored only by `:w`, and so is a page edit made in lines not saved yet.
 - Edits by an agent or another device merge into your unsaved text. On the same lines the incoming text wins without notice: save before an agent edits lines you are changing.
@@ -141,9 +146,12 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 ## Canvas and architecture
 
 - Draw, write, and place pages, images, PDFs, documents and diagrams on a canvas. Saved canvases synchronize live between devices.
-- A canvas opens as a floating window that stays while you switch chats and tabs. C4 diagrams, documents, PDFs, images, plots, rendered Markdown and plugins float the same way through the pop-out button where they show. Drop it on the top bar for its own tab, at the right edge for a tab in the side panel, or at the left edge to fill the sidebar, where it hides the projects until it floats or closes. Drag it out again to float it. Closing it only closes the window. A document's unsaved text is stored before it moves between tab and window; when that fails, it stays.
-- A Markdown or LaTeX workbench's document floats and snaps too, showing Neovim or the rendered file. Its chat then fills the tab, with the document's earlier sessions in the top bar. The split view is only in the full workbench
-- Any agent chat can write a document. Opened from there it gets a tab of its own; snapped in beside a chat it belongs to that chat: comments go there, and the chat joins the document's sessions. Just opening it attaches nothing
+- A canvas opens in the left sidebar beside the chat and stays while you switch chats and tabs. There it hides the projects until it floats or closes.
+- It can be dragged out to float, onto the top bar for its own tab, to the right edge for a tab in the side panel and to the left edge for the sidebar.
+- C4 diagrams, documents, PDFs, images, plots, rendered Markdown and plugins float the same way through the pop-out button where they show.
+- Closing a view only closes the window. A document's unsaved text is stored before it moves between tab and window; when that fails, it stays.
+- A Markdown or LaTeX workbench's document floats and snaps too, showing Neovim or the rendered file. Its chat then fills the tab, with the document's earlier sessions in the top bar.
+- Any agent chat can write a document. Opened from there it gets a tab of its own; snapped in beside a chat it belongs to that chat: comments go there, and the chat joins the document's sessions. Just opening it attaches nothing, the first message sent beside it does
 - Capture a region for a chat. Captures show PDF pages but leave out the contents of other live windows.
 - Share a canvas by link: holders edit it with you until you revoke it.
 - Edit a project's architecture in the diagram or in its `.c4` sources. Invalid edits are refused with file and line.

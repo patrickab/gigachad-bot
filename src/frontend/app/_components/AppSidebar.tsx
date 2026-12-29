@@ -4,11 +4,12 @@
 
 import { memo, useCallback } from "react"
 import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
-import { isSidebarTool } from "@/components/ui/snap-view/sidebarTools"
+import { enterMode, isSidebarTool } from "@/components/ui/snap-view/sidebarTools"
 import { sidebarTakeover, SidebarTakeoverSlot } from "@/components/ui/SidebarTakeover"
 import { Sidebar } from "@/features/navigation/Sidebar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { SettingsMenu } from "@/features/settings/SettingsMenu"
+import { scheduleView } from "@/features/schedules/snapScheduleView"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"
 import { useHostAccess, useNeovimSetting } from "@/contexts/SettingsContext"
@@ -18,6 +19,7 @@ import { useResource } from "@/hooks/useResource"
 import { promptsResource } from "@/lib/client"
 
 const NO_PROMPTS: Record<string, string> = {}
+const openSchedules = () => enterMode(scheduleView)
 
 interface AppSidebarProps {
   onOpenProject: (slug: string) => void
@@ -39,7 +41,7 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   const hostAccess = useHostAccess()
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS
   const renderSettings = useCallback(() => (
-    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} searchEnabled={searchEnabled} />
+    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenSchedules={openSchedules} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} searchEnabled={searchEnabled} />
   ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenStore, onOpenMachines, searchEnabled])
   // Another chat's reveal marks no question of this one
   const activeQaIndex = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null

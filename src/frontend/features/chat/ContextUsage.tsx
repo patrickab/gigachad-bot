@@ -23,7 +23,7 @@ export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: stri
   const label = `Context ${tokensText} tokens${percentText ? `, ${percentText}` : ""}${contextWindow ? ` of ${formatCount(contextWindow)}` : ""}`
   // The tokens give way to the share where the bar is short of room
   return (
-    <span aria-label={label} className={cn("inline-flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted", contextTone(usage.total_tokens))}>
+    <span data-context-usage aria-label={label} className={cn("inline-flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted", contextTone(usage.total_tokens))}>
       {percentText
         ? <><TopBarExtra collapsed={compact}>{`${tokensText} | `}</TopBarExtra>{percentText}</>
         : tokensText}

@@ -37,6 +37,7 @@ Facts:
 - [`src/frontend/features/pi/RepoWiki.tsx`](../pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../pi/findings/FindingPage.tsx.md)
+- [`src/frontend/features/pi/projectThread.ts`](../pi/projectThread.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../schedules/TaskForm.tsx.md)
 
@@ -44,9 +45,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePiRepositories`](#interface-usePiRepositories) | function | ×11 | ×13 | The host's checkouts, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:19-21` |
+| [`usePiRepositories`](#interface-usePiRepositories) | function | ×12 | ×14 | The host's checkouts, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:19-21` |
 | [`piSessionRepository`](#interface-piSessionRepository) | function | ×10 | ×11 | The checkout a session ran in, itself or in one of its worktrees; the deepest one, so `~` never shadows `~/git/x`. | `src/frontend/features/threads/sessionCheckouts.ts:24-33` |
-| [`piSessionFolder`](#interface-piSessionFolder) | function | ×2 | ×3 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/threads/sessionCheckouts.ts:50-53` |
+| [`piSessionFolder`](#interface-piSessionFolder) | function | ×3 | ×4 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/threads/sessionCheckouts.ts:50-53` |
 | [`piSessionPlace`](#interface-piSessionPlace) | function | ×2 | ×2 | Where a session ran, as a list names it: its checkout and named worktree, else its folder. | `src/frontend/features/threads/sessionCheckouts.ts:56-61` |
 | [`usePiRepositoriesRead`](#interface-usePiRepositoriesRead) | function | ×2 | ×2 | The host's checkouts, empty until read; `isSettled` once a read answered or failed. | `src/frontend/features/threads/sessionCheckouts.ts:13-16` |
 | [`isSessionInside`](#interface-isSessionInside) | function | ×1 | ×1 | Whether the checkout of `row`, or its cwd without one, lies inside `directory`. | `src/frontend/features/threads/sessionCheckouts.ts:64-66` |
@@ -55,7 +56,7 @@ Facts:
 
 <a id="interface-usePiRepositories"></a>
 
-**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:19-21` · function · ×11 files · ×13 uses
+**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:19-21` · function · ×12 files · ×14 uses
 
 ```ts
 export function usePiRepositories(): PiRepository[]
@@ -75,7 +76,7 @@ The checkout a session ran in, itself or in one of its worktrees; the deepest on
 
 <a id="interface-piSessionFolder"></a>
 
-**`piSessionFolder`** · `src/frontend/features/threads/sessionCheckouts.ts:50-53` · function · ×2 files · ×3 uses
+**`piSessionFolder`** · `src/frontend/features/threads/sessionCheckouts.ts:50-53` · function · ×3 files · ×4 uses
 
 ```ts
 export function piSessionFolder(session: { cwd: string }, repositories: readonly PiRepository[]): string

@@ -29,6 +29,7 @@ Facts:
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/FloatViewButton.tsx`](../../app/_components/FloatViewButton.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/features/workbench/NotebookWorkbench.tsx`](NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 
@@ -36,9 +37,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`useWorkbenchSnap`](#interface-useWorkbenchSnap) | function | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:29-33` |
 | [`workbenchView`](#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:12-21` |
 | [`WorkbenchSnap`](#interface-WorkbenchSnap) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:23-27` |
-| [`useWorkbenchSnap`](#interface-useWorkbenchSnap) | function | ×1 | ×1 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:29-33` |
+
+<a id="interface-useWorkbenchSnap"></a>
+
+**`useWorkbenchSnap`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:29-33` · function · ×2 files · ×2 uses
+
+```tsx
+export function useWorkbenchSnap(): WorkbenchSnap
+```
 
 <a id="interface-workbenchView"></a>
 
@@ -54,12 +63,4 @@ export const workbenchView
 
 ```tsx
 export interface WorkbenchSnap
-```
-
-<a id="interface-useWorkbenchSnap"></a>
-
-**`useWorkbenchSnap`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:29-33` · function · ×1 files · ×1 uses
-
-```tsx
-export function useWorkbenchSnap(): WorkbenchSnap
 ```

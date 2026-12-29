@@ -65,5 +65,5 @@ export const factoryView = defineSnapView({
   useTitle: () => "Factory",
   render: ({ id, path }) => <Overview id={id} revealDecisionId={path || null} onRevealed={() => navigateView(id, { path: "" })} />,
   showsFile: false,
-  sidebarTool: { order: 3, windowSize: { width: 1080, height: 760 } },
+  sidebarTool: { order: 3, scope: "project", altKey: "p", windowSize: { width: 1080, height: 760 } },
 })

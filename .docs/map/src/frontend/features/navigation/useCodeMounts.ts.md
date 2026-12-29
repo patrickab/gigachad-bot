@@ -33,6 +33,9 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/file-tree/FileTree.tsx`](../../components/ui/file-tree/FileTree.tsx.md)
+- [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../components/ui/snap-view/defineSnapView.ts.md)
+- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
@@ -60,21 +63,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCodeMounts`](#interface-useCodeMounts) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useCodeMounts.ts:49-121` |
-| [`changeMounts`](#interface-changeMounts) | function | ×1 | ×2 | Run `change`, which adds or removes a mount, then read again what depends on the mounts. | `src/frontend/features/navigation/useCodeMounts.ts:37-41` |
-| [`useActivationReads`](#interface-useActivationReads) | function | ×1 | ×1 | Read again what changes without an event, and every failed read, whenever another tab comes to the front. | `src/frontend/features/navigation/useCodeMounts.ts:30-34` |
+| [`useCodeMounts`](#interface-useCodeMounts) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useCodeMounts.ts:56-139` |
+| [`changeMounts`](#interface-changeMounts) | function | ×1 | ×2 | Run `change`, which adds or removes a mount, then read again what depends on the mounts. | `src/frontend/features/navigation/useCodeMounts.ts:40-44` |
+| [`useActivationReads`](#interface-useActivationReads) | function | ×1 | ×1 | Read again what changes without an event, and every failed read, whenever another tab comes to the front. | `src/frontend/features/navigation/useCodeMounts.ts:33-37` |
 
 <a id="interface-useCodeMounts"></a>
 
-**`useCodeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:49-121` · function · ×2 files · ×2 uses
+**`useCodeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:56-139` · function · ×2 files · ×2 uses
 
 ```ts
-export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions)
+export function useCodeMounts({ expandedFolders, onItemOpen, showsSessions }: CodeMountsOptions)
 ```
 
 <a id="interface-changeMounts"></a>
 
-**`changeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:37-41` · function · ×1 files · ×2 uses
+**`changeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:40-44` · function · ×1 files · ×2 uses
 
 ```ts
 export async function changeMounts(change: () => Promise<unknown>)
@@ -84,7 +87,7 @@ Run `change`, which adds or removes a mount, then read again what depends on the
 
 <a id="interface-useActivationReads"></a>
 
-**`useActivationReads`** · `src/frontend/features/navigation/useCodeMounts.ts:30-34` · function · ×1 files · ×1 uses
+**`useActivationReads`** · `src/frontend/features/navigation/useCodeMounts.ts:33-37` · function · ×1 files · ×1 uses
 
 ```ts
 export function useActivationReads(tabId: string)

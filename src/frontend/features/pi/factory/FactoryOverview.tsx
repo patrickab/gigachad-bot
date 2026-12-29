@@ -7,17 +7,16 @@ import { BookOpen, ChartNoAxesColumn, Workflow } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { LIBRARY_CLASS, LIBRARY_ICON_CLASS, LibraryNote } from "@/components/ui/Library"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { showContent, useFrontContent } from "@/components/ui/snap-view/content"
+import { showContent, showStage, useFrontContent } from "@/components/ui/snap-view/content"
 import { FactorySidebar } from "@/features/factory/panel/FactorySidebar"
 import { AGENT_VIEW } from "@/features/factory/panel/agentWindow"
 import { OVERVIEW_TAB } from "@/features/factory/panel/brainstormDocument"
 import { SlimTreeContext } from "@/features/factory/panel/PlanTree"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
-import { useStore } from "@/hooks/useStore"
 import { callFactory } from "@/lib/client"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
-import { frontThread } from "../frontThread"
+import { useProjectThread } from "../projectThread"
 import { useThreadWork } from "../useThreadWork"
 import { ALL_PLANS, itemPath, parseItemPath, shownItemId } from "./factoryPaths"
 import { factoryAnalyticsView, factoryDocsView, factoryItemView } from "./snapFactoryView"
@@ -40,7 +39,7 @@ function Pages({ threadId, brainstormRef }: { threadId: string | null; brainstor
   const { repo } = brainstormRef
   return <>
     <IconButton icon={Workflow} label="Graph of all plans" className={LIBRARY_ICON_CLASS}
-      onClick={() => showContent(factoryItemView, { path: itemPath({ brainstormRef, threadId }, { documentId: ALL_PLANS, tab: OVERVIEW_TAB }), title: "All plans" })} />
+      onClick={() => showStage(factoryItemView, { path: itemPath({ brainstormRef, threadId }, { documentId: ALL_PLANS, tab: OVERVIEW_TAB }), title: "All plans" })} />
     <IconButton icon={ChartNoAxesColumn} label="Analytics" className={LIBRARY_ICON_CLASS} onClick={() => showContent(factoryAnalyticsView, { path: threadId ?? "" })} />
     <IconButton icon={BookOpen} label="Agent docs" className={LIBRARY_ICON_CLASS} onClick={() => showContent(factoryDocsView, { path: repo })} />
   </>
@@ -77,7 +76,7 @@ function OfRepository({ repo, isShown, ...reveal }: OverviewProps & { repo: stri
 
 /** `isSlim`: it lies in the sidebar, where the trees show no figures. */
 export function FactoryOverview({ isSlim = false, ...props }: OverviewProps & { isSlim?: boolean }) {
-  const thread = useStore(frontThread)
+  const thread = useProjectThread("factory")
   const showsPlans = props.isShown && thread !== null
   // A layout effect: the plans end the interaction in an effect of the same commit when their answer is cached
   useLayoutEffect(() => {
@@ -85,7 +84,7 @@ export function FactoryOverview({ isSlim = false, ...props }: OverviewProps & { 
     startInteraction("open_plans")
     return () => cancelInteraction("open_plans")
   }, [showsPlans])
-  if (thread === null) return <div className={LIBRARY_CLASS}><LibraryNote>Open an agent chat to see the plans of its repository.</LibraryNote></div>
+  if (thread === null) return <div className={LIBRARY_CLASS}><LibraryNote>Open a project or an agent chat to see its plans.</LibraryNote></div>
   return (
     <SlimTreeContext.Provider value={isSlim}>
       {thread.threadId === null

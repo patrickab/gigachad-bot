@@ -24,18 +24,19 @@ Facts:
 - [`src/frontend/features/conversation/tools/ProcessDetails.tsx`](../../features/conversation/tools/ProcessDetails.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolRowFrame.tsx`](../../features/conversation/tools/ToolRowFrame.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](../../features/pi/PrunedContext.tsx.md)
+- [`src/frontend/features/pi/SessionInbox.tsx`](../../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../features/pi/ThreadTranscript.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Collapse`](#interface-Collapse) | function | ×5 | ×10 |  | `src/frontend/components/ui/Collapse.tsx:16-36` |
+| [`Collapse`](#interface-Collapse) | function | ×6 | ×12 |  | `src/frontend/components/ui/Collapse.tsx:16-36` |
 | [`COLLAPSE_TRANSITION`](#interface-COLLAPSE_TRANSITION) | constant | ×1 | ×1 | The app's one motion for expanding and collapsing. | `src/frontend/components/ui/Collapse.tsx:9` |
 
 <a id="interface-Collapse"></a>
 
-**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:16-36` · function · ×5 files · ×10 uses
+**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:16-36` · function · ×6 files · ×12 uses
 
 ```tsx
 export function Collapse({ open, children, ...props }: CollapseProps)

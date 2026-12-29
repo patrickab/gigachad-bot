@@ -36,12 +36,12 @@ function build(expanded: ReadonlySet<string>) {
   const { tree, projects, branchMeta, visited } = fixture()
   const rows = { renameOf: () => undefined, renameFile: async () => {}, moveToFolder: async () => {}, createLatexFile: async () => {}, isExpanded: (id: string) => expanded.has(id) }
   const roots = projectItems({
-    ...rows, projects, plugins: {}, branchMeta, pending: () => false, hasArchitecture: () => false, documents: {}, notes: [], visibleRootFiles: [],
+    ...rows, projects, showsSessions: true, plugins: {}, branchMeta, pending: () => false, hasArchitecture: () => false, documents: {}, notes: [], visibleRootFiles: [],
     activeProjectSlug: null, appMode: "chat", activeFile: null, activeQaIndex: null,
   } as unknown as Parameters<typeof projectItems>[0])
   const items = workspaceItems(roots, {
     ...rows, projects, pending: () => false, rootTreeData: [tree], unmounted: [], unused: [], archived: new Set(),
-    folder: () => null, sessions: { directoryCode: () => null, directoryActions: () => [] }, onItemOpen: noop,
+    folder: () => null, sessions: { directoryCode: () => null, directoryActions: () => [] }, showsSessions: true, modeButtons: () => [], onItemOpen: noop,
   } as unknown as Parameters<typeof workspaceItems>[1])
   return { items, visited: visited() }
 }
@@ -87,7 +87,7 @@ describe("workspace tree rows", () => {
 
     const [linked, plain, ...rest] = workspaceItems(roots, {
       projects, pending: () => false, rootTreeData: [tree], unmounted: [], unused: [], archived: new Set(), renameOf: () => undefined,
-      isExpanded: () => true, folder: () => null, sessions: { directoryCode: () => null, directoryActions: () => [] },
+      isExpanded: () => true, folder: () => null, sessions: { directoryCode: () => null, directoryActions: () => [] }, showsSessions: true, modeButtons: () => [],
     } as unknown as Parameters<typeof workspaceItems>[1])
 
     expect(linked.children!.map((row) => row.label)).toEqual(["a.md"])

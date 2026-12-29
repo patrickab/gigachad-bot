@@ -35,5 +35,5 @@ export const userMemoryView = defineSnapView({
   useTitle: () => "Memory",
   render: ({ id }) => <Overview id={id} />,
   showsFile: false,
-  sidebarTool: { order: 1, windowSize: { width: 900, height: 680 } },
+  sidebarTool: { order: 1, scope: "app", altKey: "m", windowSize: { width: 900, height: 680 } },
 })

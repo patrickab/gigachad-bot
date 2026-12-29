@@ -45,5 +45,5 @@ export const zettelkastenView = defineSnapView({
   useTitle: () => "Zettelkasten",
   render: ({ id, path }) => <NotesOverview id={id} query={path} onQuery={(query) => navigateView(id, { path: query })} />,
   showsFile: false,
-  sidebarTool: { order: 2, windowSize: { width: 900, height: 680 } },
+  sidebarTool: { order: 2, scope: "app", altKey: "z", windowSize: { width: 900, height: 680 } },
 })

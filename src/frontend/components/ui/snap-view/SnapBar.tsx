@@ -17,7 +17,7 @@ export function BarButton({ icon: Icon, label, onClick, isPressed }: { icon: Luc
 }
 
 /** The bar with the view's name, `leading` at its left, `children` and close at its right. `onPress` hears of a press beside the buttons. */
-export function SnapBar({ view, kind, onPress, leading, children }: { view: OpenView; kind: SnapViewKind; onPress: (event: PointerEvent<HTMLElement>) => void; leading?: ReactNode; children: ReactNode }) {
+export function SnapBar({ view, kind, onPress, onClosed, leading, children }: { view: OpenView; kind: SnapViewKind; onPress: (event: PointerEvent<HTMLElement>) => void; onClosed?: () => void; leading?: ReactNode; children: ReactNode }) {
   const title = kind.useTitle(view)
   return (
     <KeyScopeHandle
@@ -32,7 +32,7 @@ export function SnapBar({ view, kind, onPress, leading, children }: { view: Open
       <span className="absolute left-1/2 top-1/2 h-4 min-w-7 max-w-[calc(100%-11.5rem)] -translate-x-1/2 -translate-y-1/2 truncate rounded-full bg-ink-faint/25 px-2 text-center text-[10px] font-medium leading-4 text-ink-muted transition-colors group-hover/bar:bg-ink-faint/40 group-hover/bar:text-ink">{title}</span>
       <div className="ml-auto flex items-center">
         {children}
-        <BarButton icon={X} label={`Close ${kind.noun}`} onClick={() => closeView(view.id)} />
+        <BarButton icon={X} label={`Close ${kind.noun}`} onClick={() => { closeView(view.id); onClosed?.() }} />
       </div>
     </KeyScopeHandle>
   )

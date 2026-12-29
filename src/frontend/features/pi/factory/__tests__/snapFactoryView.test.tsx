@@ -18,7 +18,7 @@ vi.mock("@/features/factory/panel/FactorySidebar", async () => {
 import { frontTab, showContent } from "@/components/ui/snap-view/content"
 import { SnapContentLayer, SnapSlot } from "@/components/ui/snap-view/SnapContent"
 import { closeView, floatView, openViews } from "@/components/ui/snap-view/openViews"
-import { toggleSidebarTool } from "@/components/ui/snap-view/sidebarTools"
+import { toggleMode } from "@/components/ui/snap-view/sidebarTools"
 import { frontThread } from "../../frontThread"
 import { itemPath, parseItemPath } from "../factoryPaths"
 import { factoryItemView, factoryView } from "../snapFactoryView"
@@ -56,7 +56,7 @@ it("opens a specification again after the page switched to another, and keeps a 
 
 it("shows the overview's trees without figures in the sidebar, and with them once taken out as a window", async () => {
   frontThread.set({ threadId: null, repo: "/git/a" } as NonNullable<ReturnType<typeof frontThread.get>>)
-  toggleSidebarTool(factoryView)
+  toggleMode(factoryView)
   const [{ id }] = openViews.get()
   render(<><SnapSlot id={id} /><SnapContentLayer /></>)
   expect(await screen.findByText("slim trees")).toBeTruthy()

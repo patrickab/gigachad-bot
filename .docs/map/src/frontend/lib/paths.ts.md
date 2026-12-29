@@ -36,6 +36,7 @@ Facts:
 - [`src/frontend/components/content/pdf/PdfLoadFailure.tsx`](../components/content/pdf/PdfLoadFailure.tsx.md)
 - [`src/frontend/components/content/pdf/pdfjsWorker.ts`](../components/content/pdf/pdfjsWorker.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
+- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/features/chat/attachToComposer.ts`](../features/chat/attachToComposer.ts.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../features/chat/useProjectDocuments.ts.md)
 - [`src/frontend/features/conversation/preview/AttachmentView.tsx`](../features/conversation/preview/AttachmentView.tsx.md)
@@ -101,6 +102,7 @@ Facts:
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchChat.tsx`](../features/workbench/WorkbenchChat.tsx.md)
 - [`src/frontend/features/workbench/quote.ts`](../features/workbench/quote.ts.md)
 - [`src/frontend/hooks/useFollowFiles.ts`](../hooks/useFollowFiles.ts.md)
 - [`src/frontend/hooks/usePreviewModels.ts`](../hooks/usePreviewModels.ts.md)
@@ -123,9 +125,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×51 | ×80 |  | `src/frontend/lib/paths.ts:3-6` |
+| [`baseName`](#interface-baseName) | function | ×52 | ×82 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`isInside`](#interface-isInside) | function | ×17 | ×27 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
-| [`dirName`](#interface-dirName) | function | ×14 | ×21 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
+| [`dirName`](#interface-dirName) | function | ×15 | ×22 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
 | [`kindOf`](#interface-kindOf) | function | ×13 | ×17 |  | `src/frontend/lib/paths.ts:50-56` |
 | [`shortPath`](#interface-shortPath) | function | ×11 | ×19 |  | `src/frontend/lib/paths.ts:14-16` |
 | [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | Unchanged when `path` is not below `base`. | `src/frontend/lib/paths.ts:81-84` |
@@ -134,16 +136,16 @@ Facts:
 | [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. | `src/frontend/lib/paths.ts:44-48` |
 | [`trimSlash`](#interface-trimSlash) | function | ×7 | ×13 | Drops trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:70-72` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order: "file2" before "file10". | `src/frontend/lib/paths.ts:67` |
+| [`isNotebookPath`](#interface-isNotebookPath) | function | ×3 | ×3 | Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. | `src/frontend/lib/paths.ts:59-61` |
+| [`sessionKey`](#interface-sessionKey) | function | ×3 | ×3 | The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. | `src/frontend/lib/paths.ts:34-37` |
 | [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×4 | E.g. `~/git/.../feat`; paths with fewer than three directories stay whole. | `src/frontend/lib/paths.ts:19-23` |
-| [`isNotebookPath`](#interface-isNotebookPath) | function | ×2 | ×2 | Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. | `src/frontend/lib/paths.ts:59-61` |
 | [`isPreview`](#interface-isPreview) | constant | ×2 | ×2 | Only a factory preview is served under a base path. | `src/frontend/lib/paths.ts:26` |
-| [`sessionKey`](#interface-sessionKey) | function | ×2 | ×2 | The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. | `src/frontend/lib/paths.ts:34-37` |
 | [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:41` |
 | [`relativeTo`](#interface-relativeTo) | function | ×1 | ×1 | Unlike `relativeIn`, climbs with `..` to a path above or beside `folder`. | `src/frontend/lib/paths.ts:87-94` |
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×51 files · ×80 uses
+**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×52 files · ×82 uses
 
 ```ts
 export function baseName(path: string): string
@@ -161,7 +163,7 @@ Whether `path` is `root` or below it.
 
 <a id="interface-dirName"></a>
 
-**`dirName`** · `src/frontend/lib/paths.ts:9-12` · function · ×14 files · ×21 uses
+**`dirName`** · `src/frontend/lib/paths.ts:9-12` · function · ×15 files · ×22 uses
 
 ```ts
 export function dirName(path: string): string
@@ -245,6 +247,26 @@ export const PATH_COLLATOR
 
 Natural, case-insensitive order: "file2" before "file10".
 
+<a id="interface-isNotebookPath"></a>
+
+**`isNotebookPath`** · `src/frontend/lib/paths.ts:59-61` · function · ×3 files · ×3 uses
+
+```ts
+export function isNotebookPath(path: string): boolean
+```
+
+Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path.
+
+<a id="interface-sessionKey"></a>
+
+**`sessionKey`** · `src/frontend/lib/paths.ts:34-37` · function · ×3 files · ×3 uses
+
+```ts
+export function sessionKey(name: string): string
+```
+
+The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database.
+
 <a id="interface-abbreviatePath"></a>
 
 **`abbreviatePath`** · `src/frontend/lib/paths.ts:19-23` · function · ×2 files · ×4 uses
@@ -255,16 +277,6 @@ export function abbreviatePath(path: string): string
 
 E.g. `~/git/.../feat`; paths with fewer than three directories stay whole.
 
-<a id="interface-isNotebookPath"></a>
-
-**`isNotebookPath`** · `src/frontend/lib/paths.ts:59-61` · function · ×2 files · ×2 uses
-
-```ts
-export function isNotebookPath(path: string): boolean
-```
-
-Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path.
-
 <a id="interface-isPreview"></a>
 
 **`isPreview`** · `src/frontend/lib/paths.ts:26` · constant · ×2 files · ×2 uses
@@ -274,16 +286,6 @@ export const isPreview
 ```
 
 Only a factory preview is served under a base path.
-
-<a id="interface-sessionKey"></a>
-
-**`sessionKey`** · `src/frontend/lib/paths.ts:34-37` · function · ×2 files · ×2 uses
-
-```ts
-export function sessionKey(name: string): string
-```
-
-The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database.
 
 <a id="interface-FileKind"></a>
 

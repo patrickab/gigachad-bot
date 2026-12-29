@@ -5,6 +5,7 @@ import type { NeovimDocument } from "@/features/editor/NeovimEditor"
 import type { NeovimCommand, NeovimEventHandlers } from "@/features/editor/neovimProtocol"
 import { FakeNotebook } from "@/features/notebook/__tests__/fakeNotebook"
 import type { NotebookTextStore } from "@/features/notebook/notebookTextStore"
+import { saveOpenDocument } from "@/features/editor/openDocuments"
 import { NOTEBOOK_TEXT_DELAY_MS } from "@/features/notebook/notebookTextStore"
 
 interface NeovimOptions { askKeymap?: boolean; on?: NeovimEventHandlers }
@@ -14,6 +15,7 @@ const neovim = vi.hoisted(() => ({
   save: null as ((text: string, path: string) => Promise<string>) | null,
   quit: null as (() => void) | null,
   options: {} as NeovimOptions,
+  saveUnsaved: vi.fn(async (_path: string) => {}),
   send: vi.fn<(command: NeovimCommand) => boolean>(() => true),
 }))
 const notebook = vi.hoisted(() => ({ model: null as FakeNotebook | null, persist: vi.fn(async () => true), run: vi.fn() }))
@@ -27,7 +29,7 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
     neovim.save = save
     neovim.quit = quit
     neovim.options = options
-    return { unsaved: new Map(), saveUnsaved: async () => {}, terminal: null, status: { state: "running" }, restart: () => {}, send: neovim.send }
+    return { unsaved: new Map(), saveUnsaved: neovim.saveUnsaved, terminal: null, status: { state: "running" }, restart: () => {}, send: neovim.send }
   },
 }))
 // Keyed by the generation like the real one, so another notebook in the tab mounts afresh and binds `notebook.model` as it is then
@@ -42,9 +44,10 @@ vi.mock("@/features/notebook/NotebookDocument", () => ({
     <FakeNotebookEditor key={editor.generation} path={editor.path} textStore={textStore} />
   ),
 }))
-// The chat drawer stays closed, so the chat itself is only imported
+// The chat itself is not under test
 vi.mock("../DocumentChat", () => ({ DocumentChat: () => null }))
 
+import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
 import { NotebookWorkbench } from "../NotebookWorkbench"
 
 const PATH = "/home/me/project/notebooks/analysis.ipynb"
@@ -70,15 +73,14 @@ afterEach(() => {
 })
 
 const workbenchOf = (path = PATH) => (
-  <NotebookWorkbench
+  <FilePanelProvider><NotebookWorkbench
     path={path}
     tabId="tab"
     chatSessionId={undefined}
     onChatSessionChange={vi.fn()}
-    drawerOpen={false}
-    onDrawerOpenChange={vi.fn()}
+    places={{ arrangement: { center: "render", isEditorOpen: true, sidebar: { isOpen: true, request: 0 } }, arrange: () => {} }}
     modelProps={{} as never}
-  />
+  /><FilePanelSlot /></FilePanelProvider>
 )
 
 describe("NotebookWorkbench Neovim", () => {
@@ -95,6 +97,17 @@ describe("NotebookWorkbench Neovim", () => {
     expect(notebook.persist).toHaveBeenCalledTimes(1)
     neovim.options.on?.run_cell?.({ type: "run_cell", path: `${PATH}.py`, line: 4 })
     expect(notebook.run).toHaveBeenCalledWith(1)
+  })
+
+  it("stores Neovim's text before the notebook closes, and says why it could not", async () => {
+    notebook.model = notebookOf("x = 1")
+    render(workbenchOf())
+    await screen.findByText("neovim")
+    await act(async () => expect(await saveOpenDocument(PATH)).toBe(true))
+    expect(neovim.saveUnsaved).toHaveBeenCalledExactlyOnceWith(`${PATH}.py`)
+    neovim.saveUnsaved.mockRejectedValueOnce(new Error("disk full"))
+    await act(async () => expect(await saveOpenDocument(PATH)).toBe(false))
+    expect(screen.getByRole("alert")).toHaveTextContent("disk full")
   })
 
   it("leaves the notebook alone after :q and starts a fresh session on its current text, edits made while closed included", async () => {

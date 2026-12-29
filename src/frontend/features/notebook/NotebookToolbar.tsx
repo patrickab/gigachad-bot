@@ -6,7 +6,6 @@ import { FastForward, Play, Plus, RotateCw, Square } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
-import { TopBarPill } from "@/components/ui/top-bar/TopBar"
 import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
 import type { KernelSpecInfo, KernelSpecs } from "@/lib/domain/jupyter"
 
@@ -37,7 +36,7 @@ function KernelPicker({ specs, name, status, failed, onSelect }: { specs: Kernel
     onSelect={(spec) => onSelect(spec.name)}
     emptyText="No kernels found"
     placement="below"
-    panelClassName="left-auto right-0 w-72"
+    panelClassName="left-auto right-0 w-72 in-data-frame-footer:bottom-full in-data-frame-footer:left-0 in-data-frame-footer:right-auto in-data-frame-footer:top-auto in-data-frame-footer:mb-2 in-data-frame-footer:mt-0"
   />
 }
 
@@ -51,12 +50,12 @@ interface NotebookToolbarProps {
   onRestartKernel: () => void
 }
 
-/** Renders into the nearest `center` slot of the top bar, without one it shows nowhere. */
+/** Renders into the nearest `center` slot: of a top bar, or of the line below a workbench's notebook. Without one it shows nowhere. */
 export function NotebookToolbar({ notebookId, specs, kernelName, kernelFailed, onSelectKernel, onRestartKernel }: NotebookToolbarProps) {
   const status = useNotebookStore((state) => state.selectKernelStatus(notebookId))
   const idle = status === "idle"
   return <InTopBar name="center">
-    <TopBarPill>
+    <div className="pointer-events-auto flex min-w-0 items-center not-in-data-frame-footer:h-8.5 not-in-data-frame-footer:rounded-full not-in-data-frame-footer:bg-surface-elevated not-in-data-frame-footer:shadow-[var(--shadow-topbar),var(--inner-highlight)]">
       <div role="toolbar" aria-label="Notebook" className="flex min-w-0 items-center gap-0.5">
         <IconButton icon={Play} label="Run cell" disabled={!idle} onClick={() => notebookStore.getState().run(notebookId)} />
         <IconButton icon={FastForward} label="Run all cells" disabled={!idle} onClick={() => notebookStore.getState().runAll(notebookId)} />
@@ -65,6 +64,6 @@ export function NotebookToolbar({ notebookId, specs, kernelName, kernelFailed, o
         <IconButton icon={Plus} label="Add cell below" onClick={() => notebookStore.getState().insertBelow(notebookId, "code")} />
         <KernelPicker specs={specs} name={kernelName} status={status} failed={kernelFailed} onSelect={onSelectKernel} />
       </div>
-    </TopBarPill>
+    </div>
   </InTopBar>
 }

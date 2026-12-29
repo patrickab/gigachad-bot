@@ -1,5 +1,5 @@
 // The graph of a repository's plans with the links between them, opened from the factory overview's head.
-// - The first press on a card lights what it is linked to, the next opens it: its page takes the place of this one
+// - A press on a card lights what it is linked to and shows its brief beside the graph; its agent is one press further, on that page
 // - Local shows the plans of the page's sessions; sessions without a plan see all
 "use client"
 
@@ -10,11 +10,10 @@ import { LibraryPageHead } from "@/components/ui/Library"
 import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
-import { useAgentWindow } from "./agentWindow"
 import { isOwnedBy } from "./brainstormOverview"
 import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { LazyPlanGraph } from "./planGraph/LazyPlanGraph"
-import { coderHandle, PLAN_SCOPES, usePlanPages } from "./usePlanPages"
+import { PLAN_SCOPES, usePlanPages } from "./usePlanPages"
 
 export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem }: {
   brainstormRef: BrainstormRef
@@ -25,7 +24,6 @@ export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpe
   onOpenItem: (target: DocumentTarget, title: string) => void
 }) {
   const { brainstorm, answer, work, cards, factsById, unloadedPlans } = usePlanPages(brainstormRef, origin, isShown)
-  const openAgentWindow = useAgentWindow()
   const [scope, setScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const plans = cards.filter((card) => card.kind === "plan")
@@ -40,10 +38,8 @@ export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpe
           <LazyPlanGraph work={work} factsById={factsById} shownPlanIds={shownPlanIds} selectedId={selectedId} unloadedPlans={unloadedPlans}
             onClear={() => setSelectedId(null)}
             onOpen={({ id, title }) => {
-              if (id !== selectedId) return setSelectedId(id)
-              const handle = coderHandle(answer, id)
-              if (handle !== null && openAgentWindow !== null) openAgentWindow(handle)
-              else onOpenItem({ documentId: id, tab: OVERVIEW_TAB }, title)
+              setSelectedId(id)
+              onOpenItem({ documentId: id, tab: OVERVIEW_TAB, view: "details" }, title)
             }} />
         </div>
       )}

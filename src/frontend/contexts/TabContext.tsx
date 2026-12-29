@@ -22,7 +22,7 @@ export interface WorkspaceItem {
   path: string
   /** A `plugin` item holds its plugin's name here. */
   projectSlug: string | null
-  /** The path a `workbench` item was opened under, kept when the file is renamed so its editor session goes on. */
+  /** The path a `workbench` item or a notebook `document` item was opened under, kept when the file is renamed so its editor session goes on. */
   sessionKey?: string
   /** The LaTeX project folder a `workbench` item shows: opening another file of it switches this tab's buffer. */
   texFolder?: string

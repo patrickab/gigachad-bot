@@ -56,7 +56,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexWorkbench`](#interface-LatexWorkbench) | function | ×0 | ×0 | The LaTeX project of the shown file: Neovim, the PDF built from the project's root and the chat drawer. The chat… | `src/frontend/features/latex/LatexWorkbench.tsx:41-56` |
+| [`LatexWorkbench`](#interface-LatexWorkbench) | function | ×0 | ×0 | The LaTeX project of the shown file: Neovim, the PDF built from the project's root and the chat. The chat belongs to… | `src/frontend/features/latex/LatexWorkbench.tsx:41-56` |
 
 <a id="interface-LatexWorkbench"></a>
 
@@ -66,5 +66,5 @@ Facts:
 export function LatexWorkbench({ texFolder, onTexFolder, ...props }: LatexWorkbenchProps)
 ```
 
-The LaTeX project of the shown file: Neovim, the PDF built from the project's root and the chat drawer.
+The LaTeX project of the shown file: Neovim, the PDF built from the project's root and the chat.
 The chat belongs to the project folder, so all its files share it. The PDF rebuilds on any change in that folder.

@@ -1,12 +1,12 @@
-// The desktop workbench for one file or LaTeX project: Neovim, the rendered pane the owner draws and the chat drawer.
+// The desktop workbench for one file or LaTeX project: Neovim, the rendered pane the owner draws and the chat.
 "use client"
 
 import type { ReactNode } from "react"
 import { flushSync } from "react-dom"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
-import { dirName } from "@/lib/paths"
+import { baseName, dirName } from "@/lib/paths"
 import { useFileOpening } from "@/hooks/useFileOpening"
-import { cn } from "@/lib/utils"
+import { cn, errorMessage } from "@/lib/utils"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import type { AskProps } from "@/components/content/passages/Passages"
 import { forkOf, ThreadAsk } from "@/features/pi/ThreadAsk"
@@ -17,11 +17,13 @@ import { fileLead, projectLead } from "@/lib/workbenchLead"
 import { EDITOR_PAGE, FRAMED_PAGE } from "@/components/ui/pages"
 import { quoteSelection } from "./quote"
 import { useWorkbenchSnap } from "./snapWorkbenchView"
-import { WorkbenchChat, WorkbenchMainChat, useWorkbenchChat, type WorkbenchChatProps, type WorkbenchChatState } from "./WorkbenchChat"
+import { revealed, withEditor, type DocumentPart } from "./arrangement"
+import { WorkbenchChat, useWorkbenchChat, type WorkbenchChatProps, type WorkbenchChatState } from "./WorkbenchChat"
+import { useSavesOnMove } from "@/features/editor/openDocuments"
 import { useWorkbenchEditor, type WorkbenchEditor } from "@/features/editor/useWorkbenchEditor"
 import type { WorkbenchNoticeChannel } from "./useWorkbenchNotice"
 import { EditorNote, WorkbenchFrame, WorkbenchNotice } from "./WorkbenchFrame"
-import { useWorkbenchView, type PaneLayout } from "./WorkbenchSplit"
+import { useFramedView, type PaneLayout } from "./WorkbenchSplit"
 
 /** The source of the editor's notices in the workbench's notice channel. */
 const EDITOR_NOTICE = "editor"
@@ -75,15 +77,15 @@ export interface WorkbenchProps extends WorkbenchChatProps {
   project?: WorkbenchProject
   /** `path` should follow: Neovim shows another file (`:bnext`), or another one could not open. */
   onPathChange: (path: string) => void
-  /** `:q` in Neovim. */
+  /** `:q` in the document's window. In the tab it closes the editor only. */
   onClose: () => void
   renderPane: (pane: WorkbenchPane) => ReactNode
   /** The pane's content comes after the text, e.g. a built PDF: without Neovim in view the pane ends `open_file` itself. */
   isPaneDrawnLater?: boolean
-  /** Shown in the `workbenchStatus` top-bar slot after the view switch. */
+  /** What the document says of itself, e.g. its build. */
   status?: ReactNode
-  /** Controls in the top bar's `center` slot, given what they may do to Neovim. Only while Neovim is enabled. */
-  center?: (editor: WorkbenchEditorActions) => ReactNode
+  /** Controls shown with the editor, given what they may do to Neovim. Only while Neovim is enabled. */
+  editorActions?: (editor: WorkbenchEditorActions) => ReactNode
   notices: WorkbenchNoticeChannel
   /** A `:w` stored `text` as the file at `path`. */
   onSaved?: (text: string, path: string) => void
@@ -94,19 +96,20 @@ export interface WorkbenchProps extends WorkbenchChatProps {
 }
 
 /**
- * One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat in a drawer.
+ * One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat, placed by `places`.
  * The chat is linked to the project folder, else to the file.
  */
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps) {
+export function Workbench({ path, project, onPathChange, onClose, renderPane, status, editorActions, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps) {
   const neovim = useNeovimSetting()
   useTabWorkingDirectory(project?.folder ?? dirName(path))
   const snap = useWorkbenchSnap()
   const chat = useWorkbenchChat(project?.folder ?? path, (cwd) => (project ? projectLead(project.folder, project.root, cwd) : fileLead(path, cwd)), {
     ...chatProps,
-    chatSessionId: chatProps.chatSessionId ?? originThread,
-    drawerOpen: chatProps.drawerOpen || snap.isFramed,
+    originThread,
   })
-  const [view, setView, show] = useWorkbenchView(snap.isFramed)
+  const { places } = chatProps
+  const [framedView, setFramedView] = useFramedView()
+  const show = (part: DocumentPart) => snap.isFramed ? setFramedView(part) : places.arrange((from) => revealed(part, from))
   const { notice, report } = notices
 
   const editor = useWorkbenchEditor({
@@ -114,7 +117,7 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
     enabled: neovim.enabled,
     onPathChange,
     onSaved,
-    onClose,
+    onClose: snap.isFramed ? onClose : () => places.arrange((from) => withEditor(false, from)),
     onSelection: (selection) => chat.quote(quoteSelection(selection, quoteLanguage)),
     onForwardSearch: onForwardSearch && ((target, line) => void onForwardSearch(target, line).then((moved) => {
       if (moved) show("render")
@@ -122,9 +125,13 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
     onNotice: (text) => report(EDITOR_NOTICE, text),
   })
   const { content, loadError } = editor
+  useSavesOnMove(path, () => editor.saveAll().then(() => true, (cause: unknown) => {
+    report(EDITOR_NOTICE, errorMessage(cause, "The text could not be saved, so the document stays open"))
+    return false
+  }))
 
   // A Neovim page in view marks itself once it has drawn
-  const isNeovimInView = neovim.enabled && view !== "render"
+  const isNeovimInView = neovim.enabled && (snap.isFramed ? framedView === "editor" : places.arrangement.isEditorOpen)
   const isTextShown = content !== null && !isNeovimInView && !isPaneDrawnLater
   useFileOpening(path, isTextShown, loadError !== null)
 
@@ -142,12 +149,13 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
 
   return (
     <WorkbenchFrame
-      view={view}
-      onViewChange={setView}
-      editor={loadError ? <EditorNote>{LOAD_MESSAGES[loadError]}</EditorNote>
+      places={places}
+      framedView={framedView}
+      onFramedViewChange={setFramedView}
+      title={baseName(path)}
+      editor={neovim.enabled ? (layout) => loadError ? <EditorNote>{LOAD_MESSAGES[loadError]}</EditorNote>
         : content === null ? <EditorNote>Loading…</EditorNote>
-        : !neovim.enabled ? <EditorNote>Neovim is not enabled.</EditorNote>
-        : <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} className={cn(EDITOR_PAGE, snap.isFramed && FRAMED_PAGE)} />}
+        : <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} className={cn(EDITOR_PAGE, layout.isFramed && FRAMED_PAGE)} /> : null}
       renderPane={(layout) => renderPane({
         layout,
         text: editor.shownText,
@@ -161,12 +169,12 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
         comments: { recipient: `document:${project?.folder ?? path}`, submit: chat.submit, renderAsk: (ask) => <ThreadAsk {...ask} open={forkOf(chat.threadId)} /> },
       })}
       snap={snap}
-      chat={snap.isFramed ? <WorkbenchMainChat state={chat} modelProps={chatProps.modelProps} /> : <WorkbenchChat state={chat} {...chatProps} />}
+      renderChat={(place) => <WorkbenchChat state={chat} place={place} modelProps={chatProps.modelProps} />}
       status={(status || notice) && <>
         {status}
         {notice && <WorkbenchNotice>{notice}</WorkbenchNotice>}
       </>}
-      center={actions ? center?.(actions) : undefined}
+      editorActions={actions ? editorActions?.(actions) : undefined}
     />
   )
 }

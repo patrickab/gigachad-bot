@@ -8,12 +8,15 @@ import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { createPortal } from "react-dom"
 import dynamic from "next/dynamic"
 import { PictureInPicture2, X, type LucideIcon } from "lucide-react"
+import { centerNeeds, centerYield, MIN_PANEL_PX, rightPanel } from "@/components/ui/center"
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { PillTabs } from "@/components/ui/PillTabs"
-import { SidePanel } from "@/components/ui/SidePanel"
+import { SIDE_CARD_INSET_PX, SidePanel } from "@/components/ui/SidePanel"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
+import { useTabActive } from "@/contexts/TabContext"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
+import { useStore } from "@/hooks/useStore"
 import { kindOf } from "@/lib/paths"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { cn } from "@/lib/utils"
@@ -25,8 +28,8 @@ const LazyRootFileView = dynamic(
   { ssr: false },
 )
 
-/** Widest drag, as a share of the width the panel and the main surface have together. */
-const MAX_SHARE = 0.8
+/** Narrowest panel the app opened by itself, where there is no room for both. */
+const SLIMMEST_PANEL_PX = 240
 export const CHAT_PANEL_WIDTH_PX = 320
 
 /** The places of the tab row, first to last. Launchers come before the other pinned tabs, tabs of one place stand in the order they came. */
@@ -119,6 +122,10 @@ interface FilePanelContextValue {
   collapsed: boolean
   /** Something is in the panel, or the user opened it empty to launch something. */
   shown: boolean
+  /** Whether the panel now standing open was the user's doing: only then may it take the main surface's place for lack of room. */
+  isUserOpened: boolean
+  /** Put the panel away with all it holds. */
+  collapse: () => void
   /** The panel is there to open: it holds or can launch something. */
   isAvailable: boolean
   toggleExpanded: () => void
@@ -216,6 +223,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   const [launchers, setLaunchers] = useState<Launcher[]>([])
   // The user opened the panel by its toggle: it then stays while it holds nothing
   const [isOpenedByUser, setOpenedByUser] = useState(false)
+  const [isUserOpened, setUserOpened] = useState(false)
   const ownerRef = useRef<{ id: string; close: () => void } | null>(null)
   const panelId = useId()
   // What is on display, for the callbacks below. Those that run several times before a render write what they changed into it
@@ -256,6 +264,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setOwnerId(id)
     setOwnerWidth(width)
     setCollapsed(false)
+    setUserOpened(openedBy === "user")
     setFront((current) => openedBy === "app" && current?.isHeld ? current : null)
     if (previous && previous.id !== id) previous.close()
   }, [])
@@ -281,6 +290,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     }
     setFront((current) => current?.isHeld && !takesFrontFromHeld ? current : { tab: id, isHeld })
     setCollapsed(false)
+    setUserOpened(openedBy === "user")
   }, [cover])
   const revealOwner = useCallback(() => {
     standRef.current = { ...standRef.current, front: null, collapsed: false }
@@ -337,6 +347,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     })
     setFileLine(line !== undefined && Number.isInteger(line) && line > 0 ? { line } : null)
     setCollapsed(false)
+    setUserOpened(true)
     setFront(null)
   }, [isNeovimEnabled])
 
@@ -353,10 +364,17 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     // Put away by the user it holds nothing back, and a tab still to come covers what is there then
     if (isExpanded) setFront((current) => current && pinnedTabs.some(({ id }) => id === current.tab) ? { ...current, isHeld: false } : null)
     setOpenedByUser(!isExpanded)
+    setUserOpened(!isExpanded)
   }, [isExpanded, hasContent, pinnedTabs])
+  const collapse = useCallback(() => {
+    // The tabs that go together with what the user closes put nothing back
+    standRef.current = { ...standRef.current, collapsed: true }
+    setCollapsed(true)
+    setOpenedByUser(false)
+  }, [])
   const value = useMemo(
-    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, leaveTab, hideTab }),
-    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, toggleExpanded, launchers, addLauncher, leaveTab, hideTab],
+    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab }),
+    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab],
   )
   return (
     <FilePanelContext.Provider value={value}>
@@ -366,46 +384,87 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   )
 }
 
+/** Hides the main surface, which looks for it. */
+const COVERS_CENTER_CLASS = "covers-center"
+
+/** Widest panel that leaves the main surface its room. One the app opened never covers the chat, it gets slim instead. */
+function widestBesideCenter(shared: number, centerWidth: number): number {
+  return Math.max(SLIMMEST_PANEL_PX, shared - centerWidth)
+}
+
 /** The panel itself. It must directly follow the tab's main surface, whose width it shares. */
 export function FilePanelSlot() {
-  const { slot, setSlot, setPinnedSlot, ownerId, ownerWidth, pinnedTabs, shownTab, collapsed, shown } = useFilePanelContext()
+  const { slot, setSlot, setPinnedSlot, ownerId, ownerWidth, pinnedTabs, shownTab, collapsed, shown, isUserOpened, collapse } = useFilePanelContext()
+  const isTabActive = useTabActive()
   const [sharedWidth, setSharedWidth] = useState(0)
   const [openWidth, setOpenWidth] = useState(0)
   const [, setOpenShare] = useDeviceSetting(DEVICE_SETTINGS.filePanelShare)
   const expanded = shown && !collapsed
   const isPinnedShown = shownTab !== OWNER_TAB
+  // Dragged over the main surface by the user
+  const [isDraggedOver, setDraggedOver] = useState(false)
+  if (!expanded && isDraggedOver) setDraggedOver(false)
+  const centerWidth = useStore(centerNeeds)
+  const isRoomShort = isUserOpened && sharedWidth > 0 && sharedWidth - (ownerWidth ?? MIN_PANEL_PX) < centerWidth
+  const isCovering = expanded && (isDraggedOver || isRoomShort)
+  // Read by the observer below, which outlives a change of it
+  const isCoveringRef = useRef(isCovering)
+  useLayoutEffect(() => { isCoveringRef.current = isCovering }, [isCovering])
+
+  useLayoutEffect(() => {
+    if (!isTabActive) return
+    rightPanel.set({
+      isCovering,
+      isOwnerShown: !isPinnedShown,
+      collapse,
+      setCovering: (isAsked) => {
+        setDraggedOver(isAsked)
+        if (!isAsked && isRoomShort) collapse()
+      },
+    })
+    return () => rightPanel.set(null)
+  }, [isTabActive, isCovering, isPinnedShown, isRoomShort, collapse])
 
   useLayoutEffect(() => {
     const panel = slot?.closest("aside")
     const main = panel?.previousElementSibling
     if (!shown || !panel || !main) return
-    const measureShared = () => Math.round(main.getBoundingClientRect().width + panel.getBoundingClientRect().width)
+    // Lying over the main surface the panel takes none of its width, only its gutter
+    const measureShared = () => Math.round(main.getBoundingClientRect().width + (isCoveringRef.current ? -SIDE_CARD_INSET_PX.side : panel.getBoundingClientRect().width))
     const openWidthOf = (shared: number) => ownerWidth ?? Math.round(shared * readDeviceSetting(DEVICE_SETTINGS.filePanelShare))
     const opened = measureShared()
     // A tab hidden while its panel first shows measures 0: the open width is then taken once the tab is laid out
     if (opened > 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the open width is measured from the laid-out surfaces
       setSharedWidth(opened)
       setOpenWidth(openWidthOf(opened))
     }
-    // A window or left sidebar resize changes the shared width, the panel shrinks into the new limit. A hidden tab measures 0, its width stays
+    // A window or left sidebar resize changes the shared width. A hidden tab measures 0, its width stays
     const observer = new ResizeObserver(() => {
       const shared = measureShared()
       if (shared === 0) return
       setSharedWidth(shared)
-      setOpenWidth((width) => (width === 0 ? openWidthOf(shared) : Math.min(width, Math.round(shared * MAX_SHARE))))
+      setOpenWidth((width) => width === 0 ? openWidthOf(shared) : width)
     })
     observer.observe(main)
     return () => observer.disconnect()
   }, [shown, slot, ownerWidth])
 
+  const widest = widestBesideCenter(sharedWidth, centerWidth)
   const dragTo = (width: number) => {
+    const isRoomLeft = width <= widest
+    const yieldCenter = centerYield.get()
+    if (!isRoomLeft && !isPinnedShown && yieldCenter) return yieldCenter("right")
+    setDraggedOver(!isRoomLeft)
+    if (!isRoomLeft) return
+    // Pulled off a main surface it has no room beside
+    if (isRoomShort) return collapse()
     setOpenWidth(width)
-    if (sharedWidth > 0 && ownerWidth === null) setOpenShare(Math.min(MAX_SHARE, width / sharedWidth))
+    if (sharedWidth > 0 && ownerWidth === null) setOpenShare(width / sharedWidth)
   }
 
   return (
-    <SidePanel side="right" open={expanded} width={openWidth} onWidthChange={dragTo} maxWidth={Math.round(sharedWidth * MAX_SHARE)} label="File panel">
+    <SidePanel side="right" open={expanded} width={isCovering ? sharedWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} label="File panel"
+      className={isCovering ? `${COVERS_CENTER_CLASS} absolute inset-y-0 right-0` : undefined}>
       {ownerId === null && <PanelHeader owner={null} />}
       {ownerId === null && pinnedTabs.length === 0 && <p className="flex flex-1 items-center justify-center text-xs text-ink-faint">Nothing open</p>}
       <div ref={setSlot} className={cn("flex min-h-0 flex-col", !isPinnedShown && ownerId !== null && "flex-1")} />

@@ -4,7 +4,7 @@
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
+import { Blend, CalendarClock, MessagesSquare, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
 import { ThemeSection } from "./ThemeSection"
 import { SMALL_FIELD_CLASS, SMALL_ICON_BUTTON_CLASS } from "@/components/ui/controlClasses"
@@ -18,12 +18,14 @@ import { useAnimatedBackground, useHostAccess, useNeovimSetting, type TabConfig 
 import { startRedeploy } from "@/lib/client"
 import { Switch } from "@/components/ui/Switch"
 import { platform } from "@/lib/platform"
+import { useShowsSessions } from "@/contexts/useShowsSessions"
 
 interface SettingsMenuProps {
   prompts: Record<string, string>
   config: TabConfig
   onConfigChange: (config: Partial<TabConfig>) => void
   onEditPrompts: () => void
+  onOpenSchedules: () => void
   onOpenStore: () => void
   onOpenMachines: () => void
   searchEnabled: boolean
@@ -65,6 +67,7 @@ export function SettingsMenu({
   config,
   onConfigChange,
   onEditPrompts,
+  onOpenSchedules,
   onOpenStore,
   onOpenMachines,
   searchEnabled,
@@ -72,6 +75,7 @@ export function SettingsMenu({
   const [promptOpen, setPromptOpen] = useState(false)
   const [themeOpen, setThemeOpen] = useState(false)
   const neovim = useNeovimSetting()
+  const [showsSessions, setShowsSessions] = useShowsSessions()
   const [glass, setGlass] = useUserSetting("glass")
   const hostAccess = useHostAccess()
   const animatedBackground = useAnimatedBackground()
@@ -179,6 +183,8 @@ export function SettingsMenu({
             <div className={cn(SECTION_CLASS, "flex flex-col")}>
               <SwitchRow icon={ImageDown} label="Downscale images" checked={config.downscaleImages} onToggle={() => onConfigChange({ downscaleImages: !config.downscaleImages })} />
 
+              <SwitchRow icon={MessagesSquare} label="Chats and agents in projects" checked={showsSessions} onToggle={() => setShowsSessions(!showsSessions)} />
+
               <SwitchRow icon={Blend} label="Glass" checked={glass} onToggle={() => setGlass(!glass)} />
 
               {animatedBackground !== null && (
@@ -199,6 +205,14 @@ export function SettingsMenu({
 
             {hostAccess && (
               <div className={SECTION_CLASS}>
+                <button
+                  type="button"
+                  onClick={() => { onOpenSchedules(); close() }}
+                  className={ACTION_ROW_CLASS}
+                >
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  Scheduled tasks
+                </button>
                 <button
                   type="button"
                   onClick={() => { onOpenStore(); close() }}

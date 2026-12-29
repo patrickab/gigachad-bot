@@ -12,7 +12,6 @@ import { useNowMs } from "@/hooks/useNowMs"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { cn } from "@/lib/utils"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
-import type { WorkNode } from "agent-factory/answers"
 import { useAgentWindow } from "./agentWindow"
 import { READ_ONLY_HINT } from "./BrainstormCards"
 import { BrainstormDocument, type PlanDiscussion } from "./BrainstormDocument"
@@ -105,11 +104,6 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSe
     onSelectView(next === "details" ? "details" : "work")
   }
   const focusId = tab === OVERVIEW_TAB ? itemId : tab
-  const openGraphNode = ({ id }: WorkNode) => {
-    const handle = coderHandle(answer, id)
-    if (handle !== null && openAgentWindow !== null) openAgentWindow(handle)
-    else openNode(id)
-  }
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface">
       <LibraryPageHead place={place} actions={<>
@@ -121,7 +115,7 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSe
       {pageView === "graph" && (
         <div className="relative min-h-0 flex-1">
           <LazyPlanGraph key={shownPlanId} focusPlanId={shownPlanId} work={work} factsById={factsById} shownPlanIds={shownPlanIds} unloadedPlans={unloadedPlans}
-            selectedId={graphNodeOf(planCard, focusId)} onOpen={openGraphNode} />
+            selectedId={graphNodeOf(planCard, focusId)} onOpen={({ id }) => openNode(id)} />
         </div>
       )}
       {pageView === "tree" && planCard && (

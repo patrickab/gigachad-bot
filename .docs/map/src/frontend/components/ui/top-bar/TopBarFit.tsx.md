@@ -23,7 +23,6 @@ Invariants:
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/settings/ModelDropdown.tsx`](../../../features/settings/ModelDropdown.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../../../features/workbench/WorkbenchFrame.tsx.md)
-- [`src/frontend/features/workbench/WorkbenchSplit.tsx`](../../../features/workbench/WorkbenchSplit.tsx.md)
 
 ## Interfaces
 
@@ -37,9 +36,9 @@ Invariants:
 | [`TopBarFitContext`](#interface-TopBarFitContext) | constant | ×2 | ×3 | The surrounding bar's fit; null outside a bar, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
 | [`roundedPageClip`](#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` |
 | [`BARRIER_PAD`](#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:36` |
-| [`BARRIER_TOP_PX`](#interface-BARRIER_TOP_PX) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` |
 | [`PAGE_CLASS`](#interface-PAGE_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:40` |
 | [`PAGE_GUTTER`](#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:38` |
+| [`BARRIER_TOP_PX`](#interface-BARRIER_TOP_PX) | constant | ×0 | ×0 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` |
 
 <a id="interface-useTopBarFit"></a>
 
@@ -118,14 +117,6 @@ export function roundedPageClip(width: string, { roundBottom = true, radius = "v
 export const BARRIER_PAD
 ```
 
-<a id="interface-BARRIER_TOP_PX"></a>
-
-**`BARRIER_TOP_PX`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` · constant · ×1 files · ×2 uses
-
-```tsx
-export const BARRIER_TOP_PX
-```
-
 <a id="interface-PAGE_CLASS"></a>
 
 **`PAGE_CLASS`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:40` · constant · ×1 files · ×1 uses
@@ -140,4 +131,12 @@ export const PAGE_CLASS
 
 ```tsx
 export const PAGE_GUTTER
+```
+
+<a id="interface-BARRIER_TOP_PX"></a>
+
+**`BARRIER_TOP_PX`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` · constant · ×0 files · ×0 uses
+
+```tsx
+export const BARRIER_TOP_PX
 ```

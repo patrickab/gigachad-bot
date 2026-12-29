@@ -27,16 +27,17 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
+- [`src/frontend/app/_components/AppSidebar.tsx`](../../app/_components/AppSidebar.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`scheduleView`](#interface-scheduleView) | constant | ×0 | ×0 |  | `src/frontend/features/schedules/snapScheduleView.tsx:32-40` |
+| [`scheduleView`](#interface-scheduleView) | constant | ×1 | ×1 |  | `src/frontend/features/schedules/snapScheduleView.tsx:32-40` |
 
 <a id="interface-scheduleView"></a>
 
-**`scheduleView`** · `src/frontend/features/schedules/snapScheduleView.tsx:32-40` · constant · ×0 files · ×0 uses
+**`scheduleView`** · `src/frontend/features/schedules/snapScheduleView.tsx:32-40` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const scheduleView

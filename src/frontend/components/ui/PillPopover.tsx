@@ -3,11 +3,12 @@
 "use client"
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
-import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react"
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { closeMenuOnEscape } from "@/components/ui/MenuPopover"
 import { useMenuEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
+import { useIsHydrated } from "@/hooks/useIsHydrated"
 import { useTopLayer } from "@/hooks/useTopLayer"
 import { cn } from "@/lib/utils"
 
@@ -18,7 +19,6 @@ const POPOVER_ENTER = { duration: 0.16, ease: "easeOut" } as const
 const POPOVER_EXIT = { duration: 0.1, ease: "easeIn" } as const
 const INSTANT = { duration: 0 } as const
 
-const subscribeNothing = () => () => {}
 const closeNothing = () => {}
 
 /** Viewport gap kept by a centred panel clamped to an edge. */
@@ -118,7 +118,7 @@ export function PillPopover({
   useLayoutEffect(() => { if (atTrigger && open && align === "center" && isPanelMounted) placeAnchor() }, [atTrigger, open, align, isPanelMounted, placeAnchor])
   useEventListener("window", "resize", placeAnchor, { active: atTrigger && open })
   useTopLayer(rootRef, panelRef, open && !portal)
-  const isClient = useSyncExternalStore(subscribeNothing, () => true, () => false)
+  const isHydrated = useIsHydrated()
   const panel = <AnimatePresence>{open && (!atTrigger || anchor) && <motion.div
     ref={panelRef}
     role="dialog"
@@ -156,6 +156,6 @@ export function PillPopover({
       {triggerContent}
     </button>
     {/* Portals only on the client, the server render has no `document` */}
-    {portal ? isClient && createPortal(panel, document.body) : panel}
+    {portal ? isHydrated && createPortal(panel, document.body) : panel}
   </div>
 }

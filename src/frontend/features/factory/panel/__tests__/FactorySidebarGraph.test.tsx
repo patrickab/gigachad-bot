@@ -208,10 +208,8 @@ it("hands the graph each open decision at the node it belongs to", async () => {
   })
 })
 
-it("selects a card, then opens it as its page, where approving edits the plan's item", async () => {
+it("shows a card's brief on the first press, where approving edits the plan's item", async () => {
   renderPlans(WITH_WORK, <AllPlans />)
-  await pressCard("my-plan")
-  expect(screen.queryByRole("region", { name: "Page" })).toBeNull()
   await pressCard("my-plan")
   approve()
 

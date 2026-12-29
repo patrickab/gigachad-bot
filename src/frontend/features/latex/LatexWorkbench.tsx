@@ -1,4 +1,4 @@
-// The desktop LaTeX workbench: Neovim over a project's files, its built PDF, slide insertion and the chat drawer.
+// The desktop LaTeX workbench: Neovim over a project's files, its built PDF, slide insertion and the chat.
 "use client"
 
 import { useEffect, useEffectEvent } from "react"
@@ -20,7 +20,7 @@ import { LatexComments } from "./LatexComments"
 import { useForwardSearch, useInverseSearch, useSlideGap } from "./useSynctex"
 import { useTexProject } from "./useTexProject"
 
-type ProjectWorkbenchProps = Omit<WorkbenchProps, "project" | "renderPane" | "status" | "center" | "notices" | "onSaved" | "quoteLanguage" | "onForwardSearch"> & {
+type ProjectWorkbenchProps = Omit<WorkbenchProps, "project" | "renderPane" | "status" | "editorActions" | "notices" | "onSaved" | "quoteLanguage" | "onForwardSearch"> & {
   /** The project whose saved plots can be inserted, null for a file outside any. */
   projectSlug: string | null
 }
@@ -35,7 +35,7 @@ type LatexWorkbenchProps = ProjectWorkbenchProps & {
 const NO_ROOT_MESSAGE = "No root document"
 
 /**
- * The LaTeX project of the shown file: Neovim, the PDF built from the project's root and the chat drawer.
+ * The LaTeX project of the shown file: Neovim, the PDF built from the project's root and the chat.
  * The chat belongs to the project folder, so all its files share it. The PDF rebuilds on any change in that folder.
  */
 export function LatexWorkbench({ texFolder, onTexFolder, ...props }: LatexWorkbenchProps) {
@@ -100,7 +100,7 @@ function ProjectWorkbench({ project, projectSlug, reload, choose, ...props }: Pr
         {project.root !== null && <DownloadPdfButton pdfUrl={build.pdfUrl} fileName={pdfFileNameOf(project.root)} />}
         {project.root !== null && <PresentButton pdfUrl={build.pdfUrl} />}
       </>}
-      center={(editor) => <>
+      editorActions={(editor) => <>
         <InsertIntoDocument path={props.path} projectSlug={projectSlug} editor={editor} onNotice={notices.report} />
         {theme !== null && <AddSlide theme={theme} primitives={primitives} onInsert={(text) => {
         if (!editor.send({ type: "insert_frame", text }, "Neovim is not ready, the slide was not added")) return false

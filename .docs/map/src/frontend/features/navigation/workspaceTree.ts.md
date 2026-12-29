@@ -62,14 +62,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and every checkout with sessions outside them, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:351-356` |
-| [`owningProject`](#interface-owningProject) | function | ×1 | ×1 | The slug of the project that lists the file `path` or a folder around it, else of the one whose own folder holds it. | `src/frontend/features/navigation/workspaceTree.ts:85-89` |
-| [`projectItems`](#interface-projectItems) | function | ×1 | ×1 | Project roots followed by the shared "general" root. | `src/frontend/features/navigation/workspaceTree.ts:92-120` |
-| [`workspaceItems`](#interface-workspaceItems) | function | ×1 | ×1 | The whole tree: projects, mounts without a visible project, "general", checkouts outside every mount, unused ones. | `src/frontend/features/navigation/workspaceTree.ts:229-249` |
+| [`directoryEntries`](#interface-directoryEntries) | function | ×1 | ×1 | Every mount and every checkout with sessions outside them, with its archive state. | `src/frontend/features/navigation/workspaceTree.ts:356-361` |
+| [`owningProject`](#interface-owningProject) | function | ×1 | ×1 | The slug of the project that lists the file `path` or a folder around it, else of the one whose own folder holds it. | `src/frontend/features/navigation/workspaceTree.ts:88-92` |
+| [`projectItems`](#interface-projectItems) | function | ×1 | ×1 | Project roots followed by the shared "general" root. | `src/frontend/features/navigation/workspaceTree.ts:95-124` |
+| [`workspaceItems`](#interface-workspaceItems) | function | ×1 | ×1 | The whole tree: projects, mounts without a visible project, "general", checkouts outside every mount, unused ones. | `src/frontend/features/navigation/workspaceTree.ts:233-253` |
 
 <a id="interface-directoryEntries"></a>
 
-**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:351-356` · function · ×1 files · ×1 uses
+**`directoryEntries`** · `src/frontend/features/navigation/workspaceTree.ts:356-361` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryEntries({ rootTreeData, unmounted, pending, archived }: CodeTreeContext): ArchiveEntry[]
@@ -79,7 +79,7 @@ Every mount and every checkout with sessions outside them, with its archive stat
 
 <a id="interface-owningProject"></a>
 
-**`owningProject`** · `src/frontend/features/navigation/workspaceTree.ts:85-89` · function · ×1 files · ×1 uses
+**`owningProject`** · `src/frontend/features/navigation/workspaceTree.ts:88-92` · function · ×1 files · ×1 uses
 
 ```ts
 export function owningProject(path: string, documents: Record<string, ProjectDocument[]>, projects: ProjectListItem[]): string | null
@@ -89,7 +89,7 @@ The slug of the project that lists the file `path` or a folder around it, else o
 
 <a id="interface-projectItems"></a>
 
-**`projectItems`** · `src/frontend/features/navigation/workspaceTree.ts:92-120` · function · ×1 files · ×1 uses
+**`projectItems`** · `src/frontend/features/navigation/workspaceTree.ts:95-124` · function · ×1 files · ×1 uses
 
 ```ts
 export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[]
@@ -99,7 +99,7 @@ Project roots followed by the shared "general" root.
 
 <a id="interface-workspaceItems"></a>
 
-**`workspaceItems`** · `src/frontend/features/navigation/workspaceTree.ts:229-249` · function · ×1 files · ×1 uses
+**`workspaceItems`** · `src/frontend/features/navigation/workspaceTree.ts:233-253` · function · ×1 files · ×1 uses
 
 ```ts
 export function workspaceItems(projectRoots: FileTreeItem<string>[], context: CodeTreeContext): FileTreeItem<string>[]

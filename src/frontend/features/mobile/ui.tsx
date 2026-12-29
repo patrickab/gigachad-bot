@@ -3,10 +3,11 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type PointerEvent } from "react"
+import { useEffect, useId, useRef, useState, type ReactNode, type PointerEvent } from "react"
 import { createPortal } from "react-dom"
 import { ChevronDown, ChevronRight, Search, X, type LucideIcon } from "lucide-react"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+import { useIsHydrated } from "@/hooks/useIsHydrated"
 import { liveThread } from "@/lib/client"
 import { cancelInteraction, interactionPainted, showSurface, startInteraction, type Surface } from "@/lib/perf"
 import { cn } from "@/lib/utils"
@@ -20,8 +21,6 @@ export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center 
 export const FIELD = "w-full rounded-xl border border-divider bg-surface px-3.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
 
 const CENTRED_NOTE = "px-6 py-10 text-center text-sm text-ink-faint"
-
-const subscribeToNothing = () => () => {}
 
 /** Records what a screen shows, `count` being what it lists; `isReady` once that content is painted. */
 export function useShownSurface(surface: Surface, { count, isReady }: { count?: number; isReady: boolean }) {
@@ -48,8 +47,7 @@ export function startSessionOpening(threadId: string) {
 
 /** Renders `children` in the browser only: phone screens read device storage and abilities in their first render. */
 export function BrowserOnly({ children }: { children: ReactNode }) {
-  const isBrowser = useSyncExternalStore(subscribeToNothing, () => true, () => false)
-  return isBrowser ? children : null
+  return useIsHydrated() ? children : null
 }
 
 export function BottomSheet({ title, isOpen, onClose, children, footer }: {

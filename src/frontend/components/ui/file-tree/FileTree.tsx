@@ -54,7 +54,7 @@ export interface FileTreeItem<T = unknown> {
   type: "root" | "folder" | "element"
   data?: T
   children?: FileTreeItem<T>[]
-  /** Branches with an `icon` shown as a strip above `children`, e.g. a project's chats: one open at a time, its contents below the strip. */
+  /** Branches with an `icon` shown as a strip above `children`, e.g. a project's chats: one open at a time, its contents below the strip. One of type "element" is a button: it runs its `onSelect`, lit while `isActive`. */
   sections?: FileTreeItem<T>[]
   /** Children shown before a "Show more" row; one holding the active item always shows. */
   childLimit?: number
@@ -401,10 +401,11 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
         className={cn("group/row flex min-w-0 items-center gap-1 pr-1", rowHeight(depth))} style={{ marginLeft: INDENT_BASE + depth * INDENT_STEP - 4 }}>
         {sections.map((section) => {
           const Icon = section.icon ?? ChevronRight
-          const isOpen = section === open
+          const isButton = section.type === "element"
+          const isOpen = isButton ? section.isActive === true : section === open
           return <button key={section.id} type="button" data-section aria-label={section.label} aria-pressed={isOpen}
             tabIndex={isOpen || (!open && section === sections[0]) ? 0 : -1}
-            onClick={() => toggleSection(section)}
+            onClick={() => isButton ? section.onSelect?.() : toggleSection(section)}
             {...dropTarget(section)}
             className={cn("relative shrink-0 rounded-md p-1 transition-colors motion-reduce:transition-none",
               isOpen ? "text-ink" : section.children?.length === 0 ? "text-ink-faint/50 hover:text-ink" : "text-ink-faint hover:text-ink",

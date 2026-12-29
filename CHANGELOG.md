@@ -1,5 +1,28 @@
 <!-- Written on every merge: do not edit by hand. -->
 
+# 2026-12-30
+
+## feat(ui): chat-centered workbench, snapping sidebars and sidebar modes
+
+*Interactive session*
+
+- **Workbench:** opening a document shows it beside the chat, with the editor open too. `Alt+1` chat, `Alt+2` document, `Alt+3` editor, `Alt+4` hides or brings back the chat
+- **Snapping sidebars:** push document and editor together and they join to one surface, with the chat as a small corner icon. Pull the grip to separate them
+- **Slimmer sidebar:** only memory and zettelkasten stay at the top. Factory (`Alt+P`) and findings are in the opened project, schedules in Settings
+- **One way out:** `Esc` steps out of files and tools, back to the default view, and saves unsaved text before it closes a file. Canvases open on the left
+- **Smoother:** the PDF and Neovim only zoom while you drag and redraw on release
+
+<details><summary>What changed</summary>
+
+- Choosing a file in the diff's list glides to it
+- Chat, agent and worktree lists are hidden in the sidebar while Neovim is on, adjustable per device
+- The document's controls lie in its bottom bar. Thinking, model, context use and theme switcher stay in the top bar
+- A document opened from an agent's chat joins that chat with the first message you send beside it
+- The finished build no longer draws the page twice on load
+- The ocean background stands still when the browser has no graphics card, which kept about 8 processor cores busy
+
+</details>
+
 # 2026-12-29
 
 ## fix(workspace): keep sessions usable when target history is rewritten

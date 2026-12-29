@@ -28,6 +28,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/app/_components/AppChrome.tsx`](../app/_components/AppChrome.tsx.md)
 - [`src/frontend/app/_components/AppShell.tsx`](../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/FloatViewButton.tsx`](../app/_components/FloatViewButton.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
@@ -79,7 +80,9 @@ Facts:
 - [`src/frontend/components/ui/TreeGuides.tsx`](../components/ui/TreeGuides.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/components/ui/file-tree/FileTree.tsx`](../components/ui/file-tree/FileTree.tsx.md)
+- [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](../components/ui/snap-view/ModeKeys.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapWindows.tsx`](../components/ui/snap-view/SnapWindows.tsx.md)
+- [`src/frontend/components/ui/snap-view/Stage.tsx`](../components/ui/snap-view/Stage.tsx.md)
 - [`src/frontend/contexts/StartupReadContext.tsx`](../contexts/StartupReadContext.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/ambient/AmbientBackdrop.tsx`](../features/ambient/AmbientBackdrop.tsx.md)
@@ -136,6 +139,7 @@ Facts:
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../features/editor/diff/diffTree.tsx.md)
 - [`src/frontend/features/editor/diff/useBranchDiff.ts`](../features/editor/diff/useBranchDiff.ts.md)
 - [`src/frontend/features/editor/diff/useDiffNeovim.ts`](../features/editor/diff/useDiffNeovim.ts.md)
+- [`src/frontend/features/editor/diff/useDiffScroll.ts`](../features/editor/diff/useDiffScroll.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../features/editor/diff/useReviewSession.ts.md)
 - [`src/frontend/features/editor/neovimSession.ts`](../features/editor/neovimSession.ts.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
@@ -215,6 +219,7 @@ Facts:
 - [`src/frontend/features/navigation/ClaudeAccounts.tsx`](../features/navigation/ClaudeAccounts.tsx.md)
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
+- [`src/frontend/features/navigation/Sidebar.tsx`](../features/navigation/Sidebar.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/navigation/UsageDashboard.tsx`](../features/navigation/UsageDashboard.tsx.md)
@@ -286,10 +291,12 @@ Facts:
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../features/workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../features/workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/InsertIntoDocument.tsx`](../features/workbench/InsertIntoDocument.tsx.md)
+- [`src/frontend/features/workbench/JoinedHalves.tsx`](../features/workbench/JoinedHalves.tsx.md)
 - [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
+- [`src/frontend/features/workbench/arrangement.ts`](../features/workbench/arrangement.ts.md)
 - [`src/frontend/features/workbench/usePreparedWorkbench.ts`](../features/workbench/usePreparedWorkbench.ts.md)
 - [`src/frontend/features/zettelkasten/Note.tsx`](../features/zettelkasten/Note.tsx.md)
 - [`src/frontend/features/zettelkasten/NoteEditor.tsx`](../features/zettelkasten/NoteEditor.tsx.md)
@@ -317,18 +324,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×155 | ×444 |  | `src/frontend/lib/utils.ts:6-8` |
-| [`errorMessage`](#interface-errorMessage) | function | ×69 | ×94 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
+| [`cn`](#interface-cn) | function | ×161 | ×450 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`errorMessage`](#interface-errorMessage) | function | ×72 | ×97 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×48 | ×66 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
+| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×10 | ×13 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
+| [`isEditableTarget`](#interface-isEditableTarget) | function | ×9 | ×9 |  | `src/frontend/lib/utils.ts:30-34` |
+| [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×9 | ×10 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
 | [`formatCount`](#interface-formatCount) | function | ×8 | ×29 | `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. | `src/frontend/lib/utils.ts:60-66` |
-| [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 |  | `src/frontend/lib/utils.ts:30-34` |
-| [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×8 | ×8 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
-| [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×8 | ×11 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×5 | ×5 |  | `src/frontend/lib/utils.ts:88-95` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | `now`, `5m`, `3h`, `2d`. | `src/frontend/lib/utils.ts:51-57` |
-| [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 |  | `src/frontend/lib/utils.ts:46-48` |
+| [`isAltOnly`](#interface-isAltOnly) | function | ×5 | ×6 |  | `src/frontend/lib/utils.ts:46-48` |
 | [`toggled`](#interface-toggled) | function | ×3 | ×4 |  | `src/frontend/lib/utils.ts:68-72` |
 | [`comparePropsBy`](#interface-comparePropsBy) | function | ×2 | ×2 | A `memo` comparison whose type demands one for every prop, so a new prop cannot be left out. | `src/frontend/lib/utils.ts:82-86` |
 | [`contextTone`](#interface-contextTone) | function | ×2 | ×2 | Classes of a context readout, by tokens whatever the window: bold past 200k, yellow past 400k. | `src/frontend/lib/utils.ts:11-14` |
@@ -336,7 +343,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×155 files · ×444 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×161 files · ×450 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -344,7 +351,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:26-28` · function · ×69 files · ×94 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:26-28` · function · ×72 files · ×97 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
@@ -380,6 +387,34 @@ export function isRecord<V = unknown>(value: unknown): value is Record<string, V
 
 Whether `value` is an object, not null or an array; the value type `V` is not checked.
 
+<a id="interface-prefersReducedMotion"></a>
+
+**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×10 files · ×13 uses
+
+```ts
+export function prefersReducedMotion(): boolean
+```
+
+Whether the system asks for reduced motion, read anew on each call.
+
+<a id="interface-isEditableTarget"></a>
+
+**`isEditableTarget`** · `src/frontend/lib/utils.ts:30-34` · function · ×9 files · ×9 uses
+
+```ts
+export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean
+```
+
+<a id="interface-isKeyOwnedByTarget"></a>
+
+**`isKeyOwnedByTarget`** · `src/frontend/lib/utils.ts:17-19` · function · ×9 files · ×10 uses
+
+```ts
+export function isKeyOwnedByTarget(event: Event): boolean
+```
+
+True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser.
+
 <a id="interface-formatCount"></a>
 
 **`formatCount`** · `src/frontend/lib/utils.ts:60-66` · function · ×8 files · ×29 uses
@@ -389,34 +424,6 @@ export function formatCount(value: number): string
 ```
 
 `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most.
-
-<a id="interface-isEditableTarget"></a>
-
-**`isEditableTarget`** · `src/frontend/lib/utils.ts:30-34` · function · ×8 files · ×8 uses
-
-```ts
-export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean
-```
-
-<a id="interface-isKeyOwnedByTarget"></a>
-
-**`isKeyOwnedByTarget`** · `src/frontend/lib/utils.ts:17-19` · function · ×8 files · ×8 uses
-
-```ts
-export function isKeyOwnedByTarget(event: Event): boolean
-```
-
-True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser.
-
-<a id="interface-prefersReducedMotion"></a>
-
-**`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×8 files · ×11 uses
-
-```ts
-export function prefersReducedMotion(): boolean
-```
-
-Whether the system asks for reduced motion, read anew on each call.
 
 <a id="interface-blobToDataUrl"></a>
 
@@ -438,7 +445,7 @@ export function compactElapsed(thenMs: number, nowMs: number): string
 
 <a id="interface-isAltOnly"></a>
 
-**`isAltOnly`** · `src/frontend/lib/utils.ts:46-48` · function · ×3 files · ×4 uses
+**`isAltOnly`** · `src/frontend/lib/utils.ts:46-48` · function · ×5 files · ×6 uses
 
 ```ts
 export function isAltOnly(event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean

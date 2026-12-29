@@ -28,6 +28,8 @@ State:
 ## Imported by
 
 - [`src/frontend/app/_components/AppShell.tsx`](../../../app/_components/AppShell.tsx.md)
+- [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../../app/_components/WorkspaceSurface.tsx.md)
+- [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](ModeKeys.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](SnapContent.tsx.md)
 - [`src/frontend/components/ui/snap-view/sidebarTools.ts`](sidebarTools.ts.md)
 - [`src/frontend/features/editor/DockedViews.tsx`](../../../features/editor/DockedViews.tsx.md)
@@ -45,16 +47,18 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`showContent`](#interface-showContent) | function | ×7 | ×11 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without… | `src/frontend/components/ui/snap-view/content.ts:14-16` |
-| [`useIsContentShown`](#interface-useIsContentShown) | function | ×7 | ×7 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. | `src/frontend/components/ui/snap-view/content.ts:47-56` |
-| [`useShownContent`](#interface-useShownContent) | function | ×4 | ×4 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:19-22` |
-| [`frontTab`](#interface-frontTab) | constant | ×2 | ×2 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
-| [`useFrontContent`](#interface-useFrontContent) | function | ×1 | ×1 | The view of one of `kinds` that came to the front last, one on screen before a covered one; null without any. | `src/frontend/components/ui/snap-view/content.ts:28-35` |
-| [`useReportCovered`](#interface-useReportCovered) | function | ×1 | ×1 | Reports from a side panel whether something covers the view `id` docked in it. | `src/frontend/components/ui/snap-view/content.ts:38-44` |
+| [`showContent`](#interface-showContent) | function | ×7 | ×10 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without… | `src/frontend/components/ui/snap-view/content.ts:17-19` |
+| [`useIsContentShown`](#interface-useIsContentShown) | function | ×7 | ×7 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. | `src/frontend/components/ui/snap-view/content.ts:57-66` |
+| [`frontTab`](#interface-frontTab) | constant | ×4 | ×7 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
+| [`useShownContent`](#interface-useShownContent) | function | ×4 | ×4 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:29-32` |
+| [`stepOutOfTab`](#interface-stepOutOfTab) | constant | ×3 | ×4 | One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open. | `src/frontend/components/ui/snap-view/content.ts:14` |
+| [`showStage`](#interface-showStage) | function | ×1 | ×1 | Show `path` of `kind` in the middle of the tab in front, over its chat, or as a window without a tab. | `src/frontend/components/ui/snap-view/content.ts:22-26` |
+| [`useFrontContent`](#interface-useFrontContent) | function | ×1 | ×1 | The view of one of `kinds` that came to the front last, one on screen before a covered one; null without any. | `src/frontend/components/ui/snap-view/content.ts:38-45` |
+| [`useReportCovered`](#interface-useReportCovered) | function | ×1 | ×1 | Reports from a side panel whether something covers the view `id` docked in it. | `src/frontend/components/ui/snap-view/content.ts:48-54` |
 
 <a id="interface-showContent"></a>
 
-**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:14-16` · function · ×7 files · ×11 uses
+**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:17-19` · function · ×7 files · ×10 uses
 
 ```ts
 export function showContent({ kind }: SnapViewKind, params: Pick<SnapParams, "path" | "title">): string
@@ -64,7 +68,7 @@ Show `path` of `kind` beside the tab in front, in place of what an overview open
 
 <a id="interface-useIsContentShown"></a>
 
-**`useIsContentShown`** · `src/frontend/components/ui/snap-view/content.ts:47-56` · function · ×7 files · ×7 uses
+**`useIsContentShown`** · `src/frontend/components/ui/snap-view/content.ts:57-66` · function · ×7 files · ×7 uses
 
 ```ts
 export function useIsContentShown(id: string): boolean
@@ -72,19 +76,9 @@ export function useIsContentShown(id: string): boolean
 
 Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel.
 
-<a id="interface-useShownContent"></a>
-
-**`useShownContent`** · `src/frontend/components/ui/snap-view/content.ts:19-22` · function · ×4 files · ×4 uses
-
-```ts
-export function useShownContent({ kind }: Pick<SnapViewKind, "kind">): string | null
-```
-
-The `path` of `kind` last opened beside the tab in front or in a window, null without one.
-
 <a id="interface-frontTab"></a>
 
-**`frontTab`** · `src/frontend/components/ui/snap-view/content.ts:11` · constant · ×2 files · ×2 uses
+**`frontTab`** · `src/frontend/components/ui/snap-view/content.ts:11` · constant · ×4 files · ×7 uses
 
 ```ts
 export const frontTab
@@ -92,9 +86,39 @@ export const frontTab
 
 Id of the tab in front, null before there is one; set by the app.
 
+<a id="interface-useShownContent"></a>
+
+**`useShownContent`** · `src/frontend/components/ui/snap-view/content.ts:29-32` · function · ×4 files · ×4 uses
+
+```ts
+export function useShownContent({ kind }: Pick<SnapViewKind, "kind">): string | null
+```
+
+The `path` of `kind` last opened beside the tab in front or in a window, null without one.
+
+<a id="interface-stepOutOfTab"></a>
+
+**`stepOutOfTab`** · `src/frontend/components/ui/snap-view/content.ts:14` · constant · ×3 files · ×4 uses
+
+```ts
+export const stepOutOfTab
+```
+
+One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open.
+
+<a id="interface-showStage"></a>
+
+**`showStage`** · `src/frontend/components/ui/snap-view/content.ts:22-26` · function · ×1 files · ×1 uses
+
+```ts
+export function showStage({ kind }: SnapViewKind, params: Pick<SnapParams, "path" | "title">)
+```
+
+Show `path` of `kind` in the middle of the tab in front, over its chat, or as a window without a tab.
+
 <a id="interface-useFrontContent"></a>
 
-**`useFrontContent`** · `src/frontend/components/ui/snap-view/content.ts:28-35` · function · ×1 files · ×1 uses
+**`useFrontContent`** · `src/frontend/components/ui/snap-view/content.ts:38-45` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFrontContent(kinds: readonly string[]): OpenView | null
@@ -104,7 +128,7 @@ The view of one of `kinds` that came to the front last, one on screen before a c
 
 <a id="interface-useReportCovered"></a>
 
-**`useReportCovered`** · `src/frontend/components/ui/snap-view/content.ts:38-44` · function · ×1 files · ×1 uses
+**`useReportCovered`** · `src/frontend/components/ui/snap-view/content.ts:48-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function useReportCovered(id: string, isCovered: boolean)

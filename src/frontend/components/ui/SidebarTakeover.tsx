@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
 import { ArrowLeft } from "lucide-react"
+import { CoverCenterButton } from "@/components/ui/CoverCenterButton"
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { useStore } from "@/hooks/useStore"
@@ -15,6 +16,10 @@ interface Shown { isOpen: boolean; isCovering: boolean }
 
 export interface SidebarClaim extends Shown {
   host: HTMLElement
+  /** A list to choose from and a chat are slim, content is wide. */
+  holds: "list" | "chat" | "content"
+  /** What content leaves free besides the center. */
+  reservedWidth: number
   show: (shown: Partial<Shown>) => void
 }
 
@@ -67,7 +72,7 @@ function useIsOnScreen(view: RefObject<HTMLElement | null>): boolean {
 }
 
 /** Claims the sidebar while `view` is on screen and `isInFront`; null where the app has none. With `onClose` (keep it stable) shutting the sidebar on the view's content closes the view. */
-export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFront: boolean, onClose?: () => void): SidebarClaim | null {
+export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFront: boolean, holds: SidebarClaim["holds"], onClose?: () => void, reservedWidth = 0): SidebarClaim | null {
   const isOnScreen = useIsOnScreen(view)
   const hasSidebar = useStore(mountedSidebars, (count) => count > 0)
   const [shown, setShown] = useState<Shown>({ isOpen: true, isCovering: true })
@@ -78,11 +83,11 @@ export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFron
     return element
   })
   const claim = useMemo(() => host && {
-    ...shown, host, show: (next: Partial<Shown>) => {
+    ...shown, host, holds, reservedWidth, show: (next: Partial<Shown>) => {
       if (onClose && next.isOpen === false && shown.isCovering) onClose()
       else setShown((current) => ({ ...current, ...next }))
     },
-  }, [host, shown, onClose])
+  }, [host, holds, reservedWidth, shown, onClose])
 
   const isClaiming = hasSidebar && isInFront && isOnScreen
   useLayoutEffect(() => {
@@ -133,6 +138,7 @@ export function SidebarTakeoverContent({ claim, title, detail, children }: {
         <div className="truncate text-sm font-medium leading-tight text-ink">{title}</div>
         {detail && <div className="truncate text-[10px] leading-tight text-ink-faint">{detail}</div>}
       </div>
+      <CoverCenterButton button={IconButton} />
       <PanelToggleButton side="left" open onClick={() => claim.show({ isOpen: false })} openLabel="Open sidebar" closeLabel="Close sidebar" />
     </div>
     {children}

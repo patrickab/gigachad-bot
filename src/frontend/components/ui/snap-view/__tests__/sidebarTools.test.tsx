@@ -3,19 +3,20 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import { Blocks } from "lucide-react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { defineSnapView, openSnapView } from "../defineSnapView"
-import { dockView, navigateView, openViews, SIDEBAR_DOCK, tabViewId } from "../openViews"
+import { dockView, navigateView, openViews, PUT_AWAY, SIDEBAR_DOCK, tabViewId } from "../openViews"
 import { SidebarHead } from "../SidebarView"
-import { frontTab } from "../content"
-import { dockInSidebar, toggleToolByKey, useIsToolShown } from "../sidebarTools"
+import { frontTab, showContent, showStage } from "../content"
+import { dockInSidebar, leaveMode, toggleMode, useIsToolShown, useModeRepo } from "../sidebarTools"
 import { DEVICE_SETTINGS, readDeviceSetting, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 
 const view = (kind: string, order?: number) => defineSnapView({
   kind, noun: kind, icon: Blocks, useTitle: () => kind, showsFile: false,
-  ...(order !== undefined && { sidebarTool: { order, windowSize: { width: 700, height: 500 } } }),
+  ...(order !== undefined && { sidebarTool: { order, scope: "app" as const, windowSize: { width: 700, height: 500 } } }),
 })
-view("second", 2)
+const second = view("second", 2)
 const first = view("first", 1)
 const drawing = view("drawing")
+const page = view("page")
 
 const tool = (name: string) => screen.getByRole("button", { name })
 const press = (name: string) => fireEvent.click(tool(name))
@@ -23,7 +24,7 @@ const isPressed = (name: string) => tool(name).getAttribute("aria-pressed") === 
 const shown = () => openViews.get().map(({ kind, dockedIn }) => [kind, dockedIn])
 
 beforeEach(() => {
-  act(() => openViews.set([]))
+  act(() => { openViews.set([]); writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, false) })
   render(<SidebarHead hasTools onCollapse={vi.fn()} />)
 })
 
@@ -56,11 +57,16 @@ it("takes the tool out as a window of its own size; its button stays lit and clo
   expect(shown()).toEqual([])
 })
 
-it("lets another view float again when a tool takes its place, and a tool close when a view takes its place", () => {
+it("covers another view while a tool is open, and closes a tool when a view takes its place", () => {
   const params = { path: "a.canvas", projectSlug: null }
   act(() => dockView(openSnapView(drawing, params), SIDEBAR_DOCK))
   press("first")
-  expect(shown()).toEqual([["drawing", null], ["first", SIDEBAR_DOCK]])
+  expect(shown()).toEqual([["drawing", PUT_AWAY], ["first", SIDEBAR_DOCK]])
+  press("second")
+  expect(shown()).toEqual([["drawing", PUT_AWAY], ["second", SIDEBAR_DOCK]])
+  act(() => { leaveMode() })
+  expect(shown()).toEqual([["drawing", SIDEBAR_DOCK]])
+  press("first")
   act(() => dockInSidebar(openSnapView(drawing, params)))
   expect(shown()).toEqual([["drawing", SIDEBAR_DOCK]])
 })
@@ -68,8 +74,8 @@ it("lets another view float again when a tool takes its place, and a tool close 
 it("opens a shut sidebar for a tool's shortcut and shuts it again when the tool closes, by key or button", () => {
   const isCollapsed = () => readDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)
   act(() => writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, true))
-  for (const close of [() => act(() => toggleToolByKey(first)), () => press("first")]) {
-    act(() => toggleToolByKey(first))
+  for (const close of [() => act(() => toggleMode(first)), () => press("first")]) {
+    act(() => toggleMode(first))
     expect(shown()).toEqual([["first", SIDEBAR_DOCK]])
     expect(isCollapsed()).toBe(false)
     close()
@@ -81,7 +87,7 @@ it("opens a shut sidebar for a tool's shortcut and shuts it again when the tool 
 it("shows a tool hidden in a shut sidebar on its shortcut, and leaves an open sidebar open", () => {
   press("first")
   act(() => writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, true))
-  act(() => toggleToolByKey(first))
+  act(() => toggleMode(first))
   expect(shown()).toEqual([["first", SIDEBAR_DOCK]])
   expect(readDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)).toBe(false)
   press("second")
@@ -91,7 +97,7 @@ it("shows a tool hidden in a shut sidebar on its shortcut, and leaves an open si
 
 it("leaves the sidebar open when the tool a shortcut opened it for was taken out and another one closes", () => {
   act(() => writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, true))
-  act(() => toggleToolByKey(first))
+  act(() => toggleMode(first))
   press("Float first")
   press("second")
   press("second")
@@ -99,16 +105,55 @@ it("leaves the sidebar open when the tool a shortcut opened it for was taken out
   expect(readDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)).toBe(false)
 })
 
+it("keeps the docked tool's mode when another tool's window closes", () => {
+  press("first")
+  press("Float first")
+  act(() => toggleMode(second, { repo: "/project" }))
+  const repo = renderHook(() => useModeRepo("second"))
+  act(() => toggleMode(first))
+  expect(shown()).toEqual([["second", SIDEBAR_DOCK]])
+  expect(repo.result.current).toBe("/project")
+})
+
 it("tells an overview in the sidebar from one of the same kind that fills a tab", () => {
   act(() => writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, false))
   press("first")
-  const inSidebar = renderHook(() => useIsToolShown(openViews.get()[0].id))
+  const [{ id }] = openViews.get()
+  const inSidebar = renderHook(() => useIsToolShown(id))
   const inTab = renderHook(() => useIsToolShown(tabViewId("t1")))
   act(() => frontTab.set("t1"))
   expect([inSidebar.result.current, inTab.result.current]).toEqual([true, true])
   act(() => writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, true))
   expect([inSidebar.result.current, inTab.result.current]).toEqual([false, true])
   act(() => { writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, false); frontTab.set("t2") })
-  expect([inSidebar.result.current, inTab.result.current]).toEqual([true, false])
+  // The other tab is in no mode
+  expect([inSidebar.result.current, inTab.result.current]).toEqual([false, false])
+  act(() => frontTab.set(null))
+})
+
+it("leaves a mode with all that was opened from it, and nothing else, and shuts the sidebar it opened", () => {
+  act(() => { writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, true); frontTab.set("t3") })
+  act(() => void showContent(drawing, { path: "before" }))
+  act(() => toggleMode(first))
+  act(() => { showContent(page, { path: "page" }); showStage(page, { path: "graph" }) })
+  expect(shown()).toHaveLength(4)
+  act(() => void leaveMode())
+  expect(shown()).toEqual([["drawing", "t3"]])
+  expect(readDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)).toBe(true)
+  act(() => frontTab.set(null))
+})
+
+it("keeps a mode with its tab: another tab has its own sidebar, and coming back brings the mode back where it was", () => {
+  act(() => { writeDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed, true); frontTab.set("t4") })
+  act(() => toggleMode(first))
+  act(() => navigateView(openViews.get()[0].id, { path: "a topic" }))
+  act(() => void showContent(page, { path: "page" }))
+  act(() => frontTab.set("t5"))
+  expect(shown()).toEqual([["page", "t4"]])
+  expect(readDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)).toBe(true)
+  act(() => frontTab.set("t4"))
+  expect(openViews.get()).toMatchObject([{ kind: "page" }, { kind: "first", path: "a topic", dockedIn: SIDEBAR_DOCK }])
+  act(() => void leaveMode())
+  expect(shown()).toEqual([])
   act(() => frontTab.set(null))
 })
