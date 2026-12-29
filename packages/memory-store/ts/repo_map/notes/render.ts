@@ -44,7 +44,7 @@ function stateReason(read: NoteRead): string {
     case "unexplored":
       return "no note and no header comment";
     case "stale":
-      return "the file changed since the note was written or confirmed";
+      return "the note was written for other code than this file holds: an earlier state or another branch";
     case "check":
       return `imported files changed since the note was confirmed: ${status.changedImports.join(", ")}`;
     case "current":

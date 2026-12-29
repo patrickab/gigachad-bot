@@ -8,7 +8,7 @@ export type FileStatus =
   /** No note and no header comment. */
   | { state: "unexplored" }
   | { state: "current" }
-  /** The content changed since the note was written or confirmed. */
+  /** The note was written or confirmed for other content: an earlier state or another branch. */
   | { state: "stale" }
   /** The content is unchanged, but these imported files changed since. */
   | { state: "check"; changedImports: string[] };
