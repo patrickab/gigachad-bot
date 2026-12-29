@@ -9,15 +9,15 @@ Consumes:
 - The stored overview versions of the directory and of every directory below it
 
 Provides:
-- The result of writing or confirming an overview
-- The overview each directory shows in a tree and its stale reasons, used by the whole-map reads, so reads and writes follow one rule
+- The result of writing or confirming an overview; a refusal answers the version the writer's tree shows, with its stale reasons
+- The overview each directory shows in a tree (the closest stored version) and its stale reasons, used by the whole-map reads, so reads and writes follow one rule
 - The one author check for overview and note writes
 
 Invariants:
 - A write is checked against a commit, never the working tree: uncommitted files cannot be named in a where-to-change row
 - Overviews are chosen children first: a parent's fingerprint digests the texts chosen for its children in the same tree, so the choice needs the versions of everything below a directory
 - Author, parts, directory and row paths are checked before the append, the base inside it under the log's lock; a refusal stores no version
-- A write gives the parts of an overview; confirming the chosen version is a call of its own
+- A write gives the parts of an overview; confirming a base version is a call of its own
 - A module tree is never changed after it is read: its grouping by directory is cached per tree object
 
 State:
@@ -60,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeOverview`](#interface-writeOverview) | function | ×3 | ×2 | Store a new overview of a directory in place of the version `base`; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:260-267` |
+| [`writeOverview`](#interface-writeOverview) | function | ×3 | ×2 | Store a new overview of a directory, written by a reader of the version `base`; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:260-267` |
 | [`changeRowLine`](#interface-changeRowLine) | function | ×2 | ×2 | One where-to-change row as readers see it: the change, then its paths. | `packages/memory-store/ts/repo_map/pages/page.ts:250-252` |
 | [`MAX_TEXT_CHARACTERS`](#interface-MAX_TEXT_CHARACTERS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/pages/page.ts:35` |
 | [`checkAuthor`](#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line. | `packages/memory-store/ts/repo_map/pages/page.ts:179-182` |
-| [`confirmOverview`](#interface-confirmOverview) | function | ×1 | ×0 | Store that the version `base` still holds: a new version with its text and parts, no longer stale. | `packages/memory-store/ts/repo_map/pages/page.ts:270-273` |
+| [`confirmOverview`](#interface-confirmOverview) | function | ×1 | ×0 | Store that the version `base` still holds: a new version with its text and parts, not stale; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:270-273` |
 | [`directoriesFrom`](#interface-directoriesFrom) | function | ×1 | ×2 | `directory` and every directory of `tree` below it, sorted. | `packages/memory-store/ts/repo_map/pages/page.ts:90-93` |
 | [`directoryContentsOf`](#interface-directoryContentsOf) | function | ×1 | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). | `packages/memory-store/ts/repo_map/pages/page.ts:96-104` |
 | [`isOneLine`](#interface-isOneLine) | function | ×1 | ×2 | Whether `value` holds text and, once trimmed, no line break. | `packages/memory-store/ts/repo_map/pages/page.ts:173-176` |
@@ -80,7 +80,7 @@ Facts:
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult>
 ```
 
-Store a new overview of a directory in place of the version `base`; a refusal stores nothing.
+Store a new overview of a directory, written by a reader of the version `base`; a refusal stores nothing.
 
 <a id="interface-changeRowLine"></a>
 
@@ -118,7 +118,7 @@ Throws `invalid_author` unless role and id are each one non-empty line.
 export async function confirmOverview(confirm: OverviewConfirm): Promise<WriteResult>
 ```
 
-Store that the version `base` still holds: a new version with its text and parts, no longer stale.
+Store that the version `base` still holds: a new version with its text and parts, not stale; a refusal stores nothing.
 
 <a id="interface-directoriesFrom"></a>
 

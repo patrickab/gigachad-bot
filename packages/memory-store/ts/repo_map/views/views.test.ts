@@ -12,7 +12,7 @@ import {
 } from "../module-map/test-support.ts";
 import type { Author, StoreOptions } from "../types.ts";
 import type { FileInterface } from "../notes/types.ts";
-import type { DirectoryMapView, FileMapView, MapViewEntry } from "./types.ts";
+import type { DirectoryMapView, FileMapView, MapViewEntry, TestDirectoryView } from "./types.ts";
 import { readMapViews, readRepositoryIndex } from "./views.ts";
 
 afterEach(cleanUpTestWorld);
@@ -163,7 +163,7 @@ describe("the views", () => {
       const fileViews = await readMapViews(world.repositoryDir, { files, detail }, world.options);
       expect(fileViews.map((entry) => [entry.kind, entry.path])).toEqual([
         ["file", "lib/util.ts"],
-        ["unknown", "lib/util.test.ts"],
+        ["test-file", "lib/util.test.ts"],
         ["unknown", "absent.ts"],
         ["unknown", "lib"],
         ["file", "app/main.ts"],
@@ -211,6 +211,72 @@ describe("the views", () => {
     expect(asDirectory(appAtFirst).full?.files.map((file) => file.path)).toEqual(["app/main.ts"]);
     const appFilesAtFirst = indexAtFirst.directories.find((directory) => directory.path === "app")?.files;
     expect(appFilesAtFirst?.map((file) => file.path)).toEqual(["app/main.ts"]);
+  });
+});
+
+/**
+ * A committed repository with tests: a colocated one in lib, a test folder lib/test with a helper, a fixture and a
+ * nested folder, and a test folder below lib/deep. "lib" and "lib/deep" are directories of the map.
+ */
+function createTestsWorld() {
+  const { repositoryDir, commit } = createCommittedRepository({
+    "lib/a.ts": "export const a = 1;\n",
+    "lib/a.test.ts": "// Tests a.\n\n// More.\n",
+    "lib/deep/x.ts": "export const x = 1;\n",
+    "lib/deep/tests/x.ts": "export const nested = 1;\n",
+    "lib/test/a.test.ts": "export {};\n",
+    "lib/test/fixture.json": "{}\n",
+    "lib/test/support/world.ts": "// Builds the world of\n// the tests.\nexport const world = 1;\n",
+    "lib/test/support/__init__.py": "",
+  });
+  return { repositoryDir, commit, options: { store: "repo", root: createTemporaryDirectory() } };
+}
+
+describe("the views of tests", () => {
+  test("a colocated test and a helper in a test folder are test files with their header line, at a commit too", async () => {
+    const { repositoryDir, commit, options } = createTestsWorld();
+    const files = ["lib/a.test.ts", "lib/test/support/world.ts", "lib/test/a.test.ts"];
+    writeRepositoryFile(repositoryDir, "lib/a.test.ts", "// Changed.\n");
+
+    const entries = await readMapViews(repositoryDir, { files, detail: "full" }, { ...options, commit });
+
+    expect(entries).toEqual([
+      { kind: "test-file", path: "lib/a.test.ts", summary: "Tests a." },
+      { kind: "test-file", path: "lib/test/support/world.ts", summary: "Builds the world of the tests." },
+      { kind: "test-file", path: "lib/test/a.test.ts", summary: null },
+    ]);
+  });
+
+  test("a test directory gives its helpers from below it and the count of the rest", async () => {
+    const { repositoryDir, options } = createTestsWorld();
+    const helpers = [{ path: "lib/test/support/world.ts", summary: "Builds the world of the tests." }];
+
+    const [summary] = await readMapViews(repositoryDir, { directories: ["lib/test"], detail: "summary" }, options);
+    const [full] = await readMapViews(repositoryDir, { directories: ["lib/test"], detail: "full" }, options);
+
+    expect(summary).toEqual({ kind: "test-directory", path: "lib/test", helpers, testFileCount: 3 });
+    expect((full as TestDirectoryView).testFiles).toEqual([
+      { path: "lib/test/a.test.ts", summary: null },
+      { path: "lib/test/fixture.json", summary: null },
+    ]);
+  });
+
+  test("a directory at full names the topmost test directories nearest to it", async () => {
+    const { repositoryDir, options } = createTestsWorld();
+
+    const entries = await readMapViews(repositoryDir, { directories: ["", "lib", "lib/deep"], detail: "full" }, options);
+
+    expect(entries.map((entry) => asDirectory(entry).testDirectories)).toEqual([undefined, ["lib/test"], ["lib/deep/tests"]]);
+  });
+
+  test("a path that is not tracked stays unknown", async () => {
+    const { repositoryDir, options } = createTestsWorld();
+    writeRepositoryFile(repositoryDir, "lib/new.test.ts", "");
+
+    const [file] = await readMapViews(repositoryDir, { files: ["lib/new.test.ts"], detail: "summary" }, options);
+    const [directory] = await readMapViews(repositoryDir, { directories: ["lib/tests"], detail: "summary" }, options);
+
+    expect([file?.kind, directory?.kind]).toEqual(["unknown", "unknown"]);
   });
 });
 

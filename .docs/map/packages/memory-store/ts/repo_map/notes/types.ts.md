@@ -27,6 +27,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/memory-store/ts/repo_map/affected-tests.ts`](../affected-tests.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/extract.ts`](../analysis/extract.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/languages/python.ts`](../analysis/languages/python.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/languages/unit.ts`](../analysis/languages/unit.ts.md)
@@ -44,6 +45,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/versions.ts`](versions.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/write.ts`](write.ts.md)
 - [`packages/memory-store/ts/repo_map/render/pages.ts`](../render/pages.ts.md)
+- [`packages/memory-store/ts/repo_map/usage.ts`](../usage.ts.md)
 - [`packages/memory-store/ts/repo_map/views/render.ts`](../views/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/types.ts`](../views/types.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
@@ -52,7 +54,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileInterface`](#interface-FileInterface) | interface | ×9 | ×31 | A name a file offers, exported or imported by another file, with its importers. | `packages/memory-store/ts/repo_map/notes/types.ts:106-130` |
+| [`FileInterface`](#interface-FileInterface) | interface | ×10 | ×33 | A name a file offers, exported or imported by another file, with its importers. | `packages/memory-store/ts/repo_map/notes/types.ts:106-130` |
 | [`FileView`](#interface-FileView) | interface | ×9 | ×14 |  | `packages/memory-store/ts/repo_map/notes/types.ts:66-69` |
 | [`FileState`](#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:5` |
 | [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×7 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:137-145` |
@@ -61,10 +63,10 @@ Facts:
 | [`FileEntry`](#interface-FileEntry) | interface | ×5 | ×13 |  | `packages/memory-store/ts/repo_map/notes/types.ts:53-64` |
 | [`FileNote`](#interface-FileNote) | interface | ×5 | ×6 |  | `packages/memory-store/ts/repo_map/notes/types.ts:22-36` |
 | [`FileStatus`](#interface-FileStatus) | type | ×5 | ×6 |  | `packages/memory-store/ts/repo_map/notes/types.ts:7-14` |
+| [`NotesReadOptions`](#interface-NotesReadOptions) | type | ×5 | ×20 | `commit`: read its tree instead of the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:77` |
 | [`ContentHash`](#interface-ContentHash) | type | ×4 | ×16 | Opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:20` |
 | [`InterfaceKind`](#interface-InterfaceKind) | type | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/notes/types.ts:103` |
 | [`NoteText`](#interface-NoteText) | interface | ×3 | ×2 | The text of a note as its writer supplies it; each element of a list is one line. | `packages/memory-store/ts/repo_map/notes/types.ts:39-51` |
-| [`NotesReadOptions`](#interface-NotesReadOptions) | type | ×3 | ×13 | `commit`: read its tree instead of the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:77` |
 | [`NoteWrite`](#interface-NoteWrite) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:79-85` |
 | [`NoteWriteResult`](#interface-NoteWriteResult) | type | ×1 | ×2 | `error`: why the note was refused. | `packages/memory-store/ts/repo_map/notes/types.ts:95` |
 | [`NotesConfirm`](#interface-NotesConfirm) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:97-101` |
@@ -74,7 +76,7 @@ Facts:
 
 <a id="interface-FileInterface"></a>
 
-**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:106-130` · interface · ×9 files · ×31 uses
+**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:106-130` · interface · ×10 files · ×33 uses
 
 ```ts
 export interface FileInterface
@@ -146,6 +148,16 @@ export interface FileNote
 export type FileStatus
 ```
 
+<a id="interface-NotesReadOptions"></a>
+
+**`NotesReadOptions`** · `packages/memory-store/ts/repo_map/notes/types.ts:77` · type · ×5 files · ×20 uses
+
+```ts
+export type NotesReadOptions
+```
+
+`commit`: read its tree instead of the working tree.
+
 <a id="interface-ContentHash"></a>
 
 **`ContentHash`** · `packages/memory-store/ts/repo_map/notes/types.ts:20` · type · ×4 files · ×16 uses
@@ -173,16 +185,6 @@ export interface NoteText
 ```
 
 The text of a note as its writer supplies it; each element of a list is one line.
-
-<a id="interface-NotesReadOptions"></a>
-
-**`NotesReadOptions`** · `packages/memory-store/ts/repo_map/notes/types.ts:77` · type · ×3 files · ×13 uses
-
-```ts
-export type NotesReadOptions
-```
-
-`commit`: read its tree instead of the working tree.
 
 <a id="interface-NoteWrite"></a>
 

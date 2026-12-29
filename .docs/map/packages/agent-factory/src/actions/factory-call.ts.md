@@ -40,8 +40,8 @@ The calls behind the `factory` tool, Pi-free: every core action for an agent, on
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolError`](#interface-toolError) | constant | ×7 | ×15 |  | `packages/agent-factory/src/actions/factory-call.ts:28` |
-| [`toolText`](#interface-toolText) | constant | ×5 | ×13 | A Pi tool's text result, and its error form. | `packages/agent-factory/src/actions/factory-call.ts:27` |
+| [`toolError`](#interface-toolError) | constant | ×7 | ×16 |  | `packages/agent-factory/src/actions/factory-call.ts:28` |
+| [`toolText`](#interface-toolText) | constant | ×5 | ×15 | A Pi tool's text result, and its error form. | `packages/agent-factory/src/actions/factory-call.ts:27` |
 | [`factoryCall`](#interface-factoryCall) | function | ×4 | ×15 | Runs one core action in the own CLI (`--call`); throws the core's `FactoryError`. | `packages/agent-factory/src/actions/factory-call.ts:85-89` |
 | [`callFactoryToolChild`](#interface-callFactoryToolChild) | function | ×3 | ×3 | Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot… | `packages/agent-factory/src/actions/factory-call.ts:56-66` |
 | [`toolFailureLine`](#interface-toolFailureLine) | constant | ×3 | ×4 | The agent's line for a failure of a factory tool call. | `packages/agent-factory/src/actions/factory-call.ts:38` |
@@ -56,7 +56,7 @@ The calls behind the `factory` tool, Pi-free: every core action for an agent, on
 
 <a id="interface-toolError"></a>
 
-**`toolError`** · `packages/agent-factory/src/actions/factory-call.ts:28` · constant · ×7 files · ×15 uses
+**`toolError`** · `packages/agent-factory/src/actions/factory-call.ts:28` · constant · ×7 files · ×16 uses
 
 ```ts
 export const toolError
@@ -64,7 +64,7 @@ export const toolError
 
 <a id="interface-toolText"></a>
 
-**`toolText`** · `packages/agent-factory/src/actions/factory-call.ts:27` · constant · ×5 files · ×13 uses
+**`toolText`** · `packages/agent-factory/src/actions/factory-call.ts:27` · constant · ×5 files · ×15 uses
 
 ```ts
 export const toolText

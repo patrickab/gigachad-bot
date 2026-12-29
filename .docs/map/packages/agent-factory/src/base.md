@@ -98,7 +98,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×109 | ×384 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:41-50` |
-| [`errorText`](base/util.ts.md#interface-errorText) | function | ×93 | ×226 |  | `packages/agent-factory/src/base/util.ts:78-80` |
+| [`errorText`](base/util.ts.md#interface-errorText) | function | ×93 | ×227 |  | `packages/agent-factory/src/base/util.ts:78-80` |
 | [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×58 | ×301 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:196` |
 | [`git`](base/git.ts.md#interface-git) | function | ×48 | ×199 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`short`](base/util.ts.md#interface-short) | function | ×48 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:175-177` |
@@ -381,7 +381,7 @@ export class FactoryError extends Error
 
 One sentence with a code, one of `FACTORY_ERROR_CODES`.
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:78-80` · function · ×93 files · ×226 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:78-80` · function · ×93 files · ×227 uses
 
 ```ts
 export function errorText(error: unknown): string

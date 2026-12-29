@@ -6,12 +6,14 @@ The wave runner starts it as a background job beside the review. It finds the no
 
 Consumes:
 - The wave's own change: the central branch's tip and its base without what other waves brought
-- The stale pages reported by task/map-gaps.ts
+- The stale pages reported by task/map-gaps.ts, and which of them were written for other code than the base holds
 - The scouts of agents/scouts.ts: sending, listing live ones, cancelling
 - A scout's brief that holds whole each overview among its `writes`: the concern tells the scout not to read those with `map_read`
 
 Provides:
 - At most the scout limit less one scouts per update, about 25 pages each, all overviews in one share
+- A concern that marks a page `(other code)` where the diff of the change does not settle it, and tells the scout to check that page's whole text against the source
+- The concern asks the same whole check of an overview above that is not listed but already stands with stale reasons in the scout's brief
 - The test whether a scout belongs to a map update
 
 Invariants:

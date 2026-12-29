@@ -7,7 +7,7 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 - Newer specification text of the wave's goals (`graph.goal`) is a follow-up wave's, never this one's
 - A goal is too big when it does not fit one wave
 - A goal you cannot plan a task for: ask without a `default`, then close the turn; the wave waits for the answer
-- Your session serves this wave only and starts from its brief (your goal, your contracts, the index of the waves around yours, the map of the directories your goal names, what runs now, the plan's scouts). What a later session, a coder or the reviewer needs you leave in contracts and in the decisions of your closing
+- Your session serves this wave only and starts from its brief (your goal, your contracts, the index of the waves around yours, the map of your goal's directories, what runs now, the plan's scouts). What a later session, a coder or the reviewer needs you leave in contracts and in the decisions of your closing
 - The index of the waves around yours lists the waves of your plan and every wave linked to yours through the chain, with goals, state and contract names. Read their texts on demand: `graph.goal` with a goal, or with a goal and a contract name
 - A need for another wave's result that you find while you work, and that the kinds under "Links between goals" call a link: set that link on your own goal (`graph.apply`) and record it as a decision. Your wave goes on; the result arrives by a later sync, and until the other wave is merged into its plan yours does not merge into its own
   - Only the links of the goals your wave serves are yours; you move no goal
@@ -15,7 +15,7 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 
 ### Reading code and the map
 
-- Start from the map's directories with their summaries in your system prompt, which lists no files, and the full views of the directories your goal names in the brief. Decide from them which lines to read, with `read` and a range (offset and limit)
+- Start from the map's directories with their summaries in your system prompt, which lists no files, and the views of your goal's directories in the brief, some of them short: `map_read` gives a directory's files and interfaces. Decide from them which lines to read, with `read` and a range (offset and limit)
 - The map has its own tools: it is not read through the shell
 - Scout only a gap neither the map nor the headers answer, one scout with several questions rather than several scouts on one area; a search over many files is a scout's job, not a chain of shell calls. First see whether one of the plan's scouts, listed in the brief, covers your question
 - A directory or file whose map is not current (stale or missing overview or note) and that your concern needs: have a scout write it; you only read the map

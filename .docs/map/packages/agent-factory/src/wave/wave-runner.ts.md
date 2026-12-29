@@ -14,6 +14,7 @@ Consumes:
 Provides:
 - One runner per wave: it holds the wave's lock while it drives and exits 0 when another process holds it
 - Each look, whatever the stage, first completes the cancels asked for the wave's tasks whose caller died; a failed one is logged and stays asked for
+- A review that has its tip starts the wave's map update beside it; one asked for while another runs follows it, of several only the last, and none begins once the runner stops
 - A wave blocked by gates is retried once the first passing gate proof of its repository target's or its own target's tip ended after the block
 - The upstreams are read once per look and handed to the step; a cancelled or deleted one is noted to the supervisor once and never ends the wave
 - A final review's rejection that was recorded without a stage change gets the orchestrator's ruling on its disputed findings, and the look after it moves the stage by what is left, also in a new runner
@@ -28,18 +29,19 @@ Provides:
 Invariants:
 - A stopping runner records no stage change of an orchestrate, build, review or merge step except a landed merge, so the next runner repeats that step from its start: every step must be repeatable
 - The poke marker is cleared before the log is read and checked again after the lock is released, else a poke in between is lost
-- The runner does not rest while a background job (orchestrator turn, task review) runs, and awaits those jobs before it exits
+- The runner does not rest while a background job (orchestrator turn, task review, map update) runs, and awaits those jobs before it exits
 - What follows a landing (`followWaveLanding` of wave-review.ts) comes after the wave's merge event is written: that event is what makes the landed commit count as green without a proof
 - While a review runs, the change marker is stamped before the log is read, and a failed read keeps no stamp: else a stage change can stay unseen until the timed reread
 
 State:
 - Nothing of its own on disk: progress lives in the wave's log; the stopping flag, command runner and jobs live in wave-process.ts
-- The tips last reported as moved, and that recording the kept figures failed, live in memory for one run of the process, so a new runner reports and tries once more
+- The tips last reported as moved, that recording the kept figures failed, and the map update asked for and not yet begun live in memory for one run of the process
 
 Facts:
 - The wait of a ruling is a note and no stage detail: a new stage event would start the block anew for `awaitsWaveRuling`
 - A report starts a process, so it is made only on a changed tip, not on every step; a sync that moved the wave's own branch causes one more, which finds nothing to merge
 - A step that throws is logged and tried again after the next poke or poll; it ends the process only when the wave's own record is gone, whatever the error was
+- A map update that throws is only logged, so the one asked for meanwhile still begins
 - After a record missing in the plan stage the final wave rests instead of polling; a later poke runs the plan stage again, and the same text is noted once
 - A failed report of a move, green-target retry or plan report is only logged and never stops the wave's own step
 - While the final review runs, the change marker is looked at every 250 ms and the log read when it differs, else every 45 s for a marker that was not written; a lasting failure to read is logged once; the running commands are killed once the wave leaves the reviewing stage or is removed
@@ -97,12 +99,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:347-384` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:357-394` |
+| [`startMapUpdate`](#interface-startMapUpdate) | function | ×0 | ×0 | Has scouts update the stale pages of the wave's own change; nothing waits for them and the wave does not change by it. | `packages/agent-factory/src/wave/wave-runner.ts:210-221` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:347-384` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:357-394` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>
 ```
+
+<a id="interface-startMapUpdate"></a>
+
+**`startMapUpdate`** · `packages/agent-factory/src/wave/wave-runner.ts:210-221` · function · ×0 files · ×0 uses
+
+```ts
+export function startMapUpdate(fold: WaveFold, upstreams: readonly WaveUpstream[]): void
+```
+
+Has scouts update the stale pages of the wave's own change; nothing waits for them and the wave does not change by it.

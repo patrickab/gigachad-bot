@@ -22,7 +22,7 @@ Provides:
 - What woke the orchestrator for each orchestrating or relay turn, as a value beside the sentence it reads; a ruling's is decided in orchestrator.ts
 
 Invariants:
-- A building wave goes to review only when no background job runs or ended during the look, nothing was handed over or started in the look, and every wave it comes after has merged; a retry of a blocked wave can send it there directly; it blocks, `conflict`, instead when a conflict task was cancelled and the branch lacks its commit, once per conflict
+- A building wave goes to review only when no orchestrator turn or task review is running, nothing was handed over or started in the look, and every wave it comes after has merged; a running map update does not hold it back; a retry of a blocked wave can send it there directly; it blocks, `conflict`, instead when a conflict task was cancelled and the branch lacks its commit, once per conflict
 - A building wave whose tasks were all cancelled is cancelled and looked at again, not rested: the look at the final wave runs the plan stage
 - Orchestrator turns are picked in a fixed order: the disputed findings of a task's review, a ruling on a blocked task, the orchestrating turn, a relay turn
 - No turn is picked when the recorded stage differs from the look's stage: a turn that ended meanwhile may have moved the wave

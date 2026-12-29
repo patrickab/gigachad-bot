@@ -13,6 +13,7 @@ Provides:
 - Files and directories sorted by path, plus interface rows and the files that did not parse cleanly
 - The directories alone, equal to those of the whole read at the same tree and store, with every file's header comment
 - For each directory the overview version the tree shows, with its stale reasons on the same tree
+- The module tree alone, of the working tree or a commit, for views of the test paths it leaves out
 
 Invariants:
 - The whole read reads every file once per call and analyses once each file of a language with a grammar
@@ -58,6 +59,7 @@ Facts:
 | [`readRepository`](#interface-readRepository) | function | ×9 | ×10 | The whole map of the working tree or of `options.commit`. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:19-29` |
 | [`readDirectories`](#interface-readDirectories) | function | ×7 | ×11 | The directories of `readRepository` and every file's header comment; reads no note and analyses no source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:32-41` |
 | [`DirectoriesRead`](#interface-DirectoriesRead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/snapshot.ts:11-16` |
+| [`readModuleTree`](#interface-readModuleTree) | function | ×1 | ×1 | The module tree of the working tree or of `commit`. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:57-59` |
 
 <a id="interface-readRepository"></a>
 
@@ -86,3 +88,13 @@ The directories of `readRepository` and every file's header comment; reads no no
 ```ts
 export interface DirectoriesRead
 ```
+
+<a id="interface-readModuleTree"></a>
+
+**`readModuleTree`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:57-59` · function · ×1 files · ×1 uses
+
+```ts
+export function readModuleTree(repositoryDir: string, commit: string | undefined): Promise<ModuleTree>
+```
+
+The module tree of the working tree or of `commit`.

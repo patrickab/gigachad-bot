@@ -2,7 +2,7 @@
 
 Decides which files and folders of a repository belong to its map and which are left out.
 
-The map covers tracked files without tests, submodules, ignored files and the root's `.docs/` folder. The same rule applies to the working tree and to a past commit, so maps of both are comparable. A second, wider file list serves the import graph that finds affected tests.
+The map covers tracked files without tests, submodules, ignored files and the root's `.docs/` folder. The same rule applies to the working tree and to a past commit, so maps of both are comparable. A second, wider file list serves the import graph behind affected tests and file usage.
 
 Consumes:
 - Git's list of tracked files, from the index or a commit
@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - Mapped paths and excluded paths, sorted, folders ending in `/`
 - The rule for what counts as a test file
+- The file list of the import graph, of the index or of a commit
 
 Invariants:
 - The repository's own ignore file is read last, so its `!pattern` can bring back a file the defaults exclude; for a file in an excluded folder the pattern has to name the folder
@@ -22,6 +23,7 @@ Facts:
 - `!pattern` cannot bring back a test file or a `.docs/` file: those are excluded by code
 - A folder is listed as excluded when all its files are
 - A read of the working tree records the git index (also of a linked worktree) and the repository's ignore file as read, which is how a kept snapshot notices a changed file list
+- The import graph's list of a commit applies that commit's `.repomapignore`, and skips the matching, which needs a temporary git index, when the commit has none
 
 ## Directory
 
@@ -40,22 +42,24 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](../notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](../notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](../pages/page.ts.md)
+- [`packages/memory-store/ts/repo_map/views/render.ts`](../views/render.ts.md)
+- [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModuleTree`](#interface-ModuleTree) | interface | ×3 | ×11 | Root-relative sorted paths; a folder ends in "/". | `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` |
-| [`readTreeAt`](#interface-readTreeAt) | function | ×3 | ×3 | The module tree of the files of `commit`, by the `.repomapignore` of that commit. | `packages/memory-store/ts/repo_map/module-map/tree.ts:106-112` |
+| [`ModuleTree`](#interface-ModuleTree) | interface | ×4 | ×12 | Root-relative sorted paths; a folder ends in "/". | `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` |
+| [`isTestFile`](#interface-isTestFile) | function | ×3 | ×6 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:64-70` |
+| [`readTreeAt`](#interface-readTreeAt) | function | ×3 | ×3 | The module tree of the files of `commit`, by the `.repomapignore` of that commit. | `packages/memory-store/ts/repo_map/module-map/tree.ts:121-127` |
 | [`readTree`](#interface-readTree) | function | ×2 | ×2 | The module tree of the files in the index. | `packages/memory-store/ts/repo_map/module-map/tree.ts:86-92` |
 | [`isRenderedPath`](#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `packages/memory-store/ts/repo_map/module-map/tree.ts:22-24` |
-| [`isTestFile`](#interface-isTestFile) | function | ×1 | ×2 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:64-70` |
 | [`readGraphFiles`](#interface-readGraphFiles) | function | ×1 | ×1 | The files of the import graph, sorted: test files are kept and the default ignore list is not applied, since a test can… | `packages/memory-store/ts/repo_map/module-map/tree.ts:98-103` |
 | [`isDocumentationPath`](#interface-isDocumentationPath) | function | ×0 | ×0 | Whether the repository-relative POSIX `path` lies under the root's `.docs/` folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:27-29` |
 
 <a id="interface-ModuleTree"></a>
 
-**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` · interface · ×3 files · ×11 uses
+**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` · interface · ×4 files · ×12 uses
 
 ```ts
 export interface ModuleTree
@@ -63,9 +67,19 @@ export interface ModuleTree
 
 Root-relative sorted paths; a folder ends in "/".
 
+<a id="interface-isTestFile"></a>
+
+**`isTestFile`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:64-70` · function · ×3 files · ×6 uses
+
+```ts
+export function isTestFile(file: string): boolean
+```
+
+Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder.
+
 <a id="interface-readTreeAt"></a>
 
-**`readTreeAt`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:106-112` · function · ×3 files · ×3 uses
+**`readTreeAt`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:121-127` · function · ×3 files · ×3 uses
 
 ```ts
 export async function readTreeAt(repositoryDir: string, commit: string): Promise<ModuleTree>
@@ -93,26 +107,16 @@ export function isRenderedPath(path: string): boolean
 
 Whether the repository-relative POSIX `path` is a file the map render writes at its default location.
 
-<a id="interface-isTestFile"></a>
-
-**`isTestFile`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:64-70` · function · ×1 files · ×2 uses
-
-```ts
-export function isTestFile(file: string): boolean
-```
-
-Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder.
-
 <a id="interface-readGraphFiles"></a>
 
 **`readGraphFiles`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:98-103` · function · ×1 files · ×1 uses
 
 ```ts
-export async function readGraphFiles(repositoryDir: string): Promise<string[]>
+export async function readGraphFiles(repositoryDir: string, commit?: string): Promise<string[]>
 ```
 
 The files of the import graph, sorted: test files are kept and the default ignore list is not applied, since a test can
-reach code through a fixture or a generated file.
+reach code through a fixture or a generated file. Those of the index, or of `commit`.
 
 <a id="interface-isDocumentationPath"></a>
 

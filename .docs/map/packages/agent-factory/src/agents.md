@@ -6,7 +6,7 @@ Tasks, waves, plans and workspaces all need agents; this directory gives them on
 
 At launch `context-launcher.ts` puts together the configured prompt fragments, the definition's prompt (left out in the fast lane, a task's short system prompt), the role row's rules, the caller's inputs and parts of the repository map, and the launch is logged in append-only files. Read-only roles run through `role-child.ts`, which leases a checkout and puts back changes the agent made to files git does not ignore; coders and documenters are started by the task runner. Both start threads through `thread-launch.ts`. An agent hands over its result by calling a tool made for that, whose shape is a contract (a named schema under `agents/contracts/`); a read-only run without a contract answers in text. `hand-over.ts` keeps with the session what a turn expects and what the agent handed over, for read-only agents and for coders (whose side lies in the task area). A required hand-over that is missing is asked for in one more turn, and what the receiver refuses goes back to the agent a limited number of times. A read-only run that is to hand over on a thread without the contract's tool ends `failed`. After a provider's rate limit, a read-only agent and a task's coder run again after the wait `rate-limit-wait.ts` decides; a read-only agent whose caller has a fallback does not wait for a quota reset. A scout or explainer is a read-only agent that takes one task from its caller and returns one report (`subagents.ts`), run in its own detached process (`scout-runner.ts`). Explainers for reported findings are sent one at a time by a detached job per repository (`explainers.ts`). Engine threads reach the factory's tools through one tool server per machine, which accepts only the tools each thread was granted; a process of a newer release replaces it when it needs it, and a thread's calls, the message tool's excepted, run from the release its record names (the server's own where that one is not on disk; a bound supervisor's from the current one). Readers find an agent's sessions through its launch records, and `thread-transcript.ts` merges session file and threads into the entries from which costs and figures are derived.
 
-For the factory's message pools, through which agents and their supervisors write to each other, `messages.ts` defines the pool names, addresses and which messages wake an orchestrator (the agent that runs a wave of tasks). The tool server's process holds all messages in one store (`message-host.ts`); other processes reach them through `message-client.ts`, which repeats a call at the next tool server when the one it asked ended, except a call of the agents' message tool that may already have been carried out.
+For the factory's message pools, through which agents and their supervisors write to each other, `messages.ts` defines the pool names and addresses. The tool server's process holds all messages in one store (`message-host.ts`); other processes reach them through `message-client.ts`, which repeats a call at the next tool server when the one it asked ended, except a call of the agents' message tool that may already have been carried out.
 
 ## Parent
 
@@ -118,7 +118,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`callUsage`](agents/metrics.ts.md#interface-callUsage) | function | ×4 | ×5 | The usage of the model call `entry` holds, null for any other entry. | `packages/agent-factory/src/agents/metrics.ts:31-33` |
 | [`cancelScouts`](agents/scouts.ts.md#interface-cancelScouts) | function | ×4 | ×5 | Cancels every scout of `caller` that has not ended (a cancelled task or wave), except those `isKept` holds for. One… | `packages/agent-factory/src/agents/scouts.ts:394-402` |
 | [`confirmMessages`](agents/message-client.ts.md#interface-confirmMessages) | function | ×4 | ×6 | Records messages of `post` as delivered; idempotent. | `packages/agent-factory/src/agents/message-client.ts:37-39` |
-| [`deliveredUses`](agents/context-map.ts.md#interface-deliveredUses) | function | ×4 | ×4 | The `delivered` lines of a launch context's map, for `recordMapUse`. | `packages/agent-factory/src/agents/context-map.ts:50-52` |
+| [`deliveredUses`](agents/context-map.ts.md#interface-deliveredUses) | function | ×4 | ×4 | The `delivered` lines of a launch context's map, for `recordMapUse`. | `packages/agent-factory/src/agents/context-map.ts:62-64` |
 | [`readSupervisorBinding`](agents/tool-server.ts.md#interface-readSupervisorBinding) | function | ×4 | ×7 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:165-167` |
 | [`runsUsage`](agents/metrics.ts.md#interface-runsUsage) | function | ×4 | ×5 | The known usages summed; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:73-75` |
 | [`sessionRecords`](agents/agent-runs.ts.md#interface-sessionRecords) | function | ×4 | ×4 | The first record of each distinct session, in order: a rerun or follow-up appends a record of the same session. | `packages/agent-factory/src/agents/agent-runs.ts:50-57` |
@@ -127,14 +127,14 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`PoolKind`](agents/messages.ts.md#interface-PoolKind) | interface | ×3 | ×7 | Who is in the pools whose names start with `&lt;name>/`. | `packages/agent-factory/src/agents/messages.ts:17-19` |
 | [`SUBAGENT_START_PARAMS`](agents/subagents.ts.md#interface-SUBAGENT_START_PARAMS) | constant | ×3 | ×3 |  | `packages/agent-factory/src/agents/subagents.ts:76-81` |
 | [`agentSessionIds`](agents/agent-runs.ts.md#interface-agentSessionIds) | function | ×3 | ×3 | The Pi session ids of the distinct sessions of `handle`, oldest first. | `packages/agent-factory/src/agents/agent-runs.ts:65-67` |
-| [`goalMap`](agents/context-map.ts.md#interface-goalMap) | function | ×3 | ×3 | The map of a goal: the index of directories and the `full` views of the directories the goal names (`goalDirectories`). | `packages/agent-factory/src/agents/context-map.ts:204-211` |
+| [`goalMap`](agents/context-map.ts.md#interface-goalMap) | function | ×3 | ×3 | The map of a goal: the index of directories and the views the goal starts from (`goalViews`). | `packages/agent-factory/src/agents/context-map.ts:280-290` |
 | [`isProbe`](agents/session-figures.ts.md#interface-isProbe) | function | ×3 | ×3 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:55-62` |
 | [`openQuestions`](agents/message-client.ts.md#interface-openQuestions) | function | ×3 | ×3 | Questions to `to` that have no answer and did not go back, oldest first, delivered or not. | `packages/agent-factory/src/agents/message-client.ts:47-49` |
 | [`postMessage`](agents/message-client.ts.md#interface-postMessage) | function | ×3 | ×4 |  | `packages/agent-factory/src/agents/message-client.ts:41-44` |
 | [`readDeliveryRecord`](agents/tool-server.ts.md#interface-readDeliveryRecord) | function | ×3 | ×3 | The delivery record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:170-172` |
 | [`sessionThreads`](agents/agent-runs.ts.md#interface-sessionThreads) | function | ×3 | ×5 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:148-150` |
 | [`sumAll`](agents/metrics.ts.md#interface-sumAll) | function | ×3 | ×6 | The sum, null as soon as one value is unknown: a mean over it must not leave a member out. | `packages/agent-factory/src/agents/metrics.ts:68-70` |
-| [`taskMap`](agents/context-map.ts.md#interface-taskMap) | function | ×3 | ×3 | The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories and… | `packages/agent-factory/src/agents/context-map.ts:114-118` |
+| [`taskMap`](agents/context-map.ts.md#interface-taskMap) | function | ×3 | ×3 | The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories and… | `packages/agent-factory/src/agents/context-map.ts:135-139` |
 | [`transcriptItems`](agents/thread-transcript.ts.md#interface-transcriptItems) | function | ×3 | ×3 | The thread's transcript items after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:52-60` |
 | [`AGENT_ROLES`](agents/agent-roles.ts.md#interface-AGENT_ROLES) | constant | ×2 | ×3 |  | `packages/agent-factory/src/agents/agent-roles.ts:300` |
 | [`AgentContext`](agents/agent-contexts.ts.md#interface-AgentContext) | type | ×2 | ×4 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:31` |
@@ -188,13 +188,13 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`CALL_PARAMS`](agents/subagents.ts.md#interface-CALL_PARAMS) | constant | ×1 | ×2 | The parameters of every type that say how a call is made: no part of the agent's brief or of its record, and not a… | `packages/agent-factory/src/agents/subagents.ts:37-40` |
 | [`ContextInputs`](agents/context-launcher.ts.md#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:72` |
 | [`ContextPartRecord`](agents/agent-contexts.ts.md#interface-ContextPartRecord) | type | ×1 | ×1 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:18` |
-| [`DeliveredOverview`](agents/context-map.ts.md#interface-DeliveredOverview) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-map.ts:43` |
+| [`DeliveredOverview`](agents/context-map.ts.md#interface-DeliveredOverview) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-map.ts:47` |
 | [`DoneTasks`](agents/metrics.ts.md#interface-DoneTasks) | type | ×1 | ×4 | Done tasks summed: how many, their own cost (dollars) and time (ms); a sum with an unknown member is null. | `packages/agent-factory/src/agents/metrics.ts:113` |
 | [`FILE_CHANGE_TOOLS`](agents/session-figures.ts.md#interface-FILE_CHANGE_TOOLS) | constant | ×1 | ×1 | The tools whose call changes a file. | `packages/agent-factory/src/agents/session-figures.ts:22` |
 | [`FactoryMessageData`](agents/messages.ts.md#interface-FactoryMessageData) | type | ×1 | ×1 | What the factory puts into `data` of a pool message. | `packages/agent-factory/src/agents/messages.ts:21` |
 | [`FlowState`](agents/wave-flow.ts.md#interface-FlowState) | type | ×1 | ×3 |  | `packages/agent-factory/src/agents/wave-flow.ts:13` |
 | [`HandOverCheck`](agents/hand-over.ts.md#interface-HandOverCheck) | type | ×1 | ×1 | What only the receiver can check: throws a `FactoryError` with the text the agent reads. Only reads, and may run… | `packages/agent-factory/src/agents/hand-over.ts:35` |
-| [`MapContext`](agents/context-map.ts.md#interface-MapContext) | type | ×1 | ×2 | The map parts of a launch context and the overviews they hold. | `packages/agent-factory/src/agents/context-map.ts:45` |
+| [`MapContext`](agents/context-map.ts.md#interface-MapContext) | type | ×1 | ×2 | The map parts of a launch context and the overviews they hold. | `packages/agent-factory/src/agents/context-map.ts:49` |
 | [`MapUse`](agents/map-use.ts.md#interface-MapUse) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:28-31` |
 | [`MapUseEntry`](agents/map-use.ts.md#interface-MapUseEntry) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:32` |
 | [`MessageHost`](agents/message-host.ts.md#interface-MessageHost) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/message-host.ts:38-46` |
@@ -220,7 +220,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`TaskFact`](agents/metrics.ts.md#interface-TaskFact) | interface | ×1 | ×1 | A task's fact: `time` from its first state to done (or to its last state), all states, ms; `pending`: never started. | `packages/agent-factory/src/agents/metrics.ts:41-47` |
 | [`ThreadFollower`](agents/thread-transcript.ts.md#interface-ThreadFollower) | class | ×1 | ×3 | Follows a thread's runs, delivering their Pi events while they go on. | `packages/agent-factory/src/agents/thread-transcript.ts:534-694` |
 | [`addDoneTasks`](agents/metrics.ts.md#interface-addDoneTasks) | function | ×1 | ×1 | Several waves' done tasks as one. | `packages/agent-factory/src/agents/metrics.ts:122-124` |
-| [`agentMapView`](agents/context-map.ts.md#interface-agentMapView) | function | ×1 | ×1 | What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: the index of directories) and… | `packages/agent-factory/src/agents/context-map.ts:156-180` |
+| [`agentMapView`](agents/context-map.ts.md#interface-agentMapView) | function | ×1 | ×1 | What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: the index of directories) and… | `packages/agent-factory/src/agents/context-map.ts:176-200` |
 | [`attachAsCreated`](agents/thread-launch.ts.md#interface-attachAsCreated) | function | ×1 | ×1 | Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. | `packages/agent-factory/src/agents/thread-launch.ts:241-249` |
 | [`bindGrant`](agents/tool-server.ts.md#interface-bindGrant) | function | ×1 | ×1 | Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`: the… | `packages/agent-factory/src/agents/tool-server.ts:240-242` |
 | [`byType`](agents/metrics.ts.md#interface-byType) | function | ×1 | ×1 | The runs by type, in the order of each type's first run. | `packages/agent-factory/src/agents/metrics.ts:88-96` |
@@ -239,7 +239,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`ensureDeliveryRecord`](agents/tool-server.ts.md#interface-ensureDeliveryRecord) | function | ×1 | ×1 | Has the tool server look for the session's notices, unless a binding or a record says already who does. | `packages/agent-factory/src/agents/tool-server.ts:193-198` |
 | [`explainerState`](agents/explainers.ts.md#interface-explainerState) | function | ×1 | ×1 | The state of the explainer of the repository with the primary checkout `repo`. | `packages/agent-factory/src/agents/explainers.ts:81-99` |
 | [`factParts`](agents/context-launcher.ts.md#interface-factParts) | function | ×1 | ×1 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:145-147` |
-| [`goalNamesMapDirectory`](agents/context-map.ts.md#interface-goalNamesMapDirectory) | function | ×1 | ×1 | Whether `goal` names a file or directory of the map, so `goalMap` gives it views to start from; false when the map… | `packages/agent-factory/src/agents/context-map.ts:217-224` |
+| [`goalNamesMapDirectory`](agents/context-map.ts.md#interface-goalNamesMapDirectory) | function | ×1 | ×1 | Whether `goal` names a file or directory of the map, so `goalMap` gives it views to start from; false when the map… | `packages/agent-factory/src/agents/context-map.ts:296-303` |
 | [`handOverRefusals`](agents/hand-over.ts.md#interface-handOverRefusals) | function | ×1 | ×1 | How often the opened turn's calls were refused: `malformed` by the schema, `refused` by the check or the effect. | `packages/agent-factory/src/agents/hand-over.ts:124-128` |
 | [`handleRecords`](agents/agent-runs.ts.md#interface-handleRecords) | function | ×1 | ×1 | Every record of the agent `&lt;type>:&lt;id>`, `id` its own or a unique prefix of it, over every caller's log; none without a… | `packages/agent-factory/src/agents/agent-runs.ts:73-80` |
 | [`isHandOverAskDue`](agents/hand-over.ts.md#interface-isHandOverAskDue) | constant | ×1 | ×1 | Whether a turn that ended by itself is asked for its hand-over: a required one that is missing, once. | `packages/agent-factory/src/agents/hand-over.ts:110-111` |
@@ -588,7 +588,7 @@ export async function confirmMessages(post: PostAddress, ids: MessageId[]): Prom
 
 Records messages of `post` as delivered; idempotent.
 
-**`deliveredUses`** · `packages/agent-factory/src/agents/context-map.ts:50-52` · function · ×4 files · ×4 uses
+**`deliveredUses`** · `packages/agent-factory/src/agents/context-map.ts:62-64` · function · ×4 files · ×4 uses
 
 ```ts
 export function deliveredUses(delivered: readonly DeliveredOverview[], role: AgentRole, session: string): MapUse[]
@@ -656,13 +656,14 @@ export function agentSessionIds(records: readonly AgentRecord[], handle: string)
 
 The Pi session ids of the distinct sessions of `handle`, oldest first.
 
-**`goalMap`** · `packages/agent-factory/src/agents/context-map.ts:204-211` · function · ×3 files · ×3 uses
+**`goalMap`** · `packages/agent-factory/src/agents/context-map.ts:280-290` · function · ×3 files · ×3 uses
 
 ```ts
-export async function goalMap(dir: string, goal: string, commit?: string): Promise<MapContext>
+export async function goalMap(dir: string, goal: string, commit?: string, { includesInterfaces = true } = {}): Promise<MapContext>
 ```
 
-The map of a goal: the index of directories and the `full` views of the directories the goal names (`goalDirectories`).
+The map of a goal: the index of directories and the views the goal starts from (`goalViews`).
+- `includesInterfaces: false` leaves the interface lists out of the views, for an agent that does not work on the code
 
 **`isProbe`** · `packages/agent-factory/src/agents/session-figures.ts:55-62` · function · ×3 files · ×3 uses
 
@@ -711,7 +712,7 @@ export function sumAll(values: readonly (number | null)[]): number | null
 
 The sum, null as soon as one value is unknown: a mean over it must not leave a member out.
 
-**`taskMap`** · `packages/agent-factory/src/agents/context-map.ts:114-118` · function · ×3 files · ×3 uses
+**`taskMap`** · `packages/agent-factory/src/agents/context-map.ts:135-139` · function · ×3 files · ×3 uses
 
 ```ts
 export async function taskMap(dir: string, paths: readonly string[], commit?: string, writableDirectories: readonly DirectoryPath[] = []): Promise<MapContext>
@@ -1156,7 +1157,7 @@ export type ContextPartRecord
 
 One rendered part of an agent's first context, as the agent got it.
 
-**`DeliveredOverview`** · `packages/agent-factory/src/agents/context-map.ts:43` · type · ×1 files · ×1 uses
+**`DeliveredOverview`** · `packages/agent-factory/src/agents/context-map.ts:47` · type · ×1 files · ×1 uses
 
 ```ts
 export type DeliveredOverview
@@ -1200,7 +1201,7 @@ export type HandOverCheck<T>
 
 What only the receiver can check: throws a `FactoryError` with the text the agent reads. Only reads, and may run several times.
 
-**`MapContext`** · `packages/agent-factory/src/agents/context-map.ts:45` · type · ×1 files · ×2 uses
+**`MapContext`** · `packages/agent-factory/src/agents/context-map.ts:49` · type · ×1 files · ×2 uses
 
 ```ts
 export type MapContext
@@ -1397,7 +1398,7 @@ export function addDoneTasks(parts: readonly DoneTasks[]): DoneTasks
 
 Several waves' done tasks as one.
 
-**`agentMapView`** · `packages/agent-factory/src/agents/context-map.ts:156-180` · function · ×1 files · ×1 uses
+**`agentMapView`** · `packages/agent-factory/src/agents/context-map.ts:176-200` · function · ×1 files · ×1 uses
 
 ```ts
 export async function agentMapView(dir: string, role: MapViewRole): Promise<MapAgentView>
@@ -1405,7 +1406,8 @@ export async function agentMapView(dir: string, role: MapViewRole): Promise<MapA
 
 What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: the index of
 directories) and one part per directory a goal or task may name
-(`on-demand`: its view at the role's detail), each rendered exactly as `goalMap` and `taskMap` render it.
+(`on-demand`: its view at the role's detail), each rendered exactly as `taskMap` and, for a goal without findings,
+`goalMap` render it.
 - A map that cannot be read answers no parts and a `note` naming the error
 
 **`attachAsCreated`** · `packages/agent-factory/src/agents/thread-launch.ts:241-249` · function · ×1 files · ×1 uses
@@ -1547,7 +1549,7 @@ export function factParts(parts: readonly ContextPartRecord[]): PromptPart[]
 
 Recorded context parts as run-fact parts, each in exactly one kind.
 
-**`goalNamesMapDirectory`** · `packages/agent-factory/src/agents/context-map.ts:217-224` · function · ×1 files · ×1 uses
+**`goalNamesMapDirectory`** · `packages/agent-factory/src/agents/context-map.ts:296-303` · function · ×1 files · ×1 uses
 
 ```ts
 export async function goalNamesMapDirectory(dir: string, goal: string, commit?: string): Promise<boolean>

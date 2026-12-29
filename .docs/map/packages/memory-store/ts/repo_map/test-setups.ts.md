@@ -16,19 +16,28 @@ The files the bun and vitest configurations of an import graph name for a test r
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/affected-tests.ts`](affected-tests.ts.md)
+- [`packages/memory-store/ts/repo_map/usage.ts`](usage.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`isScript`](#interface-isScript) | function | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/test-setups.ts:50-53` |
 | [`GraphFile`](#interface-GraphFile) | interface | ×1 | ×10 |  | `packages/memory-store/ts/repo_map/test-setups.ts:13-24` |
 | [`SCRIPT_LANGUAGES`](#interface-SCRIPT_LANGUAGES) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/test-setups.ts:29` |
 | [`TestRunner`](#interface-TestRunner) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/test-setups.ts:11` |
 | [`addTestSetups`](#interface-addTestSetups) | function | ×1 | ×1 | Adds to every test configuration of `graph`, and to each script one imports or extends, the files it names for the test… | `packages/memory-store/ts/repo_map/test-setups.ts:71-97` |
 | [`configuredRunner`](#interface-configuredRunner) | function | ×1 | ×4 | The runner whose test runs the file `path` configures by its name, or null. | `packages/memory-store/ts/repo_map/test-setups.ts:56-60` |
-| [`isScript`](#interface-isScript) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/test-setups.ts:50-53` |
 | [`parsedOrNull`](#interface-parsedOrNull) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/test-setups.ts:62-68` |
 | [`PackageImportResolver`](#interface-PackageImportResolver) | type | ×0 | ×0 | The files of the repository that an import by a package's name means, none for a foreign package. | `packages/memory-store/ts/repo_map/test-setups.ts:27` |
+
+<a id="interface-isScript"></a>
+
+**`isScript`** · `packages/memory-store/ts/repo_map/test-setups.ts:50-53` · function · ×2 files · ×5 uses
+
+```ts
+export function isScript(path: string): boolean
+```
 
 <a id="interface-GraphFile"></a>
 
@@ -78,14 +87,6 @@ export function configuredRunner(path: string): TestRunner | null
 ```
 
 The runner whose test runs the file `path` configures by its name, or null.
-
-<a id="interface-isScript"></a>
-
-**`isScript`** · `packages/memory-store/ts/repo_map/test-setups.ts:50-53` · function · ×1 files · ×2 uses
-
-```ts
-export function isScript(path: string): boolean
-```
 
 <a id="interface-parsedOrNull"></a>
 

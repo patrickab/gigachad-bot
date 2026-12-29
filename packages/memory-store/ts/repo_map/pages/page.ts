@@ -1,6 +1,6 @@
 /**
- * The overview of a directory: which version a tree shows and why it is stale, and writing or confirming a version
- * against the tree of a commit.
+ * The overview of a directory: which version a tree shows (the closest to it) and why it is stale, and writing or
+ * confirming a version against the tree of a commit, refused when another version already fits that tree.
  */
 import { headCommit } from "../git.ts";
 import { MAX_LINE_CHARS, readHeadersAt } from "../module-map/module-lines.ts";
@@ -256,7 +256,7 @@ function renderPartsText(parts: OverviewParts): string {
   return shownSections(parts).join("\n\n");
 }
 
-/** Store a new overview of a directory in place of the version `base`; a refusal stores nothing. */
+/** Store a new overview of a directory, written by a reader of the version `base`; a refusal stores nothing. */
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult> {
   checkAuthor(write.author);
   const parts = checkedParts(write.parts);
@@ -266,7 +266,7 @@ export async function writeOverview(write: OverviewWrite): Promise<WriteResult> 
   return storeVersion(write, directoryAt, (store, version) => appendOverview(store, { ...version, text, parts }));
 }
 
-/** Store that the version `base` still holds: a new version with its text and parts, no longer stale. */
+/** Store that the version `base` still holds: a new version with its text and parts, not stale; a refusal stores nothing. */
 export async function confirmOverview(confirm: OverviewConfirm): Promise<WriteResult> {
   checkAuthor(confirm.author);
   return storeVersion(confirm, await readDirectoryAt(confirm), appendConfirm);

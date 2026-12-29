@@ -76,14 +76,14 @@ export async function trackedFilesAt(repositoryDir: string, commit: string): Pro
 }
 
 /**
- * Files of the tree of `commit` that match the gitignore patterns of `defaultIgnoreFile` (absolute, on disk) or of the
- * file `ignoreFilePath` of that same tree, which overrules the defaults and may be missing.
+ * Files of the tree of `commit` that match the gitignore patterns of `defaultIgnoreFile` (absolute, on disk; null: none)
+ * or of the file `ignoreFilePath` of that same tree, which overrules the defaults and may be missing.
  */
 export async function ignoredFilesAt(
   repositoryDir: string,
   commit: string,
   ignoreFilePath: string,
-  defaultIgnoreFile: string,
+  defaultIgnoreFile: string | null,
 ): Promise<string[]> {
   const ignoreFileContents = await fileContentsAt(repositoryDir, commit, [ignoreFilePath]);
   const patterns = ignoreFileContents.get(ignoreFilePath);
@@ -95,7 +95,8 @@ export async function ignoredFilesAt(
     writeFileSync(ignoreFile, patterns ?? "");
     const env = { GIT_INDEX_FILE: join(scratchDir, "index") };
     await runGit(root, ["read-tree", commit], { env });
-    return await ignoredTrackedFiles(root, [defaultIgnoreFile, ignoreFile], env);
+    const ignoreFiles = defaultIgnoreFile === null ? [ignoreFile] : [defaultIgnoreFile, ignoreFile];
+    return await ignoredTrackedFiles(root, ignoreFiles, env);
   } finally {
     rmSync(scratchDir, { recursive: true, force: true });
   }
