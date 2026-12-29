@@ -4,7 +4,8 @@
  * - Holds the wave's lock for its life (one runner per wave) and loops: clear the poke marker, read the log, act on the
  *   stage (`step`: `build` for orchestrating and building, `review`, `merge`)
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start
- * - A review that has its tip starts the wave's map update beside it (`wave-map-update.ts`); a failure is only logged
+ * - A review that has its tip starts the wave's map update beside it (`wave-map-update.ts`); one asked for while another
+ *   runs follows it; a failure is only logged
  * - Each look, whatever the stage, first completes the cancels asked for its tasks whose caller died (`completeRequestedCancels`)
  * - Never rests while a background job (an orchestrator turn, a task review, the start of the map update) runs, and awaits them before it ends
  * - A final review's rejection with a disputed finding is recorded before its stage change: the next look, also of a new
@@ -202,10 +203,18 @@ async function isKeptRecordWaiting(id: string, reported: Reported): Promise<bool
   }
 }
 
+/** Per wave of this process: the map update asked for last and not yet begun. */
+const dueMapUpdates = new Map<string, () => Promise<void>>();
+
 /** Has scouts update the stale pages of the wave's own change; nothing waits for them and the wave does not change by it. */
 function startMapUpdate(fold: WaveFold, upstreams: readonly WaveUpstream[]): void {
-  runInBackground(fold.id, "map-update", async () => {
-    await updateWaveMap(fold, upstreams, (text) => log(fold.id, text), process.env);
+  const { id } = fold;
+  dueMapUpdates.set(id, () => updateWaveMap(fold, upstreams, (text) => log(id, text), process.env));
+  runInBackground(id, "map-update", async () => {
+    for (let update = dueMapUpdates.get(id); update !== undefined && !stopping; update = dueMapUpdates.get(id)) {
+      dueMapUpdates.delete(id);
+      await update();
+    }
     return false;
   });
 }
