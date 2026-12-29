@@ -64,7 +64,7 @@ Facts:
 - [`src/lib/model_access/ollama_models.py`](../model_access/ollama_models.py.md)
 - [`src/lib/model_access/pi_models.py`](../model_access/pi_models.py.md)
 - [`src/lib/model_access/provider_usage.py`](../model_access/provider_usage.py.md)
-- [`src/lib/threads/decision_asks.py`](../threads/decision_asks.py.md)
+- [`src/lib/threads/decisions.py`](../threads/decisions.py.md)
 - [`src/lib/threads/engine.py`](../threads/engine.py.md)
 - [`src/lib/threads/review_translations.py`](../threads/review_translations.py.md)
 - [`src/lib/threads/scheduled_tasks.py`](../threads/scheduled_tasks.py.md)

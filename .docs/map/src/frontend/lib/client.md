@@ -211,12 +211,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`listRootFiles`](client/api/fileroots.ts.md#interface-listRootFiles) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`markThreadRead`](client/state/sessionRows.ts.md#interface-markThreadRead) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`markThreadRead`](client/state/sessionRows.ts.md#interface-markThreadRead) | function | ×3 | ×3 | Clear the unread mark of `threadId`, e.g. while it is in view. | `src/frontend/lib/client/state/sessionRows.ts:166-171` |
-| [`observeThreadSocket`](client/streams/threadSocket.ts.md#interface-observeThreadSocket) | re-export | ×3 | ×3 | from src/frontend/lib/client/streams/threadSocket.ts | `src/frontend/lib/client/index.ts:19` |
-| [`observeThreadSocket`](client/streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×3 | ×3 | Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve. | `src/frontend/lib/client/streams/threadSocket.ts:219-229` |
 | [`onFileRemoval`](client/state/fileEvents.ts.md#interface-onFileRemoval) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:23` |
 | [`onFileRemoval`](client/state/fileEvents.ts.md#interface-onFileRemoval) | function | ×3 | ×3 | Call `listener` with every path (a file or a folder) deleted on any device. Returns the unsubscribe. | `src/frontend/lib/client/state/fileEvents.ts:61-70` |
-| [`onResourcesReset`](client/state/resource.ts.md#interface-onResourcesReset) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:25` |
-| [`onResourcesReset`](client/state/resource.ts.md#interface-onResourcesReset) | function | ×3 | ×3 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:228-230` |
 | [`pinSessionRow`](client/state/sessionRows.ts.md#interface-pinSessionRow) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`pinSessionRow`](client/state/sessionRows.ts.md#interface-pinSessionRow) | function | ×3 | ×3 |  | `src/frontend/lib/client/state/sessionRows.ts:323-338` |
 | [`prepareWorkbench`](client/api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:13-15` |
@@ -277,8 +273,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`allDocumentsResource`](client/state/resources.ts.md#interface-allDocumentsResource) | constant | ×2 | ×2 | Every document any project references, the document picker's global list. | `src/frontend/lib/client/state/resources.ts:139` |
 | [`announceFileChange`](client/state/fileEvents.ts.md#interface-announceFileChange) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:23` |
 | [`announceFileChange`](client/state/fileEvents.ts.md#interface-announceFileChange) | function | ×2 | ×2 | Tell every `onFileChange` listener that the file at `path` changed on disk or by this device, whose own change events… | `src/frontend/lib/client/state/fileEvents.ts:35-37` |
-| [`answerAsk`](client/api/decisions.ts.md#interface-answerAsk) | function | ×2 | ×2 | Answer an ask; the returned one's `delivery` says whether that reached the asker. Rejects with ApiError 409 once… | `src/frontend/lib/client/api/decisions.ts:14-17` |
-| [`answerAsk`](client/api/decisions.ts.md#interface-answerAsk) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:9` |
 | [`apiRoot`](client/urls.ts.md#interface-apiRoot) | re-export | ×2 | ×2 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:4` |
 | [`apiRoot`](client/urls.ts.md#interface-apiRoot) | function | ×2 | ×2 | What the backend's root-relative paths (`/api/assets/...`) resolve against: its origin, plus the prefix a proxy serves… | `src/frontend/lib/client/urls.ts:25-27` |
 | [`applyArchitectureOperations`](client/api/architecture.ts.md#interface-applyArchitectureOperations) | function | ×2 | ×3 | Apply `ops` to the current model; rejects with ApiError 400 and a reason when one no longer fits it. `file` is where… | `src/frontend/lib/client/api/architecture.ts:22-24` |
@@ -287,8 +281,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`architectureResource`](client/state/resources.ts.md#interface-architectureResource) | constant | ×2 | ×7 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:161-164` |
 | [`cascadeDelete`](client/api/chat.ts.md#interface-cascadeDelete) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/chat.ts:87-90` |
 | [`cascadeDelete`](client/api/chat.ts.md#interface-cascadeDelete) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/index.ts:9` |
-| [`createResource`](client/state/resource.ts.md#interface-createResource) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:25` |
-| [`createResource`](client/state/resource.ts.md#interface-createResource) | function | ×2 | ×2 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:50-181` |
 | [`createThread`](client/state/threadLists.ts.md#interface-createThread) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:28` |
 | [`createThread`](client/state/threadLists.ts.md#interface-createThread) | function | ×2 | ×2 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:11-15` |
 | [`currentConnectionPool`](client/http/request.ts.md#interface-currentConnectionPool) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/request.ts:45-47` |
@@ -335,6 +327,10 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`markZettelkastenNoteRead`](client/api/zettelkasten.ts.md#interface-markZettelkastenNoteRead) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:9` |
 | [`observeFactoryChanges`](client/streams/factoryChanges.ts.md#interface-observeFactoryChanges) | re-export | ×2 | ×2 | from src/frontend/lib/client/streams/factoryChanges.ts | `src/frontend/lib/client/index.ts:14` |
 | [`observeFactoryChanges`](client/streams/factoryChanges.ts.md#interface-observeFactoryChanges) | function | ×2 | ×2 | Run `listener` after each change notice, with `topics` only after those that may concern one of them, and after a… | `src/frontend/lib/client/streams/factoryChanges.ts:49-62` |
+| [`observeThreadSocket`](client/streams/threadSocket.ts.md#interface-observeThreadSocket) | re-export | ×2 | ×2 | from src/frontend/lib/client/streams/threadSocket.ts | `src/frontend/lib/client/index.ts:19` |
+| [`observeThreadSocket`](client/streams/threadSocket.ts.md#interface-observeThreadSocket) | function | ×2 | ×2 | Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve. | `src/frontend/lib/client/streams/threadSocket.ts:214-224` |
+| [`onResourcesReset`](client/state/resource.ts.md#interface-onResourcesReset) | re-export | ×2 | ×2 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:25` |
+| [`onResourcesReset`](client/state/resource.ts.md#interface-onResourcesReset) | function | ×2 | ×2 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:228-230` |
 | [`pacedRuns`](client/streams/pacedRuns.ts.md#interface-pacedRuns) | re-export | ×2 | ×2 | from src/frontend/lib/client/streams/pacedRuns.ts | `src/frontend/lib/client/index.ts:16` |
 | [`pacedRuns`](client/streams/pacedRuns.ts.md#interface-pacedRuns) | function | ×2 | ×2 | `run` with at least `restMs` between the end of a run and the next one. A run that answers undefined did nothing and… | `src/frontend/lib/client/streams/pacedRuns.ts:14-50` |
 | [`parseFiles`](client/api/uploads.ts.md#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:87-91` |
@@ -418,8 +414,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`FileMove`](client/state/fileEvents.ts.md#interface-FileMove) | interface | ×1 | ×1 | A file that changed its path: `from` and `to` are absolute paths. | `src/frontend/lib/client/state/fileEvents.ts:5-8` |
 | [`FindingDetails`](client/api/findings.ts.md#interface-FindingDetails) | type | ×1 | ×3 |  | `src/frontend/lib/client/api/findings.ts:10` |
 | [`FindingDetails`](client/api/findings.ts.md#interface-FindingDetails) | re-export | ×1 | ×3 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:9` |
-| [`KEEP_EQUAL`](client/state/resources.ts.md#interface-KEEP_EQUAL) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
-| [`KEEP_EQUAL`](client/state/resources.ts.md#interface-KEEP_EQUAL) | constant | ×1 | ×1 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:23` |
 | [`LegacySessionItems`](client/api/threads.ts.md#interface-LegacySessionItems) | interface | ×1 | ×2 |  | `src/frontend/lib/client/api/threads.ts:99-103` |
 | [`LegacySessionItems`](client/api/threads.ts.md#interface-LegacySessionItems) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:9` |
 | [`LiveNotice`](client/state/liveThread.ts.md#interface-LiveNotice) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
@@ -532,6 +526,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`createProject`](client/api/projects.ts.md#interface-createProject) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:9` |
 | [`createPrompt`](client/api/models.ts.md#interface-createPrompt) | function | ×1 | ×1 | Store the new prompt `slug`, rejected with 409 when the slug is taken. | `src/frontend/lib/client/api/models.ts:50-52` |
 | [`createPrompt`](client/api/models.ts.md#interface-createPrompt) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/index.ts:9` |
+| [`createResource`](client/state/resource.ts.md#interface-createResource) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:25` |
+| [`createResource`](client/state/resource.ts.md#interface-createResource) | function | ×1 | ×1 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:50-181` |
 | [`createScheduledTask`](client/api/schedules.ts.md#interface-createScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:11-13` |
 | [`createScheduledTask`](client/api/schedules.ts.md#interface-createScheduledTask) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/schedules.ts | `src/frontend/lib/client/index.ts:9` |
 | [`createShare`](client/api/shareLinks.ts.md#interface-createShare) | function | ×1 | ×1 | Issue the target's link secret, replacing any previous link. The backend never shows it again. | `src/frontend/lib/client/api/shareLinks.ts:27-29` |
@@ -669,7 +665,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`isBackendReachable`](client/api/system.ts.md#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend and its database answer requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:72-81` |
 | [`isBackendReachable`](client/api/system.ts.md#interface-isBackendReachable) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/index.ts:9` |
 | [`isThreadSocketOpen`](client/streams/threadSocket.ts.md#interface-isThreadSocketOpen) | re-export | ×1 | ×1 | from src/frontend/lib/client/streams/threadSocket.ts | `src/frontend/lib/client/index.ts:19` |
-| [`isThreadSocketOpen`](client/streams/threadSocket.ts.md#interface-isThreadSocketOpen) | function | ×1 | ×1 | Whether changes are heard now: one made while the socket is not open is announced to nobody here. | `src/frontend/lib/client/streams/threadSocket.ts:195-197` |
+| [`isThreadSocketOpen`](client/streams/threadSocket.ts.md#interface-isThreadSocketOpen) | function | ×1 | ×1 | Whether changes are heard now: one made while the socket is not open is announced to nobody here. | `src/frontend/lib/client/streams/threadSocket.ts:190-192` |
 | [`keepLocalFile`](client/api/uploads.ts.md#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:39-48` |
 | [`keepLocalFile`](client/api/uploads.ts.md#interface-keepLocalFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:9` |
 | [`keepThreadPreview`](client/api/threadWorkspace.ts.md#interface-keepThreadPreview) | function | ×1 | ×1 | Count the running preview as used, so the backend does not stop it as idle; starts nothing. | `src/frontend/lib/client/api/threadWorkspace.ts:49-51` |
@@ -678,10 +674,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`landThreadWorkspace`](client/api/threadWorkspace.ts.md#interface-landThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/index.ts:9` |
 | [`latexPreviewUrl`](client/urls.ts.md#interface-latexPreviewUrl) | re-export | ×1 | ×1 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:4` |
 | [`latexPreviewUrl`](client/urls.ts.md#interface-latexPreviewUrl) | function | ×1 | ×1 | The preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`; `version` changes whenever it is… | `src/frontend/lib/client/urls.ts:59-61` |
-| [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:20-23` |
+| [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | The factory's decisions of the session `origin`, newest first. | `src/frontend/lib/client/api/decisions.ts:6-9` |
 | [`listDecided`](client/api/decisions.ts.md#interface-listDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:9` |
-| [`listOpenAsks`](client/api/decisions.ts.md#interface-listOpenAsks) | function | ×1 | ×1 | The open asks, oldest first. | `src/frontend/lib/client/api/decisions.ts:8-11` |
-| [`listOpenAsks`](client/api/decisions.ts.md#interface-listOpenAsks) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:9` |
 | [`loadBackendConfigAtStart`](client/state/resources.ts.md#interface-loadBackendConfigAtStart) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
 | [`loadBackendConfigAtStart`](client/state/resources.ts.md#interface-loadBackendConfigAtStart) | function | ×1 | ×1 | Load the config for a page without a `SettingsProvider`, again until it is read; a refused login (401, 403) is not… | `src/frontend/lib/client/state/resources.ts:37-66` |
 | [`loadLatexTemplates`](client/api/latex.ts.md#interface-loadLatexTemplates) | function | ×1 | ×1 | The template set of the LaTeX root at absolute *root*, `theme` null when it is not a presentation. | `src/frontend/lib/client/api/latex.ts:53-55` |
@@ -728,7 +722,7 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`openThreadBrowser`](client/streams/threadBrowser.ts.md#interface-openThreadBrowser) | function | ×1 | ×1 | Follow the browser of `threadId`, reconnecting until `close()` or a refusal. | `src/frontend/lib/client/streams/threadBrowser.ts:132-300` |
 | [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:80-87` |
 | [`openWorkbenchChat`](client/api/workbench.ts.md#interface-openWorkbenchChat) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:9` |
-| [`overruleDecided`](client/api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Overrule a decision and tell its decider. Rejects with ApiError 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:26-28` |
+| [`overruleDecided`](client/api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Overrule a decision and tell its decider. Rejects with ApiError 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:12-14` |
 | [`overruleDecided`](client/api/decisions.ts.md#interface-overruleDecided) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/decisions.ts | `src/frontend/lib/client/index.ts:9` |
 | [`pastePiVideo`](client/api/pi.ts.md#interface-pastePiVideo) | function | ×1 | ×1 | Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). | `src/frontend/lib/client/api/pi.ts:30-33` |
 | [`pastePiVideo`](client/api/pi.ts.md#interface-pastePiVideo) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:9` |
@@ -1483,18 +1477,6 @@ export function markThreadRead(threadId: string): void
 
 Clear the unread mark of `threadId`, e.g. while it is in view.
 
-**`observeThreadSocket`** · `src/frontend/lib/client/index.ts:19` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/lib/client/streams/threadSocket.ts`](client/streams/threadSocket.ts.md#interface-observeThreadSocket)
-
-**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:219-229` · function · ×3 files · ×3 uses
-
-```ts
-export function observeThreadSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void
-```
-
-Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve.
-
 **`onFileRemoval`** · `src/frontend/lib/client/index.ts:23` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-onFileRemoval)
@@ -1506,18 +1488,6 @@ export function onFileRemoval(listener: (path: string) => void): () => void
 ```
 
 Call `listener` with every path (a file or a folder) deleted on any device. Returns the unsubscribe.
-
-**`onResourcesReset`** · `src/frontend/lib/client/index.ts:25` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/lib/client/state/resource.ts`](client/state/resource.ts.md#interface-onResourcesReset)
-
-**`onResourcesReset`** · `src/frontend/lib/client/state/resource.ts:228-230` · function · ×3 files · ×3 uses
-
-```ts
-export function onResourcesReset(forget: () => void): void
-```
-
-Run `forget` with every `resetResources`, for state kept beside a resource.
 
 **`pinSessionRow`** · `src/frontend/lib/client/index.ts:27` · re-export · ×3 files · ×3 uses
 
@@ -1857,18 +1827,6 @@ export function announceFileChange(path: string): void
 
 Tell every `onFileChange` listener that the file at `path` changed on disk or by this device, whose own change events never come back.
 
-**`answerAsk`** · `src/frontend/lib/client/api/decisions.ts:14-17` · function · ×2 files · ×2 uses
-
-```ts
-export async function answerAsk(askId: string, choice: AskAnswerChoice): Promise<Ask>
-```
-
-Answer an ask; the returned one's `delivery` says whether that reached the asker. Rejects with ApiError 409 once answered.
-
-**`answerAsk`** · `src/frontend/lib/client/index.ts:9` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/api/decisions.ts`](client/api/decisions.ts.md#interface-answerAsk)
-
 **`apiRoot`** · `src/frontend/lib/client/index.ts:4` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/urls.ts`](client/urls.ts.md#interface-apiRoot)
@@ -1915,21 +1873,6 @@ export async function cascadeDelete(filename: string): Promise<Schemas["CascadeD
 **`cascadeDelete`** · `src/frontend/lib/client/index.ts:9` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](client/api/chat.ts.md#interface-cascadeDelete)
-
-**`createResource`** · `src/frontend/lib/client/index.ts:25` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/frontend/lib/client/state/resource.ts`](client/state/resource.ts.md#interface-createResource)
-
-**`createResource`** · `src/frontend/lib/client/state/resource.ts:50-181` · function · ×2 files · ×2 uses
-
-```ts
-export function createResource<T>(
-  read: (signal: AbortSignal) => Promise<T>,
-  options?: ResourceOptions<T>,
-): Resource<T>
-```
-
-Share `read`'s result between every caller and subscriber.
 
 **`createThread`** · `src/frontend/lib/client/index.ts:28` · re-export · ×2 files · ×2 uses
 
@@ -2201,6 +2144,30 @@ reconnect. Returns the unobserve.
 
 A listener that reads must return its promise: runs never overlap and rest in between, so notices meanwhile become one
 run. One that returns undefined read nothing, and the next notice runs it at once.
+
+**`observeThreadSocket`** · `src/frontend/lib/client/index.ts:19` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/streams/threadSocket.ts`](client/streams/threadSocket.ts.md#interface-observeThreadSocket)
+
+**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:214-224` · function · ×2 files · ×2 uses
+
+```ts
+export function observeThreadSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void
+```
+
+Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve.
+
+**`onResourcesReset`** · `src/frontend/lib/client/index.ts:25` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/state/resource.ts`](client/state/resource.ts.md#interface-onResourcesReset)
+
+**`onResourcesReset`** · `src/frontend/lib/client/state/resource.ts:228-230` · function · ×2 files · ×2 uses
+
+```ts
+export function onResourcesReset(forget: () => void): void
+```
+
+Run `forget` with every `resetResources`, for state kept beside a resource.
 
 **`pacedRuns`** · `src/frontend/lib/client/index.ts:16` · re-export · ×2 files · ×2 uses
 
@@ -2691,18 +2658,6 @@ export type FindingDetails
 **`FindingDetails`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/findings.ts`](client/api/findings.ts.md#interface-FindingDetails)
-
-**`KEEP_EQUAL`** · `src/frontend/lib/client/index.ts:26` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/state/resources.ts`](client/state/resources.ts.md#interface-KEEP_EQUAL)
-
-**`KEEP_EQUAL`** · `src/frontend/lib/client/state/resources.ts:23` · constant · ×1 files · ×1 uses
-
-```ts
-export const KEEP_EQUAL
-```
-
-For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders.
 
 **`LegacySessionItems`** · `src/frontend/lib/client/api/threads.ts:99-103` · interface · ×1 files · ×2 uses
 
@@ -3318,6 +3273,21 @@ Store the new prompt `slug`, rejected with 409 when the slug is taken.
 **`createPrompt`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/models.ts`](client/api/models.ts.md#interface-createPrompt)
+
+**`createResource`** · `src/frontend/lib/client/index.ts:25` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/state/resource.ts`](client/state/resource.ts.md#interface-createResource)
+
+**`createResource`** · `src/frontend/lib/client/state/resource.ts:50-181` · function · ×1 files · ×1 uses
+
+```ts
+export function createResource<T>(
+  read: (signal: AbortSignal) => Promise<T>,
+  options?: ResourceOptions<T>,
+): Resource<T>
+```
+
+Share `read`'s result between every caller and subscriber.
 
 **`createScheduledTask`** · `src/frontend/lib/client/api/schedules.ts:11-13` · function · ×1 files · ×1 uses
 
@@ -4103,7 +4073,7 @@ Defined in [`src/frontend/lib/client/api/system.ts`](client/api/system.ts.md#int
 
 Defined in [`src/frontend/lib/client/streams/threadSocket.ts`](client/streams/threadSocket.ts.md#interface-isThreadSocketOpen)
 
-**`isThreadSocketOpen`** · `src/frontend/lib/client/streams/threadSocket.ts:195-197` · function · ×1 files · ×1 uses
+**`isThreadSocketOpen`** · `src/frontend/lib/client/streams/threadSocket.ts:190-192` · function · ×1 files · ×1 uses
 
 ```ts
 export function isThreadSocketOpen(): boolean
@@ -4159,29 +4129,17 @@ export function latexPreviewUrl(theme: string, id: string, version: number): str
 
 The preview image of slide primitive `id` (`<group>/<name>`) of template set `theme`; `version` changes whenever it is re-rendered.
 
-**`listDecided`** · `src/frontend/lib/client/api/decisions.ts:20-23` · function · ×1 files · ×1 uses
+**`listDecided`** · `src/frontend/lib/client/api/decisions.ts:6-9` · function · ×1 files · ×1 uses
 
 ```ts
-export async function listDecided(origin: string | null = null): Promise<DecidedEntry[]>
+export async function listDecided(origin: string): Promise<DecidedEntry[]>
 ```
 
-Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first.
+The factory's decisions of the session `origin`, newest first.
 
 **`listDecided`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/decisions.ts`](client/api/decisions.ts.md#interface-listDecided)
-
-**`listOpenAsks`** · `src/frontend/lib/client/api/decisions.ts:8-11` · function · ×1 files · ×1 uses
-
-```ts
-export async function listOpenAsks(): Promise<Ask[]>
-```
-
-The open asks, oldest first.
-
-**`listOpenAsks`** · `src/frontend/lib/client/index.ts:9` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/decisions.ts`](client/api/decisions.ts.md#interface-listOpenAsks)
 
 **`loadBackendConfigAtStart`** · `src/frontend/lib/client/index.ts:26` · re-export · ×1 files · ×1 uses
 
@@ -4451,7 +4409,7 @@ Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or 
 
 Defined in [`src/frontend/lib/client/api/workbench.ts`](client/api/workbench.ts.md#interface-openWorkbenchChat)
 
-**`overruleDecided`** · `src/frontend/lib/client/api/decisions.ts:26-28` · function · ×1 files · ×1 uses
+**`overruleDecided`** · `src/frontend/lib/client/api/decisions.ts:12-14` · function · ×1 files · ×1 uses
 
 ```ts
 export async function overruleDecided(overrule: OverruleRequest): Promise<DecidedEntry>

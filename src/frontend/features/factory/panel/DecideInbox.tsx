@@ -1,23 +1,20 @@
 // The Decide inbox: one collapsed row per item that waits on the owner, expanding to its full text and the control that answers it.
-// A refused action, and an answer that was stored but not delivered, show their message in the row.
+// A refused action shows its message in the row.
 "use client"
 
 import { useState } from "react"
-import { CircleHelp, FileCheck, ListChecks, type LucideIcon } from "lucide-react"
+import { CircleHelp, FileCheck, type LucideIcon } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useNowMs } from "@/hooks/useNowMs"
-import { answerAsk } from "@/lib/client"
-import type { Ask, AskAnswerChoice } from "@/lib/domain/decisions"
 import { formatAge } from "@/lib/domain/factory"
 import { cn, describeError } from "@/lib/utils"
-import { BUTTON_SIZE_CLASS, FIELD_SIZE_CLASS, type ControlSize } from "./AgentLine"
+import { BUTTON_SIZE_CLASS, type ControlSize } from "./AgentLine"
 import { AnswerField, answerQuestion, OUTLINED_BUTTON_CLASS, READ_ONLY_HINT } from "./BrainstormCards"
-import { answerOptions, recommendedIndex, type DecisionItem, type DecisionKind } from "./decideInbox"
+import { answerOptions, type DecisionItem, type DecisionKind } from "./decideInbox"
 import type { BrainstormData } from "./useBrainstorm"
 
 const KIND_MARKERS: Record<DecisionKind, { icon: LucideIcon; label: string }> = {
-  structuredAsk: { icon: ListChecks, label: "structured ask" },
   brainstormQuestion: { icon: CircleHelp, label: "brainstorm question" },
   planApproval: { icon: FileCheck, label: "plan approval" },
 }
@@ -33,13 +30,11 @@ interface DecideInboxProps {
   expandedId: string | null
   onToggle: (decisionId: string) => void
   onOpenPlan: (planId: string) => void
-  /** Called once an ask's answer was stored and its delivery did not fail. */
-  onAskAnswered?: (askId: string) => void
   /** Of the rows' buttons and answer fields. */
   size?: ControlSize
 }
 
-type ControlProps = Pick<DecideInboxProps, "brainstorm" | "onOpenPlan" | "onAskAnswered"> & { size: ControlSize }
+type ControlProps = Pick<DecideInboxProps, "brainstorm" | "onOpenPlan"> & { size: ControlSize }
 
 export function DecideInbox({ items, expandedId, onToggle, size = "dense", ...controlProps }: DecideInboxProps) {
   const nowMs = useNowMs()
@@ -98,13 +93,11 @@ function DecisionRow({ item, ageText, isExpanded, onToggle, ...controlProps }: C
   )
 }
 
-function DecisionControl({ item, run, brainstorm, onOpenPlan, onAskAnswered, size }: ControlProps & { item: DecisionItem; run: RunAction }) {
+function DecisionControl({ item, run, brainstorm, onOpenPlan, size }: ControlProps & { item: DecisionItem; run: RunAction }) {
   switch (item.kind) {
     case "brainstormQuestion":
       if (brainstorm.isReadOnly) return <p className="text-ink-faint">{READ_ONLY_HINT}</p>
       return <AnswerField size={size} choices={answerOptions(item.text)} onSend={(answer) => answerQuestion(item.line, { brainstorm, run }, answer)} />
-    case "structuredAsk":
-      return <AskControls ask={item.ask} run={run} onAnswered={onAskAnswered} size={size} />
     case "planApproval":
       return (
         <div className="flex items-center gap-1">
@@ -112,57 +105,4 @@ function DecisionControl({ item, run, brainstorm, onOpenPlan, onAskAnswered, siz
         </div>
       )
   }
-}
-
-/** Rejects when the answer could not be delivered, though it is stored. */
-async function sendAskAnswer(askId: string, choice: AskAnswerChoice): Promise<void> {
-  const answered = await answerAsk(askId, choice)
-  if (answered.delivery === "failed") throw new Error(`Answer stored but not delivered: ${answered.deliveryError ?? "no reason given"}`)
-}
-
-/** The ask in full, answered by one of its options or by an own text. */
-function AskControls({ ask, run, onAnswered, size }: { ask: Ask; run: RunAction; onAnswered?: (askId: string) => void; size: ControlSize }) {
-  const recommended = recommendedIndex(ask)
-  const [ownAnswer, setOwnAnswer] = useState(ask.options[recommended]?.label ?? "")
-  const [isSending, setIsSending] = useState(false)
-  const send = async (choice: AskAnswerChoice) => {
-    if (isSending) return
-    setIsSending(true)
-    const isAnswered = await run(() => sendAskAnswer(ask.id, choice))
-    setIsSending(false)
-    if (isAnswered) onAnswered?.(ask.id)
-  }
-  const isOwnAnswerEmpty = ownAnswer.trim() === ""
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      <LaTeXMarkdown content={ask.problem} compact />
-      <LaTeXMarkdown content={ask.implications} compact />
-      <ol className="flex min-w-0 flex-col gap-1">
-        {ask.options.map((option, index) => {
-          const isRecommended = index === recommended
-          return (
-            <li key={option.label} className="flex min-w-0 flex-col gap-0.5 rounded px-1 py-0.5 ring-1 ring-ink-muted/20">
-              <div className="flex min-w-0 items-center gap-1.5">
-                <span className="min-w-0 flex-1 break-words font-medium text-ink">{option.label}</span>
-                {isRecommended && <span className="shrink-0 text-warning">recommended</span>}
-                <button type="button" disabled={isSending} className={cn(OUTLINED_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}
-                  aria-label={`${isRecommended ? "Accept" : "Choose"} ${option.label}`} onClick={() => void send({ option: index })}>
-                  {isRecommended ? "Accept" : "Choose"}
-                </button>
-              </div>
-              {option.implications !== "" && <LaTeXMarkdown content={option.implications} compact />}
-            </li>
-          )
-        })}
-      </ol>
-      {ask.default !== null && <p className="text-ink-faint">If unanswered: {ask.default}</p>}
-      <div className="flex min-w-0 items-start gap-1">
-        <textarea aria-label="Own answer" value={ownAnswer} readOnly={isSending} rows={Math.max(ownAnswer.split("\n").length, 1)}
-          onChange={(event) => setOwnAnswer(event.target.value)}
-          className={cn("w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider focus:ring-divider-strong", FIELD_SIZE_CLASS[size])} />
-        <button type="button" disabled={isSending || isOwnAnswerEmpty} className={cn(OUTLINED_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}
-          onClick={() => void send({ text: ownAnswer.trim() })}>Send own answer</button>
-      </div>
-    </div>
-  )
 }

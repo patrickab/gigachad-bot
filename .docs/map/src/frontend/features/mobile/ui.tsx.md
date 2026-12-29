@@ -55,7 +55,6 @@ Facts:
 - [`src/frontend/features/mobile/files/SourceEditor.tsx`](files/SourceEditor.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](new/NewSession.tsx.md)
 - [`src/frontend/features/mobile/review/DiffView.tsx`](review/DiffView.tsx.md)
-- [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](sessions/OpenAsks.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionActions.tsx`](sessions/SessionActions.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/mobile/sessions/sessionEntries.ts`](sessions/sessionEntries.ts.md)
@@ -77,18 +76,18 @@ Facts:
 | [`EmptyNote`](#interface-EmptyNote) | function | ×14 | ×42 |  | `src/frontend/features/mobile/ui.tsx:238-240` |
 | [`ICON_BUTTON`](#interface-ICON_BUTTON) | constant | ×12 | ×18 |  | `src/frontend/features/mobile/ui.tsx:18` |
 | [`AlertNote`](#interface-AlertNote) | function | ×10 | ×28 | Why a screen has nothing to show: a failed load, or a link that names nothing. | `src/frontend/features/mobile/ui.tsx:243-245` |
-| [`SectionHeading`](#interface-SectionHeading) | function | ×9 | ×36 |  | `src/frontend/features/mobile/ui.tsx:229-236` |
-| [`BottomSheet`](#interface-BottomSheet) | function | ×8 | ×20 |  | `src/frontend/features/mobile/ui.tsx:55-64` |
+| [`SectionHeading`](#interface-SectionHeading) | function | ×8 | ×34 |  | `src/frontend/features/mobile/ui.tsx:229-236` |
+| [`BottomSheet`](#interface-BottomSheet) | function | ×7 | ×18 |  | `src/frontend/features/mobile/ui.tsx:55-64` |
 | [`Segments`](#interface-Segments) | function | ×7 | ×7 | Views or filters side by side; scrolls sideways when they do not fit. | `src/frontend/features/mobile/ui.tsx:266-287` |
-| [`SheetRow`](#interface-SheetRow) | function | ×6 | ×18 | The issues lie beside the button, as a button must not hold their controls; its `after:` press area spans them | `src/frontend/features/mobile/ui.tsx:133-162` |
-| [`PRIMARY_BUTTON`](#interface-PRIMARY_BUTTON) | constant | ×5 | ×9 |  | `src/frontend/features/mobile/ui.tsx:16` |
 | [`QUIET_BUTTON`](#interface-QUIET_BUTTON) | constant | ×5 | ×8 |  | `src/frontend/features/mobile/ui.tsx:17` |
+| [`SheetRow`](#interface-SheetRow) | function | ×5 | ×17 | The issues lie beside the button, as a button must not hold their controls; its `after:` press area spans them | `src/frontend/features/mobile/ui.tsx:133-162` |
 | [`LinkRow`](#interface-LinkRow) | function | ×4 | ×9 |  | `src/frontend/features/mobile/ui.tsx:209-227` |
+| [`PRIMARY_BUTTON`](#interface-PRIMARY_BUTTON) | constant | ×4 | ×8 |  | `src/frontend/features/mobile/ui.tsx:16` |
 | [`useFilePainted`](#interface-useFilePainted) | function | ×4 | ×4 |  | `src/frontend/features/mobile/ui.tsx:32-41` |
 | [`Choice`](#interface-Choice) | interface | ×3 | ×6 |  | `src/frontend/features/mobile/ui.tsx:164-171` |
-| [`FIELD`](#interface-FIELD) | constant | ×3 | ×4 | 16 px text: iOS zooms into smaller inputs on focus | `src/frontend/features/mobile/ui.tsx:20` |
 | [`SearchField`](#interface-SearchField) | function | ×3 | ×3 |  | `src/frontend/features/mobile/ui.tsx:247-263` |
 | [`startSessionOpening`](#interface-startSessionOpening) | function | ×3 | ×3 | Records the opening of a session; call at the tap on its row. | `src/frontend/features/mobile/ui.tsx:44-47` |
+| [`FIELD`](#interface-FIELD) | constant | ×2 | ×3 | 16 px text: iOS zooms into smaller inputs on focus | `src/frontend/features/mobile/ui.tsx:20` |
 | [`HeaderPicker`](#interface-HeaderPicker) | function | ×2 | ×2 | The choice a whole screen is about, for its header. | `src/frontend/features/mobile/ui.tsx:199-207` |
 | [`BrowserOnly`](#interface-BrowserOnly) | function | ×1 | ×2 | Renders `children` in the browser only: phone screens read device storage and abilities in their first render. | `src/frontend/features/mobile/ui.tsx:50-53` |
 | [`ChoiceSheet`](#interface-ChoiceSheet) | function | ×1 | ×1 | The choices of one setting in a sheet; a pick closes it. | `src/frontend/features/mobile/ui.tsx:176-196` |
@@ -133,7 +132,7 @@ Why a screen has nothing to show: a failed load, or a link that names nothing.
 
 <a id="interface-SectionHeading"></a>
 
-**`SectionHeading`** · `src/frontend/features/mobile/ui.tsx:229-236` · function · ×9 files · ×36 uses
+**`SectionHeading`** · `src/frontend/features/mobile/ui.tsx:229-236` · function · ×8 files · ×34 uses
 
 ```tsx
 export function SectionHeading({ children, count }: { children: string; count?: number })
@@ -141,7 +140,7 @@ export function SectionHeading({ children, count }: { children: string; count?: 
 
 <a id="interface-BottomSheet"></a>
 
-**`BottomSheet`** · `src/frontend/features/mobile/ui.tsx:55-64` · function · ×8 files · ×20 uses
+**`BottomSheet`** · `src/frontend/features/mobile/ui.tsx:55-64` · function · ×7 files · ×18 uses
 
 ```tsx
 export function BottomSheet({ title, isOpen, onClose, children, footer }: {
@@ -171,9 +170,17 @@ export function Segments<T extends string>({ label, options, value, onChange, di
 
 Views or filters side by side; scrolls sideways when they do not fit.
 
+<a id="interface-QUIET_BUTTON"></a>
+
+**`QUIET_BUTTON`** · `src/frontend/features/mobile/ui.tsx:17` · constant · ×5 files · ×8 uses
+
+```tsx
+export const QUIET_BUTTON
+```
+
 <a id="interface-SheetRow"></a>
 
-**`SheetRow`** · `src/frontend/features/mobile/ui.tsx:133-162` · function · ×6 files · ×18 uses
+**`SheetRow`** · `src/frontend/features/mobile/ui.tsx:133-162` · function · ×5 files · ×17 uses
 
 ```tsx
 export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = [], selected, danger = false, disabled, onClick, trailing }: {
@@ -194,22 +201,6 @@ export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = 
 
 The issues lie beside the button, as a button must not hold their controls; its `after:` press area spans them
 
-<a id="interface-PRIMARY_BUTTON"></a>
-
-**`PRIMARY_BUTTON`** · `src/frontend/features/mobile/ui.tsx:16` · constant · ×5 files · ×9 uses
-
-```tsx
-export const PRIMARY_BUTTON
-```
-
-<a id="interface-QUIET_BUTTON"></a>
-
-**`QUIET_BUTTON`** · `src/frontend/features/mobile/ui.tsx:17` · constant · ×5 files · ×8 uses
-
-```tsx
-export const QUIET_BUTTON
-```
-
 <a id="interface-LinkRow"></a>
 
 **`LinkRow`** · `src/frontend/features/mobile/ui.tsx:209-227` · function · ×4 files · ×9 uses
@@ -223,6 +214,14 @@ export function LinkRow({ href, onClick, icon: Icon, label, detail, trailing }: 
   detail?: ReactNode
   trailing?: ReactNode
 })
+```
+
+<a id="interface-PRIMARY_BUTTON"></a>
+
+**`PRIMARY_BUTTON`** · `src/frontend/features/mobile/ui.tsx:16` · constant · ×4 files · ×8 uses
+
+```tsx
+export const PRIMARY_BUTTON
 ```
 
 <a id="interface-useFilePainted"></a>
@@ -240,16 +239,6 @@ export function useFilePainted(isPainted: boolean, hasFailed = false)
 ```tsx
 export interface Choice
 ```
-
-<a id="interface-FIELD"></a>
-
-**`FIELD`** · `src/frontend/features/mobile/ui.tsx:20` · constant · ×3 files · ×4 uses
-
-```tsx
-export const FIELD
-```
-
-16 px text: iOS zooms into smaller inputs on focus
 
 <a id="interface-SearchField"></a>
 
@@ -275,6 +264,16 @@ export function startSessionOpening(threadId: string)
 ```
 
 Records the opening of a session; call at the tap on its row.
+
+<a id="interface-FIELD"></a>
+
+**`FIELD`** · `src/frontend/features/mobile/ui.tsx:20` · constant · ×2 files · ×3 uses
+
+```tsx
+export const FIELD
+```
+
+16 px text: iOS zooms into smaller inputs on focus
 
 <a id="interface-HeaderPicker"></a>
 

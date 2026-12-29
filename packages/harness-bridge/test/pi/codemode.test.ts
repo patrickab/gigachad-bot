@@ -3,7 +3,7 @@
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 
-import type { AgentDefinition, RunUsage, SessionId, TurnUsage } from "harness-bridge";
+import type { AgentDefinition, SessionId, TurnUsage } from "harness-bridge";
 
 import { EMPTY_AGENT, itemEventsUntilEnded, summedUsage } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
@@ -18,7 +18,6 @@ const CODEMODE_AGENT: AgentDefinition = {
   extras: { extensions: [], codemode: true },
 };
 const TURN_TIMEOUT_MS = 30_000;
-const NO_FURTHER_CALL_MS = 1_000;
 const NESTED_CALL_COUNT = 3;
 const COST_DIGITS = 9;
 
@@ -43,12 +42,7 @@ const home = usePi();
 test(
   "a script's calls show live as items naming their parent, equal to the transcript after a restart; its usage counts once",
   async () => {
-    const usages: RunUsage[] = [];
-    const onUsage = (usage: RunUsage) => {
-      usages.push(usage);
-      return "continue" as const;
-    };
-    const session = await createFakeSession(home.engine, { agent: CODEMODE_AGENT, workspace: home.workspace, hooks: { onUsage } });
+    const session = await createFakeSession(home.engine, { agent: CODEMODE_AGENT, workspace: home.workspace });
     const script = codemodeToolCall({
       calls: [
         { kind: "writeFile", path: "notes.txt", content: "hello", usage: WRITE_USAGE },
@@ -64,7 +58,6 @@ test(
     const streamed = await itemEventsUntilEnded(events, turn);
     await events.return?.();
     const result = await home.engine.awaitTurn(turn);
-    await Bun.sleep(NO_FURTHER_CALL_MS);
     const liveItemsById = new Map(streamed.map((item) => [item.id, item]));
     const liveItems = [...liveItemsById.values()].filter((item) => item.turn === turn);
 
@@ -84,7 +77,6 @@ test(
     // The engine sums in message order, the expectation in another: costs agree to rounding only.
     const usageWithCostCloseTo = { ...expectedUsage, costUsd: expect.closeTo(expectedUsage.costUsd!, COST_DIGITS) };
     expect(result).toEqual({ status: "completed", usage: usageWithCostCloseTo });
-    expect(usages.at(-1)).toMatchObject({ turn, run: usageWithCostCloseTo });
   },
   TURN_TIMEOUT_MS,
 );

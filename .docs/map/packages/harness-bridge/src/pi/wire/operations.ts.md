@@ -50,7 +50,6 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](../service/moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/rename.ts`](../service/rename.ts.md)
 - [`packages/harness-bridge/src/pi/service/resourceUsage.ts`](../service/resourceUsage.ts.md)
-- [`packages/harness-bridge/src/pi/service/runUsage.ts`](../service/runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](../service/search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sendOnce.ts`](../service/sendOnce.ts.md)
 - [`packages/harness-bridge/src/pi/service/server.ts`](../service/server.ts.md)
@@ -68,50 +67,46 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OPERATIONS`](#interface-OPERATIONS) | constant | ×26 | ×27 |  | `packages/harness-bridge/src/pi/wire/operations.ts:255-284` |
-| [`NextAskInput`](#interface-NextAskInput) | type | ×4 | ×5 | `deciding`: the request ids of the asks the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/wire/operations.ts:221` |
+| [`OPERATIONS`](#interface-OPERATIONS) | constant | ×25 | ×26 |  | `packages/harness-bridge/src/pi/wire/operations.ts:238-266` |
+| [`NextAskInput`](#interface-NextAskInput) | type | ×4 | ×5 | `deciding`: the request ids of the asks the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/wire/operations.ts:204` |
 | [`SESSION_METHODS`](#interface-SESSION_METHODS) | constant | ×4 | ×14 | What a service answers whatever its operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:72-80` |
-| [`TURN_LEFT_WITHOUT_END`](#interface-TURN_LEFT_WITHOUT_END) | constant | ×4 | ×3 | The result of a turn without an end that no process runs any more. | `packages/harness-bridge/src/pi/wire/operations.ts:298-302` |
+| [`TURN_LEFT_WITHOUT_END`](#interface-TURN_LEFT_WITHOUT_END) | constant | ×4 | ×3 | The result of a turn without an end that no process runs any more. | `packages/harness-bridge/src/pi/wire/operations.ts:280-284` |
 | [`ToolGate`](#interface-ToolGate) | type | ×4 | ×6 | What a session with a `beforeTool` hook is created with. | `packages/harness-bridge/src/pi/wire/operations.ts:54` |
-| [`BTW_METHODS`](#interface-BTW_METHODS) | constant | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:216-218` |
-| [`MODEL_REQUEST_METHODS`](#interface-MODEL_REQUEST_METHODS) | constant | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:241-243` |
-| [`RUN_USAGE_METHODS`](#interface-RUN_USAGE_METHODS) | constant | ×3 | ×3 | A long poll: answers at the next change, or unchanged after a while without one. | `packages/harness-bridge/src/pi/wire/operations.ts:169-171` |
-| [`STEP_HOOK_METHODS`](#interface-STEP_HOOK_METHODS) | constant | ×3 | ×7 | `nextStep` is a long poll: `null` when no step came meanwhile. | `packages/harness-bridge/src/pi/wire/operations.ts:235-239` |
-| [`TOOL_HOOK_METHODS`](#interface-TOOL_HOOK_METHODS) | constant | ×3 | ×7 | `nextCall` is a long poll: `null` when no call came meanwhile. | `packages/harness-bridge/src/pi/wire/operations.ts:226-230` |
+| [`BTW_METHODS`](#interface-BTW_METHODS) | constant | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:199-201` |
+| [`MODEL_REQUEST_METHODS`](#interface-MODEL_REQUEST_METHODS) | constant | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:224-226` |
+| [`STEP_HOOK_METHODS`](#interface-STEP_HOOK_METHODS) | constant | ×3 | ×7 | `nextStep` is a long poll: `null` when no step came meanwhile. | `packages/harness-bridge/src/pi/wire/operations.ts:218-222` |
+| [`TOOL_HOOK_METHODS`](#interface-TOOL_HOOK_METHODS) | constant | ×3 | ×7 | `nextCall` is a long poll: `null` when no call came meanwhile. | `packages/harness-bridge/src/pi/wire/operations.ts:209-213` |
 | [`TURN_CONTROL_METHODS`](#interface-TURN_CONTROL_METHODS) | constant | ×3 | ×15 |  | `packages/harness-bridge/src/pi/wire/operations.ts:94-102` |
-| [`CHECKPOINT_METHODS`](#interface-CHECKPOINT_METHODS) | constant | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/operations.ts:196-200` |
+| [`CHECKPOINT_METHODS`](#interface-CHECKPOINT_METHODS) | constant | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/operations.ts:179-183` |
 | [`COMMAND_METHODS`](#interface-COMMAND_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:117-120` |
 | [`CONTEXT_USAGE_METHODS`](#interface-CONTEXT_USAGE_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:128-131` |
 | [`CreateSessionInput`](#interface-CreateSessionInput) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:56-67` |
 | [`DIALOG_METHODS`](#interface-DIALOG_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:110-113` |
-| [`FORK_METHODS`](#interface-FORK_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:205-207` |
+| [`FORK_METHODS`](#interface-FORK_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:188-190` |
 | [`IMAGE_METHODS`](#interface-IMAGE_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:152-154` |
 | [`INJECTED_CONTEXT_METHODS`](#interface-INJECTED_CONTEXT_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:133-136` |
 | [`ListOptions`](#interface-ListOptions) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:69` |
-| [`MARK_METHODS`](#interface-MARK_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:173-176` |
+| [`MARK_METHODS`](#interface-MARK_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:156-159` |
 | [`MODEL_SWITCH_METHODS`](#interface-MODEL_SWITCH_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:124-126` |
 | [`MOVE_SESSION_METHODS`](#interface-MOVE_SESSION_METHODS) | constant | ×2 | ×4 | Read-only has a method of its own: an older service would ignore it as a field and give write access. | `packages/harness-bridge/src/pi/wire/operations.ts:147-150` |
-| [`RENAME_METHODS`](#interface-RENAME_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:182-184` |
-| [`RESOURCE_USAGE_METHODS`](#interface-RESOURCE_USAGE_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:245-247` |
-| [`RunUsageReport`](#interface-RunUsageReport) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:159` |
-| [`SEARCH_METHODS`](#interface-SEARCH_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:188-190` |
+| [`RENAME_METHODS`](#interface-RENAME_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:165-167` |
+| [`RESOURCE_USAGE_METHODS`](#interface-RESOURCE_USAGE_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:228-230` |
+| [`SEARCH_METHODS`](#interface-SEARCH_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:171-173` |
 | [`SEND_ONCE_METHODS`](#interface-SEND_ONCE_METHODS) | constant | ×2 | ×4 | `key`: the caller's own id of the message, unique in the session. | `packages/harness-bridge/src/pi/wire/operations.ts:105-108` |
-| [`SESSION_DELETION_METHODS`](#interface-SESSION_DELETION_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:209-212` |
+| [`SESSION_DELETION_METHODS`](#interface-SESSION_DELETION_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:192-195` |
 | [`SET_AGENT_METHODS`](#interface-SET_AGENT_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:140-142` |
-| [`StepAsk`](#interface-StepAsk) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:232` |
-| [`ToolCallAsk`](#interface-ToolCallAsk) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:223` |
-| [`VISIBILITY_METHODS`](#interface-VISIBILITY_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:178-180` |
-| [`piBareCapabilities`](#interface-piBareCapabilities) | function | ×2 | ×2 | What Pi's harness declares with the built-in groups and `extraGroups`. | `packages/harness-bridge/src/pi/wire/operations.ts:287-289` |
-| [`BtwInput`](#interface-BtwInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:214` |
+| [`StepAsk`](#interface-StepAsk) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:215` |
+| [`ToolCallAsk`](#interface-ToolCallAsk) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:206` |
+| [`VISIBILITY_METHODS`](#interface-VISIBILITY_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:161-163` |
+| [`piBareCapabilities`](#interface-piBareCapabilities) | function | ×2 | ×2 | What Pi's harness declares with the built-in groups and `extraGroups`. | `packages/harness-bridge/src/pi/wire/operations.ts:269-271` |
+| [`BtwInput`](#interface-BtwInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:197` |
 | [`Delivery`](#interface-Delivery) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:87` |
-| [`ForkInput`](#interface-ForkInput) | type | ×1 | ×3 | Without `checkpoint` the fork is of the whole session. | `packages/harness-bridge/src/pi/wire/operations.ts:203` |
-| [`OperationDeclaration`](#interface-OperationDeclaration) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:249-253` |
-| [`RemoveTurnInput`](#interface-RemoveTurnInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:194` |
-| [`RewindInput`](#interface-RewindInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:192` |
+| [`ForkInput`](#interface-ForkInput) | type | ×1 | ×3 | Without `checkpoint` the fork is of the whole session. | `packages/harness-bridge/src/pi/wire/operations.ts:186` |
+| [`OperationDeclaration`](#interface-OperationDeclaration) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:232-236` |
+| [`RemoveTurnInput`](#interface-RemoveTurnInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:177` |
+| [`RewindInput`](#interface-RewindInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:175` |
 | [`RunCommandInput`](#interface-RunCommandInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:115` |
-| [`RunUsagePoll`](#interface-RunUsagePoll) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:161-166` |
-| [`RunUsageQuery`](#interface-RunUsageQuery) | type | ×1 | ×1 | `after`: the version of the last answer the caller read; without it the call answers at once. | `packages/harness-bridge/src/pi/wire/operations.ts:157` |
-| [`SearchInput`](#interface-SearchInput) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:186` |
+| [`SearchInput`](#interface-SearchInput) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:169` |
 | [`SendInput`](#interface-SendInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:89` |
 | [`SessionInput`](#interface-SessionInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:45` |
 | [`SessionPageInput`](#interface-SessionPageInput) | type | ×1 | ×2 | `cursor`: how many items to skip. | `packages/harness-bridge/src/pi/wire/operations.ts:48` |
@@ -119,14 +114,14 @@ Facts:
 | [`SetModelInput`](#interface-SetModelInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:122` |
 | [`WireImage`](#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:82` |
 | [`WireMessage`](#interface-WireMessage) | type | ×1 | ×1 | A message as it crosses the wire: its text parts joined, its image parts as they are. | `packages/harness-bridge/src/pi/wire/operations.ts:85` |
-| [`servedMethods`](#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/wire/operations.ts:292-295` |
+| [`servedMethods`](#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/wire/operations.ts:274-277` |
 | [`MoveSessionInput`](#interface-MoveSessionInput) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/wire/operations.ts:144` |
 | [`PendingInput`](#interface-PendingInput) | type | ×0 | ×0 | `message`: the id of a pending message. | `packages/harness-bridge/src/pi/wire/operations.ts:92` |
 | [`WireHarness`](#interface-WireHarness) | type | ×0 | ×0 | A harness as it crosses the wire: its capabilities as an array. | `packages/harness-bridge/src/pi/wire/operations.ts:51` |
 
 <a id="interface-OPERATIONS"></a>
 
-**`OPERATIONS`** · `packages/harness-bridge/src/pi/wire/operations.ts:255-284` · constant · ×26 files · ×27 uses
+**`OPERATIONS`** · `packages/harness-bridge/src/pi/wire/operations.ts:238-266` · constant · ×25 files · ×26 uses
 
 ```ts
 export const OPERATIONS
@@ -134,7 +129,7 @@ export const OPERATIONS
 
 <a id="interface-NextAskInput"></a>
 
-**`NextAskInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:221` · type · ×4 files · ×5 uses
+**`NextAskInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:204` · type · ×4 files · ×5 uses
 
 ```ts
 export type NextAskInput
@@ -154,7 +149,7 @@ What a service answers whatever its operation groups.
 
 <a id="interface-TURN_LEFT_WITHOUT_END"></a>
 
-**`TURN_LEFT_WITHOUT_END`** · `packages/harness-bridge/src/pi/wire/operations.ts:298-302` · constant · ×4 files · ×3 uses
+**`TURN_LEFT_WITHOUT_END`** · `packages/harness-bridge/src/pi/wire/operations.ts:280-284` · constant · ×4 files · ×3 uses
 
 ```ts
 export const TURN_LEFT_WITHOUT_END: TurnResult
@@ -174,7 +169,7 @@ What a session with a `beforeTool` hook is created with.
 
 <a id="interface-BTW_METHODS"></a>
 
-**`BTW_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:216-218` · constant · ×3 files · ×3 uses
+**`BTW_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:199-201` · constant · ×3 files · ×3 uses
 
 ```ts
 export const BTW_METHODS
@@ -182,25 +177,15 @@ export const BTW_METHODS
 
 <a id="interface-MODEL_REQUEST_METHODS"></a>
 
-**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:241-243` · constant · ×3 files · ×3 uses
+**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:224-226` · constant · ×3 files · ×3 uses
 
 ```ts
 export const MODEL_REQUEST_METHODS
 ```
 
-<a id="interface-RUN_USAGE_METHODS"></a>
-
-**`RUN_USAGE_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:169-171` · constant · ×3 files · ×3 uses
-
-```ts
-export const RUN_USAGE_METHODS
-```
-
-A long poll: answers at the next change, or unchanged after a while without one.
-
 <a id="interface-STEP_HOOK_METHODS"></a>
 
-**`STEP_HOOK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:235-239` · constant · ×3 files · ×7 uses
+**`STEP_HOOK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:218-222` · constant · ×3 files · ×7 uses
 
 ```ts
 export const STEP_HOOK_METHODS
@@ -210,7 +195,7 @@ export const STEP_HOOK_METHODS
 
 <a id="interface-TOOL_HOOK_METHODS"></a>
 
-**`TOOL_HOOK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:226-230` · constant · ×3 files · ×7 uses
+**`TOOL_HOOK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:209-213` · constant · ×3 files · ×7 uses
 
 ```ts
 export const TOOL_HOOK_METHODS
@@ -228,7 +213,7 @@ export const TURN_CONTROL_METHODS
 
 <a id="interface-CHECKPOINT_METHODS"></a>
 
-**`CHECKPOINT_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:196-200` · constant · ×2 files · ×6 uses
+**`CHECKPOINT_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:179-183` · constant · ×2 files · ×6 uses
 
 ```ts
 export const CHECKPOINT_METHODS
@@ -268,7 +253,7 @@ export const DIALOG_METHODS
 
 <a id="interface-FORK_METHODS"></a>
 
-**`FORK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:205-207` · constant · ×2 files · ×2 uses
+**`FORK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:188-190` · constant · ×2 files · ×2 uses
 
 ```ts
 export const FORK_METHODS
@@ -300,7 +285,7 @@ export type ListOptions
 
 <a id="interface-MARK_METHODS"></a>
 
-**`MARK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:173-176` · constant · ×2 files · ×4 uses
+**`MARK_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:156-159` · constant · ×2 files · ×4 uses
 
 ```ts
 export const MARK_METHODS
@@ -326,7 +311,7 @@ Read-only has a method of its own: an older service would ignore it as a field a
 
 <a id="interface-RENAME_METHODS"></a>
 
-**`RENAME_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:182-184` · constant · ×2 files · ×2 uses
+**`RENAME_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:165-167` · constant · ×2 files · ×2 uses
 
 ```ts
 export const RENAME_METHODS
@@ -334,23 +319,15 @@ export const RENAME_METHODS
 
 <a id="interface-RESOURCE_USAGE_METHODS"></a>
 
-**`RESOURCE_USAGE_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:245-247` · constant · ×2 files · ×2 uses
+**`RESOURCE_USAGE_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:228-230` · constant · ×2 files · ×2 uses
 
 ```ts
 export const RESOURCE_USAGE_METHODS
 ```
 
-<a id="interface-RunUsageReport"></a>
-
-**`RunUsageReport`** · `packages/harness-bridge/src/pi/wire/operations.ts:159` · type · ×2 files · ×2 uses
-
-```ts
-export type RunUsageReport
-```
-
 <a id="interface-SEARCH_METHODS"></a>
 
-**`SEARCH_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:188-190` · constant · ×2 files · ×2 uses
+**`SEARCH_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:171-173` · constant · ×2 files · ×2 uses
 
 ```ts
 export const SEARCH_METHODS
@@ -368,7 +345,7 @@ export const SEND_ONCE_METHODS
 
 <a id="interface-SESSION_DELETION_METHODS"></a>
 
-**`SESSION_DELETION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:209-212` · constant · ×2 files · ×4 uses
+**`SESSION_DELETION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:192-195` · constant · ×2 files · ×4 uses
 
 ```ts
 export const SESSION_DELETION_METHODS
@@ -384,7 +361,7 @@ export const SET_AGENT_METHODS
 
 <a id="interface-StepAsk"></a>
 
-**`StepAsk`** · `packages/harness-bridge/src/pi/wire/operations.ts:232` · type · ×2 files · ×4 uses
+**`StepAsk`** · `packages/harness-bridge/src/pi/wire/operations.ts:215` · type · ×2 files · ×4 uses
 
 ```ts
 export type StepAsk
@@ -392,7 +369,7 @@ export type StepAsk
 
 <a id="interface-ToolCallAsk"></a>
 
-**`ToolCallAsk`** · `packages/harness-bridge/src/pi/wire/operations.ts:223` · type · ×2 files · ×4 uses
+**`ToolCallAsk`** · `packages/harness-bridge/src/pi/wire/operations.ts:206` · type · ×2 files · ×4 uses
 
 ```ts
 export type ToolCallAsk
@@ -400,7 +377,7 @@ export type ToolCallAsk
 
 <a id="interface-VISIBILITY_METHODS"></a>
 
-**`VISIBILITY_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:178-180` · constant · ×2 files · ×2 uses
+**`VISIBILITY_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:161-163` · constant · ×2 files · ×2 uses
 
 ```ts
 export const VISIBILITY_METHODS
@@ -408,7 +385,7 @@ export const VISIBILITY_METHODS
 
 <a id="interface-piBareCapabilities"></a>
 
-**`piBareCapabilities`** · `packages/harness-bridge/src/pi/wire/operations.ts:287-289` · function · ×2 files · ×2 uses
+**`piBareCapabilities`** · `packages/harness-bridge/src/pi/wire/operations.ts:269-271` · function · ×2 files · ×2 uses
 
 ```ts
 export function piBareCapabilities(extraGroups: readonly OperationDeclaration[] = []): Capability[]
@@ -418,7 +395,7 @@ What Pi's harness declares with the built-in groups and `extraGroups`.
 
 <a id="interface-BtwInput"></a>
 
-**`BtwInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:214` · type · ×1 files · ×1 uses
+**`BtwInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:197` · type · ×1 files · ×1 uses
 
 ```ts
 export type BtwInput
@@ -434,7 +411,7 @@ export type Delivery
 
 <a id="interface-ForkInput"></a>
 
-**`ForkInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:203` · type · ×1 files · ×3 uses
+**`ForkInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:186` · type · ×1 files · ×3 uses
 
 ```ts
 export type ForkInput
@@ -444,7 +421,7 @@ Without `checkpoint` the fork is of the whole session.
 
 <a id="interface-OperationDeclaration"></a>
 
-**`OperationDeclaration`** · `packages/harness-bridge/src/pi/wire/operations.ts:249-253` · type · ×1 files · ×1 uses
+**`OperationDeclaration`** · `packages/harness-bridge/src/pi/wire/operations.ts:232-236` · type · ×1 files · ×1 uses
 
 ```ts
 export type OperationDeclaration
@@ -452,7 +429,7 @@ export type OperationDeclaration
 
 <a id="interface-RemoveTurnInput"></a>
 
-**`RemoveTurnInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:194` · type · ×1 files · ×1 uses
+**`RemoveTurnInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:177` · type · ×1 files · ×1 uses
 
 ```ts
 export type RemoveTurnInput
@@ -460,7 +437,7 @@ export type RemoveTurnInput
 
 <a id="interface-RewindInput"></a>
 
-**`RewindInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:192` · type · ×1 files · ×1 uses
+**`RewindInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:175` · type · ×1 files · ×1 uses
 
 ```ts
 export type RewindInput
@@ -474,27 +451,9 @@ export type RewindInput
 export type RunCommandInput
 ```
 
-<a id="interface-RunUsagePoll"></a>
-
-**`RunUsagePoll`** · `packages/harness-bridge/src/pi/wire/operations.ts:161-166` · type · ×1 files · ×1 uses
-
-```ts
-export type RunUsagePoll
-```
-
-<a id="interface-RunUsageQuery"></a>
-
-**`RunUsageQuery`** · `packages/harness-bridge/src/pi/wire/operations.ts:157` · type · ×1 files · ×1 uses
-
-```ts
-export type RunUsageQuery
-```
-
-`after`: the version of the last answer the caller read; without it the call answers at once.
-
 <a id="interface-SearchInput"></a>
 
-**`SearchInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:186` · type · ×1 files · ×3 uses
+**`SearchInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:169` · type · ×1 files · ×3 uses
 
 ```ts
 export type SearchInput
@@ -562,7 +521,7 @@ A message as it crosses the wire: its text parts joined, its image parts as they
 
 <a id="interface-servedMethods"></a>
 
-**`servedMethods`** · `packages/harness-bridge/src/pi/wire/operations.ts:292-295` · function · ×1 files · ×1 uses
+**`servedMethods`** · `packages/harness-bridge/src/pi/wire/operations.ts:274-277` · function · ×1 files · ×1 uses
 
 ```ts
 export function servedMethods(extraGroups: readonly OperationDeclaration[] = []): string[]

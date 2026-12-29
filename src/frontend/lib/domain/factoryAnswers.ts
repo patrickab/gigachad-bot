@@ -776,8 +776,8 @@ const MAP_AGENT_VIEW: Spec<MapAgentView> = {
   },
 }
 
-// No view reads `workspaces`; `unknown` may be missing, as in the answer of an older factory
-const READ_FULL_PARTS = WAVES_LIST_FULL_PARTS.filter((part) => part !== "workspaces" && part !== "unknown")
+// No view reads `workspaces`
+const READ_FULL_PARTS = WAVES_LIST_FULL_PARTS.filter((part) => part !== "workspaces")
 
 const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
   "waves.list": waveListSpec(READ_FULL_PARTS), "brainstorm.get": BRAINSTORM, "brainstorm.details": BRAINSTORM_DETAILS, "plans.get": PLAN,

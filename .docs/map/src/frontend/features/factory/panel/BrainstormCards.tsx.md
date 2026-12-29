@@ -64,7 +64,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`READ_ONLY_HINT`](#interface-READ_ONLY_HINT) | constant | ×3 | ×3 | Shown where the factory can be read but not changed (`BrainstormData.isReadOnly`). | `src/frontend/features/factory/panel/BrainstormCards.tsx:381` |
 | [`AnswerField`](#interface-AnswerField) | function | ×2 | ×2 | Enter sends the draft, Esc clears it, leaving keeps it; it clears once `onSend` answers true. Each letter of `choices`… | `src/frontend/features/factory/panel/BrainstormCards.tsx:238-294` |
-| [`OUTLINED_BUTTON_CLASS`](#interface-OUTLINED_BUTTON_CLASS) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:59` |
+| [`OUTLINED_BUTTON_CLASS`](#interface-OUTLINED_BUTTON_CLASS) | constant | ×2 | ×2 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:59` |
 | [`OverviewActions`](#interface-OverviewActions) | interface | ×2 | ×11 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:33-41` |
 | [`ApprovalControls`](#interface-ApprovalControls) | function | ×1 | ×1 | The architect switch and approval button of a plan not started yet; approval fixes the switch. | `src/frontend/features/factory/panel/BrainstormCards.tsx:401-417` |
 | [`CardFacts`](#interface-CardFacts) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:375-378` |
@@ -118,7 +118,7 @@ Each letter of `choices` is a button that sends `(<letter>)`, followed by the dr
 
 <a id="interface-OUTLINED_BUTTON_CLASS"></a>
 
-**`OUTLINED_BUTTON_CLASS`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:59` · constant · ×2 files · ×4 uses
+**`OUTLINED_BUTTON_CLASS`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:59` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const OUTLINED_BUTTON_CLASS

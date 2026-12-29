@@ -20,7 +20,6 @@ import modelSwitch from "./modelSwitch";
 import moveSession from "./moveSession";
 import rename from "./rename";
 import resourceUsage from "./resourceUsage";
-import runUsage from "./runUsage";
 import search from "./search";
 import sendOnce from "./sendOnce";
 import type { ServiceApi, ServiceModule } from "./server";
@@ -66,7 +65,6 @@ const OPERATION_GROUPS: Readonly<
   moveSession,
   images,
   lifecycle,
-  runUsage,
   marks,
   rename,
   search,

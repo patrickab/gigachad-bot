@@ -1,19 +1,18 @@
-// The model of the Decide inbox: open asks, open brainstorm questions and plans awaiting approval, each once.
+// The model of the Decide inbox: open brainstorm questions and plans awaiting approval, each once.
 // A task that waits for an answer or is blocked is the supervisor's and never stands here.
-import type { Ask } from "@/lib/domain/decisions"
 import type { WorkGraph } from "agent-factory/answers"
 import type { OverviewCard, PlanCard, QuestionLine } from "./brainstormOverview"
 
-export type DecisionKind = "structuredAsk" | "brainstormQuestion" | "planApproval"
+export type DecisionKind = "brainstormQuestion" | "planApproval"
 
 /** The most blocking first. */
-const KIND_ORDER: readonly DecisionKind[] = ["structuredAsk", "brainstormQuestion", "planApproval"]
+const KIND_ORDER: readonly DecisionKind[] = ["brainstormQuestion", "planApproval"]
 
 interface DecisionBase {
   /** Unique over all kinds. */
   id: string
   title: string
-  /** The ideas or plans it belongs to; for an ask the recommended option. */
+  /** The ideas or plans it belongs to. */
   context: string
   /** ISO time since when it waits. */
   at: string
@@ -23,12 +22,10 @@ interface DecisionBase {
 export type DecisionItem = DecisionBase & (
   | { kind: "brainstormQuestion"; line: QuestionLine }
   | { kind: "planApproval"; planId: string }
-  | { kind: "structuredAsk"; ask: Ask }
 )
 
 export const questionDecisionId = (questionId: string) => `question:${questionId}`
 const planDecisionId = (planId: string) => `plan:${planId}`
-const askDecisionId = (askId: string) => `ask:${askId}`
 
 /** The open questions of the cards that need the owner; one that several cards hold is one item naming them all, ideas first. */
 function brainstormQuestions(cards: readonly OverviewCard[]): DecisionItem[] {
@@ -59,18 +56,9 @@ function planApprovals(cards: readonly OverviewCard[]): DecisionItem[] {
   }))
 }
 
-export const recommendedIndex = (ask: Ask): number => ask.options.findIndex((option) => option.recommended)
-
-function askItems(asks: readonly Ask[]): DecisionItem[] {
-  return asks.map((ask) => ({
-    kind: "structuredAsk", id: askDecisionId(ask.id), ask, title: ask.question,
-    context: `→ ${ask.options[recommendedIndex(ask)]?.label ?? ""}`, at: ask.at, text: "",
-  }))
-}
-
 /** What needs the owner: most blocking kind first, oldest first within a kind. */
-export function decisionItems(cards: readonly OverviewCard[], asks: readonly Ask[] = []): DecisionItem[] {
-  const items = [...brainstormQuestions(cards), ...askItems(asks), ...planApprovals(cards)]
+export function decisionItems(cards: readonly OverviewCard[]): DecisionItem[] {
+  const items = [...brainstormQuestions(cards), ...planApprovals(cards)]
   const kindRank = (item: DecisionItem) => KIND_ORDER.indexOf(item.kind)
   return items.toSorted((first, second) => kindRank(first) - kindRank(second) || first.at.localeCompare(second.at))
 }
@@ -85,9 +73,8 @@ export function decisionsByNode(
       planIdsByQuestionId.set(question.id, [...(planIdsByQuestionId.get(question.id) ?? []), card.id])
     }
   }
-  const nodeIdsOf = (item: DecisionItem): readonly (string | null | undefined)[] => {
+  const nodeIdsOf = (item: DecisionItem): readonly string[] => {
     if (item.kind === "planApproval") return [item.planId]
-    if (item.kind === "structuredAsk") return [item.ask.asker.task ?? item.ask.asker.wave]
     return planIdsByQuestionId.get(item.line.question.id) ?? []
   }
 
@@ -95,7 +82,7 @@ export function decisionsByNode(
   const itemsByNodeId = new Map<string, DecisionItem[]>()
   for (const item of items) {
     for (const nodeId of nodeIdsOf(item)) {
-      if (nodeId && workIds.has(nodeId)) itemsByNodeId.set(nodeId, [...(itemsByNodeId.get(nodeId) ?? []), item])
+      if (workIds.has(nodeId)) itemsByNodeId.set(nodeId, [...(itemsByNodeId.get(nodeId) ?? []), item])
     }
   }
   return itemsByNodeId

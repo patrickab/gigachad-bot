@@ -34,13 +34,6 @@ What they are for: `.docs/planning.md`, "Messages". What a pool guarantees: [`me
 - A coder's messages: the task's host alone fetches and confirms them (`src/task/coder-inbox.ts`) and alone writes the task log. The host is its runner or the user's Pi that holds the task's lock (`src/pi/task-session.ts`), never both. Others say something with `src/wave/coder-delivery.ts`. Whether a question pauses is asked of the pools, never derived from the tool call
 - A new kind of pool: its name and address forms in `src/agents/messages.ts`, a `PoolKind` added to `MESSAGE_KINDS` (`src/plan/message-kinds.ts`); the host stays as it is. Its members are computed at each call, never stored
 
-#### Takeover code of the switch from the old coder tools
-May be deleted once its condition holds on every machine:
-
-| Code | Delete once |
-|---|---|
-| `olderMessageTool` (`src/agents/tool-server-runner.ts`) | no unfinished wave or task has a thread granted `factory_message`. The name itself stays: a user's own Pi has the tool under it (`src/pi/pool-tool.ts`) |
-
 ### Calls from a sandbox
 - An app's preview runs with scratch state yet calls the real factory. It sets `FACTORY_SANDBOX_ENV` to the
   comma-separated names of the variables that are its own (e.g. `MEMORY_STORE_ROOT`), maybe none

@@ -7,8 +7,6 @@
  *   `budget.lock`, under which every booking gets its cores, and `sizes.json` (`core-sizes.ts`). A booking whose process died counts no more
  * - Every waiter looks once a second, and whoever gets the lock grants cores to all waiters that may start, not only to
  *   itself. A waiter runs once its booking is held, whoever granted it. A granter that dies is replaced by the next look
- * - A waiter of an older release (its booking lacks `takesGrants`) never reads a grant: it is granted nothing, holds up
- *   nobody and starts itself by its own rule, under the same lock
  * - A granter rewrites waiting bookings only. So a held booking is removed without the lock, a waiting one under it:
  *   a granter that has read it would else write it again
  * - A browser neither books nor takes cores from commands: `base/spawn.ts` limits all of them together
@@ -69,12 +67,10 @@ type Booking = CoreClaim & {
   /** The start time of `pid`, which a reused pid never repeats. */
   processStart: string;
   parentPid: number;
-  /** The name the command is recorded under; absent in bookings of older releases. */
-  command?: string;
+  /** The name the command is recorded under. */
+  command: string;
   /** null: it waits. */
   gotAt: string | null;
-  /** Its process runs on cores another one granted it; absent in bookings of older releases. */
-  takesGrants?: true;
 };
 type HeldBooking = Booking & { gotAt: string };
 
@@ -209,14 +205,13 @@ async function newBooking(request: CoreRequest, command: string): Promise<Bookin
     pid: process.pid,
     processStart,
     parentPid: process.ppid,
-    takesGrants: true,
   };
 }
 
-/** The waiting bookings that take grants and may start now, each with the cores it gets. */
+/** The waiting bookings that may start now, each with the cores it gets. */
 async function startableBookings(): Promise<Booking[]> {
   const bookings = await readBookings();
-  const waiting = bookings.filter((booking) => !isHeld(booking) && booking.takesGrants);
+  const waiting = bookings.filter((booking) => !isHeld(booking));
   return claimsToStart(machineSettings(), bookings.filter(isHeld), waiting, Date.now());
 }
 
@@ -243,16 +238,14 @@ const elapsedSince = (at: string): string => {
   return ms < MINUTE_MS ? `${Math.round(ms / 1000)}s` : duration(ms);
 };
 
-const bookingName = ({ command }: Booking): string => (command === undefined ? "a command of an older release" : `\`${command}\``);
-
 /** One line on the cores `own` waits for, the commands that hold cores and the waiting ones whose turn comes first. */
 async function describeWait(own: Booking): Promise<string> {
   const others = (await readBookings()).filter((booking) => booking.id !== own.id);
-  const holding = others.filter(isHeld).map((booking) => `${bookingName(booking)} holds ${booking.cores}, running ${elapsedSince(booking.gotAt)}`);
+  const holding = others.filter(isHeld).map((booking) => `\`${booking.command}\` holds ${booking.cores}, running ${elapsedSince(booking.gotAt)}`);
   const ahead = others
-    .filter((booking) => !isHeld(booking) && booking.takesGrants && byTurn(booking, own) < 0)
+    .filter((booking) => !isHeld(booking) && byTurn(booking, own) < 0)
     .sort(byTurn)
-    .map((booking) => `${bookingName(booking)} is ahead, waiting ${elapsedSince(booking.askedAt)}`);
+    .map((booking) => `\`${booking.command}\` is ahead, waiting ${elapsedSince(booking.askedAt)}`);
   const cores = Math.min(own.cores, bookableCores(machineSettings()));
   return `factory: waiting for ${cores} cores: ${[...holding, ...ahead].join("; ")}`;
 }

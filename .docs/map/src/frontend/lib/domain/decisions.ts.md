@@ -22,56 +22,28 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/DecideInbox.tsx`](../../features/factory/panel/DecideInbox.tsx.md)
 - [`src/frontend/features/factory/panel/DecidedForYou.tsx`](../../features/factory/panel/DecidedForYou.tsx.md)
-- [`src/frontend/features/factory/panel/decideInbox.ts`](../../features/factory/panel/decideInbox.ts.md)
-- [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](../../features/mobile/sessions/OpenAsks.tsx.md)
-- [`src/frontend/hooks/useOpenAsks.ts`](../../hooks/useOpenAsks.ts.md)
 - [`src/frontend/lib/client/api/decisions.ts`](../client/api/decisions.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Ask`](#interface-Ask) | type | ×5 | ×12 | A structured ask; `answer` and `delivery` are null while it is open. | `src/frontend/lib/domain/decisions.ts:7` |
-| [`AskAnswerChoice`](#interface-AskAnswerChoice) | type | ×3 | ×4 | Exactly one: an option's index, or the owner's own non-empty text (the backend refuses anything else). | `src/frontend/lib/domain/decisions.ts:10` |
-| [`DecidedEntry`](#interface-DecidedEntry) | type | ×2 | ×8 | A decision taken without the owner; `id` is `recorded:&lt;uuid>` or `factory:&lt;key>`. | `src/frontend/lib/domain/decisions.ts:15` |
-| [`Overrule`](#interface-Overrule) | type | ×1 | ×2 |  | `src/frontend/lib/domain/decisions.ts:12` |
-| [`OverruleRequest`](#interface-OverruleRequest) | type | ×1 | ×1 | `decider` as the entry shows it; needed for a `factory:` entry that is not stored yet. | `src/frontend/lib/domain/decisions.ts:18` |
-
-<a id="interface-Ask"></a>
-
-**`Ask`** · `src/frontend/lib/domain/decisions.ts:7` · type · ×5 files · ×12 uses
-
-```ts
-export type Ask
-```
-
-A structured ask; `answer` and `delivery` are null while it is open.
-
-<a id="interface-AskAnswerChoice"></a>
-
-**`AskAnswerChoice`** · `src/frontend/lib/domain/decisions.ts:10` · type · ×3 files · ×4 uses
-
-```ts
-export type AskAnswerChoice
-```
-
-Exactly one: an option's index, or the owner's own non-empty text (the backend refuses anything else).
+| [`DecidedEntry`](#interface-DecidedEntry) | type | ×2 | ×8 |  | `src/frontend/lib/domain/decisions.ts:8` |
+| [`Overrule`](#interface-Overrule) | type | ×1 | ×2 |  | `src/frontend/lib/domain/decisions.ts:6` |
+| [`OverruleRequest`](#interface-OverruleRequest) | type | ×1 | ×1 | `session` as the entry shows it: the entries live in the factory, listed per session. | `src/frontend/lib/domain/decisions.ts:11` |
 
 <a id="interface-DecidedEntry"></a>
 
-**`DecidedEntry`** · `src/frontend/lib/domain/decisions.ts:15` · type · ×2 files · ×8 uses
+**`DecidedEntry`** · `src/frontend/lib/domain/decisions.ts:8` · type · ×2 files · ×8 uses
 
 ```ts
 export type DecidedEntry
 ```
 
-A decision taken without the owner; `id` is `recorded:<uuid>` or `factory:<key>`.
-
 <a id="interface-Overrule"></a>
 
-**`Overrule`** · `src/frontend/lib/domain/decisions.ts:12` · type · ×1 files · ×2 uses
+**`Overrule`** · `src/frontend/lib/domain/decisions.ts:6` · type · ×1 files · ×2 uses
 
 ```ts
 export type Overrule
@@ -79,10 +51,10 @@ export type Overrule
 
 <a id="interface-OverruleRequest"></a>
 
-**`OverruleRequest`** · `src/frontend/lib/domain/decisions.ts:18` · type · ×1 files · ×1 uses
+**`OverruleRequest`** · `src/frontend/lib/domain/decisions.ts:11` · type · ×1 files · ×1 uses
 
 ```ts
 export type OverruleRequest
 ```
 
-`decider` as the entry shows it; needed for a `factory:` entry that is not stored yet.
+`session` as the entry shows it: the entries live in the factory, listed per session.

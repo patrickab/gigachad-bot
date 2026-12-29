@@ -20,7 +20,6 @@ import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { chatHref, threadHref } from "../routes"
 import { BottomSheet, EmptyNote, HeaderPicker, ICON_BUTTON, SearchField, SectionHeading, Segments, startSessionOpening, useShownSurface, type Choice } from "../ui"
-import { OpenAsks } from "./OpenAsks"
 import { ChatActions, SessionActions } from "./SessionActions"
 import { entryProject, matchedEntries, searchSessions, sessionEntries, type SessionEntry } from "./sessionEntries"
 
@@ -172,7 +171,6 @@ export function SessionsScreen() {
   return <MobileScreen title="Sessions" actions={<>{platform.kind === "desktop" && <ServerButton />}<HeaderPicker label="Project" choices={choices} current={project} onChange={pickProject} /></>}><div className="flex flex-col pb-4">
     <SessionSearch query={query} onChange={setQuery} />
     <Segments label="Kinds" options={FILTERS} value={filter} onChange={setFilter} />
-    <OpenAsks />
     <ErrorText className="px-4 py-2">{error}</ErrorText>
     <ul>
       {ordered.map((group) => {

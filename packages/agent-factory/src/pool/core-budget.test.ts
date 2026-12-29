@@ -260,8 +260,8 @@ describe("the bookings of a factory home", () => {
     const child = Bun.spawn(["tail", `--pid=${process.pid}`, "-f", "/dev/null"], { stdout: "ignore" });
     const processStart = await procStart(child.pid);
     return {
-      wait: (id: string, cores: number, askedAt: string, mark: { takesGrants?: true }) => {
-        const booking = { ...REQUEST, id, cores, askedAt, gotAt: null, pid: child.pid, processStart, parentPid: process.pid, ...mark };
+      wait: (id: string, cores: number, askedAt: string) => {
+        const booking = { ...REQUEST, id, cores, askedAt, gotAt: null, pid: child.pid, processStart, parentPid: process.pid };
         mkdirSync(join(budgetDir(), "bookings"), { recursive: true });
         writeFileSync(join(budgetDir(), "bookings", `${id}.json`), JSON.stringify(booking));
       },
@@ -353,24 +353,11 @@ describe("the bookings of a factory home", () => {
 
   const waitedMs = ({ askedAt, gotAt }: CoreBooking) => Date.parse(gotAt) - Date.parse(askedAt);
 
-  test("a waiter of an older release that is first in line and does not start itself holds up nobody", async () => {
-    const olderRelease = await startOtherProcess();
-    olderRelease.wait("older", 2, "2026-01-01T00:00:00.000Z", {});
-    const deadline = Date.now() + 3000;
-    let booking: CoreBooking | null = null;
-    await bookProbe(["true"], { stop: () => Date.now() > deadline, onBooked: (got) => (booking = got) });
-    expect(booking).not.toBeNull();
-    expect(waitedMs(booking!)).toBeLessThan(1000);
-    expect(bookingIds()).toEqual(["older"]);
-    expect(heldBookings()).toEqual([]);
-    await olderRelease.end();
-  });
-
   test("one look grants every waiter that may start, within the budget", async () => {
     const other = await startOtherProcess();
-    other.wait("first", 1, "2026-01-01T00:00:00.000Z", { takesGrants: true });
-    other.wait("second", 2, "2026-01-01T00:01:00.000Z", { takesGrants: true });
-    other.wait("too big", 2, "2026-01-01T00:02:00.000Z", { takesGrants: true });
+    other.wait("first", 1, "2026-01-01T00:00:00.000Z");
+    other.wait("second", 2, "2026-01-01T00:01:00.000Z");
+    other.wait("too big", 2, "2026-01-01T00:02:00.000Z");
     let isStopped = false;
     const own = bookProbe(["true"], { stop: () => isStopped });
     await until(() => heldCores().length > 1);
@@ -384,7 +371,7 @@ describe("the bookings of a factory home", () => {
   test("a granter killed under the lock is replaced, and what it granted counts as held", async () => {
     setMachine("cores: 4\nreserved: 0\nsuiteCores: 2\n");
     const other = await startOtherProcess();
-    other.wait("granted", 2, "2026-01-01T00:00:00.000Z", { takesGrants: true });
+    other.wait("granted", 2, "2026-01-01T00:00:00.000Z");
     const granter = await startGranter("granted");
     await granter.grant();
     let bookedAtMs = 0;
@@ -397,7 +384,7 @@ describe("the bookings of a factory home", () => {
       },
     });
     await until(() => isWaitingForCores([process.pid]));
-    other.wait("younger", 2, new Date().toISOString(), { takesGrants: true });
+    other.wait("younger", 2, new Date().toISOString());
     const killedAtMs = Date.now();
     await granter.crash();
     await next;
@@ -461,7 +448,7 @@ describe("the bookings of a factory home", () => {
     await until(() => isWaitingForCores([process.pid]));
     const granter = await startGranter(bookingIds().find((id) => id !== holderId)!);
     const other = await startOtherProcess();
-    other.wait("may start", 1, new Date().toISOString(), { takesGrants: true });
+    other.wait("may start", 1, new Date().toISOString());
     await granter.grant();
     setMachine("cores: 64\nreserved: 0\n");
     const ended = await Promise.race([waiter, Bun.sleep(4000)]);

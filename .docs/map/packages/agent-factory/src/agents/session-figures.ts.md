@@ -50,7 +50,6 @@ Facts:
 - [`packages/agent-factory/scripts/tool-sizes.ts`](../../scripts/tool-sizes.ts.md)
 - [`packages/agent-factory/src/agents/message-host.ts`](message-host.ts.md)
 - [`packages/agent-factory/src/agents/tool-failures.ts`](tool-failures.ts.md)
-- [`packages/agent-factory/src/agents/tool-server-runner.ts`](tool-server-runner.ts.md)
 - [`packages/agent-factory/src/pi/pool-tool.ts`](../pi/pool-tool.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
@@ -70,12 +69,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`MESSAGE_TOOL_NAME`](#interface-MESSAGE_TOOL_NAME) | constant | ×6 | ×9 | The message pools' tool in the threads of every role. | `packages/agent-factory/src/agents/session-figures.ts:25` |
 | [`isProbe`](#interface-isProbe) | function | ×4 | ×4 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:55-62` |
-| [`PI_MESSAGE_TOOL_NAME`](#interface-PI_MESSAGE_TOOL_NAME) | constant | ×3 | ×3 | Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in threads that an older… | `packages/agent-factory/src/agents/session-figures.ts:27` |
-| [`PI_MESSAGE_TOOL_NOTE`](#interface-PI_MESSAGE_TOOL_NOTE) | constant | ×2 | ×2 | Begins the description of the tool under `PI_MESSAGE_TOOL_NAME`. | `packages/agent-factory/src/agents/session-figures.ts:29` |
+| [`PI_MESSAGE_TOOL_NAME`](#interface-PI_MESSAGE_TOOL_NAME) | constant | ×2 | ×2 | Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in the logs of older… | `packages/agent-factory/src/agents/session-figures.ts:27` |
 | [`isMessageAsk`](#interface-isMessageAsk) | function | ×2 | ×2 | Whether a call is an `ask` of the message tool; false when its arguments are not known. | `packages/agent-factory/src/agents/session-figures.ts:99-101` |
 | [`isMessageTool`](#interface-isMessageTool) | constant | ×2 | ×4 | Whether `name`, without a server's prefix, is the message tool under either name. | `packages/agent-factory/src/agents/session-figures.ts:32` |
 | [`sumFigures`](#interface-sumFigures) | function | ×2 | ×2 | Several agents' figures as one, `peakContext` the largest; null for none. | `packages/agent-factory/src/agents/session-figures.ts:258-277` |
 | [`FILE_CHANGE_TOOLS`](#interface-FILE_CHANGE_TOOLS) | constant | ×1 | ×1 | The tools whose call changes a file. | `packages/agent-factory/src/agents/session-figures.ts:22` |
+| [`PI_MESSAGE_TOOL_NOTE`](#interface-PI_MESSAGE_TOOL_NOTE) | constant | ×1 | ×1 | Begins the description of the tool under `PI_MESSAGE_TOOL_NAME`. | `packages/agent-factory/src/agents/session-figures.ts:29` |
 | [`isCommandExitResult`](#interface-isCommandExitResult) | function | ×1 | ×1 | Whether a failed result is a bash command that ran and exited non-zero: its result, not a failure; 126/127 (not run)… | `packages/agent-factory/src/agents/session-figures.ts:40-44` |
 | [`outputBeforeFirstFileChange`](#interface-outputBeforeFirstFileChange) | function | ×1 | ×1 | The output tokens of the model calls before the first call that changes a file (its own excluded); all of them without… | `packages/agent-factory/src/agents/session-figures.ts:245-255` |
 | [`sessionFigures`](#interface-sessionFigures) | function | ×1 | ×1 | The figures of one or several sessions' entries, concatenated. | `packages/agent-factory/src/agents/session-figures.ts:82-96` |
@@ -105,23 +104,13 @@ an `ls`/`cat` of a missing path, or a read of a missing file. Its error text mus
 
 <a id="interface-PI_MESSAGE_TOOL_NAME"></a>
 
-**`PI_MESSAGE_TOOL_NAME`** · `packages/agent-factory/src/agents/session-figures.ts:27` · constant · ×3 files · ×3 uses
+**`PI_MESSAGE_TOOL_NAME`** · `packages/agent-factory/src/agents/session-figures.ts:27` · constant · ×2 files · ×2 uses
 
 ```ts
 export const PI_MESSAGE_TOOL_NAME
 ```
 
-Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in threads that an older release started.
-
-<a id="interface-PI_MESSAGE_TOOL_NOTE"></a>
-
-**`PI_MESSAGE_TOOL_NOTE`** · `packages/agent-factory/src/agents/session-figures.ts:29` · constant · ×2 files · ×2 uses
-
-```ts
-export const PI_MESSAGE_TOOL_NOTE
-```
-
-Begins the description of the tool under `PI_MESSAGE_TOOL_NAME`.
+Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in the logs of older threads.
 
 <a id="interface-isMessageAsk"></a>
 
@@ -162,6 +151,16 @@ export const FILE_CHANGE_TOOLS: readonly string[]
 ```
 
 The tools whose call changes a file.
+
+<a id="interface-PI_MESSAGE_TOOL_NOTE"></a>
+
+**`PI_MESSAGE_TOOL_NOTE`** · `packages/agent-factory/src/agents/session-figures.ts:29` · constant · ×1 files · ×1 uses
+
+```ts
+export const PI_MESSAGE_TOOL_NOTE
+```
+
+Begins the description of the tool under `PI_MESSAGE_TOOL_NAME`.
 
 <a id="interface-isCommandExitResult"></a>
 

@@ -38,7 +38,7 @@ Facts:
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
-- [`src/lib/threads/decision_asks.py`](decision_asks.py.md)
+- [`src/lib/threads/decisions.py`](decisions.py.md)
 - [`src/lib/threads/factory_sessions.py`](factory_sessions.py.md)
 - [`src/lib/threads/scheduled_tasks.py`](scheduled_tasks.py.md)
 - [`src/lib/threads/spare_threads.py`](spare_threads.py.md)

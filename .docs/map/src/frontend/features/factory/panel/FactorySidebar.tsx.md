@@ -40,7 +40,6 @@ Facts:
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](useFastLaneTasks.ts.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
-- [`src/frontend/hooks/useOpenAsks.ts`](../../../hooks/useOpenAsks.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../../lib/settings/deviceSettings.ts.md)
@@ -55,13 +54,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:104-142` |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The Decide inbox, then the brainstorm's groups of cards. | `src/frontend/features/factory/panel/FactorySidebar.tsx:216-360` |
-| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | Brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last. | `src/frontend/features/factory/panel/FactorySidebar.tsx:91-98` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-141` |
+| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The Decide inbox, then the brainstorm's groups of cards. | `src/frontend/features/factory/panel/FactorySidebar.tsx:215-357` |
+| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | Brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last. | `src/frontend/features/factory/panel/FactorySidebar.tsx:90-97` |
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:104-142` · function · ×1 files · ×2 uses
+**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-141` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, pages, ...items }: {
@@ -86,7 +85,7 @@ The factory overview of the brainstorm's repository, read only while `isShown`.
 
 <a id="interface-FactoryBrainstorm"></a>
 
-**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:216-360` · function · ×0 files · ×0 uses
+**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:215-357` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryBrainstorm({
@@ -98,7 +97,7 @@ The Decide inbox, then the brainstorm's groups of cards.
 
 <a id="interface-listedCards"></a>
 
-**`listedCards`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:91-98` · function · ×0 files · ×0 uses
+**`listedCards`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:90-97` · function · ×0 files · ×0 uses
 
 ```tsx
 export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[]

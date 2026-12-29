@@ -1,10 +1,10 @@
 /** The `terminal` tool through the MCP endpoint, on a tmux socket and state directory of each test's own. */
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { chmod, readFile, readdir, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { chmod, mkdir, readFile, readdir, rm } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { SessionId } from "harness-bridge";
-import { createProcessTools, runningTerminal } from "../../src/tools/process";
+import { createProcessTools, runningTerminal, tmuxSocketPathIn } from "../../src/tools/process";
 import { setEnvironment } from "../support/fixtures";
 import { startToolServer, TEST_ROLE, TEST_SESSION } from "../support/toolServer";
 import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, restartTerminal, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
@@ -14,6 +14,17 @@ const BEYOND_LOST_GRACE_MS = 6_000;
 afterEach(async () => {
   setSystemTime();
   await cleanUpTerminals();
+});
+
+test("tmux starts on the socket of a state folder too long for one", async () => {
+  const socketPath = tmuxSocketPathIn(`/state/${"review-preview/".repeat(8)}terminal`);
+  onCleanUp(() => rm(dirname(socketPath), { recursive: true, force: true }));
+  await mkdir(dirname(socketPath), { recursive: true, mode: 0o700 });
+
+  const started = spawnSync("tmux", ["-S", socketPath, "new-session", "-d", "true"], { encoding: "utf8" });
+
+  expect({ status: started.status, stderr: started.stderr }).toEqual({ status: 0, stderr: "" });
+  expect(tmuxSocketPathIn("/state/terminal")).toBe("/state/terminal/tmux.sock");
 });
 
 function passStartingGrace(): void {

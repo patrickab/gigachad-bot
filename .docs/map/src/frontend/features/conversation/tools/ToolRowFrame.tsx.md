@@ -29,13 +29,22 @@ Facts:
 - [`src/frontend/features/conversation/tools/RowFigures.tsx`](RowFigures.tsx.md)
 - [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](ToolCallRow.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](../../pi/FactoryTool.tsx.md)
+- [`src/frontend/features/pi/MemoryTool.tsx`](../../pi/MemoryTool.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ToolRowFrame`](#interface-ToolRowFrame) | function | ×3 | ×6 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` |
 | [`runResultText`](#interface-runResultText) | function | ×3 | ×5 | The result's text, null before there is one; a long one is shortened. | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:12-15` |
-| [`ToolRowFrame`](#interface-ToolRowFrame) | function | ×2 | ×4 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` |
+
+<a id="interface-ToolRowFrame"></a>
+
+**`ToolRowFrame`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` · function · ×3 files · ×6 uses
+
+```tsx
+export function ToolRowFrame({ run, streaming = false, icon: Icon, category, name, preview, onPreviewClick, stages, trailing, open, onOpenChange, children }: ToolRowFrameProps)
+```
 
 <a id="interface-runResultText"></a>
 
@@ -46,11 +55,3 @@ export function runResultText(run: ToolRun | undefined): string | null
 ```
 
 The result's text, null before there is one; a long one is shortened.
-
-<a id="interface-ToolRowFrame"></a>
-
-**`ToolRowFrame`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` · function · ×2 files · ×4 uses
-
-```tsx
-export function ToolRowFrame({ run, streaming = false, icon: Icon, category, name, preview, onPreviewClick, stages, trailing, open, onOpenChange, children }: ToolRowFrameProps)
-```

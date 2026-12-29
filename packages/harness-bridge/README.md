@@ -937,7 +937,7 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each; 
 | `toolLimit` | no operation (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit` (tools outside it are neither declared nor callable) or a server listing `McpServer.tools`; an older service ignores both |
 | `resourceUsage` | `resourceUsage.ts` (measured in `src/pi/piProcess.ts`) | `resourceUsage`: each Pi process runs in a systemd scope of its own (in the slice `PiExtras.slice` names, else the service's), which ends with the service's unit only where that unit ends its whole group (`KillMode`); figures are null where the service cannot start one |
 
-Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder, with `{ readOnly: true }` without being able to change it, see "Read-only sessions"; rewrites the header line of its file), idle close and crash recovery (`lifecycle.ts`), and the run hooks `onRunEnd`, `onUsage` and `attachHooks` (client-side, `src/pi/runHooks.ts`, with `runUsage.ts`).
+Gated by no capability and built: `setAgent` (`setAgent.ts`), `moveSession` (`moveSession.ts`: an idle session's next turns run in another folder, with `{ readOnly: true }` without being able to change it, see "Read-only sessions"; rewrites the header line of its file), idle close and crash recovery (`lifecycle.ts`), and the run hook `onRunEnd` and `attachHooks` (client-side, `src/pi/runHooks.ts`).
 
 Not declared: each operation rejects `EngineError` `unsupported` with the capability.
 
@@ -1012,7 +1012,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - On: Pi starts with its built-in `codemode` extension and the `codemode` tool; a script reaches the setup's built-in tools, its MCP servers' tools and its extensions' tools, never a built-in the setup leaves out. Off: the extension is never loaded
 - A call a script makes (a nested call) shows as a `tool_call` and, once it finished, a `tool_result` item whose `parentCallId` is the script call's `callId`, between the script's `tool_call` and `tool_result` items. The agent's own calls carry no `parentCallId`
 - Read from the record Pi keeps on the script's tool result, live too: nested items appear when the script ends, not while it runs. Kept: name, arguments (`input` is `null` when Pi kept only their size), ok or error and the error text (`output` is empty for a success). Lost: the nested results' output; calls beyond Pi's 256 per script
-- Usage: what a script used (its nested calls and `models.*`) counts once, in the turn's usage and in the live `onUsage` run usage; never in the context usage
+- Usage: what a script used (its nested calls and `models.*`) counts once, in the turn's usage; never in the context usage
 - `beforeTool` sees the script call itself (`name: "codemode"`, `input: { code }`, `writes: []`) and each nested call by the usual rule, with its own `writes` and `parentCallId`; a denied nested call does not run
 
 **Context usage**

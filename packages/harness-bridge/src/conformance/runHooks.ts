@@ -1,4 +1,4 @@
-// Conformance suite of run hooks, given to `createSession` or `attachHooks`: `onRunEnd`, `onUsage` and `beforeTool`.
+// Conformance suite of run hooks, given to `createSession` or `attachHooks`: `onRunEnd` and `beforeTool`.
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
@@ -9,7 +9,6 @@ import type {
   RunEnd,
   RunEndDecision,
   RunHooks,
-  RunUsage,
   SessionId,
   ToolCallRequest,
   ToolDecision,
@@ -34,10 +33,6 @@ import {
 
 const TURN_TIMEOUT_MS = 60_000;
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
-/** How long `onUsage` holds its call: long enough for further usage updates to arrive meanwhile. */
-const USAGE_HOOK_HOLD_MS = 700;
-/** Proving that no interrupt follows a throwing `onUsage` needs time: a `stop`'s interrupt lands well within this. */
-const NO_INTERRUPT_GRACE_MS = 1_500;
 const ALLOW_EVERY_TOOL: NonNullable<RunHooks["beforeTool"]> = { decide: () => ({ allow: true }) };
 /** Spans lines, so its one-line form shows the engine collapsed it. */
 const OUTSIDE_ROOT_REASON = "Writes outside\nthe allowed root are denied";
@@ -176,81 +171,6 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
 
         const laterTurn = await send(session, subject.scenarios.reply("after the stop"));
         expect((await engine().awaitTurn(laterTurn)).status).toBe("completed");
-      },
-      TURN_TIMEOUT_MS,
-    );
-
-    test(
-      "onUsage is called during the active run, one call at a time",
-      async () => {
-        const startedCalls = new Recording<RunUsage>();
-        const finishedCalls = new Recording<RunUsage>();
-        let runningCalls = 0;
-        let mostRunningCalls = 0;
-        const onUsage = async (usage: RunUsage) => {
-          runningCalls += 1;
-          mostRunningCalls = Math.max(mostRunningCalls, runningCalls);
-          startedCalls.add(usage);
-          await pause(USAGE_HOOK_HOLD_MS);
-          runningCalls -= 1;
-          finishedCalls.add(usage);
-          return "continue" as const;
-        };
-        const session = await newSession({ onUsage });
-        const turn = await send(session, subject.scenarios.reportUsage());
-        try {
-          await finishedCalls.untilCount(1);
-        } finally {
-          await engine().interrupt(session);
-        }
-        expect(await engine().awaitTurn(turn)).toEqual({ status: "interrupted" });
-        while (finishedCalls.entries.length < startedCalls.entries.length) {
-          await finishedCalls.untilCount(startedCalls.entries.length);
-        }
-
-        expect(mostRunningCalls).toBe(1);
-        for (const usage of startedCalls.entries) {
-          expect(usage).toMatchObject({ session, turn });
-          if (harnessCapabilities().has("contextUsage")) expect(usage.context.usedTokens).toBeGreaterThan(0);
-        }
-      },
-      TURN_TIMEOUT_MS,
-    );
-
-    test(
-      "onUsage stop interrupts the run and onRunEnd follows with interrupted",
-      async () => {
-        const { runEnds, onRunEnd } = recordingRunEnds();
-        const session = await newSession({ onRunEnd, onUsage: () => "stop" });
-        const turn = await send(session, subject.scenarios.reportUsage());
-        try {
-          expect(await engine().awaitTurn(turn)).toEqual({ status: "interrupted" });
-        } finally {
-          await engine().interrupt(session);
-        }
-        expect((await runEnds.untilCount(1))[0]).toMatchObject({ turn, result: { status: "interrupted" } });
-      },
-      TURN_TIMEOUT_MS,
-    );
-
-    test(
-      "a throwing onUsage counts as continue",
-      async () => {
-        const failedCalls = new Recording<RunUsage>();
-        const onUsage = (usage: RunUsage): never => {
-          failedCalls.add(usage);
-          throw new Error("usage hook failed");
-        };
-        const session = await newSession({ onUsage });
-        const turn = await send(session, subject.scenarios.reportUsage());
-        try {
-          await failedCalls.untilCount(1);
-          await pause(NO_INTERRUPT_GRACE_MS);
-          expect((await engine().getSession(session)).status).toBe("running");
-        } finally {
-          await engine().interrupt(session);
-        }
-        expect(await engine().awaitTurn(turn)).toEqual({ status: "interrupted" });
       },
       TURN_TIMEOUT_MS,
     );

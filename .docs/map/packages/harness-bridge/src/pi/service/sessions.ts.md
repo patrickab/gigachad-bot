@@ -95,7 +95,6 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/marks.ts`](marks.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
-- [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sendOnce.ts`](sendOnce.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](sessionDeletion.ts.md)
@@ -110,7 +109,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sessions`](#interface-Sessions) | class | ×20 | ×36 |  | `packages/harness-bridge/src/pi/service/sessions.ts:72-585` |
+| [`Sessions`](#interface-Sessions) | class | ×19 | ×35 |  | `packages/harness-bridge/src/pi/service/sessions.ts:72-585` |
 | [`RunningTurn`](#interface-RunningTurn) | type | ×2 | ×8 | A turn running in this service, from its `send` until it ended. | `packages/harness-bridge/src/pi/service/sessions.ts:50-56` |
 | [`SESSION_FORMAT_VERSION`](#interface-SESSION_FORMAT_VERSION) | constant | ×1 | ×1 | The `version` Pi writes in a session file's header. | `packages/harness-bridge/src/pi/service/sessions.ts:42` |
 | [`requireWorkspace`](#interface-requireWorkspace) | function | ×1 | ×1 | Rejects `invalid_input` unless `workspace` is the absolute path of a directory. | `packages/harness-bridge/src/pi/service/sessions.ts:603-606` |
@@ -118,7 +117,7 @@ Facts:
 
 <a id="interface-Sessions"></a>
 
-**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:72-585` · class · ×20 files · ×36 uses
+**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:72-585` · class · ×19 files · ×35 uses
 
 ```ts
 export class Sessions

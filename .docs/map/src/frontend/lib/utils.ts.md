@@ -230,6 +230,7 @@ Facts:
 - [`src/frontend/features/pi/FactoryNoticeRows.tsx`](../features/pi/FactoryNoticeRows.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](../features/pi/FactoryTool.tsx.md)
 - [`src/frontend/features/pi/LegacySessionTab.tsx`](../features/pi/LegacySessionTab.tsx.md)
+- [`src/frontend/features/pi/MemoryTool.tsx`](../features/pi/MemoryTool.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
@@ -316,11 +317,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×155 | ×447 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×155 | ×444 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×69 | ×94 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×48 | ×66 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
-| [`isRecord`](#interface-isRecord) | function | ×15 | ×47 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
+| [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
 | [`formatCount`](#interface-formatCount) | function | ×8 | ×29 | `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. | `src/frontend/lib/utils.ts:60-66` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 |  | `src/frontend/lib/utils.ts:30-34` |
 | [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×8 | ×8 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
@@ -335,7 +336,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×155 files · ×447 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×155 files · ×444 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -371,7 +372,7 @@ Whether Ctrl or Cmd is held.
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:75-77` · function · ×15 files · ×47 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:75-77` · function · ×16 files · ×49 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>

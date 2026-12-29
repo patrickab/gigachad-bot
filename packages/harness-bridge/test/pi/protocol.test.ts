@@ -43,14 +43,13 @@ test.each<{ name: string; output: unknown }>([
  * The methods of protocol version `RECORDED_VERSION`, by the part of the name before the dot. Add a new method here. When
  * one goes, raise `PROTOCOL_VERSION` and `RECORDED_VERSION`: else a running older client waits forever for a newer service.
  */
-const RECORDED_VERSION = 9;
+const RECORDED_VERSION = 10;
 const RECORDED_METHODS = {
   checkpoints: "list removeTurn rewind",
   commands: "list run",
   context: "breakdown inject injectOnce usage",
   dialogs: "answer pending",
   pi: "harnesses",
-  runUsage: "next",
   sessions: "archive btw create currentCursor delete fork get image list modelRequests moveSession moveSessionReadOnly pin rename requireDeletable resourceUsage search setAgent setModel setVisibility transcript",
   stepHooks: "decide isHooked next",
   toolHooks: "decide isGated next",

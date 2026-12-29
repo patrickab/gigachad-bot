@@ -241,13 +241,18 @@ def read_target() -> PreviewTarget:
 
 
 def create_repository(folder: Path) -> None:
-    """Create a git repository with one commit in *folder*."""
+    """Create a git repository in *folder* whose last commit, which the sample plan's tasks name as theirs, adds the converter."""
     shutil.copytree(SAMPLE_FILES, folder / SAMPLE_FOLDER)
+    git_text(folder, "init", "--quiet", "--initial-branch=main", env=GIT_WITHOUT_OWNER_SETTINGS)
+    _commit_all(folder, "Add the sample documents")
     for name, content in COMMITTED_FILES.items():
         (folder / name).write_text(content)
-    git_text(folder, "init", "--quiet", "--initial-branch=main", env=GIT_WITHOUT_OWNER_SETTINGS)
+    _commit_all(folder, "Add the converter")
+
+
+def _commit_all(folder: Path, message: str) -> None:
     git_text(folder, "add", "--all", env=GIT_WITHOUT_OWNER_SETTINGS)
-    git_text(folder, "commit", "--quiet", "--message=Add the converter", env=GIT_WITHOUT_OWNER_SETTINGS)
+    git_text(folder, "commit", "--quiet", f"--message={message}", env=GIT_WITHOUT_OWNER_SETTINGS)
 
 
 def mount_repository(scope: UserScope, folder: Path) -> Path:

@@ -11,7 +11,6 @@ import { LIBRARY_CLASS } from "@/components/ui/Library"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useTabActive } from "@/contexts/TabContext"
-import { useOpenAsks } from "@/hooks/useOpenAsks"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { readStorage, writeStorage } from "@/lib/storage"
 import { cancelInteraction, interactionPainted, showSurface } from "@/lib/perf"
@@ -134,7 +133,7 @@ export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnI
           <ElevationProvider base={2}><FactoryBrainstorm key={brainstormRef.repo} {...items} repo={brainstormRef.repo} brainstorm={brainstorm} scrollerRef={scroller}
             shownOwnerIds={planScope === "local" ? ownIds : null} isShown={isShown} /></ElevationProvider>
           {planHere}
-          <DecidedForYouSection origin={origin} isShown={isShown} />
+          {origin !== null && <DecidedForYouSection origin={origin} isShown={isShown} />}
         </div>
       </SidePanelScroll>
     </div>
@@ -163,7 +162,7 @@ function SectionToggle({ title, count, isOpen, onToggle, children }: {
 const NO_IDS: readonly string[] = []
 
 /** Draws nothing without entries or a read error. */
-function DecidedForYouSection({ origin, isShown }: { origin: string | null; isShown: boolean }) {
+function DecidedForYouSection({ origin, isShown }: { origin: string; isShown: boolean }) {
   const decided = useDecidedForYou(origin, isShown)
   const [isOpen, setIsOpen] = useState(false)
   if (decided.entries.length === 0 && decided.readError === null) return null
@@ -208,7 +207,7 @@ interface FactoryBrainstormProps {
   onRevealed: () => void
   /** Narrows everything shown to what these sessions own; null: everything. */
   shownOwnerIds: ReadonlySet<string> | null
-  /** False while mounted but hidden: the fast-lane tasks and the open asks are then not read. */
+  /** False while mounted but hidden: the fast-lane tasks are then not read. */
   isShown: boolean
 }
 
@@ -233,12 +232,10 @@ export function FactoryBrainstorm({
       readAtMs, shownTaskIds(allCards),
     ), [fastLaneTasks, readAtMs, allCards, shownOwnerIds],
   )
-  const { asks, markAnswered } = useOpenAsks({ isShown })
-  const decisions = useMemo(() => (shownOwnerIds === null ? decisionItems(allCards, asks) : decisionItems(
-    allCards.filter((card) => isOwnedBy(card, shownOwnerIds)),
-    // Asks of waves and tasks name no session and must not go unseen
-    asks.filter(({ asker }) => !asker.session || shownOwnerIds.has(asker.session)),
-  )), [allCards, asks, shownOwnerIds])
+  const decisions = useMemo(
+    () => decisionItems(shownOwnerIds === null ? allCards : allCards.filter((card) => isOwnedBy(card, shownOwnerIds))),
+    [allCards, shownOwnerIds],
+  )
   const listedSections = useMemo(() => OVERVIEW_SECTIONS.flatMap((key): ListedSection[] => {
     const wholeSection = sections.find((candidate) => candidate.key === key) ?? emptySection(key)
     const section = shownOwnerIds === null
@@ -318,7 +315,7 @@ export function FactoryBrainstorm({
           {decisions.length > 0 && (
             <SectionToggle title="Decide" count={decisions.length} isOpen={isDecideOpen} onToggle={() => setIsDecideOpen(!isDecideOpen)}>
               <DecideInbox items={decisions} brainstorm={brainstorm} expandedId={expandedDecisionId} onToggle={toggleDecision}
-                onOpenPlan={openPlan} onAskAnswered={markAnswered} />
+                onOpenPlan={openPlan} />
             </SectionToggle>
           )}
           {/* Empty groups before the first answer would read as "no plans" */}

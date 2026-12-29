@@ -67,7 +67,6 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/liveProgress.ts`](service/liveProgress.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/models.ts`](service/models.ts.md)
-- [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](service/toolHooks.ts.md)
@@ -77,13 +76,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiRecord`](#interface-PiRecord) | type | ×10 | ×27 | An event, or a command and its response. | `packages/harness-bridge/src/pi/piProcess.ts:14` |
+| [`PiRecord`](#interface-PiRecord) | type | ×9 | ×26 | An event, or a command and its response. | `packages/harness-bridge/src/pi/piProcess.ts:14` |
 | [`PiProcess`](#interface-PiProcess) | class | ×2 | ×5 |  | `packages/harness-bridge/src/pi/piProcess.ts:61-223` |
 | [`signalProcessGroup`](#interface-signalProcessGroup) | function | ×1 | ×2 | A group already gone is ignored; any other failure is only logged. | `packages/harness-bridge/src/pi/piProcess.ts:226-233` |
 
 <a id="interface-PiRecord"></a>
 
-**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:14` · type · ×10 files · ×27 uses
+**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:14` · type · ×9 files · ×26 uses
 
 ```ts
 export type PiRecord

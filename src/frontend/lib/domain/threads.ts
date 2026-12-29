@@ -282,8 +282,6 @@ export type ThreadServerFrame =
   | { type: "tool_status_changed"; threadId: ThreadId }
   /** A tool server raised a notice on the thread; shown live, never stored. */
   | { type: "tool_notice"; threadId: ThreadId; notice: ToolNotice }
-  /** The open decision asks changed: read `GET /api/decisions/asks` again. */
-  | { type: "asks_changed" }
   /** The decided list changed: read it again. */
   | { type: "decided_changed" }
 

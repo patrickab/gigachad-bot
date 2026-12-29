@@ -621,25 +621,13 @@ export type RunEndDecision =
   /** Unread steer and queued messages are dropped; the turn of a queued one then awaits as `interrupted`. */
   | { action: "stop" };
 
-export type RunUsage = {
-  session: SessionId;
-  turn: TurnId;
-  /**
-   * Cumulative for the active run so far. A count the harness reports only at the run's end is 0 until then.
-   */
-  run: TurnUsage;
-  context: ContextUsage;
-};
-/** `stop` interrupts the run. */
-export type UsageDecision = "continue" | "stop";
-
 /** A model answer whose tool calls all ended. */
 export type RunStep = {
   session: SessionId;
   turn: TurnId;
   /** The calls of the step in order; `name` as in `tool_call` items. */
   calls: { callId: string; name: string; isError: boolean }[];
-  /** Cumulative for the active run, this step included, as `RunUsage.run`. */
+  /** Cumulative for the active run, this step included. */
   run: TurnUsage;
 };
 export type StepDecision =
@@ -702,14 +690,9 @@ export type RunHooks = {
   onRunEnd?(run: RunEnd): Awaitable<RunEndDecision>;
   /**
    * The engine stopped following the session because it cannot be reached, so no further run end is reported; the calls
-   * of `onRunEnd` have returned. Needs `onRunEnd` or `onUsage`.
+   * of `onRunEnd` have returned. Needs `onRunEnd`.
    */
   onFollowLost?(error: EngineError): Awaitable<void>;
-  /**
-   * Called after each usage update of an active run, one call at a time per session; of the updates during a call only the
-   * latest is reported. Throwing counts as `continue`.
-   */
-  onUsage?(usage: RunUsage): Awaitable<UsageDecision>;
   /**
    * Called once per step that another request would follow, never for the answer that ends the run. That request waits
    * for the decision, and no tool of the session runs meanwhile. Throwing counts as `continue`. Capability `stepHooks`.

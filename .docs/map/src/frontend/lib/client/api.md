@@ -113,7 +113,6 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`StoreItem`](api/library.ts.md#interface-StoreItem) | type | ×2 | ×7 |  | `src/frontend/lib/client/api/library.ts:6` |
 | [`StoreItemDetail`](api/library.ts.md#interface-StoreItemDetail) | type | ×2 | ×2 |  | `src/frontend/lib/client/api/library.ts:7` |
 | [`addFileRoot`](api/fileroots.ts.md#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:46-48` |
-| [`answerAsk`](api/decisions.ts.md#interface-answerAsk) | function | ×2 | ×2 | Answer an ask; the returned one's `delivery` says whether that reached the asker. Rejects with ApiError 409 once… | `src/frontend/lib/client/api/decisions.ts:14-17` |
 | [`applyArchitectureOperations`](api/architecture.ts.md#interface-applyArchitectureOperations) | function | ×2 | ×3 | Apply `ops` to the current model; rejects with ApiError 400 and a reason when one no longer fits it. `file` is where… | `src/frontend/lib/client/api/architecture.ts:22-24` |
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:174-176` |
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/api/index.ts:30` |
@@ -307,10 +306,9 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`listAllDocuments`](api/documents.ts.md#interface-listAllDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:14` |
 | [`listChatHistories`](api/chat.ts.md#interface-listChatHistories) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:39-41` |
 | [`listChatHistories`](api/chat.ts.md#interface-listChatHistories) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:7` |
-| [`listDecided`](api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first. | `src/frontend/lib/client/api/decisions.ts:20-23` |
+| [`listDecided`](api/decisions.ts.md#interface-listDecided) | function | ×1 | ×1 | The factory's decisions of the session `origin`, newest first. | `src/frontend/lib/client/api/decisions.ts:6-9` |
 | [`listNotes`](api/documents.ts.md#interface-listNotes) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:26-28` |
 | [`listNotes`](api/documents.ts.md#interface-listNotes) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:14` |
-| [`listOpenAsks`](api/decisions.ts.md#interface-listOpenAsks) | function | ×1 | ×1 | The open asks, oldest first. | `src/frontend/lib/client/api/decisions.ts:8-11` |
 | [`listPlugins`](api/plugins.ts.md#interface-listPlugins) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/plugins.ts | `src/frontend/lib/client/api/index.ts:21` |
 | [`listPlugins`](api/plugins.ts.md#interface-listPlugins) | function | ×1 | ×1 | The plugins of every project that has one, by project slug. | `src/frontend/lib/client/api/plugins.ts:9-11` |
 | [`listProjectDocuments`](api/documents.ts.md#interface-listProjectDocuments) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:18-20` |
@@ -332,7 +330,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`openDefaultWorktree`](api/git.ts.md#interface-openDefaultWorktree) | function | ×1 | ×1 | Open the inferred default branch without pulling or switching the main checkout. | `src/frontend/lib/client/api/git.ts:17-19` |
 | [`openPdfAnnotations`](api/canvases.ts.md#interface-openPdfAnnotations) | function | ×1 | ×1 | Annotation canvas key of a PDF, shared by every copy with the same bytes. Creates the empty canvas on first use. | `src/frontend/lib/client/api/canvases.ts:7-10` |
 | [`openWorkbenchChat`](api/workbench.ts.md#interface-openWorkbenchChat) | function | ×1 | ×4 | Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or a stored canvas key) and make it the… | `src/frontend/lib/client/api/workbench.ts:80-87` |
-| [`overruleDecided`](api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Overrule a decision and tell its decider. Rejects with ApiError 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:26-28` |
+| [`overruleDecided`](api/decisions.ts.md#interface-overruleDecided) | function | ×1 | ×1 | Overrule a decision and tell its decider. Rejects with ApiError 409 once overruled. | `src/frontend/lib/client/api/decisions.ts:12-14` |
 | [`pastePiVideo`](api/pi.ts.md#interface-pastePiVideo) | function | ×1 | ×1 | Store `video` in `.pi/pastes/` of `scope`'s folder, resolves to its path relative to that folder (what follows `@`). | `src/frontend/lib/client/api/pi.ts:30-33` |
 | [`pickPreviewModel`](api/system.ts.md#interface-pickPreviewModel) | function | ×1 | ×1 | Let this preview run `model`, a stored selector. Only for a pick in a model menu. | `src/frontend/lib/client/api/system.ts:61-63` |
 | [`pinThread`](api/threads.ts.md#interface-pinThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
@@ -684,14 +682,6 @@ export type StoreItemDetail
 ```ts
 export async function addFileRoot(path: string): Promise<void>
 ```
-
-**`answerAsk`** · `src/frontend/lib/client/api/decisions.ts:14-17` · function · ×2 files · ×2 uses
-
-```ts
-export async function answerAsk(askId: string, choice: AskAnswerChoice): Promise<Ask>
-```
-
-Answer an ask; the returned one's `delivery` says whether that reached the asker. Rejects with ApiError 409 once answered.
 
 **`applyArchitectureOperations`** · `src/frontend/lib/client/api/architecture.ts:22-24` · function · ×2 files · ×3 uses
 
@@ -1989,13 +1979,13 @@ export async function listChatHistories(signal?: AbortSignal): Promise<ChatHisto
 
 Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-listChatHistories)
 
-**`listDecided`** · `src/frontend/lib/client/api/decisions.ts:20-23` · function · ×1 files · ×1 uses
+**`listDecided`** · `src/frontend/lib/client/api/decisions.ts:6-9` · function · ×1 files · ×1 uses
 
 ```ts
-export async function listDecided(origin: string | null = null): Promise<DecidedEntry[]>
+export async function listDecided(origin: string): Promise<DecidedEntry[]>
 ```
 
-Recorded entries, plus the factory's decisions of the Pi session `origin` when given; newest first.
+The factory's decisions of the session `origin`, newest first.
 
 **`listNotes`** · `src/frontend/lib/client/api/documents.ts:26-28` · function · ×1 files · ×1 uses
 
@@ -2006,14 +1996,6 @@ export async function listNotes(signal?: AbortSignal): Promise<ProjectDocument[]
 **`listNotes`** · `src/frontend/lib/client/api/index.ts:14` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](api/documents.ts.md#interface-listNotes)
-
-**`listOpenAsks`** · `src/frontend/lib/client/api/decisions.ts:8-11` · function · ×1 files · ×1 uses
-
-```ts
-export async function listOpenAsks(): Promise<Ask[]>
-```
-
-The open asks, oldest first.
 
 **`listPlugins`** · `src/frontend/lib/client/api/index.ts:21` · re-export · ×1 files · ×1 uses
 
@@ -2156,7 +2138,7 @@ Open the chat of *path* (an absolute file, LaTeX project folder or notebook, or 
 - *threadId* resumes that thread, *new* starts one, otherwise the active thread resumes (a new one without)
 - *model* applies to a new thread only (none: the role's defaults), a resumed one keeps its own
 
-**`overruleDecided`** · `src/frontend/lib/client/api/decisions.ts:26-28` · function · ×1 files · ×1 uses
+**`overruleDecided`** · `src/frontend/lib/client/api/decisions.ts:12-14` · function · ×1 files · ×1 uses
 
 ```ts
 export async function overruleDecided(overrule: OverruleRequest): Promise<DecidedEntry>

@@ -148,7 +148,7 @@ A new setting goes into exactly one registry:
 | User memory | memory-store files under `~/.pi/memory_store`, written only by genai-host. Its Pi extension `genai-host/extensions/user-memory.ts` reads them into a session's prompt |
 | Token usage | PostgreSQL `usage_*`, host-wide, rebuilt from the session files of Pi, OMP, Claude Code and Codex by `lib/model_access/usage_report.py`, with a copy of the other hosts' records kept by `lib/machine_sync/usage_sync.py` |
 | Project plugins | Disk, `~/.config/gigachad/plugins/<project>/<plugin>/`: one set per host, no user |
-| Decision asks | PostgreSQL, host-wide: no user column |
+| Overrules of decisions taken for the owner | PostgreSQL `decision_overrules`, host-wide: no user column |
 | Diff notes, drafts, device settings | The browser |
 
 Four folders in the home directory hold state, and all but the zettelkasten are shared by several programs. Each can be moved; paths in this document name the defaults.
@@ -399,7 +399,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 - **Own behaviour**: deleting a merged task reverts its commit in the checkout, after a dry run that refuses another checked-out branch, an open revert, merge or rebase, and conflicts with later commits or uncommitted changes. The revert comes last because it rewrites files a dev server watches.
 - **Task diffs** are computed in the backend (`lib/factory_client/factory_task_code.py`). The task's folder counts only while git shows it on the task's branch, because the factory reuses folders; else the branch or the merged commit does. The base of an unmerged task comes from the factory (`base` of `tasks.diff`), which leaves out the predecessors a task is stacked on; a release without that field gets the merge base with the target.
 - **Answer types** in `src/frontend/lib/factory-answers/` are committed copies of what `packages/agent-factory` of the same checkout publishes, so builds need no installed release. `scripts/sync-factory-answers.sh` writes them and the `openapi` check fails while one is stale; never edit them.
-- **Decisions** (`lib/threads/decision_asks.py`): an answer is stored first, then delivered to the asking task, else its wave, else the thread of its session. A session that is no thread of the app stays pending, and nothing sends it later. A failed delivery keeps the answer.
+- **Decisions** taken for the owner (`lib/threads/decisions.py`): an overrule is stored first, then delivered to the thread of the session that decided. A session that is no thread of the app stays pending, and nothing sends it later. A failed delivery keeps the overrule.
 
 ### Previews
 

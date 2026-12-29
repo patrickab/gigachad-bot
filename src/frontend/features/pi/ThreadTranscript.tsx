@@ -29,6 +29,7 @@ import { factoryNoticesOf, hasWaveSummary, type FactoryNotice } from "@/lib/doma
 import "./BrainstormDiffNotice"
 import "./FactoryNotices"
 import "./FactoryTool"
+import "./MemoryTool"
 import { FactoryViewProvider, useIsAgentTextShown, type FactoryView } from "./factoryView"
 import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
 import { FactoryNoticeRows, WaveSummary } from "./FactoryNoticeRows"

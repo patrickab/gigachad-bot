@@ -40,7 +40,6 @@ Facts:
 - [`src/frontend/hooks/useDocumentChat.ts`](useDocumentChat.ts.md)
 - [`src/frontend/hooks/useFactoryNotices.ts`](useFactoryNotices.ts.md)
 - [`src/frontend/hooks/useFactoryRead.ts`](useFactoryRead.ts.md)
-- [`src/frontend/hooks/useOpenAsks.ts`](useOpenAsks.ts.md)
 - [`src/frontend/hooks/useRefreshed.ts`](useRefreshed.ts.md)
 
 ## Interfaces
@@ -48,7 +47,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`usePolling`](#interface-usePolling) | function | ×14 | ×15 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
-| [`usePageVisible`](#interface-usePageVisible) | function | ×8 | ×8 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
+| [`usePageVisible`](#interface-usePageVisible) | function | ×7 | ×7 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 
 <a id="interface-usePolling"></a>
 
@@ -66,7 +65,7 @@ Run `load` at once and then every `intervalMs`, never twice at the same time.
 
 <a id="interface-usePageVisible"></a>
 
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×8 files · ×8 uses
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×7 files · ×7 uses
 
 ```ts
 export function usePageVisible(): boolean

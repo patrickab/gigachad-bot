@@ -54,15 +54,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`observeThreadSocket`](#interface-observeThreadSocket) | function | ×4 | ×4 | Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve. | `src/frontend/lib/client/streams/threadSocket.ts:219-229` |
-| [`isThreadSocketOpen`](#interface-isThreadSocketOpen) | function | ×2 | ×3 | Whether changes are heard now: one made while the socket is not open is announced to nobody here. | `src/frontend/lib/client/streams/threadSocket.ts:195-197` |
-| [`subscribeThread`](#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread, in place of its earlier subscriber. Returns the unsubscribe, after which a new watch reloads it. | `src/frontend/lib/client/streams/threadSocket.ts:200-216` |
-| [`SocketObserver`](#interface-SocketObserver) | interface | ×0 | ×0 | Hears what changes in any thread. | `src/frontend/lib/client/streams/threadSocket.ts:25-35` |
+| [`observeThreadSocket`](#interface-observeThreadSocket) | function | ×3 | ×3 | Hear of changes in any thread while a thread is watched, with `hold` also otherwise. Returns the unobserve. | `src/frontend/lib/client/streams/threadSocket.ts:214-224` |
+| [`isThreadSocketOpen`](#interface-isThreadSocketOpen) | function | ×2 | ×3 | Whether changes are heard now: one made while the socket is not open is announced to nobody here. | `src/frontend/lib/client/streams/threadSocket.ts:190-192` |
+| [`subscribeThread`](#interface-subscribeThread) | function | ×1 | ×1 | Watch one thread, in place of its earlier subscriber. Returns the unsubscribe, after which a new watch reloads it. | `src/frontend/lib/client/streams/threadSocket.ts:195-211` |
+| [`SocketObserver`](#interface-SocketObserver) | interface | ×0 | ×0 | Hears what changes in any thread. | `src/frontend/lib/client/streams/threadSocket.ts:25-34` |
 | [`ThreadSubscriber`](#interface-ThreadSubscriber) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/threadSocket.ts:8-22` |
 
 <a id="interface-observeThreadSocket"></a>
 
-**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:219-229` · function · ×4 files · ×4 uses
+**`observeThreadSocket`** · `src/frontend/lib/client/streams/threadSocket.ts:214-224` · function · ×3 files · ×3 uses
 
 ```ts
 export function observeThreadSocket(observer: SocketObserver, { hold = false }: { hold?: boolean } = {}): () => void
@@ -72,7 +72,7 @@ Hear of changes in any thread while a thread is watched, with `hold` also otherw
 
 <a id="interface-isThreadSocketOpen"></a>
 
-**`isThreadSocketOpen`** · `src/frontend/lib/client/streams/threadSocket.ts:195-197` · function · ×2 files · ×3 uses
+**`isThreadSocketOpen`** · `src/frontend/lib/client/streams/threadSocket.ts:190-192` · function · ×2 files · ×3 uses
 
 ```ts
 export function isThreadSocketOpen(): boolean
@@ -82,7 +82,7 @@ Whether changes are heard now: one made while the socket is not open is announce
 
 <a id="interface-subscribeThread"></a>
 
-**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:200-216` · function · ×1 files · ×1 uses
+**`subscribeThread`** · `src/frontend/lib/client/streams/threadSocket.ts:195-211` · function · ×1 files · ×1 uses
 
 ```ts
 export function subscribeThread(threadId: ThreadId, subscriber: ThreadSubscriber): () => void
@@ -92,7 +92,7 @@ Watch one thread, in place of its earlier subscriber. Returns the unsubscribe, a
 
 <a id="interface-SocketObserver"></a>
 
-**`SocketObserver`** · `src/frontend/lib/client/streams/threadSocket.ts:25-35` · interface · ×0 files · ×0 uses
+**`SocketObserver`** · `src/frontend/lib/client/streams/threadSocket.ts:25-34` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SocketObserver

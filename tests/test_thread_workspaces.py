@@ -1479,6 +1479,40 @@ def test_a_session_is_told_again_that_it_reads_after_a_turn_was_removed(client, 
     assert ["You now read the main checkout" in text for text in fake_engine.added] == [True, True]
 
 
+def test_a_session_is_told_its_new_worktree_again_after_a_turn_was_removed(client, folders, fake_engine, factory, monkeypatch):
+    thread_id = _start(client, folders)
+    factory.end("released")
+    _send(client, thread_id, "go on")
+    _remove_turn(client, monkeypatch, thread_id)
+    _send(client, thread_id, "go on differently")
+    _send(client, thread_id, "and more")
+
+    assert [str(factory.fresh_folder) in text for text in fake_engine.added] == [True, True]
+    assert ["another session may work there" in text for text in fake_engine.added] == [True, True]
+
+
+def test_an_open_conflict_is_told_again_after_a_turn_was_removed(client, folders, fake_engine, factory, monkeypatch):
+    thread_id = _start(client, folders)
+    factory.view["behind"] = 1
+    factory.conflict = CONFLICT
+    _send(client, thread_id, "go on")
+    _send(client, thread_id, "and more")
+    _remove_turn(client, monkeypatch, thread_id)
+    _send(client, thread_id, "go on differently")
+
+    assert ["This worktree conflicts with `master`" in text for text in fake_engine.added] == [True, True]
+
+
+def test_a_session_that_never_left_its_worktree_is_told_nothing_after_a_turn_was_removed(
+    client, folders, fake_engine, monkeypatch
+):
+    thread_id = _start(client, folders)
+    _remove_turn(client, monkeypatch, thread_id)
+    _send(client, thread_id, "go on")
+
+    assert fake_engine.added == []
+
+
 def test_the_note_of_the_move_survives_a_refused_send(client, folders, fake_engine, factory):
     thread_id = _start(client, folders)
     factory.end("released")

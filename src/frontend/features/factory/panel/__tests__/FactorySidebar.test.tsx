@@ -5,7 +5,7 @@ import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import { ApiError } from "@/lib/client"
 import type { Brainstorm } from "@/lib/domain/brainstorm"
 
-const api = vi.hoisted(() => ({ callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), listOpenAsks: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})) }))
+const api = vi.hoisted(() => ({ callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})) }))
 
 const notices = vi.hoisted(() => ({ listeners: new Set<() => unknown>() }))
 
@@ -77,7 +77,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   scrolledCards.length = 0
-  // A thread socket that never opens: each opening would read the asks and decisions again, at its own moment
+  // A thread socket that never opens: each opening would read the decisions again, at its own moment
   stubFakeSocket()
   api.callFactory.mockImplementation(async (action: string) => {
     if (action === "brainstorm.get") return BRAINSTORM
@@ -278,12 +278,11 @@ describe("FactorySidebar reads", () => {
       if (action === "release.status") return CAPTURED_RELEASE_STATUS
       throw new ApiError("unknown", 404, "not_found")
     })
-    const overview = (isShown: boolean) => <FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin={null} isShown={isShown} onOpenItem={vi.fn()} selectedId={null} revealDecisionId={null} onRevealed={vi.fn()} />
+    const overview = (isShown: boolean) => <FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin="session-1" isShown={isShown} onOpenItem={vi.fn()} selectedId={null} revealDecisionId={null} onRevealed={vi.fn()} />
     const { rerender } = render(overview(true))
     const readCounts = () => [
       ...READS.map((read) => api.callFactory.mock.calls.filter(([action]) => action === read).length),
       api.listDecided.mock.calls.length,
-      api.listOpenAsks.mock.calls.length,
     ]
     await screen.findByRole("group", { name: "Map idea" })
     await screen.findByRole("group", { name: RUNNING_TASK.title })
