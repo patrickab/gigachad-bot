@@ -443,7 +443,7 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
   - A full view of a mapped directory names its test directories (`testDirectories`)
 - Unknown entry: a requested path that is neither a directory (resp. file) of the map nor a test one (absent, excluded, a rendered file, malformed) is answered `{ kind: "unknown", path }` and fails nothing else
 - File usage (`readFileUsages`, `ts/usage.ts`, no view of this contract): per export its users and the files that hand it on, and the tests that load the file; computed from imports, stored nowhere, test files and helpers included
-  - `renderFileUsages` writes it with production users and tests apart; `none found` is not `unused`: dynamic paths, mocked module paths and names sent across a wire do not show
+  - `renderFileUsages` writes it with production users and tests apart; `none found` is not `unused`: a use inside the file itself, by a dynamic path, a mocked module path or a name sent across a wire or process does not show
 - Only `store_malformed` (and `grammar_unavailable`) rejects the whole call; reads create nothing but the checkout record and the parse cache
 - Text renderers, pure, compact markdown to embed and never parse:
   - `renderRepositoryIndex`: nested bullets like the module map, each line a name, its state marker (`?` unexplored, `!` stale; a file's note markers) and its summary; a file's entry line in parentheses

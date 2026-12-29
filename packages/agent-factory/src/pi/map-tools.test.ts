@@ -88,6 +88,9 @@ test("map_read of one directory with `files` answers the index of everything bel
   mkdirSync(join(repo, "lib"));
   writeFileSync(join(repo, "src/pi/b.ts"), "/** B-HEADER */\n");
   writeFileSync(join(repo, "lib/c.ts"), "/** C-HEADER */\n");
+  mkdirSync(join(repo, "test"));
+  writeFileSync(join(repo, "test/helper.ts"), "/** HELPER-HEADER */\n");
+  writeFileSync(join(repo, "test/d.test.ts"), "/** D-HEADER */\n");
   git(repo, "add", "-A");
   git(repo, "commit", "--quiet", "-m", "nested");
   const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
@@ -101,6 +104,12 @@ test("map_read of one directory with `files` answers the index of everything bel
   const withFiles = await textOf({ directories: ["src"], files: true });
   for (const present of ["a.ts", "b.ts"]) expect(withFiles).toContain(present);
   expect(withFiles).not.toContain("c.ts");
+
+  // The index leaves test directories out: their own view answers
+  expect(await textOf({ directories: ["test"], files: true })).toContain("d.test.ts");
+  const helpersOnly = await textOf({ directories: ["test"], files: false });
+  expect(helpersOnly).toContain("helper.ts");
+  expect(helpersOnly).not.toContain("d.test.ts");
 
   expect(await textOf({ directories: ["missing"], files: true })).toContain("unknown");
   expect(await textOf({ directories: [""], files: true })).toBe(await textOf({ files: true }));

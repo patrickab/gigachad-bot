@@ -230,6 +230,18 @@ test("a usage of an export without any user claims no more than that none was fo
   expect(exportBlock([])).toEqual(["add:12", "  production: none found", "  tests: none found"]);
 });
 
+test("a usage of a file without export rows names its importers", () => {
+  const usage: FileUsage = {
+    path: "lib/a.json",
+    importedBy: ["app/x.ts"],
+    exports: [],
+    wholeFileImportedBy: [],
+    tests: [],
+    indirectTestCount: 0,
+  };
+  expect(renderFileUsages([usage.path], new Map([[usage.path, usage]]))).toContain("Imported by: app/x.ts\n");
+});
+
 test("a path without a usage is said to be no source file of the tree", () => {
   expect(renderFileUsages(["nowhere/x.ts"], new Map())).toContain("# nowhere/x.ts\nNot a source file of the tree.");
 });

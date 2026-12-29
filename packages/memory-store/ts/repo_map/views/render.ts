@@ -226,7 +226,8 @@ export function renderMapViews(entries: MapViewEntry[]): string {
   return `${entries.map(renderEntry).join("\n\n")}\n`;
 }
 
-const USAGE_LIMITS = "Read from imports: a use by a dynamic path, a mocked module path or a name sent across a wire or process does not show.";
+const USAGE_LIMITS =
+  "Read from the imports of other files: a use inside the file itself, by a dynamic path, a mocked module path or a name sent across a wire or process does not show.";
 
 function pathList(paths: readonly string[]): string {
   return paths.length === 0 ? "none found" : paths.join(", ");
@@ -246,13 +247,15 @@ function exportUsageLines(exports: readonly ExportUsage[]): string[] {
 }
 
 function renderFileUsage(usage: FileUsage): string {
-  const { path, exports, wholeFileImportedBy, tests, indirectTestCount } = usage;
+  const { path, importedBy, exports, wholeFileImportedBy, tests, indirectTestCount } = usage;
   const lines = [`# ${path}`];
   if (wholeFileImportedBy.length > 0) {
     lines.push(`Imported whole by ${pathList(wholeFileImportedBy)}: any export may be used there.`);
   }
   const exportsByUsers = Map.groupBy(exports, ({ usedBy, handedOnBy }) => JSON.stringify([usedBy, handedOnBy]));
-  lines.push(...(exports.length === 0 ? ["No export found."] : [...exportsByUsers.values()].flatMap(exportUsageLines)));
+  // Without export rows, as for a JSON file, the file's importers are the only users to name
+  const noExportLine = importedBy.length === 0 ? "No export found." : `No export found. Imported by: ${pathList(importedBy)}`;
+  lines.push(...(exports.length === 0 ? [noExportLine] : [...exportsByUsers.values()].flatMap(exportUsageLines)));
   lines.push(`Tests that load it: ${pathList(tests)}`);
   if (indirectTestCount > 0) {
     lines.push(`Further tests that load it only through other files: ${indirectTestCount} (\`repo-map affected-tests . ${path}\` lists them all)`);

@@ -1,6 +1,6 @@
 /**
  * Answers who uses a file, computed from the code of the working tree or a commit: its importers, the users of each
- * name it offers and the tests that load it. A use by a dynamic path or a mocked module path does not show.
+ * name it offers and the tests that load it. A use inside the file itself, by a dynamic path or a mocked module path does not show.
  */
 import { filesReaching, loadersByPath, readImportGraph, testConfigurations, type ImportGraph } from "./affected-tests.ts";
 import type { FileAnalysis, ImportRecord, ReExport } from "./analysis/index.ts";
