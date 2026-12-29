@@ -323,13 +323,13 @@ What a message sets off:
 | To | Effect |
 |---|---|
 | a coder | [A coder's messages](#a-coders-messages) |
-| an orchestrator | A question, an answer, the return of its own question and any message of the owner start a turn as soon as the wave may take one. A plain message of another orchestrator, a supervisor or a reviewer starts none. A turn gets everything waiting at its start, and what arrives meanwhile between its steps |
+| an orchestrator | Any message starts a turn while its wave orchestrates or builds, except one that came back more than a day after it was sent; in another stage it waits for the next turn. A turn gets everything waiting at its start, and what arrives meanwhile between its steps, so several messages cost one turn |
 | a reviewer or an architect | Goes into its running turn |
 | a supervisor | A turn in its session, at once or when that session can take it. Until then the message waits |
 | the planner | Nothing: it reads its messages at its next run, and they count as read once that run succeeded |
 
 - **A question carries what the asker does meanwhile** (`default`). Only a coder asking its partner and an orchestrator asking its supervisor may leave it out: then the coder's task pauses, or the wave rests once nothing else can go on, until the answer
-- **The orchestrator's question is also the wave's notice**: the supervisor replies with `intercom`, or with `waves.message`, which is how the owner answers from the app
+- **The orchestrator's question is also the wave's notice**: the supervisor answers with `waves.message`, as the owner does from the app. The question's text names that call with the question's id, a coder's names `tasks.message`: a chat that owns a plan need not hold the factory's `intercom`
 - **Nothing is lost silently**: a message its recipient can no longer get, e.g. because its wave ended, comes back to its sender
 - **An agreement counts only once it is written down** in the graph (a link), a specification or a contract. The message itself changes nothing and binds nobody: only what is written there does the factory act on, and later agents never see the conversation
 - **Same name, other pools**: genai-host's `intercom` is for messages between the user's sessions, whatever they work on. The factory's agents are no members there
@@ -359,8 +359,8 @@ What a message to the coder does:
 | merging | Waits until the merge ended |
 | done in a wave, dropped or deleted | The coder has ended: the pools return the message |
 
-- **`tasks.message`** (and the message of `tasks.retry`) writes into the coder's pool from the partner's address, so it works for a task that has not started too. It answers the open question; the coder is told whether the owner or the supervisor spoke
-- **The orchestrator is told** what the owner or the supervisor said to its coder, at its next turn
+- **`tasks.message`** (and the message of `tasks.retry`) writes into the coder's pool from the partner's address, so it works for a task that has not started too. It answers the question it names, else the one the task waits with; the answer to another question does not end the wait. The coder is told whether the owner or the supervisor spoke
+- **The orchestrator is told** what the owner or the supervisor said to its coder, in a turn of its own or the running one
 
 For the orchestrator:
 

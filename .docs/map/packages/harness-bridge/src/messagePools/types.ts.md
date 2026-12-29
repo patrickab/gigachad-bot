@@ -41,10 +41,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Address`](#interface-Address) | type | ×5 | ×22 | A plain session is addressed by its own id. No session id starts with `post:`. | `packages/harness-bridge/src/messagePools/types.ts:12` |
-| [`PoolMessage`](#interface-PoolMessage) | type | ×5 | ×30 |  | `packages/harness-bridge/src/messagePools/types.ts:45-62` |
+| [`PoolMessage`](#interface-PoolMessage) | type | ×5 | ×32 |  | `packages/harness-bridge/src/messagePools/types.ts:45-62` |
 | [`PoolOwner`](#interface-PoolOwner) | interface | ×4 | ×8 | Says who is in the pools; asked at each use. `seatsOf`, `members` and `standing` agree with each other, and reject when… | `packages/harness-bridge/src/messagePools/types.ts:83-103` |
 | [`MessageId`](#interface-MessageId) | type | ×3 | ×4 |  | `packages/harness-bridge/src/messagePools/types.ts:13` |
-| [`MessagePools`](#interface-MessagePools) | interface | ×3 | ×6 | The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart. | `packages/harness-bridge/src/messagePools/types.ts:121-151` |
+| [`MessagePools`](#interface-MessagePools) | interface | ×3 | ×6 | The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart. | `packages/harness-bridge/src/messagePools/types.ts:121-153` |
 | [`MessageRecord`](#interface-MessageRecord) | type | ×3 | ×3 | A stored message with what became of it. | `packages/harness-bridge/src/messagePools/types.ts:65-71` |
 | [`NewPoolMessage`](#interface-NewPoolMessage) | type | ×2 | ×2 | A message the owner's program writes itself. `id`: a UUID of its own, with which it can repeat the call safely. | `packages/harness-bridge/src/messagePools/types.ts:77` |
 | [`PoolMember`](#interface-PoolMember) | type | ×2 | ×5 |  | `packages/harness-bridge/src/messagePools/types.ts:20-32` |
@@ -67,7 +67,7 @@ A plain session is addressed by its own id. No session id starts with `post:`.
 
 <a id="interface-PoolMessage"></a>
 
-**`PoolMessage`** · `packages/harness-bridge/src/messagePools/types.ts:45-62` · type · ×5 files · ×30 uses
+**`PoolMessage`** · `packages/harness-bridge/src/messagePools/types.ts:45-62` · type · ×5 files · ×32 uses
 
 ```ts
 export type PoolMessage
@@ -94,7 +94,7 @@ export type MessageId
 
 <a id="interface-MessagePools"></a>
 
-**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:121-151` · interface · ×3 files · ×6 uses
+**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:121-153` · interface · ×3 files · ×6 uses
 
 ```ts
 export interface MessagePools

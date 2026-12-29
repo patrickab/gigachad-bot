@@ -62,7 +62,6 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
-- [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -95,15 +94,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:71-122` |
-| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone… | `packages/agent-factory/src/wave/wave-build.ts:588-605` |
-| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:558-563` |
-| [`ruleOnReview`](#interface-ruleOnReview) | function | ×1 | ×1 | The orchestrator's turn on the disputed findings of `review`, recorded once it ended, also without a ruling. A turn cut… | `packages/agent-factory/src/wave/wave-build.ts:566-571` |
-| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:449-468` |
+| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:69-120` |
+| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone… | `packages/agent-factory/src/wave/wave-build.ts:574-591` |
+| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:544-549` |
+| [`ruleOnReview`](#interface-ruleOnReview) | function | ×1 | ×1 | The orchestrator's turn on the disputed findings of `review`, recorded once it ended, also without a ruling. A turn cut… | `packages/agent-factory/src/wave/wave-build.ts:552-557` |
+| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:447-466` |
 
 <a id="interface-build"></a>
 
-**`build`** · `packages/agent-factory/src/wave/wave-build.ts:71-122` · function · ×1 files · ×1 uses
+**`build`** · `packages/agent-factory/src/wave/wave-build.ts:69-120` · function · ×1 files · ×1 uses
 
 ```ts
 export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], surroundingsOf: SurroundingsOf): Promise<Next>
@@ -115,7 +114,7 @@ it to `building`); a standstill its orchestrator, if any, was told of makes the 
 
 <a id="interface-recordChangelog"></a>
 
-**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:588-605` · function · ×1 files · ×1 uses
+**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:574-591` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[]): Promise<void>
@@ -130,7 +129,7 @@ only resolved a conflict aside: the entry describes the wave's own change, and e
 
 <a id="interface-rule"></a>
 
-**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:558-563` · function · ×1 files · ×1 uses
+**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:544-549` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string): Promise<void>
@@ -143,7 +142,7 @@ once it ended: what it left unruled then reaches the supervisor (`notify.ts`). A
 
 <a id="interface-ruleOnReview"></a>
 
-**`ruleOnReview`** · `packages/agent-factory/src/wave/wave-build.ts:566-571` · function · ×1 files · ×1 uses
+**`ruleOnReview`** · `packages/agent-factory/src/wave/wave-build.ts:552-557` · function · ×1 files · ×1 uses
 
 ```ts
 export async function ruleOnReview(fold: WaveFold, review: WaveTaskReview | WaveFinalReview): Promise<void>
@@ -153,7 +152,7 @@ The orchestrator's turn on the disputed findings of `review`, recorded once it e
 
 <a id="interface-relayReason"></a>
 
-**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:449-468` · function · ×0 files · ×0 uses
+**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:447-466` · function · ×0 files · ×0 uses
 
 ```ts
 export function relayReason(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): WakeUp | null

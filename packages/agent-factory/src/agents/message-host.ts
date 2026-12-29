@@ -14,7 +14,7 @@ import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import { openMessagePools, type Address, type MessagePools, type MessageId, type MessageRecord, type NewPoolMessage, type PoolMessage, type PoolOwner, type PostAddress } from "harness-bridge/message-pools";
 import type { Tool } from "harness-bridge/tools";
 import { errorText, FactoryError, isRecord, type FactoryErrorCode } from "../base/util.ts";
-import type { PoolKind } from "./messages.ts";
+import { answeringCall, type PoolKind } from "./messages.ts";
 import { MESSAGE_TOOL_NAME } from "./session-figures.ts";
 import { MESSAGE_STORE_FILE } from "./tool-server.ts";
 
@@ -29,8 +29,8 @@ export type MessageRequest =
   | { op: "standingChanged"; address: Address }
   | { op: "callPoolTool"; session: string; input: unknown };
 
-/** An undelivered message with what its agent reads. */
-export type PendingMessage = { message: PoolMessage; text: string; summary: string };
+/** An undelivered message with what its agent reads. `isLateReturn`: it starts no turn. */
+export type PendingMessage = { message: PoolMessage; text: string; summary: string; isLateReturn: boolean };
 
 /** A stored message without what it says. */
 export type MessageTrace = Omit<MessageRecord, "message"> & { id: MessageId; kind: PoolMessage["kind"]; pool: string; from: Address; to: Address; at: string; question: MessageId | null };
@@ -63,12 +63,14 @@ export async function openMessageHost(options: {
     toolName: MESSAGE_TOOL_NAME,
     // A supervisor thread also holds gigachad's `intercom`.
     nameInTexts: `the factory's ${MESSAGE_TOOL_NAME}`,
+    // A chat that owns a plan need not hold the factory's `intercom`.
+    answeringCall,
   });
   const tool: MessagePools["tool"] = { ...pools.tool, call: (input, context) => pools.tool.call(withoutAuthor(input), context) };
 
   async function pendingMessages(post: PostAddress): Promise<PendingMessage[]> {
     const messages = await pools.pending(post);
-    return Promise.all(messages.map(async (message) => ({ message, ...(await pools.textOf(message)) })));
+    return Promise.all(messages.map(async (message) => ({ message, ...(await pools.textOf(message)), isLateReturn: pools.isLateReturn(message) })));
   }
 
   async function callPoolTool(session: string, input: unknown): Promise<{ text: string; isError: boolean }> {

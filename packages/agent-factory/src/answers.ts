@@ -230,7 +230,7 @@ export const WAKE_REASONS = [
   "finding_disputed", // a reviewer did not accept that a finding was rejected
   // relay turn
   "pool_message", // a message came for it
-  "coder_message", // a coder's message waits and no coder is at work
+  "coder_message", // only in records from before every message started a turn: a coder's waited and no coder was at work
   "supervisor_message", // only in records from before the message pools: a message in the wave's log
   "question_answered",
   "contract_changed",

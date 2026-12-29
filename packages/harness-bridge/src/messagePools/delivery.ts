@@ -19,6 +19,7 @@ export interface Delivery extends SessionDelivery {
   pendingPosts(): Promise<PostAddress[]>;
   history(): Promise<MessageRecord[]>;
   pending(post: PostAddress): Promise<PoolMessage[]>;
+  isLateReturn(message: PoolMessage): boolean;
   confirmPost(post: PostAddress, ids: readonly MessageId[]): Promise<void>;
   standingChanged(address: Address): void;
   /** Ends all calls and writes without waiting for calls under way; idempotent. The store stays open. */
@@ -242,6 +243,8 @@ export function createDelivery(options: {
       ensureOpen();
       return (await deliverableMessages(post)).messages;
     },
+
+    isLateReturn: (message) => onOpenStore(() => isLateReturn(message)),
 
     async confirmPost(post, ids) {
       onOpenStore(() => store.markDelivered(post, ids));

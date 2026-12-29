@@ -27,7 +27,7 @@ const inWave = { stateAt: BEFORE_MESSAGES, isWaveTask: true };
 const alone = { stateAt: BEFORE_MESSAGES, isWaveTask: false };
 
 test.each<[string, Parameters<typeof takesUp>[0], MessageName[]]>([
-  ["waiting for the answer to a pool question", { state: "waiting_answer", questionMessage: OPEN_QUESTION, ...inWave }, ["authored", "answer", "authoredForeignAnswer", "returned"]],
+  ["waiting for the answer to a pool question", { state: "waiting_answer", questionMessage: OPEN_QUESTION, ...inWave }, ["authored", "answer", "returned"]],
   ["waiting for the answer to a question from before the pools", { state: "waiting_answer", ...inWave }, ALL],
   ["blocked", { state: "blocked", ...inWave }, ALL_BUT_RETURNED],
   ["waiting for its review", { state: "reviewing", ...inWave }, ALL_BUT_RETURNED],

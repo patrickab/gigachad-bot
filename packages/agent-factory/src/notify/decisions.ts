@@ -15,6 +15,7 @@ import { join } from "node:path";
 import type { FactoryCard } from "../base/card.ts";
 import { findTaskOrPending, isPending } from "../wave/wave-task-steps.ts";
 import type { TaskView } from "../answers.ts";
+import { sessionSummary } from "../task/task-views.ts";
 import { lookWave, taskView } from "../wave/wave-views.ts";
 import { Log, record } from "memory-store";
 import { asksOrchestrator, orchestratorQuestionKey, passedOnQuestionKey, taskNotice, waveNotice } from "./notify.ts";
@@ -77,6 +78,20 @@ export async function taskCause(id: string, asked = false): Promise<Cause | null
   return cause(await taskKey(view));
 }
 
+/** The cause of `tasks.message` on task `id`; null when it answers `question` while the task waits with another one. */
+export async function taskMessageCause(id: string, question?: string): Promise<Cause | null> {
+  if (question !== undefined && (await waitsWithAnotherQuestion(id, question))) return null;
+  return taskCause(id, true);
+}
+
+async function waitsWithAnotherQuestion(id: string, question: string): Promise<boolean> {
+  const found = await findTaskOrPending(id);
+  if (isPending(found)) return false;
+  const { snapshot } = await sessionSummary({ dir: found.sessionDir, id: found.sessionId });
+  const awaited = snapshot?.state === "waiting_answer" ? snapshot.questionMessage : undefined;
+  return awaited !== undefined && awaited !== question;
+}
+
 /** The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision). */
 export async function waveCause(id: string, stages?: readonly WaveStage[]): Promise<Cause | null> {
   const file = await findWave(id);
@@ -85,10 +100,10 @@ export async function waveCause(id: string, stages?: readonly WaveStage[]): Prom
   return cause(answers);
 }
 
-/** The cause of `waves.message` on wave `id`: the orchestrator's open question. */
-export async function orchestratorQuestionCause(id: string): Promise<Cause> {
+/** The cause of `waves.message` on wave `id`: the orchestrator's open question named by `question`, else its newest. */
+export async function orchestratorQuestionCause(id: string, question?: string): Promise<Cause> {
   const file = await findWave(id);
-  return cause(orchestratorQuestionKey(file.declaration.id, file.events));
+  return cause(orchestratorQuestionKey(file.declaration.id, file.events, question));
 }
 
 /** The latest rejection or block among the waves of `plan` that list the contract `name`. */

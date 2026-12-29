@@ -6,16 +6,16 @@
  * - With a `message` id it is open while no `answered` names the id, wherever in the log: the answer may come first
  * - Without one (the factory's own) a later `answered` `null` closes it, in logs from before the pools a `message`
  * - Only an open question without a `default` rests the wave; one with a default is still open
- * - An answer to one without an id wakes the orchestrator through its `answered` event (`untoldAnswerCount`): the message
- *   itself looks like any plain one
+ * - The answer to one without an id is recorded as an `answered` event, due until a settled turn was told of it
+ *   (`untoldAnswerCount`)
  * - The recording functions append under the log's lock, once per id. The text of an answer stays in the pool
  *
  * A coder's (contract coder-build, "The orchestrator"): a pool message that a turn answers with `reply`. The pools alone
  * know whether one is open; the task's session names the one its coder waits on.
  */
-import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
+import type { MessageId } from "harness-bridge/message-pools";
 import { openQuestions } from "../agents/message-client.ts";
-import { isWaking, parsePool, postAddress } from "../agents/messages.ts";
+import { postAddress } from "../agents/messages.ts";
 import type { DecisionAsk, TaskView } from "../answers.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { sessionSummary } from "../task/task-views.ts";
@@ -41,9 +41,10 @@ export function isOrchestratorQuestionOpenAt(events: readonly WaveEvent[], index
 
 const isOpenQuestionAt = (events: readonly WaveEvent[], index: number): boolean => isOwnQuestion(events[index]) && isOrchestratorQuestionOpenAt(events, index);
 
-/** The index of the newest open own question; -1 when none. */
-export function openOrchestratorQuestionIndex(events: readonly WaveEvent[]): number {
-  return events.findLastIndex((_, index) => isOpenQuestionAt(events, index));
+/** The index of the newest open own question, or of the open one whose message is `question`; -1 when none. */
+export function openOrchestratorQuestionIndex(events: readonly WaveEvent[], question?: string): number {
+  const isMeant = (event: WaveEvent): boolean => question === undefined || (event as QuestionNote).message === question;
+  return events.findLastIndex((event, index) => isOpenQuestionAt(events, index) && isMeant(event));
 }
 
 /** The newest open own question; null: none. */
@@ -77,15 +78,6 @@ export function untoldAnswerCount(events: readonly WaveEvent[]): number {
   const answered = events.filter((event) => isAnswerTo(event, null)).length;
   const told = events.reduce((sum, event) => sum + (event.kind === "told" ? (event.answers ?? 0) : 0), 0);
   return answered - told;
-}
-
-/**
- * Whether the pool message `message` to the orchestrator starts a turn. What came back undelivered names only its id: the
- * log knows the questions of the orchestrator's own pool, one of another pool counts as a question.
- */
-export function wakesOrchestrator(message: PoolMessage, events: readonly WaveEvent[]): boolean {
-  const isOwnPool = parsePool(message.pool)?.kind === "orchestrator";
-  return isWaking(message, (original) => !isOwnPool || events.some((event) => isOwnQuestion(event) && event.message === original));
 }
 
 /**

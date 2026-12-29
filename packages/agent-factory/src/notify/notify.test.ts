@@ -97,7 +97,13 @@ test("a pool message reaches the agent as the pools word it", () => {
   // Paths and full ids stay: the agent has no other sign that the text was changed.
   const text = `Question from w1:\n\nUse /home/me/api for ${crypto.randomUUID()}? ${"word ".repeat(2_000)}END`;
   const message = { id: "message-1", text: "Use it?" } as PoolMessage;
-  expect(messageNotice({ message, text, summary: "Question from w1" }, SESSION)).toMatchObject({ key: "message:message-1", origin: SESSION, brief: text, startsTurn: true });
+  expect(messageNotice({ message, text, summary: "Question from w1", isLateReturn: false }, SESSION)).toMatchObject({ key: "message:message-1", origin: SESSION, brief: text, startsTurn: true });
+});
+
+test("a pool message that comes back late is shown to the supervisor without starting a turn", () => {
+  const message = { id: "message-1", text: "Use it?" } as PoolMessage;
+  const late = messageNotice({ message, text: "Returned: Use it?", summary: "Returned from w1", isLateReturn: true }, SESSION);
+  expect([late.brief, late.startsTurn, late.needsAnswer]).toEqual(["Returned: Use it?", undefined, false]);
 });
 
 test("a wave's task speaks only while its wave builds", () => {

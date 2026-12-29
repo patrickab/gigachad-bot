@@ -44,7 +44,6 @@ Facts:
 - [`packages/agent-factory/src/wave/coder-seat.ts`](../wave/coder-seat.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](../wave/orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
-- [`packages/agent-factory/src/wave/wave-build.ts`](../wave/wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-message.ts`](../wave/wave-message.ts.md)
 - [`packages/agent-factory/src/wave/wave-questions.ts`](../wave/wave-questions.ts.md)
 - [`packages/agent-factory/src/wave/wave-runner.ts`](../wave/wave-runner.ts.md)
@@ -55,15 +54,15 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`postAddress`](#interface-postAddress) | function | ×12 | ×27 |  | `packages/agent-factory/src/agents/messages.ts:67-78` |
-| [`parsePool`](#interface-parsePool) | function | ×8 | ×19 | null for a name of no known form. | `packages/agent-factory/src/agents/messages.ts:81-108` |
-| [`parsePost`](#interface-parsePost) | function | ×8 | ×15 | null for an address of no known form. | `packages/agent-factory/src/agents/messages.ts:111-131` |
+| [`parsePool`](#interface-parsePool) | function | ×7 | ×18 | null for a name of no known form. | `packages/agent-factory/src/agents/messages.ts:81-108` |
+| [`parsePost`](#interface-parsePost) | function | ×7 | ×14 | null for an address of no known form. | `packages/agent-factory/src/agents/messages.ts:111-131` |
 | [`poolName`](#interface-poolName) | function | ×7 | ×12 |  | `packages/agent-factory/src/agents/messages.ts:50-65` |
 | [`messageData`](#interface-messageData) | function | ×6 | ×6 | The valid parts of a message's `data`; an invalid `ask` or `author` is left out, never an error. | `packages/agent-factory/src/agents/messages.ts:153-160` |
 | [`PoolKind`](#interface-PoolKind) | interface | ×4 | ×10 | Who is in the pools whose names start with `&lt;name>/`. | `packages/agent-factory/src/agents/messages.ts:17-19` |
 | [`FactoryMessageData`](#interface-FactoryMessageData) | type | ×2 | ×2 | What the factory puts into `data` of a pool message. | `packages/agent-factory/src/agents/messages.ts:21` |
 | [`PoolRef`](#interface-PoolRef) | type | ×2 | ×3 |  | `packages/agent-factory/src/agents/messages.ts:23-30` |
 | [`PostRef`](#interface-PostRef) | type | ×2 | ×3 | `pool` of a supervisor: the name of the private pool (`orchestrator/...`, `coder/...` or `architect/...`) it supervises. | `packages/agent-factory/src/agents/messages.ts:32-38` |
-| [`isWaking`](#interface-isWaking) | function | ×2 | ×2 | Whether a message to an orchestrator wakes it: question, answer, the return of a question, or `author: "owner"`. | `packages/agent-factory/src/agents/messages.ts:176-180` |
+| [`answeringCall`](#interface-answeringCall) | function | ×1 | ×1 | The call of the `factory` tool by which any session answers `question` to a supervisor; undefined where only the… | `packages/agent-factory/src/agents/messages.ts:176-183` |
 | [`derivedMessageId`](#interface-derivedMessageId) | function | ×1 | ×1 | The same id for the same `parts`, in the form of a UUID as the pools demand: a repeated post under it is stored once. | `packages/agent-factory/src/agents/messages.ts:44-48` |
 | [`PoolKindName`](#interface-PoolKindName) | type | ×0 | ×0 |  | `packages/agent-factory/src/agents/messages.ts:15` |
 
@@ -77,7 +76,7 @@ export function postAddress(post: PostRef): PostAddress
 
 <a id="interface-parsePool"></a>
 
-**`parsePool`** · `packages/agent-factory/src/agents/messages.ts:81-108` · function · ×8 files · ×19 uses
+**`parsePool`** · `packages/agent-factory/src/agents/messages.ts:81-108` · function · ×7 files · ×18 uses
 
 ```ts
 export function parsePool(name: string): PoolRef | null
@@ -87,7 +86,7 @@ null for a name of no known form.
 
 <a id="interface-parsePost"></a>
 
-**`parsePost`** · `packages/agent-factory/src/agents/messages.ts:111-131` · function · ×8 files · ×15 uses
+**`parsePost`** · `packages/agent-factory/src/agents/messages.ts:111-131` · function · ×7 files · ×14 uses
 
 ```ts
 export function parsePost(address: string): PostRef | null
@@ -151,15 +150,15 @@ export type PostRef
 
 `pool` of a supervisor: the name of the private pool (`orchestrator/...`, `coder/...` or `architect/...`) it supervises.
 
-<a id="interface-isWaking"></a>
+<a id="interface-answeringCall"></a>
 
-**`isWaking`** · `packages/agent-factory/src/agents/messages.ts:176-180` · function · ×2 files · ×2 uses
+**`answeringCall`** · `packages/agent-factory/src/agents/messages.ts:176-183` · function · ×1 files · ×1 uses
 
 ```ts
-export function isWaking(message: PoolMessage, isOwnQuestion: (original: MessageId) => boolean): boolean
+export function answeringCall(question: PoolMessage): string | undefined
 ```
 
-Whether a message to an orchestrator wakes it: question, answer, the return of a question, or `author: "owner"`.
+The call of the `factory` tool by which any session answers `question` to a supervisor; undefined where only the message tool can.
 
 <a id="interface-derivedMessageId"></a>
 
