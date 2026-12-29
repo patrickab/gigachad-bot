@@ -28,6 +28,7 @@ import { waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "../
 import { appendWaveEvents, listWaves, noteToSupervisor, planNameOf, pokeWaveRunner } from "../wave/wave-store.ts";
 import { validateTaskSpecs } from "../wave/wave-tasks.ts";
 import { lookWave } from "../wave/wave-views.ts";
+import { tipOf } from "../central-worktree/central.ts";
 
 /** Something a reviewer or coder noted, as a plan's list keeps it. */
 export interface Point {
@@ -175,14 +176,15 @@ const minorsKey = (madeFor: string) => `minors-${madeFor.slice(0, ID_LENGTH)}`;
 /**
  * The events adding a minors task for `points` to the wave `fold` (under its log lock), keyed by the wave it was made
  * for: `minors-<first 8 of its id>`; null when the wave has that task already. `closing`: the wave's closing one.
+ * `needs`: the merged commit a carried one is about; the task waits until the wave's branch holds it.
  */
-function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: string, points: readonly Point[], closing: boolean): { key: string; events: NewWaveEvent[] } | null {
+function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: string, points: readonly Point[], kind: { closing: true } | { needs: string }): { key: string; events: NewWaveEvent[] } | null {
   const key = minorsKey(madeFor);
   if (fold.tasks.some((task) => task.key === key)) return null;
   const request = `The plan's reviews kept these medium findings. Fix the valid ones, and answer every point when you hand over; its id stands in the brackets.\n\n${points.map(pointLine).join("\n")}`;
   // No final review follows the closing one: it gets a review of its own.
-  const tasks = validateTaskSpecs([{ key, title, request, model: "small", ...(closing ? { review: true } : {}) }], fold.tasks);
-  const event: NewWaveEvent = { kind: "tasks", tasks, by: "plan", points: points.map((point) => point.id), ...(closing ? { closing: true as const } : {}) };
+  const tasks = validateTaskSpecs([{ key, title, request, model: "small", ...("closing" in kind ? { review: true } : {}) }], fold.tasks);
+  const event: NewWaveEvent = { kind: "tasks", tasks, by: "plan", points: points.map((point) => point.id), ...kind };
   return { key, events: [event] };
 }
 
@@ -242,9 +244,11 @@ async function carryMinorPoints(store: string, view: WaveView): Promise<void> {
   if (next === undefined) return;
   const title = `fix: the medium findings of wave ${view.tag}`;
   const target = next.declaration.id;
-  const appended = await appendWaveEvents(target, (fold) => (isTarget(fold.stage) ? (minorsTask(fold, view.id, title, own, false)?.events ?? null) : null));
+  // The wave landed before its points are recorded: the tip holds its code.
+  const needs = await tipOf(view.repo, next.fold.target);
+  const appended = await appendWaveEvents(target, (fold) => (isTarget(fold.stage) ? (minorsTask(fold, view.id, title, own, { needs })?.events ?? null) : null));
   if (appended === null) return;
-  // A building target starts the task at once; a failed poke only delays it to the target's next look.
+  // A building target merges the code in and starts the task; a failed poke only delays that to the target's next look.
   try {
     await pokeWaveRunner(target);
   } catch (error) {
@@ -290,7 +294,7 @@ export async function closingMinorsTask(fold: WaveFold, pending: readonly NewWav
   const byId = new Map([...listed, ...own].map((point) => [point.id, point]));
   const points = [...byId.values()].filter((point) => !answeredHere.has(point.id));
   if (points.length === 0) return null;
-  return minorsTask(fold, fold.id, `fix: the open medium findings of plan ${planNameOf(store)}`, points, true);
+  return minorsTask(fold, fold.id, `fix: the open medium findings of plan ${planNameOf(store)}`, points, { closing: true });
 }
 
 /** What `points.close` answers: the points as they were before, and the list's open count after. */

@@ -1,6 +1,7 @@
 """Clones, their worktrees and their branches: lists, makes and removes them.
 
-Clones live in `~/git/<repository>`, worktrees in `~/git/worktrees/<repository>/<name>`.
+Clones live in `~/git/<repository>`, worktrees in `~/git/worktrees/<repository>/<name>` unless `GIGACHAD_WORKTREES_DIR`
+names another root.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable
 
 CLONES_HOME = Path.home() / "git"
-WORKTREES_HOME = CLONES_HOME / "worktrees"
+WORKTREES_HOME = Path(os.environ.get("GIGACHAD_WORKTREES_DIR") or CLONES_HOME / "worktrees")
 PREFERRED_BASE_BRANCH = "dev"
 _NETWORK_TIMEOUT_SECONDS = 120
 _CLONE_TIMEOUT_SECONDS = 600

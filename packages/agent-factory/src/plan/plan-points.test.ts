@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { callAction } from "../core.ts";
-import { commitSettings, expectError } from "../base/base-test-kit.ts";
+import { commitSettings, expectError, git } from "../base/base-test-kit.ts";
 import { approvedPlanStore, fakeRecord, handOverEntry, makeRepo, startPlanStore, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { memoryStoreRoot } from "../base/store.ts";
@@ -122,7 +122,7 @@ describe("the plan's list", () => {
     await recordWavePoints(view, []);
 
     const minorIds = wavePoints(view, []).filter((point) => point.kind === "minor").map((point) => point.id);
-    expect(await minorsTasks(next)).toEqual([{ key: `minors-${id.slice(0, 8)}`, points: minorIds, closing: false }]);
+    expect(await minorsTasks(next)).toEqual([{ key: `minors-${id.slice(0, 8)}`, points: minorIds, closing: false, needs: git(repo, "rev-parse", "main") }]);
     expect(await minorsTasks(later)).toEqual([]);
     const [task] = (await readWave(next)).fold.tasks;
     expect([task.title.startsWith("fix:"), task.model, minorIds.every((pointId) => JSON.stringify(task).includes(`[${pointId}]`))]).toEqual([true, "small", true]);

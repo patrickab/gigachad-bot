@@ -139,7 +139,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`FoldedTask`](wave/wave-record.ts.md#interface-FoldedTask) | type | ×2 | ×2 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:295-315` |
 | [`JudgedReview`](wave/wave-record.ts.md#interface-JudgedReview) | type | ×2 | ×7 | A review as the fold holds it. `findings`: all open after it, those carried over from the review before included.… | `packages/agent-factory/src/wave/wave-record.ts:104` |
 | [`NewWaveEvent`](wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×2 | ×7 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:279` |
-| [`RecentWaves`](wave/wave-sync.ts.md#interface-RecentWaves) | type | ×2 | ×2 | The recent waves of a repository, read once per sync run. | `packages/agent-factory/src/wave/wave-sync.ts:29` |
+| [`RecentWaves`](wave/wave-sync.ts.md#interface-RecentWaves) | type | ×2 | ×2 | The recent waves of a repository, read once per sync run. | `packages/agent-factory/src/wave/wave-sync.ts:30` |
 | [`WaveFinalReview`](wave/wave-record.ts.md#interface-WaveFinalReview) | type | ×2 | ×4 | One final review of the wave. `contracts`: the hash of the contracts it was given under, without the wave's own… | `packages/agent-factory/src/wave/wave-record.ts:119` |
 | [`WaveTaskReview`](wave/wave-record.ts.md#interface-WaveTaskReview) | type | ×2 | ×4 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:113` |
 | [`awaitsWaveRuling`](wave/wave-record.ts.md#interface-awaitsWaveRuling) | function | ×2 | ×2 | Whether an orchestrated wave still awaits its orchestrator's ruling on the wave: its rejection, or its own suites… | `packages/agent-factory/src/wave/wave-record.ts:262-270` |
@@ -232,7 +232,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`openWaveChains`](wave/wave-links.ts.md#interface-openWaveChains) | function | ×1 | ×3 | What the waves `waveIds` wait for and what waits for them, through whole chains of links, also of other plans. | `packages/agent-factory/src/wave/wave-links.ts:227-236` |
 | [`orchestratorTurnAt`](wave/wave-record.ts.md#interface-orchestratorTurnAt) | function | ×1 | ×1 | The turn recorded by the wave's latest orchestrator launch at or before `at`; null: none, or one launched without a… | `packages/agent-factory/src/wave/wave-record.ts:617-621` |
 | [`passedOnNoteIndex`](wave/wave-record.ts.md#interface-passedOnNoteIndex) | function | ×1 | ×1 | The index of the last note that left the question `task` waits on since its state entry to the supervisor; -1 while… | `packages/agent-factory/src/wave/wave-record.ts:627-630` |
-| [`planConflict`](wave/wave-fixes.ts.md#interface-planConflict) | function | ×1 | ×1 | The conflict of a plan's central branch, as it is now, with the commit `onto` of its target. | `packages/agent-factory/src/wave/wave-fixes.ts:95-105` |
+| [`planConflict`](wave/wave-fixes.ts.md#interface-planConflict) | function | ×1 | ×1 | The conflict of a plan's central branch, as it is now, with the commit `onto` of its target. | `packages/agent-factory/src/wave/wave-fixes.ts:105-115` |
 | [`pokeWaveRunner`](wave/wave-store.ts.md#interface-pokeWaveRunner) | function | ×1 | ×1 | Pokes the wave's runner and waits until a new one looked at the wave; one that cannot start or ends before that is… | `packages/agent-factory/src/wave/wave-store.ts:117-124` |
 | [`proofGate`](wave/wave-proof-gate.ts.md#interface-proofGate) | function | ×1 | ×1 | Whether the wave's tasks may start: its gate proof (none, passed or flaky) passed, still runs, or failed. | `packages/agent-factory/src/wave/wave-proof-gate.ts:27-36` |
 | [`proveAndWake`](wave/gates-prove-runner.ts.md#interface-proveAndWake) | function | ×1 | ×1 | Runs the proof `id` until a signal stops it, then wakes whom its end concerns; a signal that comes after the end stops… | `packages/agent-factory/src/wave/gates-prove-runner.ts:19-30` |
@@ -252,7 +252,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`standstillOf`](wave/wave-tasks.ts.md#interface-standstillOf) | function | ×1 | ×1 | Whether the wave stands still, and why: it builds, nothing of it runs or can start, and nobody was asked. `views`: its… | `packages/agent-factory/src/wave/wave-tasks.ts:183-213` |
 | [`startPromotion`](wave/release-promotion.ts.md#interface-startPromotion) | function | ×1 | ×1 | `release.promote`: starts the promotion of master's head of `repo`; answers it running. | `packages/agent-factory/src/wave/release-promotion.ts:125-138` |
 | [`stopWaveRunners`](wave/wave-store.ts.md#interface-stopWaveRunners) | function | ×1 | ×1 | Ends the wave's runners (SIGTERM: the runner cancels its commands and lets the lock go). | `packages/agent-factory/src/wave/wave-store.ts:145-147` |
-| [`syncedWaves`](wave/wave-sync.ts.md#interface-syncedWaves) | constant | ×1 | ×1 | The hooks of the waves for one sync run; `records` words what their orchestrators read of merged commits. | `packages/agent-factory/src/wave/wave-sync.ts:34-52` |
+| [`syncedWaves`](wave/wave-sync.ts.md#interface-syncedWaves) | constant | ×1 | ×1 | The hooks of the waves for one sync run; `records` words what their orchestrators read of merged commits. | `packages/agent-factory/src/wave/wave-sync.ts:35-53` |
 | [`tagPrefix`](wave/wave-record.ts.md#interface-tagPrefix) | function | ×1 | ×1 | A milestone's tag prefix: the tag up to and including its last `/`; a one-segment tag: "". | `packages/agent-factory/src/wave/wave-record.ts:85-87` |
 | [`takesGoal`](wave/wave-update.ts.md#interface-takesGoal) | constant | ×1 | ×2 | Whether a wave in `stage` takes a new goal. | `packages/agent-factory/src/wave/wave-update.ts:248` |
 | [`turnsTime`](wave/orchestrator-session.ts.md#interface-turnsTime) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/orchestrator-session.ts:225-227` |
@@ -521,7 +521,7 @@ export type NewWaveEvent
 
 An event to append; `at` defaults to now.
 
-**`RecentWaves`** · `packages/agent-factory/src/wave/wave-sync.ts:29` · type · ×2 files · ×2 uses
+**`RecentWaves`** · `packages/agent-factory/src/wave/wave-sync.ts:30` · type · ×2 files · ×2 uses
 
 ```ts
 export type RecentWaves
@@ -1272,7 +1272,7 @@ export function passedOnNoteIndex(task: { id: string; at: string | null }, event
 The index of the last note that left the question `task` waits on since its state entry to the supervisor; -1 while
 none did (an older note is about an earlier question).
 
-**`planConflict`** · `packages/agent-factory/src/wave/wave-fixes.ts:95-105` · function · ×1 files · ×1 uses
+**`planConflict`** · `packages/agent-factory/src/wave/wave-fixes.ts:105-115` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planConflict({ repo, branch, target }: CentralBranch, { from, commit: onto }: SyncConflict): Promise<PlanConflict | null>
@@ -1436,7 +1436,7 @@ export function stopWaveRunners(id: string): Promise<void>
 
 Ends the wave's runners (SIGTERM: the runner cancels its commands and lets the lock go).
 
-**`syncedWaves`** · `packages/agent-factory/src/wave/wave-sync.ts:34-52` · constant · ×1 files · ×1 uses
+**`syncedWaves`** · `packages/agent-factory/src/wave/wave-sync.ts:35-53` · constant · ×1 files · ×1 uses
 
 ```ts
 export const syncedWaves

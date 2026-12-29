@@ -54,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:35-107` |
+| [`startWaveTasks`](#interface-startWaveTasks) | function | ×1 | ×1 | The scheduler: starts every pending task of the wave whose stack (`stackOf`) has passed its review, through… | `packages/agent-factory/src/wave/wave-task-start.ts:36-109` |
 
 <a id="interface-startWaveTasks"></a>
 
-**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:35-107` · function · ×1 files · ×1 uses
+**`startWaveTasks`** · `packages/agent-factory/src/wave/wave-task-start.ts:36-109` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]>

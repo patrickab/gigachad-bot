@@ -99,7 +99,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×109 | ×383 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:41-50` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×93 | ×226 |  | `packages/agent-factory/src/base/util.ts:78-80` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×58 | ×300 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:196` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×58 | ×301 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:196` |
 | [`git`](base/git.ts.md#interface-git) | function | ×48 | ×199 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`short`](base/util.ts.md#interface-short) | function | ×48 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:175-177` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×37 | ×107 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:23` |
@@ -112,7 +112,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`Exec`](base/run.ts.md#interface-Exec) | type | ×19 | ×56 |  | `packages/agent-factory/src/base/run.ts:91` |
 | [`isRecord`](base/util.ts.md#interface-isRecord) | function | ×18 | ×45 |  | `packages/agent-factory/src/base/util.ts:99-101` |
 | [`withLock`](base/lock.ts.md#interface-withLock) | re-export | ×18 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`isAncestor`](base/git.ts.md#interface-isAncestor) | function | ×17 | ×32 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:305-309` |
+| [`isAncestor`](base/git.ts.md#interface-isAncestor) | function | ×17 | ×33 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:305-309` |
 | [`RunFacts`](base/run-facts.ts.md#interface-RunFacts) | type | ×15 | ×28 |  | `packages/agent-factory/src/base/run-facts.ts:117-134` |
 | [`plural`](base/util.ts.md#interface-plural) | function | ×15 | ×60 |  | `packages/agent-factory/src/base/util.ts:161-163` |
 | [`FactoryCard`](base/card.ts.md#interface-FactoryCard) | interface | ×14 | ×64 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:37-72` |
@@ -387,7 +387,7 @@ One sentence with a code, one of `FACTORY_ERROR_CODES`.
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:196` · constant · ×58 files · ×300 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:196` · constant · ×58 files · ×301 uses
 
 ```ts
 export const runCommand: Exec
@@ -468,7 +468,7 @@ export function isRecord(value: unknown): value is Record<string, unknown>
 
 **`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×18 files · ×22 uses
 
-**`isAncestor`** · `packages/agent-factory/src/base/git.ts:305-309` · function · ×17 files · ×32 uses
+**`isAncestor`** · `packages/agent-factory/src/base/git.ts:305-309` · function · ×17 files · ×33 uses
 
 ```ts
 export async function isAncestor(exec: Exec, root: string, ancestor: string, commit: string): Promise<boolean>

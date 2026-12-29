@@ -2,6 +2,21 @@
 
 # 2026-12-29
 
+## fix(factory): start carried minors tasks only once their code is there
+
+*Interactive session*
+
+- Worktrees created in a preview's sample repository stay in the preview's own data folder instead of your `~/git/worktrees`
+- Follow-up tasks for review points start only once their branch has the code they are about
+
+<details><summary>What changed</summary>
+
+- `GIGACHAD_WORKTREES_DIR` sets where worktrees are created, default `~/git/worktrees`. Live previews of a workspace keep the default
+- A carried minors task records the commit it needs, and the wave's sync merges it in first
+- Schema step 0062 drops two unused factory tables where they are empty, and eight unused columns
+
+</details>
+
 ## refactor: drop unused decision requests and old factory support
 
 *Interactive session*

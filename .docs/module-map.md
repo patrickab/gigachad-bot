@@ -95,7 +95,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0058_follow_up_field_names.sql        Pending follow-ups and worktree requests under the field names of their models in…
 │       ├── 0059_model_default_keys.sql           Drop the retired keys from the stored default models: the settings sync refuses a file that holds any but the current…
 │       ├── 0060_drop_decision_asks.sql           Nothing asks the owner through `decision_asks` anymore. A table that still holds questions stays, so none is lost.
-│       └── 0061_drop_decided_entries.sql         Agents no longer record decisions through `decided_entries`. A table that still holds some stays, so none is lost.
+│       ├── 0061_drop_decided_entries.sql         Agents no longer record decisions through `decided_entries`. A table that still holds some stays, so none is lost.
+│       └── 0062_drop_unused_factory_parts.sql    The factory keeps its repositories and tasks itself. A table that still holds rows stays, so none is lost.
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-backup.service               Backs production's database up; started by its timer

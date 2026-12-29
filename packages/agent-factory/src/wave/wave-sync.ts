@@ -1,6 +1,7 @@
 /**
  * What waves hand in for the syncs of their central branches (`central-worktree/sync.ts`; contracts target-sync and central-sources),
- * and the runner's own look at the waves its wave comes after (`syncSources`), by which a lost announcement costs nothing.
+ * and the runner's own look at the waves its wave comes after and at the merged code its carried minors tasks wait for
+ * (`syncSources`), by which a lost announcement costs nothing.
  * - Only a building wave whose review has not begun takes a merge; its record is read again right before it, since the
  *   run may spend minutes on other branches after listing the wave
  * - Every new tip of its central branch (a source merge or a task's merge moved it) gets one `WaveSync`; its message names
@@ -18,7 +19,7 @@ import { affectedFiles, changedFiles, syncCentral, syncMessage, syncMoveError, t
 import { isFinal } from "../task/state.ts";
 import type { TaskView } from "../answers.ts";
 import type { FoldedTask, WaveFile, WaveFold } from "./wave-record.ts";
-import { conflictTask, ProtectedConflictError } from "./wave-fixes.ts";
+import { conflictTask, missingCode, ProtectedConflictError } from "./wave-fixes.ts";
 import { openConflict } from "./wave-tasks.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { centralWithSources } from "./wave-queue.ts";
@@ -70,12 +71,28 @@ export async function mergeSources(fold: WaveFold, upstreams: readonly WaveUpstr
 }
 
 /**
- * The look of the building wave's own runner at its sources: merges them and makes a new conflict a task of the wave;
- * answers whether it did. Throws `ProtectedConflictError` for a conflict no task may resolve.
+ * The look of the building wave's own runner at its sources: merges them, and the code its carried minors tasks wait for,
+ * and makes a new conflict a task of the wave; answers whether it did. Throws `ProtectedConflictError` for a conflict no
+ * task may resolve.
  */
 export async function syncSources(fold: WaveFold, upstreams: readonly WaveUpstream[], env: RunnerEnv): Promise<boolean> {
   const { central, conflicts } = await mergeSources(fold, upstreams, { withTarget: false });
-  return conflicts.length > 0 && settleConflicts(central, conflicts, env);
+  if (conflicts.length > 0 && (await settleConflicts(central, conflicts, env))) return true;
+  const needed = await neededCommit(fold);
+  if (needed === null) return false;
+  const sync = await syncCentral({ ...central, sources: [] }, needed);
+  if (sync.refusedMove !== undefined) throw syncMoveError(central, sync.refusedMove.output);
+  return sync.conflicts.length > 0 && settleConflicts(central, sync.conflicts, env);
+}
+
+/** The first commit a carried minors task of the wave waits for; null: none waits. */
+async function neededCommit(fold: WaveFold): Promise<string | null> {
+  const pending = fold.tasks.filter((task) => !task.started && !task.dropped);
+  for (const { key } of pending) {
+    const needed = await missingCode(fold, key);
+    if (needed !== null) return needed;
+  }
+  return null;
 }
 
 /**

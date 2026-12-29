@@ -19,7 +19,7 @@
  * - A building wave blocks (`infra`) once a task rests blocked on a lost engine (`isEngineBlock`), so that
  *   `waves.retry` continues it; other coders go on
  * - Before a task or the first orchestrator turn starts, each look brings in what the branch lacks of the waves this one
- *   comes after (`syncSources`). A conflict there is the wave's first work: until its task ended no other task starts and
+ *   comes after and the merged code its carried minors tasks wait for (`syncSources`). A conflict there is the wave's first work: until its task ended no other task starts and
  *   the orchestrator plans nothing. One in a protected file blocks the building wave at once, `conflict`
  * - The wave is built once every task is final, no background job runs or ended during the look, and no turn is due: its
  *   orchestrator may still add tasks. A handoff that wakes nobody stays untold and does not hold it back. That is recorded before it waits for the merges of the waves it comes after, so a chain of waves starts early

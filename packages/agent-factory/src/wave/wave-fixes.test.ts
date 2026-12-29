@@ -3,7 +3,7 @@ import { describe, expect, spyOn } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseTests, git } from "../base/base-test-kit.ts";
-import { makeRepo, recordById, taskOf, useCoreFixture, waveId } from "../task/core-test-kit.ts";
+import { makeRepo, recordById, taskEntry, taskOf, useCoreFixture, waveId } from "../task/core-test-kit.ts";
 import { getWave } from "../actions/actions-test-kit.ts";
 import { runCommand } from "../base/run.ts";
 import { unlockFile } from "../base/lock.ts";
@@ -13,9 +13,10 @@ import { mergeTask } from "../task/merge.ts";
 import { DEFAULT_PROTECTED, parseFactoryConfig } from "../base/config.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { cancelledConflictDetail, conflictStart, conflictTask, ProtectedConflictError } from "./wave-fixes.ts";
-import { waveCentral } from "./wave-record.ts";
+import type { WaveUpstream } from "./wave-links.ts";
+import { initialFold, waveCentral } from "./wave-record.ts";
 import { appendWaveEvent, createWave, listWaves, lockWave, pokeWave, readWave, waveLockPath } from "./wave-store.ts";
-import { syncedWaves } from "./wave-sync.ts";
+import { syncedWaves, syncSources } from "./wave-sync.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { commit, declaration } from "./wave-test-kit.ts";
 
@@ -151,6 +152,55 @@ describe("waves", () => {
       await syncWaves(repo);
       expect(git(repo, "merge-base", branch, "main")).toBe(git(repo, "rev-parse", "main"));
       expect([git(repo, "show", `${branch}:g.txt`), (await readWave(id)).fold.conflicts.length]).toEqual(["both", 1]);
+    } finally {
+      await unlockFile(waveLockPath(id));
+    }
+  });
+
+  /** Adds the minors task `minors-1` about the code of `needs` and takes the runner's look: the sync, then the task starts. */
+  async function carriedTaskLook(id: string, needs: string, upstreams: WaveUpstream[] = []): Promise<{ started: string[]; startedBefore: string[] }> {
+    await appendWaveEvent(id, { kind: "tasks", tasks: [taskEntry("minors-1")], by: "plan", points: ["p1"], needs });
+    const startedBefore = await startWaveTasks(id);
+    await syncSources((await readWave(id)).fold, upstreams, process.env);
+    return { startedBefore, started: await startWaveTasks(id) };
+  }
+
+  test("a carried minors task starts only on a branch that holds the code it is about", async () => {
+    const { id, repo, target } = await conflictingWave({ "g.txt": "base\n" }, { "wave.txt": "wave\n" }, { "g.txt": "main\n" });
+    await lockWave(id);
+    try {
+      expect(await carriedTaskLook(id, target)).toEqual({ startedBefore: [], started: ["minors-1"] });
+      const { branch } = await recordById(taskOf(await getWave(id), "minors-1").taskId);
+      expect(git(repo, "show", `${branch}:g.txt`)).toBe("main");
+    } finally {
+      await unlockFile(waveLockPath(id));
+    }
+  });
+
+  test("code that conflicts with the wave gets its conflict task before the carried minors task starts", async () => {
+    const { id, target } = await conflictingWave({ "g.txt": "base\n" }, { "g.txt": "wave\n" }, { "g.txt": "main\n" });
+    await lockWave(id);
+    try {
+      expect(await carriedTaskLook(id, target)).toEqual({ startedBefore: [], started: ["conflict-1"] });
+    } finally {
+      await unlockFile(waveLockPath(id));
+    }
+  });
+
+  test("a carried minors task gets its code also while a source conflicts whose task was cancelled", async () => {
+    const { id, repo, start, target } = await conflictingWave({ "g.txt": "base\n" }, { "g.txt": "wave\n" }, { "main.txt": "main\n" });
+    git(repo, "checkout", "--quiet", "-b", "upstream", start);
+    const source = commit(repo, "g.txt", "upstream\n", "feat: the upstream's g");
+    const upstreamId = waveId(2, 8);
+    const wave = { ...initialFold(declaration(upstreamId, { repo, branch: "upstream" })), stage: "building" as const, isBuilt: true };
+    const upstream: WaveUpstream = { link: { id: "goal-1", reason: null }, wave, planName: null, state: "open", isSameRepository: true, isSamePlan: false };
+    const from = { kind: "source" as const, id: upstreamId };
+    const conflict = await conflictTask((await readWave(id)).fold, "sync", ["g.txt"], { from, commit: source, files: ["g.txt"] }, "upstream");
+    await lockWave(id);
+    try {
+      for (const event of conflict?.events ?? []) await appendWaveEvent(id, event);
+      await appendWaveEvent(id, { kind: "tasks", tasks: [], dropped: ["conflict-1"] });
+      expect(await carriedTaskLook(id, target, [upstream])).toEqual({ startedBefore: [], started: ["minors-1"] });
     } finally {
       await unlockFile(waveLockPath(id));
     }

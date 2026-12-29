@@ -122,13 +122,13 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`MachineSettings`](foundation/machine_settings.py.md#interface-MachineSettings) | class | ×1 | ×2 | The effective value of every entry. `packages/machine-settings/README.md` says what each means. | `src/lib/foundation/machine_settings.py:22-37` |
 | [`Outcome`](../../perf/recorder.py.md#interface-Outcome) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:16` |
 | [`action`](../../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:18` |
-| [`branches_with_unmerged_work`](foundation/git_worktree.py.md#interface-branches_with_unmerged_work) | function | ×1 | ×2 | Those of *branches* (each with its target branch) that hold work their target lacks, uncommitted files included. | `src/lib/foundation/git_worktree.py:168-185` |
+| [`branches_with_unmerged_work`](foundation/git_worktree.py.md#interface-branches_with_unmerged_work) | function | ×1 | ×2 | Those of *branches* (each with its target branch) that hold work their target lacks, uncommitted files included. | `src/lib/foundation/git_worktree.py:169-186` |
 | [`cancel_jobs`](foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:54-59` |
 | [`data_dir`](../../perf/recorder.py.md#interface-data_dir) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:20` |
 | [`extract_json_from_llm`](foundation/llm_json.py.md#interface-extract_json_from_llm) | function | ×1 | ×1 | The first JSON object in *text*, without the prose or code fence around it. ValueError when none parses. | `src/lib/foundation/llm_json.py:7-13` |
 | [`is_machine_scarce`](foundation/machine_settings.py.md#interface-is_machine_scarce) | function | ×1 | ×1 | Whether CPU or memory is scarce now; raises as `machine_settings` does. | `src/lib/foundation/machine_settings.py:46-48` |
 | [`is_same_text`](foundation/text_merge.py.md#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines. A missing final newline does not count. | `src/lib/foundation/text_merge.py:39-41` |
-| [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:85-100` |
+| [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:86-101` |
 | [`merge_theirs`](foundation/text_merge.py.md#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*. Where both changed a line or inserted at one place, *ours* is dropped. | `src/lib/foundation/text_merge.py:44-50` |
 | [`reset_cancel`](foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:62-63` |
 | [`run_heavy_job`](foundation/heavy_jobs.py.md#interface-run_heavy_job) | function | ×1 | ×1 | Run *program* of `src/heavy_jobs/`, `HeavyJobFailedError` when it fails or does not write the file *result*. | `src/lib/foundation/heavy_jobs.py:125-162` |
@@ -582,7 +582,7 @@ Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-Outcome)
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-action)
 
-**`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:168-185` · function · ×1 files · ×2 uses
+**`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:169-186` · function · ×1 files · ×2 uses
 
 ```python
 def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, str]]) -> set[str]
@@ -629,7 +629,7 @@ def is_same_text(one: str, other: str) -> bool
 
 Whether both texts have the same lines. A missing final newline does not count.
 
-**`list_worktrees`** · `src/lib/foundation/git_worktree.py:85-100` · function · ×1 files · ×1 uses
+**`list_worktrees`** · `src/lib/foundation/git_worktree.py:86-101` · function · ×1 files · ×1 uses
 
 ```python
 def list_worktrees(repository: Path) -> list[Worktree]
