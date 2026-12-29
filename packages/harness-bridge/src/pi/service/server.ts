@@ -7,7 +7,7 @@ import { createConnection, createServer, type Server, type Socket } from "node:n
 import { EngineError, type Cursor, type LiveEvent, type SessionId } from "harness-bridge";
 import { record, runWithTrace, type Outcome } from "perf";
 
-import { BTW_METHODS, RUN_USAGE_METHODS, STEP_HOOK_METHODS, TOOL_HOOK_METHODS, TURN_CONTROL_METHODS } from "../wire/operations";
+import { BTW_METHODS, STEP_HOOK_METHODS, TOOL_HOOK_METHODS, TURN_CONTROL_METHODS } from "../wire/operations";
 import { defaultSessionsDir, servicePaths, type ServicePaths } from "../wire/paths";
 import {
   CORE_METHODS,
@@ -71,7 +71,6 @@ const PRIVATE_SOCKET_MODE = 0o600;
 /** Methods that last as long as a turn does, or until something happens in it: their time says nothing. */
 const TURN_WAITING_METHODS: ReadonlySet<string> = new Set([
   TURN_CONTROL_METHODS.awaitTurn,
-  RUN_USAGE_METHODS.next,
   TOOL_HOOK_METHODS.nextCall,
   STEP_HOOK_METHODS.nextStep,
 ]);

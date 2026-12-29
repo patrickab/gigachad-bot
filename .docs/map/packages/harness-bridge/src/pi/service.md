@@ -54,7 +54,6 @@ A turn's message goes from turn control to the sessions, which take the lock, ge
 | [`recordedChange.ts`](service/recordedChange.ts.md)   | Makes a change that Pi records in the session file, such as a new model or name, through whoever may write the file. |
 | [`rename.ts`](service/rename.ts.md)                   | Renames a session as Pi's own `/name` does: line breaks become spaces, and a blank name rejects `invalid_input`. |
 | [`resourceUsage.ts`](service/resourceUsage.ts.md)     | What a session's running Pi process and the processes it started used; `null` while the session has none. |
-| [`runUsage.ts`](service/runUsage.ts.md)               | Reports the tokens and cost of a running turn while it runs. |
 | [`search.ts`](service/search.ts.md)                   | Finds the sessions whose conversation contains a text, newest first. |
 | [`sendOnce.ts`](service/sendOnce.ts.md)               | Sends a message to a Pi session at most once per caller's key, and answers which turn holds a key. |
 | [`server.ts`](service/server.ts.md)                   | Serves the Pi service's clients over a local socket and gives session code its shared basics. |
@@ -89,10 +88,10 @@ A turn's message goes from turn control to the sessions, which take the lock, ge
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OperationGroup`](service/sessionMethods.ts.md#interface-OperationGroup) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:43-46` |
+| [`OperationGroup`](service/sessionMethods.ts.md#interface-OperationGroup) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:42-45` |
 | [`ServiceModule`](service/server.ts.md#interface-ServiceModule) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:60` |
 
-**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:43-46` · type · ×1 files · ×3 uses
+**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:42-45` · type · ×1 files · ×3 uses
 
 ```ts
 export type OperationGroup

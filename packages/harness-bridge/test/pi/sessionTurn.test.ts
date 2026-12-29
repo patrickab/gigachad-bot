@@ -12,8 +12,6 @@ import type {
   EngineEvent,
   HarnessId,
   ModelId,
-  RunUsage,
-  RunHooks,
   SessionId,
   SessionSummary,
   TurnId,
@@ -54,7 +52,6 @@ const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "You are a test.", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const FINAL_ANSWER = "the final answer";
-const USAGE_REPORT_TIMEOUT_MS = 2000;
 // Large enough that Pi's last records are still unread in the pipe when its process exits.
 const LONG_ANSWER = "x".repeat(512 * 1024);
 const EXIT_AFTER_SETTLE_EXTENSION = `
@@ -158,11 +155,11 @@ function newSession(): Promise<SessionId> {
 }
 
 /** A session whose Pi process loads `code` as an extension, written as `<name>.mjs`. */
-async function newSessionWithExtension(name: string, code: string, hooks?: RunHooks): Promise<SessionId> {
+async function newSessionWithExtension(name: string, code: string): Promise<SessionId> {
   const extension = join(root, `${name}.mjs`);
   await writeFile(extension, code);
   const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
-  return createFakeSession(engine, { agent, workspace, hooks });
+  return createFakeSession(engine, { agent, workspace });
 }
 
 function send(session: SessionId, prompt: string): Promise<TurnId> {
@@ -296,15 +293,8 @@ test("a turn whose Pi process exits after the answer, before it settled, ends by
 });
 
 test("a request of a Pi process gone before its entry was read is still announced and counted", async () => {
-  const lastUsage = Promise.withResolvers<void>();
-  let runOutputTokens = 0;
-  const onUsage = (usage: RunUsage) => {
-    runOutputTokens = usage.run.outputTokens;
-    if (runOutputTokens === FAKE_PI_MESSAGE_USAGE.output) lastUsage.resolve();
-    return "continue" as const;
-  };
   const code = EXIT_WITH_ENTRIES_UNANSWERED_EXTENSION;
-  const exiting = await newSessionWithExtension("exitWithEntriesUnanswered", code, { onUsage });
+  const exiting = await newSessionWithExtension("exitWithEntriesUnanswered", code);
   const events = engine.events({ session: exiting })[Symbol.asyncIterator]();
 
   const turn = await send(exiting, fakePiPrompt(failingTurn("overloaded")));
@@ -316,8 +306,7 @@ test("a request of a Pi process gone before its entry was read is still announce
   const announcedRequests = streamed.flatMap((event) => (event.type === "model.request" ? [event.request] : []));
   expect(storedRequests).toHaveLength(1);
   expect(announcedRequests).toEqual(storedRequests);
-  await Promise.race([lastUsage.promise, Bun.sleep(USAGE_REPORT_TIMEOUT_MS)]);
-  expect(runOutputTokens).toBe(FAKE_PI_MESSAGE_USAGE.output);
+  expect(storedRequests[0]!.usage?.outputTokens).toBe(FAKE_PI_MESSAGE_USAGE.output);
 });
 
 test("a turn ends and frees its session when its Pi process is gone as the service looks for outside entries", async () => {

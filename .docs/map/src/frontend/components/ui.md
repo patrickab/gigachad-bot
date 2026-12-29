@@ -157,7 +157,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×104 | ×330 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×103 | ×328 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×38 | ×74 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×30 | ×39 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
@@ -366,7 +366,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`viewTabItem`](ui/snap-view/defineSnapView.ts.md#interface-viewTabItem) | function | ×1 | ×1 | What a tab shows for the view, null for one only its own tab renders. | `src/frontend/components/ui/snap-view/defineSnapView.ts:42-46` |
 | [`watchOpenViews`](ui/snap-view/openViews.ts.md#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:231-249` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×104 files · ×330 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×103 files · ×328 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })

@@ -37,9 +37,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentLine`](#interface-AgentLine) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/AgentLine.tsx:25-38` |
-| [`BUTTON_SIZE_CLASS`](#interface-BUTTON_SIZE_CLASS) | constant | ×2 | ×6 |  | `src/frontend/features/factory/panel/AgentLine.tsx:11` |
-| [`ControlSize`](#interface-ControlSize) | type | ×2 | ×4 | `press`: large enough to be a press target, for rows outside a dense list. | `src/frontend/features/factory/panel/AgentLine.tsx:10` |
-| [`FIELD_SIZE_CLASS`](#interface-FIELD_SIZE_CLASS) | constant | ×2 | ×2 | The text stays centred in its one line | `src/frontend/features/factory/panel/AgentLine.tsx:13` |
+| [`BUTTON_SIZE_CLASS`](#interface-BUTTON_SIZE_CLASS) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/AgentLine.tsx:11` |
+| [`ControlSize`](#interface-ControlSize) | type | ×2 | ×3 | `press`: large enough to be a press target, for rows outside a dense list. | `src/frontend/features/factory/panel/AgentLine.tsx:10` |
+| [`FIELD_SIZE_CLASS`](#interface-FIELD_SIZE_CLASS) | constant | ×1 | ×1 | The text stays centred in its one line | `src/frontend/features/factory/panel/AgentLine.tsx:13` |
 
 <a id="interface-AgentLine"></a>
 
@@ -51,7 +51,7 @@ export function AgentLine({ role, name, tier, tokens, cost, onOpen, size = "dens
 
 <a id="interface-BUTTON_SIZE_CLASS"></a>
 
-**`BUTTON_SIZE_CLASS`** · `src/frontend/features/factory/panel/AgentLine.tsx:11` · constant · ×2 files · ×6 uses
+**`BUTTON_SIZE_CLASS`** · `src/frontend/features/factory/panel/AgentLine.tsx:11` · constant · ×2 files · ×4 uses
 
 ```tsx
 export const BUTTON_SIZE_CLASS: Record<ControlSize, string>
@@ -59,7 +59,7 @@ export const BUTTON_SIZE_CLASS: Record<ControlSize, string>
 
 <a id="interface-ControlSize"></a>
 
-**`ControlSize`** · `src/frontend/features/factory/panel/AgentLine.tsx:10` · type · ×2 files · ×4 uses
+**`ControlSize`** · `src/frontend/features/factory/panel/AgentLine.tsx:10` · type · ×2 files · ×3 uses
 
 ```tsx
 export type ControlSize
@@ -69,7 +69,7 @@ export type ControlSize
 
 <a id="interface-FIELD_SIZE_CLASS"></a>
 
-**`FIELD_SIZE_CLASS`** · `src/frontend/features/factory/panel/AgentLine.tsx:13` · constant · ×2 files · ×2 uses
+**`FIELD_SIZE_CLASS`** · `src/frontend/features/factory/panel/AgentLine.tsx:13` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FIELD_SIZE_CLASS: Record<ControlSize, string>

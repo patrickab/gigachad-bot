@@ -81,7 +81,8 @@ def test_an_empty_app_gets_a_mounted_repository_documents_and_owned_threads(empt
         (document,) = projects.list_all_files()
         thread_ids = set(ThreadOwners(pool, scope.user_id).listed())
 
-        assert git(Path(repository), "rev-list", "--count", "HEAD") == "1"
+        # The sample tasks' Changes tab compares the last commit with its parent.
+        assert "converter.py" in git(Path(repository), "diff", "--name-only", "HEAD^", "HEAD").split()
         assert git(Path(repository), "status", "--porcelain").split() == ["M", "converter.py"]
         assert Path(document).is_relative_to(data_folder)
 

@@ -49,7 +49,7 @@ Facts:
 | [`ServiceInfo`](#interface-ServiceInfo) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:41-51` |
 | [`decodeEngineError`](#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:110-114` |
 | [`encodeEngineError`](#interface-encodeEngineError) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:105-108` |
-| [`serviceMethod`](#interface-serviceMethod) | function | ×1 | ×49 | Declares the method `name`; one without an input takes `null`, one without an output answers `void`. | `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` |
+| [`serviceMethod`](#interface-serviceMethod) | function | ×1 | ×48 | Declares the method `name`; one without an input takes `null`, one without an output answers `void`. | `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` |
 | [`EncodedEngineError`](#interface-EncodedEngineError) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:53-60` |
 
 <a id="interface-LineSplitter"></a>
@@ -163,7 +163,7 @@ export function encodeEngineError(error: EngineError): EncodedEngineError
 
 <a id="interface-serviceMethod"></a>
 
-**`serviceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` · function · ×1 files · ×49 uses
+**`serviceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` · function · ×1 files · ×48 uses
 
 ```ts
 export function serviceMethod<Input, Output>(name: string): ServiceMethod<Input, Output>

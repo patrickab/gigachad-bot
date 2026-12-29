@@ -199,21 +199,19 @@ describe("the thread socket", () => {
     expect(failed.connection.at(-1)).toBe("open")
   })
 
-  it("tells observers, and no thread subscriber, of changed asks and decided entries", () => {
+  it("tells observers, and no thread subscriber, of changed decided entries", () => {
     const thread = watch("d")
     const heard: string[] = []
     releases.push(observeThreadSocket({
-      onAsksChanged: () => heard.push("asks"),
       onDecidedChanged: () => heard.push("decided"),
     }))
     const socket = currentSocket()
     socket.open()
     const threadHeard = structuredClone(thread)
 
-    socket.receive({ type: "asks_changed" })
     socket.receive({ type: "decided_changed" })
 
-    expect(heard).toEqual(["asks", "decided"])
+    expect(heard).toEqual(["decided"])
     expect(thread).toEqual(threadHeard)
   })
 

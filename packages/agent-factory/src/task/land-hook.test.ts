@@ -310,10 +310,11 @@ describe("pushLanded", () => {
     const checkout = { primary: repo, gitDir: join(repo, ".git") };
     const config = (command: string) => parseFactoryYaml(`hooks:\n  after_merge:\n    - [sh, -c, '${command}']\n`);
 
-    const [passing, failing] = await Promise.all([
-      runAfterMerge(runCommand, checkout, config("sleep 0.3")),
-      runAfterMerge(runCommand, checkout, config("exit 1")),
-    ]);
+    // The passing one runs first: after a failed install, a later one that succeeds rightly clears what is owed.
+    const started = Promise.withResolvers<void>();
+    const passingRun = runAfterMerge(runCommand, checkout, config("sleep 0.3"), () => started.resolve());
+    await started.promise;
+    const [passing, failing] = await Promise.all([passingRun, runAfterMerge(runCommand, checkout, config("exit 1"))]);
 
     expect([passing.failure, failing.failure === null]).toEqual([null, false]);
     expect(isAfterMergeOwed(checkout.gitDir)).toBe(true);

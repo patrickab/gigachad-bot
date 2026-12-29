@@ -93,7 +93,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   └── schema/                                   The app's PostgreSQL schema: a base step that creates every table, then numbered SQL steps that change it.
 │       ├── 0057_schema.sql                       The base of the schema: creates every table of a new database, grouped by what they serve. Only the steps numbered…
 │       ├── 0058_follow_up_field_names.sql        Pending follow-ups and worktree requests under the field names of their models in…
-│       └── 0059_model_default_keys.sql           Drop the retired keys from the stored default models: the settings sync refuses a file that holds any but the current…
+│       ├── 0059_model_default_keys.sql           Drop the retired keys from the stored default models: the settings sync refuses a file that holds any but the current…
+│       ├── 0060_drop_decision_asks.sql           Nothing asks the owner through `decision_asks` anymore. A table that still holds questions stays, so none is lost.
+│       └── 0061_drop_decided_entries.sql         Agents no longer record decisions through `decided_entries`. A table that still holds some stays, so none is lost.
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-backup.service               Backs production's database up; started by its timer
@@ -721,7 +723,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── recordedChange.ts         Makes a change that Pi records in the session file, such as a new model or name, through whoever may write the file.
 │   │   │   │   │   ├── rename.ts                 Renames a session as Pi's own `/name` does: line breaks become spaces, and a blank name rejects `invalid_input`.
 │   │   │   │   │   ├── resourceUsage.ts          What a session's running Pi process and the processes it started used; `null` while the session has none.
-│   │   │   │   │   ├── runUsage.ts               Reports the tokens and cost of a running turn while it runs.
 │   │   │   │   │   ├── search.ts                 Finds the sessions whose conversation contains a text, newest first.
 │   │   │   │   │   ├── sendOnce.ts               Sends a message to a Pi session at most once per caller's key, and answers which turn holds a key.
 │   │   │   │   │   ├── server.ts                 Serves the Pi service's clients over a local socket and gives session code its shared basics.
@@ -1810,7 +1811,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── routes.ts                     The addresses of the phone UI's pages and the query parameters they carry.
 │   │   │   │   ├── screenTrail.ts                Tracks which phone screens were walked through, so Back returns to the previous one.
 │   │   │   │   ├── sessions/                     The phone's start list: agent sessions and chats in one list, newest first, searchable and with actions per row.
-│   │   │   │   │   ├── OpenAsks.tsx              Shows the questions agents wait on at the top of the phone's session list, each answered in a bottom sheet.
 │   │   │   │   │   ├── SessionActions.tsx        The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and…
 │   │   │   │   │   ├── SessionsScreen.tsx        The phone's start screen: agent sessions and chats in one searchable, filterable list.
 │   │   │   │   │   └── sessionEntries.ts         Merges agent sessions, chats and search hits into the one list the phone shows.
@@ -1892,6 +1892,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── HostPicker.tsx                The host button of a new session's composer: opens another host's app with a copy of the draft's text, images stay…
 │   │   │   │   ├── InjectedContext.tsx           Draws the thin transcript line for text the system put into an agent's context, such as an ended background process
 │   │   │   │   ├── LegacySessionTab.tsx          Opens tabs that still point to an old Pi session: moves them to the matching thread or shows a read-only transcript
+│   │   │   │   ├── MemoryTool.tsx                Shows an agent's reads and changes of its long-term memory as readable rows in the transcript
 │   │   │   │   ├── PiComposer.tsx                The message box of agent threads: sends prompts, shell commands and attachments, and answers the agent's questions.
 │   │   │   │   ├── PiSearchBar.tsx               Small bar above a thread's transcript for stepping through search hits and clearing the search
 │   │   │   │   ├── PiSessionPicker.tsx           The Alt+A panel to find, preview, pin, open, archive and delete the user's coding-agent sessions
@@ -2064,7 +2065,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── useLoadWhile.ts                   React hook that loads data each time a condition turns true and drops answers that arrive too late
 │   │   │   ├── useLoaded.ts                      React hook that loads the value belonging to a key and never shows the value of an earlier key
 │   │   │   ├── useNowMs.ts                       React hook that returns the current time and renews it at an interval so shown ages stay right
-│   │   │   ├── useOpenAsks.ts                    Shares the list of agents' open questions between views and keeps it current while one of them is visible.
 │   │   │   ├── useOutgoing.ts                    Holds a message a document sends to its chat until the chat's thread can take it, or gives it back.
 │   │   │   ├── useOutsidePress.ts                React hook that calls back when the user presses outside an element, for closing menus and popovers
 │   │   │   ├── usePaletteKey.ts                  Lets code that draws with the app's colors itself follow a change of the custom theme.
@@ -2437,7 +2437,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   └── user_settings.py                  The settings that follow a user to every device. Only what the user changed is stored, the frontend knows the defaults.
 │       └── threads/                              Manages agent threads: who owns them, how they are started and configured, their workspaces and chats beside files.
 │           ├── __init__.py                       ?
-│           ├── decision_asks.py                  Stores agents' questions to the owner and decisions taken for them, and delivers answers and corrections back.
+│           ├── decisions.py                      Decisions the factory's supervisors took for the owner, the same for every user.
 │           ├── engine.py                         The backend's one client of the agent engine, which it reaches through genai-host over HTTP.
 │           ├── factory_sessions.py               A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app.
 │           ├── own_threads.py                    Which threads this backend may change: a preview only those it created.

@@ -66,11 +66,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`projectDocumentsResource`](#interface-projectDocumentsResource) | constant | ×7 | ×7 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:128-136` |
 | [`projectsResource`](#interface-projectsResource) | constant | ×7 | ×10 |  | `src/frontend/lib/client/state/resources.ts:122` |
-| [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×4 | ×6 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:23` |
 | [`modelsResource`](#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:71` |
 | [`notesResource`](#interface-notesResource) | constant | ×4 | ×5 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:125` |
 | [`rootTreeKey`](#interface-rootTreeKey) | constant | ×4 | ×6 | The key of `rootTreeResource`; the same folders in another order are the same key. | `src/frontend/lib/client/state/resources.ts:142-143` |
 | [`rootTreeResource`](#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree by `rootTreeKey`. A folder without `children` is not listed yet: its key names it once it is… | `src/frontend/lib/client/state/resources.ts:146` |
+| [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×3 | ×5 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:23` |
 | [`agentsResource`](#interface-agentsResource) | constant | ×3 | ×3 | The agents a new thread can start with, whose files the owner edits outside the app. | `src/frontend/lib/client/state/resources.ts:77` |
 | [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×8 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:161-164` |
 | [`claudeApiKeysResource`](#interface-claudeApiKeysResource) | constant | ×3 | ×4 | The API credits of the Claude accounts, spent once all subscriptions are used up. Host-access logins only. | `src/frontend/lib/client/state/resources.ts:112` |
@@ -120,16 +120,6 @@ The files each project lists, by project slug, none for a project that no longer
 export const projectsResource
 ```
 
-<a id="interface-KEEP_EQUAL"></a>
-
-**`KEEP_EQUAL`** · `src/frontend/lib/client/state/resources.ts:23` · constant · ×4 files · ×6 uses
-
-```ts
-export const KEEP_EQUAL
-```
-
-For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders.
-
 <a id="interface-modelsResource"></a>
 
 **`modelsResource`** · `src/frontend/lib/client/state/resources.ts:71` · constant · ×4 files · ×5 uses
@@ -167,6 +157,16 @@ export const rootTreeResource
 ```
 
 The file mounts' tree by `rootTreeKey`. A folder without `children` is not listed yet: its key names it once it is shown.
+
+<a id="interface-KEEP_EQUAL"></a>
+
+**`KEEP_EQUAL`** · `src/frontend/lib/client/state/resources.ts:23` · constant · ×3 files · ×5 uses
+
+```ts
+export const KEEP_EQUAL
+```
+
+For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders.
 
 <a id="interface-agentsResource"></a>
 

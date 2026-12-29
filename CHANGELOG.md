@@ -2,6 +2,25 @@
 
 # 2026-12-29
 
+## refactor: drop unused decision requests and old factory support
+
+*Interactive session*
+
+- Calls of the memory tools have a readable row in the chat again
+- After you remove a turn, the agent is told again which worktree it works in and about an open merge conflict
+- The terminal tool works where the state folder's path is very long, such as in review previews
+- Sample tasks in previews can show their changes
+- Unused parts are gone: requests for decisions that no agent sent, and decisions agents could record themselves. "Decided for you" and "Overrule" work as before
+
+<details><summary>What changed</summary>
+
+- The tables `decision_asks` and `decided_entries` are dropped where they are empty; a filled one stays
+- The engine's unused usage hook is removed, its protocol version is now 10
+- Support for running processes of older factory releases is removed; stored history stays readable
+- `factory/gates.sh` exits 75 when the Python environment is missing, instead of reporting failed tests
+
+</details>
+
 ## fix(factory): a deploy keeps the factory and the engine in step
 
 *Interactive session*

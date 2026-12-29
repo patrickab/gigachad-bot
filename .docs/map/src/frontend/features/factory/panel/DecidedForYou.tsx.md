@@ -55,7 +55,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DecidedForYouList`](#interface-DecidedForYouList) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/DecidedForYou.tsx:72-91` |
-| [`useDecidedForYou`](#interface-useDecidedForYou) | function | ×1 | ×1 | The decisions taken in the session `origin`, only the recorded ones when null. | `src/frontend/features/factory/panel/DecidedForYou.tsx:26-70` |
+| [`useDecidedForYou`](#interface-useDecidedForYou) | function | ×1 | ×1 | The decisions taken in the session `origin`. | `src/frontend/features/factory/panel/DecidedForYou.tsx:26-70` |
 
 <a id="interface-DecidedForYouList"></a>
 
@@ -75,14 +75,14 @@ export function DecidedForYouList({ entries, readError, onOverruled }: {
 **`useDecidedForYou`** · `src/frontend/features/factory/panel/DecidedForYou.tsx:26-70` · function · ×1 files · ×1 uses
 
 ```tsx
-export function useDecidedForYou(origin: string | null, isShown: boolean): {
+export function useDecidedForYou(origin: string, isShown: boolean): {
   entries: readonly DecidedEntry[]
   readError: string | null
   refresh: () => void
 }
 ```
 
-The decisions taken in the session `origin`, only the recorded ones when null.
+The decisions taken in the session `origin`.
 
 - Read when shown and, while shown, on each announced change and each opening of a socket that announces them, never on a timer
 - A failed read keeps the last entries and sets `readError`

@@ -18,12 +18,12 @@ import { AnswerField, OUTLINED_BUTTON_CLASS } from "./BrainstormCards"
 const NO_ENTRIES: readonly DecidedEntry[] = []
 
 /**
- * The decisions taken in the session `origin`, only the recorded ones when null.
+ * The decisions taken in the session `origin`.
  *
  * - Read when shown and, while shown, on each announced change and each opening of a socket that announces them, never on a timer
  * - A failed read keeps the last entries and sets `readError`
  */
-export function useDecidedForYou(origin: string | null, isShown: boolean): {
+export function useDecidedForYou(origin: string, isShown: boolean): {
   entries: readonly DecidedEntry[]
   readError: string | null
   refresh: () => void
@@ -135,7 +135,7 @@ function OverruleField({ entry, onOverruled }: { entry: DecidedEntry; onOverrule
   const [error, setError] = useState<string | null>(null)
   const overrule = async (correction: string) => {
     try {
-      await overruleDecided({ id: entry.id, correction: correction.trim(), decider: entry.decider })
+      await overruleDecided({ id: entry.id, correction: correction.trim(), session: entry.session })
       setError(null)
       onOverruled()
       return true

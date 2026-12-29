@@ -34,7 +34,7 @@ Facts:
 - [`src/backend/sync.py`](sync.py.md)
 - [`src/lib/foundation/background.py`](../lib/foundation/background.py.md)
 - [`src/lib/foundation/upstream.py`](../lib/foundation/upstream.py.md)
-- [`src/lib/threads/decision_asks.py`](../lib/threads/decision_asks.py.md)
+- [`src/lib/threads/decisions.py`](../lib/threads/decisions.py.md)
 - [`src/lib/threads/engine.py`](../lib/threads/engine.py.md)
 - [`src/lib/threads/thread_imports.py`](../lib/threads/thread_imports.py.md)
 - [`src/lib/threads/thread_owners.py`](../lib/threads/thread_owners.py.md)

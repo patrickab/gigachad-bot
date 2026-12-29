@@ -4,12 +4,11 @@ import { afterEach, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ApiError } from "@/lib/client"
 import type { Brainstorm } from "@/lib/domain/brainstorm"
-import type { Ask } from "@/lib/domain/decisions"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import type { NodeFacts } from "../planGraph/planGraphModel"
 import type { UnloadedPlans } from "../UnloadedPlan"
 
-const api = vi.hoisted(() => ({ callFactory: vi.fn(), listDecided: vi.fn(async () => []), listOpenAsks: vi.fn(async (): Promise<Ask[]> => []), updateUserSettings: vi.fn(async () => ({})) }))
+const api = vi.hoisted(() => ({ callFactory: vi.fn(), listDecided: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})) }))
 
 vi.mock("@/lib/client/api", async () => ({
   ...api,
@@ -70,7 +69,6 @@ const WITH_WORK: Brainstorm = {
 
 afterEach(() => {
   api.callFactory.mockReset()
-  api.listOpenAsks.mockReset().mockResolvedValue([])
 })
 
 const renderPlans = (answer: Brainstorm, view: ReactElement) => {
@@ -186,14 +184,6 @@ it("serves panel and graph with one read, and keeps the graph's layout through a
 })
 
 it("hands the graph each open decision at the node it belongs to", async () => {
-  const ask = (id: string, asker: Ask["asker"]): Ask => ({
-    id, at: "2026-01-01T00:00:00Z", question: "Which store?", problem: "", implications: "",
-    options: [{ label: "Files", implications: "", recommended: true }], default: null, asker, answer: null, delivery: null, deliveryError: null,
-  })
-  api.listOpenAsks.mockResolvedValue([
-    ask("of-wave", { wave: "wave-1" }), ask("of-task", { wave: "wave-1", task: "task-1" }),
-    ask("of-session", { session: "mine" }), ask("of-unknown", { wave: "gone" }),
-  ])
   renderPlans({
     ...WITH_WORK,
     logs: {
@@ -209,15 +199,12 @@ it("hands the graph each open decision at the node it belongs to", async () => {
         graphNode("specification", "specification", ["my-plan"]),
       ],
     },
-    work: { nodes: [
-      planWork("my-plan"), planWork("other-plan"),
-      { ...planWork("wave-1"), kind: "wave", parent: "my-plan", state: "running" }, { ...planWork("task-1"), kind: "task", parent: "wave-1", state: "running" },
-    ] },
+    work: { nodes: [planWork("my-plan"), planWork("other-plan")] },
   }, <AllPlans />)
 
   await waitFor(() => {
     const entries = within(screen.getByRole("list", { name: "Decisions by node" })).getAllByRole("listitem").map((entry) => entry.textContent)
-    expect(entries).toEqual(["my-plan question:open-question", "my-plan plan:my-plan", "wave-1 ask:of-wave", "task-1 ask:of-task"])
+    expect(entries).toEqual(["my-plan question:open-question", "my-plan plan:my-plan"])
   })
 })
 

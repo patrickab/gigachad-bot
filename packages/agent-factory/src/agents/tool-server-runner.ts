@@ -57,7 +57,6 @@ import { announceFactoryCallEnd } from "../actions/factory-call.ts";
 import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
 import { callPoolTool } from "./message-client.ts";
 import { openMessageHost } from "./message-host.ts";
-import { PI_MESSAGE_TOOL_NAME, PI_MESSAGE_TOOL_NOTE } from "./session-figures.ts";
 import { control as askSuccessor, controlLine, ensureToolServer, GRANT_BIND_TIMEOUT_MS, readSupervisorBinding, readThreadRecord, supervisorBindingPath, TOOL_SERVER_NAME, toolServerPaths, type ControlAnswer, type ControlRequest, type SupervisorBinding } from "./tool-server.ts";
 
 /** The child's entry below its factory root. */
@@ -159,8 +158,6 @@ const messageTool: Tool = {
     ),
 };
 
-const olderMessageTool: Tool = { ...messageTool, name: PI_MESSAGE_TOOL_NAME, description: `${PI_MESSAGE_TOOL_NOTE} ${messageTool.description}` };
-
 /** The engine's id of a session: a bound supervisor's `engineSession`, else the session itself. */
 async function engineSessionOf(session: SessionId): Promise<SessionId> {
   const binding = await readSupervisorBinding(session);
@@ -185,7 +182,7 @@ function forwardPort(port: number, kitUrl: string) {
 
 /** A kit server of `tools` and the message tool behind the port kept in `portPath`, its bound tokens in `statePath`. */
 const startKitServer = async (tools: readonly AgentTool[], statePath: string, portPath: string, sessions: Pick<ToolServerOptions, "engineSessionOf" | "messagePools">) => {
-  const kit = await createToolServer({ name: TOOL_SERVER_NAME, engine, tools: [...tools.map(kitTool), messageTool, olderMessageTool], statePath, ...sessions });
+  const kit = await createToolServer({ name: TOOL_SERVER_NAME, engine, tools: [...tools.map(kitTool), messageTool], statePath, ...sessions });
   const keptPort = await readFile(portPath, "utf8").catch(() => null);
   const listener = forwardPort(Number(keptPort ?? 0), kit.url);
   if (keptPort === null) await writeAtomic(portPath, String(listener.port));

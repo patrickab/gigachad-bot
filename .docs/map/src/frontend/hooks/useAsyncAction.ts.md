@@ -31,7 +31,6 @@ Facts:
 - [`src/frontend/features/factory/panel/FactoryRelease.tsx`](../features/factory/panel/FactoryRelease.tsx.md)
 - [`src/frontend/features/latex/LatexRootPicker.tsx`](../features/latex/LatexRootPicker.tsx.md)
 - [`src/frontend/features/mobile/factory/retryCancelMenu.tsx`](../features/mobile/factory/retryCancelMenu.tsx.md)
-- [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](../features/mobile/sessions/OpenAsks.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionActions.tsx`](../features/mobile/sessions/SessionActions.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../features/mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](../features/mobile/thread/ThreadRequests.tsx.md)
@@ -57,11 +56,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAsyncAction`](#interface-useAsyncAction) | function | ×32 | ×39 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
+| [`useAsyncAction`](#interface-useAsyncAction) | function | ×31 | ×38 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 
 <a id="interface-useAsyncAction"></a>
 
-**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:8-32` · function · ×32 files · ×39 uses
+**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:8-32` · function · ×31 files · ×38 uses
 
 ```ts
 export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>, fallback: string | ((...args: A) => string)): {

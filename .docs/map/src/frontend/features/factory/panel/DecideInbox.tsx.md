@@ -39,8 +39,6 @@ Facts:
 - [`src/frontend/features/factory/panel/decideInbox.ts`](decideInbox.ts.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](useBrainstorm.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
-- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
-- [`src/frontend/lib/domain/decisions.ts`](../../../lib/domain/decisions.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -53,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecideInbox`](#interface-DecideInbox) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/DecideInbox.tsx:44-54` |
+| [`DecideInbox`](#interface-DecideInbox) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/DecideInbox.tsx:39-49` |
 
 <a id="interface-DecideInbox"></a>
 
-**`DecideInbox`** · `src/frontend/features/factory/panel/DecideInbox.tsx:44-54` · function · ×2 files · ×2 uses
+**`DecideInbox`** · `src/frontend/features/factory/panel/DecideInbox.tsx:39-49` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DecideInbox({ items, expandedId, onToggle, size = "dense", ...controlProps }: DecideInboxProps)

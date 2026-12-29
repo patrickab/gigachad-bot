@@ -49,7 +49,7 @@ Facts:
 
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
-- [`src/lib/threads/decision_asks.py`](decision_asks.py.md)
+- [`src/lib/threads/decisions.py`](decisions.py.md)
 - [`src/lib/threads/task_scheduler.py`](task_scheduler.py.md)
 - [`src/lib/threads/thread_sends.py`](thread_sends.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](workspace_follow_ups.py.md)

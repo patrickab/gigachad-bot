@@ -33,7 +33,6 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](service/injectedContext.ts.md)
 - [`packages/harness-bridge/src/pi/service/lifecycle.ts`](service/lifecycle.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
-- [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sendOnce.ts`](service/sendOnce.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
@@ -45,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`encodeTurnId`](#interface-encodeTurnId) | function | ×11 | ×15 |  | `packages/harness-bridge/src/pi/ids.ts:19-21` |
+| [`encodeTurnId`](#interface-encodeTurnId) | function | ×10 | ×14 |  | `packages/harness-bridge/src/pi/ids.ts:19-21` |
 | [`decodeTurnId`](#interface-decodeTurnId) | function | ×4 | ×6 |  | `packages/harness-bridge/src/pi/ids.ts:23-28` |
 | [`newTurnKey`](#interface-newTurnKey) | function | ×4 | ×5 |  | `packages/harness-bridge/src/pi/ids.ts:14-17` |
 | [`decodeImageId`](#interface-decodeImageId) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/ids.ts:67-77` |
@@ -62,7 +61,7 @@ Facts:
 
 <a id="interface-encodeTurnId"></a>
 
-**`encodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:19-21` · function · ×11 files · ×15 uses
+**`encodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:19-21` · function · ×10 files · ×14 uses
 
 ```ts
 export function encodeTurnId(session: SessionId, key: string): TurnId

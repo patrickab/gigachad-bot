@@ -23,7 +23,7 @@ export const FILE_CHANGE_TOOLS: readonly string[] = ["write", "edit", "hashline_
 
 /** The message pools' tool in the threads of every role. */
 export const MESSAGE_TOOL_NAME = "intercom";
-/** Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in threads that an older release started. */
+/** Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in the logs of older threads. */
 export const PI_MESSAGE_TOOL_NAME = "factory_message";
 /** Begins the description of the tool under `PI_MESSAGE_TOOL_NAME`. */
 export const PI_MESSAGE_TOOL_NOTE = `The factory's \`${MESSAGE_TOOL_NAME}\`, as messages and instructions call it.`;

@@ -18,8 +18,6 @@ const withUnknownKeys = {
 }
 const [firstAgent, ...otherAgents] = LIST.agents.rows
 const sessionIdsNotArray = { ...LIST, agents: { ...LIST.agents, rows: [{ ...firstAgent, sessionIds: "none" }, ...otherAgents] } }
-// A factory released before version 2 answers `tree` and no `unknown`
-const listOfVersion1 = { ...LIST, version: 1, unknown: undefined, tree: { unknown: [] } }
 const UNREADABLE_WAVE = { kind: "wave", id: "wave-1", why: "its log cannot be read" }
 type Logs = typeof BRAINSTORM.logs
 type LogItem = Logs[keyof Logs]["items"][number]
@@ -89,7 +87,6 @@ const CASES: Case[] = [
   ["the waves.list sample", "waves.list", LIST, null],
   ["a waves.list answer naming an unreadable wave", "waves.list", { ...LIST, unknown: [UNREADABLE_WAVE] }, null],
   ["an unknown without its reason", "waves.list", { ...LIST, unknown: [{ ...UNREADABLE_WAVE, why: undefined }] }, "unknown[0].why is missing"],
-  ["a waves.list answer of version 1", "waves.list", listOfVersion1, null],
   ["the brainstorm.get sample", "brainstorm.get", BRAINSTORM, null],
   ["the slim brainstorm.get sample", "brainstorm.get", SLIM, null],
   ["a settled plan's cost as text", "brainstorm.get", slimWithCostText, "settledPlans.plan-1.cost is string"],

@@ -153,23 +153,6 @@ export const IMAGE_METHODS = {
   image: serviceMethod<{ id: ImageId }, Uint8Array>("sessions.image"),
 };
 
-/** `after`: the version of the last answer the caller read; without it the call answers at once. */
-export type RunUsageQuery = { id: SessionId; after?: string };
-
-export type RunUsageReport = { turn: TurnId; run: TurnUsage; context: ContextUsage };
-
-export type RunUsagePoll = {
-  version: string;
-  /** `null` until a turn of the session made an update in this service. */
-  report: RunUsageReport | null;
-  isTurnRunning: boolean;
-};
-
-/** A long poll: answers at the next change, or unchanged after a while without one. */
-export const RUN_USAGE_METHODS = {
-  next: serviceMethod<RunUsageQuery, RunUsagePoll>("runUsage.next"),
-};
-
 export const MARK_METHODS = {
   archive: serviceMethod<{ id: SessionId; archived: boolean }, void>("sessions.archive"),
   pin: serviceMethod<{ id: SessionId; pinned: boolean }, void>("sessions.pin"),
@@ -266,7 +249,6 @@ export const OPERATIONS = {
   moveSession: { capabilities: [], methods: MOVE_SESSION_METHODS },
   images: { capabilities: ["images"], methods: IMAGE_METHODS },
   lifecycle: { capabilities: [], methods: {} },
-  runUsage: { capabilities: [], methods: RUN_USAGE_METHODS },
   marks: { capabilities: ["archive", "pin"], methods: MARK_METHODS },
   visibility: { capabilities: ["visibility"], methods: VISIBILITY_METHODS },
   rename: { capabilities: ["rename"], methods: RENAME_METHODS },

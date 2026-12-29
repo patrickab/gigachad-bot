@@ -37,7 +37,7 @@ Facts:
 - [`src/lib/factory_client/mounted_repositories.py`](mounted_repositories.py.md)
 - [`src/lib/factory_client/plan_starts.py`](plan_starts.py.md)
 - [`src/lib/previews/preview_cleanup.py`](../previews/preview_cleanup.py.md)
-- [`src/lib/threads/decision_asks.py`](../threads/decision_asks.py.md)
+- [`src/lib/threads/decisions.py`](../threads/decisions.py.md)
 - [`src/lib/threads/spare_threads.py`](../threads/spare_threads.py.md)
 - [`src/lib/threads/thread_workspaces.py`](../threads/thread_workspaces.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](../threads/workspace_follow_ups.py.md)

@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { closeSync, createReadStream, createWriteStream, openSync } from "node:fs";
 import { appendFile, chmod, mkdir, open, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { connect, createServer } from "node:net";
-import { constants as osConstants } from "node:os";
+import { constants as osConstants, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { promisify } from "node:util";
@@ -42,9 +42,20 @@ export type ProcessTools = {
 
 export const toolsStateDir = process.env.GIGACHAD_TOOLS_STATE_DIR || stateDir;
 
+/** The longest path of a Unix socket on Linux: 108 bytes with the closing zero. */
+const MAX_SOCKET_PATH_BYTES = 107;
+
+/** tmux's socket in `directory`, else, as in a review preview's long state folder, in a short folder of its own. */
+export function tmuxSocketPathIn(directory: string): string {
+  const path = join(directory, "tmux.sock");
+  if (Buffer.byteLength(path) <= MAX_SOCKET_PATH_BYTES) return path;
+  const folderName = createHash("sha256").update(directory).digest("hex").slice(0, 16);
+  return join(tmpdir(), `gigachad-terminal-${folderName}`, "tmux.sock");
+}
+
 const DEFAULT_OPTIONS: ProcessToolsOptions = {
   stateDirectory: `${toolsStateDir}/terminal`,
-  tmuxSocketPath: `${toolsStateDir}/terminal/tmux.sock`,
+  tmuxSocketPath: tmuxSocketPathIn(`${toolsStateDir}/terminal`),
   pollIntervalMs: 2_000,
   isolateFromService: true,
   // Outlasts a Pi that cannot start for a while, as when the machine is short of memory

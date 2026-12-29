@@ -17,7 +17,6 @@ Agent sessions and chats come from separate sources, and this directory merges t
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`OpenAsks.tsx`](sessions/OpenAsks.tsx.md)             | Shows the questions agents wait on at the top of the phone's session list, each answered in a bottom sheet. |
 | [`SessionActions.tsx`](sessions/SessionActions.tsx.md) | The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and… |
 | [`SessionsScreen.tsx`](sessions/SessionsScreen.tsx.md) | The phone's start screen: agent sessions and chats in one searchable, filterable list. |
 | [`sessionEntries.ts`](sessions/sessionEntries.ts.md)   | Merges agent sessions, chats and search hits into the one list the phone shows. |
@@ -45,7 +44,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:25-82` |
-| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:126-194` |
+| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:125-192` |
 
 **`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:25-82` · function · ×1 files · ×1 uses
 
@@ -58,7 +57,7 @@ export function SessionActions({ row, onDone, onGone }: {
 })
 ```
 
-**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:126-194` · function · ×1 files · ×1 uses
+**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:125-192` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionsScreen()

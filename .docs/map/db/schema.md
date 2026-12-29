@@ -28,3 +28,5 @@ When the backend writes a user's documents, assets or list of vault folders, it 
 | [`0057_schema.sql`](schema/0057_schema.sql.md)                               | The base of the schema: creates every table of a new database, grouped by what they serve. Only the steps numbered… |
 | [`0058_follow_up_field_names.sql`](schema/0058_follow_up_field_names.sql.md) | Pending follow-ups and worktree requests under the field names of their models in… |
 | [`0059_model_default_keys.sql`](schema/0059_model_default_keys.sql.md)       | Drop the retired keys from the stored default models: the settings sync refuses a file that holds any but the current… |
+| [`0060_drop_decision_asks.sql`](schema/0060_drop_decision_asks.sql.md)       | Nothing asks the owner through `decision_asks` anymore. A table that still holds questions stays, so none is lost. |
+| [`0061_drop_decided_entries.sql`](schema/0061_drop_decided_entries.sql.md)   | Agents no longer record decisions through `decided_entries`. A table that still holds some stays, so none is lost. |

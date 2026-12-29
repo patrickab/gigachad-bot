@@ -168,11 +168,6 @@ test("a coder's thread is listed its own factory actions and an orchestrator's t
   }
 });
 
-test("a thread that an older release granted factory_message still calls the message tool by that name", async () => {
-  const entry = await boundEntry("scout", ["factory_message"], "session-of-older-release");
-  expect((await callMcpTool(entry, "factory_message", { action: "list" })).text).toContain("You are in no pool");
-});
-
 test("two threads of one role are each listed report_finding with the categories of their own record", async () => {
   for (const name of ["style", "speed"]) {
     const session = `session-finding-${name}`;

@@ -739,7 +739,7 @@ async def post_remove_turn(
 ) -> RemoveTurnAnswer:
     """Remove the turn and every later one; answers which."""
     dropped_turns = await engine.remove_turn(thread_id, body.turn, body.restore_files)
-    await thread_workspaces.forget_told_reading(pool, thread_id)
+    await thread_workspaces.forget_told_notes(pool, thread_id)
     announce(thread_id)
     return RemoveTurnAnswer(dropped_turns=dropped_turns)
 

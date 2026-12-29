@@ -80,9 +80,8 @@
 #   a failed run whole, which rescues flaky failures. So it is left out when one failure was neither run again here nor
 #   one of lint, types or openapi, which cannot end differently (`is_settled`). Names are arguments of this script
 # - Exit 0 passed or no step reaches the change, 1 a step failed, 2 refused arguments, 75 (EX_TEMPFAIL) the environment is
-#   broken (missing tools or packages, an empty submodule, a refused machine file, a PostgreSQL container that does not come
+#   broken (missing tools or packages, no .venv, an empty submodule, a refused machine file, a PostgreSQL container that does not come
 #   up, steps that hang): the factory blocks the task as `infra` instead of asking the coder to fix it. Last line: the reason.
-#   A missing .venv ends with 1, not 75 (`python_bin`)
 # - --changed: the change is the diff from the merge base with the target branch (the local branch named as origin's
 #   HEAD, else `main`, else `master`) to the working tree, untracked files included. Paths map to steps
 #   (`set_reached_steps`): documentation reaches none, a path no rule knows every step but desktop. Without a merge base nothing
@@ -867,7 +866,7 @@ python_bin() {
     fi
     [[ -x $primary/.venv/bin/python3 ]] && { echo "$primary/.venv/bin/python3"; return; }
     echo "no .venv here or in the main checkout, run uv sync there" >&2
-    exit 1
+    exit "$INFRA"
 }
 python="$(python_bin)"
 

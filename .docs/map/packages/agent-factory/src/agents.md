@@ -141,7 +141,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`CHARS_PER_TOKEN`](agents/agent-contexts.ts.md#interface-CHARS_PER_TOKEN) | constant | ×2 | ×2 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
 | [`FlowTask`](agents/wave-flow.ts.md#interface-FlowTask) | interface | ×2 | ×3 |  | `packages/agent-factory/src/agents/wave-flow.ts:14-19` |
 | [`Kept`](agents/metrics.ts.md#interface-Kept) | interface | ×2 | ×8 | A final wave's kept record: its runs and task facts, not sums, and its table. `began`: its start event, else its… | `packages/agent-factory/src/agents/metrics.ts:50-56` |
-| [`PI_MESSAGE_TOOL_NAME`](agents/session-figures.ts.md#interface-PI_MESSAGE_TOOL_NAME) | constant | ×2 | ×2 | Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in threads that an older… | `packages/agent-factory/src/agents/session-figures.ts:27` |
+| [`PI_MESSAGE_TOOL_NAME`](agents/session-figures.ts.md#interface-PI_MESSAGE_TOOL_NAME) | constant | ×2 | ×2 | Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in the logs of older… | `packages/agent-factory/src/agents/session-figures.ts:27` |
 | [`PoolRef`](agents/messages.ts.md#interface-PoolRef) | type | ×2 | ×3 |  | `packages/agent-factory/src/agents/messages.ts:23-30` |
 | [`PostRef`](agents/messages.ts.md#interface-PostRef) | type | ×2 | ×3 | `pool` of a supervisor: the name of the private pool (`orchestrator/...`, `coder/...` or `architect/...`) it supervises. | `packages/agent-factory/src/agents/messages.ts:32-38` |
 | [`ROLES`](agents/agent-roles.ts.md#interface-ROLES) | constant | ×2 | ×2 |  | `packages/agent-factory/src/agents/agent-roles.ts:151-297` |
@@ -774,7 +774,7 @@ A final wave's kept record: its runs and task facts, not sums, and its table. `b
 export const PI_MESSAGE_TOOL_NAME
 ```
 
-Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in threads that an older release started.
+Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in the logs of older threads.
 
 **`PoolRef`** · `packages/agent-factory/src/agents/messages.ts:23-30` · type · ×2 files · ×3 uses
 

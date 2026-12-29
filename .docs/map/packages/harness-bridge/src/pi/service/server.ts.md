@@ -63,7 +63,6 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/marks.ts`](marks.ts.md)
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
-- [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
@@ -77,15 +76,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceApi`](#interface-ServiceApi) | type | ×17 | ×21 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:30-58` |
+| [`ServiceApi`](#interface-ServiceApi) | type | ×16 | ×20 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:30-58` |
 | [`ServiceModule`](#interface-ServiceModule) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/service/server.ts:60` |
 | [`MethodHandler`](#interface-MethodHandler) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:27` |
 | [`RunningService`](#interface-RunningService) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:62-66` |
-| [`runService`](#interface-runService) | function | ×0 | ×0 | Starts the service of `settings.stateDir`; "already_running" when another one still owns it. | `packages/harness-bridge/src/pi/service/server.ts:82-104` |
+| [`runService`](#interface-runService) | function | ×0 | ×0 | Starts the service of `settings.stateDir`; "already_running" when another one still owns it. | `packages/harness-bridge/src/pi/service/server.ts:81-103` |
 
 <a id="interface-ServiceApi"></a>
 
-**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:30-58` · type · ×17 files · ×21 uses
+**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:30-58` · type · ×16 files · ×20 uses
 
 ```ts
 export type ServiceApi
@@ -119,7 +118,7 @@ export type RunningService
 
 <a id="interface-runService"></a>
 
-**`runService`** · `packages/harness-bridge/src/pi/service/server.ts:82-104` · function · ×0 files · ×0 uses
+**`runService`** · `packages/harness-bridge/src/pi/service/server.ts:81-103` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runService(

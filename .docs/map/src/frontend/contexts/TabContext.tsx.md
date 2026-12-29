@@ -113,14 +113,13 @@ Facts:
 - [`src/frontend/hooks/useEscapeLayer.ts`](../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useFactoryNotices.ts`](../hooks/useFactoryNotices.ts.md)
 - [`src/frontend/hooks/useFactoryRead.ts`](../hooks/useFactoryRead.ts.md)
-- [`src/frontend/hooks/useOpenAsks.ts`](../hooks/useOpenAsks.ts.md)
 - [`src/frontend/hooks/usePlainKeys.ts`](../hooks/usePlainKeys.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](#interface-useTabActive) | function | ×29 | ×31 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
+| [`useTabActive`](#interface-useTabActive) | function | ×28 | ×30 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×25 | ×50 |  | `src/frontend/contexts/TabContext.tsx:13-45` |
 | [`useTab`](#interface-useTab) | function | ×17 | ×20 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`threadItem`](#interface-threadItem) | function | ×9 | ×9 |  | `src/frontend/contexts/TabContext.tsx:69-71` |
@@ -151,7 +150,7 @@ Facts:
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×29 files · ×31 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×28 files · ×30 uses
 
 ```tsx
 export function useTabActive(): boolean

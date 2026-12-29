@@ -444,7 +444,7 @@ it("names what a waiting node still waits for", () => {
 })
 
 describe("cardSummary", () => {
-  const question = { kind: "structuredAsk", title: "Which library?" } as DecisionItem
+  const question = { kind: "brainstormQuestion", title: "Which library?" } as DecisionItem
   const nodes = [
     plan("open", "running"), wave("asking", "open", "running"), { ...task("broken", "asking", "stuck"), why: "its gate fails" },
     { ...task("behind", "asking", "stuck", [link("broken")]), why: "it waits for broken" },

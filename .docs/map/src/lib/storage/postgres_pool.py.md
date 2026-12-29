@@ -27,7 +27,7 @@ The process's PostgreSQL connection pool, which records slow statements, and lis
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/backend/sync.py`](../../backend/sync.py.md)
-- [`src/lib/threads/decision_asks.py`](../threads/decision_asks.py.md)
+- [`src/lib/threads/decisions.py`](../threads/decisions.py.md)
 - [`src/lib/threads/repository_index.py`](../threads/repository_index.py.md)
 - [`src/lib/threads/thread_owners.py`](../threads/thread_owners.py.md)
 - [`src/lib/threads/thread_secrets.py`](../threads/thread_secrets.py.md)
@@ -38,7 +38,7 @@ The process's PostgreSQL connection pool, which records slow statements, and lis
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×15 | ×64 |  | `src/lib/storage/postgres_pool.py:105-118` |
+| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×15 | ×56 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`listen`](#interface-listen) | function | ×6 | ×7 | The payloads sent to *channel* of the pool's database from now on, over a connection outside the pool. | `src/lib/storage/postgres_pool.py:129-137` |
 | [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:121-125` |
 | [`COMMENTS_AND_STRINGS`](#interface-COMMENTS_AND_STRINGS) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:26` |
@@ -48,7 +48,7 @@ The process's PostgreSQL connection pool, which records slow statements, and lis
 
 <a id="interface-get_postgres_pool"></a>
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×15 files · ×64 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×15 files · ×56 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool

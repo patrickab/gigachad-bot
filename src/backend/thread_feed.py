@@ -21,7 +21,7 @@ from backend import sync
 from lib.foundation import background
 from lib.foundation.upstream import ContractModel, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.threads import engine, thread_sends
-from lib.threads.decision_asks import decision_changes
+from lib.threads.decisions import decision_changes
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners, thread_changes
 from lib.threads.thread_secrets import ThreadSecrets
@@ -199,8 +199,8 @@ def _summary_change_only(thread_id: str) -> tuple[str, None]:
     return thread_id, None
 
 
-def _decision_frame(changed_list: str) -> tuple[None, Frame]:
-    return None, {"type": f"{changed_list}_changed"}
+def _decided_frame(_change: str) -> tuple[None, Frame]:
+    return None, {"type": "decided_changed"}
 
 
 class NoticeView(ContractModel):
@@ -228,7 +228,7 @@ _change_relays = (
     _ChangeRelay("ui_parts_changed", lambda pool: ThreadUiParts(pool).changes(), _changed_frame("ui_parts_changed")),
     _ChangeRelay("tool_status_changed", lambda pool: ThreadToolStatus(pool).changes(), _changed_frame("tool_status_changed")),
     _ChangeRelay("tool_notice", lambda pool: ThreadToolStatus(pool).notices(), _tool_notice_frame),
-    _ChangeRelay("decisions_changed", decision_changes, _decision_frame),
+    _ChangeRelay("decisions_changed", decision_changes, _decided_frame),
 )
 
 

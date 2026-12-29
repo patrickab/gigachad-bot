@@ -44,4 +44,30 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/pi/MemoryTool.tsx`](MemoryTool.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](ThreadTranscript.tsx.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ResultDisclosure`](#interface-ResultDisclosure) | function | ×1 | ×1 | A finished run's result, collapsed. | `src/frontend/features/pi/FactoryTool.tsx:24-34` |
+| [`RowDetails`](#interface-RowDetails) | function | ×1 | ×2 |  | `src/frontend/features/pi/FactoryTool.tsx:19-21` |
+
+<a id="interface-ResultDisclosure"></a>
+
+**`ResultDisclosure`** · `src/frontend/features/pi/FactoryTool.tsx:24-34` · function · ×1 files · ×1 uses
+
+```tsx
+export function ResultDisclosure({ run }: { run: ToolRun | undefined })
+```
+
+A finished run's result, collapsed.
+
+<a id="interface-RowDetails"></a>
+
+**`RowDetails`** · `src/frontend/features/pi/FactoryTool.tsx:19-21` · function · ×1 files · ×2 uses
+
+```tsx
+export function RowDetails({ children }: { children: ReactNode })
+```

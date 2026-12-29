@@ -13,14 +13,13 @@ import { FakeSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { DecidedForYouList, useDecidedForYou } from "../DecidedForYou"
 
-const DECIDER = { session: "s1", wave: "w1", task: null }
 const WITH_ALTERNATIVE: DecidedEntry = {
-  id: "recorded:1", at: new Date().toISOString(), what: "Store in PostgreSQL", alternative: "SQLite",
-  decidedBy: "orchestrator", decider: DECIDER, overrule: null,
+  id: "factory:k1", at: new Date().toISOString(), what: "Store in PostgreSQL", alternative: "SQLite",
+  decidedBy: "supervisor", session: "s1", overrule: null,
 }
 const WITHOUT_ALTERNATIVE: DecidedEntry = {
   id: "factory:k2", at: new Date().toISOString(), what: "Plan: split the task", alternative: null,
-  decidedBy: "supervisor", decider: { session: "s1", wave: null, task: null }, overrule: null,
+  decidedBy: "supervisor", session: "s1", overrule: null,
 }
 
 function Decided({ isShown = true }: { isShown?: boolean }) {
@@ -119,7 +118,6 @@ describe("DecidedForYou", () => {
     ["a decisions notice", "factory", DECISIONS_NOTICE, 1],
     ["decided_changed", "threads", DECIDED_CHANGED, 1],
     ["a notice of another topic", "factory", { type: "factory_changed", topics: ["release"] }, 0],
-    ["asks_changed", "threads", { type: "asks_changed" }, 0],
   ])("on %s reads %i times", async (_name, socket, frame, readCount) => {
     await mountShownList()
     await announce(socket, frame)
@@ -157,7 +155,7 @@ describe("DecidedForYou", () => {
     await screen.findByText("Store in PostgreSQL")
     expect(api.listDecided).toHaveBeenCalledWith("s1")
     expect(rowOf("Store in PostgreSQL")).toHaveTextContent("instead of SQLite")
-    expect(rowOf("Store in PostgreSQL")).toHaveTextContent("orchestrator")
+    expect(rowOf("Store in PostgreSQL")).toHaveTextContent("supervisor")
     expect(rowOf("Plan: split the task")).not.toHaveTextContent("instead of")
     expect(rowOf("Plan: split the task")).toHaveTextContent("supervisor")
   })
@@ -194,7 +192,7 @@ describe("DecidedForYou", () => {
     [{ correction: "Use SQLite", at: "", delivery: "sent", deliveryError: null }, "Delivery sent"],
     [{ correction: "Use SQLite", at: "", delivery: "pending", deliveryError: null }, "Delivery pending"],
     [{ correction: "Use SQLite", at: "", delivery: "failed", deliveryError: "wave closed" }, "Delivery failed: wave closed"],
-  ])("overrules an entry with its id and decider, then shows it overruled (%#)", async (overrule, deliveryText) => {
+  ])("overrules an entry with its id and session, then shows it overruled (%#)", async (overrule, deliveryText) => {
     const overruled = { ...WITH_ALTERNATIVE, overrule }
     api.listDecided.mockResolvedValueOnce([WITH_ALTERNATIVE]).mockResolvedValue([overruled])
     api.overruleDecided.mockResolvedValue(overruled)
@@ -206,7 +204,7 @@ describe("DecidedForYou", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }))
 
     await waitFor(() => expect(rowOf("Store in PostgreSQL")).toHaveTextContent("Overruled: Use SQLite"))
-    expect(api.overruleDecided).toHaveBeenCalledWith({ id: "recorded:1", correction: "Use SQLite", decider: DECIDER })
+    expect(api.overruleDecided).toHaveBeenCalledWith({ id: "factory:k1", correction: "Use SQLite", session: "s1" })
     expect(rowOf("Store in PostgreSQL")).toHaveTextContent(deliveryText)
     expect(screen.queryByRole("button", { name: "Overrule" })).toBeNull()
   })

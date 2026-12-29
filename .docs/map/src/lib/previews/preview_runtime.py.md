@@ -44,7 +44,7 @@ Facts:
 - [`src/lib/previews/preview_cleanup.py`](preview_cleanup.py.md)
 - [`src/lib/previews/preview_plans.py`](preview_plans.py.md)
 - [`src/lib/previews/workspace_preview.py`](workspace_preview.py.md)
-- [`src/lib/threads/decision_asks.py`](../threads/decision_asks.py.md)
+- [`src/lib/threads/decisions.py`](../threads/decisions.py.md)
 - [`src/lib/threads/spare_threads.py`](../threads/spare_threads.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](../threads/workspace_follow_ups.py.md)
 

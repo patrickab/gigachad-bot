@@ -67,18 +67,18 @@ Facts:
 | [`SampleThreads`](#interface-SampleThreads) | class | ×0 | ×0 |  | `factory/preview_seed.py:200-203` |
 | [`SessionFile`](#interface-SessionFile) | class | ×0 | ×0 | A Pi session under construction: every entry follows the one before it, a second later. | `factory/preview_seed.py:143-196` |
 | [`TURNS_PER_TOOL_CALL`](#interface-TURNS_PER_TOOL_CALL) | constant | ×0 | ×0 |  | `factory/preview_seed.py:113` |
-| [`add_document`](#interface-add_document) | function | ×0 | ×0 | Write the Markdown document into the workbench folder of the project linked to *repository*. | `factory/preview_seed.py:260-269` |
-| [`add_threads`](#interface-add_threads) | function | ×0 | ×0 | Store threads of the user that worked in *repository*, and the change the finished one made there. | `factory/preview_seed.py:332-345` |
-| [`build_failed_session`](#interface-build_failed_session) | function | ×0 | ×0 | A conversation whose last turn has a failed tool call and ends in a failed model call. | `factory/preview_seed.py:307-315` |
-| [`build_finished_session`](#interface-build_finished_session) | function | ×0 | ×0 | A finished conversation, whose edit `add_threads` leaves uncommitted in *repository*. | `factory/preview_seed.py:281-304` |
-| [`build_links`](#interface-build_links) | function | ×0 | ×0 | A link to every sample, in the order shown: the document, agent chat, repository and factory board first. | `factory/preview_seed.py:354-375` |
-| [`build_long_session`](#interface-build_long_session) | function | ×0 | ×0 | A conversation of `LONG_THREAD_TURNS` turns, for checking how the app copes with a long history. | `factory/preview_seed.py:318-329` |
-| [`create_repository`](#interface-create_repository) | function | ×0 | ×0 | Create a git repository with one commit in *folder*. | `factory/preview_seed.py:243-250` |
-| [`main`](#interface-main) | function | ×0 | ×0 |  | `factory/preview_seed.py:378-390` |
-| [`mount_repository`](#interface-mount_repository) | function | ×0 | ×0 | Mount *folder* as the app's mount route does, returning its resolved path. | `factory/preview_seed.py:253-257` |
-| [`open_link`](#interface-open_link) | function | ×0 | ×0 | The link that opens what *payload* names. | `factory/preview_seed.py:348-351` |
+| [`add_document`](#interface-add_document) | function | ×0 | ×0 | Write the Markdown document into the workbench folder of the project linked to *repository*. | `factory/preview_seed.py:265-274` |
+| [`add_threads`](#interface-add_threads) | function | ×0 | ×0 | Store threads of the user that worked in *repository*, and the change the finished one made there. | `factory/preview_seed.py:337-350` |
+| [`build_failed_session`](#interface-build_failed_session) | function | ×0 | ×0 | A conversation whose last turn has a failed tool call and ends in a failed model call. | `factory/preview_seed.py:312-320` |
+| [`build_finished_session`](#interface-build_finished_session) | function | ×0 | ×0 | A finished conversation, whose edit `add_threads` leaves uncommitted in *repository*. | `factory/preview_seed.py:286-309` |
+| [`build_links`](#interface-build_links) | function | ×0 | ×0 | A link to every sample, in the order shown: the document, agent chat, repository and factory board first. | `factory/preview_seed.py:359-380` |
+| [`build_long_session`](#interface-build_long_session) | function | ×0 | ×0 | A conversation of `LONG_THREAD_TURNS` turns, for checking how the app copes with a long history. | `factory/preview_seed.py:323-334` |
+| [`create_repository`](#interface-create_repository) | function | ×0 | ×0 | Create a git repository in *folder* whose last commit, which the sample plan's tasks name as theirs, adds the converter. | `factory/preview_seed.py:243-250` |
+| [`main`](#interface-main) | function | ×0 | ×0 |  | `factory/preview_seed.py:383-395` |
+| [`mount_repository`](#interface-mount_repository) | function | ×0 | ×0 | Mount *folder* as the app's mount route does, returning its resolved path. | `factory/preview_seed.py:258-262` |
+| [`open_link`](#interface-open_link) | function | ×0 | ×0 | The link that opens what *payload* names. | `factory/preview_seed.py:353-356` |
 | [`read_target`](#interface-read_target) | function | ×0 | ×0 | The preview named by the environment; exits with a message when a variable is missing. | `factory/preview_seed.py:228-240` |
-| [`start_session`](#interface-start_session) | function | ×0 | ×0 | An empty conversation about *repository* that began *age* ago. | `factory/preview_seed.py:272-278` |
+| [`start_session`](#interface-start_session) | function | ×0 | ×0 | An empty conversation about *repository* that began *age* ago. | `factory/preview_seed.py:277-283` |
 
 <a id="interface-AppLink"></a>
 
@@ -256,7 +256,7 @@ TURNS_PER_TOOL_CALL
 
 <a id="interface-add_document"></a>
 
-**`add_document`** · `factory/preview_seed.py:260-269` · function · ×0 files · ×0 uses
+**`add_document`** · `factory/preview_seed.py:265-274` · function · ×0 files · ×0 uses
 
 ```python
 def add_document(scope: UserScope, repository: Path) -> ProjectDocument
@@ -266,7 +266,7 @@ Write the Markdown document into the workbench folder of the project linked to *
 
 <a id="interface-add_threads"></a>
 
-**`add_threads`** · `factory/preview_seed.py:332-345` · function · ×0 files · ×0 uses
+**`add_threads`** · `factory/preview_seed.py:337-350` · function · ×0 files · ×0 uses
 
 ```python
 def add_threads(pool: ConnectionPool, scope: UserScope, repository: Path, sessions_folder: Path) -> SampleThreads
@@ -276,7 +276,7 @@ Store threads of the user that worked in *repository*, and the change the finish
 
 <a id="interface-build_failed_session"></a>
 
-**`build_failed_session`** · `factory/preview_seed.py:307-315` · function · ×0 files · ×0 uses
+**`build_failed_session`** · `factory/preview_seed.py:312-320` · function · ×0 files · ×0 uses
 
 ```python
 def build_failed_session(repository: Path) -> SessionFile
@@ -286,7 +286,7 @@ A conversation whose last turn has a failed tool call and ends in a failed model
 
 <a id="interface-build_finished_session"></a>
 
-**`build_finished_session`** · `factory/preview_seed.py:281-304` · function · ×0 files · ×0 uses
+**`build_finished_session`** · `factory/preview_seed.py:286-309` · function · ×0 files · ×0 uses
 
 ```python
 def build_finished_session(repository: Path) -> SessionFile
@@ -296,7 +296,7 @@ A finished conversation, whose edit `add_threads` leaves uncommitted in *reposit
 
 <a id="interface-build_links"></a>
 
-**`build_links`** · `factory/preview_seed.py:354-375` · function · ×0 files · ×0 uses
+**`build_links`** · `factory/preview_seed.py:359-380` · function · ×0 files · ×0 uses
 
 ```python
 def build_links(repository: Path, document: ProjectDocument, threads: SampleThreads) -> list[AppLink]
@@ -306,7 +306,7 @@ A link to every sample, in the order shown: the document, agent chat, repository
 
 <a id="interface-build_long_session"></a>
 
-**`build_long_session`** · `factory/preview_seed.py:318-329` · function · ×0 files · ×0 uses
+**`build_long_session`** · `factory/preview_seed.py:323-334` · function · ×0 files · ×0 uses
 
 ```python
 def build_long_session(repository: Path) -> SessionFile
@@ -322,11 +322,11 @@ A conversation of `LONG_THREAD_TURNS` turns, for checking how the app copes with
 def create_repository(folder: Path) -> None
 ```
 
-Create a git repository with one commit in *folder*.
+Create a git repository in *folder* whose last commit, which the sample plan's tasks name as theirs, adds the converter.
 
 <a id="interface-main"></a>
 
-**`main`** · `factory/preview_seed.py:378-390` · function · ×0 files · ×0 uses
+**`main`** · `factory/preview_seed.py:383-395` · function · ×0 files · ×0 uses
 
 ```python
 def main() -> None
@@ -334,7 +334,7 @@ def main() -> None
 
 <a id="interface-mount_repository"></a>
 
-**`mount_repository`** · `factory/preview_seed.py:253-257` · function · ×0 files · ×0 uses
+**`mount_repository`** · `factory/preview_seed.py:258-262` · function · ×0 files · ×0 uses
 
 ```python
 def mount_repository(scope: UserScope, folder: Path) -> Path
@@ -344,7 +344,7 @@ Mount *folder* as the app's mount route does, returning its resolved path.
 
 <a id="interface-open_link"></a>
 
-**`open_link`** · `factory/preview_seed.py:348-351` · function · ×0 files · ×0 uses
+**`open_link`** · `factory/preview_seed.py:353-356` · function · ×0 files · ×0 uses
 
 ```python
 def open_link(name: str, **payload: str) -> AppLink
@@ -364,7 +364,7 @@ The preview named by the environment; exits with a message when a variable is mi
 
 <a id="interface-start_session"></a>
 
-**`start_session`** · `factory/preview_seed.py:272-278` · function · ×0 files · ×0 uses
+**`start_session`** · `factory/preview_seed.py:277-283` · function · ×0 files · ×0 uses
 
 ```python
 def start_session(repository: Path, title: str, age: timedelta) -> SessionFile

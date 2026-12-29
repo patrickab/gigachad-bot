@@ -69,8 +69,9 @@ REVIEW_REQUEST = (
 
 # The user's message or harness command, or the backend waking the agent: for work in a worktree or its report after a landing.
 TurnStarter = Literal["message", "command", "work", "report"]
-# A `told_reading` no reading state equals: the agent is told again, and after a move back that it may change files again.
-OUTDATED_TOLD_READING = "outdated"
+# The column `told_reading` holds the `_place_state` the agent was last told, NULL while it never left its first worktree.
+# No state equals this one: the agent is told again where it is.
+OUTDATED_TOLD_PLACE = "outdated"
 TURN_END_WAIT_SECONDS = 10.0
 _TURN_END_RETRY_SECONDS = 0.3
 
@@ -609,16 +610,15 @@ async def is_continuation_untold(pool: ConnectionPool, thread_id: str, workspace
 
 async def mark_folder_told(pool: ConnectionPool, thread_id: str, place: TurnPlace) -> None:
     """Record that the thread's agent got the `folder_note` of *place*."""
-    if place.is_reading:
-        await asyncio.to_thread(_store_told_reading, pool, thread_id, _reading_state(place))
-    else:
+    if not place.is_reading:
         await asyncio.to_thread(_mark_continuation_told, pool, thread_id, place.workspace.id)
-        await asyncio.to_thread(_store_told_reading, pool, thread_id, None)
+    await asyncio.to_thread(_store_told_place, pool, thread_id, _place_state(place))
 
 
-async def forget_told_reading(pool: ConnectionPool, thread_id: str) -> None:
-    """Have the agent told its folder again where it last heard that it reads: its conversation may have lost the note."""
-    await asyncio.to_thread(_outdate_told_reading, pool, thread_id)
+async def forget_told_notes(pool: ConnectionPool, thread_id: str) -> None:
+    """Have the agent told again of its folder and of an open conflict: its conversation may have lost these notes."""
+    await asyncio.to_thread(_outdate_told_place, pool, thread_id)
+    await untell_conflict(pool, thread_id)
 
 
 @dataclass(frozen=True)
@@ -637,19 +637,25 @@ async def folder_note(pool: ConnectionPool, thread_id: str, place: TurnPlace | N
     if place is None:
         return None
     workspace = place.workspace
+    told_place = await asyncio.to_thread(_told_place, pool, thread_id)
     if place.is_reading:
-        if await asyncio.to_thread(_told_reading, pool, thread_id) == _reading_state(place):
+        if told_place == _place_state(place):
             return None
         return FolderNote(reading_message(place), "Reads the main checkout")
     if await is_continuation_untold(pool, thread_id, workspace):
         return FolderNote(continuation_message(workspace), f"New worktree on {workspace.branch}")
-    # Also when an earlier move back was not told: the last the agent heard is that it reads.
-    if place.is_moved_back or await asyncio.to_thread(_told_reading, pool, thread_id) is not None:
+    if told_place == OUTDATED_TOLD_PLACE:
+        return FolderNote(f"{returned_message(workspace)} {OTHER_WORKTREES_WARNING}", f"Works in the worktree on {workspace.branch}")
+    # Also when an earlier move back was not told
+    is_told_otherwise = told_place is not None and told_place != _place_state(place)
+    if place.is_moved_back or is_told_otherwise:
         return FolderNote(returned_message(workspace), f"Back in the worktree on {workspace.branch}")
     return None
 
 
-def _reading_state(place: TurnPlace) -> str:
+def _place_state(place: TurnPlace) -> str:
+    if not place.is_reading:
+        return f"{place.workspace.id}:working"
     return f"{place.workspace.id}:{'merging' if place.is_merging else place.workspace.state}"
 
 
@@ -659,6 +665,13 @@ def continuation_message(workspace: ThreadWorkspace) -> str:
         f"branch `{workspace.branch}`, which lands on `{workspace.target}` and holds this session's committed work. Ignored files and "
         "processes were not kept. Read files again before you edit them."
     )
+
+
+# The removed turn may have held the `continuation_message`, so the conversation may name only the old worktree.
+OTHER_WORKTREES_WARNING = (
+    "Never use the path of any other worktree this conversation names: it is gone, and another session may work there. "
+    "Its ignored files and processes were not kept."
+)
 
 
 def returned_message(workspace: ThreadWorkspace) -> str:
@@ -1217,22 +1230,22 @@ def _mark_continuation_told(pool: ConnectionPool, thread_id: str, workspace_id: 
         )
 
 
-def _told_reading(pool: ConnectionPool, thread_id: str) -> str | None:
+def _told_place(pool: ConnectionPool, thread_id: str) -> str | None:
     with pool.connection() as connection:
         row = connection.execute("SELECT told_reading FROM thread_workspaces WHERE thread_id = %s", (thread_id,)).fetchone()
     return None if row is None else row[0]
 
 
-def _store_told_reading(pool: ConnectionPool, thread_id: str, state: str | None) -> None:
+def _store_told_place(pool: ConnectionPool, thread_id: str, state: str) -> None:
     with pool.connection() as connection:
         connection.execute("UPDATE thread_workspaces SET told_reading = %s WHERE thread_id = %s", (state, thread_id))
 
 
-def _outdate_told_reading(pool: ConnectionPool, thread_id: str) -> None:
+def _outdate_told_place(pool: ConnectionPool, thread_id: str) -> None:
     with pool.connection() as connection:
         connection.execute(
             "UPDATE thread_workspaces SET told_reading = %s WHERE thread_id = %s AND told_reading IS NOT NULL",
-            (OUTDATED_TOLD_READING, thread_id),
+            (OUTDATED_TOLD_PLACE, thread_id),
         )
 
 

@@ -4866,58 +4866,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/decisions/asks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Open Asks */
-        get: operations["list_open_asks_api_decisions_asks_get"];
-        put?: never;
-        /** Create Ask */
-        post: operations["create_ask_api_decisions_asks_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decisions/asks/{ask_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Read Ask */
-        get: operations["read_ask_api_decisions_asks__ask_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decisions/asks/{ask_id}/answer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Answer Ask */
-        post: operations["answer_ask_api_decisions_asks__ask_id__answer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/decisions/decided": {
         parameters: {
             query?: never;
@@ -4928,8 +4876,7 @@ export interface paths {
         /** List Decided */
         get: operations["list_decided_api_decisions_decided_get"];
         put?: never;
-        /** Record Decision */
-        post: operations["record_decision_api_decisions_decided_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5029,16 +4976,6 @@ export interface components {
             key: string;
         };
         /**
-         * AnswerRequest
-         * @description Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer).
-         */
-        AnswerRequest: {
-            /** Option */
-            option?: number | null;
-            /** Text */
-            text?: string | null;
-        };
-        /**
          * AnsweredFinding
          * @description What the agent made of the finding of this id, and what holds now or why not.
          */
@@ -5080,70 +5017,6 @@ export interface components {
         ArchiveBody: {
             /** Archived */
             archived: boolean;
-        };
-        /** Ask */
-        Ask: {
-            /** Id */
-            id: string;
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /** Question */
-            question: string;
-            /** Problem */
-            problem: string;
-            /** Implications */
-            implications: string;
-            /** Options */
-            options: components["schemas"]["AskOption"][];
-            /** Default */
-            default: string | null;
-            asker: components["schemas"]["Asker"];
-            answer: components["schemas"]["AskAnswer"] | null;
-            /** Delivery */
-            delivery: ("sent" | "pending" | "failed") | null;
-            /** Deliveryerror */
-            deliveryError: string | null;
-        };
-        /** AskAnswer */
-        AskAnswer: {
-            /** Option */
-            option: number | null;
-            /** Text */
-            text: string;
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-        };
-        /** AskList */
-        AskList: {
-            /** Asks */
-            asks: components["schemas"]["Ask"][];
-        };
-        /** AskOption */
-        AskOption: {
-            /** Label */
-            label: string;
-            /** Implications */
-            implications: string;
-            /** Recommended */
-            recommended: boolean;
-        };
-        /**
-         * Asker
-         * @description The session, wave or task that asks or decides; at least one is set.
-         */
-        Asker: {
-            /** Session */
-            session?: string | null;
-            /** Wave */
-            wave?: string | null;
-            /** Task */
-            task?: string | null;
         };
         /** AttachResult */
         AttachResult: {
@@ -5794,7 +5667,8 @@ export interface components {
             alternative: string | null;
             /** Decidedby */
             decidedBy: string;
-            decider: components["schemas"]["Asker"];
+            /** Session */
+            session: string;
             overrule: components["schemas"]["Overrule"] | null;
         };
         /** DecidedList */
@@ -6912,30 +6786,6 @@ export interface components {
             /** Name */
             name: string;
         };
-        /** NewAsk */
-        NewAsk: {
-            /** Question */
-            question: string;
-            /** Problem */
-            problem: string;
-            /** Implications */
-            implications: string;
-            /** Options */
-            options: components["schemas"]["AskOption"][];
-            /** Default */
-            default?: string | null;
-            asker: components["schemas"]["Asker"];
-        };
-        /** NewDecided */
-        NewDecided: {
-            /** What */
-            what: string;
-            /** Alternative */
-            alternative?: string | null;
-            /** Decidedby */
-            decidedBy: string;
-            decider: components["schemas"]["Asker"];
-        };
         /**
          * NewDocument
          * @description A document of project `slug`, a LaTeX presentation when it names a template set in `template`.
@@ -7116,7 +6966,8 @@ export interface components {
             id: string;
             /** Correction */
             correction: string;
-            decider: components["schemas"]["Asker"];
+            /** Session */
+            session: string;
         };
         /** PageRecord */
         PageRecord: {
@@ -19540,154 +19391,10 @@ export interface operations {
             };
         };
     };
-    list_open_asks_api_decisions_asks_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AskList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_ask_api_decisions_asks_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewAsk"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ask"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    read_ask_api_decisions_asks__ask_id__get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                ask_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ask"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    answer_ask_api_decisions_asks__ask_id__answer_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                ask_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AnswerRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Ask"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_decided_api_decisions_decided_get: {
         parameters: {
-            query?: {
-                origin?: string | null;
+            query: {
+                origin: string;
             };
             header?: {
                 "Tailscale-User-Login"?: string | null;
@@ -19706,43 +19413,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DecidedList"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_decision_api_decisions_decided_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewDecided"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecidedEntry"];
                 };
             };
             /** @description Validation Error */

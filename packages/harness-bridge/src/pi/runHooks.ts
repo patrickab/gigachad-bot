@@ -9,7 +9,6 @@ import {
   type RunEnd,
   type RunEndDecision,
   type RunHooks,
-  type RunUsage,
   type SessionId,
   type SessionSummary,
   type StepDecision,
@@ -17,17 +16,14 @@ import {
   type TranscriptItem,
   type TurnId,
   type TurnResult,
-  type UsageDecision,
 } from "harness-bridge";
 
 import type { ServiceClient } from "./client";
 import {
-  RUN_USAGE_METHODS,
   SESSION_METHODS,
   STEP_HOOK_METHODS,
   TOOL_HOOK_METHODS,
   type NextAskInput,
-  type RunUsageReport,
   type SessionInput,
   type StepAsk,
   type ToolCallAsk,
@@ -38,7 +34,6 @@ import type { ServiceMethod } from "./wire/protocol";
 const RUN_END_FALLBACK: RunEndDecision = { action: "done" };
 const FAILED_HOOK_DECISION: ToolDecision = { allow: false, reason: "beforeTool hook failed" };
 const FAILED_STEP_DECISION: StepDecision = { action: "continue" };
-const USAGE_FALLBACK: UsageDecision = "continue";
 const MAX_RESUME_ATTEMPTS = 5;
 const RESUME_PAUSE_MS = 200;
 
@@ -129,9 +124,8 @@ export class ConnectionRunHooks {
   private async register(session: SessionId, hooks: RunHooks): Promise<void> {
     this.registerDecider(this.toolCallDeciders, session, TOOL_CALL_ASKS, toolCallAnswer(hooks.beforeTool));
     this.registerDecider(this.stepDeciders, session, STEP_ASKS, stepAnswer(hooks));
-    const isFollowNeeded = hooks.onRunEnd !== undefined || hooks.onUsage !== undefined;
     const current = this.followers.get(session);
-    if (!isFollowNeeded) {
+    if (hooks.onRunEnd === undefined) {
       current?.stop();
       this.followers.delete(session);
       return;
@@ -257,7 +251,7 @@ class AskDecider<HookAsk extends Ask, Decision> {
   }
 }
 
-/** Calls the run end and usage hooks of one session as its turns run, until it is stopped or the session is gone. */
+/** Calls the run end hook of one session as its turns run, until it is stopped or the session is gone. */
 class SessionFollower {
   /** Resolves once the service holds the subscription; rejects when the session cannot be followed. */
   readonly started: Promise<void>;
@@ -268,15 +262,7 @@ class SessionFollower {
 
   /** Assistant item texts by item id, of each turn whose start this follower saw, until its run end is reported. */
   private readonly assistantTexts = new Map<TurnId, Map<string, string>>();
-  private readonly endedTurns = new Set<TurnId>();
   private runEndReports: Promise<void> = Promise.resolve();
-
-  /** The version of the last usage poll answered; `undefined` until the first, which is the baseline. */
-  private usageVersion: string | undefined;
-  private isUsagePollWanted = false;
-  private isUsagePolling = false;
-  private latestUsage: RunUsage | undefined;
-  private isUsageCallRunning = false;
 
   constructor(
     private readonly engine: Engine,
@@ -294,7 +280,6 @@ class SessionFollower {
 
   replaceHooks(hooks: RunHooks): void {
     this.hooks = hooks;
-    this.startUsagePolling();
   }
 
   stop(): void {
@@ -324,7 +309,6 @@ class SessionFollower {
   }
 
   private async follow(): Promise<void> {
-    this.startUsagePolling();
     let failedAttempts = 0;
     let isReopenNeeded = false;
     let lostError: EngineError | undefined;
@@ -369,12 +353,11 @@ class SessionFollower {
     switch (event.type) {
       case "turn.started":
         this.assistantTexts.set(event.turn, new Map());
-        return this.startUsagePolling();
+        return;
       case "item.added":
       case "item.updated":
         return this.rememberAssistantText(event.item);
       case "turn.ended": {
-        this.endedTurns.add(event.turn);
         const texts = this.takeAssistantTexts(event.turn);
         this.runEndReports = this.runEndReports.then(() =>
           this.loggingFailure("handling its run end", this.reportRunEnd(event.turn, event.result, texts)),
@@ -430,69 +413,6 @@ class SessionFollower {
       if (!isSessionBusy) throw error;
       await this.engine.send(this.session, { message, delivery: "queue" });
     }
-  }
-
-  private startUsagePolling(): void {
-    if (this.hooks.onUsage === undefined || this.isStopped) return;
-    this.isUsagePollWanted = true;
-    if (!this.isUsagePolling) void this.pollUsage();
-  }
-
-  /** Polls until no turn runs; a failed poll ends it until the next turn starts. */
-  private async pollUsage(): Promise<void> {
-    this.isUsagePolling = true;
-    try {
-      while (this.isUsagePollWanted && !this.isStopped) {
-        this.isUsagePollWanted = false;
-        await this.pollWhileTurnRuns();
-      }
-    } catch (error) {
-      if (!this.isStopped) logFailedCall(this.session, "polling its usage", error);
-    } finally {
-      this.isUsagePolling = false;
-    }
-  }
-
-  private async pollWhileTurnRuns(): Promise<void> {
-    while (!this.isStopped && this.hooks.onUsage !== undefined) {
-      const query = { id: this.session, after: this.usageVersion };
-      const poll = await this.connection.call(RUN_USAGE_METHODS.next, query);
-      const isBaseline = this.usageVersion === undefined;
-      const isNewReport = !isBaseline && poll.version !== this.usageVersion && poll.report !== null;
-      this.usageVersion = poll.version;
-      if (isNewReport) this.offerUsage(poll.report!);
-      if (!poll.isTurnRunning) return;
-    }
-  }
-
-  private offerUsage(report: RunUsageReport): void {
-    this.latestUsage = { session: this.session, ...report };
-    if (!this.isUsageCallRunning) void this.deliverUsage();
-  }
-
-  /** Calls `onUsage` with the latest update, one call at a time, until none is left. */
-  private async deliverUsage(): Promise<void> {
-    this.isUsageCallRunning = true;
-    try {
-      while (this.latestUsage !== undefined && !this.isStopped) {
-        const usage = this.latestUsage;
-        this.latestUsage = undefined;
-        const onUsage = this.hooks.onUsage;
-        if (onUsage === undefined) return;
-        await this.loggingFailure("handling its usage", this.deliverUsageTo(onUsage, usage));
-      }
-    } finally {
-      this.isUsageCallRunning = false;
-    }
-  }
-
-  private async deliverUsageTo(onUsage: NonNullable<RunHooks["onUsage"]>, usage: RunUsage): Promise<void> {
-    const isContextUsageDeclared = this.engine.capabilities.has("contextUsage");
-    const windowTokens = isContextUsageDeclared ? (await this.engine.contextUsage(this.session)).windowTokens : null;
-    const context = { ...usage.context, windowTokens };
-    const decision = await answerOrFallback(this.session, "onUsage", () => onUsage({ ...usage, context }), USAGE_FALLBACK);
-    const isRunActive = !this.endedTurns.has(usage.turn);
-    if (decision === "stop" && isRunActive && !this.isStopped) await this.engine.interrupt(this.session);
   }
 
   /** For an action no caller waits for. */

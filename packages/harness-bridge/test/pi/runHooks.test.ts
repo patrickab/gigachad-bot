@@ -9,43 +9,34 @@ import { join } from "node:path";
 import {
   EngineError,
   type Engine,
-  type EngineEvent,
   type RunHooks,
-  type RunUsage,
   type SessionId,
   type TurnResult,
 } from "harness-bridge";
 
 import { Recording, recordingRunEnds } from "../../src/conformance/runHooks";
-import { completeTurn, EMPTY_AGENT, readEvents, transcriptOf } from "../../src/conformance/subject";
+import { EMPTY_AGENT, transcriptOf } from "../../src/conformance/subject";
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
 import { STEP_CLIENT_GRACE_MS } from "../../src/pi/service/stepHooks";
 import { ADVANCE_CLOCK_METHOD } from "./advancedClockModule";
 import {
-  RUN_USAGE_METHODS,
   STEP_HOOK_METHODS,
   type NextAskInput,
-  type RunUsageReport,
 } from "../../src/pi/wire/operations";
 import { servicePaths } from "../../src/pi/wire/paths";
 import type { ServiceMethod } from "../../src/pi/wire/protocol";
 import {
-  askDialog,
   fakePiNativeCommand,
   fakePiPrompt,
   failingTurn,
   reply,
-  streamedText,
-  streamedUsage,
   writeFileToolCall,
 } from "../support/fakePi";
 import { connectFakePi, createFakeSession, pidsMatching, sendText } from "../support/piSessions";
 import { startQuietService } from "../support/quietService";
 
 const TURN_TIMEOUT_MS = 30_000;
-/** How long a test watches for a hook call that must not come. */
-const NO_FURTHER_CALL_MS = 1_000;
 /** More losses in a row than the failed attempts after which a hook gives up. */
 const SERVICE_LOSSES = 7;
 const SOCKET_POLL_MS = 10;
@@ -109,81 +100,6 @@ test(
 );
 
 test(
-  "onUsage reports each turn's usage once",
-  async () => {
-    const engine = await connect(sharedDirectories);
-    const usages = new Recording<RunUsage>();
-    const onUsage = (usage: RunUsage) => {
-      usages.add(usage);
-      return "continue" as const;
-    };
-    const session = await newSession(engine, { onUsage });
-
-    const first = await sendText(engine, session, fakePiPrompt(reply("one")));
-    const firstResult = await engine.awaitTurn(first);
-    await usages.untilCount(1);
-    const second = await sendText(engine, session, fakePiPrompt(reply("two")));
-    const secondResult = await engine.awaitTurn(second);
-    await usages.untilCount(2);
-    await Bun.sleep(NO_FURTHER_CALL_MS);
-
-    expect(usages.entries.map((usage) => usage.turn)).toEqual([first, second]);
-    const reportedResults: TurnResult[] = usages.entries.map((usage) => ({ status: "completed", usage: usage.run }));
-    expect(reportedResults).toEqual([firstResult, secondResult]);
-    for (const usage of usages.entries) expect(usage.context.usedTokens).toBeGreaterThan(0);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-type DialogRequested = Extract<EngineEvent, { type: "dialog.requested" }>;
-
-function isDialogRequest(event: EngineEvent): event is DialogRequested {
-  return event.type === "dialog.requested";
-}
-
-function isSameReport(usage: RunUsage, report: RunUsageReport): boolean {
-  const isSameContext = usage.context.usedTokens === report.context.usedTokens;
-  return usage.turn === report.turn && Bun.deepEquals(usage.run, report.run) && isSameContext;
-}
-
-test(
-  "onUsage never names an empty context once the open message reported usage, also after its later deltas",
-  async () => {
-    const directories = sharedDirectories;
-    const client = await connectService({ ...directories, piCommand: fakePiNativeCommand() });
-    const engine = new PiEngine(client);
-    openEngines.push(engine);
-    const usages = new Recording<RunUsage>();
-    const onUsage = (usage: RunUsage) => {
-      usages.add(usage);
-      return "continue" as const;
-    };
-    const session = await newSession(engine, { onUsage });
-    const events = readEvents(engine.events({ session }));
-    const prompt = fakePiPrompt(
-      streamedUsage([1_100], { pauseMs: 0 }),
-      streamedText(["further", " deltas"], { pauseMs: 0 }),
-      askDialog({ kind: "confirm", title: "Go on?", message: "The message stays open until answered" }),
-    );
-
-    const turn = await sendText(engine, session, prompt);
-    // The service took every earlier Pi event of the session by the time it announces the dialog.
-    const { request: dialog } = await events.until(isDialogRequest);
-    await events.close();
-    // The fake waits for the answer with its message open, so the latest report stays until the hook has seen it.
-    const { report: whileOpen } = await client.call(RUN_USAGE_METHODS.next, { id: session });
-    await usages.until((usage) => isSameReport(usage, whileOpen!));
-    await engine.answerDialog(dialog.requestId, { cancelled: true });
-    const result = await engine.awaitTurn(turn);
-    if (result.status !== "completed") throw new Error(`The turn ended ${result.status}`);
-    await usages.until((usage) => Bun.deepEquals(usage.run, result.usage));
-
-    expect(usages.entries.filter((usage) => usage.context.usedTokens === 0)).toEqual([]);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
   "attachHooks on a second connection takes over a session whose creating connection closed",
   async () => {
     const directories = sharedDirectories;
@@ -220,7 +136,6 @@ test.each<[string, RunHooks, TurnResult["status"], boolean]>([
   ["beforeTool", { beforeTool: { decide: throwingHook } }, "completed", false],
   ["afterStep", { afterStep: throwingHook }, "completed", true],
   ["onRunEnd", { onRunEnd: throwingHook }, "completed", true],
-  ["onUsage", { onUsage: throwingHook }, "completed", true],
 ])(
   "a throwing %s counts as its neutral answer and its error is logged with the session",
   async (hookName, hooks, status, isFileWritten) => {
@@ -270,7 +185,6 @@ test(
     const asked = new Recording<string>();
     const session = await newSession(engine, {
       beforeTool: { decide: (call) => (asked.add(call.callId), new Promise(() => {})) },
-      onUsage: () => "continue",
       onRunEnd: () => ({ action: "done" }),
     });
     const turn = await sendText(engine, session, writeFileToolCall(join(root, "undecided.txt"), "text"));
@@ -281,26 +195,6 @@ test(
     await other.awaitTurn(turn);
 
     expect(errorLog.logged.entries).toEqual([]);
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
-  "a throwing onUsage does not end the connection's hooks: later runs still reach it",
-  async () => {
-    const engine = await connect(sharedDirectories);
-    const usages = new Recording<RunUsage>();
-    const onUsage = (usage: RunUsage): never => {
-      usages.add(usage);
-      throw new Error("usage hook failed");
-    };
-    const session = await newSession(engine, { onUsage });
-
-    const first = await completeTurn(engine, session, fakePiPrompt(reply("one")));
-    await usages.untilCount(1);
-    const second = await completeTurn(engine, session, fakePiPrompt(reply("two")));
-
-    expect((await usages.untilCount(2)).map((usage) => usage.turn)).toEqual([first, second]);
   },
   TURN_TIMEOUT_MS,
 );

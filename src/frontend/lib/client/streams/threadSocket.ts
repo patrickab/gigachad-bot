@@ -30,7 +30,6 @@ export interface SocketObserver {
   onSubscribed?: (threadId: ThreadId) => void
   /** The socket opened, for the first time or after a drop: whatever changed before was announced to nobody here. */
   onOpen?: () => void
-  onAsksChanged?: () => void
   onDecidedChanged?: () => void
 }
 
@@ -129,10 +128,6 @@ function receiveThreadFrame(frame: Extract<ThreadServerFrame, { threadId: Thread
 }
 
 function receive(frame: ThreadServerFrame) {
-  if (frame.type === "asks_changed") {
-    for (const observer of observers) observer.onAsksChanged?.()
-    return
-  }
   if (frame.type === "decided_changed") {
     for (const observer of observers) observer.onDecidedChanged?.()
     return

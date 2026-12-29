@@ -58,7 +58,7 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSe
   onOpenItem: (target: DocumentTarget, title: string) => void
   onShowDecision: (decisionId: string) => void
 }) {
-  const { brainstorm, answer, work, sections, cards, factsById, markAnswered, unloadedPlans } = usePlanPages(brainstormRef, origin, isShown)
+  const { brainstorm, answer, work, sections, cards, factsById, unloadedPlans } = usePlanPages(brainstormRef, origin, isShown)
   const openAgentWindow = useAgentWindow()
   const cardRuns = useCardRuns()
   const [expandedDecisionId, setExpandedDecisionId] = useState<string | null>(null)
@@ -90,7 +90,7 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSe
   const agentHandle = node?.kind === "wave" ? `orchestrator:${node.id}`
     : coderHandle(answer, itemId)
   const renderDecisions = (items: readonly DecisionItem[]) => (
-    <DecideInbox size="press" items={items} brainstorm={brainstorm} expandedId={expandedDecisionId} onAskAnswered={markAnswered} onOpenPlan={openNode}
+    <DecideInbox size="press" items={items} brainstorm={brainstorm} expandedId={expandedDecisionId} onOpenPlan={openNode}
       onToggle={(id) => setExpandedDecisionId((expanded) => (expanded === id ? null : id))} />
   )
   const unloadedPart = plan && settledPlans && plan.id in settledPlans ? <UnloadedPlan planId={plan.id} loadPlan={brainstorm.loadPlan} className="text-xs" /> : null

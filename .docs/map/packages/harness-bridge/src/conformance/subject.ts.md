@@ -84,7 +84,7 @@ Facts:
 | [`conversationOnlyUnlessFileRestore`](#interface-conversationOnlyUnlessFileRestore) | function | ×3 | ×3 | Options of `rewind` / `removeTurn`: the default where the harness restores files, conversation-only where not. | `packages/harness-bridge/src/conformance/subject.ts:369-373` |
 | [`expectAllNotFound`](#interface-expectAllNotFound) | function | ×3 | ×3 |  | `packages/harness-bridge/src/conformance/subject.ts:120-125` |
 | [`isEndOf`](#interface-isEndOf) | function | ×3 | ×4 |  | `packages/harness-bridge/src/conformance/subject.ts:154-156` |
-| [`pause`](#interface-pause) | function | ×3 | ×6 |  | `packages/harness-bridge/src/conformance/subject.ts:50-52` |
+| [`pause`](#interface-pause) | function | ×3 | ×4 |  | `packages/harness-bridge/src/conformance/subject.ts:50-52` |
 | [`turnResultOf`](#interface-turnResultOf) | function | ×3 | ×3 | Sends `text` and answers how its turn ended. | `packages/harness-bridge/src/conformance/subject.ts:83-85` |
 | [`EventReader`](#interface-EventReader) | type | ×2 | ×2 | A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. | `packages/harness-bridge/src/conformance/subject.ts:396-401` |
 | [`endedResultOf`](#interface-endedResultOf) | function | ×2 | ×2 | The result the `turn.ended` event of `turn` carries. | `packages/harness-bridge/src/conformance/subject.ts:148-150` |
@@ -289,7 +289,7 @@ export function isEndOf(turn: TurnId): (event: EngineEvent) => event is TurnEnde
 
 <a id="interface-pause"></a>
 
-**`pause`** · `packages/harness-bridge/src/conformance/subject.ts:50-52` · function · ×3 files · ×6 uses
+**`pause`** · `packages/harness-bridge/src/conformance/subject.ts:50-52` · function · ×3 files · ×4 uses
 
 ```ts
 export function pause(milliseconds: number): Promise<void>
