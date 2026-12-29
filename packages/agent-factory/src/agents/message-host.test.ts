@@ -96,10 +96,12 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-test("a question names the factory's own tool, as a supervisor also holds gigachad's intercom", async () => {
+test("a supervisor's question names the action any chat has, another's the factory's own tool", async () => {
   await ask("which?");
-  const [{ text }] = await pendingMessages(BOSS);
-  expect(text).toContain("the factory's intercom({action: \"reply\"");
+  await postMessage({ kind: "question", pool: PLAN_POOL, from: WORKER, to: PLANNED, text: "when?", default: "now" });
+  const [[forBoss], [forPeer]] = [await pendingMessages(BOSS), await pendingMessages(PLANNED)];
+  expect(forBoss.text).toContain('To answer, use factory({action: "waves.message", id: "w1"');
+  expect(forPeer.text).toContain('To answer, use the factory\'s intercom({action: "reply"');
 });
 
 test("say answers the named open question, else the newest one, else stores a plain message", async () => {
@@ -169,7 +171,7 @@ test("a post whose answer was lost with its server is repeated and stored once",
 
   const stored = await postMessage({ kind: "message", pool: POOL, from: WORKER, to: BOSS, text: "done" });
 
-  expect(await pendingMessages(BOSS)).toEqual([{ message: stored, text: expect.stringContaining("done"), summary: expect.any(String) }]);
+  expect(await pendingMessages(BOSS)).toEqual([{ message: stored, text: expect.stringContaining("done"), summary: expect.any(String), isLateReturn: false }]);
   expect(handled).toEqual([["orchestrator", "done"]]);
 });
 

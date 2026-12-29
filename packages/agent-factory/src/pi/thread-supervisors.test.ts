@@ -305,14 +305,16 @@ test("a session gets no delivery record while a live process delivers any messag
   await until(() => existsSync(deliveryRecordPath("terminal")));
 });
 
-test("the look pokes the wave of an orchestrator whose waking message was stored without a poke, not one with a plain message", async () => {
+test("the look pokes the wave of an orchestrator whose plain message was stored without a poke, not one that takes no turn now", async () => {
   const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
   try {
     const woken = await orchestratedWave(caseRepo(), "thread-a");
-    const plain = await orchestratedWave(caseRepo(), "thread-a");
+    const blocked = await orchestratedWave(caseRepo(), "thread-a");
+    await waveStore.appendWaveEvent(woken.wave, { kind: "stage", stage: "building", reason: null });
+    await waveStore.appendWaveEvent(blocked.wave, { kind: "stage", stage: "blocked", reason: "infra" });
     closePools = await openTestPools();
-    await plain.tellOrchestrator("by the way");
-    await woken.tellOrchestrator("change the goal", { author: "owner" });
+    await blocked.tellOrchestrator("for later");
+    await woken.tellOrchestrator("by the way");
     expect(pokeWave).not.toHaveBeenCalled();
     await closePools();
 

@@ -13,14 +13,14 @@
  *   wait whose tasks still run
  */
 import { arr, bool, int, oneOf, opt, type Static, str } from "harness-bridge/schema";
-import { action, ID, namespace, primaryOf, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
+import { action, ID, namespace, primaryOf, QUESTION_ID, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
 import { TASK_ROLES, THINKING_LEVELS, TIERS, type ListedTask, type TaskListRow, type TaskView } from "../answers.ts";
 import type { listedTasksSchema, removedTaskSchema, taskDiffBaseSchema, taskLocationSchema } from "../answer-schemas.ts";
 import { decision, proofCard, taskCard, taskState, waveCard, waveState, workspaceCard } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
-import { taskCause, waveCause } from "../notify/decisions.ts";
+import { taskCause, taskMessageCause, waveCause } from "../notify/decisions.ts";
 import { startInRelease } from "../base/release-call.ts";
 import { currentFactoryRoot, taskFactoryRoot } from "../base/release-roots.ts";
 import { settingsSchema, TASK_TIERS, WAVE_TIERS } from "../base/settings.ts";
@@ -347,19 +347,23 @@ export const TASKS = namespace({
       help: [
         "- A resting task runs new rounds with it; a done task outside a wave too, merged as a new commit",
         "- A task in waiting_answer gets it as the answer to its question (same round); a running coder gets it as a follow-up",
+        "- `question` names another open question of the coder than the one it waits with; the answer to it does not end the wait",
         "- A wave's task that has not started: the message is queued and delivered once it starts. Answers `{wave, key, queued}`",
         "- Name the task by `id` or by `wave` and `key`, exactly one way",
         "- Answers the task's TaskView",
-        "- Refused while it merges, when it is done in a wave (more work is waves.add), or when its wave has left building (but an answer to its question)",
+        "- Refused while it merges, when it is done in a wave (more work is waves.add), when its wave has left building (but an answer to its question), or when `question` is not open",
       ].join("\n"),
-      params: { id: opt(ID), ...TASK_BY_KEY, text: str({ description: "The message, not empty" }) },
+      params: { id: opt(ID), ...TASK_BY_KEY, text: str({ description: "The message, not empty" }), question: QUESTION_ID },
       mutates: true,
       run: async (params, { env, sender, origin }) => {
         const found = await findTaskOrPending(await namedTaskId(params, "tasks.message"));
         const text = requiredText("tasks.message", "text", params.text);
         const speaker = speakerOf(sender, origin);
-        if (isPending(found)) return queueMessage(found, text, env, speaker);
-        await messageTask(found, text, env, speaker);
+        if (isPending(found)) {
+          if (params.question !== undefined) throw new FactoryError("refused", `task ${found.key} has not started: it has no open question`);
+          return queueMessage(found, text, env, speaker);
+        }
+        await messageTask(found, text, env, speaker, params.question);
         return taskView(found);
       },
       // A decision only when it answers a question or a block: `actionView` makes it one with the key it answers.
@@ -368,7 +372,7 @@ export const TASKS = namespace({
         if ("queued" in result) return card("action", "quiet", `queued for task ${result.key} of wave ${result.wave.tag}, delivered once it starts`, { tag: result.wave.tag, id: short(result.wave.id), text: params.text });
         return { ...decision(taskCard(result, ""), `sent to task ${short(result.id)}`, params.text), kind: "action" };
       },
-      decides: async (params) => taskCause(await namedTaskId(params, "tasks.message"), true),
+      decides: async (params) => taskMessageCause(await namedTaskId(params, "tasks.message"), params.question),
     }),
     "tasks.wait": action({
       summary: "Wait until the watched tasks and waves rest or one needs attention, or the timeout passes",

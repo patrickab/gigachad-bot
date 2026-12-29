@@ -31,23 +31,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentText`](#interface-AgentText) | type | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/agentText.ts:6` |
-| [`agentText`](#interface-agentText) | function | ×1 | ×1 | `text`: the whole message with sender, pool, data and how to answer. `summary`: one line of 1 to 500 characters for… | `packages/harness-bridge/src/messagePools/agentText.ts:9-15` |
+| [`AgentText`](#interface-AgentText) | type | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/agentText.ts:9` |
+| [`AnsweringCall`](#interface-AnsweringCall) | type | ×1 | ×1 | The call that answers `question`; undefined: `reply` of the pools' own tool. | `packages/harness-bridge/src/messagePools/agentText.ts:7` |
+| [`agentText`](#interface-agentText) | function | ×1 | ×1 | `text`: the whole message with sender, pool, data and how to answer. `summary`: one line of 1 to 500 characters for… | `packages/harness-bridge/src/messagePools/agentText.ts:12-18` |
 
 <a id="interface-AgentText"></a>
 
-**`AgentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:6` · type · ×1 files · ×1 uses
+**`AgentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:9` · type · ×1 files · ×1 uses
 
 ```ts
 export type AgentText
 ```
 
-<a id="interface-agentText"></a>
+<a id="interface-AnsweringCall"></a>
 
-**`agentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:9-15` · function · ×1 files · ×1 uses
+**`AnsweringCall`** · `packages/harness-bridge/src/messagePools/agentText.ts:7` · type · ×1 files · ×1 uses
 
 ```ts
-export async function agentText(message: PoolMessage, options: { toolName: string; owner: PoolOwner }): Promise<AgentText>
+export type AnsweringCall
+```
+
+The call that answers `question`; undefined: `reply` of the pools' own tool.
+
+<a id="interface-agentText"></a>
+
+**`agentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:12-18` · function · ×1 files · ×1 uses
+
+```ts
+export async function agentText(message: PoolMessage, options: { toolName: string; owner: PoolOwner; answeringCall?: AnsweringCall }): Promise<AgentText>
 ```
 
 `text`: the whole message with sender, pool, data and how to answer. `summary`: one line of 1 to 500 characters for people.

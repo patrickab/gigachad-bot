@@ -45,14 +45,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`messageOrchestrator`](#interface-messageOrchestrator) | function | ×1 | ×1 | `origin`: the calling session. `question`: the text of the question the message answered, null when none was open. | `packages/agent-factory/src/wave/wave-message.ts:20-40` |
+| [`messageOrchestrator`](#interface-messageOrchestrator) | function | ×1 | ×1 | `origin`: the calling session. `named`: the id of the question it answers. `question`: the text of the question the… | `packages/agent-factory/src/wave/wave-message.ts:20-40` |
 
 <a id="interface-messageOrchestrator"></a>
 
 **`messageOrchestrator`** · `packages/agent-factory/src/wave/wave-message.ts:20-40` · function · ×1 files · ×1 uses
 
 ```ts
-export async function messageOrchestrator(waveId: string, message: string, origin: string | undefined): Promise<{ wave: WaveView; question: string | null; author: "owner" | "supervisor" }>
+export async function messageOrchestrator(waveId: string, message: string, origin: string | undefined, named?: string): Promise<{ wave: WaveView; question: string | null; author: "owner" | "supervisor" }>
 ```
 
-`origin`: the calling session. `question`: the text of the question the message answered, null when none was open.
+`origin`: the calling session. `named`: the id of the question it answers. `question`: the text of the question the message answered, null when none was open.

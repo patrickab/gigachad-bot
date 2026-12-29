@@ -239,13 +239,10 @@ describe("the pool messages of a building wave's orchestrator", () => {
   }
   const waitingTexts = async () => (await messageClient.pendingMessages(ORCHESTRATOR())).map(({ message }) => message.text);
 
-  test("a plain message starts no turn and comes with the next; another orchestrator's question starts one, given with how to reply", async () => {
+  test("a plain message starts a turn, which is given everything that waits, a question with how to reply", async () => {
     const pool = await waveOfPlan();
     const other = { pool, from: postAddress({ role: "orchestrator", wave: crypto.randomUUID() }), to: ORCHESTRATOR() };
     await messageClient.postMessage({ kind: "message", ...other, text: "PLAIN" });
-    await lookTwice();
-    expect([await launchedTurns(), await waitingTexts()]).toEqual([[], ["PLAIN"]]);
-
     const question = await messageClient.postMessage({ kind: "question", ...other, text: "WHICH-SHAPE", default: "the old one" });
     await pokeWave(WAVE());
     await until(async () => (await waitingTexts()).length === 0, 20_000);
@@ -509,25 +506,40 @@ describe("a coder's messages to its orchestrator", () => {
     expect([await launchedTurns(), await notedTasks()]).toEqual([["relaying", "relaying"], [taskId(1)]]);
   }, 40_000);
 
-  test("a plain message wakes nobody while a coder works, and gets a turn before the wave's final review", async () => {
+  test("a coder's plain message alone starts one turn while the coder works", async () => {
     skipReview();
     await orchestratedWave();
     await keepTaskRunners();
     // Told already, so that no handoff wakes the orchestrator.
     await appendWaveEvent(WAVE(), { kind: "told", count: 0, handoffs: ["a", "b"] });
     await messageClient.postMessage({ kind: "message", ...coderToOrchestrator("b"), text: "LAST-WORD" });
+    await turnsSettled(1);
     await lookTwice();
-    expect(await launchedTurns()).toEqual([]);
-
-    for (const key of ["a", "b"]) setState(key, "done");
-    await pokeWave(WAVE());
-    await until(async () => (await getWave()).stage === "merged", 20_000);
+    expect(turnPrompts()).toHaveLength(1);
     expect(turnPrompts()[0]).toContain("LAST-WORD");
-    expect(turnPrompts()[0]).toContain("you are woken because a coder's message waits for you and no coder is at work.");
-    expect((await wakeReasons())[0]).toBe("coder_message");
-    const steps = (await timeline()).flatMap((event) => (event.kind === "stage" ? [event.stage] : event.kind === "told" ? ["told"] : []));
-    expect(steps.slice(0, 4)).toEqual(["building", "told", "told", "reviewing"]);
+    // A turn's run fact is written after the turn settled.
+    await until(async () => (await wakeReasons()).length > 0, 20_000);
+    expect([await wakeReasons(), (await getWave()).stage]).toEqual([["pool_message"], "building"]);
   }, 40_000);
+
+  for (const isLateReturn of [true, false]) {
+    test(`a message that ${isLateReturn ? "came back late starts no turn" : "came back in time starts a turn"}`, async () => {
+      skipReview();
+      await orchestratedWave();
+      await keepTaskRunners();
+      await appendWaveEvent(WAVE(), { kind: "told", count: 0, handoffs: ["a", "b"] });
+      const { pendingMessages } = messageClient;
+      const judged = spyOn(messageClient, "pendingMessages").mockImplementation(async (post) => (await pendingMessages(post)).map((pending) => ({ ...pending, isLateReturn })));
+      try {
+        await messageClient.postMessage({ kind: "message", ...coderToOrchestrator("b"), text: "CAME-BACK" });
+        if (!isLateReturn) await turnsSettled(1);
+        await lookTwice();
+        expect(turnPrompts()).toHaveLength(isLateReturn ? 0 : 1);
+      } finally {
+        judged.mockRestore();
+      }
+    }, 40_000);
+  }
 
   test("a question of a conflict's coder gets its turn before the wave is planned", async () => {
     await orchestratedWave();

@@ -142,6 +142,8 @@ export interface MessagePools {
    * step with the state they change, then `confirm`. Rejects when the owner cannot tell the post's standing.
    */
   pending(post: PostAddress): Promise<PoolMessage[]>;
+  /** Whether `message` went back more than a day after it was stored: whoever serves its post starts no turn for it. */
+  isLateReturn(message: PoolMessage): boolean;
   /** Records messages of `post` as delivered. Idempotent; an id that is none of this post's rejects and records nothing. */
   confirm(post: PostAddress, messages: MessageId[]): Promise<void>;
   /** A hint that the standing of `address` changed, so that its undelivered messages are looked at now instead of later. */

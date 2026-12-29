@@ -1,6 +1,6 @@
 // Package entry `harness-bridge/message-pools`: agents that share a pool message each other.
 import type { Engine } from "../contract";
-import { agentText } from "./agentText";
+import { agentText, type AnsweringCall } from "./agentText";
 import { createDelivery } from "./delivery";
 import { checkedMessage } from "./newMessage";
 import { registerSessionDelivery } from "./sessionDelivery";
@@ -34,6 +34,7 @@ const RETENTION_MS = 30 * DAY_MS;
  * - `statePath`: file of the message store; its directory is created
  * - `toolName`: the name of the agents' tool
  * - `nameInTexts`: what the texts agents read call it, for agents that hold tools of several pools; default `toolName`
+ * - `answeringCall`: for a recipient that answers by another tool than this one
  * - Rejects when the store cannot be read, or while other pools hold it open, also those of another process
  */
 export async function openMessagePools(options: {
@@ -42,8 +43,9 @@ export async function openMessagePools(options: {
   statePath: string;
   toolName: string;
   nameInTexts?: string;
+  answeringCall?: AnsweringCall;
 }): Promise<MessagePools> {
-  const { owner, engine, statePath, toolName, nameInTexts = toolName } = options;
+  const { owner, engine, statePath, toolName, nameInTexts = toolName, answeringCall } = options;
   const store = await openMessageStore(statePath);
 
   function pruneExpired(): void {
@@ -54,7 +56,7 @@ export async function openMessagePools(options: {
     }
   }
 
-  const textOf = (message: PoolMessage) => agentText(message, { toolName: nameInTexts, owner });
+  const textOf = (message: PoolMessage) => agentText(message, { toolName: nameInTexts, owner, answeringCall });
 
   const delivery = createDelivery({ owner, engine, store, agentText: textOf });
   pruneExpired();
@@ -68,6 +70,7 @@ export async function openMessagePools(options: {
     history: delivery.history,
     textOf,
     pending: delivery.pending,
+    isLateReturn: delivery.isLateReturn,
     confirm: delivery.confirmPost,
     standingChanged: delivery.standingChanged,
     async close() {
