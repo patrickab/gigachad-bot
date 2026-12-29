@@ -20,12 +20,12 @@ import { git, isAncestor, removeWorktree, snapshotTree, worktreeChanges } from "
 import { runCommand } from "../base/run.ts";
 import { attemptUndo, errorText, FactoryError, withLeftovers } from "../base/util.ts";
 import { lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type SlotOwner } from "../pool/pi-slots.ts";
-import { createWorktree, localBranchExists } from "../task/launch.ts";
+import { createWorktree, localBranchExists, worktreeOfBranch } from "../task/launch.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import type { CentralBranch } from "./central.ts";
 
 /** The central branch to create; whether it gets a worktree says `rules.checkout`. */
-export interface CentralFork extends Omit<CentralBranch, "worktree" | "sources" | "startedOn"> {
+export interface CentralFork extends Omit<CentralBranch, "worktree" | "sources"> {
   /**
    * string -> the commit-ish the new branch starts at
    * null -> the branch exists and is gone on with; a failed fork keeps it
@@ -51,16 +51,11 @@ export interface CleanUpOptions {
 const pinOwner = (id: string): SlotOwner => ({ kind: "workspace", id });
 
 /**
- * Creates the branch at `base`, with its worktree, and runs `record` on it; answers what `record` does, else the branch.
+ * Creates the branch at `base`, with its worktree, and runs `record` on it; answers what `record` does.
  * - `refused` for a branch that exists, `not_found` for an unknown base, `busy` without a free pi-slot
  * - A failure, also one of `record`, leaves neither branch nor worktree, or its error names what is left
  */
-export async function forkCentral(fork: CentralFork): Promise<CentralBranch>;
-export async function forkCentral<Recorded>(fork: CentralFork, record: (central: CentralBranch) => Promise<Recorded>): Promise<Recorded>;
-export async function forkCentral<Recorded>(
-  fork: CentralFork,
-  record?: (central: CentralBranch) => Promise<Recorded>,
-): Promise<CentralBranch | Recorded> {
+export async function forkCentral<Recorded>(fork: CentralFork, record: (central: CentralBranch) => Promise<Recorded>): Promise<Recorded> {
   await requireForkable(fork);
   const { base, ...identity } = fork;
   const { repo, branch, rules } = fork;
@@ -68,8 +63,8 @@ export async function forkCentral<Recorded>(
   if (base !== null && rules.checkout !== "own-worktree") await git(runCommand, repo, ["branch", branch, base]);
   try {
     // A branch just forked builds on its target alone.
-    const central: CentralBranch = { ...identity, sources: [], startedOn: null, worktree: await createCheckout(fork) };
-    return record === undefined ? central : await record(central);
+    const central: CentralBranch = { ...identity, sources: [], worktree: await createCheckout(fork) };
+    return await record(central);
   } catch (error) {
     throw withLeftovers(error, await undoFork(fork));
   }
@@ -145,15 +140,15 @@ export async function cleanUpCentral(central: CentralBranch, options: CleanUpOpt
 }
 
 async function requireNoOpenWork({ repo, branch }: CentralBranch): Promise<void> {
-  const worktree = await ownWorktree({ repo, branch });
+  const worktree = await worktreeOfBranch(repo, branch);
   // A folder that is gone holds nothing to lose.
-  if (worktree === null || !existsSync(worktree) || !(await worktreeChanges(runCommand, worktree, true))) return;
+  if (worktree === undefined || !existsSync(worktree) || !(await worktreeChanges(runCommand, worktree, true))) return;
   throw new FactoryError("refused", `the worktree ${worktree} of ${branch} holds uncommitted changes: move them elsewhere or discard them, then try again`);
 }
 
 /** Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target lacks. */
-export async function removeLeftover(leftover: Omit<CentralBranch, "sources" | "startedOn">): Promise<void> {
-  const { isBranchKept } = await cleanUpCentral({ ...leftover, sources: [], startedOn: null });
+export async function removeLeftover(leftover: Omit<CentralBranch, "sources">): Promise<void> {
+  const { isBranchKept } = await cleanUpCentral({ ...leftover, sources: [] });
   const { repo, branch, target } = leftover;
   if (isBranchKept) throw new FactoryError("refused", `${repo} has a branch ${branch} already, with commits ${target} lacks`);
 }
@@ -163,19 +158,13 @@ export async function isHeldByTarget({ repo, target }: Pick<CentralBranch, "repo
   return (await localBranchExists(repo, target)) && (await isAncestor(runCommand, repo, commit, `refs/heads/${target}`));
 }
 
-/** The worktree outside the pool that has the branch checked out; null when none has. */
-async function ownWorktree({ repo, branch }: Pick<CentralBranch, "repo" | "branch">): Promise<string | null> {
-  const path = await git(runCommand, repo, ["for-each-ref", "--format=%(worktreepath)", `refs/heads/${branch}`]);
-  return path === "" ? null : path;
-}
-
 async function freeCheckout({ id, repo, branch, rules }: Pick<CentralBranch, "id" | "repo" | "branch" | "rules">): Promise<void> {
   switch (rules.checkout) {
     case "none":
       return detachOrphanedBranch(repo, branch);
     case "own-worktree": {
-      const worktree = await ownWorktree({ repo, branch });
-      if (worktree !== null) await removeWorktree(runCommand, repo, worktree);
+      const worktree = await worktreeOfBranch(repo, branch);
+      if (worktree !== undefined) await removeWorktree(runCommand, repo, worktree);
       return;
     }
     case "pinned-slot":
@@ -215,10 +204,8 @@ function missingFolderAsNull(error: NodeJS.ErrnoException): null {
  * runner died holding its review folder), so `git branch -D` may delete the branch.
  */
 export async function detachOrphanedBranch(repo: string, branch: string): Promise<void> {
-  const list = await git(runCommand, repo, ["worktree", "list", "--porcelain"]);
-  const holder = list.split("\n\n").find((block) => block.split("\n").includes(`branch refs/heads/${branch}`));
-  if (holder === undefined) return;
-  const folder = holder.split("\n")[0].replace(/^worktree /, "");
+  const folder = await worktreeOfBranch(repo, branch);
+  if (folder === undefined) return;
   const { slots } = await lookPiSlots();
   const resolvedFolder = await realpath(folder);
   const isOrphanedSlot = (

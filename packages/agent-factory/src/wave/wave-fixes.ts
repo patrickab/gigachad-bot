@@ -5,23 +5,19 @@
  *   which starts and merges like any conflict task
  * - A wave's conflict, with its target or a source, met by a sync, its review or its merge, becomes one task. The central
  *   branch stays where it is meanwhile and never holds markers: other coders sync from it
- * - The task's branch starts on a commit with both sides between markers (`markersCommit`); its merge adds the conflicting
+ * - The task's branch starts on a commit with both sides between markers (`conflictStart`); its merge adds the conflicting
  *   commit as a further parent (`mergesIn` in `task/merge.ts`), so git takes it for merged and no later sync meets it again
  * - Only `factory.yaml` never holds markers: the central branch's version stands there whole, and the request says so
- * - Merged from all merge bases, as the sync does. A wave on a stack commit of an earlier release merges as its review
- *   does (`targetMergeBase`): a predecessor's changes in that commit are not the wave's
+ * - Merged from all merge bases, as the sync does
  * - A conflict in a protected file gets no task (`ProtectedConflictError`), it could never pass
- * - A `conflict` event without `from` is of an earlier release and ends as it began: the central branch moves onto the
- *   target's tip, and back when the task is cancelled
  */
 import { loadTaskFiles, pathsMatching } from "../base/config.ts";
-import { commitSubjects, CONFIG_PATH, git, holdsFile, isAncestor, mergeWithMarkers, stackInHistory, targetMergeBase } from "../base/git.ts";
+import { commitSubjects, CONFIG_PATH, git, holdsFile, isAncestor, mergeWithMarkers } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import type { Tier } from "../answers.ts";
 import type { CentralBranch, SyncConflict } from "../central-worktree/central.ts";
 import type { LaunchInput } from "../task/launch.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
-import { FactoryError } from "../base/util.ts";
 import type { NewWaveEvent, WaveConflict, WaveEvent, WaveFold, WaveTaskEntry } from "./wave-record.ts";
 import { validateTaskSpecs, waveTaskState, type TaskStates } from "./wave-tasks.ts";
 
@@ -55,8 +51,7 @@ export async function configConflictText(repo: string, { kept, other, mergeBase 
  * resolves it, its request naming the files and the subjects of both sides' commits.
  * - Null once the wave's review and merge had `CONFLICT_TASKS` with this same `onto`: the conflict blocks it. Those of
  *   syncs do not count
- * - Null for a sync's conflict that the wave's own merge does not meet: an earlier release's stack commit holds what a
- *   predecessor landed, which only that merge knows, or the branch moved since
+ * - Null for a sync's conflict that is none any more: the branch moved since
  * - Throws `ProtectedConflictError` when a conflicting file is protected
  *
  * Parameters
@@ -74,8 +69,7 @@ export async function conflictTask(fold: WaveFold, phase: WaveConflict["phase"],
   const countedForOnto = fold.conflicts.filter((earlier) => earlier.phase !== "sync" && earlier.onto === onto);
   if (!isSync && countedForOnto.length >= CONFLICT_TASKS) return null;
   const head = await git(runCommand, repo, ["rev-parse", `refs/heads/${branch}`]);
-  const stackedBase = await stackedMergeBase(fold, head);
-  const merge = await mergeWithMarkers(runCommand, repo, head, onto, stackedBase);
+  const merge = await mergeWithMarkers(runCommand, repo, head, onto);
   if (isSync && merge.conflicts.length === 0) return null;
   const conflicted: ConflictedBranch = { repo, branch, target, owner: "wave" };
   await refuseProtected(conflicted, merge, label);
@@ -83,7 +77,7 @@ export async function conflictTask(fold: WaveFold, phase: WaveConflict["phase"],
   let n = fold.conflicts.length + 1;
   while (fold.tasks.some((task) => task.key === `conflict-${n}`)) n++;
   const key = `conflict-${n}`;
-  const mergeBase = stackedBase ?? (await git(runCommand, repo, ["merge-base", head, onto]));
+  const mergeBase = await git(runCommand, repo, ["merge-base", head, onto]);
   const request = await conflictRequest(conflicted, { head, onto, mergeBase, files: conflicting, label });
   const spec: WaveTaskEntry = { key, title: `fix: resolve the conflict of ${fold.tag} with ${label}`, request, after: [], id: crypto.randomUUID() };
   const from = conflict?.from ?? { kind: "target" };
@@ -108,13 +102,6 @@ export async function planConflict({ repo, branch, target }: CentralBranch, { fr
   const mergeBase = await git(runCommand, repo, ["merge-base", head, onto]);
   const request = await conflictRequest(conflicted, { head, onto, mergeBase, files, label: target });
   return { conflict: { phase: "sync", from, head, onto, files }, request };
-}
-
-/** The merge base for a wave on a stack commit of an earlier release (`targetMergeBase`); null: all that git finds. */
-async function stackedMergeBase({ repo, target, base }: WaveFold, head: string): Promise<string | null> {
-  const started = { mainBranch: target, baseSha: base };
-  const isStacked = (await stackInHistory(runCommand, repo, started, head)) !== null;
-  return isStacked ? targetMergeBase(runCommand, repo, started, head) : null;
 }
 
 /** Throws when a conflicting file is protected on the target or by the merged `factory.yaml`, which the task works by. */
@@ -172,65 +159,13 @@ export async function cancelledConflictDetail(fold: WaveFold, states: TaskStates
   return `its conflict task ${conflict.key} was cancelled: its branch ${fold.branch} lacks ${conflict.onto.slice(0, 12)}; waves.retry tries the conflict again, or waves.cancel`;
 }
 
-/** Whether an earlier release recorded the conflict: its task lands on the central branch moved onto the target. */
-const isOfEarlierRelease = (conflict: WaveConflict): boolean => conflict.from === undefined;
-
-/** How the task of a conflict starts (`LaunchInput`); one of an earlier release moves the central branch first. */
-export async function conflictStart(fold: WaveFold, conflict: WaveConflict): Promise<Pick<LaunchInput, "base" | "baseSha" | "mergesIn">> {
-  if (!isOfEarlierRelease(conflict)) return { base: await markersCommit(fold, conflict), mergesIn: conflict.onto };
-  await conflictBranch(fold, conflict);
-  return { base: await markersCommit(fold, conflict), baseSha: conflict.onto };
-}
-
 /**
- * For a conflict of an earlier release: puts the wave's central branch on the target's tip the conflict recorded (from the tip it recorded; there already: nothing),
- * so its conflict task's commit lands on it. Any other tip, or the branch checked out somewhere: `failed`.
+ * How the task of a conflict starts (`LaunchInput`): on the central branch's `head`, its one parent, with the conflicting
+ * commit `onto` merged in and the conflict markers left.
  */
-async function conflictBranch(fold: WaveFold, conflict: WaveConflict): Promise<void> {
-  const tip = await git(runCommand, fold.repo, ["rev-parse", `refs/heads/${fold.branch}`]);
-  if (tip === conflict.onto) return;
-  if (tip !== conflict.head) throw new FactoryError("failed", `its branch ${fold.branch} moved since the conflict of ${conflict.key} (${tip.slice(0, 12)}, not ${conflict.head.slice(0, 12)}): waves.cancel, or merge it by hand and waves.retry`);
-  const worktrees = await git(runCommand, fold.repo, ["worktree", "list", "--porcelain"]);
-  if (worktrees.split("\n").includes(`branch refs/heads/${fold.branch}`)) throw new FactoryError("failed", `its branch ${fold.branch} is checked out in a worktree: remove that worktree, then waves.retry`);
-  await git(runCommand, fold.repo, ["update-ref", "-m", `factory: ${fold.branch} onto ${fold.target} for ${conflict.key}`, `refs/heads/${fold.branch}`, conflict.onto, conflict.head]);
-}
-
-/**
- * For a conflict of an earlier release: the latest conflict's task was cancelled or removed while the wave's central branch sits on the target's tip `conflictBranch`
- * moved it to: the central branch goes back to the tip the conflict recorded (`update-ref` from that tip only), so no review
- * sees an empty diff and records `merged` without the wave's change. Null when nothing is to undo, else whether the
- * branch is back (not while a worktree has it checked out) and the detail that says so.
- */
-export async function restoreConflictBranch(fold: WaveFold, states: TaskStates): Promise<{ isBack: boolean; detail: string } | null> {
-  const conflict = fold.conflicts.at(-1);
-  if (conflict === undefined) return null;
-  const isRemoved = !fold.tasks.some((task) => task.key === conflict.key);
-  if (!isRemoved && !isConflictCancelled(fold, conflict, states)) return null;
-  const tip = await git(runCommand, fold.repo, ["rev-parse", `refs/heads/${fold.branch}`]);
-  if (tip !== conflict.onto) return null;
-  const why = `its conflict task ${conflict.key} was cancelled`;
-  const worktrees = await git(runCommand, fold.repo, ["worktree", "list", "--porcelain"]);
-  if (worktrees.split("\n").includes(`branch refs/heads/${fold.branch}`)) {
-    return { isBack: false, detail: `${why} and its branch ${fold.branch} is still on ${fold.target}'s ${conflict.onto.slice(0, 12)}, checked out in a worktree: remove that worktree, then waves.retry, which puts it back on ${conflict.head.slice(0, 12)}` };
-  }
-  await git(runCommand, fold.repo, ["update-ref", "-m", `factory: ${fold.branch} back from ${fold.target}, ${conflict.key} cancelled`, `refs/heads/${fold.branch}`, conflict.head, conflict.onto]);
-  return { isBack: true, detail: `${why}: its branch ${fold.branch} is back on ${conflict.head.slice(0, 12)}; waves.retry brings the target in again, or waves.cancel` };
-}
-
-/** `restoreConflictBranch` for a wave that rests afterwards: the detail of its block, null when nothing was to undo. */
-export async function undoConflictBranch(fold: WaveFold, states: TaskStates): Promise<string | null> {
-  return (await restoreConflictBranch(fold, states))?.detail ?? null;
-}
-
-/**
- * The commit a conflict task's branch starts on: the central branch's `head` with the conflicting commit `onto` merged in
- * and the conflict markers left; for a conflict of an earlier release `onto` with `head` merged in. Its one parent is the
- * side merged into.
- */
-export async function markersCommit(fold: WaveFold, conflict: WaveConflict): Promise<string> {
-  const { head, onto } = conflict;
-  const [ours, theirs] = isOfEarlierRelease(conflict) ? [onto, head] : [head, onto];
-  return (await mergeWithMarkers(runCommand, fold.repo, ours, theirs, await stackedMergeBase(fold, head))).commit;
+export async function conflictStart({ repo }: WaveFold, { head, onto }: WaveConflict): Promise<Pick<LaunchInput, "base" | "mergesIn">> {
+  const { commit } = await mergeWithMarkers(runCommand, repo, head, onto);
+  return { base: commit, mergesIn: onto };
 }
 
 /** How many `fix:` tasks the factory adds from a wave's fit findings; past it the wave blocks, `rejected`. */

@@ -69,19 +69,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`orchestratorHome`](#interface-orchestratorHome) | function | ×4 | ×9 | The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's… | `packages/agent-factory/src/wave/orchestrator-session.ts:38-40` |
-| [`WaveOrchestrator`](#interface-WaveOrchestrator) | type | ×3 | ×6 | A wave's orchestrator session as read once per look: its turns, its summary, its running turn's subject, the questions… | `packages/agent-factory/src/wave/orchestrator-session.ts:205` |
-| [`isWavesAddCall`](#interface-isWavesAddCall) | constant | ×3 | ×3 | An orchestrator's `factory` call adding tasks to its wave (`waves.add`). | `packages/agent-factory/src/wave/orchestrator-session.ts:45` |
-| [`turnsTime`](#interface-turnsTime) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/orchestrator-session.ts:224-226` |
-| [`ORCHESTRATOR_TURN_LOCK`](#interface-ORCHESTRATOR_TURN_LOCK) | constant | ×1 | ×1 | In the orchestrator's directory: held while a turn runs, so views know one does. | `packages/agent-factory/src/wave/orchestrator-session.ts:36` |
-| [`isActingCall`](#interface-isActingCall) | function | ×1 | ×1 | Whether `call` changed or told something; a refused one did not. | `packages/agent-factory/src/wave/orchestrator-session.ts:53-58` |
-| [`readWaveOrchestrator`](#interface-readWaveOrchestrator) | function | ×1 | ×1 | The orchestrator of `wave`, null before its first turn; `events`: the wave's log, `waveRecords`: its agent records,… | `packages/agent-factory/src/wave/orchestrator-session.ts:208-222` |
-| [`turnsSince`](#interface-turnsSince) | function | ×1 | ×1 | The turns of `session` that began at `since` (ISO) or later; none when its thread cannot be read. One wake-up holds… | `packages/agent-factory/src/wave/orchestrator-session.ts:127-130` |
-| [`usageOutsideSince`](#interface-usageOutsideSince) | function | ×1 | ×1 | The usage of what the thread of `session` was asked outside its conversation from `since` (ISO) on, null when none is… | `packages/agent-factory/src/wave/orchestrator-session.ts:133-137` |
+| [`orchestratorHome`](#interface-orchestratorHome) | function | ×4 | ×10 | The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's… | `packages/agent-factory/src/wave/orchestrator-session.ts:39-41` |
+| [`WaveOrchestrator`](#interface-WaveOrchestrator) | type | ×3 | ×6 | A wave's orchestrator session as read once per look: its turns, its summary, its running turn's subject, the questions… | `packages/agent-factory/src/wave/orchestrator-session.ts:206` |
+| [`isWavesAddCall`](#interface-isWavesAddCall) | constant | ×3 | ×3 | An orchestrator's `factory` call adding tasks to its wave (`waves.add`). | `packages/agent-factory/src/wave/orchestrator-session.ts:46` |
+| [`isActingCall`](#interface-isActingCall) | function | ×2 | ×2 | Whether `call` changed or told something; a refused one did not. | `packages/agent-factory/src/wave/orchestrator-session.ts:54-59` |
+| [`turnsTime`](#interface-turnsTime) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/orchestrator-session.ts:225-227` |
+| [`ORCHESTRATOR_TURN_LOCK`](#interface-ORCHESTRATOR_TURN_LOCK) | constant | ×1 | ×1 | In the orchestrator's directory: held while a turn runs, so views know one does. | `packages/agent-factory/src/wave/orchestrator-session.ts:37` |
+| [`readWaveOrchestrator`](#interface-readWaveOrchestrator) | function | ×1 | ×1 | The orchestrator of `wave`, null before its first turn; `events`: the wave's log, `waveRecords`: its agent records,… | `packages/agent-factory/src/wave/orchestrator-session.ts:209-223` |
+| [`turnsSince`](#interface-turnsSince) | function | ×1 | ×1 | The turns of `session` that began at `since` (ISO) or later; none when its thread cannot be read. One wake-up holds… | `packages/agent-factory/src/wave/orchestrator-session.ts:128-131` |
+| [`usageOutsideSince`](#interface-usageOutsideSince) | function | ×1 | ×1 | The usage of what the thread of `session` was asked outside its conversation from `since` (ISO) on, null when none is… | `packages/agent-factory/src/wave/orchestrator-session.ts:134-138` |
 
 <a id="interface-orchestratorHome"></a>
 
-**`orchestratorHome`** · `packages/agent-factory/src/wave/orchestrator-session.ts:38-40` · function · ×4 files · ×9 uses
+**`orchestratorHome`** · `packages/agent-factory/src/wave/orchestrator-session.ts:39-41` · function · ×4 files · ×10 uses
 
 ```ts
 export function orchestratorHome(waveId: string): { dir: string; sessionId: string }
@@ -91,7 +91,7 @@ The session directory (brief, turn lock) and the session id of the orchestrator 
 
 <a id="interface-WaveOrchestrator"></a>
 
-**`WaveOrchestrator`** · `packages/agent-factory/src/wave/orchestrator-session.ts:205` · type · ×3 files · ×6 uses
+**`WaveOrchestrator`** · `packages/agent-factory/src/wave/orchestrator-session.ts:206` · type · ×3 files · ×6 uses
 
 ```ts
 export type WaveOrchestrator
@@ -102,7 +102,7 @@ the wave's coders, its last recorded launch. Subjects come from the turns record
 
 <a id="interface-isWavesAddCall"></a>
 
-**`isWavesAddCall`** · `packages/agent-factory/src/wave/orchestrator-session.ts:45` · constant · ×3 files · ×3 uses
+**`isWavesAddCall`** · `packages/agent-factory/src/wave/orchestrator-session.ts:46` · constant · ×3 files · ×3 uses
 
 ```ts
 export const isWavesAddCall
@@ -110,27 +110,9 @@ export const isWavesAddCall
 
 An orchestrator's `factory` call adding tasks to its wave (`waves.add`).
 
-<a id="interface-turnsTime"></a>
-
-**`turnsTime`** · `packages/agent-factory/src/wave/orchestrator-session.ts:224-226` · function · ×2 files · ×2 uses
-
-```ts
-export function turnsTime(turns: readonly Pick<SessionTurn, "began" | "last">[]): number
-```
-
-<a id="interface-ORCHESTRATOR_TURN_LOCK"></a>
-
-**`ORCHESTRATOR_TURN_LOCK`** · `packages/agent-factory/src/wave/orchestrator-session.ts:36` · constant · ×1 files · ×1 uses
-
-```ts
-export const ORCHESTRATOR_TURN_LOCK
-```
-
-In the orchestrator's directory: held while a turn runs, so views know one does.
-
 <a id="interface-isActingCall"></a>
 
-**`isActingCall`** · `packages/agent-factory/src/wave/orchestrator-session.ts:53-58` · function · ×1 files · ×1 uses
+**`isActingCall`** · `packages/agent-factory/src/wave/orchestrator-session.ts:54-59` · function · ×2 files · ×2 uses
 
 ```ts
 export function isActingCall({ name, arguments: { action }, isRefused }: OrchestratorCall): boolean
@@ -138,9 +120,27 @@ export function isActingCall({ name, arguments: { action }, isRefused }: Orchest
 
 Whether `call` changed or told something; a refused one did not.
 
+<a id="interface-turnsTime"></a>
+
+**`turnsTime`** · `packages/agent-factory/src/wave/orchestrator-session.ts:225-227` · function · ×2 files · ×2 uses
+
+```ts
+export function turnsTime(turns: readonly Pick<SessionTurn, "began" | "last">[]): number
+```
+
+<a id="interface-ORCHESTRATOR_TURN_LOCK"></a>
+
+**`ORCHESTRATOR_TURN_LOCK`** · `packages/agent-factory/src/wave/orchestrator-session.ts:37` · constant · ×1 files · ×1 uses
+
+```ts
+export const ORCHESTRATOR_TURN_LOCK
+```
+
+In the orchestrator's directory: held while a turn runs, so views know one does.
+
 <a id="interface-readWaveOrchestrator"></a>
 
-**`readWaveOrchestrator`** · `packages/agent-factory/src/wave/orchestrator-session.ts:208-222` · function · ×1 files · ×1 uses
+**`readWaveOrchestrator`** · `packages/agent-factory/src/wave/orchestrator-session.ts:209-223` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readWaveOrchestrator(wave: WaveDeclaration, events: WaveEvent[], waveRecords: readonly AgentRecord[], views: ReadonlyMap<string, TaskView>): Promise<WaveOrchestrator | null>
@@ -150,7 +150,7 @@ The orchestrator of `wave`, null before its first turn; `events`: the wave's log
 
 <a id="interface-turnsSince"></a>
 
-**`turnsSince`** · `packages/agent-factory/src/wave/orchestrator-session.ts:127-130` · function · ×1 files · ×1 uses
+**`turnsSince`** · `packages/agent-factory/src/wave/orchestrator-session.ts:128-131` · function · ×1 files · ×1 uses
 
 ```ts
 export async function turnsSince(session: AgentSession, since: string): Promise<SessionTurn[]>
@@ -161,7 +161,7 @@ several when a refused closing, a notice or a rate limit gave it another prompt.
 
 <a id="interface-usageOutsideSince"></a>
 
-**`usageOutsideSince`** · `packages/agent-factory/src/wave/orchestrator-session.ts:133-137` · function · ×1 files · ×1 uses
+**`usageOutsideSince`** · `packages/agent-factory/src/wave/orchestrator-session.ts:134-138` · function · ×1 files · ×1 uses
 
 ```ts
 export async function usageOutsideSince(session: AgentSession, since: string): Promise<Usage | null>

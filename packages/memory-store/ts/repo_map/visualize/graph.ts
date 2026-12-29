@@ -9,7 +9,7 @@ import { listRepositories, readRepository } from "../index.ts";
 import type { DirectoryView, FileView, KnownRepository, MapViewEntry, MapViewRequest, Overview, RepositorySnapshot, StoreOptions } from "../index.ts";
 import { createSnapshotKeeper } from "../notes/kept-snapshot.ts";
 import { contentHashOnDisk } from "../notes/read.ts";
-import { directoryMapViewOf, directoryStateOf, directorySummaryOf, fullFileMapViewOf, interfacesOfFile } from "../views/views.ts";
+import { directoryMapViewOf, directoryStateOf, fullFileMapViewOf, interfacesOfFile } from "../views/views.ts";
 import { compareCodeUnits, parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import { directoryId, ROOT_ID, type RepositorySummary, summarizeGraph } from "./client-lib.ts";
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchIndex } from "./types.ts";
@@ -21,16 +21,15 @@ export function viewRequestOf(nodeId: string): MapViewRequest {
   return { files: [nodeId], detail: "full" };
 }
 
-/** An overview's text after its summary; the whole text when the summary joins or cuts its lines. */
+/** An overview's text after its summary. */
 function overviewTextBeyondSummary(overview: Overview | null): string {
-  const text = overview?.text ?? "";
-  const summary = directorySummaryOf(overview) ?? "";
-  return text.startsWith(summary) ? text.slice(summary.length).trim() : text;
+  if (overview === null) return "";
+  return overview.text.slice(overview.parts.summary.length).trim();
 }
 
 function directoryNode(directory: DirectoryView): DirectoryNode {
   const { path, overview } = directory;
-  return { id: directoryId(path), path, state: directoryStateOf(overview), summary: directorySummaryOf(overview), kind: "directory" };
+  return { id: directoryId(path), path, state: directoryStateOf(overview), summary: overview?.parts.summary ?? null, kind: "directory" };
 }
 
 function compareEdges(left: MapEdge, right: MapEdge): number {

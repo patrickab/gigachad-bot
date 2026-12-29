@@ -4,8 +4,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { caseTests } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, runnerHolding, TASK_ENTRY, taskId, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
-import { scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
-import { lockFile } from "../base/lock.ts";
+import { recordScoutState, scoutDir, scoutLockPath, writeScoutDeclaration } from "../agents/scouts.ts";
+import { lockFile, unlockFile } from "../base/lock.ts";
 import { proofsDir } from "../central-worktree/central.ts";
 import { appendArchitectEvent, architectsDir } from "../plan/architect.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
@@ -14,10 +14,11 @@ import { landHooksDir } from "../task/land-hook.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, waveLockPath, wavesDir } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
 import { lookNotices } from "./notice-look.ts";
 import { releaseSendings } from "./notified.ts";
-import { BLOCK_GROUP_WINDOW_MS } from "./notify.ts";
+import { BLOCK_GROUP_WINDOW_MS, scoutNoticeKey } from "./notify.ts";
 
 useCoreFixture();
 const test = caseTests();
@@ -143,10 +144,7 @@ const kindsOfWork: [string, (origin: string) => Promise<unknown>][] = [
   ["wave", (origin) => waveOf(origin, null)],
   [
     "scout",
-    (origin) => {
-      const caller = { kind: "session" as const, id: origin };
-      return writeScoutDeclaration(scoutDir(caller, taskId(1)), { id: taskId(1), caller, repo: caseDir, cwd: caseDir, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: CREATED_AT });
-    },
+    (origin) => scoutOf(origin, null),
   ],
   [
     "proof",
@@ -160,9 +158,34 @@ const kindsOfWork: [string, (origin: string) => Promise<unknown>][] = [
   ["planner run", (origin) => appendPlannerEvent(caseDir, { kind: "run", id: taskId(1), plans: [], request: null, origin })],
 ];
 
+/** A queued scout `origin` started, asked for an answer of `answerContract` if given. Answers its directory. */
+async function scoutOf(origin: string, answerContract: string | null): Promise<string> {
+  const caller = { kind: "session" as const, id: origin };
+  const dir = scoutDir(caller, taskId(1));
+  await writeScoutDeclaration(dir, { id: taskId(1), role: "scout", answerContract, caller, repo: caseDir, cwd: caseDir, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: CREATED_AT });
+  return dir;
+}
+
+test("a scout whose answer cannot be read stays open work while its runner lives, then its end is told once", async () => {
+  const dir = await scoutOf(ORIGIN, "submit_report");
+  await lockFile(scoutLockPath(dir), "held by the test");
+  await recordScoutState(dir, "done");
+  const running = await lookAt(BLOCKED_AT);
+  expect([running.notices, running.scouts, running.hasOpenWork]).toEqual([[], { open: [{ id: taskId(1), dir }], reported: [] }, true]);
+
+  await unlockFile(scoutLockPath(dir));
+  const ended = await lookAt(BLOCKED_AT + 1);
+  expect(ended.notices.map(({ key }) => key)).toEqual([scoutNoticeKey(taskId(1))]);
+  expect(ended.notices[0].brief).toContain(dir);
+  expect([ended.scouts.reported, ended.hasOpenWork]).toEqual([[taskId(1)], false]);
+
+  const later = await lookAt(BLOCKED_AT + 2);
+  expect([later.notices, later.scouts, later.hasOpenWork]).toEqual([[], { open: [], reported: [taskId(1)] }, false]);
+});
+
 /** An open wave held by this process, as by a live runner: no look retries it. */
 async function waveOf(origin: string | null, plan: string | null, n = 1): Promise<void> {
-  await createWave({ id: taskId(n), repo: caseDir, tag: "team/w", plan, title: "a wave", request: "", branch: "wave-1", target: "main", base: "0".repeat(40), contracts: [], origin, createdAt: CREATED_AT, overrides: {} });
+  await createWave(declaration(taskId(n), { repo: caseDir, plan, origin }));
   await lockFile(waveLockPath(taskId(n)), "held by the test");
 }
 

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { activeFacts, dumpJson, dumpMemory, loadMemory, type MemoryFile, newId, readStrictUtf8, timestamp } from "./memory.ts";
+import { dumpJson, dumpMemory, factsNewestFirst, loadMemory, type MemoryFile, newId, readStrictUtf8, timestamp } from "./memory.ts";
 
 let directory: string;
 beforeEach(async () => {
@@ -74,7 +74,6 @@ describe("loadMemory refuses corrupt files", () => {
     ["fact without id", '{"facts":[{"text":"t"}]}'],
     ["numeric text", '{"facts":[{"id":"a","text":5}]}'],
     ["updated number", fact({ updated: 5 })],
-    ["retired number", fact({ retired: 5 })],
     ["duplicate id", '{"facts":[{"id":"a","text":"t"},{"id":"a","text":"u"}]}'],
   ];
   test.each(cases)("%s", async (_name, content) => {
@@ -95,18 +94,17 @@ test("readStrictUtf8 keeps BOM and CRLF, refuses invalid bytes, rethrows ENOENT"
   expect((missing as NodeJS.ErrnoException).code).toBe("ENOENT");
 });
 
-test("activeFacts drops retired, newest first, ties later first, missing updated last", () => {
+test("factsNewestFirst: ties later first, missing updated last", () => {
   const [t1, t2] = ["2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z"];
   const memory: MemoryFile = {
     facts: [
       { id: "a", text: "", updated: t1 },
-      { id: "b", text: "", updated: t2, retired: t2 },
       { id: "c", text: "", updated: t2 },
       { id: "d", text: "", updated: t2 },
       { id: "e", text: "" },
     ],
   };
-  expect(activeFacts(memory).map((fact) => fact.id)).toEqual(["d", "c", "a", "e"]);
+  expect(factsNewestFirst(memory).map((fact) => fact.id)).toEqual(["d", "c", "a", "e"]);
 });
 
 describe("newId", () => {

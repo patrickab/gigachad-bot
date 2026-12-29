@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - The table that wave-kept.ts records when a wave ends, and that answers and insights read
 - Per task agent where its time went and its rounds with their cost, which insights cannot compute once the session files are gone
+- A thread's transcript out of reach is told to the caller of the computation, whose table then lacks those figures
 
 Invariants:
 - In the flow, gate time is a span of its own and not a coder's running time
@@ -55,22 +56,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`computeWaveTable`](#interface-computeWaveTable) | function | ×2 | ×2 | The table of the wave as `look` shows it, computed now. | `packages/agent-factory/src/wave/wave-table.ts:54-84` |
-| [`waveTable`](#interface-waveTable) | function | ×1 | ×1 | The wave `waveId`'s table: its kept one once final, else computed now. | `packages/agent-factory/src/wave/wave-table.ts:36-39` |
+| [`computeWaveTable`](#interface-computeWaveTable) | function | ×2 | ×2 | The table of the wave as `look` shows it, computed now; `onPartial` is called when a thread's transcript is out of… | `packages/agent-factory/src/wave/wave-table.ts:57-93` |
+| [`ESTIMATED`](#interface-ESTIMATED) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-table.ts:34` |
+| [`waveTable`](#interface-waveTable) | function | ×1 | ×1 | The wave `waveId`'s table: its kept one once final, else computed now. | `packages/agent-factory/src/wave/wave-table.ts:38-41` |
 
 <a id="interface-computeWaveTable"></a>
 
-**`computeWaveTable`** · `packages/agent-factory/src/wave/wave-table.ts:54-84` · function · ×2 files · ×2 uses
+**`computeWaveTable`** · `packages/agent-factory/src/wave/wave-table.ts:57-93` · function · ×2 files · ×2 uses
 
 ```ts
-export async function computeWaveTable(look: WaveLook): Promise<WaveTable>
+export async function computeWaveTable(look: WaveLook, onPartial: () => void = () => {}): Promise<WaveTable>
 ```
 
-The table of the wave as `look` shows it, computed now.
+The table of the wave as `look` shows it, computed now; `onPartial` is called when a thread's transcript is out of reach.
+
+<a id="interface-ESTIMATED"></a>
+
+**`ESTIMATED`** · `packages/agent-factory/src/wave/wave-table.ts:34` · constant · ×1 files · ×1 uses
+
+```ts
+export const ESTIMATED
+```
 
 <a id="interface-waveTable"></a>
 
-**`waveTable`** · `packages/agent-factory/src/wave/wave-table.ts:36-39` · function · ×1 files · ×1 uses
+**`waveTable`** · `packages/agent-factory/src/wave/wave-table.ts:38-41` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waveTable(waveId: string): Promise<WaveTable>

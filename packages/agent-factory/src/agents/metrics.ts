@@ -14,7 +14,7 @@
  * - Imports at run time only `base/util.ts`, so runner-loaded modules (`scouts.ts`, `cold-resumes.ts`) may import it; the
  *   wave's spans reach `waveTime` already closed (`waveSpentUntil` of `wave-record.ts`)
  */
-import type { AgentRun, AgentType, FiveNumbers, PerTask, State, TaskRole, Unknown, Usage, WaveGate, WaveReview, WaveStage, WaveTable, WaveTime, Window } from "../answers.ts";
+import type { AgentRun, AgentType, FiveNumbers, State, TaskRole, Unknown, Usage, WaveGate, WaveReview, WaveStage, WaveTable, WaveTime, Window } from "../answers.ts";
 import { addUsage, isRecord, NO_USAGE, piUsage, quantile } from "../base/util.ts";
 
 type Entry = Record<string, unknown>;
@@ -125,6 +125,20 @@ export function addDoneTasks(parts: readonly DoneTasks[]): DoneTasks {
 
 /** A plan as `perTask` reads it: its done tasks, its whole cost (dollars) and its duration (ms). */
 export type PlanTasks = { done: DoneTasks; cost: number | null; time: number | null };
+
+/**
+ * Per done task of the window's plans, each over the same tasks: `cost` and `time` the means of the tasks' own,
+ * `allInCost` the plans' whole cost, `throughput` the plans' durations; null without a done task or with an unknown member.
+ */
+export interface PerTask {
+  window: Window;
+  plans: number;
+  tasks: number;
+  cost: number | null;
+  allInCost: number | null;
+  time: number | null;
+  throughput: number | null;
+}
 
 /** `plans`: newest first. */
 export function perTask(plans: readonly PlanTasks[], window: Window): PerTask {

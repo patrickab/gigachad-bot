@@ -96,7 +96,7 @@ The named inputs a launcher supplies.
 **`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:145-147` · function · ×2 files · ×2 uses
 
 ```ts
-export function factParts(parts: readonly ContextPartRecord[]): PromptPartInput[]
+export function factParts(parts: readonly ContextPartRecord[]): PromptPart[]
 ```
 
 Recorded context parts as run-fact parts, each in exactly one kind.

@@ -1,5 +1,5 @@
 /** The map tools (`map-tools.ts`) registered on a stand-in Pi, against a real git repo and memory-store under the case's root. */
-import { beforeEach, expect, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { headCommit, readDirectories, readNote } from "memory-store/repo-map";
@@ -40,10 +40,6 @@ function repoWithSource(): string {
   mkdirSync(join(storeRoot(), PLAN), { recursive: true });
   return repo;
 }
-
-beforeEach(() => {
-  process.env.MEMORY_STORE_ROOT = storeRoot();
-});
 
 /** The overview `directory` shows in the commit at HEAD; null without one. */
 async function overviewAtHead(repo: string, directory: string) {

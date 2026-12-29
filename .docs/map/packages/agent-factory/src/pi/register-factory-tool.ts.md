@@ -36,7 +36,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×1 | ×4 | `view`: the session's card switch (`registerCardRenderers`), shared with the notices. `exposure`: a supervisor session… | `packages/agent-factory/src/pi/register-factory-tool.ts:32-69` |
+| [`registerFactoryTool`](#interface-registerFactoryTool) | function | ×1 | ×4 | `scouts`: the tracker that starts a supervisor's scouts. `view`: the session's card switch (`registerCardRenderers`),… | `packages/agent-factory/src/pi/register-factory-tool.ts:32-69` |
 
 <a id="interface-registerFactoryTool"></a>
 
@@ -45,11 +45,11 @@ Facts:
 ```ts
 export function registerFactoryTool(
   pi: ExtensionAPI,
-  scouts?: Pick<ScoutTracker, "call">,
-  view: CardSwitch = { agentText: false },
+  scouts: Pick<ScoutTracker, "call">,
+  view: CardSwitch,
   exposure: ToolExposure = "direct",
 ): void
 ```
 
-`view`: the session's card switch (`registerCardRenderers`), shared with the notices.
+`scouts`: the tracker that starts a supervisor's scouts. `view`: the session's card switch (`registerCardRenderers`), shared with the notices.
 `exposure`: a supervisor session passes `hidden` until the user asks for the factory; re-register to change.

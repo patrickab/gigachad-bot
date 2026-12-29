@@ -2,7 +2,7 @@
  * Context records (contract `agent-context`): per agent session, what its launches got as context, and the cache share
  * of its first answer, in `<session dir>/contexts/<session id>.jsonl`.
  * - Append only: the launcher and the agent's Pi plugin write the same file from different processes
- * - Writers: the launchers (runner, ops, review) and the task's plugin; readers: `contexts.get`, the views
+ * - Writers: `thread-launch.ts` and a task's start (`task/ops.ts`); readers: `contexts.get` and `stats/reviews-export.ts`
  */
 import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -12,11 +12,13 @@ import { readJsonl } from "../base/util.ts";
 /** Estimated characters per token: the factory's one token estimate, no tokenizer runs. */
 export const CHARS_PER_TOKEN = 4;
 
+export const estimatedTokens = (text: string): number => Math.ceil(text.length / CHARS_PER_TOKEN);
+
 /** One rendered part of an agent's first context, as the agent got it. */
 export type ContextPartRecord = { name: string; source: string; stable: boolean; chars: number; tokens: number; text: string };
 
 export function contextPart(name: string, source: string, stable: boolean, text: string): ContextPartRecord {
-  return { name, source, stable, chars: text.length, tokens: Math.ceil(text.length / CHARS_PER_TOKEN), text };
+  return { name, source, stable, chars: text.length, tokens: estimatedTokens(text), text };
 }
 
 /** A line of an agent session's context record: a launch opens, `parts` adds to it, `first_answer` gives its first request's cache share. */

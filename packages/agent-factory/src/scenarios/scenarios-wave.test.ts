@@ -2,7 +2,7 @@
 import { expect } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { events, scenario, verdict, write, writesNamed } from "./scenario-kit.ts";
+import { events, scenario, verdict, waveTask, write, writesNamed } from "./scenario-kit.ts";
 import { readWave } from "../wave/wave-store.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 
@@ -41,7 +41,7 @@ scenario(
 );
 
 scenario(
-  "S20 a landed wave's run facts: its declaration, its agents' launches with the release, gates, merge, review wait and landing",
+  "S20 a landed wave's run facts: its declaration, its agents' launches with the release, gates, review wait and landing",
   writesNamed,
   async (c) => {
     await c.act("repos.add");
@@ -53,7 +53,6 @@ scenario(
     expect(new Set(facts.launches.map((launch) => launch.role))).toEqual(new Set(["coder", "reviewer"]));
     expect(facts.launches.filter((launch) => launch.release === null)).toEqual([]);
     expect(new Set(facts.gates.map((gate) => gate.kind))).toEqual(new Set(["task", "landing"]));
-    expect(facts.merges.map((merge) => merge.task)).toEqual(["x"]);
     const spanKinds = new Set(facts.spans.map((span) => span.kind));
     for (const kind of ["agent", "review_wait", "landing"] as const) expect(spanKinds).toContain(kind);
   },
@@ -126,7 +125,7 @@ scenario(
         { key: "y", title: "feat: edit b", request: "EDIT b.txt", after: ["x"], review: true },
       ],
     });
-    const taskOf = async (key: string) => (await c.act("waves.get", { id: wave.id })).wave.tasks.find((task: { key: string }) => task.key === key);
+    const taskOf = (key: string) => waveTask(c, wave.id, key);
     await c.until(async () => (await readWave(wave.id)).fold.tasks.some((task) => task.key === "y" && task.started));
     expect((await taskOf("x")).state).not.toBe("done");
     writeFileSync(join(c.dir, "release"), "");

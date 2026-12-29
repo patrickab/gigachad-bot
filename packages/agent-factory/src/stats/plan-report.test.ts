@@ -2,6 +2,7 @@
 import { expect, setSystemTime } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { callAction } from "../core.ts";
 import { caseTests, git } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, fakeRecord, makeRepo, TASK_AGENTS, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
@@ -11,7 +12,7 @@ import { type PlanMachine, writePlanReport } from "./plan-report.ts";
 import { appendPlanEvent, readPlanState } from "../plan/plan-state.ts";
 import type { AgentLaunch, MachineUsage } from "../answers.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
-import { seedOrchestratorRecord } from "../wave/wave-test-kit.ts";
+import { declaration, writeJsonl, writeOrchestratorSession, writeStartedTask } from "../wave/wave-test-kit.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { writeTask } from "../task/tasks.ts";
 import { recordToolFailure } from "../agents/tool-failures.ts";
@@ -37,16 +38,13 @@ const WAVE_DECLARING_SESSION = "session-that-declared-a-wave";
  * Their `createdAt` is set one millisecond apart: two calls of `new Date()` may fall in one millisecond, and waves
  * that tie are ordered by their random ids.
  */
-async function planWithTwoWaves(): Promise<{ repo: string; store: string; orchestrated: string; plain: string; lone: string }> {
-  mkdirSync(join(caseDir, "stores"));
-  Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
-  const repo = makeRepo();
-  await callAction("repos.add", {}, { cwd: repo });
+async function planWithTwoWaves(): Promise<{ repo: string; store: string; orchestrated: string; plain: string; lone: string; orchestratorSession: string }> {
+  const repo = await registeredRepo();
   const { plan: store } = (await approvedPlanStore(repo)).plan;
   const declaredAt = Date.now();
-  const declare = async (n: number, extra: Record<string, unknown>) => {
+  const declare = async (n: number, extra: Parameters<typeof declaration>[1]) => {
     const id = crypto.randomUUID();
-    await createWave({ id, repo, tag: `plan/w${n}`, plan: store, title: "feat: w", request: "r", branch: `main-plan-w${n}`, target: "main", base: "abc", origin: null, createdAt: new Date(declaredAt + n).toISOString(), overrides: {}, ...extra });
+    await createWave(declaration(id, { repo, tag: `plan/w${n}`, plan: store, origin: null, createdAt: new Date(declaredAt + n).toISOString(), ...extra }));
     return id;
   };
   const orchestrated = await declare(1, { goal: "GOAL", thinking: "low" });
@@ -58,11 +56,8 @@ async function planWithTwoWaves(): Promise<{ repo: string; store: string; orches
     { type: "message", timestamp, message: { role: "user", content: [{ type: "text", text: "orchestrate" }] } },
     { type: "message", timestamp, message: { role: "assistant", content: [{ type: "text", text: "done" }], usage: { input: 1, output: ORCHESTRATOR_OUTPUT, cost: { total: ORCHESTRATOR_COST } } } },
   ];
-  const home = orchestratorHome(orchestrated);
-  mkdirSync(home.dir, { recursive: true });
-  writeFileSync(join(home.dir, `0_${home.sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));
-  await seedOrchestratorRecord(orchestrated);
-  return { repo, store, orchestrated, plain, lone };
+  const orchestratorSession = await writeOrchestratorSession(orchestrated, session);
+  return { repo, store, orchestrated, plain, lone, orchestratorSession };
 }
 
 test("plans.report answers each wave's orchestrator output and cost, reviews and every task with its state", async () => {
@@ -85,13 +80,11 @@ test("plans.report answers the distinct recorded launches of orchestrator, revie
   await appendWaveEvent(orchestrated, { kind: "task_review", ...review(firstReviewer, 1), ...taskReview } as Parameters<typeof appendWaveEvent>[1]);
   await appendWaveEvent(orchestrated, { kind: "review", ...review(secondReviewer, 1) } as Parameters<typeof appendWaveEvent>[1]);
   const record = { ...fakeRecord(lone, makeRepo(true, "coded")), wave: orchestrated, plan: store };
-  await writeTask(record);
-  writeSession(record, [TASK_ENTRY]);
-  await appendWaveEvent(orchestrated, { kind: "task", key: "lone", taskId: record.id, sessionId: record.sessionId });
+  await writeStartedTask(record, "lone", [TASK_ENTRY]);
   const scoutAgent = launch("mini", "m3", null);
   const scoutId = crypto.randomUUID();
   const caller = { kind: "wave" as const, id: orchestrated };
-  await writeScoutDeclaration(scoutDir(caller, scoutId), { id: scoutId, caller, repo: caseDir, cwd: caseDir, concern: "CONCERN", params: { writes: ["map/a/b"] }, mapStore: "s", plan: store, commit: "abc", agent: scoutAgent, createdAt: new Date().toISOString() });
+  await writeScoutDeclaration(scoutDir(caller, scoutId), { id: scoutId, role: "scout", answerContract: null, caller, repo: caseDir, cwd: caseDir, concern: "CONCERN", params: { writes: ["map/a/b"] }, mapStore: "s", plan: store, commit: "abc", agent: scoutAgent, createdAt: new Date().toISOString() });
   for (const id of ["t1", "t2"]) await appendArchitectEvent(store, { kind: "launch", id, agent: huge });
   type Wave = { id: string; orchestrator: { launches: AgentLaunch[] }; reviewer: { launches: AgentLaunch[] }; scouts: unknown[]; tasks: { agents: unknown }[] };
   const report = (await callAction("plans.report", { plan: store })) as { waves: Wave[]; architect: { launches: AgentLaunch[] } };
@@ -105,20 +98,16 @@ test("plans.report answers the distinct recorded launches of orchestrator, revie
 });
 
 test("plans.report answers per role the cache reads over all input tokens of its agents' whole sessions", async () => {
-  const { store, orchestrated, lone } = await planWithTwoWaves();
+  const { store, orchestrated, lone, orchestratorSession } = await planWithTwoWaves();
   const assistant = (usage: object) => ({ type: "message", timestamp: new Date().toISOString(), message: { role: "assistant", content: [{ type: "text", text: "done" }], usage: { output: 1, cost: { total: 0 }, ...usage } } });
-  const home = orchestratorHome(orchestrated);
-  const orchestratorSession = [assistant({ input: 10, cacheRead: 30, cacheWrite: 10 }), assistant({ input: 90, cacheRead: 0, cacheWrite: 10 })];
-  writeFileSync(join(home.dir, `0_${home.sessionId}.jsonl`), orchestratorSession.map((entry) => JSON.stringify(entry)).join("\n"));
+  writeJsonl(orchestratorSession, [assistant({ input: 10, cacheRead: 30, cacheWrite: 10 }), assistant({ input: 90, cacheRead: 0, cacheWrite: 10 })]);
   const record = { ...fakeRecord(lone, makeRepo(true, "coded")), wave: orchestrated, plan: store };
-  await writeTask(record);
-  writeSession(record, [TASK_ENTRY, assistant({ input: 20, cacheRead: 60, cacheWrite: 20 })]);
-  await appendWaveEvent(orchestrated, { kind: "task", key: "lone", taskId: record.id, sessionId: record.sessionId });
+  await writeStartedTask(record, "lone", [TASK_ENTRY, assistant({ input: 20, cacheRead: 60, cacheWrite: 20 })]);
   const { cache } = (await callAction("plans.report", { plan: store })) as { cache: Record<string, number | null> };
   expect(cache).toEqual({ orchestrator: expect.closeTo(0.2), coder: expect.closeTo(0.6), reviewer: null, architect: null, scout: null, explainer: null });
 });
 test("writePlanReport records each cold resume once and plans.report and run/report.md answer them per role", async () => {
-  const { store, orchestrated } = await planWithTwoWaves();
+  const { store, orchestratorSession } = await planWithTwoWaves();
   const idleMs = 61 * 60_000; // beyond the orchestrator's one-hour cache lifetime
   const start = Date.now() - 2 * idleMs;
   const at = (offsetMs: number) => new Date(start + offsetMs).toISOString();
@@ -130,8 +119,7 @@ test("writePlanReport records each cold resume once and plans.report and run/rep
     message: { role: "assistant", provider: "test", model: "m", content: [{ type: "text", text: "done" }], usage: { input: 10, output: 1, cacheRead: 0, cacheWrite: 1000, cost: { input: 0.01, cacheWrite: 1, cacheRead: 0, total: 1.01 } } },
   });
   const session = [{ type: "session", id: "orchestrator-session", timestamp: at(0) }, user(0), request(1), user(idleMs), request(idleMs + 1)];
-  const home = orchestratorHome(orchestrated);
-  writeFileSync(join(home.dir, `0_${home.sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));
+  writeJsonl(orchestratorSession, session);
   mkdirSync(join(memoryStoreRoot(), store), { recursive: true });
 
   await writePlanReport(store);
@@ -220,7 +208,7 @@ test("plans.report and run/report.md carry the plan's stage from its plan log: o
 });
 
 test("plans.report and run/report.md answer the plan's map use: log counts, cited pages and orchestrator reads before its first task; no map without a map-use line", async () => {
-  const { store, orchestrated } = await planWithTwoWaves();
+  const { store, orchestrated, orchestratorSession } = await planWithTwoWaves();
   mkdirSync(join(memoryStoreRoot(), store), { recursive: true });
   expect("map" in ((await callAction("plans.report", { plan: store })) as object)).toBe(false);
   expect(await readMapReport(store)).toBeNull();
@@ -240,7 +228,7 @@ test("plans.report and run/report.md answer the plan's map use: log counts, cite
     { type: "message", timestamp, message: { role: "user", content: [{ type: "text", text: "orchestrate" }] } },
     { type: "message", timestamp, message: { role: "assistant", content: calls, usage: { input: 1, output: 1, cost: { total: 0 } } } },
   ];
-  writeFileSync(join(home.dir, `0_${home.sessionId}.jsonl`), session.map((entry) => JSON.stringify(entry)).join("\n"));
+  writeJsonl(orchestratorSession, session);
 
   const { map } = (await callAction("plans.report", { plan: store })) as { map: unknown };
   expect(map).toEqual({ pagesDelivered: 3, pagesCurrent: 2, confirms: 1, replacements: 2, refusedWrites: 1, pagesCited: 1, orchestratorReadsBeforeFirstTask: [{ wave: "plan/w1", reads: 2 }] });

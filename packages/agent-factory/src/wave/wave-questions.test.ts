@@ -1,26 +1,17 @@
 /** The orchestrator's own questions (`wave-questions.ts`): which one a log leaves open, and what recording one writes. */
-import { afterAll, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { restoreEnv } from "../base/base-test-kit.ts";
 import { unlockFile } from "../base/lock.ts";
+import { useScratchHome } from "../base/store-test-kit.ts";
 import { awaitsOrchestratorAnswer, openOrchestratorQuestion, recordOrchestratorAnswer, recordOrchestratorQuestion } from "./wave-questions.ts";
 import type { WaveEvent } from "./wave-record.ts";
 import { createWave, lockWave, readWave, waveDir, waveLockPath } from "./wave-store.ts";
 import { declaration } from "./wave-test-kit.ts";
 
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-questions-test-")));
-const savedEnv = { ...process.env };
-process.env.PI_CODING_AGENT_DIR = join(scratch, "agent");
-process.env.MEMORY_STORE_ROOT = join(scratch, "stores");
-
-afterAll(() => {
-  restoreEnv(savedEnv);
-  rmSync(scratch, { recursive: true, force: true });
-});
+useScratchHome();
 
 const own = (text: string, fields: { message?: string; default?: string | null; taskId?: string } = {}): WaveEvent => ({ at: "t", kind: "note", by: "orchestrator", taskId: null, text, ...fields });
 const answered = (question: string | null): WaveEvent => ({ at: "t", kind: "answered", question });

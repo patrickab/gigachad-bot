@@ -80,7 +80,6 @@ Facts:
 | [`startLandHook`](#interface-startLandHook) | function | ×1 | ×1 | Starts the detached runner of `hook` in its repository with `env` plus `landHookEnv`, once per landing. Nothing to run… | `packages/agent-factory/src/task/land-hook.ts:140-151` |
 | [`LandHook`](#interface-LandHook) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/land-hook.ts:35-47` |
 | [`LandedPush`](#interface-LandedPush) | interface | ×0 | ×0 | What the push of a landing did. | `packages/agent-factory/src/task/land-hook.ts:50-53` |
-| [`endedLandHooksOf`](#interface-endedLandHooksOf) | function | ×0 | ×0 | The ended hooks `origin` declared. | `packages/agent-factory/src/task/land-hook.ts:339-341` |
 | [`landHookEnv`](#interface-landHookEnv) | function | ×0 | ×0 | The variables the hook's commands get on top of the caller's environment. | `packages/agent-factory/src/task/land-hook.ts:116-119` |
 
 <a id="interface-LandHookEnd"></a>
@@ -170,16 +169,6 @@ export interface LandedPush extends PushOutcome
 ```
 
 What the push of a landing did.
-
-<a id="interface-endedLandHooksOf"></a>
-
-**`endedLandHooksOf`** · `packages/agent-factory/src/task/land-hook.ts:339-341` · function · ×0 files · ×0 uses
-
-```ts
-export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]>
-```
-
-The ended hooks `origin` declared.
 
 <a id="interface-landHookEnv"></a>
 

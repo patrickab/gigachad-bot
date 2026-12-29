@@ -19,12 +19,12 @@ What a reviewer ends its review with: the findings that decide over the change, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SUBMIT_VERDICT`](#interface-SUBMIT_VERDICT) | constant | ×1 | ×2 |  | `agents/contracts/submit-verdict.ts:70-75` |
+| [`SUBMIT_VERDICT`](#interface-SUBMIT_VERDICT) | constant | ×1 | ×2 |  | `agents/contracts/submit-verdict.ts:53-57` |
 | [`SubmitVerdict`](#interface-SubmitVerdict) | type | ×1 | ×0 |  | `agents/contracts/submit-verdict.ts:51` |
 
 <a id="interface-SUBMIT_VERDICT"></a>
 
-**`SUBMIT_VERDICT`** · `agents/contracts/submit-verdict.ts:70-75` · constant · ×1 files · ×2 uses
+**`SUBMIT_VERDICT`** · `agents/contracts/submit-verdict.ts:53-57` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SUBMIT_VERDICT: AgentContract<SubmitVerdict>

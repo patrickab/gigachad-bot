@@ -57,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Log`](#interface-Log) | class | ×7 | ×18 |  | `packages/memory-store/ts/log/records.ts:293-613` |
-| [`record`](#interface-record) | function | ×7 | ×9 |  | `packages/memory-store/ts/log/records.ts:117-134` |
-| [`line`](#interface-line) | constant | ×6 | ×32 |  | `packages/memory-store/ts/log/records.ts:55` |
+| [`Log`](#interface-Log) | class | ×7 | ×16 |  | `packages/memory-store/ts/log/records.ts:293-613` |
+| [`record`](#interface-record) | function | ×7 | ×8 |  | `packages/memory-store/ts/log/records.ts:117-134` |
+| [`line`](#interface-line) | constant | ×6 | ×31 |  | `packages/memory-store/ts/log/records.ts:55` |
 | [`Action`](#interface-Action) | type | ×5 | ×7 |  | `packages/memory-store/ts/log/records.ts:144` |
-| [`Item`](#interface-Item) | type | ×5 | ×9 |  | `packages/memory-store/ts/log/records.ts:88` |
+| [`Item`](#interface-Item) | type | ×5 | ×8 |  | `packages/memory-store/ts/log/records.ts:88` |
 | [`text`](#interface-text) | constant | ×5 | ×13 |  | `packages/memory-store/ts/log/records.ts:56` |
 | [`json`](#interface-json) | function | ×4 | ×9 | Any JSON value; `T` is not checked. A missing value is refused unless the field is nullable. | `packages/memory-store/ts/log/records.ts:69` |
 | [`Change`](#interface-Change) | type | ×3 | ×4 |  | `packages/memory-store/ts/log/records.ts:615-620` |
@@ -88,7 +88,7 @@ Facts:
 
 <a id="interface-Log"></a>
 
-**`Log`** · `packages/memory-store/ts/log/records.ts:293-613` · class · ×7 files · ×18 uses
+**`Log`** · `packages/memory-store/ts/log/records.ts:293-613` · class · ×7 files · ×16 uses
 
 ```ts
 export class Log<F extends Fields = Fields, S = unknown>
@@ -96,7 +96,7 @@ export class Log<F extends Fields = Fields, S = unknown>
 
 <a id="interface-record"></a>
 
-**`record`** · `packages/memory-store/ts/log/records.ts:117-134` · function · ×7 files · ×9 uses
+**`record`** · `packages/memory-store/ts/log/records.ts:117-134` · function · ×7 files · ×8 uses
 
 ```ts
 export function record<F extends Fields>(name: string, definition: RecordDefinition<F>): RecordType<F>
@@ -104,7 +104,7 @@ export function record<F extends Fields>(name: string, definition: RecordDefinit
 
 <a id="interface-line"></a>
 
-**`line`** · `packages/memory-store/ts/log/records.ts:55` · constant · ×6 files · ×32 uses
+**`line`** · `packages/memory-store/ts/log/records.ts:55` · constant · ×6 files · ×31 uses
 
 ```ts
 export const line
@@ -120,7 +120,7 @@ export type Action
 
 <a id="interface-Item"></a>
 
-**`Item`** · `packages/memory-store/ts/log/records.ts:88` · type · ×5 files · ×9 uses
+**`Item`** · `packages/memory-store/ts/log/records.ts:88` · type · ×5 files · ×8 uses
 
 ```ts
 export type Item<F extends Fields = Fields>

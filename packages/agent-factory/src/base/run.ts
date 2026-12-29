@@ -86,8 +86,6 @@ export interface CommandResult {
   stdoutTruncated: boolean;
   /** The end of stdout and stderr in arrival order. */
   output: string;
-  /** True when a process the command left behind still held its pipes after it exited. */
-  pipesLeftOpen?: boolean;
 }
 
 export type Exec = (argv: string[], options: CommandOptions) => Promise<CommandResult>;
@@ -120,7 +118,6 @@ function spawnCommand(argv: string[], options: CommandOptions, kills?: Set<() =>
     let killed = false;
     let timedOut = false;
     let finished = false;
-    let pipesLeftOpen = false;
     const [file, ...args] = options.spawnAs?.(argv) ?? argv;
     const child = spawn(file, args, {
       cwd: options.cwd,
@@ -168,7 +165,7 @@ function spawnCommand(argv: string[], options: CommandOptions, kills?: Set<() =>
       if (killed) signalGroup("SIGKILL");
       child.stdout.destroy();
       child.stderr.destroy();
-      resolve({ exitCode, killed, timedOut, durationMs: Date.now() - started, stdout, stdoutTruncated, output, pipesLeftOpen });
+      resolve({ exitCode, killed, timedOut, durationMs: Date.now() - started, stdout, stdoutTruncated, output });
     };
     kills?.add(kill);
     child.stdout.on("data", (chunk: string) => {
@@ -189,10 +186,7 @@ function spawnCommand(argv: string[], options: CommandOptions, kills?: Set<() =>
     // `close` waits for every holder of the pipes. A command that left a daemon behind them has ended at `exit`:
     // what is still in the pipes gets a short drain, then the command counts as ended.
     child.on("exit", (code) => {
-      drain = setTimeout(() => {
-        pipesLeftOpen = true;
-        finish(code);
-      }, EXIT_DRAIN_MS);
+      drain = setTimeout(() => finish(code), EXIT_DRAIN_MS);
     });
     child.on("close", (code) => finish(code));
   });

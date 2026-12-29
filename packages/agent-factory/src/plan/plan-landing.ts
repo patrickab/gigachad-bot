@@ -57,8 +57,9 @@ import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-st
 import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent, type LandingIntent } from "./plan-state.ts";
 import { declareConflictWave, fixWaveOrigin, fixWavesOf, withNextFixTag, type FixWave } from "./plan-fix-waves.ts";
-import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
+import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, mergedGoals, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
+import { isNoted, noteFailureOnce } from "./plan-notes.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import { landedCommits } from "./sync-facts.ts";
 import { appendOwnerNotes, ownerNotesPath, waveOwnerNotes } from "./owner-notes.ts";
@@ -164,7 +165,7 @@ async function requireUpstreamsHeld(plan: PlanState): Promise<void> {
 /**
  * Finishes an interrupted landing and nothing else, whatever waves came since; a sandbox call only answers its commit.
  * `alreadyLanded` when the target holds the central tip: an earlier caller landed it, nothing runs again. Else the
- * target is synced into the central branch first (`syncPlanCentral`). `proof` (with the synced `commit`) while that
+ * target is synced into the central branch first (`syncCentral`). `proof` (with the synced `commit`) while that
  * tip's proof runs: its runner pokes the plan's last wave when it ends, whose runner lands the plan then.
  * - A conflict with the target answers its `fixWave` (`stopOnConflict`); any other stop (worktree changes that do not
  *   apply, a red proof or merge gate) declares one (`declareFixWave`), past `PLAN_FIX_WAVES` it fails the landing. A
@@ -238,7 +239,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
 
   await linkDependencies(plan.worktree, dependencies.plan, dependencies.dependencies);
   const { config } = await loadTaskFiles(runCommand, plan.worktree, tip);
-  // Synced, the central branch holds the target: its base is the target's tip, no stack commit.
+  // Synced, the central branch holds the target: its base is the target's tip.
   const base = await git(runCommand, plan.repo, ["merge-base", tip, `refs/heads/${target}`]);
   const recordAs = { kind: "plan", wave: null, plan: plan.plan, task: null } as const;
   let renderError: string | null = null;
@@ -252,7 +253,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   const changelog = landedWaves.map((wave) => ({ ...waveLanding(wave), commit: wave.fold.merge?.to }));
   const intentFor = (commit: string): LandingIntent => ({ commit, wavesReadAt, newlyCovered: newlyCovered.map((wave) => wave.declaration.id), renderError });
   const beforeMove = ({ commit }: { commit: string }) => writeLandingIntent(plan.plan, intentFor(commit));
-  const merge = { message: () => landingMessage(plan, landedWaves), ref: null, replaced: [] };
+  const merge = { message: () => landingMessage(plan, landedWaves), ref: null };
   const { result } = await landCentral(central, { base, config, recordAs, merge, provenCommit: tip, changelog, renderFailed, beforeMove });
   if (result.kind !== "merged") await clearLandingIntent(plan.plan);
   if (result.kind === "failed" && result.checkoutCollides !== undefined) return waitOnCheckout(plan, waves, tip, result.checkoutCollides);
@@ -292,16 +293,12 @@ async function finishLanding(plan: PlanState, waves: WaveFile[], landing: Landin
 async function waitOnCheckout(plan: PlanState, waves: WaveFile[], tip: string, files: string[]): Promise<PlanLanding> {
   const { branch, target } = plan;
   const waiting = `plan ${plan.plan} waits to land ${branch} at ${tip} on ${target}`;
-  const wave = lastEndedWave(waves);
-  const isUnreported = wave !== undefined && !wave.events.some((event) => event.kind === "note" && event.text.startsWith(waiting));
-  if (isUnreported) {
-    const text = [
-      `${waiting}: the uncommitted changes of ${target}'s checkout (in ${await primaryRepo(plan.repo)} or a worktree of it) collide with it on ${files.join(", ")}; nothing moved, the checkout is as it was.`,
-      "If a factory record of yours (a task, wave or plan) names these files, commit or remove the changes yourself; else they are the owner's: ask the owner to commit, stash or drop them.",
-      "The plan lands by itself once they are gone.",
-    ].join(" ");
-    await noteToSupervisor(wave.declaration.id, text, null, "plan_failed");
-  }
+  const advice = [
+    `: the uncommitted changes of ${target}'s checkout (in ${await primaryRepo(plan.repo)} or a worktree of it) collide with it on ${files.join(", ")}; nothing moved, the checkout is as it was.`,
+    "If a factory record of yours (a task, wave or plan) names these files, commit or remove the changes yourself; else they are the owner's: ask the owner to commit, stash or drop them.",
+    "The plan lands by itself once they are gone.",
+  ].join(" ");
+  await noteFailureOnce(waves, waiting, advice);
   return { plan: plan.plan, branch, target, commit: tip, checkoutCollides: files };
 }
 
@@ -463,8 +460,7 @@ function gateFailureFix(plan: PlanState, commit: string, failure: { step: string
 
 /** The ids of the plan's specifications of its repository that no merged wave of the plan serves. */
 async function unservedSpecifications(plan: PlanState, waves: WaveFile[]): Promise<string[]> {
-  const merged = waves.filter((wave) => wave.fold.stage === "merged");
-  const served = new Set(merged.flatMap((wave) => wave.fold.specifications ?? []));
+  const served = mergedGoals(waves.map((wave) => wave.fold));
   return (await planSpecifications(plan.plan)).map((specification) => specification.id).filter((id) => !served.has(id));
 }
 
@@ -498,8 +494,7 @@ async function reportLanding(plan: PlanState, waves: WaveFile[], landed: Landing
     () => ({ appended: covered.flatMap(waveOwnerNotes).length, failure: "" }),
     (error: unknown) => ({ appended: 0, failure: `; writing its owner notes failed: ${errorText(error)}` }),
   );
-  const isNoted = waves.some(({ events }) => events.some((event) => event.kind === "note" && event.text.startsWith(landing)));
-  if (wave !== undefined && !isNoted) {
+  if (wave !== undefined && !isNoted(waves, { by: "plan", beginning: landing })) {
     const scope = { waves: covered.map((candidate) => candidate.declaration.id), ownerNotes: ownerNotes.appended };
     const landingCard = await planCard(plan.plan, scope).catch((error: unknown) => card("plan", "quiet", landing, { text: `summary failed: ${errorText(error)}` }));
     const renderFailure = landed.renderError === null ? "" : `; ${landed.renderError}`;

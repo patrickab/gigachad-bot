@@ -2,8 +2,9 @@
  * A plan's store: its memory store with its central branch and worktree, its specifications and its sync with its
  * target. Its identity lives in the store's plan log and fold (`plan-state.ts`); nothing lives in the factory home.
  * Its landing is `plan-landing.ts`, the approval of its specifications `plan-approval.ts`.
- * - `syncPlanCentral` is the one home of bringing the plan's target into its central branch: `waves.start`, `waves.retry`
- *   and `plans.finish` run it before they prove or retry anything on the central branch
+ * - `syncPlanCentral` brings the plan's target into its central branch for `waves.start` and `waves.retry`, before they
+ *   prove or retry anything on it. The landing calls `syncCentral` itself: it makes a fix wave of worktree changes that
+ *   do not apply, which `syncPlanCentral` throws
  * - A conflict with the target stops the start or retry of a wave only while no fix wave works on one (`conflictStop`):
  *   the plan's waves go on meanwhile, the fix wave itself among them
  * - The approval claims a store in the plan record before `createPlanStore` makes it (`requireStartable` in
@@ -12,13 +13,13 @@
  */
 import { basename, join } from "node:path";
 import type { Item } from "memory-store";
-import { findBrainstorm, requireBrainstorm, stoppedStores, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
+import { findBrainstorm, requireBrainstorm, stoppedStores, storesOfPlan, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, lastLandingCovers, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
 import { checkedOutBranch, isAncestor, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { create } from "../base/store.ts";
-import { FactoryError } from "../base/util.ts";
+import { FactoryError, unlessRemoved } from "../base/util.ts";
 import type { PlanSpecification, PlanState, WaveDeclaration } from "../answers.ts";
 import { forkCentral, removeLeftover, RULES, syncCentral, syncMoveError, tipOf, type CentralBranch } from "../central-worktree/central.ts";
 import { requireTarget } from "../task/launch.ts";
@@ -32,7 +33,7 @@ import type { RetryPlanSteps } from "../wave/wave-retry.ts";
 export function planNamesByStore(planRecords: readonly Item[]): Map<string, string> {
   const planNames = new Map<string, string>();
   for (const record of planRecords) {
-    for (const store of record.factory_plans as string[]) if (!planNames.has(store)) planNames.set(store, String(record.plan_name));
+    for (const store of storesOfPlan(record)) if (!planNames.has(store)) planNames.set(store, String(record.plan_name));
   }
   return planNames;
 }
@@ -52,6 +53,12 @@ export async function planRecordOf(plan: PlanState): Promise<{ brainstorm: Brain
   const record = (await brainstorm.logs.plan.state()).find((item) => item.plan_name === planName);
   if (record === undefined) throw new FactoryError("not_found", `the brainstorm of ${plan.brainstormRepo} has no plan record ${planName}`);
   return { brainstorm, record };
+}
+
+/** The plan record of the plan store `store` and its brainstorm; null when the store is no plan or has no record. */
+export async function storePlanRecord(store: string): Promise<{ brainstorm: Brainstorm; record: Item } | null> {
+  const plan = await readPlanState(store);
+  return plan === null ? null : unlessRemoved(planRecordOf(plan));
 }
 
 /** The primary checkout of a specification item's repository; its `""` names the brainstorm's own. */
@@ -133,8 +140,6 @@ export async function requireSpecifications(action: string, plan: string, ids: r
  * lies in it; the caller holds the claim on the store.
  */
 export async function createPlanStore(repo: string, planName: string, brainstormRepo: string, origin: string | undefined, givenTarget?: string): Promise<PlanState> {
-  if (planName === "map") throw new FactoryError("invalid", "the plan name map is the repository's map; choose another name");
-  if (planName === "brainstorm") throw new FactoryError("invalid", "the plan name brainstorm is the repository's brainstorm store; choose another name");
   const plan = `${basename(repo)}/${planName}`;
   const branch = planName;
   if ((await readPlanState(plan)) !== null) throw new FactoryError("refused", `the store ${plan} exists already; choose another name`);
@@ -151,7 +156,7 @@ export async function createPlanStore(repo: string, planName: string, brainstorm
 }
 
 /** The plan's central branch as the shared code of `central-worktree/` takes it. */
-export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan, sources: [], startedOn: null });
+export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan, sources: [] });
 
 /**
  * Brings `plan.target`'s tip into the central branch (`syncCentral`), proven or not: what works on that tip proves it.
@@ -263,6 +268,20 @@ export const WAVE_RETRY_STEPS: RetryPlanSteps = { retryBase: waveRetryBase, isPl
 /** The waves of the plan, oldest first. */
 export async function wavesOfPlan(plan: PlanState): Promise<WaveFile[]> {
   return listWaves({ plan: plan.plan });
+}
+
+/** The ids of the specifications merged waves among `waves` serve. */
+export function mergedGoals(waves: readonly Pick<WaveFold, "stage" | "specifications">[]): Set<string> {
+  const mergedWaves = waves.filter((wave) => wave.stage === "merged");
+  return new Set(mergedWaves.flatMap((wave) => wave.specifications ?? []));
+}
+
+/** Whether the plan with `waves` in all its stores is built: every wave final, one merged, and a merged one for each of `specificationIds`. */
+export function isPlanBuilt(waves: readonly FoldedWave[], specificationIds: readonly string[]): boolean {
+  const folds = waves.map((wave) => wave.fold);
+  const mergedIds = mergedGoals(folds);
+  const isEveryWaveFinal = folds.every((fold) => waveFinal(fold.stage));
+  return isEveryWaveFinal && folds.some((fold) => fold.stage === "merged") && specificationIds.every((id) => mergedIds.has(id));
 }
 
 /** The wave whose final stage came last; undefined for no wave. */

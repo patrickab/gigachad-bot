@@ -73,13 +73,14 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`WaveUpstream`](#interface-WaveUpstream) | type | ×12 | ×31 |  | `packages/agent-factory/src/wave/wave-links.ts:31` |
-| [`waveUpstreams`](#interface-waveUpstreams) | function | ×9 | ×12 | The upstreams of the wave, in stored order. `waves`: the waves a view read already; a missing one is read. | `packages/agent-factory/src/wave/wave-links.ts:184-191` |
-| [`wavesLinkedTo`](#interface-wavesLinkedTo) | function | ×5 | ×5 | The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read. | `packages/agent-factory/src/wave/wave-links.ts:212-221` |
-| [`planUpstreams`](#interface-planUpstreams) | function | ×3 | ×3 | The upstreams of every goal the plan has in the repository of its store, each goal's own and one entry per upstream. | `packages/agent-factory/src/wave/wave-links.ts:199-209` |
-| [`namedUpstreams`](#interface-namedUpstreams) | function | ×2 | ×4 | `waveUpstreams` without their states, which run git to judge. | `packages/agent-factory/src/wave/wave-links.ts:194-196` |
-| [`removalBlockers`](#interface-removalBlockers) | function | ×2 | ×2 | What keeps the wave from being removed, each as a person reads it; empty: it may go. `waves`: every open wave the… | `packages/agent-factory/src/wave/wave-links.ts:255-263` |
-| [`hasGoalUpstreams`](#interface-hasGoalUpstreams) | function | ×1 | ×1 | Whether a wave serving `goalIds` has upstreams, so is declared queued. | `packages/agent-factory/src/wave/wave-links.ts:103-106` |
-| [`openWaveChains`](#interface-openWaveChains) | function | ×1 | ×3 | What the waves `waveIds` wait for and what waits for them, through whole chains of links, also of other plans. | `packages/agent-factory/src/wave/wave-links.ts:228-237` |
+| [`waveUpstreams`](#interface-waveUpstreams) | function | ×9 | ×12 | The upstreams of the wave, in stored order. `waves`: the waves a view read already; a missing one is read. | `packages/agent-factory/src/wave/wave-links.ts:183-190` |
+| [`wavesLinkedTo`](#interface-wavesLinkedTo) | function | ×5 | ×5 | The waves not final that have `fold` as an upstream, also of other plans. `waves`: every open wave the caller read. | `packages/agent-factory/src/wave/wave-links.ts:211-220` |
+| [`planUpstreams`](#interface-planUpstreams) | function | ×3 | ×3 | The upstreams of every goal the plan has in the repository of its store, each goal's own and one entry per upstream. | `packages/agent-factory/src/wave/wave-links.ts:198-208` |
+| [`namedUpstreams`](#interface-namedUpstreams) | function | ×2 | ×4 | `waveUpstreams` without their states, which run git to judge. | `packages/agent-factory/src/wave/wave-links.ts:193-195` |
+| [`removalBlockers`](#interface-removalBlockers) | function | ×2 | ×2 | What keeps the wave from being removed, each as a person reads it; empty: it may go. `waves`: every open wave the… | `packages/agent-factory/src/wave/wave-links.ts:254-262` |
+| [`hasGoalUpstreams`](#interface-hasGoalUpstreams) | function | ×1 | ×1 | Whether a wave serving `goalIds` has upstreams, so is declared queued. | `packages/agent-factory/src/wave/wave-links.ts:102-105` |
+| [`isMergedWithHistory`](#interface-isMergedWithHistory) | function | ×1 | ×1 | Whether the wave's merge brought its own commits; not known without its ref, so no. | `packages/agent-factory/src/wave/wave-links.ts:146-149` |
+| [`openWaveChains`](#interface-openWaveChains) | function | ×1 | ×3 | What the waves `waveIds` wait for and what waits for them, through whole chains of links, also of other plans. | `packages/agent-factory/src/wave/wave-links.ts:227-236` |
 
 <a id="interface-WaveUpstream"></a>
 
@@ -91,7 +92,7 @@ export type WaveUpstream
 
 <a id="interface-waveUpstreams"></a>
 
-**`waveUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:184-191` · function · ×9 files · ×12 uses
+**`waveUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:183-190` · function · ×9 files · ×12 uses
 
 ```ts
 export async function waveUpstreams(fold: WaveFold, waves?: readonly FoldedWave[]): Promise<WaveUpstream[]>
@@ -101,7 +102,7 @@ The upstreams of the wave, in stored order. `waves`: the waves a view read alrea
 
 <a id="interface-wavesLinkedTo"></a>
 
-**`wavesLinkedTo`** · `packages/agent-factory/src/wave/wave-links.ts:212-221` · function · ×5 files · ×5 uses
+**`wavesLinkedTo`** · `packages/agent-factory/src/wave/wave-links.ts:211-220` · function · ×5 files · ×5 uses
 
 ```ts
 export async function wavesLinkedTo(fold: WaveFold, waves: readonly FoldedWave[]): Promise<WaveFold[]>
@@ -111,7 +112,7 @@ The waves not final that have `fold` as an upstream, also of other plans. `waves
 
 <a id="interface-planUpstreams"></a>
 
-**`planUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:199-209` · function · ×3 files · ×3 uses
+**`planUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:198-208` · function · ×3 files · ×3 uses
 
 ```ts
 export async function planUpstreams(plan: PlanState): Promise<WaveUpstream[]>
@@ -121,7 +122,7 @@ The upstreams of every goal the plan has in the repository of its store, each go
 
 <a id="interface-namedUpstreams"></a>
 
-**`namedUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:194-196` · function · ×2 files · ×4 uses
+**`namedUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:193-195` · function · ×2 files · ×4 uses
 
 ```ts
 export async function namedUpstreams(fold: WaveFold, waves?: readonly FoldedWave[]): Promise<Pick<WaveUpstream, "link" | "wave">[]>
@@ -131,7 +132,7 @@ export async function namedUpstreams(fold: WaveFold, waves?: readonly FoldedWave
 
 <a id="interface-removalBlockers"></a>
 
-**`removalBlockers`** · `packages/agent-factory/src/wave/wave-links.ts:255-263` · function · ×2 files · ×2 uses
+**`removalBlockers`** · `packages/agent-factory/src/wave/wave-links.ts:254-262` · function · ×2 files · ×2 uses
 
 ```ts
 export async function removalBlockers(fold: WaveFold, waves: readonly FoldedWave[]): Promise<string[]>
@@ -141,7 +142,7 @@ What keeps the wave from being removed, each as a person reads it; empty: it may
 
 <a id="interface-hasGoalUpstreams"></a>
 
-**`hasGoalUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:103-106` · function · ×1 files · ×1 uses
+**`hasGoalUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:102-105` · function · ×1 files · ×1 uses
 
 ```ts
 export async function hasGoalUpstreams(brainstormRepo: string, goalIds: readonly string[]): Promise<boolean>
@@ -149,9 +150,19 @@ export async function hasGoalUpstreams(brainstormRepo: string, goalIds: readonly
 
 Whether a wave serving `goalIds` has upstreams, so is declared queued.
 
+<a id="interface-isMergedWithHistory"></a>
+
+**`isMergedWithHistory`** · `packages/agent-factory/src/wave/wave-links.ts:146-149` · function · ×1 files · ×1 uses
+
+```ts
+export async function isMergedWithHistory(repo: string, merge: WaveMerge | null): Promise<boolean>
+```
+
+Whether the wave's merge brought its own commits; not known without its ref, so no.
+
 <a id="interface-openWaveChains"></a>
 
-**`openWaveChains`** · `packages/agent-factory/src/wave/wave-links.ts:228-237` · function · ×1 files · ×3 uses
+**`openWaveChains`** · `packages/agent-factory/src/wave/wave-links.ts:227-236` · function · ×1 files · ×3 uses
 
 ```ts
 export function openWaveChains(waveIds: readonly string[], openWaves: readonly WaveFold[], specifications: readonly Item[]): LinkChains

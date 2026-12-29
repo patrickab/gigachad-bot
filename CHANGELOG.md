@@ -2,6 +2,63 @@
 
 # 2026-12-29
 
+## test(factory): the agent factory's tests share their set-up and repeat no proof
+
+*Brainstorm plan slop-cleanup-factory*
+
+- Nothing changes in how you use the agent factory: this is a clean-up of its tests. They now share their set-up, and rules that were proven twice are proven once
+
+<details><summary>What changed</summary>
+
+- Shared set-up lives in the `*-test-kit.ts` files. New ones are `plan/plan-test-kit.ts`, `pi/extension-test-kit.ts` and `stats/insights-test-kit.ts`
+- Tests no longer pin the wording of agent instructions, only that each rule reaches the roles it is for
+- The unused `importFindings` of memory-store is removed. Findings imported earlier stay readable
+- `planJobRecords` moved to `base/job.ts` and `handedOver` to `agents/role-child.ts`, so the planner no longer imports from the architect
+
+</details>
+
+## fix: resolve the conflict of master merged into slop-cleanup-factory
+
+*Brainstorm plan slop-cleanup-factory*
+
+- fix: resolve the conflict of master merged into slop-cleanup-factory
+
+## refactor(factory): the check script and its tests say what is true, once
+
+*Brainstorm plan slop-cleanup-factory*
+
+- The quick check of a change (`factory/gates.sh --changed`) now also checks the web app's types when only the diagram service's shared types changed, so such an error shows up before the merge
+- The help text at the top of `factory/gates.sh` now matches what the script does, and `.docs/agent-factory.md` points to it instead of repeating it
+
+<details><summary>What changed</summary>
+
+- `src/c4/wire.ts` and `src/c4/layout.ts` select the frontend's type check
+- `tests/test_gates_selection.py` starts the script 103 times instead of 152: 35.3 s instead of 48.5 s, measured back to back
+- The gate tests for selection and reruns use the shared test helpers instead of their own copies
+- Known gap: a missing `.venv` still ends the script with 1 instead of 75
+
+</details>
+
+## refactor(factory): the agent factory's code carries nothing it no longer needs
+
+*Brainstorm plan slop-cleanup-factory*
+
+- A factory card that cannot be built now says why and names its task or wave, instead of showing only a title
+- A wave can no longer land twice: if the check for an earlier landing fails, the wave stops and gives the reason, and a retry finds that landing
+- Failures that used to pass silently are now reported, e.g. a workspace follow-up that failed after landing, a scout that could not be stopped or a scout result that cannot be read
+- The factory settings no longer show the Preview row, which had no effect
+- Reload browser pages that were open before the update once, or they refuse the new wave list
+
+<details><summary>What changed</summary>
+
+- `waves.list` answers version 2: `tree` is gone and `unknown` stands at the top level
+- The key `harnesses` in `agents.yaml` is refused as unknown, and the repository setting `preview` is gone; the `preview:` block of `factory.yaml` stays
+- Messages, conflicts, stack commits, coder outboxes and inline start commands in the form of earlier releases are no longer read; `olderMessageTool` stays until the last wave using it has ended
+- Launches no longer store prompt texts, and run facts no longer hold a `merge` fact; older lines are still read
+- A wave's figures are kept only once its transcripts could be read; its runner retries while the agent engine cannot be reached
+
+</details>
+
 ## test(frontend): frontend tests share their set-up and repeat no proof
 
 *Brainstorm plan slop-cleanup-app*

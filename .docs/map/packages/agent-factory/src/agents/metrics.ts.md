@@ -39,7 +39,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/scripts/quality-baseline.ts`](../../scripts/quality-baseline.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
 - [`packages/agent-factory/src/agents/session-figures.ts`](session-figures.ts.md)
@@ -71,9 +70,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`sumKnown`](#interface-sumKnown) | function | ×12 | ×31 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
 | [`cost`](#interface-cost) | function | ×7 | ×17 | The runs' known costs summed; null when none is known. A run of unknown usage is never summed as 0: `unknownRuns` names… | `packages/agent-factory/src/agents/metrics.ts:78-80` |
-| [`known`](#interface-known) | function | ×7 | ×19 |  | `packages/agent-factory/src/agents/metrics.ts:169-171` |
+| [`known`](#interface-known) | function | ×7 | ×18 |  | `packages/agent-factory/src/agents/metrics.ts:183-185` |
 | [`callUsage`](#interface-callUsage) | function | ×5 | ×6 | The usage of the model call `entry` holds, null for any other entry. | `packages/agent-factory/src/agents/metrics.ts:31-33` |
-| [`fiveNumbers`](#interface-fiveNumbers) | function | ×5 | ×14 | Min, quartiles (`quantile`) and max of `values`; null for none. | `packages/agent-factory/src/agents/metrics.ts:174-178` |
+| [`fiveNumbers`](#interface-fiveNumbers) | function | ×5 | ×14 | Min, quartiles (`quantile`) and max of `values`; null for none. | `packages/agent-factory/src/agents/metrics.ts:188-192` |
 | [`unknownRuns`](#interface-unknownRuns) | function | ×5 | ×5 | The runs whose usage is unknown, named. | `packages/agent-factory/src/agents/metrics.ts:83-85` |
 | [`runsUsage`](#interface-runsUsage) | function | ×4 | ×5 | The known usages summed; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:73-75` |
 | [`sumAll`](#interface-sumAll) | function | ×4 | ×7 | The sum, null as soon as one value is unknown: a mean over it must not leave a member out. | `packages/agent-factory/src/agents/metrics.ts:68-70` |
@@ -82,17 +81,18 @@ Facts:
 | [`taskCost`](#interface-taskCost) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/metrics.ts:108-110` |
 | [`taskCount`](#interface-taskCount) | function | ×2 | ×3 | Done tasks, and every task but the cancelled ones: the one rule for a look and a kept record alike. | `packages/agent-factory/src/agents/metrics.ts:99-101` |
 | [`DoneTasks`](#interface-DoneTasks) | type | ×1 | ×4 | Done tasks summed: how many, their own cost (dollars) and time (ms); a sum with an unknown member is null. | `packages/agent-factory/src/agents/metrics.ts:113` |
+| [`PerTask`](#interface-PerTask) | interface | ×1 | ×1 | Per done task of the window's plans, each over the same tasks: `cost` and `time` the means of the tasks' own,… | `packages/agent-factory/src/agents/metrics.ts:133-141` |
 | [`PlanTasks`](#interface-PlanTasks) | type | ×1 | ×1 | A plan as `perTask` reads it: its done tasks, its whole cost (dollars) and its duration (ms). | `packages/agent-factory/src/agents/metrics.ts:127` |
 | [`TaskFact`](#interface-TaskFact) | interface | ×1 | ×1 | A task's fact: `time` from its first state to done (or to its last state), all states, ms; `pending`: never started. | `packages/agent-factory/src/agents/metrics.ts:41-47` |
 | [`addDoneTasks`](#interface-addDoneTasks) | function | ×1 | ×1 | Several waves' done tasks as one. | `packages/agent-factory/src/agents/metrics.ts:122-124` |
 | [`byType`](#interface-byType) | function | ×1 | ×1 | The runs by type, in the order of each type's first run. | `packages/agent-factory/src/agents/metrics.ts:88-96` |
 | [`doneTasks`](#interface-doneTasks) | function | ×1 | ×2 | The done ones of `tasks`, summed. | `packages/agent-factory/src/agents/metrics.ts:116-119` |
-| [`perTask`](#interface-perTask) | function | ×1 | ×1 | `plans`: newest first. | `packages/agent-factory/src/agents/metrics.ts:130-143` |
+| [`perTask`](#interface-perTask) | function | ×1 | ×1 | `plans`: newest first. | `packages/agent-factory/src/agents/metrics.ts:144-157` |
 | [`sessionUsage`](#interface-sessionUsage) | function | ×1 | ×1 | The usage of every model call among a session file's entries; zero without one. | `packages/agent-factory/src/agents/metrics.ts:36-38` |
 | [`taskUsage`](#interface-taskUsage) | function | ×1 | ×1 | A task's whole usage: its own run and its scouts' (the runs of its id) and its review records (contract review-records). | `packages/agent-factory/src/agents/metrics.ts:104-106` |
-| [`waveTime`](#interface-waveTime) | function | ×1 | ×1 | Where the wave's wall time went. `tasks`: each started task's time by state (`spentUntil`). The wave's `reviewing` and… | `packages/agent-factory/src/agents/metrics.ts:152-167` |
+| [`waveTime`](#interface-waveTime) | function | ×1 | ×1 | Where the wave's wall time went. `tasks`: each started task's time by state (`spentUntil`). The wave's `reviewing` and… | `packages/agent-factory/src/agents/metrics.ts:166-181` |
 | [`TypeTotals`](#interface-TypeTotals) | type | ×0 | ×0 | Per agent type: how many, their cost (dollars) and time (ms), each summed as `sumKnown`. | `packages/agent-factory/src/agents/metrics.ts:59` |
-| [`WaveSpans`](#interface-WaveSpans) | type | ×0 | ×0 | A wave as `waveTime` reads it: its time by stage (`waveSpentUntil`), its gate runs and its reviews. | `packages/agent-factory/src/agents/metrics.ts:146` |
+| [`WaveSpans`](#interface-WaveSpans) | type | ×0 | ×0 | A wave as `waveTime` reads it: its time by stage (`waveSpentUntil`), its gate runs and its reviews. | `packages/agent-factory/src/agents/metrics.ts:160` |
 
 <a id="interface-sumKnown"></a>
 
@@ -116,7 +116,7 @@ The runs' known costs summed; null when none is known. A run of unknown usage is
 
 <a id="interface-known"></a>
 
-**`known`** · `packages/agent-factory/src/agents/metrics.ts:169-171` · function · ×7 files · ×19 uses
+**`known`** · `packages/agent-factory/src/agents/metrics.ts:183-185` · function · ×7 files · ×18 uses
 
 ```ts
 export function known(values: readonly (number | null)[]): number[]
@@ -134,7 +134,7 @@ The usage of the model call `entry` holds, null for any other entry.
 
 <a id="interface-fiveNumbers"></a>
 
-**`fiveNumbers`** · `packages/agent-factory/src/agents/metrics.ts:174-178` · function · ×5 files · ×14 uses
+**`fiveNumbers`** · `packages/agent-factory/src/agents/metrics.ts:188-192` · function · ×5 files · ×14 uses
 
 ```ts
 export function fiveNumbers(values: readonly number[]): FiveNumbers | null
@@ -220,6 +220,17 @@ export type DoneTasks
 
 Done tasks summed: how many, their own cost (dollars) and time (ms); a sum with an unknown member is null.
 
+<a id="interface-PerTask"></a>
+
+**`PerTask`** · `packages/agent-factory/src/agents/metrics.ts:133-141` · interface · ×1 files · ×1 uses
+
+```ts
+export interface PerTask
+```
+
+Per done task of the window's plans, each over the same tasks: `cost` and `time` the means of the tasks' own,
+`allInCost` the plans' whole cost, `throughput` the plans' durations; null without a done task or with an unknown member.
+
 <a id="interface-PlanTasks"></a>
 
 **`PlanTasks`** · `packages/agent-factory/src/agents/metrics.ts:127` · type · ×1 files · ×1 uses
@@ -272,7 +283,7 @@ The done ones of `tasks`, summed.
 
 <a id="interface-perTask"></a>
 
-**`perTask`** · `packages/agent-factory/src/agents/metrics.ts:130-143` · function · ×1 files · ×1 uses
+**`perTask`** · `packages/agent-factory/src/agents/metrics.ts:144-157` · function · ×1 files · ×1 uses
 
 ```ts
 export function perTask(plans: readonly PlanTasks[], window: Window): PerTask
@@ -302,7 +313,7 @@ A task's whole usage: its own run and its scouts' (the runs of its id) and its r
 
 <a id="interface-waveTime"></a>
 
-**`waveTime`** · `packages/agent-factory/src/agents/metrics.ts:152-167` · function · ×1 files · ×1 uses
+**`waveTime`** · `packages/agent-factory/src/agents/metrics.ts:166-181` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveTime(wave: WaveSpans, tasks: readonly Partial<Record<State | "gates", number>>[]): WaveTime
@@ -323,7 +334,7 @@ Per agent type: how many, their cost (dollars) and time (ms), each summed as `su
 
 <a id="interface-WaveSpans"></a>
 
-**`WaveSpans`** · `packages/agent-factory/src/agents/metrics.ts:146` · type · ×0 files · ×0 uses
+**`WaveSpans`** · `packages/agent-factory/src/agents/metrics.ts:160` · type · ×0 files · ×0 uses
 
 ```ts
 export type WaveSpans

@@ -17,24 +17,23 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { join } from "node:path";
 import { callServerTool, fakePiPrompt, streamedText } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
-import { TIERS } from "../answers.ts";
 import { sessionFolder } from "../base/session-move.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { callAction } from "../core.ts";
-import { commitSettings, fakePiEngine, git, until, type FakePiEngine } from "../base/base-test-kit.ts";
+import { fakePiEngine, git, until, type FakePiEngine } from "../base/base-test-kit.ts";
 import { caseDir, runnerEnded, stopAllRunners, stopToolServer, useCoreFixture } from "../task/core-test-kit.ts";
 import { getWave, registeredRepo, startWave } from "../actions/actions-test-kit.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { listTasks, type TaskRecord } from "../task/tasks.ts";
 import { readContract } from "./contracts.ts";
+import { useFakePiModels } from "./in-process-agents-test-kit.ts";
 import { appendWaveEvent, readWave } from "./wave-store.ts";
 
 useCoreFixture();
 
 const ENGINE_TEST_TIMEOUT_MS = 180_000;
 const STATE_WAIT_MS = 60_000;
-const FAKE_PI_MODEL_ID = "fake/echo";
 /** How long a coder's turn stays open, in which the test stops the service. */
 const TURN_PAUSE_MS = 5_000;
 const TASK_KEYS = ["a", "b"];
@@ -42,13 +41,11 @@ const TASK_KEYS = ["a", "b"];
 /** A repository whose waves run as threads of the engine `pi` on the fake model. */
 async function makeThreadRepo(pi: FakePiEngine): Promise<string> {
   writeFileSync(agentConfigPath(), pi.agentsYaml());
-  const modelsPath = join(caseDir, "agent", "factory", "models.yaml");
-  writeFileSync(modelsPath, Bun.YAML.stringify([...(Bun.YAML.parse(readFileSync(modelsPath, "utf8")) as string[]), FAKE_PI_MODEL_ID]));
   const repo = await registeredRepo();
   writeFileSync(join(repo, "factory.yaml"), "task_gates: []\n");
   git(repo, "add", "-A");
   git(repo, "commit", "-qm", "chore: settings");
-  commitSettings(repo, { models: Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID])) });
+  useFakePiModels(repo);
   return repo;
 }
 
@@ -229,13 +226,13 @@ test(
       const repo = await makeThreadRepo(pi);
       writeStore(join(caseDir, "stores"), "engine", { memories: {}, docs: {}, dirs: ["run"] });
       const closingReleased = join(caseDir, "closing-released");
-      // Away from the start, so the script is there before the first turn that reaches the engine.
+      // Away from the start, so that no turn reaches the engine before the script is there.
       let restoreService = keepServiceAway(pi);
       const wave = await startWave(repo, undefined, { goal: "GOAL", plan: "engine" });
       await blocked(wave.id);
-      // Through the log: the tool server that holds the message pools does not start without the service.
-      await appendWaveEvent(wave.id, { kind: "message", text: orchestratorScript(wave.id, closingReleased) });
+      // The tool server that holds the message pools does not start without the service.
       restoreService();
+      await callAction("waves.message", { id: wave.id, text: orchestratorScript(wave.id, closingReleased) });
       await callAction("waves.retry", { id: wave.id });
       // Both writes are done; the turn is held before its closing.
       await until(() => existsSync(`${closingReleased}.asked`), STATE_WAIT_MS);

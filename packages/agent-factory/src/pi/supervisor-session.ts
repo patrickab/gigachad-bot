@@ -33,8 +33,7 @@ import { startNotifier, type Notifier } from "../actions/notifier.ts";
 import type { ScoutTracker } from "../actions/spawn-subagent-tool.ts";
 import { registerSpawnSubagentTool } from "./spawn-subagent-tool.ts";
 import { SPAWN_SUBAGENT_TOOL_NAME } from "../agents/subagents.ts";
-import { createSessionMessages, type SessionMessages } from "./session-messages.ts";
-import { NOTICE_TYPE } from "./cards-tui.ts";
+import { addNotice, createSessionMessages, tellUser, type SessionMessages } from "./session-messages.ts";
 import type { DetailTarget } from "./task-detail-tui.ts";
 
 /** Key of the widget above the editor that lists the session's waves. */
@@ -99,15 +98,13 @@ function registerHiddenMapRead(pi: ExtensionAPI): void {
 /** Shows each distinct error of the session's looks once, on stderr without a UI. */
 function lookErrorReporter(ctx: ExtensionContext): (error: unknown) => void {
   // Read now: Pi's context throws on every access once the session is replaced, which is one of the errors to show.
-  const { hasUI, ui } = ctx;
+  const user = { hasUI: ctx.hasUI, ui: ctx.ui };
   const shown = new Set<string>();
   return (error) => {
     const message = errorText(error);
     if (shown.has(message)) return;
     shown.add(message);
-    const text = `factory: notices may be late: ${message}`;
-    if (hasUI) ui.notify(text, "error");
-    else console.error(text);
+    tellUser(user, `factory: notices may be late: ${message}`, "error");
   };
 }
 
@@ -298,11 +295,7 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: Pick<ScoutTrac
     },
 
     async sessionStart(ctx) {
-      if (subagentToolFault !== null) {
-        const text = `factory: no ${SPAWN_SUBAGENT_TOOL_NAME} tool: ${subagentToolFault.message}`;
-        if (ctx.hasUI) ctx.ui.notify(text, "error");
-        else console.error(text);
-      }
+      if (subagentToolFault !== null) tellUser(ctx, `factory: no ${SPAWN_SUBAGENT_TOOL_NAME} tool: ${subagentToolFault.message}`, "error");
       // Resolved before the old notifier stops: no await between its stop and the new one's start.
       const repo = await sessionRepo(ctx.cwd);
       const session = ctx.sessionManager.getSessionId();
@@ -322,14 +315,10 @@ export function createSupervisorSession(pi: ExtensionAPI, scouts: Pick<ScoutTrac
         lastTurnAt: lastAssistantTimestamp(ctx.sessionManager.getBranch()),
         send: (text, notice, startsTurn) => {
           if (notice.claim !== undefined) return sessionMessages.add(text, notice, startsTurn);
-          // The whole notice is a transcript entry, never sent to the model; the hidden message carries the brief.
-          pi.appendEntry(NOTICE_TYPE, { key: notice.key, card: notice.card, text: notice.text, brief: text });
-          pi.sendMessage({ customType: NOTICE_TYPE, content: text, display: false, details: { key: notice.key, card: notice.card } }, { triggerTurn: startsTurn });
+          addNotice(pi, text, notice, startsTurn);
         },
         skipScout: (id) => scouts.waiting.has(id),
         onError: lookErrorReporter(ctx),
-        // A session that gets its task stops this notifier (`end`).
-        isTaskSession: () => false,
         onOpenWork: (hasOpenWork) => {
           if (engineSession === undefined) return;
           (hasOpenWork ? recordDelivery(engineSession) : dropDeliveryRecord(engineSession)).catch(reportError);

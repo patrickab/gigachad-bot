@@ -16,6 +16,7 @@ import { approvedPlanStore, makeRepo, useCoreFixture } from "../task/core-test-k
 import { reviewDiffFile } from "../task/reviewer.ts";
 import type { WaveEvent } from "../wave/wave-record.ts";
 import { appendWaveEvents, createWave, waveReviewsDir } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import { appendWorkspaceReview, reviewSessionDir, workspaceReviewDiffFile } from "../workspace/workspace-review-log.ts";
 
 useCoreFixture();
@@ -47,7 +48,7 @@ beforeEach(async () => {
   const repo = makeRepo();
   plan = (await approvedPlanStore(repo)).plan.plan;
   wave = crypto.randomUUID();
-  await createWave({ id: wave, repo, tag: "p/w1", plan, title: "feat: w", request: "r", branch: "main-p-w1", target: "main", base: "abc", origin: null, createdAt: minute(0), overrides: {} });
+  await createWave(declaration(wave, { repo, tag: "p/w1", plan, createdAt: minute(0) }));
 });
 
 /** Ends the wave at minute 50 with `events` in its log. */

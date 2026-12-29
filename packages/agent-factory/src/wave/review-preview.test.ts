@@ -1,10 +1,11 @@
+// The preview a wave's reviewer gets: started from real commands, with the browser program faked.
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ReviewPreview } from "../base/config.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { git } from "../base/base-test-kit.ts";
+import { git, putCommandOnPath } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewDeps, type WavePreviewRequest } from "./review-preview.ts";
 
@@ -35,15 +36,13 @@ function depsWithFakeBrowser(): { deps: WavePreviewDeps; closedSessions: string[
   const exec: Exec = async (argv, options) => {
     if (argv[0] !== "agent-browser") return runCommand(argv, options);
     closedSessions.push(argv[argv.indexOf("--session") + 1]!);
-    return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "", pipesLeftOpen: false };
+    return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "" };
   };
   return { deps: { exec, cleanup: exec, cancelled: () => false, log }, closedSessions };
 }
 
 /** Puts an `agent-browser` first on PATH whose close ends only once the preview's stop has run, then logs its arguments. */
 function fakeBrowserClosingAfterStop(logs: string): void {
-  const bin = join(caseDir, "bin");
-  mkdirSync(bin);
   const script = `#!/bin/sh
 for _ in $(seq 100); do
   [ -s ${join(logs, "stop.log")} ] && echo "$*" >> ${join(logs, "browser.log")} && exit 0
@@ -51,8 +50,7 @@ for _ in $(seq 100); do
 done
 exit 1
 `;
-  writeFileSync(join(bin, "agent-browser"), script, { mode: 0o755 });
-  process.env.PATH = `${bin}:${process.env.PATH}`;
+  putCommandOnPath("agent-browser", script);
 }
 
 /** Deps on a real `CommandRunner` as the wave runner's; `ownersAtCleanup`: the borrowed folder and its owner as each clean-up command ended. */

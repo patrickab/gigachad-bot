@@ -1,11 +1,12 @@
 /** The `standstills` section (`insights-standstills.ts`) over waves given by their events, spans and gates. */
 import { describe, expect, test } from "bun:test";
 import type { StandstillFigure, WaveDeclaration } from "../answers.ts";
-import type { GateFact, RunFacts, RuntimeSpan } from "../base/run-facts.ts";
+import type { GateFact, RuntimeSpan } from "../base/run-facts.ts";
 import { gateProofWaitDetail, type WaveEvent } from "../wave/wave-record.ts";
 import { declaration } from "../wave/wave-test-kit.ts";
 import type { InsightWave } from "./insights.ts";
 import { restsOf, standstillsOf } from "./insights-standstills.ts";
+import { insightWave, runFacts } from "./insights-test-kit.ts";
 
 const MINUTE = 60_000;
 /** A Sunday, so the next day begins another week. */
@@ -32,23 +33,15 @@ const gate = (wave: string, queued: number, ended: number): GateFact => ({
 });
 
 function waveOf(id: string, { events = [], ended = 60, isAtRest = true, declared = {} }: WaveCase): InsightWave {
-  const table = { wave: id, tag: id, plan: "p", at: at(0), rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "" };
   const file = { declaration: declaration(id, { createdAt: at(0), ...declared }), events };
-  return {
-    id, tag: id, plan: "p", began: at(0), ended: ended === null ? null : at(ended), table, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null,
-    queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: restsOf(file, isAtRest),
-  };
-}
-
-function factsOf(coveredWaves: string[], spans: RuntimeSpan[], gates: GateFact[]): RunFacts {
-  return { coveredWaves, spans, gates, launches: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
+  return insightWave(id, { plan: "p", began: at(0), ended: ended === null ? null : at(ended), rests: restsOf(file, isAtRest) });
 }
 
 /** `[cause, count, minutes]` of the one wave's figures. */
 function standstillsOfCase(given: WaveCase): [StandstillFigure["cause"], number, number][] {
   const spans = (given.spans ?? []).map(([from, to, agent]) => span("w", from, to, agent));
   const gates = (given.gates ?? []).map(([queued, ended]) => gate("w", queued, ended));
-  const { figures } = standstillsOf([waveOf("w", given)], factsOf(["w"], spans, gates), at(60));
+  const { figures } = standstillsOf([waveOf("w", given)], runFacts({ coveredWaves: ["w"], spans, gates }), at(60));
   return figures.map(({ cause, count, ms }) => [cause, count, ms / MINUTE]);
 }
 
@@ -85,7 +78,7 @@ describe("standstillsOf", () => {
     const live = { ended: nextDay + 60 };
     const waves = [waveOf("a", live), waveOf("b", live), waveOf("uncovered", {})];
     const spans = [span("a", 0, 20), span("a", 30, nextDay), span("a", nextDay + 20, nextDay + 60), span("b", 6, nextDay + 60)];
-    expect(standstillsOf(waves, factsOf(["a", "b"], spans, []), at(nextDay + 60))).toEqual({
+    expect(standstillsOf(waves, runFacts({ coveredWaves: ["a", "b"], spans }), at(nextDay + 60))).toEqual({
       coveredWaves: 2,
       uncoveredWaves: 1,
       figures: [

@@ -3,9 +3,8 @@
  * - `launchTask`: the task's branch, its start command, the `TaskRecord`, the detached runner, the wait until it wrote its
  *   first state. A failing or aborted step undoes the earlier ones, through git only; the error names what stays
  * - `sendCommand` and `messageTask` reach the session through a new runner that takes over the task lock, or through
- *   the inbox of a live one. `messageTask` carries the factory's own words, and to runners of an older release every
- *   message (`wave/older-coders.ts`); what agents, supervisors and the owner say waits in the coder's pool
- *   (`wave/coder-delivery.ts`)
+ *   the inbox of a live one. `messageTask` carries the factory's own words; what agents, supervisors and the owner say
+ *   waits in the coder's pool (`wave/coder-delivery.ts`)
  * - A task's runner starts from `taskFactoryRoot`, whichever release this process runs; a start that fails names that
  *   root and with it the release's commit (`runnerStartFailure`, also for a wave's runner)
  * - A runner's log is appended to across runs: `startLoggedRunner` heads each start's output with a line of its own, so a
@@ -25,7 +24,7 @@ import { factoryHome, repoDirName } from "../base/home.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier, taskCoderTier } from "../base/settings.ts";
 import { TASK_RUNNER_ENTRY, taskFactoryRoot } from "../base/release-roots.ts";
-import { isFinal, parseStartPayload, type StartPayload } from "./state.ts";
+import { isFinal, parseStartPayload, START_PREFIX, type StartPayload } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";
 import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
@@ -57,15 +56,13 @@ export async function requireTarget(repo: string, branch: string): Promise<void>
   }
 }
 
-const START_PREFIX = "/factory start ";
-
 /** The prompt that starts a task in its session; `prefix` (its contracts) and `files` go into the coder's first message only. */
 function startCommand(payload: StartPayload): string {
   return `${START_PREFIX}${JSON.stringify(payload)}`;
 }
 
 /** What the task's stored start command would start it with. */
-export async function storedStartPayload(record: Pick<TaskRecord, "id" | "start">): Promise<StartPayload> {
+export async function storedStartPayload(record: Pick<TaskRecord, "id">): Promise<StartPayload> {
   return parseStartPayload((await taskStart(record)).slice(START_PREFIX.length));
 }
 
@@ -76,13 +73,11 @@ function slug(title: string): string {
 
 /** The path of the worktree that has `branch` checked out, if any. */
 export async function worktreeOfBranch(repo: string, branch: string): Promise<string | undefined> {
-  const result = await runCommand(["git", "worktree", "list", "--porcelain"], { cwd: repo, maxStdoutChars: 1_000_000 });
-  if (result.exitCode !== 0) return undefined;
-  for (const block of result.stdout.split("\n\n")) {
-    const lines = block.split("\n");
-    if (lines.includes(`branch refs/heads/${branch}`)) return lines.find((line) => line.startsWith("worktree "))?.slice("worktree ".length);
-  }
-  return undefined;
+  const ref = `refs/heads/${branch}`;
+  const listing = await git(runCommand, repo, ["for-each-ref", "--format=%(refname) %(worktreepath)", ref]);
+  // For a branch that is gone, git lists the branches below its name.
+  const checkout = listing.split("\n").find((line) => line.startsWith(`${ref} `));
+  return checkout?.slice(`${ref} `.length);
 }
 
 /** Removes the worktree at `path` and deletes `branch`, the task's own branch; returns what stayed, with why. */
@@ -111,7 +106,9 @@ export async function createWorktree(exec: Exec, repo: string, name: string, bas
     await git(exec, repo, ["worktree", "add", "-b", name, path, base]);
     return path;
   } catch (error) {
-    throw withLeftovers(error, await removeTaskWorktree(repo, await worktreeOfBranch(repo, name), name));
+    // The attempt's own error is the one to tell, also when git cannot answer here.
+    const worktree = await worktreeOfBranch(repo, name).catch(() => undefined);
+    throw withLeftovers(error, await removeTaskWorktree(repo, worktree, name));
   }
 }
 
@@ -126,7 +123,7 @@ export async function coderFirstMessage(payload: StartPayload, cwd: string): Pro
 }
 
 /** Start of every stack commit's subject. */
-export const STACK_SUBJECT = "factory: stack";
+const STACK_SUBJECT = "factory: stack";
 
 /**
  * One commit on the tip of `branch` holding every passed change (`base` commit -> `tree`) merged in, in order, each
@@ -184,8 +181,6 @@ export interface LaunchInput {
   beforeRecord?: (branch: string) => Promise<void>;
   /** The commit the task's branch starts on (a stack commit); default the tip of the target branch, which the task still targets. */
   base?: string;
-  /** The commit the task's change is taken against when its branch starts above it (a conflict task's target tip, for a conflict of an earlier release). */
-  baseSha?: string;
   /** The commit a conflict task merges into the target branch; `base` then holds that merge with its markers (`mergeWithMarkers`). */
   mergesIn?: string;
 }
@@ -218,7 +213,6 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
     agents,
     ...(input.contracts === undefined ? {} : { prefix: input.contracts.prefix }),
     ...(input.files?.length ? { files: [...input.files] } : {}),
-    ...(input.baseSha === undefined ? {} : { baseSha: input.baseSha }),
     ...(input.mergesIn === undefined ? {} : { mergesIn: input.mergesIn }),
     ...(input.plan ? { plan: input.plan } : {}),
     ...(input.role === undefined ? {} : { role: input.role }),
@@ -255,7 +249,7 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
     // Before the runner, which reads it first.
     await writeTask(record);
     await sendCommand(record, command, input.env).finally(() => endTaskLaunch(id));
-    // A runner whose `pi` exits before it answers (missing, broken, no plugin) leaves a task without any state.
+    // A runner that ends before its agent started (an unreachable engine, a faulty agent definition) leaves a task without any state.
     await requireRunnerStarted(record, 0, input.signal);
     if (aborted()) throw new Error("the start was aborted");
     return record;
@@ -354,12 +348,12 @@ export const DONE_REFUSAL = "is done: give the work to its wave with waves.add, 
 export const refusesDone = (state: State | null | undefined, wave: string | null): boolean => state === "done" && wave !== null;
 
 /**
- * The text `text` for the task's coder, past its message pool. A live runner holds the task: one line in its inbox, which it sends to Pi as a
- * follow-up. A runner that closed its run before the line came ends without sending it, so this waits until the
+ * The text `text` for the task's coder, past its message pool. A live runner holds the task: one line in its inbox, which it gives the coder's
+ * thread. A runner that closed its run before the line came ends without sending it, so this waits until the
  * line is sent or the runner is gone, and then delivers it itself. With no runner (at rest, interrupted, or ended with
  * lines unsent): takes the task lock and starts a runner with `env` and the first unsent inbox line as its prompt, else
- * `text`, the lock handed to it; that runner sends the lines after it. While the task merges the runner sends nothing but
- * keeps Pi open for a line it holds, so a line already in the inbox is left there and the call returns. Refuses
+ * `text`, the lock handed to it; that runner sends the lines after it. While the task merges the runner sends nothing,
+ * so a line already in the inbox is left there and the call returns. Refuses
  * (`refused`, one sentence) while the task merges (line not yet appended), before it has a state, or when it is final
  * (a line appended meanwhile is taken back), a `busy` FactoryError while another holds its lock; a line already
  * appended is never refused, it goes with the next runner. A done task outside a wave is not final here: it runs again.
@@ -371,7 +365,7 @@ export async function messageTask(record: TaskRecord, text: string, env?: Runner
   let end = 0;
   for (;;) {
     if ((await liveRunners(record)).length > 0) {
-      // The runner sends nothing while the task merges: it keeps Pi open for a line it holds, so the line waits in the inbox.
+      // The runner sends nothing while the task merges, so the line waits in the inbox.
       const merging = (await lastFactoryState(record.sessionDir, record.sessionId))?.state === "merging";
       if (end === 0 && merging) throw new FactoryError("refused", `task ${record.id.slice(0, 8)} ${MERGING_REFUSAL}`);
       if (end === 0) {
@@ -382,7 +376,7 @@ export async function messageTask(record: TaskRecord, text: string, env?: Runner
       while (
         (await readInboxOffset(inbox)) < end &&
         (await liveRunners(record)).length > 0 &&
-        // A runner waiting for a pi-slot sends the line once its Pi runs.
+        // A runner waiting for a pi-slot sends the line once its agent runs.
         !(await waitsForAgent(record)) &&
         (await lastFactoryState(record.sessionDir, record.sessionId))?.state !== "merging"
       ) {
@@ -397,7 +391,7 @@ export async function messageTask(record: TaskRecord, text: string, env?: Runner
         return false;
       },
     );
-    // A Pi reads no inbox. Any other holder may be another sender's runner starting with the line: look again.
+    // A user's Pi with the task open reads no inbox. Any other holder may be another sender's runner starting with the line: look again.
     if (!locked && (await isHeldByPi(record.id))) {
       await withdrawInboxLine(inbox, line);
       throw new FactoryError("busy", `task ${short(record.id)} is worked by a Pi that has it open: send it a message with tasks.message`);

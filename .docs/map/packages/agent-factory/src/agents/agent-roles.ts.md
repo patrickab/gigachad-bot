@@ -79,11 +79,11 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`AgentRole`](#interface-AgentRole) | type | ×17 | ×33 |  | `packages/agent-factory/src/agents/agent-roles.ts:299` |
 | [`ROLES`](#interface-ROLES) | constant | ×6 | ×9 |  | `packages/agent-factory/src/agents/agent-roles.ts:151-297` |
-| [`AGENT_ROLES`](#interface-AGENT_ROLES) | constant | ×4 | ×7 |  | `packages/agent-factory/src/agents/agent-roles.ts:300` |
-| [`ToolRole`](#interface-ToolRole) | type | ×4 | ×10 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:306` |
+| [`ToolRole`](#interface-ToolRole) | type | ×4 | ×13 | A role that sees tools: an agent role, or the user's own pi. | `packages/agent-factory/src/agents/agent-roles.ts:306` |
+| [`AGENT_ROLES`](#interface-AGENT_ROLES) | constant | ×3 | ×6 |  | `packages/agent-factory/src/agents/agent-roles.ts:300` |
 | [`RoleRow`](#interface-RoleRow) | interface | ×3 | ×4 | - `system`: the system prompt after the role's definition | `packages/agent-factory/src/agents/agent-roles.ts:67-74` |
 | [`roleTools`](#interface-roleTools) | function | ×2 | ×2 | The tools and `factory` actions a role may use. | `packages/agent-factory/src/agents/agent-roles.ts:380-385` |
-| [`CACHE_RETENTION`](#interface-CACHE_RETENTION) | constant | ×1 | ×2 | The one cache retention of every agent's pi. | `packages/agent-factory/src/agents/agent-roles.ts:388` |
+| [`CACHE_RETENTION`](#interface-CACHE_RETENTION) | constant | ×1 | ×2 | The prompt cache retention that `stats/cold-resumes.ts` assumes for every agent; it sets none. | `packages/agent-factory/src/agents/agent-roles.ts:388` |
 | [`ContextRole`](#interface-ContextRole) | type | ×1 | ×1 | One launch context: a role, or a role's message kind where its first message differs. | `packages/agent-factory/src/agents/agent-roles.ts:303` |
 | [`PRUNING_TOOLS`](#interface-PRUNING_TOOLS) | constant | ×1 | ×1 | pi-context-prune's tools: only the long-lived orchestrator prunes its context; the other roles' sessions are short | `packages/agent-factory/src/agents/agent-roles.ts:89` |
 | [`SUPERVISOR_TOOLS`](#interface-SUPERVISOR_TOOLS) | constant | ×1 | ×1 | The user's own pi: it loads the plugin directly, without the visibility filter. The rest is reached by `help {about}`… | `packages/agent-factory/src/agents/agent-roles.ts:313-366` |
@@ -109,23 +109,23 @@ export type AgentRole
 export const ROLES
 ```
 
-<a id="interface-AGENT_ROLES"></a>
-
-**`AGENT_ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:300` · constant · ×4 files · ×7 uses
-
-```ts
-export const AGENT_ROLES
-```
-
 <a id="interface-ToolRole"></a>
 
-**`ToolRole`** · `packages/agent-factory/src/agents/agent-roles.ts:306` · type · ×4 files · ×10 uses
+**`ToolRole`** · `packages/agent-factory/src/agents/agent-roles.ts:306` · type · ×4 files · ×13 uses
 
 ```ts
 export type ToolRole
 ```
 
 A role that sees tools: an agent role, or the user's own pi.
+
+<a id="interface-AGENT_ROLES"></a>
+
+**`AGENT_ROLES`** · `packages/agent-factory/src/agents/agent-roles.ts:300` · constant · ×3 files · ×6 uses
+
+```ts
+export const AGENT_ROLES
+```
 
 <a id="interface-RoleRow"></a>
 
@@ -159,7 +159,7 @@ The tools and `factory` actions a role may use.
 export const CACHE_RETENTION: "short" | "long"
 ```
 
-The one cache retention of every agent's pi.
+The prompt cache retention that `stats/cold-resumes.ts` assumes for every agent; it sets none.
 
 <a id="interface-ContextRole"></a>
 

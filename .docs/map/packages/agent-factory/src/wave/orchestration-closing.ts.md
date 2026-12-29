@@ -46,21 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`checkOrchestrationDone`](#interface-checkOrchestrationDone) | constant | ×2 | ×2 | `checkOrchestration` for a hand-over: the wave and its plan are the thread's values. | `packages/agent-factory/src/wave/orchestration-closing.ts:104-106` |
 | [`ORCHESTRATION_DONE_TOOL`](#interface-ORCHESTRATION_DONE_TOOL) | constant | ×1 | ×3 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:18` |
+| [`checkOrchestrationDone`](#interface-checkOrchestrationDone) | constant | ×1 | ×1 | `checkOrchestration` for a hand-over: the wave and its plan are the thread's values. | `packages/agent-factory/src/wave/orchestration-closing.ts:104-106` |
 | [`decisionEntries`](#interface-decisionEntries) | function | ×1 | ×1 | `tool`'s decisions; throws for none or naming the first incomplete one. | `packages/agent-factory/src/wave/orchestration-closing.ts:48-52` |
 | [`recordOrchestration`](#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: stores the closing's decisions in the wave's own contract and answers the closing. | `packages/agent-factory/src/wave/orchestration-closing.ts:109-113` |
 | [`checkOrchestration`](#interface-checkOrchestration) | function | ×0 | ×0 | `orchestration_done`'s check: throws `invalid` for a blank summary or decisions that cannot be applied to those in… | `packages/agent-factory/src/wave/orchestration-closing.ts:93-101` |
-
-<a id="interface-checkOrchestrationDone"></a>
-
-**`checkOrchestrationDone`** · `packages/agent-factory/src/wave/orchestration-closing.ts:104-106` · constant · ×2 files · ×2 uses
-
-```ts
-export const checkOrchestrationDone
-```
-
-`checkOrchestration` for a hand-over: the wave and its plan are the thread's values.
 
 <a id="interface-ORCHESTRATION_DONE_TOOL"></a>
 
@@ -69,6 +59,16 @@ export const checkOrchestrationDone
 ```ts
 export const ORCHESTRATION_DONE_TOOL
 ```
+
+<a id="interface-checkOrchestrationDone"></a>
+
+**`checkOrchestrationDone`** · `packages/agent-factory/src/wave/orchestration-closing.ts:104-106` · constant · ×1 files · ×1 uses
+
+```ts
+export const checkOrchestrationDone
+```
+
+`checkOrchestration` for a hand-over: the wave and its plan are the thread's values.
 
 <a id="interface-decisionEntries"></a>
 

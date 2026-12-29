@@ -14,6 +14,7 @@
 import type { Address, PoolMember, PoolMessage, Seat, Standing } from "harness-bridge/message-pools";
 import type { Item } from "memory-store";
 import { messageData, parsePool, parsePost, poolName, postAddress, type PoolKind } from "../agents/messages.ts";
+import { unlessRemoved } from "../base/util.ts";
 import type { LinkChains } from "../wave-graph/goal-links.ts";
 import { openWaveChains } from "../wave/wave-links.ts";
 import { recordOrchestratorAnswer, recordOrchestratorQuestion } from "../wave/wave-questions.ts";
@@ -23,7 +24,7 @@ import { findBrainstorm, openedBrainstorms, requireBrainstorm, sessionsOf, type 
 import { coderKind } from "./coder-kind.ts";
 import { readPlanState } from "./plan-state.ts";
 import { architectKind, waveKind } from "./run-kinds.ts";
-import { livePlans, planOfStore, seatHolder, supervisedPlans, supervisorIn, supervisorOf, unlessRemoved, waveSupervisorLookup } from "./plan-supervisors.ts";
+import { livePlans, planOfStore, seatHolder, supervisedPlans, supervisorIn, supervisorOf, waveSupervisorLookup } from "./plan-supervisors.ts";
 
 export { supervisorIn };
 

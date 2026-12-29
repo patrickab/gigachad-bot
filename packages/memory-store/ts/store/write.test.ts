@@ -205,17 +205,6 @@ describe("applyMemoryOps", () => {
     expect(errors(await applyMemoryOps("p", [{ op: "add", path: "m", text: "again" }], { root }))).toEqual([null]);
   });
 
-  test("retired facts of an old file are ignored and dropped on the next write", async () => {
-    await createMemoryStore("p", [], { root });
-    const file = join(root, "p/m.json");
-    const legacy = { created: null, updated: null, superseded_by: null };
-    const facts = [{ id: "old", text: "old", retired: "2024-01-01T00:00:00Z", ...legacy }, { id: "cur", text: "cur", retired: null, ...legacy }];
-    await writeFile(file, JSON.stringify({ description: "M", facts }));
-    expect(errors(await applyMemoryOps("p", [{ op: "update", path: "m", id: "old", text: "x" }], { root }))).toEqual(["not_found"]);
-    await applyMemoryOps("p", [{ op: "describe", path: "m", description: "N" }], { root });
-    expect((await readJson(file)).facts).toEqual([{ id: "cur", text: "cur", created: null, updated: null }]);
-  });
-
   test("write_doc creates and replaces", async () => {
     await createMemoryStore("p", ["run"], { root });
     const file = join(root, "p/run/contract.md");
@@ -306,7 +295,7 @@ describe("applyMemoryOps", () => {
     await addId("p", "good", "fact", "G");
     const dup = join(root, "p/dup.json");
     const bad = join(root, "p/bad.json");
-    const fact = { id: "abc", text: "t", created: null, updated: null, retired: null, superseded_by: null };
+    const fact = { id: "abc", text: "t", created: null, updated: null };
     const dupText = JSON.stringify({ description: "", facts: [fact, fact] }, null, 2) + "\n";
     await writeFile(dup, dupText);
     await writeFile(bad, "{not json");

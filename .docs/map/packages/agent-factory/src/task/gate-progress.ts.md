@@ -30,7 +30,6 @@ How far the gates of a landing are, while they run (contract gate-progress).
 | [`withTestProgress`](#interface-withTestProgress) | function | ×1 | ×1 | Runs one gate and tells `onTests` whenever its progress changed; `run` gets what the gate's command needs for it. | `packages/agent-factory/src/task/gate-progress.ts:80-113` |
 | [`GateProgress`](#interface-GateProgress) | type | ×0 | ×0 | The published state of all the gates of one landing or proof. | `packages/agent-factory/src/task/gate-progress.ts:33` |
 | [`pytestProgress`](#interface-pytestProgress) | function | ×0 | ×0 | Reads pytest's progress from output that comes in pieces: each call answers where it stands after `chunk`. | `packages/agent-factory/src/task/gate-progress.ts:50-77` |
-| [`readGateProgress`](#interface-readGateProgress) | function | ×0 | ×0 | The published progress of `id`; null when none is kept. | `packages/agent-factory/src/task/gate-progress.ts:178-181` |
 | [`reportedProgress`](#interface-reportedProgress) | function | ×0 | ×0 | The progress a gate wrote into its file; null for anything but a valid line. | `packages/agent-factory/src/task/gate-progress.ts:42-47` |
 
 <a id="interface-GateTracker"></a>
@@ -98,16 +97,6 @@ export function pytestProgress(): (chunk: string) => TestProgress | null
 ```
 
 Reads pytest's progress from output that comes in pieces: each call answers where it stands after `chunk`.
-
-<a id="interface-readGateProgress"></a>
-
-**`readGateProgress`** · `packages/agent-factory/src/task/gate-progress.ts:178-181` · function · ×0 files · ×0 uses
-
-```ts
-export async function readGateProgress(id: string): Promise<GateProgress | null>
-```
-
-The published progress of `id`; null when none is kept.
 
 <a id="interface-reportedProgress"></a>
 

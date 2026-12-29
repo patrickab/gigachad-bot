@@ -64,7 +64,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Finding`](#interface-Finding) | type | ×5 | ×116 |  | `packages/memory-store/ts/exploration/records.ts:284` |
+| [`Finding`](#interface-Finding) | type | ×5 | ×115 |  | `packages/memory-store/ts/exploration/records.ts:284` |
 | [`Explanation`](#interface-Explanation) | type | ×4 | ×5 | A finding in plain words, for a person who does not know the code. | `packages/memory-store/ts/exploration/records.ts:31` |
 | [`isJudgementDue`](#interface-isJudgementDue) | function | ×4 | ×3 | Whether `finding` needs a verdict: it is open, and proposed or a duplicate whose original among `findings` is rejected. | `packages/memory-store/ts/exploration/records.ts:308-313` |
 | [`LEVELS`](#interface-LEVELS) | unknown | ×3 | ×5 |  | `packages/memory-store/ts/exploration/records.ts:9` |
@@ -98,7 +98,7 @@ Facts:
 
 <a id="interface-Finding"></a>
 
-**`Finding`** · `packages/memory-store/ts/exploration/records.ts:284` · type · ×5 files · ×116 uses
+**`Finding`** · `packages/memory-store/ts/exploration/records.ts:284` · type · ×5 files · ×115 uses
 
 ```ts
 export type Finding

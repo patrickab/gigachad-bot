@@ -12,7 +12,7 @@ import { callAction } from "../core.ts";
 import { actionView } from "./factory-tool.ts";
 import { ACTIONS } from "./namespaces.ts";
 import { commitSettings, expectError, failure, git, RUN, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, recordOf, runnerEnded, runnerHolding, setMachine, stateEntry, stateOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, recordOf, runnerEnded, startCommandOf, runnerHolding, setMachine, stateEntry, stateOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { sentCommands, stubTaskRunners, registeredRepo } from "./actions-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize } from "../task/task-views.ts";
@@ -26,7 +26,8 @@ import { unlockFile } from "../base/lock.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import * as waveStore from "../wave/wave-store.ts";
-import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
+import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
+import { commit, declaration, liveWaveRunner } from "../wave/wave-test-kit.ts";
 import { startableKeys } from "../wave/wave-tasks.ts";
 import { updateWorkspace, type WorkspaceRecord } from "../workspace/workspaces.ts";
 import type { AgentLaunch, State, TaskAgents, TaskView, TimelineEntry, WaveView } from "../answers.ts";
@@ -55,9 +56,7 @@ afterEach(() => mock.restore());
 function commitOnBranch(repo: string, branch: string, file: string, text: string): void {
   const work = join(caseDir, `work-${branch}`);
   git(repo, "worktree", "add", "--quiet", work, branch);
-  writeFileSync(join(work, file), text);
-  git(work, "add", "-A");
-  git(work, "commit", "--quiet", "-m", file);
+  commit(work, file, text, file);
   git(repo, "worktree", "remove", work);
 }
 
@@ -131,7 +130,7 @@ describe("task reads", () => {
 
   test("tasks.list: each task as tasks.get answers it, without its long texts and histories; one read of a wave however many of its tasks it lists", async () => {
     const wave = crypto.randomUUID();
-    await createWave({ id: wave, repo: "/r", tag: "plan/w1", plan: null, title: "feat: Wave", request: "review it", branch: "main-plan-w1", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(wave, { repo: "/r", tag: "plan/w1", plan: null, branch: "main-plan-w1", origin: null }));
     const ids = Array.from({ length: 10 }, () => crypto.randomUUID());
     for (const id of ids) {
       const record = { ...fakeRecord(id, "/r"), wave };
@@ -152,7 +151,7 @@ describe("task reads", () => {
     const [repo, otherRepo] = [makeRepo(), makeRepo(true, "other")];
     const endedWave = waveId(7, 1);
     const longAgo = new Date(Date.now() - 2 * waveStore.RECENT_WAVES_MS).toISOString();
-    await createWave({ id: endedWave, repo, tag: "plan/w1", plan: null, title: "feat: Wave", request: "r", branch: "main-plan-w1", target: "main", base: "abc", origin: null, createdAt: longAgo, overrides: {} });
+    await createWave(declaration(endedWave, { repo, tag: "plan/w1", plan: null, branch: "main-plan-w1", origin: null, createdAt: longAgo }));
     await appendWaveEvent(endedWave, { at: longAgo, kind: "stage", stage: "merged", reason: null });
     // The fixture's state entries are of 2026-01-01: a finished one is older than the window.
     const open = await writeRestingTask(repo, "blocked", { tag: "team/a" });
@@ -492,7 +491,7 @@ describe("task actions", () => {
     expect([view.state, view.interrupted, view.actions.includes("tasks.retry")]).toEqual([null, true, true]);
     const startRunner = stubTaskRunners();
     await callAction("tasks.retry", { id: record.id });
-    expect(sentCommands(startRunner)).toEqual([[record.id, record.start]]);
+    expect(sentCommands(startRunner)).toEqual([[record.id, startCommandOf(record.id)]]);
   }, 30_000);
 });
 
@@ -619,16 +618,10 @@ describe("tasks.cancel of a wave's pending task", () => {
   /** A wave written directly, its tasks pending, a live stand-in of its runner holding it, so the poke starts nothing. */
   async function pendingWave(n: number): Promise<{ id: string; idOf: (key: string) => string; end: () => Promise<void> }> {
     const id = `60000000-${RUN}-4000-8000-00000000000${n}`;
-    await createWave({ id, repo: makeRepo(true, `repo-${n}`), tag: `plan/w${n}`, plan: null, title: "feat: Wave", request: "review it", branch: `main-plan-w${n}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(id, { repo: makeRepo(true, `repo-${n}`), tag: `plan/w${n}`, plan: null, branch: `main-plan-w${n}`, origin: null }));
     const tasks = [taskSpec("a", [], 0, n), taskSpec("b", ["a"], 1, n), taskSpec("c", ["a", "d"], 2, n), taskSpec("d", [], 3, n)];
     await appendWaveEvent(id, { kind: "tasks", tasks });
-    const runnerEnd = join(caseDir, `runner-end-${n}`);
-    const child = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: runnerEnd });
-    await until(async () => (await liveWaveRunners(id)).length === 1);
-    const end = async () => {
-      writeFileSync(runnerEnd, "");
-      await child.exited;
-    };
+    const end = await liveWaveRunner(id);
     return { id, idOf: (key) => tasks.find((task) => task.key === key)!.id, end };
   }
 
@@ -698,16 +691,10 @@ describe("a wave's task named by wave and key", () => {
     const repo = makeRepo(true, `repo-key-${n}`);
     const wave = `61000000-${RUN}-4000-8000-00000000000${n}`;
     const record = await writeRestingTask(repo, state, { wave });
-    await createWave({ id: wave, repo, tag: `plan/k${n}`, plan: null, title: "feat: Wave", request: "review it", branch: `main-plan-k${n}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(wave, { repo, tag: `plan/k${n}`, plan: null, branch: `main-plan-k${n}`, origin: null }));
     await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id: record.id }] });
     await appendWaveEvent(wave, { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
-    const runnerEnd = join(caseDir, `wave-runner-end-${n}`);
-    const child = await runnerHolding(waveLockPath(wave), wave, { ...process.env, FAKE_RUNNER_END: runnerEnd });
-    await until(async () => (await liveWaveRunners(wave)).length === 1);
-    const end = async () => {
-      writeFileSync(runnerEnd, "");
-      await child.exited;
-    };
+    const end = await liveWaveRunner(wave);
     return { wave, record, end };
   }
 

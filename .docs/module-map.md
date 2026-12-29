@@ -248,14 +248,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── scout.md                          ?
 │   │   │   ├── task-agent.md                     ?
 │   │   │   └── test-suites.md                    ?
-│   │   ├── scripts/                              Developer commands of the agent factory: sample answers and generated models, costs, measurements, trials, data moves.
+│   │   ├── scripts/                              Developer commands of the agent factory: sample answers and generated models, tool sizes and measurements of its work.
 │   │   │   ├── answer-samples.ts                 Regenerates the published sample answers of the factory and the record of their shapes.
-│   │   │   ├── compare-ways.ts                   Trial script that runs one plan with its agents as engine threads on real models and checks how they did.
 │   │   │   ├── generate-models.ts                Generates the Python models and the published TypeScript types from the schemas of the `answer-schemas.ts` files and of…
-│   │   │   ├── import-feedback.ts                One-time command that turns stored brainstorm feedback records into findings.
 │   │   │   ├── measure-follow.ts                 Benchmark of what following an agent thread costs per new transcript entry as the transcript grows.
 │   │   │   ├── measure-looks.ts                  Benchmark of what a supervising session costs with a factory of real size, or with one running task when idle.
-│   │   │   ├── migrate-task-starts.ts            One-time script that moves the start commands of old task records into files of their own.
 │   │   │   ├── quality-baseline.ts               Prints the quality figures of the factory's work in a time window, each with the number of cases it rests on: releases,…
 │   │   │   └── tool-sizes.ts                     Prints how much text each agent role's tool definitions take up, as a markdown report.
 │   │   ├── src/                                  Source of the agent factory, which has coding agents build changes in the background, checks them and merges them.
@@ -358,12 +355,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── release-call.ts               Runs a factory action in a fresh process with the code of a chosen factory release
 │   │   │   │   ├── release-roots.ts              Which release of the factory runs: the release links, the factory roots runners start from, the release that holds a…
 │   │   │   │   ├── release-users.ts              Tracks which running processes use which published release of the factory, so none in use is deleted
-│   │   │   │   ├── run-facts.ts                  Records and reads the measurements of factory runs: launches, prompts, gates, waits, merges and machine use.
+│   │   │   │   ├── run-facts.ts                  Records and reads the measurements of factory runs: launches, context sizes, gates, waits and machine use.
 │   │   │   │   ├── run.ts                        Runs the factory's external commands (gates, hooks, git) with timeouts, cancelling and a clean environment.
 │   │   │   │   ├── session-move.ts               Lets a Pi agent session resume in another work folder without losing its prompt cache.
 │   │   │   │   ├── settings.ts                   Defines the factory's settings and resolves them: per repository, per task, and per machine for its agents.
 │   │   │   │   ├── spawn.ts                      Starts and stops the factory's background processes so that they survive their caller, and limits its browsers' CPU use.
-│   │   │   │   ├── store-test-kit.ts             Test helper that fills and reads memory stores directly on disk.
+│   │   │   │   ├── store-test-kit.ts             Test helper that fills and reads memory stores directly on disk and gives a test file a scratch home for them.
 │   │   │   │   ├── store.ts                      The factory's access to memory stores, where plans, briefs and their facts are kept.
 │   │   │   │   ├── thread-record.ts              Where the record of an engine thread lies (contract factory-thread-agents) and the variable naming it to the thread's…
 │   │   │   │   └── util.ts                       Small helpers shared by the whole factory: its error type, undo reporting, id lookup, text formats and usage sums.
@@ -375,7 +372,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── proof.ts                      The gate proof of a central branch or a target: `merge_gates` of the branch's `factory.yaml` run on its tip in a…
 │   │   │   │   └── sync.ts                       How a central branch follows its target and its sources (contracts central-branch, central-sources and target-sync),…
 │   │   │   ├── cli.ts                            The `factory` command: runs any factory action from the shell and answers as text or JSON.
-│   │   │   ├── core.ts                           The factory's public programming interface: the package's main export, for running factory actions from code.
+│   │   │   ├── core.ts                           The factory core as one module: the package's main export, for running factory actions from code in the same process.
 │   │   │   ├── detail-text.ts                    `agent-factory/detail-text`: the markdown a person reads about a task's messages, a wave's orchestrator, its reviews…
 │   │   │   ├── figures-export-sample.json        ?
 │   │   │   ├── generated-answers.ts              Generated by scripts/sync-factory-answers.sh from packages/agent-factory/src/answer-schemas.ts: do not edit, rerun the…
@@ -384,7 +381,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── notice-look.ts                Answers a Pi session's regular check for news: what to tell it, retry, draw and watch.
 │   │   │   │   ├── notified.ts                   Remembers which notices were sent, so none is sent twice, even with several sessions or restarts.
 │   │   │   │   ├── notify.ts                     Decides which events of tasks and waves a supervising session is told about, and how each notice reads.
-│   │   │   │   ├── older-plan-messages.ts        Takeover of the messages that processes of an older release stored by plan name (`messages.send`): each one no…
 │   │   │   │   ├── planner-report.ts             Tells each supervisor of the plans a planner run changed what changed there, why and how to object (contracts…
 │   │   │   │   └── supervisor-inbox.ts           The pool messages waiting for supervisors (contract pool-inboxes, "Supervisor"): which session gets those of a post…
 │   │   │   ├── pi/                               Connects the agent factory to Pi, the coding agent it runs on: the tools, hooks and terminal views of its sessions.
@@ -392,11 +388,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── cards-tui.ts                  Draws factory notices and factory tool results as readable cards in the Pi terminal
 │   │   │   │   ├── cli-test-kit.ts               Test helper that speeds up tests of the Pi extension by reading its tool descriptions once per test file
 │   │   │   │   ├── defaults-command.ts           The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from
+│   │   │   │   ├── extension-test-kit.ts         The stand-in for Pi that the factory's extension (`index.ts`) is loaded into: the members of Pi's API and context the…
 │   │   │   │   ├── index.ts                      The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks
 │   │   │   │   ├── map-tools.ts                  Offers a Pi session the tools that read and write the repository's map.
 │   │   │   │   ├── pool-tool.ts                  Registers the factory's `intercom` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's…
 │   │   │   │   ├── register-factory-tool.ts      Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results.
-│   │   │   │   ├── session-messages.ts           Adds pool messages to the user's Pi session and tells when each one is safe there: once the stored session holds it.
+│   │   │   │   ├── session-messages.ts           What the factory says in the user's Pi session: a word to the user (`tellUser`), a notice to user and model…
 │   │   │   │   ├── spawn-subagent-tool.ts        Registers the `spawn_subagent` tool (`actions/spawn-subagent-tool.ts`) in a supervisor's Pi session.
 │   │   │   │   ├── supervisor-session.ts         What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm
 │   │   │   │   ├── task-detail-tui.ts            The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail
@@ -412,7 +409,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── brainstorm-graph.ts           Computes how ideas, questions, decisions, plans, waves, tasks and agents relate, with status and cost per item.
 │   │   │   │   ├── brainstorm.ts                 Stores a repository's brainstorm: its ideas, questions, decisions, plans, specifications and points.
 │   │   │   │   ├── coder-kind.ts                 Who is in the message pools of the coders (contract coder-pools): a task's coder, a documenter included, and its…
-│   │   │   │   ├── feedback.ts                   Defines the old `feedback` tool of factory agents and the shape in which a piece of feedback becomes a finding.
 │   │   │   │   ├── graph-apply.ts                Changes the graph of the open plans in one batch, completely or not at all (contracts graph-action, graph-batch): links…
 │   │   │   │   ├── graph.ts                      Reads the goals of a brainstorm, each joined with its current wave. Reads only.
 │   │   │   │   ├── link-changes.ts               What follows a change of links between goals, or of the plan a goal belongs to (contract wave-links): the factory acts…
@@ -422,7 +418,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── plan-due.ts                   Starts every approved plan that has not started, resumes what a dead process left and wakes waves that may go on.
 │   │   │   │   ├── plan-fix-waves.ts             The fix waves `<plan name>/fix-<n>` of a plan, and the one that resolves a conflict of its central branch with its…
 │   │   │   │   ├── plan-landing.ts               Lands a finished plan: merges its branch into the target once its checks pass, or starts a wave to fix what stops it.
-│   │   │   │   ├── plan-links.ts                 Turns links between plans, written before links named goals, into links between the plans' goals.
+│   │   │   │   ├── plan-notes.ts                 The notes on a plan that its supervisor is told once, though the due plans' sweep and repeated landings meet the same…
 │   │   │   │   ├── plan-points.ts                Keeps a plan's list of open review remarks and hands the minor findings to tasks that fix them.
 │   │   │   │   ├── plan-stage.ts                 What happens to a plan when one of its waves ends: start what became possible, or land the finished plan.
 │   │   │   │   ├── plan-standing.ts              Decides where each plan stands: draft, parked, waiting, ready, running, landed, cancelled or stuck, and why
@@ -430,6 +426,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── plan-state.ts                 Records what happened to a plan (declared, landed, failed to land) and answers its current state.
 │   │   │   │   ├── plan-store.ts                 Creates and reads a plan's store, branch and specifications, and brings the target into the plan's branch on demand.
 │   │   │   │   ├── plan-supervisors.ts           Which session supervises a plan, a wave or a private message pool, which plans are live, and what a session is for the…
+│   │   │   │   ├── plan-test-kit.ts              What the tests of plans share: a repository a plan can be started in, and a plan that has started, written by hand.
 │   │   │   │   ├── plan-views.ts                 Describes a plan's own agents, its architect and scouts, for display: status, turns, time and cost.
 │   │   │   │   ├── planner-runner.ts             `bun planner-runner.ts <primary checkout>`: the planner's detached runner, the main of its job (`plannerJob`,…
 │   │   │   │   ├── planner.ts                    Runs a repository's planner, the read-only agent that reduces the links between open plans, and records its runs.
@@ -467,6 +464,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── insights-standstills.ts       The `standstills` section of the `insights` answer (contract standstill): how often and how long waves stood still, per…
 │   │   │   │   ├── insights-summary.ts           Words what stands out in the factory's recent waves against the weeks before, plus a daily trend and outliers.
 │   │   │   │   ├── insights-task-times.ts        Computes where each task's time went (queue, model, tools, tests, review) and how much of its work was discarded.
+│   │   │   │   ├── insights-test-kit.ts          Builders for the tests of the `insights` sections: `insightWave`, `runFacts` and `launchFact` answer an empty value,…
 │   │   │   │   ├── insights.ts                   Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
 │   │   │   │   ├── message-rows.ts               The messages of `figures.export`: one row per message the factory's pools still store, without what it says.
 │   │   │   │   ├── plan-report.ts                Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary.
@@ -476,7 +474,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── coder-hand-over.ts            How a coder or documenter hands over its rounds with `coder_done` and its commit message with `commit_message`, for…
 │   │   │   │   ├── coder-inbox.ts                Fetches a coder's messages from its pool, gives them to the coder and tells which of its questions pauses the task.
 │   │   │   │   ├── coder-messages.ts             What a pool message does to the task of its coder (contracts coder-pools and coder-build), pure and without I/O.
-│   │   │   │   ├── coder-tools.ts                The declarations of the retired `factory_ask_supervisor` and `factory_note`, which only coder and documenter threads of…
 │   │   │   │   ├── commit-writer.ts              Runs a read-only agent that writes the commit message for a change no factory coder made, from its diff.
 │   │   │   │   ├── commitmsg.ts                  Defines the rules for the factory's commit messages and changelog entries: limits, checks, prompts and fallback.
 │   │   │   │   ├── core-test-kit.ts              Shared test kit for the factory's process tests: temporary git repos, factory homes and helpers.
@@ -504,7 +501,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── task-views.ts                 Builds the view of a task that clients see: state, usage, timeline and the actions it accepts now.
 │   │   │   │   ├── tasks.ts                      Stores the factory's list of tasks, one JSON record per task, and each task's start command, lock and markers.
 │   │   │   │   ├── thread-task.ts                Runs a task's coder or documenter as an agent thread on the engine and drives its rounds to the merge.
-│   │   │   │   ├── tool-outbox.ts                Posts what older releases wrote for or by a coder into the message pools, and checks old ask and note calls.
 │   │   │   │   ├── upstream-runner.ts            `bun upstream-runner.ts <repo> <branch>`: brings what other hosts landed into the local branch (`upstream.ts`) and…
 │   │   │   │   ├── upstream.ts                   A target branch and its upstream, which other hosts land on too: first come, first served.
 │   │   │   │   └── worktree-sync.ts              Decides when a running coder's worktree gets its moved target, and refuses its file tools' writes outside that worktree.
@@ -520,12 +516,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── task-detail.ts                Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect.
 │   │   │   │   ├── tree-input.ts                 Gathers from the factory's state everything the work tree and agents table show, and what notifications judge.
 │   │   │   │   ├── view-fixtures.ts              Ready-made example data for the factory's tests, and the sample answers that guard its published answer format.
-│   │   │   │   ├── view-rows.ts                  Turns the factory's state into the work tree (now, plans, history) and agents table of the wave listing and Pi panel.
-│   │   │   │   └── wave-answers.ts               Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in.
+│   │   │   │   ├── view-rows.ts                  Turns the factory's state into the Pi panel's work tree (now, plans, history) and the agents table.
+│   │   │   │   └── wave-answers.ts               Builds the answers to "list the waves" and "show this wave", with plans, agents and brainstorm joined in.
 │   │   │   ├── wave-graph/                       Decides, on values alone, how goals of the factory's plans wait for each other through links and why a wave waits.
 │   │   │   │   ├── goal-batch.ts                 The pure rules of a batch of graph changes (contract graph-batch): which record writes lead to its end state, and why…
 │   │   │   │   ├── goal-links.ts                 The pure rules of links between goals (contract wave-links): goal A needs the result of goal B. A goal is a…
-│   │   │   │   ├── links-of-plans.ts             The pure rules that turn links between plans, which a plan record's `after` held before links named goals, into links…
 │   │   │   │   ├── upstreams.ts                  The pure rules of goals and links joined with waves (contract wave-links): which wave of a goal is its current one,…
 │   │   │   │   └── waiting.ts                    The pure rules of what waits and what is stuck (contracts work-graph and wave-links): how both follow along what a node…
 │   │   │   ├── wave/                             Runs waves: groups of coding tasks that share one central branch and are planned, built, reviewed and landed together.
@@ -535,8 +530,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── finding-rulings.ts            What the rulings of a wave's orchestrator on disputed findings make of the wave's reviews: which findings it still has…
 │   │   │   │   ├── gates-prove-runner.ts         The background process that runs one gate proof, a check of a branch's tip, and wakes whoever waits for its result.
 │   │   │   │   ├── in-process-agents-test-kit.ts  Test helper that plays the factory's read-only agents as threads on a stand-in engine in the test process.
-│   │   │   │   ├── older-coders.ts               The switch to the message pools for coders whose runner is of a release that fetches no pool message (contract…
-│   │   │   │   ├── older-messages.ts             The switch to the message pools for a wave whose live runner is of a release without them (contract pools-build, "Older…
 │   │   │   │   ├── orchestration-closing.ts      Checks the closing an orchestrator hands over after a turn and stores its decisions.
 │   │   │   │   ├── orchestrator-session.ts       Reads back a wave orchestrator's session: its turns, tool calls, usage, current work and answers to coders' questions.
 │   │   │   │   ├── orchestrator.ts               Runs the turns of a wave's orchestrator, the agent that turns the wave's goal into tasks and steers its coders.
@@ -547,7 +540,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── scout-caller.ts               Finds out on whose behalf a scout (a read-only exploring agent) is started: a wave, a plan, a task or a plain session.
 │   │   │   │   ├── stand-in-runners-test-kit.ts  Test helper that replaces the factory's background wave and task processes with cheap shell loops that do no work.
 │   │   │   │   ├── wave-build.ts                 Drives a running wave while its tasks are written and built: starts tasks, runs reviews and orchestrator turns.
-│   │   │   │   ├── wave-cancel.ts                Cancels a wave and cleans up after it: its scouts, its tasks, and a branch a conflict fix had moved
+│   │   │   │   ├── wave-cancel.ts                Cancels a wave and cleans up after it: its scouts and its tasks.
 │   │   │   │   ├── wave-declare.ts               Creates a new wave of coding tasks with its branch, and adds or replaces tasks in an existing one
 │   │   │   │   ├── wave-fixes.ts                 Builds the repair tasks the factory adds by itself: for merge conflicts and for the final reviewer's findings
 │   │   │   │   ├── wave-kept.ts                  Saves a finished wave's agent runs, task facts and result table in its log, so later views need not recompute them
@@ -582,7 +575,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── workspace-land.ts             Lands a workspace's work on its target branch: checks, commit message, merge, push and release.
 │   │   │       ├── workspace-review-log.ts       The review log of a workspace (contract `review-records`): one line per review whose reviewer ran to its end, the only…
 │   │   │       ├── workspace-review-runner.ts    Background process that lets the factory's reviewer agent judge one workspace's changes and records the outcome.
-│   │   │       ├── workspace-review.ts           Starts and resumes the review of a workspace's changes by the factory's reviewer agent.
+│   │   │       ├── workspace-review.ts           Starts the review of a workspace's changes by the factory's reviewer agent.
 │   │   │       ├── workspace-sync.ts             Merges new commits of the target branch into a workspace's worktree without disturbing a running agent.
 │   │   │       ├── workspace-turns.ts            Marks which agent sessions work in a workspace right now, so no sync, landing or release interferes with them.
 │   │   │       └── workspaces.ts                 Stores, opens, renames and releases workspaces: long-lived worktrees for agents outside the factory.
@@ -770,7 +763,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── roles/                            Loads reusable agent descriptions (roles) from files and starts agent sessions from them.
 │   │   │   │   ├── loadRole.ts                   Loads an agent role file, with the base roles it includes, into one ready-to-run role.
 │   │   │   │   ├── role.ts                       Types of agent roles: a loaded role, the input for running it, the run's answer and the role file error.
-│   │   │   │   └── runRole.ts                    Starts an agent session from a role and sends its task, and asks again for a missing structured result.
+│   │   │   │   └── runRole.ts                    Starts an agent session from a role, sends its task and answers the first turn's result later.
 │   │   │   ├── schema/                           Passes Pi's schema library on to consumers whose own code is to name no Pi package.
 │   │   │   │   └── index.ts                      Passes Pi's schema library on to packages whose code is to name no Pi package.
 │   │   │   ├── skills/                           Looks up the user's personal skills on disk, so a person can list them and call one by name.
@@ -974,7 +967,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── slot-pool.ts                      A queue through which processes share a limited number of slots, coordinated by files in one folder.
 │   │   │   ├── store/                            Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely.
 │   │   │   │   ├── index.ts                      Public surface of the memory store: which reading, listing and writing operations the rest of the package may use.
-│   │   │   │   ├── memory.ts                     Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live.
+│   │   │   │   ├── memory.ts                     Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and the order of facts.
 │   │   │   │   ├── paths.ts                      Decides which paths in the memory store are valid and where they lie on disk, and keeps access inside the root.
 │   │   │   │   ├── read.ts                       Lists and reads memory stores: their memories, documents and logs, as data or as text for agents.
 │   │   │   │   └── write.ts                      Changes memory stores: creates them and applies batches of fact and document edits under one lock.

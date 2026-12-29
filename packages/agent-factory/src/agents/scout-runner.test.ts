@@ -1,9 +1,9 @@
 /** The scout's runner (`scout-runner.ts`): its brief, a run end to end in a reading folder, whom a scout is attributed to, and the report's MEMORY section. */
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { git, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { startIdleScouts } from "./scout-test-kit.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
@@ -27,10 +27,6 @@ afterEach(async () => {
 });
 const agents = useInProcessAgents();
 useCoreFixture();
-
-beforeEach(() => {
-  Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
-});
 
 function declarationIn(repo: string): ScoutDeclaration {
   return {

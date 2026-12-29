@@ -14,7 +14,7 @@ import type { CommitMessage } from "./commitmsg.ts";
 import type { HandOverId } from "../agents/hand-over.ts";
 import type { DecisionAsk, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
-import { shellWord } from "../base/util.ts";
+import { contentText, shellWord } from "../base/util.ts";
 import { answeredFinding, readFindings, rejectingText, type RecordedFinding } from "./findings.ts";
 
 /** `factoryTurn`: resting, but the next step is the factory's (a watcher does not count it as rest). */
@@ -67,8 +67,6 @@ export interface StartPayload extends Pick<TaskData, "request" | "title" | "sett
   prefix?: string;
   /** Only in the payload: the wave task's files, whose directories the coder's first message maps. */
   files?: string[];
-  /** The commit the task's change is taken against, when not HEAD at start (a conflict task's target tip, for a conflict of an earlier release). */
-  baseSha?: string;
   /** A conflict task's: the commit its merge brings into the target branch, as a further parent of its commit. */
   mergesIn?: string;
   /** Only in the payload: the memory-store plan the coder's map uses are recorded in; none for a standalone task. */
@@ -76,7 +74,7 @@ export interface StartPayload extends Pick<TaskData, "request" | "title" | "sett
 }
 
 export interface Task extends StartPayload, TaskData {
-  /** The payload's `baseSha`, else HEAD at start. */
+  /** HEAD at start: the commit the task's branch started on. */
   baseSha: string;
 }
 
@@ -170,7 +168,7 @@ export interface Snapshot {
   handledMessages: string[];
   /** The wall time spent so far (`Spent`). */
   spent: Spent<State | "gates">;
-  /** The coder's notes (`factory_note`), oldest first; absent before the first. */
+  /** The coder's notes, oldest first: only in records from before the message pools. */
   notes?: NoteData[];
   /** The limits its steps ran into (`factory-timeout`), oldest first; absent before the first. */
   timeouts?: Timeout[];
@@ -326,11 +324,9 @@ export function mergeFailedPrompt(error: string): string {
   return `${MERGE_FAILED_PROMPT_START}${error}\nFix the cause, then stop.`;
 }
 
-/** The text parts of a message's content (a string, or parts of which only `text` ones count), joined by newlines. */
+/** The text of a message's content (`contentText`). */
 export function messageText(message: { content?: unknown }): string {
-  if (typeof message.content === "string") return message.content;
-  if (!Array.isArray(message.content)) return "";
-  return message.content.flatMap((part) => (part?.type === "text" && typeof part.text === "string" ? [part.text] : [])).join("\n");
+  return contentText(message.content);
 }
 
 /** A user message the plugin sent itself: a `/factory` command or the prompt of `/factory retry`. */
@@ -408,7 +404,7 @@ export function reviewVerdictFrom(status: ReviewStatus, findings: readonly Findi
 const FEEDBACK_TAIL_LINES = 20;
 const FEEDBACK_TAIL_CHARS = 1500;
 
-const pathList = (paths: readonly string[]): string => paths.map((path) => `- ${path}`).join("\n");
+export const bulletList = (lines: readonly string[]): string => lines.map((line) => `- ${line}`).join("\n");
 
 /** A failed gate: its command, exit and the last lines of its output; the rerun, which books cores, shows the rest. */
 export function commandFeedback(round: number, argv: string[], result: Pick<CommandResult, "exitCode" | "output">): string {
@@ -419,15 +415,15 @@ export function commandFeedback(round: number, argv: string[], result: Pick<Comm
 }
 
 export function protectedFeedback(round: number, paths: string[]): string {
-  return `Round ${round}: the change touches protected paths:\n${pathList(paths)}\nRestore them, then stop.`;
+  return `Round ${round}: the change touches protected paths:\n${bulletList(paths)}\nRestore them, then stop.`;
 }
 
 export function missingTestsFeedback(round: number, files: string[]): string {
-  return `Round ${round}: named test files missing from the change; write each in exactly that file (a wrong name: ask the supervisor):\n${pathList(files)}`;
+  return `Round ${round}: named test files missing from the change; write each in exactly that file (a wrong name: ask the supervisor):\n${bulletList(files)}`;
 }
 
 export function missingHeadersFeedback(round: number, files: string[]): string {
-  return `Round ${round}: add a header comment (1-3 sentences: what the file is for and how it behaves) to each, then stop:\n${pathList(files)}`;
+  return `Round ${round}: add a header comment (1-3 sentences: what the file is for and how it behaves) to each, then stop:\n${bulletList(files)}`;
 }
 
 /**
@@ -438,11 +434,11 @@ export function conflictFeedback(round: number, branch: string, files: string[],
   const rebase = stack ? `git rebase --onto refs/heads/${branch} ${stack}` : `git rebase refs/heads/${branch}`;
   const start = leftOpen ? "A rebase is in progress: resolve" : `Run \`${rebase}\`, resolve`;
   const steps = `${start}, \`git add\`, \`GIT_EDITOR=true git rebase --continue\` until done, then stop.`;
-  return `Round ${round}: the task branch conflicts with ${branch}. ${steps}\n${pathList(files) || "- (none listed)"}`;
+  return `Round ${round}: the task branch conflicts with ${branch}. ${steps}\n${bulletList(files) || "- (none listed)"}`;
 }
 
 export function conflictMarkersFeedback(round: number, files: string[]): string {
-  return `Round ${round}: merge conflict markers left; resolve each keeping both sides' intent, remove the markers, then stop:\n${pathList(files)}`;
+  return `Round ${round}: merge conflict markers left; resolve each keeping both sides' intent, remove the markers, then stop:\n${bulletList(files)}`;
 }
 
 /** What a coder is to do with the review findings it is given. */
@@ -456,10 +452,13 @@ export function reviewFeedback(round: number, findings: readonly Finding[], earl
   return `Round ${round}: ${ANSWER_FINDINGS_ORDER}; then stop.\n${rejectingText(findings, earlier, rulings)}`;
 }
 
+/** Begins the command that starts a task in its session; the payload's JSON follows it. */
+export const START_PREFIX = "/factory start ";
+
 /** The payload of `/factory start <json>`, which `launchTask` wrote from resolved settings. Throws on a wrong one. */
 export function parseStartPayload(text: string): StartPayload {
   const raw = JSON.parse(text) as Partial<StartPayload> | null;
   if (typeof raw?.request !== "string" || raw.request.trim() === "" || typeof raw.title !== "string" || raw.title.trim() === "" || !raw.settings || !raw.agents) throw new Error("the payload needs a request, a title, settings and agents");
-  const { request, title, settings, agents, prefix, files, baseSha, mergesIn, plan, role } = raw;
-  return { request, title, settings, agents, ...(prefix?.trim() ? { prefix } : {}), ...(files?.length ? { files } : {}), ...(baseSha ? { baseSha } : {}), ...(mergesIn ? { mergesIn } : {}), ...(plan ? { plan } : {}), ...(role ? { role } : {}) };
+  const { request, title, settings, agents, prefix, files, mergesIn, plan, role } = raw;
+  return { request, title, settings, agents, ...(prefix?.trim() ? { prefix } : {}), ...(files?.length ? { files } : {}), ...(mergesIn ? { mergesIn } : {}), ...(plan ? { plan } : {}), ...(role ? { role } : {}) };
 }

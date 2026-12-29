@@ -1,6 +1,6 @@
 /**
  * The detached process that drives one wave to rest: `bun wave-runner.ts <wave id>`. No Pi session: the pure steps
- * (`git.ts`, `rebaseWorktree`, `mergeTask`, `review-each.ts`, the merge queue) with the runner's own `Exec`.
+ * (`git.ts`, `mergeSources`, `mergeTask`, `review-each.ts`, the merge queue) with the runner's own `Exec`.
  * - Holds the wave's lock for its life (one runner per wave) and loops: clear the poke marker, read the log, act on the
  *   stage (`step`: `build` for orchestrating and building, `review`, `merge`)
  * - Resumable from the log: a stopping runner records no stage change, the next one runs that step again from its start
@@ -18,6 +18,8 @@
  *   no more turns, so that undelivered messages go back at once; a hint, whose failure is only logged
  * - Ends without a word only when its own wave was removed; a record the plan stage of a final wave misses is noted to the
  *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
+ * - A final wave without a kept record records it on a later look (`recordWaveKept`): the runner waits while a transcript
+ *   is out of reach; any other failure is logged once and the runner rests
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
  * - The process's composition root: it hands its stages what lies above them: the index of the waves around the wave
@@ -27,11 +29,12 @@ import { existsSync } from "node:fs";
 import { standingChanged } from "../agents/message-client.ts";
 import { postAddress } from "../agents/messages.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { recordWaveKept } from "./wave-kept.ts";
 import { completeRequestedCancels } from "./wave-task-steps.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { reportIgnoredKeysTo } from "../base/config.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
-import { errorText, FactoryError, fileStamp, isBusy } from "../base/util.ts";
+import { errorText, FactoryError, fileStamp, isBusy, unlessRemoved } from "../base/util.ts";
 import { findingsToRuleOn, pendingRejection, standingFindings } from "./finding-rulings.ts";
 import { awaitsWaveRuling, waveRests, waveFinal, type WaveFile, type WaveFinalReview, type WaveFold } from "./wave-record.ts";
 import { PoolsUnreachableError } from "./orchestrator.ts";
@@ -82,6 +85,7 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
   const ended = Promise.withResolvers<void>();
   const watch = (async () => {
     let lastRead: { stamp: string | null; at: number } | null = null;
+    let lastFailure: string | null = null;
     while (!done) {
       // The end of `act` ends the wait: a step never lasts until the next look.
       await Promise.race([ended.promise, Bun.sleep(STAGE_POLL_MS)]);
@@ -90,12 +94,17 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
       const stamp = fileStamp(waveChangedPath(id));
       const isReadCurrent = lastRead !== null && lastRead.stamp === stamp && Date.now() - lastRead.at < STAGE_REREAD_MS;
       if (isReadCurrent) continue;
-      const now = await readWave(id).then(
-        (file) => file.fold.stage,
-        (error: unknown) => (isNotFound(error) ? "removed" : null),
-      );
-      // A failed read tells nothing: the next look reads again.
-      if (now === null) continue;
+      let now: WaveStage | "removed";
+      try {
+        now = (await unlessRemoved(readWave(id)))?.fold.stage ?? "removed";
+      } catch (error) {
+        // A failed read tells nothing: the next look reads again, a lasting failure is logged once.
+        const failure = errorText(error);
+        if (failure !== lastFailure) log(id, `looking whether the wave left ${stage}: ${failure}`);
+        lastFailure = failure;
+        continue;
+      }
+      lastFailure = null;
       lastRead = { stamp, at: Date.now() };
       if (now !== stage) {
         log(id, `the wave left ${stage} (${now}): stopping the running step`);
@@ -114,7 +123,7 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
   }
 }
 
-/** What this runner told others of its wave. */
+/** What this runner told others of its wave, and what it gave up on. */
 interface Reported {
   /** What it reported moved last; null before its first report. */
   tips: SyncedTips | null;
@@ -122,6 +131,8 @@ interface Reported {
   isBuilt: boolean;
   /** It told the message pools that the wave ended. */
   isEnd: boolean;
+  /** Recording the wave's kept figures failed; this runner does not try again. */
+  hasKeptFailed: boolean;
 }
 
 // DECISION GATE: Which stage runs next (start, ruling, orchestrate, build, review, merge): factory, from the wave's stage and events
@@ -160,7 +171,8 @@ async function step(id: string, reported: Reported): Promise<Next> {
   if (rejection !== null) return settleRejection(wave, rejection);
   if (waveRests(fold.stage)) {
     if (await retriedOnGreenTarget(fold)) return "again";
-    return isLandingWaiting ? "wait" : "rest";
+    const isKeptPending = waveFinal(fold.stage) && fold.kept === undefined && (await isKeptRecordWaiting(id, reported));
+    return isLandingWaiting || isKeptPending ? "wait" : "rest";
   }
   if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, upstreams, surroundingsText);
   if (fold.stage === "merging") await recordChangelog(fold, events);
@@ -176,6 +188,18 @@ async function step(id: string, reported: Reported): Promise<Next> {
   // The review folder is released unless the wave goes on to merge, also when the runner is stopping.
   if (chosen?.to !== "merging") await releaseReviewSlot();
   return "again";
+}
+
+/** Records the final wave's kept figures; true while a transcript is out of reach, so that a later look has to. */
+async function isKeptRecordWaiting(id: string, reported: Reported): Promise<boolean> {
+  if (reported.hasKeptFailed) return false;
+  try {
+    return !(await recordWaveKept(id));
+  } catch (error) {
+    reported.hasKeptFailed = true;
+    log(id, `recording its kept figures: ${errorText(error)}`);
+    return false;
+  }
 }
 
 /** Has scouts update the stale pages of the wave's own change; nothing waits for them and the wave does not change by it. */
@@ -334,7 +358,7 @@ export async function runWave(id: string): Promise<number> {
   };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
-  const reported: Reported = { tips: null, isBuilt: false, isEnd: false };
+  const reported: Reported = { tips: null, isBuilt: false, isEnd: false, hasKeptFailed: false };
   try {
     for (;;) {
       await drive(id, reported);

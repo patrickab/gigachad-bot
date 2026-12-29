@@ -1,12 +1,12 @@
 # `packages/agent-factory/src/views/wave-answers.ts`
 
-Builds the answers to "list the waves" and "show this wave", with plans, agents, tree and brainstorm joined in.
+Builds the answers to "list the waves" and "show this wave", with plans, agents and brainstorm joined in.
 
 A wave is a group of tasks built, reviewed and merged together. The listing is the factory's main overview for programs and surfaces, whole or only in the parts a caller names; the detail answer adds one wave's requests, contracts, task reviews and reported findings.
 
 Consumes:
 - Wave looks and folded wave logs
-- The tree input, or for agents and cost alone its smaller runs input, the tree and table builders and the brainstorm answer
+- The runs input of `tree-input.ts`, the agents table builder and the brainstorm answer
 - The orchestrator's session, from whose tool calls its written contracts and tasks are read
 - The log of reported findings of the wave's repository (memory-store exploration)
 
@@ -17,7 +17,6 @@ Provides:
 - With `parts` only the parts named, each as in the full answer; three short parts (wave rows, active agents, cost) come only by name
 
 Invariants:
-- Workspaces in the answer are those of the tree input when the tree is asked, so answer and tree agree
 - A listed wave removed before its look is left out, and an ended wave whose kept record cannot be computed is reported as unknown; another error than an unreadable wave fails the call, also a wave of the embedded brainstorm removed before its look
 - Each part and each source is computed on first use, so a part not asked for is neither built nor able to fail the call
 
@@ -26,11 +25,11 @@ Facts:
 - A finding belongs to the wave of its first report; later sightings from other waves do not add it to theirs
 - A listing narrowed by id, plan or tag still reads the default wave scope, because what waits on a listed wave would be missed otherwise
 - Every part about waves, agents or cost still looks at each listed wave, which is where the time goes: parts make the answer smaller, hardly cheaper
-- The tree without `brief` computes the brainstorm answer even when that part is not asked, because an unreadable wave decides whether its row shows
+- The `unknown` part of a listing by origin without `brief` computes the brainstorm answer even when that part is not asked, because the waves it could not read are named there
 - Only a listing by origin without id or plan adds the session's ended waves outside the window
 - `brief` leaves the brainstorm's content out and names only its repository and store, so the brainstorm answer is not built
 - An orchestrator appears only for a wave with a plan and after its first turn
-- A wave this release cannot read is left out and named in the tree's unknown list, so an answer without the tree does not name it; when it belongs to a plan of the session's brainstorm the answer holds no brainstorm, only its reference, because a plan judged without the wave could look finished
+- A wave this release cannot read is left out and named in the `unknown` part, so an answer without that part does not name it; when it belongs to a plan of the session's brainstorm the answer holds no brainstorm, only its reference, because a plan judged without the wave could look finished
 
 ## Directory
 

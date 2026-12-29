@@ -18,26 +18,24 @@
  *   `architectsDir()` alone, so one watch hears every store
  * - A turn runs in a reading folder at the tip of the plan's central branch (detached), released after the turn
  */
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { contractNames, contractsByStability, readContract } from "../wave/contracts.ts";
 import { git } from "../base/git.ts";
 import { planRecordOf } from "./plan-store.ts";
 import { readPlanState } from "./plan-state.ts";
-import { type Job, type JobKind, startJob } from "../base/job.ts";
-import { isBusy } from "../base/util.ts";
+import { type Job, type JobKind, planJobRecords, startJob } from "../base/job.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { deliveredUses, goalMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
 import { ARCHITECT_DONE, type ArchitectDone } from "agent-definitions/contracts";
-import { Log, record } from "memory-store";
+import { record } from "memory-store";
 import type { AgentLaunch, SpecificationContracts } from "../answers.ts";
-import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
+import { composedPrompt, handedOver, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
 import { runCommand } from "../base/run.ts";
-import { factoryHome } from "../base/home.ts";
+import { isBusy } from "../base/util.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
-import { checkArchitectDone } from "./architecture-result.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
 export type ArchitectEvent =
@@ -47,17 +45,8 @@ export type ArchitectEvent =
   | { at: string; kind: "end"; id: string; state: "failed"; error: string };
 type Distribute<T> = T extends unknown ? Omit<T, "at"> : never;
 
-export const architectsDir = (): string => join(factoryHome(), "architects");
-export const architectDir = (store: string): string => join(architectsDir(), encodeURIComponent(store));
-const architectChangedPath = (store: string): string => `${architectDir(store)}.changed`;
-
-const architectTurn = record("architect_turn", { describe: "an architect turn's start and end", fields: {} });
-const architectLog = (store: string) => new Log(architectTurn, join(architectDir(store), "log.jsonl"), {});
-
-export async function readArchitectLog(store: string): Promise<ArchitectEvent[]> {
-  const actions = await architectLog(store).since(0);
-  return actions.map((action) => ({ at: action.at, ...action.data }) as ArchitectEvent);
-}
+const architectRecords = planJobRecords<Distribute<ArchitectEvent>>("architects", record("architect_turn", { describe: "an architect turn's start and end", fields: {} }));
+export const { root: architectsDir, dir: architectDir, read: readArchitectLog, append: appendArchitectEvent } = architectRecords;
 
 /** The store's latest turn, undefined before its first. */
 type ArchitectTurnEvent = Extract<ArchitectEvent, { kind: "turn" }>;
@@ -68,11 +57,8 @@ const latestTurn = (events: ArchitectEvent[]): ArchitectTurnEvent | undefined =>
 export const architectJob: JobKind<ArchitectEvent[]> = {
   name: "architect",
   runner: join(import.meta.dirname, "architect-runner.ts"),
-  files: (store) => ({ lock: join(architectDir(store), "lock"), log: join(architectDir(store), "runner.log") }),
-  ids: async () => {
-    const entries = await readdir(architectsDir(), { withFileTypes: true }).catch(() => []);
-    return entries.filter((entry) => entry.isDirectory()).map((entry) => decodeURIComponent(entry.name));
-  },
+  files: architectRecords.files,
+  ids: architectRecords.ids,
   read: readArchitectLog,
   ended: (events) => {
     const turn = latestTurn(events);
@@ -89,12 +75,6 @@ export function cutOffTurns({ state, record: events }: Job<ArchitectEvent[]>): n
   if (state !== "interrupted") return 0;
   const lastEnd = events.findLastIndex((event) => event.kind === "end");
   return events.slice(lastEnd + 1).filter((event) => event.kind === "turn").length;
-}
-
-export async function appendArchitectEvent(store: string, event: Distribute<ArchitectEvent>): Promise<void> {
-  await architectLog(store).event(event, "factory");
-  // The event is recorded: a marker that cannot be written only delays its notice to the notifier's slow look.
-  await writeFile(architectChangedPath(store), "", "utf8").catch(() => undefined);
 }
 
 // DECISION GATE: Whether a plan store needs the architect: factory, from its plan record's `architect: yes` until a done turn; never by default
@@ -150,8 +130,8 @@ async function architectBrief(input: ArchitectInput, worktree: string, sessionId
 
 type ArchitectInput = { plan: string; repo: string; branch: string; planDocument: string; openGraph: string; origin: string | null };
 
-/** One turn: its directory, reading folder and child; the done call's details, or why it failed. */
-async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void): Promise<ArchitectDone | string> {
+/** One turn: its directory, reading folder and child; the done call's details, throws why there are none. */
+async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void): Promise<ArchitectDone> {
   const dir = join(architectDir(input.plan), turn);
   await mkdir(dir, { recursive: true });
   const tip = await git(runCommand, input.repo, ["rev-parse", `${input.branch}^{commit}`]);
@@ -167,16 +147,11 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
     const brief = await architectBrief(input, slot.dir, sessionId);
     await writeFile(briefFile, brief.text);
     const prompt = `The plan needs your architecture: its brief is in ${briefFile}, read it with the read tool.`;
-    const launch = { slot, dir, sessionId, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, handOver: { contract: ARCHITECT_DONE, expect: "required" as const, check: checkArchitectDone } };
+    const launch = { slot, dir, sessionId, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, handOver: { contract: ARCHITECT_DONE, expect: "required" as const } };
     await appendArchitectEvent(input.plan, { kind: "launch", id: turn, agent });
     return await runRoleChild("architect", launch);
   });
-  if (run === null) return "the architect got no reading folder";
-  if (run.end.kind !== "settled") return `the architect's run ended ${run.end.kind}: ${run.end.error}`;
-  if (run.edited.length > 0) return `the architect changed its worktree (${run.edited.join(", ")})`;
-  if (run.handOver.kind === "refused") return run.handOver.reason;
-  if (run.handOver.kind === "missing") return `the architect ended without ${ARCHITECT_DONE.name}`;
-  return run.handOver.value as ArchitectDone;
+  return handedOver("architect", run, ARCHITECT_DONE);
 }
 
 /** Runs one architect turn between its `turn` and `end` events; answers why it failed, null when done. */

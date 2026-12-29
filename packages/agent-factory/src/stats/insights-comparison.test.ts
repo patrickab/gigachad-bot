@@ -1,8 +1,10 @@
 /** The `measures` and `comparison` sections of the `insights` answer (`insights-comparison.ts`) over fixture waves and run facts. */
 import { describe, expect, test } from "bun:test";
 import type { AgentType, ReviewScope, WaveMeasures, WaveTableRow } from "../answers.ts";
-import type { LaunchFact, OrchestratorTurnFact, RunFacts } from "../base/run-facts.ts";
+import type { LaunchFact, OrchestratorTurnFact } from "../base/run-facts.ts";
+import { EMPTY_TABLE } from "../views/view-fixtures.ts";
 import { comparisonOf, measuresOf } from "./insights-comparison.ts";
+import { insightWave, launchFact, runFacts } from "./insights-test-kit.ts";
 import type { InsightWave } from "./insights.ts";
 
 const MINUTE = 60_000;
@@ -10,21 +12,16 @@ const at = (minute: number): string => new Date(Date.parse("2025-01-01T10:00:00.
 const NOW = at(100);
 const usage = (cost: number) => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost });
 
-function facts(parts: Partial<RunFacts> = {}): RunFacts {
-  return { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [], ...parts };
-}
-
 function row(role: AgentType, cost: number | null, model: string | null = null): WaveTableRow {
   return { role, name: role, id: `${role}:a`, tier: null, model, figures: null, wallMs: null, cost };
 }
 
 function wave(id: string, rows: WaveTableRow[], parts: Partial<InsightWave> = {}): InsightWave {
-  const table: InsightWave["table"] = { wave: id, tag: `tag/${id}`, plan: "plan", at: NOW, rows, byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" };
-  return { id, tag: `tag/${id}`, plan: "plan", began: at(0), ended: null, table, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true }, ...parts };
+  return insightWave(id, { plan: "plan", began: at(0), table: { ...EMPTY_TABLE, rows }, ...parts });
 }
 
 function launch(waveId: string, minute: number, role: AgentType, release: string | null, model: string | null = null): LaunchFact {
-  return { at: at(minute), agent: `${role}:a`, role, wave: waveId, plan: "plan", model, provider: "p", chars: { systemPrompt: 0, brief: 0, map: 0, contracts: 0, other: 0 }, session: "s", tier: null, thinking: null, release, parts: [], prices: null, usage: null };
+  return launchFact({ at: at(minute), agent: `${role}:a`, role, wave: waveId, plan: "plan", model, provider: "p", release });
 }
 
 function turn(waveId: string, reason: OrchestratorTurnFact["reason"], cost: number | null, acted: boolean | null): OrchestratorTurnFact {
@@ -42,7 +39,7 @@ describe("measuresOf", () => {
       mergeHold: { ms: 20 * MINUTE, since: null },
       reviews: [review("whole", 1), review("since_approval", 0.5), review("whole", 0.5)],
     });
-    const recorded = facts({
+    const recorded = runFacts({
       // Out of order, and a scout before the orchestrator: the start is the orchestrator's first launch.
       launches: [launch("w1", 30, "coder", "bbb", "small"), launch("w1", 10, "orchestrator", "aaa"), launch("w1", 8, "scout", "aaa"), launch("other", 0, "coder", "zzz", "other")],
       orchestratorTurns: [turn("w1", "pool_message", 0.5, false), turn("w1", "started", 1, true), turn("w1", "pool_message", 0.25, true), turn("w1", "changelog", null, null), turn("other", "started", 9, true)],
@@ -75,7 +72,7 @@ describe("measuresOf", () => {
     ];
     const old = wave("w1", [row("orchestrator", null), row("coder", 4, "p/big")], { ended: at(62), mergedAt: at(62), runs, reviews: [review(undefined, 1)] });
 
-    expect(measuresOf([old], facts(), NOW)[0]).toMatchObject({
+    expect(measuresOf([old], runFacts(), NOW)[0]).toMatchObject({
       release: null, releases: [], coderModels: ["p/big"], startedAt: at(2), startToMergeMs: 60 * MINUTE, workMs: 60 * MINUTE,
       cost: 4, orchestratorCost: null, reviewCost: 0, wakeUps: null, reviews: [{ scope: "unknown", count: 1, cost: 1, ms: MINUTE }],
     });
@@ -86,7 +83,7 @@ describe("measuresOf", () => {
     ["ended without a merge: to its end", at(50), 20],
   ])("a wave not merged has no time to its merge; an open wait counts when it %s", (_, ended, waitedMinutes) => {
     const open = wave("w1", [], { ended, queued: { ms: MINUTE, since: at(30) }, mergeHold: { ms: 2 * MINUTE, since: at(30) } });
-    const [measures] = measuresOf([open], facts({ launches: [launch("w1", 10, "coder", "aaa")] }), NOW);
+    const [measures] = measuresOf([open], runFacts({ launches: [launch("w1", 10, "coder", "aaa")] }), NOW);
     expect(measures).toMatchObject({ startedAt: at(10), mergedAt: null, startToMergeMs: null, workMs: null, queuedMs: (1 + waitedMinutes) * MINUTE, mergeHoldMs: (2 + waitedMinutes) * MINUTE });
   });
 });
@@ -105,7 +102,7 @@ describe("comparisonOf", () => {
       measured("after", { startedAt: at(30), mergedAt: at(40) }),
       measured("running", { startedAt: at(35), mergedAt: null }),
     ];
-    const comparison = comparisonOf(measures, facts(), at(30));
+    const comparison = comparisonOf(measures, runFacts(), at(30));
     expect(comparison.split).toEqual({ at: at(30), release: null });
     expect(waveCounts(comparison)).toEqual({ before: 1, after: 1, leftOut: ["both", "no start"] });
   });
@@ -120,7 +117,7 @@ describe("comparisonOf", () => {
       measured("both", { releases: ["ccc", "aaa"] }),
       measured("unknown", { releases: [] }),
     ];
-    const comparison = comparisonOf(measures, facts({ launches }), "b");
+    const comparison = comparisonOf(measures, runFacts({ launches }), "b");
     expect(comparison.split).toEqual({ at: at(20), release: "bbb" });
     expect(waveCounts(comparison)).toEqual({ before: 1, after: 2, leftOut: ["both", "unknown"] });
   });
@@ -132,7 +129,7 @@ describe("comparisonOf", () => {
       measured("w2", { coderModels: ["p/big"], cost: 3, wakeUps, reviews: [{ scope: "whole", count: 1, cost: 1, ms: 5 }] }),
       measured("w3", { coderModels: ["p/big"], cost: null, reviews: [{ scope: "whole", count: 2, cost: 1, ms: 5 }] }),
     ];
-    const { before } = comparisonOf(measures, facts(), at(30));
+    const { before } = comparisonOf(measures, runFacts(), at(30));
     expect(before.map(({ coderModels, waves, cost }) => [coderModels, waves, cost?.median, cost?.n])).toEqual([
       [null, 3, 2, 2],
       [["p/big"], 2, 3, 1],
@@ -142,7 +139,7 @@ describe("comparisonOf", () => {
   });
 
   test("an empty side holds the group of all waves alone, its figures null", () => {
-    const { after } = comparisonOf([measured("w1", {})], facts(), at(30));
+    const { after } = comparisonOf([measured("w1", {})], runFacts(), at(30));
     expect(after).toEqual([{ coderModels: null, waves: 0, startToMergeMs: null, workMs: null, queuedMs: null, mergeHoldMs: null, cost: null, orchestratorCost: null, reviewCost: null, wakeUps: null, reviews: [] }]);
   });
 });

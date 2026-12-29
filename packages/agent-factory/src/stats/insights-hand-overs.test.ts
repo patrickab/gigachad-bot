@@ -1,7 +1,8 @@
 /** The counts of recorded hand-overs per role and path. */
 import { expect, test } from "bun:test";
-import type { HandOverFact, RunFacts } from "../base/run-facts.ts";
+import type { HandOverFact } from "../base/run-facts.ts";
 import { handOversOf } from "./insights-hand-overs.ts";
+import { runFacts } from "./insights-test-kit.ts";
 
 const WAVE = "wave-1";
 
@@ -9,8 +10,7 @@ function turn(overrides: Partial<HandOverFact>): HandOverFact {
   return { at: "2025-01-02T10:00:00.000Z", agent: "a", role: "reviewer", wave: WAVE, plan: null, session: "s", path: "tool", expect: "required", outcome: "accepted", wasMissing: false, malformed: 0, refused: 0, ...overrides };
 }
 
-const FACTS: RunFacts = {
-  coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [],
+const FACTS = runFacts({
   handOvers: [
     turn({ wasMissing: true }),
     turn({ outcome: "refused", malformed: 2, refused: 1 }),
@@ -19,7 +19,7 @@ const FACTS: RunFacts = {
     turn({ role: "planner", wave: null }),
     turn({ role: "scout", wave: "wave-outside-scope" }),
   ],
-};
+});
 
 const counts = (expected: number, accepted: number, missing: number, malformed: number, refused: number, failed: number) => ({ expected, accepted, missing, malformed, refused, failed });
 const WAVE_COUNTS = {

@@ -12,10 +12,8 @@
  * - Every run records its run facts (`recordThreadLaunch`) before the agent starts: its system parts here, the role part and
  *   first message of a start with the start itself (`ops.ts`); wave and plan from the task record
  * - A wave's task links the wave's cross-repository dependencies into its slot (`waveSlotDependencies`)
- * - Imports node built-ins, flat `src/` modules and packages from the checkout's `node_modules`
  */
 import { TASK_ROLES, type TaskRole } from "../answers.ts";
-import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { coderSeat } from "../wave/coder-seat.ts";
 import { contractCheck } from "../wave/contracts.ts";
 import { completeRequestedCancel } from "../wave/wave-task-steps.ts";
@@ -30,15 +28,14 @@ import { syncRecords } from "../plan/sync-facts.ts";
 import { runThreadTask, type ThreadTaskInput } from "./thread-task.ts";
 import { lastSlotDir, leaveSlot } from "../base/session-move.ts";
 import { readTask } from "./tasks.ts";
-import { rebuild, isResting, type StartPayload } from "./state.ts";
+import { isResting, START_PREFIX, type StartPayload } from "./state.ts";
 import { unlockFile } from "../base/lock.ts";
 import { commitRestingWork, saveDeadTaskWork } from "./prepare-branch.ts";
 import { git } from "../base/git.ts";
 import { reportIgnoredKeysTo } from "../base/config.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText, FactoryError } from "../base/util.ts";
-import { olderMessage } from "./tool-outbox.ts";
-import { lastFactoryState, readFactoryStates } from "./session-inbox.ts";
+import { lastFactoryState, readFactoryStates, recordedTask } from "./session-inbox.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { pokeWave, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
 import { noteIgnoredKeys, noteUndelivered } from "../wave/wave-update.ts";
@@ -47,7 +44,7 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 /** Commits the task's work in `worktree` on its branch, whatever state its agent left it in; false when that failed, which is logged. */
 async function commitTaskWork(worktree: string, sessionDir: string, sessionId: string): Promise<boolean> {
   try {
-    const task = rebuild(await sessionEntries(await sessionFile({ dir: sessionDir, id: sessionId }), "factory-task"))?.task;
+    const task = await recordedTask(sessionDir, sessionId);
     if (task === undefined) return true;
     const reason = await commitRestingWork(runCommand, worktree, task);
     if (reason !== null) console.error(`runner: the task's work stays uncommitted: ${reason}`);
@@ -65,10 +62,8 @@ type TaskLaunch = Partial<Pick<StartPayload, "settings" | "agents">>;
 export async function taskLaunch(sessionDir: string, sessionId: string, message: string): Promise<TaskLaunch | undefined> {
   const text = message.trimStart();
   if (text.startsWith(START_PREFIX)) return JSON.parse(text.slice(START_PREFIX.length)) as TaskLaunch;
-  return rebuild(await sessionEntries(await sessionFile({ dir: sessionDir, id: sessionId }), "factory-task"))?.task;
+  return recordedTask(sessionDir, sessionId);
 }
-
-const START_PREFIX = "/factory start ";
 
 /** The follow-ups of the task's changed contracts (`contractCheck`), null when none; a failed look is logged and says none. */
 async function contractNotes(taskId: string): Promise<string | null> {
@@ -151,8 +146,8 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
   /** The command's run on the task's thread in the slot, until the task rests after it left its rest. */
   async function runInSlot(slot: PiSlot, slotWait: SlotWait, waitWithoutSlot: ThreadTaskInput["waitWithoutSlot"]): Promise<number> {
     const startCount = (await readFactoryStates(sessionDir, sessionId)).count;
-    /** Not a command: a message for the coder, not one with an older release's sender line, which goes through the pool. */
-    const plain = !command.trimStart().startsWith("/") && olderMessage(command) === null;
+    /** Not a command: a message for the coder. */
+    const plain = !command.trimStart().startsWith("/");
     // Before a coder turn this runner starts: a changed contract goes with its message (an answer included).
     const startNotes = plain ? await contractNotes(taskId) : null;
     const message = startNotes === null ? command : `${command}\n\n${startNotes}`;

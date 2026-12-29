@@ -134,7 +134,7 @@ function uiCheckOf({ check, result, screenshot, detail }: SubmittedUiCheck): UiC
 }
 
 /** The usage of every assistant message of a run. */
-function runUsage(run: RoleRun): Usage {
+export function runUsage(run: RoleRun): Usage {
   return run.events.filter(isAssistantEnd).reduce<Usage>((sum, event) => addUsage(sum, piUsage((event.message as { usage?: unknown }).usage)), NO_USAGE);
 }
 
@@ -194,7 +194,7 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   const values = { ...input.values, ...workspaceValue, [AGENT_VALUE.reviewDiff]: diffFile, [AGENT_VALUE.base]: input.base };
   const toSettle = findingsToSettle(input.earlier);
   const given: SubmitVerdictGiven = { earlier: toSettle.map(({ id }) => id) };
-  const run = await runRoleChild("reviewer", { ...input, values, handOver: { contract: SUBMIT_VERDICT, expect: "required", given, check: checkSubmitVerdict } });
+  const run = await runRoleChild("reviewer", { ...input, values, handOver: { contract: SUBMIT_VERDICT, expect: "required", given } });
   if (run === null) return abortedRun(input.agent);
   const status = reviewStatus(run, input.cancelled());
   // Only an `ok` review yields its verdict.

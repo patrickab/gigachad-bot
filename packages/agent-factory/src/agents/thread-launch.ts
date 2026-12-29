@@ -18,8 +18,8 @@
  *   attaches its hooks
  */
 import { AGENT_CONTRACTS, type AgentContract } from "agent-definitions/contracts";
-import { EngineError, runRole, type Engine, type Role, type RoleRun, type RunHooks, type SessionId } from "harness-bridge";
-import type { ToolGrant, ToolServer } from "harness-bridge/tools";
+import { EngineError, runRole, type Engine, type GrantingToolServer, type Role, type RoleRun, type RunHooks, type SessionId } from "harness-bridge";
+import type { ToolGrant } from "harness-bridge/tools";
 import { findingCategories, type FindingCategories } from "memory-store/report-finding";
 import type { AgentLaunch } from "../answers.ts";
 import { committedFindingCategories } from "../base/config.ts";
@@ -168,11 +168,11 @@ async function tryStartThread(engine: Engine, start: ThreadStart, record: Thread
  * `revokeUnsettled`: after a failed start, revokes the grant unless it was bound or revoked: the machine-wide tool
  * server would keep it for the life of its process (runRole revokes its own failures).
  */
-async function recordingToolServer(grant: { role: string; tools: readonly string[] }, record: ThreadRecord): Promise<{ server: ToolServer; revokeUnsettled(): Promise<void> }> {
+async function recordingToolServer(grant: { role: string; tools: readonly string[] }, record: ThreadRecord): Promise<{ server: GrantingToolServer; revokeUnsettled(): Promise<void> }> {
   const server = await toolServerFor(grant);
   let issued: ToolGrant | undefined;
   let isSettled = false;
-  const recording: ToolServer = {
+  const recording: GrantingToolServer = {
     ...server,
     issue(): ToolGrant {
       const own = server.issue(grant);

@@ -1,5 +1,5 @@
 /** The session's agents outside its waves and its look beside an unreadable wave (`tree-input.ts`), over the fixture of `core-test-kit.ts`. */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { describe, expect } from "bun:test";
 import { caseTests } from "../base/base-test-kit.ts";
@@ -10,8 +10,8 @@ import { scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { tasksDir, writeTask } from "../task/tasks.ts";
-import { appendWaveEvent, createWave, removeWave, wavePath } from "../wave/wave-store.ts";
-import { declaration, writeScoutSession } from "../wave/wave-test-kit.ts";
+import { appendWaveEvent, createWave, removeWave } from "../wave/wave-store.ts";
+import { declaration, makeUnreadable, writeScoutSession } from "../wave/wave-test-kit.ts";
 
 useCoreFixture();
 
@@ -20,12 +20,8 @@ const test = caseTests();
 const ORIGIN = "session-a";
 const waveId = (head: string) => `${head}000000-0000-4000-8000-000000000000`;
 
-/** Appends an event kind this release does not know to the wave's log; answers how a look names the wave. */
-function makeUnreadable(id: string) {
-  const lastAction = JSON.parse(readFileSync(wavePath(id), "utf8").trimEnd().split("\n").at(-1)!);
-  appendFileSync(wavePath(id), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: "from_a_newer_release" } })}\n`);
-  return { kind: "wave" as const, id, why: expect.stringContaining("from_a_newer_release") };
-}
+/** How a look names a wave that `makeUnreadable` wrote to. */
+const namedUnreadable = (id: string) => ({ kind: "wave" as const, id, why: expect.stringContaining("from_a_newer_release") });
 
 describe("waves", () => {
   test("sessionAgents answers the coder and scouts of a session's task outside a wave and the session's own scouts", async () => {
@@ -44,7 +40,7 @@ describe("waves", () => {
     const scout = async (caller: AgentCaller, createdAt: string) => {
       const scoutId = crypto.randomUUID();
       const dir = scoutDir(caller, scoutId);
-      await writeScoutDeclaration(dir, { id: scoutId, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt });
+      await writeScoutDeclaration(dir, { id: scoutId, role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt });
       await writeScoutSession(dir, caller, scoutUsage);
     };
     await scout({ kind: "task", id: own.id }, at(4));
@@ -112,7 +108,8 @@ describe("waves", () => {
     const readableTask = { ...fakeRecord(taskId(1), repo), origin: ORIGIN, wave: after };
     const taskOfUnreadable = { ...fakeRecord(taskId(2), repo), origin: ORIGIN, wave: unreadable };
     for (const record of [readableTask, taskOfUnreadable]) await writeTask(record);
-    const named = makeUnreadable(unreadable);
+    makeUnreadable(unreadable);
+    const named = namedUnreadable(unreadable);
 
     const look = await noticeInputs(ORIGIN, {}, repo, true);
     expect(look.waves.map(({ view }) => [view.id, view.stage, view.interrupted, view.stuck])).toEqual([[after, "queued", false, false]]);
@@ -120,7 +117,7 @@ describe("waves", () => {
     expect([look.tree?.ended.map((fold) => fold.id), look.tree?.unknown]).toEqual([[ended], [named]]);
 
     const listed = await listWaveAnswer({ origin: ORIGIN });
-    expect([listed.waves.map((wave) => wave.id), listed.tree.unknown.filter((item) => item.kind === "wave")]).toEqual([[after], [named]]);
+    expect([listed.waves.map((wave) => wave.id), listed.unknown.filter((item) => item.kind === "wave")]).toEqual([[after], [named]]);
     // The fixture's cleanup lists every wave.
     await removeWave(unreadable);
   });
@@ -134,10 +131,10 @@ describe("waves", () => {
     await markBrainstormSession(ORIGIN, repo);
     const unreadable = waveId("41");
     await createWave(declaration(unreadable, { repo, tag: "p/a", plan: store }));
-    const named = makeUnreadable(unreadable);
+    makeUnreadable(unreadable);
 
     const listed = await listWaveAnswer({ origin: ORIGIN });
-    expect([listed.brainstorm, listed.brainstormRef, listed.tree.unknown]).toEqual([null, { repo, store: brainstorm.store }, [named]]);
+    expect([listed.brainstorm, listed.brainstormRef, listed.unknown]).toEqual([null, { repo, store: brainstorm.store }, [namedUnreadable(unreadable)]]);
     await removeWave(unreadable);
   });
 });

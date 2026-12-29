@@ -31,8 +31,6 @@ export class FakeEngine implements Engine {
   readonly capabilities: ReadonlySet<Capability>;
   readonly createSessionCalls: CreateSessionInput[] = [];
   readonly sendCalls: { session: SessionId; input: SendInput }[] = [];
-  readonly handoffCalls: { session: SessionId; input: Parameters<Engine["handoff"]>[1] }[] = [];
-  handoffResult: HandoffResult | undefined;
 
   private readonly scriptedTurns: FakeTurn[] = [];
   private readonly turns = new Map<TurnId, FakeTurn>();
@@ -89,10 +87,8 @@ export class FakeEngine implements Engine {
     return turn.result;
   }
 
-  async handoff(session: SessionId, input: Parameters<Engine["handoff"]>[1]): Promise<HandoffResult> {
-    this.handoffCalls.push({ session, input });
-    if (this.handoffResult === undefined) throw new EngineError("unsupported", "No handoff is scripted", "handoff");
-    return this.handoffResult;
+  async handoff(): Promise<HandoffResult> {
+    throw new EngineError("unsupported", "No handoff is scripted", "handoff");
   }
 
   modelRequests = unsupported<Engine["modelRequests"]>("modelRequests");

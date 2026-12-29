@@ -23,7 +23,7 @@ Invariants:
 - This file never moves a wave's central branch holding commits of its own
 - A queued wave starts only when no upstream holds its start; an upstream of another repository has to be merged there
 - Names in `after` resolve only among waves on the same target and of the same plan (or of no plan)
-- A wave starts on a commit of its target; a base off the target marks a wave an earlier release started on a stack commit
+- A wave starts on a commit of its target
 - The `start` event of a wave that serves goals is appended under the plan-records lock, after a look under it that its goals are in its plan and no link holds the start; cutting the branch and the proof stay outside that lock
 
 Facts:
@@ -32,7 +32,7 @@ Facts:
 - A queued wave nothing holds back, with its goals in its plan and no runner of it or of its upstreams alive, counts as stalled: a runner died before its poke
 - A queued wave whose goal left its plan or was purged stays queued without a note and is not stalled; its view's detail names the goal and `waves.cancel`
 - A tag resolves to the newest wave carrying it that is not cancelled
-- A wave on a stack commit lists no sources, and an upstream that landed squashed is never one: their original commits would conflict with the copies the branch gets already
+- An upstream that landed squashed is never a source: its original commits would conflict with the copy on the target
 - Commits of any other wave of the repository and git's own conflict-free merges are no commits of the wave's own when its branch is cut anew, since a removed link is recorded nowhere; a wave whose refs are gone or whose log cannot be read does not count, and the cut is refused
 - A wait for the plan-records lock that the stopping runner aborts rejects with `busy` and leaves the wave queued
 
@@ -59,8 +59,6 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
-- [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
-- [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-cancel.ts`](wave-cancel.ts.md)
 - [`packages/agent-factory/src/wave/wave-declare.ts`](wave-declare.ts.md)
 - [`packages/agent-factory/src/wave/wave-map-update.ts`](wave-map-update.ts.md)
@@ -75,22 +73,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`centralWithSources`](#interface-centralWithSources) | function | ×3 | ×4 | The wave's central branch with its sources, as a sync or a look at its own change takes it. | `packages/agent-factory/src/wave/wave-queue.ts:207-209` |
-| [`isOnStackCommit`](#interface-isOnStackCommit) | function | ×2 | ×2 | Whether the wave's branch was cut from a stack commit of an earlier release: a commit off its target, or one git… | `packages/agent-factory/src/wave/wave-queue.ts:167-170` |
-| [`resolveAfter`](#interface-resolveAfter) | function | ×2 | ×2 | The ids of the waves `after` names among `waves` (the repository's) on `wave.target` and of the wave's own plan… | `packages/agent-factory/src/wave/wave-queue.ts:240-270` |
+| [`centralWithSources`](#interface-centralWithSources) | function | ×3 | ×4 | The wave's central branch with its sources, as a sync or a look at its own change takes it. | `packages/agent-factory/src/wave/wave-queue.ts:193-195` |
+| [`resolveAfter`](#interface-resolveAfter) | function | ×2 | ×2 | The ids of the waves `after` names among `waves` (the repository's) on `wave.target` and of the wave's own plan… | `packages/agent-factory/src/wave/wave-queue.ts:226-256` |
 | [`cutCentralBranch`](#interface-cutCentralBranch) | function | ×1 | ×1 | Moves the wave's central branch to the target's tip and resolves with that commit. Throws when the branch holds commits… | `packages/agent-factory/src/wave/wave-queue.ts:124-134` |
 | [`goalsGoneFromPlan`](#interface-goalsGoneFromPlan) | function | ×1 | ×1 | The goals the wave serves that are no longer in its plan. | `packages/agent-factory/src/wave/wave-queue.ts:112-118` |
 | [`noteLostUpstreams`](#interface-noteLostUpstreams) | function | ×1 | ×1 | Tells the wave's supervisor of each upstream that was cancelled or deleted, once each: the wave waits for it and… | `packages/agent-factory/src/wave/wave-queue.ts:64-70` |
-| [`pokeLinkedWaves`](#interface-pokeLinkedWaves) | function | ×1 | ×1 | Pokes every wave not final that has `fold` as an upstream, of any plan: a queued one that waited for this one last… | `packages/agent-factory/src/wave/wave-queue.ts:215-221` |
+| [`pokeLinkedWaves`](#interface-pokeLinkedWaves) | function | ×1 | ×1 | Pokes every wave not final that has `fold` as an upstream, of any plan: a queued one that waited for this one last… | `packages/agent-factory/src/wave/wave-queue.ts:201-207` |
 | [`queueStalled`](#interface-queueStalled) | function | ×1 | ×1 | A queued wave that can start and that nothing starts: no upstream holds its start, and neither its runner nor one of… | `packages/agent-factory/src/wave/wave-queue.ts:40-44` |
 | [`startQueuedWave`](#interface-startQueuedWave) | function | ×1 | ×1 | The wave's runner on a queued wave: when no upstream holds its start it starts (its central branch moved to the… | `packages/agent-factory/src/wave/wave-queue.ts:79-95` |
-| [`tellOfLostUpstream`](#interface-tellOfLostUpstream) | function | ×1 | ×1 | After an upstream of the wave `id` was cancelled: its live runner looks and notes that itself, for a wave without one… | `packages/agent-factory/src/wave/wave-queue.ts:224-231` |
+| [`tellOfLostUpstream`](#interface-tellOfLostUpstream) | function | ×1 | ×1 | After an upstream of the wave `id` was cancelled: its live runner looks and notes that itself, for a wave without one… | `packages/agent-factory/src/wave/wave-queue.ts:210-217` |
 | [`waveWaitDetail`](#interface-waveWaitDetail) | function | ×1 | ×1 | Why the wave waits now, as a sentence: the goals of a queued wave that left its plan, else the upstreams that hold back… | `packages/agent-factory/src/wave/wave-queue.ts:50-58` |
-| [`waveSources`](#interface-waveSources) | function | ×0 | ×0 | The upstreams whose branches the wave's branch follows beside its target: every built one of its repository, of any… | `packages/agent-factory/src/wave/wave-queue.ts:183-192` |
+| [`waveSources`](#interface-waveSources) | function | ×0 | ×0 | The upstreams whose branches the wave's branch follows beside its target: every built one of its repository, of any… | `packages/agent-factory/src/wave/wave-queue.ts:172-180` |
 
 <a id="interface-centralWithSources"></a>
 
-**`centralWithSources`** · `packages/agent-factory/src/wave/wave-queue.ts:207-209` · function · ×3 files · ×4 uses
+**`centralWithSources`** · `packages/agent-factory/src/wave/wave-queue.ts:193-195` · function · ×3 files · ×4 uses
 
 ```ts
 export async function centralWithSources(fold: WaveFold, upstreams?: readonly WaveUpstream[]): Promise<CentralBranch>
@@ -98,19 +95,9 @@ export async function centralWithSources(fold: WaveFold, upstreams?: readonly Wa
 
 The wave's central branch with its sources, as a sync or a look at its own change takes it.
 
-<a id="interface-isOnStackCommit"></a>
-
-**`isOnStackCommit`** · `packages/agent-factory/src/wave/wave-queue.ts:167-170` · function · ×2 files · ×2 uses
-
-```ts
-export async function isOnStackCommit({ repo, base, target }: WaveFold): Promise<boolean>
-```
-
-Whether the wave's branch was cut from a stack commit of an earlier release: a commit off its target, or one git dropped since.
-
 <a id="interface-resolveAfter"></a>
 
-**`resolveAfter`** · `packages/agent-factory/src/wave/wave-queue.ts:240-270` · function · ×2 files · ×2 uses
+**`resolveAfter`** · `packages/agent-factory/src/wave/wave-queue.ts:226-256` · function · ×2 files · ×2 uses
 
 ```ts
 export function resolveAfter(raw: string[] | undefined, waves: readonly WaveFile[], wave: Pick<WaveFold, "id" | "tag" | "plan" | "target">, action: string): string[]
@@ -156,7 +143,7 @@ the factory does lets it go on.
 
 <a id="interface-pokeLinkedWaves"></a>
 
-**`pokeLinkedWaves`** · `packages/agent-factory/src/wave/wave-queue.ts:215-221` · function · ×1 files · ×1 uses
+**`pokeLinkedWaves`** · `packages/agent-factory/src/wave/wave-queue.ts:201-207` · function · ×1 files · ×1 uses
 
 ```ts
 export async function pokeLinkedWaves(fold: WaveFold, env?: RunnerEnv): Promise<string[]>
@@ -193,7 +180,7 @@ plan-records lock.
 
 <a id="interface-tellOfLostUpstream"></a>
 
-**`tellOfLostUpstream`** · `packages/agent-factory/src/wave/wave-queue.ts:224-231` · function · ×1 files · ×1 uses
+**`tellOfLostUpstream`** · `packages/agent-factory/src/wave/wave-queue.ts:210-217` · function · ×1 files · ×1 uses
 
 ```ts
 export async function tellOfLostUpstream(id: string, env: RunnerEnv | undefined): Promise<void>
@@ -214,7 +201,7 @@ its next step; null when neither does. `isWorkDone`: all its tasks are merged.
 
 <a id="interface-waveSources"></a>
 
-**`waveSources`** · `packages/agent-factory/src/wave/wave-queue.ts:183-192` · function · ×0 files · ×0 uses
+**`waveSources`** · `packages/agent-factory/src/wave/wave-queue.ts:172-180` · function · ×0 files · ×0 uses
 
 ```ts
 export async function waveSources(fold: WaveFold, upstreams?: readonly WaveUpstream[]): Promise<CentralSource[]>

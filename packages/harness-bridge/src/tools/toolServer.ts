@@ -25,20 +25,23 @@ export async function createToolServer(options: ToolServerOptions): Promise<Runn
   const origin = { kind: "toolServer", server: options.name } as const;
 
   async function wake(session: SessionId, wake: string | WakeContext): Promise<void> {
-    const { text, summary, react } = typeof wake === "string" ? { text: wake, summary: wake, react: true } : wake;
+    const { text, summary, react, key }: WakeContext = typeof wake === "string" ? { text: wake, summary: wake, react: true } : wake;
     assertValidWakeLine(summary);
-    if (!tokens.hasBoundToken(session)) {
+    // Only an injection honours the key: an event line or a steer would tell a repeat twice, or lose the text.
+    const mustInject = key !== undefined;
+    if (!mustInject && !tokens.hasBoundToken(session)) {
       sessionEvents.append(session, { event: "wake", data: { line: summary } });
       return;
     }
-    const capabilities = await capabilitiesOf(options.engine, session);
-    if (capabilities.has("injectContext")) {
+    const engineSession = (await options.engineSessionOf?.(session)) ?? session;
+    const capabilities = await capabilitiesOf(options.engine, engineSession);
+    if (mustInject || capabilities.has("injectContext")) {
       // Without `idleContext` an idle session refuses context that asks for no reaction.
       const mustReact = react || !capabilities.has("idleContext");
-      await options.engine.injectContext(session, { text, summary, outcome: "info", source: origin, react: mustReact });
+      await options.engine.injectContext(engineSession, { text, summary, outcome: "info", source: origin, react: mustReact, key });
       return;
     }
-    await options.engine.send(session, { message: [{ type: "text", text }], delivery: "steer" });
+    await options.engine.send(engineSession, { message: [{ type: "text", text }], delivery: "steer" });
   }
 
   function handOverThreadItem(session: SessionId, item: ThreadItemPart["item"]): void {

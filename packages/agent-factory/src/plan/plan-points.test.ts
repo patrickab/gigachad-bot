@@ -13,6 +13,7 @@ import type { MinorFinding, WaveStage, WaveView } from "../answers.ts";
 import { wave, waveTask } from "../views/view-fixtures.ts";
 import type { WaveEvent, WaveTaskEntry } from "../wave/wave-record.ts";
 import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 
 useCoreFixture();
 
@@ -67,7 +68,7 @@ describe("the plan's list", () => {
   /** Declares a wave of the store, building unless `stage` says otherwise; answers its id. */
   async function storeWave(tag: string, createdAt: string, stage?: WaveStage): Promise<string> {
     const waveId = crypto.randomUUID();
-    await createWave({ id: waveId, repo, tag, plan: store, title: "feat: w", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: null, createdAt, overrides: {} });
+    await createWave(declaration(waveId, { repo, tag, plan: store, origin: null, createdAt }));
     if (stage !== undefined) await appendWaveEvent(waveId, { kind: "stage", stage, reason: null });
     return waveId;
   }
@@ -80,7 +81,7 @@ describe("the plan's list", () => {
     store = approved.plan.plan;
     planId = approved.planId;
     id = wave().id;
-    await createWave({ id, repo, tag: "p/w1", plan: store, title: "feat: w", request: "r", branch: "main-p-w1", target: "main", base: "abc", origin: null, createdAt: AT, overrides: {} });
+    await createWave(declaration(id, { repo, tag: "p/w1", plan: store, origin: null, createdAt: AT }));
     view = wave({ id, repo, plan: store, tasks: [waveTask("a", "done")], minors: findings.slice(0, 2), notes: [{ kind: "risk", text: "r", task: "a" }] });
   });
 
@@ -260,7 +261,7 @@ test("a store without a plan record keeps no points", async () => {
   const repo = makeRepo();
   const { plan: store } = await startPlanStore(repo);
   const id = wave().id;
-  await createWave({ id, repo, tag: "p/w1", plan: store, title: "feat: w", request: "r", branch: "main-p-w1", target: "main", base: "abc", origin: null, createdAt: AT, overrides: {} });
+  await createWave(declaration(id, { repo, tag: "p/w1", plan: store, createdAt: AT }));
   const view = wave({ id, plan: store, tasks: withMinors(), minors: findings.slice(0, 1) });
   expect(await recordWavePoints(view, [])).toEqual({ fixed: 0, left: 0, open: 1, planOpen: 0 });
   expect(await planPoints(store)).toEqual([]);

@@ -159,7 +159,7 @@ describe("ThreadWorkspaceControls", () => {
   it("says in the merge step what a merge left on the branch", async () => {
     await renderControls({ ...LANDED, last_land: { ok: true, commit: "abc1234def", reason: null, detail: "it holds work that did not land" } })
     openDetails()
-    fireEvent.click(await screen.findByRole("button", { name: /Merge.*Some work was left/ }))
+    fireEvent.click(await screen.findByRole("button", { name: /Merge.*See details/ }))
     expect(screen.getByText("it holds work that did not land")).toBeInTheDocument()
   })
 

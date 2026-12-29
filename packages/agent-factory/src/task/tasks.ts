@@ -10,8 +10,7 @@
  *   it after the entry, so a watch of `tasksDir()` hears of it without watching session files
  * - The marker `<id>.cancel` (`requestCancel`): the task is to be cancelled and is not yet. It outlives the caller that
  *   asked: whoever completes the cancel removes it (`wave/wave-task-steps.ts`), and so does `tasks.retry`
- * - A task's start command lies in `<id>.start` (`writeTaskStart`, before the record), so listings never parse it; an
- *   older record still holds it inline. `taskStart` reads both, `scripts/migrate-task-starts.ts` moves the old ones
+ * - A task's start command lies in `<id>.start` (`writeTaskStart`, before the record), so listings never parse it
  * - The task index `index/records.jsonl` (contract task-records) keeps what never changes in a record, so a reader chooses
  *   its records before it reads any. It is only a cache, filled by `indexedTasks` without a lock: a task twice in it does
  *   no harm, one missing from it is read again, and only tasks still stored are taken from it. A line without a `tag`
@@ -46,8 +45,6 @@ export interface TaskRecord {
   wave: string | null;
   /** The Pi session that started the task (a wave's task: the wave's), notified when it needs attention; null otherwise. */
   origin: string | null;
-  /** The start command of a task an older release launched; a new record has none. Read it through `taskStart`. */
-  start?: string;
   /** Which system prompt the task's agent starts with, on every runner start; absent: coder. */
   role?: TaskRole;
   /** Ids of the brainstorm ideas or decisions the task comes from (`tasks.start` `from`). */
@@ -192,11 +189,11 @@ export async function writeTaskStart(id: string, command: string): Promise<void>
   await writeAtomic(taskStartPath(id), command);
 }
 
-/** The task's `/factory start ...` command, sent again by a retry of a task without a state: the record's own `start`, else the content of `<id>.start`; an empty one counts as missing. */
-export async function taskStart(record: Pick<TaskRecord, "id" | "start">): Promise<string> {
+/** The task's `/factory start ...` command from `<id>.start`, sent again by a retry of a task without a state; an empty one counts as missing. */
+export async function taskStart(record: Pick<TaskRecord, "id">): Promise<string> {
   const path = taskStartPath(record.id);
-  const start = nonEmpty(record.start) ?? nonEmpty(await ifMissing(readFile(path, "utf8"), ""));
-  if (start === undefined) throw new FactoryError("not_found", `task ${record.id} has no start command: none in its record and none in ${path}`);
+  const start = nonEmpty(await ifMissing(readFile(path, "utf8"), ""));
+  if (start === undefined) throw new FactoryError("not_found", `task ${record.id} has no start command: none in ${path}`);
   return start;
 }
 

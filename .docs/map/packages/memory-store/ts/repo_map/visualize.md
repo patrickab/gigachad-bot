@@ -58,7 +58,7 @@ Both forms load the same page, stylesheet and browser code, which is bundled on 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`exportViewer`](visualize/export.ts.md#interface-exportViewer) | function | ×1 | ×1 | An unknown repository or a failing read rejects before anything is written. | `packages/memory-store/ts/repo_map/visualize/export.ts:57-65` |
-| [`findAvailableRepository`](visualize/graph.ts.md#interface-findAvailableRepository) | function | ×1 | ×1 | Throws RepositoryNotFoundError when no repository has the name or it is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:144-152` |
+| [`findAvailableRepository`](visualize/graph.ts.md#interface-findAvailableRepository) | function | ×1 | ×1 | Throws RepositoryNotFoundError when no repository has the name or it is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:143-151` |
 | [`isValidAllowedHost`](visualize/server.ts.md#interface-isValidAllowedHost) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:222-224` |
 | [`loadViewerAssets`](visualize/assets.ts.md#interface-loadViewerAssets) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/assets.ts:52-67` |
 | [`startViewer`](visualize/server.ts.md#interface-startViewer) | function | ×1 | ×1 | Serves until `stop()`; rejects for an invalid host or allowed host, an address that cannot be bound or no free port. | `packages/memory-store/ts/repo_map/visualize/server.ts:253-280` |
@@ -71,7 +71,7 @@ export async function exportViewer(viewerExport: ViewerExport): Promise<void>
 
 An unknown repository or a failing read rejects before anything is written.
 
-**`findAvailableRepository`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:144-152` · function · ×1 files · ×1 uses
+**`findAvailableRepository`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:143-151` · function · ×1 files · ×1 uses
 
 ```ts
 export function findAvailableRepository(repositories: readonly KnownRepository[], name: string): KnownRepository

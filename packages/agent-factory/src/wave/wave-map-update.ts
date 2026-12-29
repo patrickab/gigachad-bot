@@ -18,7 +18,7 @@ import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
 import { ownChangeBase } from "../central-worktree/central.ts";
-import { mapGaps, overviewsUpFrom } from "../task/map-gaps.ts";
+import { overviewsUpFrom, staleMapPages } from "../task/map-gaps.ts";
 import type { WaveUpstream } from "./wave-links.ts";
 import { centralWithSources } from "./wave-queue.ts";
 import type { WaveFold } from "./wave-record.ts";
@@ -78,9 +78,9 @@ async function ownChange(fold: WaveFold, upstreams: readonly WaveUpstream[]): Pr
 async function stalePages(repo: string, { tip, base }: OwnChange): Promise<StalePage[]> {
   const changedPaths = await diffPaths(runCommand, repo, base, tip);
   if (changedPaths.length === 0) return [];
-  const gaps = await mapGaps(repo, changedPaths, { store: await repoStoreName(repo), commit: tip });
-  const notes = gaps.staleNotes.map((path): StalePage => ({ kind: "note", path }));
-  const overviews = gaps.staleOverviews.map(({ directory }): StalePage => ({ kind: "overview", path: directory }));
+  const stale = await staleMapPages(repo, changedPaths, { store: await repoStoreName(repo), commit: tip });
+  const notes = stale.staleNotes.map((path): StalePage => ({ kind: "note", path }));
+  const overviews = stale.staleOverviews.map(({ directory }): StalePage => ({ kind: "overview", path: directory }));
   const byPath = (first: StalePage, second: StalePage) => first.path.localeCompare(second.path);
   return [...notes.sort(byPath), ...overviews.sort(byPath)];
 }

@@ -8,15 +8,15 @@
 #   factory/gates.sh --with-changed-desktop
 #                                         every step but desktop, in full, then desktop when `--changed desktop` would run it
 #                                         and the others passed
-#   factory/gates.sh --affected           the type checks, openapi and only the tests the change affects: what blocks a merge
+#   factory/gates.sh --affected [STEP...] the type checks, openapi and only the tests the change affects: what blocks a merge
 #                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed,
 #                                         and what `add_checks_of_generated_files_and_manifests` adds)
 #   factory/gates.sh TEST...              only these tests, paths from the repository root: `tests/*.py`, those of a Python
 #                                         package, `src/lib/NAME/tests/*.py`, or a pytest node id in one of both
 #                                         (with the throwaway database), `src/frontend/**` (vitest),
-#                                         `genai-host/**` and `packages/**` (bun test), `src/c4/*` (node --test). Prints each
-#                                         step's full output. FILE::CASE runs one case of a bun or vitest file
-#   factory/gates.sh --timeout SECONDS TEST...  with this limit per test
+#                                         `genai-host/**` and `packages/**` (bun test), `src/c4/*` (node --test). Prints the
+#                                         last 200 lines of each step's log. FILE::CASE runs one case of a bun or vitest file
+#   factory/gates.sh --timeout SECONDS TEST...  with this limit per test; refused with tests of src/c4
 #   factory/gates.sh --again TEST...      also when the same tests failed on these files before
 #   factory/gates.sh packages/NAME:SCRIPT one package.json script of a package (`packages/harness-bridge:types`)
 #   factory/gates.sh --fix ...            ruff and eslint first repair the changed files, then `lint` checks what is left
@@ -25,25 +25,31 @@
 #   factory/gates.sh --times [RUN]        print the test times a run recorded, slowest first, and run nothing. RUN is a folder in
 #                                         `<git common dir>/check-logs/`, by default the newest with times
 #
-# - Hermetic: the steps run under `env -i` with only HOME, USER, PATH, LANG, TERM and TMPDIR, so nothing a parent
-#   exports (run.sh's GIGACHAD_*, the production unit, a Pi session, the factory engine) changes a result
+# - Hermetic: the steps run under `env -i` with HOME, USER, PATH, LANG, TERM and TMPDIR, so nothing else a parent
+#   exports (run.sh's GIGACHAD_*, the production unit, a Pi session, the factory engine) changes a result. Beside them they
+#   see this script's GIGACHAD_CHECK_CLEAN and GIGACHAD_MACHINE_FILE (below) and, where set, FACTORY_SLOT_HELD,
+#   FACTORY_TEST_JOBS and POSTGRES_TEST_DATABASE_URL
 # - The machine file (packages/machine-settings): the script takes `cores` from the caller's file through
 #   scripts/machine-settings.sh, and `factory slot` sees that file too. The steps get a GIGACHAD_MACHINE_FILE that does not
 #   exist, so no test depends on the machine. A refused file is 75, unless FACTORY_TEST_JOBS makes it unneeded
 # - All steps but desktop run in parallel (`run_steps`), agent-factory's suite beside the other packages (`check_packages`), at
 #   low priority (`nice`): the app, its backend and genai-host stay responsive while a check runs
-#   - In a large run (`booking_use`) python and packages start after the frontend, and the suites share the workers
-#     (`share_of_workers`): all suites at once, each with all workers, start about four times as many as there are cores
+#   - In a large run (`booking_use`: more than half of the test files of python, the frontend or agent-factory) python and
+#     packages start after the frontend, and the suites share the workers (`share_of_workers`). A named run starts everything
+#     at once, each step with all workers. Why: all suites at once, each with all workers, start about four times as many as
+#     there are cores
 #   - Measured with the full run on 12 booked cores, means of 3: all at once 125 s and 1199 CPU seconds, so 111 s and 1026
 #   - Two full runs side by side on 16 cores took 166 s, one after the other 2 times 100 s, but each used 25 percent more CPU
 # - Core budget: a run with a step that needs cores (`needs_cores`) books them once for all its steps: it starts itself
 #   again as `factory slot --use suite|probe -- bash factory/gates.sh --booked-steps` (`run_booked_steps`). That inner run takes the
 #   selection from a file, runs the steps and leaves their exit codes in another; the outer one selects, repairs and
-#   reports. Steps that hang do not keep the cores (`watch_steps`). Nothing is booked inside a booking (FACTORY_SLOT_HELD), without a `factory` that has `slot`, or by --dry-run
+#   reports. Steps that take longer than 30 minutes, the wait for cores not counted, are ended as a broken environment, so
+#   that one that hangs does not keep the cores (`watch_steps`). Nothing is booked inside a booking (FACTORY_SLOT_HELD, as in
+#   the factory's own gate runs), without a `factory` that has `slot`, or by --dry-run
 # - Output, once all ended: a passed step is one line (and one per flaky run), a failed one the summary of its failures
 #   (`summary`: failing tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
-#   `<git common dir>/check-logs/` (the last 20 runs, and the last 20 with test times). The factory hands this output to
-#   the coder
+#   `<git common dir>/check-logs/` (the last 20 runs, and the last 20 with test times). The factory hands the last
+#   4000 characters of this output to the coder
 # - Named run (`is_named_run`): at least one argument is a test file or case, without --changed, --affected and
 #   FACTORY_OWN_TESTS. It serves an agent that debugs one test, so each call is one honest attempt:
 #   - Every named test runs once, also when it is named twice: nothing is retried and a failure leaves out the trailer. A
@@ -55,17 +61,17 @@
 #     bun and vitest cannot end a test that blocks its thread, pytest (`write_pytest_limit`) none that is stuck in C code
 #   - A failure is stored in `<git common dir>/check-failed` when all arguments are named tests: the same tests, in any order,
 #     with the same limit in the same worktree answer with it until a file changes (`worktree_state`; ignored files do not
-#     count) or --again runs them. Not stored: a run in which a test got to no result (`ran_to_its_end`; a pytest file that
-#     does not import is one) or a file changed, and a broken environment
+#     count), --again runs them or it is 8 days old. Not stored: a run in which a test got to no result (`ran_to_its_end`; a
+#     pytest file that does not import is one) or a file changed, and a broken environment
 #   - FACTORY_TEST_REPORT, set by the `factory slot` around the process that runs the steps, names the file that gets
 #     the outcome per named test (`write_test_report`). It and PI_SESSION_ID, which tells this script's own `factory slot`
 #     whose run it is, pass the clean environment, but reach no step
 # - FACTORY_PROGRESS, set by the factory around a gate, names the file that always holds how many of the selected test files
-#   are done (`watch_progress`, factory/test_progress.py). Not written by a run of named tests
-# - Skipped tests: below a step, passed or failed, one `skipped:` line per reason with the number of tests and their names
-#   (`skipped_tests`). pytest and node tell the reason, bun and vitest only the names. A step `--reuse` skips repeats the lines
+#   are done, c4's not counted (`watch_progress`, factory/test_progress.py). Not written by a run of named tests or --dry-run
+# - Skipped tests: below a step, passed or failed, one `skipped:` line per reason with the number of tests and the names of
+#   at most 20 (`skipped_tests`). pytest and node tell the reason, bun and vitest only the names. A step `--reuse` skips repeats the lines
 #   of its recorded pass
-# - A suite that runs in full (but c4) leaves its test times beside the logs (`measure_suite`, factory/suite_times.py): the runner's
+# - A suite that runs in full (but c4; a package's only in a run that covers every package) leaves its test times beside the logs (`measure_suite`, factory/suite_times.py): the runner's
 #   JUnit report, the duration, the CPU time and the load average. No record, or a broken one, fails no run
 # - The last lines of a failed run name per failed step the command that reruns only what failed (`rerun: ...`). A
 #   failure no test or script can be named for, or too many to name in the output the factory keeps, reruns its whole step
@@ -73,46 +79,61 @@
 #   (`reruns_trailer`), read by `innerReruns` in packages/agent-factory/src/task/gates.ts. Without it the factory repeats
 #   a failed run whole, which rescues flaky failures. So it is left out when one failure was neither run again here nor
 #   one of lint, types or openapi, which cannot end differently (`is_settled`). Names are arguments of this script
-# - Exit 0 passed, 1 a step failed, 75 (EX_TEMPFAIL) the environment is broken (missing tools or packages, an empty
-#   submodule, a refused machine file): the factory blocks the task as `infra` instead of asking the coder to fix it.
-#   Last line: the reason
-# - --changed: the change is the diff from the merge base with the target branch (the repo's default branch, origin's
-#   HEAD, else local `main`, else `master`) to the working tree, untracked files included. Paths map to steps
-#   (`set_reached_steps`); any path no rule knows, and a missing merge base, run every step but desktop. Within a step only what the
-#   change reaches: `types` the TypeScript projects and packages it touches (none for Python alone) and the packages that
-#   depend on those (`with_dependent_packages`), `lint` eslint on the changed
-#   frontend files (all of them when eslint's config or the packages changed), `types` also ty and the import rules for a
-#   Python file of src/ or perf/ (see below), vitest the tests the changed files import (`vitest --changed`, all when a package or
-#   config file changed). A suite whose bun or vitest configuration loads a changed file before the tests runs in full,
-#   whatever package the file lies in (`select_suites_set_up_with`, also with --affected)
-# - --with-changed-desktop: one call, so one booking, for the full run and a desktop build the change needs. The change
-#   only decides about desktop: the other steps and their --reuse keys are those of a run without it. The desktop build
-#   starts only when every other step passed, a reused pass included: else the run ends as those steps alone would, says
+# - Exit 0 passed or no step reaches the change, 1 a step failed, 2 refused arguments, 75 (EX_TEMPFAIL) the environment is
+#   broken (missing tools or packages, an empty submodule, a refused machine file, a PostgreSQL container that does not come
+#   up, steps that hang): the factory blocks the task as `infra` instead of asking the coder to fix it. Last line: the reason.
+#   A missing .venv ends with 1, not 75 (`python_bin`)
+# - --changed: the change is the diff from the merge base with the target branch (the local branch named as origin's
+#   HEAD, else `main`, else `master`) to the working tree, untracked files included. Paths map to steps
+#   (`set_reached_steps`): documentation reaches none, a path no rule knows every step but desktop. Without a merge base nothing
+#   is narrowed: the named steps run in full, or all of them, desktop included. Within a step only what the change reaches:
+#   - `types`: the TypeScript projects and packages it touches (none for Python alone), the packages that depend on those
+#     (`with_dependent_packages`) and the projects that compile against them: the frontend also for packages/harness-bridge,
+#     the map explorer's zoom, and wire.ts and layout.ts of src/c4, genai-host and pi-extensions for each other, any package
+#     and the TypeScript of perf/ and agents/; all of them for a path no rule knows. ty and the import rules for a Python
+#     file of src/ or perf/ (see below)
+#   - `frontend`: the tests that import a changed file (`vitest --changed`), all of them for a configuration or manifest at the
+#     top of src/frontend, src/frontend/packages/ and the map explorer's stylesheet
+#   - `lint`: eslint on the changed frontend files, all of them for the paths that run every frontend test and for a path no
+#     rule knows
+#   - `packages`: the packages it touches, all of them for a path no rule knows
+#   - python, genai-host, openapi, c4 and desktop run whole
+#   - A suite whose bun or vitest configuration loads a changed file before the tests runs in full, whatever package the file
+#     lies in (`select_suites_set_up_with`, also with --affected)
+# - --with-changed-desktop: one call, so one booking, for the full run and a desktop build the change needs (without a merge
+#   base always). The change only decides about desktop: the other steps and their --reuse keys are those of a run without
+#   it. The desktop build starts only when every other step passed, a reused pass included: else the run ends as those steps alone would, says
 #   that desktop was not built and records no pass of it. The build has a time limit of its own, counted from its start.
 #   Refused with step names, tests, --changed and --affected
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
-#   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's types and
-#     import rules as --changed does: two branches can each keep the rules and break them together. A change
-#     of ty's baseline alone runs only ty
+#   - Without a merge base it narrows nothing, as --changed: every step runs in full, `lint` and desktop too
+#   - With one it never runs `lint`, and checks every TypeScript project's and package's types, Python's types and import rules
+#     as --changed does: two branches can each keep the rules and break them together. A change of ty's baseline alone runs
+#     only ty, one of documentation alone nothing
 #   - Keeps desktop for a change that reaches it: no test stands in for the build
-#   - A path the graph cannot judge (`is_judged_by_imports`) runs the steps --changed maps it to in full, tests a graph
+#   - A path the graph cannot judge (`is_judged_by_imports`: configuration, fixtures, conftest.py, a deleted or untracked
+#     file, anything but Python and TypeScript sources) runs the steps --changed maps it to in full, tests a graph
 #     misses because they load code by path or package name are searched for (`unseen_users`)
-#   - In doubt a test runs: most files of packages/agent-factory start runners by path, so its suite runs nearly whole
-# - --fix repairs before any step starts, so every step checks the repaired files. It never fails by itself
+#   - In doubt a test runs: the files of packages/agent-factory that find modules by path count as changed with any of its
+#     sources, and every test of its suite imports one of them, so the suite runs whole
+# - --fix repairs before any step starts, so every step checks the repaired files. It never fails by itself, and repairs
+#   nothing in a run without `lint` or one that reuses its pass
 # - --reuse: a step that passed is recorded in `<git common dir>/check-passed` under a hash of the files whose change
 #   reaches it (untracked ones included), shared configuration (`SHARED_INPUTS`), submodule files, the machine's programs
 #   (`toolchain`), the installed Python packages and the step's scope. Not when tests skipped for a missing database or
-#   missing C4 packages, nor when one of these changed during the run. A pass counts for 7 days. Run again on the
+#   missing C4 packages, nor when one of these changed during the run. A pass counts for 8 days (`find -mtime +7`). Run again on the
 #   same, it is skipped: a fix in the backend repeats no frontend test. A run narrowed to some tests has a scope of its
 #   own, so its pass never counts for the whole step. A step's test that starts to read a file outside its paths needs a
 #   line in `set_reached_steps`: merge_gates reuse passes too, so no later run would catch the gap. Python tests run the
-#   factory's CLI and select from the whole tree: any code outside src/desktop counts as read by them (`step_inputs`)
-# - Every test runner gets the booked cores as workers (FACTORY_TEST_JOBS), in a large run a share of them; without a
-#   booking every core of the machine but one, at most 10 (`test_workers`). Each pytest worker has a database of its own; a single Python test file needs none and
-#   runs in pytest's own process. Flaky tests, except in a named run: failed pytest tests run once more, alone
+#   factory's CLI and select from the whole tree: every file but documentation and src/desktop counts as read by them, as do all
+#   packages for openapi and the whole tree for desktop (`step_inputs`)
+# - Every test runner gets the booked cores as workers (FACTORY_TEST_JOBS), in a large run a share of them, memory-store's at
+#   most 3 but in a named run; without a booking every core of the machine but one, at most 10 (`test_workers`).
+#   Each pytest worker has a database of its own; a single Python test file needs none and runs in pytest's own process. Flaky tests, except in a named run: failed pytest tests run once more, alone
 #   (`--last-failed`), vitest and bun retry a failed test once, and their failed test files run once more, alone
 #   (`step_frontend`; `test_package`, which runs every bun suite but named tests). What passes on the rerun passes the step, a `flaky:`
-#   line below the step's names it
+#   line below the step's names it. A vitest or bun run stays failed when not all of its failures
+#   name a test file, as after a run of several files that broke off
 # - A run owns what it creates (`own_run`): its temp folder `gates.<random>`, the TMPDIR of every step, the processes that
 #   have it as TMPDIR, and its PostgreSQL container. An owner process in a session of its own removes them when the run
 #   ends, by itself or by a signal to the script or its process group, SIGKILL included. The run waits for that. A daemon
@@ -120,10 +141,10 @@
 # - Postgres-backed tests run against a PostgreSQL container of the run: compose.yaml's image, a random loopback port, the
 #   data in RAM and never synced. Without Docker or the image, which is never downloaded, they skip and the run says so; a
 #   container that does not come up is 75. POSTGRES_TEST_DATABASE_URL, when set, is used as is
-# - A worktree uses its main checkout's .venv (factory worktrees have none). Missing node_modules (a worktree whose
-#   copy is still running) are waited for, an empty submodule is copied from the main checkout. A worktree whose
+# - A worktree without a .venv of its own uses its main checkout's (`agent-worktree` makes one). Missing
+#   node_modules (a worktree whose copy is still running) are waited for, up to 5 minutes, an empty submodule is copied from the main checkout. A worktree whose
 #   lockfile (bun.lock at the root, src/frontend/package-lock.json) differs from the one its node_modules came from installs
-#   its own (frozen, the lockfile untouched; HOME holds bun's cache and the ssh key of git packages); a failed install is 75.
+#   its own (frozen, the lockfile untouched; HOME holds the package managers' caches); a failed install is 75.
 #   So does a worktree whose node_modules lack a package or workspace link of the lockfile (`package_faults`): a copy made
 #   while the main checkout installed. The main checkout only reports such a fault, as 75, with the command that repairs it
 # - c4 runs the diagram service's own tests (src/c4), whose types node strips unchecked: `types` checks them. Its
@@ -132,11 +153,12 @@
 # - Python tests lie in tests/ and in src/lib/NAME/tests/, the tests of a package. All are one suite: the full python step
 #   leaves it to `testpaths` in pyproject.toml, which must name both places, as must every pattern for Python tests here
 #   - A change of a package's tests reaches lint and python alone, one of its pyproject.toml also types and openapi
-# - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules) and
-#   the frontend with eslint
-# - Python of src/lib, src/backend and perf/ but its tests, configured in pyproject.toml: `types` checks it with ty against the
-#   known errors in ty-baseline.json, and its import rules with import-linter (`backend` imports `lib`, never the reverse; no cycles;
-#   factory/import_packages.py defines the rule type for a list of packages). Both check all of it, and with
+# - lint checks Python files changed against the merge base with origin/master (the tree predates ruff's rules), those of
+#   packages/ left out, and the frontend with eslint
+# - Python, configured in pyproject.toml: `types` checks src/lib without its packages' tests, src/backend and perf/ with ty
+#   against the known errors in ty-baseline.json, and the import rules of src/lib and src/backend with import-linter (`backend`
+#   imports `lib`, never the reverse; no cycles; factory/import_packages.py defines the rule type for a list of packages). Both
+#   check all of it, and with
 #   --changed or --affected only when the change holds a Python file of src/ or perf/ that is no test, a package's pyproject.toml, a path
 #   no rule knows (the root's pyproject.toml is one) or, for ty alone, the baseline
 # - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`), then
@@ -146,21 +168,22 @@
 #   or the WebKitGTK headers: 75
 # - openapi compares the frontend's generated files with their sources and fails when a committed one differs:
 #   - the API types (src/frontend/lib/client/generated/openapi.ts) with the backend's schema, without database or network.
-#     A backend change reaches it through the every-step rule
+#     Every Python file of src/ but the tests reaches it, as does a package's pyproject.toml
 #   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory and the agent
 #     definitions in agents/, whose descriptions the actions' help holds (scripts/sync-factory-answers.sh --check)
 #   - the Python models (src/lib/NAME/generated_models.py) and the factory's published types with the answer schemas of
-#     packages/agent-factory and genai-host/src, by the same command
+#     packages/agent-factory and genai-host/src and the contracts in agents/, by the same command
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
 #   - A wave task's merge compares only the one its paths can change: the API types cost seconds, as they load the backend.
 #     Such a pass never counts for the whole step (`step_scope`)
 # - The root package.json is a bun workspace of agents, genai-host, packages/*, perf and src/c4: one bun.lock and one node_modules at the root.
-#   packages/<name>/ are libraries with their own package.json, README, types and tests. The `types` step runs
+#   packages/<name>/ are packages with their own package.json, README, types and tests. The `types` step runs
 #   `bun run types` and the `packages` step the tests in each package (with --changed: each one a change reaches),
 #   agent-factory's without src/scenarios/, its release's check. A run without the `types` step checks the types in the
-#   `packages` step (`run_package_script`). A package change also reaches genai-host's steps, which import them
-# - pi-extensions/ has no packages and no tests of its own: types cover it with genai-host's node_modules
-#   (pi-extensions/tsconfig.json). The factory plugin is not here: it is a Pi user extension, tested in its own repo
+#   `packages` step (`run_package_script`), a run of named tests none. A package change also reaches genai-host's steps, which import them
+# - pi-extensions/ has no packages and no tests of its own: types cover it with the root's node_modules
+#   (pi-extensions/tsconfig.json). The factory's Pi extension is not here: it lies in packages/agent-factory/src/pi and is
+#   tested there
 set -euo pipefail
 
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -605,8 +628,10 @@ if [[ $changed_mode -eq 1 ]]; then
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
             type_projects=()
-            # The frontend compiles against harness-bridge's contract, a test of it against the map explorer's zoom.
-            grep -qE "^(src/frontend|packages/harness-bridge)/|^$EXPLORER_ZOOM\$" <<<"$paths" && type_projects+=(frontend)
+            # The frontend compiles against harness-bridge's contract and the diagram service's wire types, its tests
+            # against the service's layout and the map explorer's zoom.
+            grep -qE "^(src/frontend|packages/harness-bridge)/|^src/c4/(wire|layout)\.ts\$|^$EXPLORER_ZOOM\$" <<<"$paths" &&
+                type_projects+=(frontend)
             # The extensions compile against genai-host's packages and types, a test of genai-host against an extension's.
             grep -qE '^(genai-host|pi-extensions|packages)/|^(perf|agents)/.*\.(ts|json)$' <<<"$paths" &&
                 type_projects+=(genai-host pi-extensions)

@@ -16,8 +16,11 @@ const withUnknownKeys = {
   extra: { anything: [1, "two"] },
   waves: LIST.waves.map((wave) => ({ ...wave, futureField: 42 })),
 }
-const firstRow = LIST.tree.now[0]
-const rowsNotArray = { ...LIST, tree: { ...LIST.tree, now: [{ ...firstRow, rows: "none" }, ...LIST.tree.now.slice(1)] } }
+const [firstAgent, ...otherAgents] = LIST.agents.rows
+const sessionIdsNotArray = { ...LIST, agents: { ...LIST.agents, rows: [{ ...firstAgent, sessionIds: "none" }, ...otherAgents] } }
+// A factory released before version 2 answers `tree` and no `unknown`
+const listOfVersion1 = { ...LIST, version: 1, unknown: undefined, tree: { unknown: [] } }
+const UNREADABLE_WAVE = { kind: "wave", id: "wave-1", why: "its log cannot be read" }
 type Logs = typeof BRAINSTORM.logs
 type LogItem = Logs[keyof Logs]["items"][number]
 const withoutFields = (item: LogItem, fields: string[]) => Object.fromEntries(Object.entries(item).filter(([key]) => !fields.includes(key)))
@@ -84,6 +87,9 @@ const detailsWithPart = (part: object) => ({ ...DETAILS, plans: { "plan-1": { ke
 type Case = [name: string, action: FactoryAnswerAction, value: unknown, problemPart: string | null]
 const CASES: Case[] = [
   ["the waves.list sample", "waves.list", LIST, null],
+  ["a waves.list answer naming an unreadable wave", "waves.list", { ...LIST, unknown: [UNREADABLE_WAVE] }, null],
+  ["an unknown without its reason", "waves.list", { ...LIST, unknown: [{ ...UNREADABLE_WAVE, why: undefined }] }, "unknown[0].why is missing"],
+  ["a waves.list answer of version 1", "waves.list", listOfVersion1, null],
   ["the brainstorm.get sample", "brainstorm.get", BRAINSTORM, null],
   ["the slim brainstorm.get sample", "brainstorm.get", SLIM, null],
   ["a settled plan's cost as text", "brainstorm.get", slimWithCostText, "settledPlans.plan-1.cost is string"],
@@ -101,7 +107,7 @@ const CASES: Case[] = [
   ["null", "waves.list", null, "(answer)"],
   ["a string", "plans.get", "waves", "(answer)"],
   ["an array", "brainstorm.get", [BRAINSTORM], "(answer)"],
-  ["a row's rows not an array", "waves.list", rowsNotArray, "tree.now[0].rows"],
+  ["an agent's sessionIds not an array", "waves.list", sessionIdsNotArray, "agents.rows[0].sessionIds"],
   ["an idea without parked", "brainstorm.get", ideaWithoutParked, null],
   ["a nested brainstorm's idea without parked", "waves.list", { ...LIST, brainstorm: ideaWithoutParked }, null],
   ["a parked plan", "brainstorm.get", planParked, null],
@@ -130,7 +136,7 @@ const CASES: Case[] = [
   ["an unreadable map with its note", "map.agentView", { ...CAPTURED_MAP_AGENT_VIEW, parts: [], note: "No map" }, null],
 ]
 
-const SESSION_ANSWER = { version: 1, waveRows: [{ ...LIST.waves[0], endedAt: null }], activeAgents: LIST.agents.rows, cost: null, brainstormRef: null }
+const SESSION_ANSWER = { version: 2, waveRows: [{ ...LIST.waves[0], endedAt: null }], activeAgents: LIST.agents.rows, cost: null, brainstormRef: null }
 const SESSION_PARTS = ["waveRows", "activeAgents", "cost", "brainstormRef"] as const
 type PartsCase = [name: string, parts: readonly WavesListPart[], value: unknown, problemPart: string | null]
 const PARTS_CASES: PartsCase[] = [
@@ -139,8 +145,8 @@ const PARTS_CASES: PartsCase[] = [
   ["an answer lacking a part asked", SESSION_PARTS, { ...SESSION_ANSWER, cost: undefined }, "waves.list: cost is missing"],
   ["a malformed part asked", SESSION_PARTS, { ...SESSION_ANSWER, waveRows: [{ ...SESSION_ANSWER.waveRows[0], counts: 3 }] }, "waveRows[0].counts is number"],
   ["a wave row without its end", SESSION_PARTS, { ...SESSION_ANSWER, waveRows: LIST.waves }, "waveRows[0].endedAt is missing"],
-  ["a malformed part not asked", ["waves"], { version: 1, waves: LIST.waves, tree: "none" }, "tree is string"],
-  ["a newer version", ["waves"], { version: 2, waves: LIST.waves }, "the frontend is older than the factory"],
+  ["a malformed part not asked", ["waves"], { version: 2, waves: LIST.waves, agents: "none" }, "agents is string"],
+  ["a newer version", ["waves"], { version: 3, waves: LIST.waves }, "the frontend is older than the factory"],
 ]
 
 describe("parseFactoryAnswer of a waves.list call with parts", () => {

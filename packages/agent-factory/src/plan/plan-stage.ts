@@ -18,19 +18,20 @@
  * - A landing that waits on uncommitted files of the target's checkout is poked by nothing: the runner of the wave that
  *   ran it keeps looking (`landFinishedPlan` answers true) instead of resting
  */
-import { isPlanLanded, isPlanSetAside, lastEndedWave, planConflictOf, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
+import { isPlanBuilt, isPlanLanded, isPlanSetAside, lastEndedWave, planConflictOf, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
 import { removePlanCheckouts } from "../base/dependency-checkouts.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import type { PlanState } from "../answers.ts";
 import { readPlanState } from "./plan-state.ts";
-import { errorText, FactoryError, oneLine } from "../base/util.ts";
+import { errorText } from "../base/util.ts";
 import { upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, readWave } from "../wave/wave-store.ts";
 import { targetMoved } from "../central-worktree/central.ts";
 import type { LandPlanStore, PlanLanding } from "./plan-landing.ts";
+import { landingFailureText, noteFailureOnce } from "./plan-notes.ts";
 
 /**
  * Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the
@@ -76,12 +77,9 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
   // A store the approval has not made yet has no wave for its specifications.
   if (storeStates.length < shares.length) return false;
   const waves = (await Promise.all(storeStates.map(wavesOfPlan))).flat();
-  const isEveryWaveFinal = waves.every((wave) => waveFinal(wave.fold.stage));
-  if (!isEveryWaveFinal && planConflictOf(fold) !== null) await targetMoved(plan.repo, plan.target);
-  const mergedWaves = waves.filter((wave) => wave.fold.stage === "merged");
-  const merged = new Set(mergedWaves.flatMap((wave) => wave.fold.specifications ?? []));
-  const isEverySpecificationMerged = shares.every((share) => share.specifications.every((id) => merged.has(id)));
-  if (!isEveryWaveFinal || mergedWaves.length === 0 || !isEverySpecificationMerged) return false;
+  const isWaveOpen = waves.some((wave) => !waveFinal(wave.fold.stage));
+  if (isWaveOpen && planConflictOf(fold) !== null) await targetMoved(plan.repo, plan.target);
+  if (!isPlanBuilt(waves, shares.flatMap((share) => share.specifications))) return false;
 
   const unlanded: PlanState[] = [];
   for (const store of storeStates) if (!(await isPlanLanded(store.plan))) unlanded.push(store);
@@ -111,12 +109,6 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
   return false;
 }
 
-/** The note of a store's failed landing; the message of an error that is not the factory's own, e.g. git's, on one line. */
-function landingFailureText({ plan, repo }: PlanState, error: unknown): string {
-  const reason = error instanceof FactoryError ? error.message : oneLine(errorText(error));
-  return `plan ${planNameOf(plan)}: plans.finish of ${plan} (repository ${repo}) did not land, the stores after it wait: ${reason}`;
-}
-
 /**
  * Finishes the interrupted landing of `store`, if it has one; false when that failed. The due plans'
  * sweep tries again every few minutes, so the same failure is noted once.
@@ -128,10 +120,7 @@ async function finishInterruptedLanding(store: string, fold: WaveFold, landPlanS
     await landPlanStore(store, { origin: fold.origin ?? undefined, env: undefined });
     return true;
   } catch (error) {
-    const text = landingFailureText(state, error);
-    const { events } = await readWave(fold.id);
-    const isNoted = events.some((event) => event.kind === "note" && event.text === text);
-    if (!isNoted) await noteToSupervisor(fold.id, text, null, "plan_failed");
+    await noteFailureOnce([await readWave(fold.id)], landingFailureText(state, error));
     return false;
   }
 }

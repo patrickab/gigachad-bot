@@ -1,8 +1,7 @@
 /**
  * Agent records (contract agent-records): one record per launch of an agent, in its caller's log
  * `<factory home>/agents/<callerKey>.jsonl`, so a reader finds an agent's sessions from records, not from a role's paths.
- * - Written only by the two launch points before the agent's first turn: `runTaskCommand` (`runner.ts`) and `runRoleChildOnce`
- *   (`role-child.ts`); a rerun or follow-up in the same session appends another record
+ * - Written by `recordThreadLaunch` (`thread-launch.ts`) before the agent's first turn; a rerun or follow-up in the same session appends another record
  * - `handleRecords` is the one lookup of an agent by its handle (or a unique id prefix of it)
  * - `sessionFile` is the one finder of a session's file, `sessionEntries` and `lastSessionEntry` (read backwards from the
  *   end, for a caller that asks often) its readers, for launchers and readers alike

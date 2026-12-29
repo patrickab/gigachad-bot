@@ -2,16 +2,18 @@
 
 The shared lifecycle of detached background jobs: start, state, listing, stop and the runner's end.
 
-Gate proofs, land hooks, scouts and the architect all run as their own processes that outlive the call that started them. Each kind supplies its paths, record and work; this file handles the pid lock and tells running, ended and interrupted jobs apart. Tasks and waves have lifecycles of their own.
+Gate proofs, land hooks, scouts, the architect and the planner run as their own processes that outlive the call that started them. Each kind supplies its paths, record and work; this file handles the pid lock and tells running, ended and interrupted jobs apart, and also keeps the job records of the two plan agents, architect and planner. Tasks and waves have lifecycles of their own.
 
 Consumes:
 - A job kind's description: runner file, lock and log paths, how its record is read and when it counts as ended
 - The pid locks and the detached spawn of the factory
+- memory-store's append-only log and the factory home, for the plan agents' job records
 
 Provides:
 - A job whose runner died reads as interrupted, never as running
 - Undoing of a job's declaration when its runner does not start
 - Listing of the jobs one Pi session started, leaving out those whose record cannot be read
+- For plan agents, the record layout `<factory home>/<folder>/<URI-encoded id>/` with `log.jsonl`, `lock` and `runner.log`, and an empty marker `<directory>.changed` rewritten after every logged event
 
 Invariants:
 - The lock is read before the record, and a runner writes its end before it gives the lock up; swapping either order can show a finished job as interrupted
@@ -19,9 +21,11 @@ Invariants:
 
 State:
 - The lock and log file of each job, at paths its kind chooses
+- The plan agents' event logs and change markers below the factory home
 
 Facts:
 - A runner whose work throws exits with 1 after releasing the lock; the error goes only to its log
+- A change marker that cannot be written fails nothing: the event is already recorded
 
 ## Directory
 
@@ -29,6 +33,7 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/base/home.ts`](home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](lock.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](util.ts.md)
@@ -60,18 +65,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`JobKind`](#interface-JobKind) | interface | ×9 | ×9 | A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record. | `packages/agent-factory/src/base/job.ts:16-31` |
-| [`readJob`](#interface-readJob) | function | ×9 | ×12 |  | `packages/agent-factory/src/base/job.ts:68-73` |
-| [`runJob`](#interface-runJob) | function | ×9 | ×9 | The runner process's main: `run` writes the kind's end, then the lock is given up and the process exits. | `packages/agent-factory/src/base/job.ts:90-100` |
-| [`startJob`](#interface-startJob) | function | ×9 | ×11 | Starts job `id`'s runner under its lock: `declare` runs while this process holds it, `discard` undoes it when the… | `packages/agent-factory/src/base/job.ts:40-66` |
-| [`Job`](#interface-Job) | interface | ×3 | ×3 |  | `packages/agent-factory/src/base/job.ts:33-37` |
-| [`jobsOf`](#interface-jobsOf) | function | ×2 | ×2 | The jobs Pi session `origin` started; a job whose record does not read is skipped. | `packages/agent-factory/src/base/job.ts:76-79` |
-| [`stopJob`](#interface-stopJob) | function | ×2 | ×2 |  | `packages/agent-factory/src/base/job.ts:81-87` |
-| [`JobState`](#interface-JobState) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/job.ts:13` |
+| [`JobKind`](#interface-JobKind) | interface | ×9 | ×9 | A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record. | `packages/agent-factory/src/base/job.ts:21-36` |
+| [`runJob`](#interface-runJob) | function | ×9 | ×9 | The runner process's main: `run` writes the kind's end, then the lock is given up and the process exits. | `packages/agent-factory/src/base/job.ts:125-135` |
+| [`startJob`](#interface-startJob) | function | ×9 | ×10 | Starts job `id`'s runner under its lock: `declare` runs while this process holds it, `discard` undoes it when the… | `packages/agent-factory/src/base/job.ts:70-96` |
+| [`readJob`](#interface-readJob) | function | ×8 | ×11 |  | `packages/agent-factory/src/base/job.ts:98-103` |
+| [`Job`](#interface-Job) | interface | ×3 | ×3 |  | `packages/agent-factory/src/base/job.ts:38-42` |
+| [`jobsOf`](#interface-jobsOf) | function | ×2 | ×2 | The jobs Pi session `origin` started; a job whose record is gone or cannot be read is skipped, the latter logged. | `packages/agent-factory/src/base/job.ts:106-114` |
+| [`planJobRecords`](#interface-planJobRecords) | function | ×2 | ×2 | The records of a plan agent's jobs in `&lt;factory home>/&lt;folder>/`: per job id a directory, the id URI-encoded, with… | `packages/agent-factory/src/base/job.ts:48-67` |
+| [`stopJob`](#interface-stopJob) | function | ×2 | ×2 |  | `packages/agent-factory/src/base/job.ts:116-122` |
+| [`JobState`](#interface-JobState) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/job.ts:18` |
 
 <a id="interface-JobKind"></a>
 
-**`JobKind`** · `packages/agent-factory/src/base/job.ts:16-31` · interface · ×9 files · ×9 uses
+**`JobKind`** · `packages/agent-factory/src/base/job.ts:21-36` · interface · ×9 files · ×9 uses
 
 ```ts
 export interface JobKind<JobRecord>
@@ -79,17 +85,9 @@ export interface JobKind<JobRecord>
 
 A kind of detached job; its own module (proofs, land hooks, scouts, architect) owns its paths and its record.
 
-<a id="interface-readJob"></a>
-
-**`readJob`** · `packages/agent-factory/src/base/job.ts:68-73` · function · ×9 files · ×12 uses
-
-```ts
-export async function readJob<R>(kind: JobKind<R>, id: string): Promise<Job<R>>
-```
-
 <a id="interface-runJob"></a>
 
-**`runJob`** · `packages/agent-factory/src/base/job.ts:90-100` · function · ×9 files · ×9 uses
+**`runJob`** · `packages/agent-factory/src/base/job.ts:125-135` · function · ×9 files · ×9 uses
 
 ```ts
 export async function runJob<R>(kind: JobKind<R>, id: string, run: () => Promise<void>): Promise<never>
@@ -99,7 +97,7 @@ The runner process's main: `run` writes the kind's end, then the lock is given u
 
 <a id="interface-startJob"></a>
 
-**`startJob`** · `packages/agent-factory/src/base/job.ts:40-66` · function · ×9 files · ×11 uses
+**`startJob`** · `packages/agent-factory/src/base/job.ts:70-96` · function · ×9 files · ×10 uses
 
 ```ts
 export async function startJob<R>(
@@ -120,9 +118,17 @@ export async function startJob<R>(
 
 Starts job `id`'s runner under its lock: `declare` runs while this process holds it, `discard` undoes it when the runner did not start.
 
+<a id="interface-readJob"></a>
+
+**`readJob`** · `packages/agent-factory/src/base/job.ts:98-103` · function · ×8 files · ×11 uses
+
+```ts
+export async function readJob<R>(kind: JobKind<R>, id: string): Promise<Job<R>>
+```
+
 <a id="interface-Job"></a>
 
-**`Job`** · `packages/agent-factory/src/base/job.ts:33-37` · interface · ×3 files · ×3 uses
+**`Job`** · `packages/agent-factory/src/base/job.ts:38-42` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface Job<JobRecord>
@@ -130,17 +136,28 @@ export interface Job<JobRecord>
 
 <a id="interface-jobsOf"></a>
 
-**`jobsOf`** · `packages/agent-factory/src/base/job.ts:76-79` · function · ×2 files · ×2 uses
+**`jobsOf`** · `packages/agent-factory/src/base/job.ts:106-114` · function · ×2 files · ×2 uses
 
 ```ts
 export async function jobsOf<R>(kind: JobKind<R>, origin: string): Promise<Job<R>[]>
 ```
 
-The jobs Pi session `origin` started; a job whose record does not read is skipped.
+The jobs Pi session `origin` started; a job whose record is gone or cannot be read is skipped, the latter logged.
+
+<a id="interface-planJobRecords"></a>
+
+**`planJobRecords`** · `packages/agent-factory/src/base/job.ts:48-67` · function · ×2 files · ×2 uses
+
+```ts
+export function planJobRecords<Event extends Record<string, unknown>>(folder: string, kind: ReturnType<typeof record>)
+```
+
+The records of a plan agent's jobs in `<factory home>/<folder>/`: per job id a directory, the id URI-encoded, with
+`log.jsonl`, `lock` and `runner.log`. Every append rewrites the empty marker beside it, `<directory>.changed`.
 
 <a id="interface-stopJob"></a>
 
-**`stopJob`** · `packages/agent-factory/src/base/job.ts:81-87` · function · ×2 files · ×2 uses
+**`stopJob`** · `packages/agent-factory/src/base/job.ts:116-122` · function · ×2 files · ×2 uses
 
 ```ts
 export async function stopJob<R>(kind: JobKind<R>, id: string): Promise<void>
@@ -148,7 +165,7 @@ export async function stopJob<R>(kind: JobKind<R>, id: string): Promise<void>
 
 <a id="interface-JobState"></a>
 
-**`JobState`** · `packages/agent-factory/src/base/job.ts:13` · type · ×0 files · ×0 uses
+**`JobState`** · `packages/agent-factory/src/base/job.ts:18` · type · ×0 files · ×0 uses
 
 ```ts
 export type JobState

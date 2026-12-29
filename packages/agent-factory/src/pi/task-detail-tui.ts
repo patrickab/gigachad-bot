@@ -8,10 +8,12 @@
  */
 import { getMarkdownTheme, type ExtensionContext, type Theme } from "@earendil-works/pi-coding-agent";
 import { Markdown, matchesKey, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import type { TaskView, TreeRow, WaveReview, WaveView } from "../answers.ts";
+import type { TaskView, WaveReview, WaveView } from "../answers.ts";
 import { factoryCall } from "../actions/factory-call.ts";
+import { errorText } from "../base/util.ts";
 import { readArchitectLog } from "../plan/architect.ts";
 import { architectDetail, orchestratorDetail, reviewerDetail, taskDetail } from "../views/task-detail.ts";
+import type { TreeRow } from "../views/view-rows.ts";
 
 /** The part of the terminal's height the window takes. */
 const HEIGHT = 0.85;
@@ -118,7 +120,7 @@ export async function showDetail(ctx: ExtensionContext, target: DetailTarget, ta
             top = 0;
             tui.requestRender();
           })
-          .catch((error: unknown) => ctx.ui.notify(`factory: ${error instanceof Error ? error.message : String(error)}`, "error"));
+          .catch((error: unknown) => ctx.ui.notify(`factory: ${errorText(error)}`, "error"));
       };
       return {
         render(width: number) {

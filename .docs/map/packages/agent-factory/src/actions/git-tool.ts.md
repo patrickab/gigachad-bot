@@ -20,11 +20,11 @@ A scout's read-only `git` tool: runs `git <args>` without a shell, for the histo
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GIT_TOOL`](#interface-GIT_TOOL) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/git-tool.ts:22-37` |
+| [`GIT_TOOL`](#interface-GIT_TOOL) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/git-tool.ts:22-35` |
 
 <a id="interface-GIT_TOOL"></a>
 
-**`GIT_TOOL`** · `packages/agent-factory/src/actions/git-tool.ts:22-37` · constant · ×1 files · ×1 uses
+**`GIT_TOOL`** · `packages/agent-factory/src/actions/git-tool.ts:22-35` · constant · ×1 files · ×1 uses
 
 ```ts
 export const GIT_TOOL: AgentTool

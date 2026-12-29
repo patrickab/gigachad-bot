@@ -35,13 +35,14 @@ import { upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { waveUpstreams } from "../wave/wave-links.ts";
 import { goalsGoneFromPlan } from "../wave/wave-queue.ts";
 import { waveFinal, type FoldedWave } from "../wave/wave-record.ts";
-import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave } from "../wave/wave-store.ts";
+import { listWaves, liveWaveRunners, pokeWave } from "../wave/wave-store.ts";
 import { architectJob, cutOffTurns } from "./architect.ts";
-import { findBrainstorm, lookBrainstorm, type Brainstorm } from "./brainstorm.ts";
+import { findBrainstorm, lookBrainstorm, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
+import { isLandingFailureNoted, noteFailureOnce } from "./plan-notes.ts";
 import { hasDeclarableGoal, planStandings, planStoreWaves, standingLandingFailure, type PlanStanding } from "./plan-standing.ts";
 import { readPlanState } from "./plan-state.ts";
-import { landingLockPath, lastEndedWave, unfinishedLanding } from "./plan-store.ts";
+import { isPlanBuilt, landingLockPath, lastEndedWave, unfinishedLanding } from "./plan-store.ts";
 
 /** The plans that were due, by `plan_name`: the tags of the waves each start declared, or why it failed. */
 export type DuePlans = { due: { plan: string; declared: string[]; error: string | null }[] };
@@ -50,7 +51,6 @@ type JudgedPlan = { record: Item; standing: PlanStanding; specificationIds: stri
 /** `headline` identifies the note: it is written once, whatever `detail` says later. `dependency`: the plan whose wave carries it. */
 type OwnerNote = { dependency: Item; headline: string; detail: string };
 
-const storesOf = (plan: Item) => plan.factory_plans as string[];
 const labelOf = (plan: Item) => `${plan.id} (${plan.plan_name})`;
 
 /** Starts every due plan of `brainstormRepo`'s brainstorm in the current release, each as its own session; none without a brainstorm. */
@@ -111,7 +111,7 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
       notes.push(...(await refusedStartNotes(plan, plans, errorText(error))));
     }
   }
-  if (notes.length > 0) await noteOnce(brainstormRepo, notes);
+  if (notes.length > 0) await noteRefusedStarts(brainstormRepo, notes);
   return { due };
 }
 
@@ -129,7 +129,7 @@ async function wakeFreedWaves(waves: readonly FoldedWave[], env: RunnerEnv | und
 
 /** Pokes the plan's last ended wave when a landing of one of its stores was interrupted or the finished plan was left unlanded. */
 async function wakeInterruptedLanding(plan: JudgedPlan, wavesOfStore: ReadonlyMap<string, FoldedWave[]>, env: RunnerEnv | undefined): Promise<void> {
-  const stores = storesOf(plan.record);
+  const stores = storesOfPlan(plan.record);
   const waves = stores.flatMap((store) => wavesOfStore.get(store)!);
   const wave = lastEndedWave(waves);
   if (wave === undefined) return;
@@ -149,10 +149,10 @@ async function isLandingInterrupted(store: string): Promise<boolean> {
 
 /** Whether the plan could land, its landing did not fail since its last wave ended, and no process works on it. */
 async function isLeftUnlanded(plan: JudgedPlan, waves: FoldedWave[]): Promise<boolean> {
-  if (plan.standing.state !== "running" || !isFinished(plan, waves)) return false;
-  const stores = storesOf(plan.record);
+  if (plan.standing.state !== "running" || !isPlanBuilt(waves, plan.specificationIds)) return false;
+  const stores = storesOfPlan(plan.record);
   const states = (await Promise.all(stores.map(readPlanState))).filter((state) => state !== null);
-  const hasFailed = standingLandingFailure(states, waves) !== undefined || (await isLandingFailureNoted(plan, waves));
+  const hasFailed = standingLandingFailure(states, waves) !== undefined || (await isFailureNotedSinceEnd(plan, waves));
   if (hasFailed) return false;
   const areLanding = await Promise.all(stores.map((store) => lockHeld(landingLockPath(store))));
   const runners = await Promise.all(waves.map((wave) => liveWaveRunners(wave.declaration.id)));
@@ -160,23 +160,14 @@ async function isLeftUnlanded(plan: JudgedPlan, waves: FoldedWave[]): Promise<bo
   return !isWorkedOn && !(await isBeingProven(states));
 }
 
-/** Whether every wave of the plan is final and every specification has a merged one. */
-function isFinished({ specificationIds }: JudgedPlan, waves: FoldedWave[]): boolean {
-  const mergedWaves = waves.filter((wave) => wave.fold.stage === "merged");
-  const mergedIds = new Set(mergedWaves.flatMap((wave) => wave.fold.specifications ?? []));
-  const isEveryWaveFinal = waves.every((wave) => waveFinal(wave.fold.stage));
-  return isEveryWaveFinal && mergedWaves.length > 0 && specificationIds.every((id) => mergedIds.has(id));
-}
-
 /**
- * Whether the plan stage noted a failed landing (`landingFailureText` in `plan-stage.ts`) since the last wave ended.
+ * Whether the plan stage noted a failed landing since the last wave ended.
  * Not every failure is recorded in the plan's log: waking the plan for such a one would repeat its note on every sweep.
  */
-async function isLandingFailureNoted({ record }: JudgedPlan, waves: FoldedWave[]): Promise<boolean> {
+async function isFailureNotedSinceEnd({ record }: JudgedPlan, waves: FoldedWave[]): Promise<boolean> {
   const lastEndedAt = lastEndedWave(waves)?.fold.spent.since ?? "";
-  const failure = `plan ${record.plan_name}: plans.finish of `;
   const wavesWithEvents = await listWaves({ ids: waves.map((wave) => wave.declaration.id) });
-  return wavesWithEvents.some((wave) => wave.events.some((event) => event.kind === "note" && event.at >= lastEndedAt && event.text.startsWith(failure)));
+  return isLandingFailureNoted(String(record.plan_name), wavesWithEvents, lastEndedAt);
 }
 
 /** Whether a gate proof of one of the plans' central branches runs: its runner wakes the plan when it ends. */
@@ -197,7 +188,7 @@ async function isDue(brainstorm: Brainstorm, look: BrainstormLook, { record, sta
   // A landed plan may have no waves either, so having none is a cut-off start only while the plan runs.
   if (standing.state !== "running" || record.approved !== "yes") return false;
   if (await hasDeclarableGoal(brainstorm, look, record, wavesOfStore)) return true;
-  const stores = storesOf(record);
+  const stores = storesOfPlan(record);
   const waves = stores.flatMap((store) => wavesOfStore.get(store)!);
   if (waves.some((wave) => !waveFinal(wave.fold.stage))) return false;
   const architects = await Promise.all(stores.map(async (store) => ({ store, ...(await readJob(architectJob, store)) })));
@@ -227,21 +218,18 @@ async function refusedStartNotes({ record, standing }: JudgedPlan, plans: Readon
 
 /** When the last store of the plan landed; "" without a landing. */
 async function landedAt(plan: Item): Promise<string> {
-  const states = await Promise.all(storesOf(plan).map(readPlanState));
+  const states = await Promise.all(storesOfPlan(plan).map(readPlanState));
   return states.map((state) => state?.landed?.at ?? "").toSorted().at(-1) ?? "";
 }
 
 /** Writes each note on its dependency's most recently ended wave, unless a wave of that plan already carries it. */
-async function noteOnce(brainstormRepo: string, notes: OwnerNote[]): Promise<void> {
+async function noteRefusedStarts(brainstormRepo: string, notes: OwnerNote[]): Promise<void> {
   const lock = join(factoryHome(), "locks", `due-plan-notes-${basename(brainstormRepo)}`);
   await withLock(lock, `the waiting plans of ${brainstormRepo} are being noted`, Infinity, async () => {
     for (const { dependency, headline, detail } of notes) {
       // Read under the lock: another run may have written the note since.
-      const waves = (await Promise.all(storesOf(dependency).map((store) => listWaves({ plan: store })))).flat();
-      const lastEnded = lastEndedWave(waves);
-      const isNoted = waves.some((wave) => wave.events.some((event) => event.kind === "note" && event.by === "plan_failed" && event.text.startsWith(headline)));
-      if (lastEnded === undefined || isNoted) continue;
-      await noteToSupervisor(lastEnded.declaration.id, `${headline}: ${detail}`, null, "plan_failed", card("plan", "attention", headline, { text: detail }));
+      const waves = (await Promise.all(storesOfPlan(dependency).map((store) => listWaves({ plan: store })))).flat();
+      await noteFailureOnce(waves, headline, `: ${detail}`, card("plan", "attention", headline, { text: detail }));
     }
   });
 }

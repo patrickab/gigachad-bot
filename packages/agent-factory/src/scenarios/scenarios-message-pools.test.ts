@@ -8,15 +8,13 @@
  * - No step waits for a time: a missed reaction to a message shows as a step that takes the 10 s of a runner's own look
  */
 import { expect } from "bun:test";
-import { readFileSync } from "node:fs";
 import { MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 import { poolName, postAddress } from "../agents/messages.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import { lockHolderPid } from "../base/lock.ts";
 import { messagesTaken, recordById } from "../task/core-test-kit.ts";
 import { openOrchestratorQuestion } from "../wave/wave-questions.ts";
-import { listWaves } from "../wave/wave-store.ts";
-import { CLOSING, isAskedForWaveTexts, isClosingAnswer, isPoolMessage, scenario, WAVE_TEXTS, verdict, write, type Case, type Script } from "./scenario-kit.ts";
+import { addGoal, addRecord, addsOneTask, CLOSING, isAskedForWaveTexts, isClosingAnswer, isPoolMessage, orchestratedWaveTitle, scenario, WAVE_TEXTS, verdict, waveTitled, write, type Case, type Script } from "./scenario-kit.ts";
 
 const ASKER = "feat: add asker";
 const RESTER = "feat: add rester";
@@ -31,20 +29,19 @@ const resterSupervisor = Promise.withResolvers<Recipient>();
 const askerReadReply = Promise.withResolvers<void>();
 
 const message = (args: Record<string, unknown>) => ({ name: MESSAGE_TOOL_NAME, args });
-const addTask = (title: string) => ({ name: "factory", args: { action: "waves.add", tasks: [{ key: "x", title, request: `BUILD ${title}` }] } });
 
 async function plan(title: string, prompt: string) {
   if (title === ASKER) {
-    return [addTask(title), message({ action: "ask", ...(await resterInPool.promise), message: PEER_QUESTION, default: "I take any name" })];
+    return [addsOneTask(title), message({ action: "ask", ...(await resterInPool.promise), message: PEER_QUESTION, default: "I take any name" })];
   }
-  if (prompt.includes(SUPERVISOR_ANSWER)) return [addTask(title)];
+  if (prompt.includes(SUPERVISOR_ANSWER)) return [addsOneTask(title)];
   return [message({ action: "ask", ...(await resterSupervisor.promise), message: SUPERVISOR_QUESTION })];
 }
 
 const orchestrate: Script = async ({ prompt }) => {
   if (isAskedForWaveTexts(prompt)) return WAVE_TEXTS;
-  const briefPath = prompt.match(/its brief is in (\S+),/)?.[1];
-  if (briefPath !== undefined) return plan(readFileSync(briefPath, "utf8").match(/^# Wave \S+: (.+)$/m)![1]!, prompt);
+  const title = orchestratedWaveTitle(prompt);
+  if (title !== undefined) return plan(title, prompt);
   const question = prompt.match(/^Question (\S+) from/m)?.[1];
   if (question !== undefined) return [message({ action: "reply", messageId: question, message: PEER_REPLY })];
   if (prompt.includes(PEER_REPLY)) askerReadReply.resolve();
@@ -67,12 +64,9 @@ const endTurn: Script = ({ role, prompt }) => {
   return isEnding ? undefined : CLOSING;
 };
 
-const addRecord = async (c: Case, record: "plan" | "specification", data: Record<string, unknown>): Promise<string> =>
-  (await c.act("brainstorm.call", { record, op: "add", data })).item.id;
-
 /** An approved plan of one goal, whose wave starts at once. */
 async function startPlan(c: Case, planName: string, title: string): Promise<{ goal: string; plan: string }> {
-  const goal = await addRecord(c, "specification", { plan_name: planName, title, today: [], requirements: [title], constraints: [], after: [] });
+  const goal = await addGoal(c, planName, title);
   return { goal, plan: await addRecord(c, "plan", { plan_name: planName, approved: "yes" }) };
 }
 
@@ -80,7 +74,7 @@ scenario(
   "S23 an orchestrator's question wakes the one of a linked wave and the reply wakes the asker; a question without default rests its wave until waves.message answers it",
   script,
   async (c) => {
-    const waveOf = async (title: string) => (await listWaves({ repo: c.repo })).find(({ declaration }) => declaration.title === title)!;
+    const waveOf = (title: string) => waveTitled(c, title);
     /** How often an orchestrator was given `text` in a turn's prompt. */
     const toldCount = (text: string) => c.calls.filter(({ role, prompt }) => role === "orchestrator" && prompt.includes(text)).length;
     const isResting = async () => {
@@ -137,7 +131,7 @@ function relayingScript(): Script {
       return [message({ action: "ask", to: "post:orchestrator", message: CODER_QUESTION })];
     }
     if (isAskedForWaveTexts(prompt)) return WAVE_TEXTS;
-    if (prompt.includes("its brief is in")) return [addTask(CODER_TITLE)];
+    if (orchestratedWaveTitle(prompt) !== undefined) return [addsOneTask(CODER_TITLE)];
     if (prompt.includes(CODER_QUESTION)) {
       coderQuestion = prompt.match(/^Question (\S+) from/m)![1]!;
       return [message({ action: "ask", to: "post:supervisor", message: FORWARDED_QUESTION })];
@@ -167,7 +161,7 @@ scenario(
   "S24 a coder's question goes through its orchestrator to the supervisor and the answer back, across a restart of the tool server; the coder goes on in its round and each message is read once",
   relayingScript(),
   async (c) => {
-    const theWave = async () => (await listWaves({ repo: c.repo })).find(({ declaration }) => declaration.title === CODER_TITLE)!;
+    const theWave = () => waveTitled(c, CODER_TITLE);
     const readCount = (role: string, text: string) => c.calls.filter((call) => call.role === role && call.prompt.includes(text)).length;
 
     await c.act("repos.add");

@@ -4,20 +4,17 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { basename, dirname, join } from "node:path";
 import { git } from "../base/base-test-kit.ts";
 import { appendWaveEvent, wavePath } from "../wave/wave-store.ts";
-import { addGoal, caseDir, commit, goalWave, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { addGoal, goalWave, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { readGoal, readGraph, readSurroundings, revisionOf, revisionSeqs } from "./graph.ts";
 import { appendPlanEvent } from "./plan-state.ts";
 import { createPlanStore } from "./plan-store.ts";
+import { recordPlanStores, repoOnMain } from "./plan-test-kit.ts";
 
 const test = useWaveFixture();
 
 async function world() {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
-  const repo = join(caseDir, "repo");
-  mkdirSync(repo);
-  git(repo, "init", "--quiet", "-b", "main");
-  commit(repo, "factory.yaml", "gates: []\n", "init");
+  const repo = repoOnMain();
   const brainstorm = await openBrainstorm(repo);
   const { logs } = brainstorm;
 
@@ -27,7 +24,7 @@ async function world() {
   const startedPlan = async (planName: string) => {
     const store = (await createPlanStore(repo, planName, repo, undefined)).plan;
     const id = await plan(planName, { approved: "yes" });
-    await logs.plan.edit(id, { factory_plans: [store] }, "factory", (await logs.plan.get(id))!.seq);
+    await recordPlanStores(repo, id, store);
     return { id, store };
   };
   const goal = (planName: string, after: string[] = []) => addGoal(repo, planName, after);

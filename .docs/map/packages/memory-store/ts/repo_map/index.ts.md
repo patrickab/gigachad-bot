@@ -113,6 +113,7 @@ Facts:
 | [`confirmNotes`](notes/write.ts.md#interface-confirmNotes) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/write.ts | `packages/memory-store/ts/repo_map/index.ts:4` |
 | [`confirmOverview`](pages/page.ts.md#interface-confirmOverview) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/pages/page.ts | `packages/memory-store/ts/repo_map/index.ts:2` |
 | [`isRenderedPath`](module-map/tree.ts.md#interface-isRenderedPath) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/module-map/tree.ts | `packages/memory-store/ts/repo_map/index.ts:25` |
+| [`readHeaders`](notes/read.ts.md#interface-readHeaders) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/read.ts | `packages/memory-store/ts/repo_map/index.ts:3` |
 | [`readMapViews`](views/views.ts.md#interface-readMapViews) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/views/views.ts | `packages/memory-store/ts/repo_map/index.ts:12` |
 | [`readNote`](notes/read.ts.md#interface-readNote) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/read.ts | `packages/memory-store/ts/repo_map/index.ts:3` |
 | [`readRepositoryIndex`](views/views.ts.md#interface-readRepositoryIndex) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/views/views.ts | `packages/memory-store/ts/repo_map/index.ts:12` |
@@ -398,6 +399,12 @@ Defined in [`packages/memory-store/ts/repo_map/pages/page.ts`](pages/page.ts.md#
 **`isRenderedPath`** · `packages/memory-store/ts/repo_map/index.ts:25` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/module-map/tree.ts`](module-map/tree.ts.md#interface-isRenderedPath)
+
+<a id="interface-readHeaders"></a>
+
+**`readHeaders`** · `packages/memory-store/ts/repo_map/index.ts:3` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/memory-store/ts/repo_map/notes/read.ts`](notes/read.ts.md#interface-readHeaders)
 
 <a id="interface-readMapViews"></a>
 

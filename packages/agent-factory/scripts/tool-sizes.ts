@@ -11,7 +11,6 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { AgentRole } from "../src/agents/agent-roles.ts";
 
 interface RegisteredTool {
@@ -30,8 +29,6 @@ interface RoleReport {
   tools: ToolSize[];
 }
 
-type Handler = (event: unknown, ctx: unknown) => unknown;
-
 const EXCLUDED_TOOL = "brainstorm";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-tool-sizes-")));
@@ -49,30 +46,7 @@ function sizeOf(tool: RegisteredTool): number {
   return tool.name.length + (tool.description ?? "").length + JSON.stringify(tool.parameters ?? {}).length;
 }
 
-/** A stand-in pi: keeps registered tools by name, runs handlers on `fire`. */
-function standInPi() {
-  const tools = new Map<string, RegisteredTool>();
-  const handlers = new Map<string, Handler[]>();
-  const noop = () => {};
-  const pi = {
-    registerTool: (tool: RegisteredTool) => tools.set(tool.name, tool),
-    on: (event: string, handler: Handler) => handlers.set(event, [...(handlers.get(event) ?? []), handler]),
-    getAllTools: () => [...tools.values()],
-    setActiveTools: noop,
-    registerCommand: noop,
-    registerMessageRenderer: noop,
-    registerEntryRenderer: noop,
-    registerShortcut: noop,
-  };
-  const ctx = { cwd: repo, mode: "rpc", sessionManager: { getBranch: () => [], getSessionId: () => "session", getEntries: () => [] }, ui: { setWidget: noop, setStatus: noop } };
-  const fire = async (event: string, payload: object = { reason: "startup" }) => {
-    for (const handler of handlers.get(event) ?? []) await handler(payload, ctx);
-  };
-  // SAFETY: the factory's extensions call only the members this stand-in defines.
-  return { api: pi as unknown as ExtensionAPI, tools, fire };
-}
-
-function measure(names: readonly string[], tools: Map<string, RegisteredTool>): ToolSize[] {
+function measure(names: readonly string[], tools: ReadonlyMap<string, RegisteredTool>): ToolSize[] {
   return names
     .filter((name) => name !== EXCLUDED_TOOL)
     .map((name) => {
@@ -101,12 +75,11 @@ async function measureRoles(): Promise<RoleReport[]> {
 }
 
 async function measureSupervisor(): Promise<RoleReport> {
-  const { default: plugin } = await import("../src/pi/index.ts");
-  const pi = standInPi();
-  await plugin(pi.api);
-  await pi.fire("session_start");
+  const { loadExtension } = await import("../src/pi/extension-test-kit.ts");
+  const pi = loadExtension({ cwd: repo, sessionId: "session", entries: () => [] });
+  await pi.emit("session_start");
   // Until the user asks for the factory a stand-in holds the names of the hidden tools.
-  await pi.fire("input", { text: "/skill:factory" });
+  await pi.emit("input", { text: "/skill:factory" });
   return { role: "supervisor", tools: measure([...pi.tools.keys()], pi.tools) };
 }
 

@@ -1,7 +1,7 @@
 /** The wave as clients see it: lookWave (`wave-views.ts`), over the fixture of `core-test-kit.ts`. */
 import { describe, expect } from "bun:test";
 import { noteWait } from "../agents/rate-limit-wait.ts";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
 import { lockFile } from "../base/lock.ts";
@@ -14,18 +14,31 @@ import { lookWave, waveTaskViews } from "./wave-views.ts";
 import { sessionAgents } from "../views/tree-input.ts";
 import { recordScoutState, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
-import { taskLockPath, tasksDir, writeTask } from "../task/tasks.ts";
-import type { TaskView } from "../answers.ts";
+import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
+import type { TaskView, WaveDeclaration } from "../answers.ts";
 import { isWaitingForCores, runBooked } from "../pool/core-budget.ts";
 import { taskCard, waveCard } from "../views/cards.ts";
 import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import { addGoal, goalWave, seedAgentRecord, seedOrchestratorRecord, sessionCall, writeJsonl, writeScoutSession } from "./wave-test-kit.ts";
+import { addGoal, declaration, goalWave, seedAgentRecord, sessionCall, writeJsonl, writeOrchestratorSession, writeScoutSession, writeStartedTask } from "./wave-test-kit.ts";
 
 useCoreFixture();
 
 const test = caseTests();
+
+/** Declares the wave `id` on `repo` as `plan/<name>`, without a plan or origin unless `declared` names them. */
+const declareViewWave = (id: string, repo: string, name: string, declared: Partial<WaveDeclaration> = {}) =>
+  createWave(declaration(id, { repo, tag: `plan/${name}`, branch: `main-plan-${name}`, plan: null, origin: null, ...declared }));
+
+/** Declares the wave of `record` with one task `t`, started as `record` with a session of `entries`. */
+async function startWaveWithTask(record: TaskRecord, name: string, entries: object[], { declared, isReviewed }: { declared?: Partial<WaveDeclaration>; isReviewed?: true } = {}): Promise<void> {
+  const id = record.wave!;
+  await declareViewWave(id, record.repo, name, declared);
+  const task = { key: "t", title: record.title, request: "r", after: [], id: record.id, review: isReviewed };
+  await appendWaveEvent(id, { kind: "tasks", tasks: [task] });
+  await writeStartedTask(record, "t", entries);
+}
 
 describe("waves", () => {
   test("a wave's look answers each of its agents with its own usage, when it began and when it ended; waves.get its task reviews", async () => {
@@ -38,39 +51,33 @@ describe("waves", () => {
       timestamp,
       message: { role, content: [{ type: "text", text }], ...(cost === undefined ? {} : { usage: { input: cost.input, output: 1, cacheRead: cost.cacheRead, cost: { total: cost.cost } } }) },
     });
-    await createWave({ id, repo, tag: "plan/w3", plan: "plan-store", goal: "GOAL", title: "feat: w", request: "r", branch: "main-plan-w3", target: "main", base: "abc", origin: null, createdAt: at(0), overrides: {} });
     const record = { ...fakeRecord(taskId(1), repo), wave: id, createdAt: at(2) };
-    await writeTask(record);
-    await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id }] });
-    await appendWaveEvent(id, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
-    await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
     const review = { round: 1, at: at(3), sessionId: id, agent: { tier: "small" as const, model: "test/reviewer", thinking: null }, verdict: "approved" as const, status: "ok", findings: [], usage: usage(100, 0, 2), wallMs: 1000 };
-    await appendWaveEvent(id, { kind: "task_review", ...review, key: "t", taskId: record.id, tree: "tree", base: "abc", change: "change", contracts: null });
-    writeSession(record, [
+    const session = [
       TASK_ENTRY,
       piMessage(at(2), "work", "assistant", { input: 10, cacheRead: 30, cost: 0.5 }),
       piMessage(at(2), "more", "assistant", { input: 10, cacheRead: 0, cost: 0.5 }),
       { type: "custom", customType: "factory-review", timestamp: at(3), data: { ...review, sessionFile: null } },
       { type: "custom", customType: "factory-state", timestamp: at(3), data: { state: "blocked", round: 1, reason: "gates" } },
-    ]);
-    const orchestrator = orchestratorHome(id);
-    mkdirSync(orchestrator.dir, { recursive: true });
+    ];
+    await startWaveWithTask(record, "w3", session, { declared: { plan: "plan-store", goal: "GOAL", createdAt: at(0) } });
+    await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
+    await appendWaveEvent(id, { kind: "task_review", ...review, key: "t", taskId: record.id, tree: "tree", base: "abc", change: "change", contracts: null });
     const orchestratorTurn = [piMessage(at(1), "A wave needs orchestrating: its brief is in /x/brief.md, read it", "user"), piMessage(at(1), "done", "assistant", { input: 1, cacheRead: 0, cost: 0.5 })];
-    writeFileSync(join(orchestrator.dir, `0_${orchestrator.sessionId}.jsonl`), orchestratorTurn.map((entry) => JSON.stringify(entry)).join("\n"));
-    mkdirSync(waveReviewsDir(id), { recursive: true });
-    writeFileSync(join(waveReviewsDir(id), `0_${id}.jsonl`), `${JSON.stringify(piMessage(at(3), "approved", "assistant", { input: 100, cacheRead: 0, cost: 2 }))}\n`);
-    await seedOrchestratorRecord(id);
+    await writeOrchestratorSession(id, orchestratorTurn);
+    writeJsonl(join(waveReviewsDir(id), `0_${id}.jsonl`), [piMessage(at(3), "approved", "assistant", { input: 100, cacheRead: 0, cost: 2 })]);
     await seedAgentRecord(`reviewer:${id}`, "reviewer", { kind: "wave", id }, { dir: waveReviewsDir(id), id });
     const scout = async (caller: AgentCaller, createdAt: string, cost: number) => {
       const scoutId = crypto.randomUUID();
       const dir = scoutDir(caller, scoutId);
-      await writeScoutDeclaration(dir, { id: scoutId, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt });
+      await writeScoutDeclaration(dir, { id: scoutId, role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt });
       await writeScoutSession(dir, caller, usage(1, 0, cost));
       await recordScoutState(dir, "done");
     };
     await scout({ kind: "wave", id }, at(4), 0.1);
     await scout({ kind: "task", id: record.id }, at(5), 0.25);
 
+    const orchestrator = orchestratorHome(id);
     const building = await lookWave(id);
     expect(building.agents.map((agent) => [agent.type, agent.tag, agent.agent?.tier ?? null, agent.usage?.cost, agent.active])).toEqual([
       ["orchestrator", "plan/w3", null, 0.5, false],
@@ -102,13 +109,12 @@ describe("waves", () => {
   test("the wave's reviewer is one row over all its sessions: usage and cost summed, every session id listed", async () => {
     const repo = makeRepo();
     const id = waveId(7, 5);
-    await createWave({ id, repo, tag: "plan/w5", plan: null, title: "feat: w", request: "r", branch: "main-plan-w5", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await declareViewWave(id, repo, "w5");
     const reviewerMessage = (timestamp: string, input: number, cost: number) => ({ type: "message", timestamp, message: { role: "assistant", content: [{ type: "text", text: "ok" }], usage: { input, output: 1, cacheRead: 0, cost: { total: cost } } } });
     // One session per reviewed task, as each task's review runs in its own.
     const sessions = [{ id: taskId(1), input: 100, cost: 2 }, { id: taskId(2), input: 200, cost: 3 }];
-    mkdirSync(waveReviewsDir(id), { recursive: true });
     for (const [index, session] of sessions.entries()) {
-      writeFileSync(join(waveReviewsDir(id), `${index}_${session.id}.jsonl`), `${JSON.stringify(reviewerMessage(`2026-01-01T00:00:0${index + 1}.000Z`, session.input, session.cost))}\n`);
+      writeJsonl(join(waveReviewsDir(id), `${index}_${session.id}.jsonl`), [reviewerMessage(`2026-01-01T00:00:0${index + 1}.000Z`, session.input, session.cost)]);
       await seedAgentRecord(`reviewer:${id}`, "reviewer", { kind: "wave", id }, { dir: waveReviewsDir(id), id: session.id });
     }
 
@@ -122,29 +128,22 @@ describe("waves", () => {
     const id = waveId(7, 4);
     const at = (second: number) => `2026-01-01T00:00:0${second}.000Z`;
     const assistant = (timestamp: string) => ({ type: "message", timestamp, message: { role: "assistant", content: [{ type: "text", text: "ok" }], usage: { input: 1, output: 1, cost: { total: 0.1 } } } });
-    await createWave({ id, repo, tag: "plan/w4", plan: "plan-store", goal: "GOAL", title: "feat: w", request: "r", branch: "main-plan-w4", target: "main", base: "abc", origin: null, createdAt: at(0), overrides: {} });
+    const record = { ...fakeRecord(taskId(1), repo), wave: id, createdAt: at(2) };
+    const coderLaunch = { tier: "small" as const, model: "x/c", thinking: "high" as const };
+    const session = [{ ...TASK_ENTRY, data: { ...TASK_ENTRY.data, agents: { ...TASK_AGENTS, coder: coderLaunch } } }, assistant(at(2))];
+    await startWaveWithTask(record, "w4", session, { declared: { plan: "plan-store", goal: "GOAL" } });
     const orchestratorLaunch = { tier: "big" as const, model: "x/o", thinking: "low" as const };
     await appendWaveEvent(id, { kind: "orchestrator_launch", agent: orchestratorLaunch });
-    const orchestrator = orchestratorHome(id);
-    mkdirSync(orchestrator.dir, { recursive: true });
     const orchestratorTurn = [{ type: "message", timestamp: at(1), message: { role: "user", content: [{ type: "text", text: "A wave needs orchestrating" }] } }, assistant(at(1))];
-    writeFileSync(join(orchestrator.dir, `0_${orchestrator.sessionId}.jsonl`), orchestratorTurn.map((entry) => JSON.stringify(entry)).join("\n"));
-    const record = { ...fakeRecord(taskId(1), repo), wave: id, createdAt: at(2) };
-    await writeTask(record);
-    await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id }] });
-    await appendWaveEvent(id, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
+    await writeOrchestratorSession(id, orchestratorTurn);
     const reviewerLaunch = { tier: "small" as const, model: "x/r", thinking: null };
     const review = { round: 1, at: at(3), sessionId: id, agent: reviewerLaunch, verdict: "approved" as const, status: "ok", findings: [], usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 0.1 }, wallMs: 1000 };
     await appendWaveEvent(id, { kind: "task_review", ...review, key: "t", taskId: record.id, tree: "tree", base: "abc", change: "change", contracts: null });
-    mkdirSync(waveReviewsDir(id), { recursive: true });
-    writeFileSync(join(waveReviewsDir(id), `0_${id}.jsonl`), `${JSON.stringify(assistant(at(3)))}\n`);
-    await seedOrchestratorRecord(id);
+    writeJsonl(join(waveReviewsDir(id), `0_${id}.jsonl`), [assistant(at(3))]);
     await seedAgentRecord(`reviewer:${id}`, "reviewer", { kind: "wave", id }, { dir: waveReviewsDir(id), id });
-    const coderLaunch = { tier: "small" as const, model: "x/c", thinking: "high" as const };
-    writeSession(record, [{ ...TASK_ENTRY, data: { ...TASK_ENTRY.data, agents: { ...TASK_AGENTS, coder: coderLaunch } } }, assistant(at(2))]);
     const scoutLaunch = { tier: "mini" as const, model: "x/s", thinking: null };
     const scoutId = crypto.randomUUID();
-    await writeScoutDeclaration(scoutDir({ kind: "wave", id }, scoutId), { id: scoutId, caller: { kind: "wave", id }, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: scoutLaunch, createdAt: at(4) });
+    await writeScoutDeclaration(scoutDir({ kind: "wave", id }, scoutId), { id: scoutId, role: "scout", answerContract: null, caller: { kind: "wave", id }, repo, cwd: repo, concern: "c", params: { writes: ["map/a/b"] }, mapStore: "map", plan: null, commit: "c", agent: scoutLaunch, createdAt: at(4) });
     const sessionTask = { ...fakeRecord(taskId(2), repo), origin: "session-launch", createdAt: at(5) };
     await writeTask(sessionTask);
     const fastCoder = { tier: "small" as const, model: "x/f", thinking: null };
@@ -161,7 +160,7 @@ describe("waves", () => {
   test("a started task whose record is gone or invalid counts as cancelled and is missing, the wave's others show their state", async () => {
     const repo = makeRepo();
     const id = waveId(7, 6);
-    await createWave({ id, repo, tag: "plan/w6", plan: null, title: "feat: w", request: "r", branch: "main-plan-w6", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await declareViewWave(id, repo, "w6");
     const [kept, removed, invalid] = [1, 2, 3].map((n) => ({ ...fakeRecord(taskId(n), repo), wave: id }));
     const started = { kept, removed, invalid };
     await appendWaveEvent(id, { kind: "tasks", tasks: Object.entries(started).map(([key, record]) => ({ key, title: record.title, request: "r", after: [], id: record.id })) });
@@ -181,14 +180,12 @@ describe("waves", () => {
   test("a wave's view names the pending tasks behind a cancelled one as unreachable, directly or not, none behind a blocked one, also once final", async () => {
     const repo = makeRepo();
     const id = waveId(7, 9);
-    await createWave({ id, repo, tag: "plan/w9", plan: null, title: "feat: w", request: "r", branch: "main-plan-w9", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await declareViewWave(id, repo, "w9");
     const [cancelled, blocked] = [1, 2].map((n) => ({ ...fakeRecord(taskId(n), repo), wave: id }));
     const spec = (key: string, after: string[], taskNumber: number) => ({ key, title: `feat: ${key}`, request: "r", after, id: taskId(taskNumber) });
     await appendWaveEvent(id, { kind: "tasks", tasks: [spec("cancelled", [], 1), spec("blocked", [], 2), spec("direct", ["cancelled"], 3), spec("indirect", ["direct"], 4), spec("waiting", ["blocked"], 5)] });
     for (const [key, record] of Object.entries({ cancelled, blocked })) {
-      await writeTask(record);
-      await appendWaveEvent(id, { kind: "task", key, taskId: record.id, sessionId: record.sessionId });
-      writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:01.000Z", data: { state: key, round: 1 } }]);
+      await writeStartedTask(record, key, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:01.000Z", data: { state: key, round: 1 } }]);
     }
 
     expect((await getWave(id)).unreachable).toEqual(["direct", "indirect"]);
@@ -200,13 +197,10 @@ describe("waves", () => {
   const BLOCKED_AT = "2026-01-01T00:00:01.000Z";
   /** A wave with one task without a runner, whose last state entry is `state` at `BLOCKED_AT`. */
   const waveWithRestingTask = async (id: string, repo: string, goal?: string, state: "blocked" | "running" = "blocked") => {
-    await createWave({ id, repo, tag: "plan/w10", plan: null, title: "feat: w", request: "r", branch: "main-plan-w10", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, ...(goal === undefined ? {} : { goal }) });
     const record = { ...fakeRecord(taskId(1), repo), wave: id };
-    await writeTask(record);
-    await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id }] });
-    await appendWaveEvent(id, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
+    const stateAtRest = { type: "custom", customType: "factory-state", timestamp: BLOCKED_AT, data: { state, round: 1, ...(state === "blocked" ? { reason: "gates" } : {}) } };
+    await startWaveWithTask(record, "w10", [TASK_ENTRY, stateAtRest], { declared: goal === undefined ? {} : { goal } });
     await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
-    writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: BLOCKED_AT, data: { state, round: 1, ...(state === "blocked" ? { reason: "gates" } : {}) } }]);
   };
 
   for (const { name, goal } of [{ name: "without an orchestrator", goal: undefined }, { name: "whose orchestrator was told", goal: "GOAL" }]) {
@@ -236,7 +230,7 @@ describe("waves", () => {
       const repo = makeRepo();
       const [id, stacked] = [waveId(7, 10), waveId(7, 11)];
       await waveWithRestingTask(id, repo, goal);
-      await createWave({ id: stacked, repo, tag: "plan/w11", plan: null, title: "feat: w", request: "r", branch: "main-plan-w11", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, after: [id] });
+      await declareViewWave(stacked, repo, "w11", { after: [id] });
       const runnerEnd = join(caseDir, "runner-end");
       const runner = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: runnerEnd });
 
@@ -255,9 +249,8 @@ describe("waves", () => {
   test("a wave does not stand still while a turn of its orchestrator runs", async () => {
     const id = waveId(7, 12);
     await waveWithRestingTask(id, makeRepo(), "GOAL");
-    const { dir, sessionId } = orchestratorHome(id);
-    writeJsonl(join(dir, `0_${sessionId}.jsonl`), [sessionCall("2026-01-01T00:00:02.000Z", 0.1)]);
-    await seedOrchestratorRecord(id);
+    const { dir } = orchestratorHome(id);
+    await writeOrchestratorSession(id, [sessionCall("2026-01-01T00:00:02.000Z", 0.1)]);
     await appendWaveEvent(id, { kind: "orchestrator_launch", agent: { tier: "big", model: "x/o", thinking: null }, turn: "relaying" });
     expect((await lookWave(id)).view.standstill).not.toBeNull();
 
@@ -291,7 +284,7 @@ describe("waves", () => {
     const repo = makeRepo();
     const declare = async (n: number, end: "open" | "merged" | "cancelled", after: string[] = [], isStarted = true) => {
       const id = waveId(7, n);
-      await createWave({ id, repo, tag: `plan/w${n}`, plan: null, title: "feat: w", request: "r", branch: `main-plan-w${n}`, target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {}, after });
+      await declareViewWave(id, repo, `w${n}`, { createdAt: new Date().toISOString(), after });
       if (after.length > 0 && isStarted) await appendWaveEvent(id, { kind: "start", base: "abc" });
       if (end !== "open") await appendWaveEvent(id, { kind: "stage", stage: end, reason: null });
       return id;
@@ -327,11 +320,7 @@ describe("waves", () => {
     const repo = makeRepo();
     const id = waveId(7, 8);
     const record = { ...fakeRecord(taskId(1), repo), wave: id };
-    await createWave({ id, repo, tag: "plan/w8", plan: null, title: "feat: w", request: "r", branch: "main-plan-w8", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
-    await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id }] });
-    await appendWaveEvent(id, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
-    await writeTask(record);
-    writeSession(record, [TASK_ENTRY]);
+    await startWaveWithTask(record, "w8", [TASK_ENTRY]);
 
     // As many cores as a suite books: the machine's live browsers take none of them.
     setMachine({ cores: 4, reserved: 0, suiteCores: 4 });
@@ -376,12 +365,8 @@ describe("waves", () => {
       const record = { ...fakeRecord(taskId(1), makeRepo()), wave: id };
       const pi = fakePiEngine(caseDir);
       const runnerEnd = join(caseDir, "runner-end");
-      await createWave({ id, repo: record.repo, tag: "plan/w8", plan: null, title: "feat: w", request: "r", branch: "main-plan-w8", target: "main", base: "abc", origin: null, createdAt: record.createdAt, overrides: {} });
-      await writeTask(record);
-      await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "r", after: [], id: record.id, review: true }] });
-      await appendWaveEvent(id, { kind: "task", key: "t", taskId: record.id, sessionId: record.sessionId });
+      await startWaveWithTask(record, "w8", [TASK_ENTRY, stateEntry("reviewing")], { isReviewed: true });
       await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
-      writeSession(record, [TASK_ENTRY, stateEntry("reviewing")]);
       const launchHangingReviewer = async (sessionId: string) => {
         const session = { dir: waveReviewsDir(id), id: sessionId };
         await seedAgentRecord(`reviewer:${id}`, "reviewer", { kind: "wave", id }, session);

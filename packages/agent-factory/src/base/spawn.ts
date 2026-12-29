@@ -141,6 +141,23 @@ function cmdline(pid: number): string {
   }
 }
 
+/** The kernel's `PF_FORKNOEXEC` in the `flags` of `/proc/<pid>/stat`: forked, no command executed yet. */
+const FORKED_WITHOUT_EXEC_FLAG = 0x40;
+/** Of the fields behind the command name, which may hold spaces and parentheses itself. */
+const STAT_FLAGS_INDEX = 6;
+
+/** Whether `pid` runs a command of its own; its command line cannot tell, it may be that of the process it was forked from. */
+function hasExecuted(pid: number): boolean {
+  try {
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    const flags = Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[STAT_FLAGS_INDEX]);
+    // The command line is read last: from the flag's end on it is empty or the command's own.
+    return (flags & FORKED_WITHOUT_EXEC_FLAG) === 0 && cmdline(pid) !== "";
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Resolves once the child runs its own command or ended. Bun reports `spawn` while the forked child may still show
  * this process's command line (often under load): `lockRunner` would not know the runner, `scopeFails` would take the
@@ -158,8 +175,7 @@ async function startChild(argv: string[], env: RunnerEnv, logPath: string, cwd: 
     child.once("spawn", resolveSpawn);
     child.once("error", reject);
   });
-  const own = cmdline(process.pid);
-  for (let line = cmdline(child.pid ?? 0); (line === "" || line === own) && child.exitCode === null && child.signalCode === null; line = cmdline(child.pid ?? 0)) {
+  while (!hasExecuted(child.pid ?? 0) && child.exitCode === null && child.signalCode === null) {
     await new Promise((resolveTick) => setTimeout(resolveTick, SCOPE_POLL_MS));
   }
   return child;

@@ -61,8 +61,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`releaseApps`](#interface-releaseApps) | function | ×2 | ×2 | Frees what `folder` has, a claim still running included, and closes its browser; false when it has nothing. After a… | `packages/agent-factory/src/pool/app-claims.ts:147-157` |
 | [`AGENT_BROWSER`](#interface-AGENT_BROWSER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/app-claims.ts:30` |
-| [`appLines`](#interface-appLines) | function | ×1 | ×2 |  | `packages/agent-factory/src/pool/app-claims.ts:65-67` |
-| [`appSlotsOf`](#interface-appSlotsOf) | function | ×1 | ×3 | The apps `folder`'s `factory.yaml` declares; undefined without any. Throws on a file that does not parse. | `packages/agent-factory/src/pool/app-claims.ts:60-63` |
+| [`appLines`](#interface-appLines) | function | ×1 | ×1 |  | `packages/agent-factory/src/pool/app-claims.ts:65-67` |
+| [`appSlotsOf`](#interface-appSlotsOf) | function | ×1 | ×2 | The apps `folder`'s `factory.yaml` declares; undefined without any. Throws on a file that does not parse. | `packages/agent-factory/src/pool/app-claims.ts:60-63` |
 | [`closeBrowser`](#interface-closeBrowser) | function | ×1 | ×1 | Closes the browser of `session`; agent-browser exits 0 also when none runs. | `packages/agent-factory/src/pool/app-claims.ts:160-163` |
 | [`inFolderTurn`](#interface-inFolderTurn) | function | ×1 | ×3 | Runs `call` once the earlier app and browser calls of `folder` ended, first come, first served; refused when they take… | `packages/agent-factory/src/pool/app-claims.ts:102-112` |
 | [`serveApp`](#interface-serveApp) | function | ×1 | ×2 | Gives `folder` a warm `app` (or brings the one it has) to its current files. The folder keeps one app at a time. | `packages/agent-factory/src/pool/app-claims.ts:121-133` |
@@ -89,7 +89,7 @@ export const AGENT_BROWSER
 
 <a id="interface-appLines"></a>
 
-**`appLines`** · `packages/agent-factory/src/pool/app-claims.ts:65-67` · function · ×1 files · ×2 uses
+**`appLines`** · `packages/agent-factory/src/pool/app-claims.ts:65-67` · function · ×1 files · ×1 uses
 
 ```ts
 export function appLines(slots: AppSlots | undefined): string[]
@@ -97,7 +97,7 @@ export function appLines(slots: AppSlots | undefined): string[]
 
 <a id="interface-appSlotsOf"></a>
 
-**`appSlotsOf`** · `packages/agent-factory/src/pool/app-claims.ts:60-63` · function · ×1 files · ×3 uses
+**`appSlotsOf`** · `packages/agent-factory/src/pool/app-claims.ts:60-63` · function · ×1 files · ×2 uses
 
 ```ts
 export function appSlotsOf(folder: string): AppSlots | undefined

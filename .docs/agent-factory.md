@@ -58,13 +58,13 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 
 | Repository | What it is | What it brings |
 |---|---|---|
-| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one final review and one merge, a task reviewed on its own only with `review: true` · a merge queue per target branch · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
+| `packages/agent-factory` | The factory: core, CLI `factory`, tool server for agent threads (MCP), Pi extension with a terminal view | Tasks in worktrees with rounds and gates · waves with one final review and one merge, a task reviewed on its own only with `review: true` · a merge queue per target branch · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
 | `packages/memory-store` | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (genai-host's memory tools and Memory window) · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
 - **Installed as releases.** The running factory is the promoted release (`~/.pi/agent/factory/releases/<sha>`, `current`),
   moved by `bun run promote` in `packages/agent-factory`; a landing that changes the package promotes it;
-  `~/.local/bin/factory` and `factory-mcp` follow `current` and the backend finds `factory` on its PATH
+  `~/.local/bin/factory` follows `current` and the backend finds `factory` on its PATH
   (`AGENT_FACTORY_CLI` is optional; production: `.docs/deployment.md`, "Provision the agent factory"). Pi loads
   the extension from the same release (`factory/releases/current` in Pi's packages).
   - An open Pi session keeps the release it loaded until `/reload`; the waves and tasks it starts or retries run on the
@@ -75,11 +75,10 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 - **Factory tasks of this repo cannot change the factory.** A factory change is a commit in `agent-factory` (its
   tests: `bun run test`, `bun run types`). A change to the contract between the two needs a commit in both.
 - **Contract with gigachad**: the core's actions (`ACTIONS`, `callAction`, the view shapes, see the package's README),
-  which the backend reaches by running the `factory` CLI per call, and the `preview` setting the core stores for
-  gigachad without acting on it.
+  which the backend reaches by running the `factory` CLI per call.
 - **Not installed** (no CLI on PATH, a non-executable one): the backend answers
   `factory_plugin_missing`; the board and a failed start name the link above.
-- **The protocol** a supervising agent follows (plan, contract, waves, retro) is the `parallelize-plan` skill. It is
+- **The protocol** a supervising agent follows (plan, contract, waves, retro) is the `factory` skill of the user. It is
   not part of either package.
 
 ## How a wave runs
@@ -123,45 +122,26 @@ flowchart LR
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
   (`AGENTS.md`, "Testing"). Call the same script from any CI added later, so both judge the same thing.
-  - A run books its cores once, before its first step: it starts its steps through `factory slot --use suite|probe -- bash factory/gates.sh ...`,
-    and every test runner gets the booked cores as workers, in a large run a share of them
-    - `suite` when it executes more than half of the test files of the Python tests, the frontend or `packages/agent-factory`, else `probe`
-    - Steps that take longer than 30 minutes, without the wait for cores, are ended as a broken environment (exit 75): a hung one
-      would hold the cores for good
-    - No booking: lint, types and openapi alone, `--dry-run`, a `factory` command without `slot`, or `FACTORY_SLOT_HELD` set
-      (the factory's own gate runs already hold their cores)
-    - The steps run in parallel, agent-factory's suite beside the other packages, desktop last. In a `suite` run the Python tests
-      and the packages start after the frontend: all suites at once compete for the cores (figures: the header of `factory/gates.sh`)
-  - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
-  - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
-    with the target, type checks also in the packages that depend on a changed one. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
-  - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
-    A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
-    steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
-  - A wave task's merge also checks what would else fail only when the wave lands, each only for the paths that can break it:
+  - Its header comment is the reference: options, what `--changed` and `--affected` select, cores, reuse of passes, reruns, output,
+    exit codes, clean-up and what each step checks. Here stands only what it does not say
+  - What the factory does with a result:
+    - Exit 0: a pass, `flaky` when the trailer (the output's last line, `gate-reruns: ...`) names tests that passed on a rerun
+    - Exit 75: the task or wave blocks as `infra`, nothing runs again
+    - Any other exit: with a trailer the run counts as it is, without one the factory runs the gate once more, and a pass then
+      counts as `flaky`. A gate that was killed or timed out fails without a second run
+    - A coder gets back the last 4000 characters of the output: that is why the `failed:` and `rerun:` lines and the trailer stand at its end
+  - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages
+  - `tests/test_gates_selection.py` checks through `--dry-run` which steps and tests a change selects
+  - A wave task's merge also checks what would else fail only when the wave lands, each only for the paths that can break it
+    (`add_checks_of_generated_files_and_manifests`):
 
     | Check | Paths |
     |---|---|
     | API types against the backend's schema | the app's Python sources, the generated types, the frontend's `package.json` and lockfile |
-    | Copies of the factory's answers | TypeScript sources of `packages/`, `bun.lock`, the copies and their script |
+    | Copies of the factory's answers and the generated models | TypeScript sources of `packages/` and `genai-host/src/`, `agents/`, `bun.lock`, the copies, the generated Python models and the script that writes them |
     | `tests/test_package_manifests.py` | the app's Python sources, the root's and each Python package's `pyproject.toml` |
 
-  - `--reuse`: a step is skipped when it passed in the last 7 days on the same inputs: the files whose change reaches it,
-    submodule files, the machine's programs and the installed Python packages. A run narrowed to some tests never counts
-    as a pass of the whole step, nor does one whose tests skipped for a missing database or missing C4 packages.
-  - Hermetic (`env -i`), at low priority. Without booked cores a suite runs on every core but one, at most 10. Each pytest worker has
-    a database of its own. A failed test, in the frontend and the bun suites (`packages`, `genai-host`) a failed test file, is rerun once, alone:
-    passing then, the step passes and says `flaky`. A vitest or bun run that broke off, or whose failure names no test file, stays failed.
-  - A run that reran its failures itself ends with the trailer `gate-reruns: {"flaky": [...], "reran": [...]}`; lint, types and openapi count
-    as settled without a rerun. After any other failure (c4, desktop, a run that broke off) there is no trailer, and the factory repeats the gate whole.
-  - Output: a passed step is one line, a failed one a summary (at most 50 lines) and the path of its full log
-    (`<git common dir>/check-logs/`, last 20 runs and the last 20 with test times). A failed run ends, above a trailer, with one `rerun:` command per failed step that
-    repeats only what failed. That is all the coder gets back.
-  - Skipped tests: a `skipped:` line below the step names them, with the reason where the runner knows it, also when
-    `--reuse` repeats an earlier pass.
-  - Test times: every suite but `c4` that runs in full leaves the time of each test, its duration, CPU time and load average with
-    its logs. `factory/gates.sh --times [RUN]` prints them slowest first (default: the newest run that has them) and runs
-    no test. The CPU time of an unchanged suite also differs between runs, by a quarter and under load by up to 40 %: compare several runs of
+  - Comparing the test times of two states (`factory/gates.sh --times [RUN]`): the CPU time of an unchanged suite also differs between runs, by a quarter and under load by up to 40 %: compare several runs of
     both states, taken in turn under `factory slot --use measurement`. Leave out the first run in a fresh checkout: the
     Python suite's costs about a fifth more. After it, the number of user instructions (`perf_event_open`) differs by a few
     percent at most and settles a close case.
@@ -175,22 +155,16 @@ flowchart LR
     - `packages/agent-factory`: a test of the notices calls the factory in the test process (`callInProcess` in `actions/actions-test-kit.ts`), not in a CLI child per look
     - `packages/harness-bridge`: share one Pi service per file, started by `test/support/quietService.ts`: it skips the search through the machine's processes and switches off Bun's garbage collection timer, which keeps idle processes busy
     - `packages/memory-store`: call a command's function in the test process instead of starting the command, and play the commands it starts with `playCommand` (`repo_map/module-map/test-support.ts`)
-    - `packages/memory-store`: the test files share three processes with their loaded modules (`--no-isolate`), so a test undoes what it changes: environment, working directory, spies, module state. A file that fails in the suite but passes when named alone (`factory/gates.sh FILE`) was hit by another file's leftovers
+    - `packages/memory-store`: the test files share at most three processes with their loaded modules (`--no-isolate`), so a test undoes what it changes: environment, working directory, spies, module state. A file that fails in the suite but passes when named alone (`factory/gates.sh FILE`) was hit by another file's leftovers
     - Python: building a FastAPI app per test; use `route_client` (`tests/support/routes.py`). A test that sends hundreds of requests uses `httpx.ASGITransport`, as `TestClient` starts a thread and an event loop per request. Every worker imports every test file, so import a heavy library in the fixture that needs it, not at the top
     - Shell scripts under test (`tests/test_redeploy.py`): replace the `sleep` of a polling loop, and the command it asks, by exported bash functions (`BASH_FUNC_sleep%%` in the environment)
     - Frontend: a file costs more before its first test than in its tests. Keep the tests of one component or hook in one file, run pure logic with `// @vitest-environment node`, import the narrow module instead of a whole tab, and add nothing to `vitest.setup.ts` that only some tests need
     - Frontend: the test files share workers, and `src/frontend/vitest.runner.ts` undoes what a file changed. A test that fails only after another file: await what it starts, and compare with `node_modules/.bin/vitest run --isolate`
-  - A run owns what it creates: one temp folder (the `TMPDIR` of its steps), the processes started with it and one
-    PostgreSQL container with its data in RAM. An owner process in a session of its own removes them however the run
-    ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.
-  - Without Docker or the `postgres` image of `compose.yaml` the Postgres-backed tests skip; nothing is downloaded.
-  - Exit 75: missing packages or tools, an empty submodule, a refused machine file, a PostgreSQL container that does not come up. Before failing it waits for `node_modules` still being
-    copied and refills an empty submodule from the main checkout; `src/c4` takes its packages from the root's `node_modules`.
 - **`factory.yaml` is read from the target's commit**, never from the tree the coder edits. It and `.factory/**` are
   protected: a coder that changes them gets a round to restore them. An invalid file, or an unknown key in it, blocks
   as `infra`; a wave running on an older release [sets unknown keys aside](../packages/agent-factory/README.md#factoryyaml).
 - **Hooks**: `after_create` (a new worktree; empty here, `agent-worktree` provides an overlay venv and copy-on-write
-  `node_modules`), `after_code` (after every turn), `after_merge` (in the main checkout after a merge that changed a
+  `node_modules`), `after_merge` (in the main checkout after a merge that changed a
   lockfile: installs in place, the dev servers may be running from it).
 
 ---
@@ -212,8 +186,7 @@ Deeper behavior from here on.
   up without work, as the tool server, lie in `factory-agents-standing.slice` inside it),
   outside the unit of whoever started it (the backend, a terminal), so a restart of it leaves the runner running. No
   deploy waits for runners: genai-host starts none, and its restart ends none. A factory update does not wait
-  and restarts nothing: a promotion switches `current` (agent-factory `bun run promote`), outside this repo's deploy. A factory process sees and signals only runners that carry its
-  own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
+  and restarts nothing: a promotion switches `current` (agent-factory `bun run promote`), outside this repo's deploy.
 - **Read-only sessions**: a session whose workspace was merged sees it read-only, and so does every process it starts,
   a scope too. An action called there runs again as a service of the user manager, outside that view, and so do the
   runners it starts; without a reachable user manager the call fails and names the view. The session itself, and what it
@@ -246,8 +219,7 @@ Deeper behavior from here on.
     it: an older one refuses the whole grant, so a new supervisor chat has no factory tools. Until the promotion after a
     deploy that is short with `redeploy.sh landed`, but lasts to the next catch-up with a full deploy. A rollback of the
     factory past that release needs the role file reverted too
-  - Threads run on `pi-bare`, the only harness the Pi engine serves. Another harness in the factory's tier harnesses
-    (`harnesses`) fails the thread start with Pi's text "The Pi engine has no harness X; it offers pi-bare"
+  - Threads run on `pi-bare`, the only harness the Pi engine serves
   - A supervisor thread is known by gigachad's id (binding file, token, `grants.revoke`); `grants.bind`'s
     `engineSession` (the Pi session id of a moved thread) is what every engine call for it addresses
 - **Two views of every answer**: the full view (JSON, stable: board, backend, scripts with `factory ... --json`) and
@@ -400,7 +372,7 @@ stateDiagram-v2
 
 1. **Start**: the core makes the task worktree on the task's branch, runs `hooks.after_create` and spawns the runner. A task
    never runs in the repo's main checkout.
-2. **Rounds**: coder turn → `hooks.after_code` → `gates` → protected-path check. A problem goes
+2. **Rounds**: coder turn → `gates` → protected-path check. A problem goes
    back to the coder as feedback and opens the next round, up to `maxRounds`.
 3. **Pass**: the task merges by itself, a wave's task into the wave's central branch.
 4. **End**: `done` (merged, or `no_changes` when the diff is empty), else `blocked` with a reason.
@@ -600,7 +572,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 
 Per repo in the `settings` section of its `factory.yaml`, committed on the default branch, overridable per task or wave:
 `maxRounds`, `models`, `roles`; `settings.get` answers `{stored, resolved, defaults, source}` (`source` null without a
-`factory.yaml` there). `preview` (boolean) is kept there for gigachad only.
+`factory.yaml` there).
 A task keeps the settings it started with; a wave resolves its settings once at `waves.start`.
 
 - **Tiers and roles**: `models` names a `provider/model` per tier (`cheap`, `mini`, `small`, `big`, `huge`; `cheap` runs no agent, only gigachad's small one-shot chores); `roles` names the tier of
@@ -638,7 +610,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
 - **Waves in a Pi tab** (`features/factory/panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
   `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`features/pi/useThreadWork.ts`)
   - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its page
-  - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
+  - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the agents table of `waves.list`: plans,
     their waves, tasks and agents come from `brainstorm.get` (the factory overview), and a wave outside a plan shows on the board
   - Decisions taken for the owner stand at the end of the overview (`DecidedForYou.tsx`)
 - **Brainstorm** (`features/factory/panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the content of
@@ -668,18 +640,13 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     finding explainers, never in a preview (`src/lib/factory_client/plan_starts.py`)
   - A refused action shows the core's message on its card until dismissed (`cardRuns.ts`);
     only the read error stays at the top
-- **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's
-  first context (`contexts.get`, agent handle `<type>:<id>`)
-  - A bar of its parts in order with tokens and cached share; each part expands to its text; a picker when the agent
-    has several launches
-  - The per-repository `.docs/` entry is built client-side from the repo's rendered `.docs` markdown, tokens estimated as chars/4
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,
   then what was said to and by its coder in order: messages sent to it, its questions, the message that ended each of
   its turns, failed gates, rejecting reviews. A click on a coder in the factory overview opens the same text as its page
   (`AgentPage.tsx`).
-- **Terminal**: `factory-tui` (read-only), or `factory waves.list`, `factory tasks.list`, `factory waves.get`.
+- **Terminal**: `factory waves.list`, `factory tasks.list`, `factory waves.get`.
 - **Logs**: the backend logs failed or slow (> 5 s) genai-host calls; genai-host logs its slow requests and event-loop stalls.
   A runner logs next to its record under `<agent dir>/factory/`.
 

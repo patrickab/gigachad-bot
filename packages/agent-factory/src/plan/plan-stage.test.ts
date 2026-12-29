@@ -4,7 +4,6 @@
  */
 import { afterEach, beforeEach, describe, expect, spyOn, type Mock } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { loadDefaults } from "../base/settings.ts";
 import { basename, join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { callAction } from "../core.ts";
@@ -14,11 +13,12 @@ import { startApprovedPlan } from "./plan-approval.ts";
 import { appendPlanEvent, readPlanState, writeLandingIntent } from "./plan-state.ts";
 import { appendPoints, planPoints, type Point } from "./plan-points.ts";
 import { landFinishedPlan } from "./plan-stage.ts";
+import { registeredRepoOnMain } from "./plan-test-kit.ts";
 import { landPlanStore } from "../views/plan-card.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
 import { runWave } from "../wave/wave-runner.ts";
-import { caseDir, commit, eachWave, getWave, useWaveFixture, WAVE } from "../wave/wave-test-kit.ts";
+import { caseDir, commit, declaration, eachWave, getWave, useWaveFixture, WAVE } from "../wave/wave-test-kit.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -66,14 +66,7 @@ describe("landFinishedPlan and the plan's medium findings", () => {
 
   /** An approved plan `p` whose first wave merged, after `beforeMerge`, and left two open minor points. */
   async function endedPlan(name: string, beforeMerge?: (repo: string) => Promise<void>): Promise<{ repo: string; store: string; waveId: string }> {
-    process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
-    const repo = join(caseDir, name);
-    mkdirSync(repo);
-    git(repo, "init", "--quiet", "-b", "main");
-    mkdirSync(join(caseDir, "agent", "factory"), { recursive: true });
-    writeFileSync(join(caseDir, "agent", "factory", "models.yaml"), Bun.YAML.stringify(Object.values(loadDefaults().models)));
-    commit(repo, "factory.yaml", "gates: []\n", "init");
-    await callAction("repos.add", {}, { cwd: repo });
+    const repo = await registeredRepoOnMain(name);
     const brainstorm = await openBrainstorm(repo);
     await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: a", today: [], requirements: ["REQ a"], constraints: [] }, "user");
     await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
@@ -127,9 +120,9 @@ describe("landFinishedPlan and the plan's medium findings", () => {
   test("landing the last dependency declares the waiting plan's wave with no session involved", async () => {
     const { repo, waveId } = await endedPlan("starts-waiting");
     const { logs } = await openBrainstorm(repo);
-    const [dependency] = await logs.plan.state();
-    await logs.specification.add({ plan_name: "next", title: "feat: next", today: [], requirements: ["REQ next"], constraints: [] }, "user");
-    await logs.plan.add({ plan_name: "next", approved: "yes", after: [dependency.id] }, "user");
+    const [dependency] = await logs.specification.state();
+    await logs.specification.add({ plan_name: "next", title: "feat: next", today: [], requirements: ["REQ next"], constraints: [], after: [dependency.id] }, "user");
+    await logs.plan.add({ plan_name: "next", approved: "yes" }, "user");
     await land(waveId);
     const waves = await listWaves({ plan: `${basename(repo)}/next` });
     expect(waves.map((wave) => wave.declaration.origin)).toEqual([null]);
@@ -195,8 +188,7 @@ describe("landFinishedPlan and the plan's medium findings", () => {
 
     const servingId = crypto.randomUUID();
     const base = git(repo, "rev-parse", open.branch);
-    const serving = { id: servingId, repo, tag: "p/b", plan: store, title: "feat: b", request: "b", branch: "p-b", target: open.branch, base, origin: null, createdAt: new Date().toISOString(), overrides: {}, specifications: [unserved] };
-    await createWave(serving);
+    await createWave(declaration(servingId, { repo, tag: "p/b", plan: store, title: "feat: b", branch: "p-b", target: open.branch, base, origin: null, createdAt: new Date().toISOString(), specifications: [unserved] }));
     await appendWaveEvent(servingId, { kind: "stage", stage: "merged", reason: null });
     await land(servingId);
     expect((await readPlanState(store))!.stage).toBe("landed");
@@ -219,24 +211,12 @@ describe("landFinishedPlan and the plan's medium findings", () => {
     expect(await listWaves({ repo })).toHaveLength(2);
   });
 
-  /** Makes `repo` a git repository with a commit of `factory.yaml` and registers it. */
-  async function registeredRepo(repo: string): Promise<void> {
-    mkdirSync(repo);
-    git(repo, "init", "--quiet", "-b", "main");
-    commit(repo, "factory.yaml", "gates: []\n", "init");
-    await callAction("repos.add", {}, { cwd: repo });
-  }
-
   /**
    * A plan `p` of two stores: specification-1 in `app` (the brainstorm's repository) builds on specification-2 in `base`,
    * added after it. Approved; the wave of specification-2 merged and its plan stage ran, so specification-1 has its wave.
    */
   async function twoStorePlan(name: string) {
-    process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
-    mkdirSync(join(caseDir, "agent", "factory"), { recursive: true });
-    writeFileSync(join(caseDir, "agent", "factory", "models.yaml"), Bun.YAML.stringify(Object.values(loadDefaults().models)));
-    const [app, base] = [join(caseDir, `${name}-app`), join(caseDir, `${name}-base`)];
-    for (const repo of [app, base]) await registeredRepo(repo);
+    const [app, base] = [await registeredRepoOnMain(`${name}-app`), await registeredRepoOnMain(`${name}-base`)];
     const brainstorm = await openBrainstorm(app);
     const dependent = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: app", today: [], requirements: ["REQ app"], constraints: [] }, "user");
     const builtOn = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: base", today: [], requirements: ["REQ base"], constraints: [], repo: base }, "user");

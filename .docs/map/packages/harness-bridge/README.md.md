@@ -39,6 +39,7 @@ Provides:
 - What `toolLimit`, model requests and resource usage do on the Pi engine, and when resource figures are null
 - How a consumer renews a thread's definition without storing tokens itself: the tool server answers the grant last bound to a session, after a restart only when it was given a `statePath`
 - What `injectContext` with a `key` guarantees and what its caller does after a rejection: repeat the call with the same key
+- That a wake with a key can be repeated, and how a consumer whose tokens are bound to ids of its own has wakes reach the engine (`engineSessionOf`)
 - How a session the engine does not run reads pool messages from the event stream and confirms them
 
 Facts:

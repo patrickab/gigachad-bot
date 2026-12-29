@@ -93,10 +93,10 @@ async function finishedWave(id: string, hour: number, isCovered: boolean): Promi
 }
 
 async function recordFacts(wave: string, hour: number): Promise<void> {
-  await recordRunFact({ fact: "wave", at: at(hour, 0), wave, plan: PLAN, repo: "/repo", base: "main", factoryYaml: `${TEXT}: yaml` });
+  await recordRunFact({ fact: "wave", at: at(hour, 0), wave, plan: PLAN, repo: "/repo", base: "main" });
   for (const role of ["orchestrator", "coder"] as const) {
     const agent = role === "coder" ? `coder:${taskId(wave, "a")}` : `orchestrator:${wave}`;
-    const parts = [{ name: "prompt", kind: "systemPrompt" as const, text: `${TEXT} system prompt` }, { name: "brief", kind: "brief" as const, text: `${TEXT} brief` }];
+    const parts = [{ name: "prompt", kind: "systemPrompt" as const, chars: 20 }, { name: "brief", kind: "brief" as const, chars: 10 }];
     await recordRunFact({ fact: "launch", at: at(hour, 5), agent, role, wave, plan: PLAN, session: `${wave}-${role}`, model: "small", provider: "p", tier: "small", thinking: null, release: RELEASE, parts });
     await recordRunFact({ fact: "span", wave, kind: "agent", agent, startedAt: at(hour, 5), endedAt: at(hour, 15) });
   }
@@ -150,7 +150,7 @@ test("a covered and an uncovered wave have the figures of insights and waves.tab
   expect(figures.tasks.find((task) => task.wave === UNCOVERED)).toMatchObject({ durationMs: null, cost: null, queuedMs: null, modelMs: null, toolsMs: null, testsMs: null, reviewMs: null });
 
   const launchesOf = (id: string) => figures.agents.filter(({ agent }) => agent === id).map(({ task, launches, launchChars }) => ({ task, launches, chars: launchChars && Object.fromEntries(launchChars.map(({ part, chars }) => [part, chars])) }));
-  expect(launchesOf(`coder:${taskId(COVERED, "a")}`)).toEqual([{ task: taskId(COVERED, "a"), launches: 1, chars: { systemPrompt: `${TEXT} system prompt`.length, brief: `${TEXT} brief`.length, map: 0, contracts: 0, other: 0 } }]);
+  expect(launchesOf(`coder:${taskId(COVERED, "a")}`)).toEqual([{ task: taskId(COVERED, "a"), launches: 1, chars: { systemPrompt: 20, brief: 10, map: 0, contracts: 0, other: 0 } }]);
   expect(launchesOf(`coder:${taskId(UNCOVERED, "a")}`)).toEqual([{ task: taskId(UNCOVERED, "a"), launches: null, chars: null }]);
   expect(figures.reviews.filter(({ wave }) => wave === COVERED).map(({ task, scope, findings }) => ({ task, scope, findings }))).toEqual([
     { task: taskId(COVERED, "a"), scope: null, findings: [{ severity: "high", count: 1 }] },

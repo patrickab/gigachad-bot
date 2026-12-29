@@ -2,7 +2,7 @@
 import { expect } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { askSupervisor, events, isPoolMessage, scenario, terminate, verdict, write, writesNamed, type Case } from "./scenario-kit.ts";
+import { askSupervisor, events, isPoolMessage, scenario, terminate, verdict, waveTask, write, writesNamed, type Case } from "./scenario-kit.ts";
 import { lockHeld } from "../base/lock.ts";
 import { proofsDir } from "../central-worktree/central.ts";
 import { liveWaveRunners, readWave, wavePokePath } from "../wave/wave-store.ts";
@@ -28,7 +28,7 @@ import { liveWaveRunners, readWave, wavePokePath } from "../wave/wave-store.ts";
         contracts: ["api"],
         tasks: ["d", "r", "w"].map((key) => ({ key, title: `feat: add ${key}`, request: `WRITE ${key}.txt` })).concat({ key: "p", title: "feat: add p", request: "WRITE p.txt", after: ["w"] } as never),
       });
-      const state = async (key: string) => (await c.act("waves.get", { id: wave.id })).wave.tasks.find((task: { key: string }) => task.key === key);
+      const state = (key: string) => waveTask(c, wave.id, key);
       await c.until(async () => (await state("d")).state === "done" && (await state("w")).state === "waiting_answer" && (await state("r")).state === "running");
       const asking = (await state("w")).taskId;
       await c.until(() => events(c.notices).includes(`task:${asking}:waiting_answer`));

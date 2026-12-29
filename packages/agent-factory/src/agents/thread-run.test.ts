@@ -14,9 +14,8 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { busyUntilAborted, callServerTool, fakePiNativeCommand, fakePiPrompt, loadedDefinition, outsideReply, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, callServerTool, fakePiNativeCommand, fakePiPrompt, loadedDefinition, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { SessionId, SessionVisibility } from "harness-bridge";
-import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
 import { agentEngine } from "../base/engine.ts";
 import { agentConfigPath, factoryExtensions } from "../base/settings.ts";
@@ -25,26 +24,25 @@ import { writeStore } from "../base/store-test-kit.ts";
 import { ORCHESTRATOR_NOTICE_TOKENS } from "../task/output-limits.ts";
 import { CONTRACT_DIR, waveContractName } from "../wave/contracts.ts";
 import { orchestratorHome, relayChanges, type TurnDeps } from "../wave/orchestrator.ts";
-import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
+import { createWave, readWave } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import { factoryHome } from "../base/home.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
-import { stopProcesses } from "../base/spawn.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import { callAction, type TaskView } from "../core.ts";
 import { worktreeSection } from "../task/ops.ts";
 import { TIERS } from "../answers.ts";
 import { commitSettings, fakePiEngine, git, noted, until } from "../base/base-test-kit.ts";
-import { caseDir, makeRepo, recordOf, runnerEnded, stateOf, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, makeRepo, recordOf, runnerEnded, stateOf, stopToolServer, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { FACTORY_TOOLS, visibleTools, type AgentRole } from "./agent-roles.ts";
 import { sessionFile, sessionThread } from "./agent-runs.ts";
 import { compose } from "./context-launcher.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
-import { ORCHESTRATION_DONE, SUBMIT_REPORT } from "agent-definitions/contracts";
+import { SUBMIT_REPORT } from "agent-definitions/contracts";
 import { readHandOver } from "./hand-over.ts";
-import { checkSubmitReport } from "./scouts.ts";
-import { threadRecordPath, toolServerPaths, type ThreadRecord } from "./tool-server.ts";
+import { threadRecordPath, type ThreadRecord } from "./tool-server.ts";
 
 useCoreFixture();
 
@@ -77,7 +75,7 @@ async function runScout(name: string, repo: string, prompt: string) {
     rolePrompt: undefined,
     prompt,
     values: { FACTORY_SCOUT_ID: SCOUT_ID },
-    handOver: { contract: SUBMIT_REPORT, expect: "required", check: checkSubmitReport },
+    handOver: { contract: SUBMIT_REPORT, expect: "required" },
     log: () => {},
     cancelled: () => false,
   });
@@ -86,13 +84,6 @@ async function runScout(name: string, repo: string, prompt: string) {
     return runRoleChild("scout", launch(slot));
   });
   return { run: run!, slotDir, session, thread: (await sessionThread(session))!, sessionFile: await sessionFile(session), entries: await agentSessionEntries(session) };
-}
-
-async function stopToolServer(): Promise<void> {
-  const { lock } = toolServerPaths();
-  if (!existsSync(lock)) return;
-  const pid = Number(readFileSync(lock, "utf8").split(" ")[0]);
-  await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
 }
 
 /** Loaded tools of the configured extensions, as a Pi process registers them. */
@@ -261,33 +252,6 @@ async function runScouts() {
   return { editing: { ...edited, bashCalls } };
 }
 
-/** A second orchestrator run that owes a hand-over, on a thread left without the contract's tool, as an older release started it. */
-async function runWithoutTool(repo: string) {
-  const session = { dir: join(caseDir, "asked-session"), id: "asked-session-id" };
-  const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: { kind: "wave" as const, id: "w1" }, child: false, session, cancelled: () => false };
-  const run = await withRoleSlot(request, async (slot) => {
-    const launch: RoleLaunch = {
-      slot,
-      dir: session.dir,
-      sessionId: session.id,
-      agentRole: "orchestrator",
-      handle: "orchestrator:w1",
-      caller: { kind: "wave", id: "w1" },
-      agent: { tier: "small", model: "fake/echo", thinking: null },
-      rolePrompt: undefined,
-      prompt: fakePiPrompt(reply("ready")),
-      log: () => {},
-      cancelled: () => false,
-    };
-    await runRoleChild("orchestrator", launch);
-    const thread = (await sessionThread(session))!;
-    writeFileSync(threadRecordPath(thread), JSON.stringify({ ...threadRecordOf(thread), contracts: [] }));
-    const prompt = fakePiPrompt(outsideReply(ORCHESTRATION), reply("no JSON"));
-    return runRoleChild("orchestrator", { ...launch, prompt, handOver: { contract: ORCHESTRATION_DONE, expect: "required" } });
-  });
-  return { run: run!, entries: await agentSessionEntries(session) };
-}
-
 /** A read-only role: its thread and a second run of it, the record's release removed between them. */
 async function runReadingRole(repo: string, argvDir: string, stateDir: string) {
   // The tool call ends the definition's message: the handoff is the text of the turn's final message alone.
@@ -348,13 +312,12 @@ async function runCoder(repo: string, argvDir: string, stateDir: string) {
  * crosses the output limit; one without a closing; a relay sent while a turn still runs on the thread.
  */
 async function runOrchestratorTurns() {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
   const repo = makeRepo(true, "wave");
   git(repo, "branch", "main-plan-w1");
   writeStore(join(caseDir, "stores"), "plan-w", { memories: {}, docs: {}, dirs: ["run"] });
   const id = crypto.randomUUID();
   const base = git(repo, "rev-parse", "main");
-  await createWave({ id, repo, tag: "plan/w1", plan: "plan-w", title: "feat: w", request: "r", goal: "GOAL", branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides: { models: { huge: "fake/echo" } } });
+  await createWave(declaration(id, { repo, tag: "plan/w1", plan: "plan-w", goal: "GOAL", branch: "main-plan-w1", base, origin: null, overrides: { models: { huge: "fake/echo" } } }));
   const deps: TurnDeps = { cancelled: () => false, signal: new AbortController().signal, log: () => {} };
   const wave = async () => {
     const { fold } = await readWave(id);
@@ -362,10 +325,7 @@ async function runOrchestratorTurns() {
   };
   const closing = (summary: string) =>
     callServerTool("factory", "orchestration_done", { summary, plan_complete: false, decisions: [{ key: "corrected", decision: "CORRECTED-DECISION", reason: "R" }] });
-  const relay = async (prompt: string) => {
-    await appendWaveEvent(id, { kind: "message", text: prompt });
-    return relayChanges(await wave(), [], { reason: "supervisor_message", because: "a message" }, deps);
-  };
+  const relay = async (prompt: string) => relayChanges(await wave(), [], { reason: "pool_message", because: prompt }, deps);
   const corrected = fakePiPrompt(
     toolCall({ name: "bash", input: { command: `true ${SPEND_MARKER}` }, output: "" }),
     toolCall({ name: "bash", input: { command: "true" }, output: "" }),
@@ -398,7 +358,6 @@ async function runThreads() {
   const { pi, argvDir } = configureAgents();
   try {
     const scouts = await runScouts();
-    const asked = await runWithoutTool(makeRepo(true, "asked"));
     const repo = await makeRulesRepo();
     takeThreadArgv(argvDir);
     const reader = await runReadingRole(repo, argvDir, pi.stateDir);
@@ -406,7 +365,7 @@ async function runThreads() {
     const coder = await runCoder(repo, argvDir, pi.stateDir);
     const orchestrator = await runOrchestratorTurns();
     const visibleThreads = { hidden: await threadsOf("hidden"), listed: await threadsOf("listed") };
-    return { ...scouts, asked, reader, coder, orchestrator, visibleThreads };
+    return { ...scouts, reader, coder, orchestrator, visibleThreads };
   } finally {
     await stopToolServer().finally(() => pi.stop());
   }
@@ -448,18 +407,6 @@ test(
     expect(existsSync(join(slotDir, "shell.txt"))).toBe(false);
     const seenValues = { variable: SCOUT_ID, assigned: SCOUT_ID };
     expect(bashCalls).toEqual([PRINT_SCOUT_ID, WRITE_FROM_SHELL].map((command) => ({ command, ...seenValues })));
-  },
-  ENGINE_TEST_TIMEOUT_MS,
-);
-
-test(
-  "a thread without the contract's tool that ends without an answer is asked for it outside its conversation, and what that cost is counted",
-  async () => {
-    const { run, entries } = (await threadRuns()).asked;
-
-    expect(run.end).toEqual({ kind: "settled", error: null });
-    expect(run.handOver).toMatchObject({ kind: "accepted", value: JSON.parse(ORCHESTRATION) });
-    expect(entries.filter((entry) => entry.type === "usage")).toHaveLength(1);
   },
   ENGINE_TEST_TIMEOUT_MS,
 );

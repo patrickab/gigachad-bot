@@ -36,37 +36,28 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-notices.ts`](../actions/actions-notices.ts.md)
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](notice-look.ts.md)
-- [`packages/agent-factory/src/notify/older-plan-messages.ts`](older-plan-messages.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`claimNotices`](#interface-claimNotices) | function | ×3 | ×3 | `claimSendings` for a caller that never undoes its claim: the claimed notices alone. | `packages/agent-factory/src/notify/notified.ts:65-67` |
-| [`readDelivered`](#interface-readDelivered) | function | ×2 | ×2 |  | `packages/agent-factory/src/notify/notified.ts:27-35` |
+| [`claimNotices`](#interface-claimNotices) | function | ×2 | ×2 | `claimSendings` for a caller that never undoes its claim: the claimed notices alone. | `packages/agent-factory/src/notify/notified.ts:65-67` |
 | [`Claimed`](#interface-Claimed) | type | ×1 | ×1 | A claimed notice with the ids of its sendings: its key's, then those of the keys it covers. | `packages/agent-factory/src/notify/notified.ts:40` |
 | [`Sending`](#interface-Sending) | type | ×1 | ×2 | How often a notice was sent and when, first and last (epoch ms). | `packages/agent-factory/src/notify/notified.ts:25` |
 | [`claimSendings`](#interface-claimSendings) | function | ×1 | ×2 | Records a sending of each of `notices` whose key was sent `sent` times so far (0 when unset: a first delivery) and… | `packages/agent-factory/src/notify/notified.ts:50-62` |
+| [`readDelivered`](#interface-readDelivered) | function | ×1 | ×1 |  | `packages/agent-factory/src/notify/notified.ts:27-35` |
 | [`releaseSendings`](#interface-releaseSendings) | function | ×1 | ×1 | Undoes the claims of `sendings` (ids) that reached nobody: their keys are due again. One undone already is skipped. | `packages/agent-factory/src/notify/notified.ts:70-73` |
 | [`notifiedPath`](#interface-notifiedPath) | function | ×0 | ×0 |  | `packages/agent-factory/src/notify/notified.ts:16-18` |
 
 <a id="interface-claimNotices"></a>
 
-**`claimNotices`** · `packages/agent-factory/src/notify/notified.ts:65-67` · function · ×3 files · ×3 uses
+**`claimNotices`** · `packages/agent-factory/src/notify/notified.ts:65-67` · function · ×2 files · ×2 uses
 
 ```ts
 export async function claimNotices<N extends Claimable>(notices: readonly N[]): Promise<N[]>
 ```
 
 `claimSendings` for a caller that never undoes its claim: the claimed notices alone.
-
-<a id="interface-readDelivered"></a>
-
-**`readDelivered`** · `packages/agent-factory/src/notify/notified.ts:27-35` · function · ×2 files · ×2 uses
-
-```ts
-export async function readDelivered(): Promise<Map<string, Sending>>
-```
 
 <a id="interface-Claimed"></a>
 
@@ -99,6 +90,14 @@ export async function claimSendings<N extends Claimable>(notices: readonly N[]):
 Records a sending of each of `notices` whose key was sent `sent` times so far (0 when unset: a first delivery) and
 answers them, in order; one sent meanwhile by another session is left out. A notice's `covers` are first sendings
 claimed with its key: one of them sent already leaves the notice out.
+
+<a id="interface-readDelivered"></a>
+
+**`readDelivered`** · `packages/agent-factory/src/notify/notified.ts:27-35` · function · ×1 files · ×1 uses
+
+```ts
+export async function readDelivered(): Promise<Map<string, Sending>>
+```
 
 <a id="interface-releaseSendings"></a>
 

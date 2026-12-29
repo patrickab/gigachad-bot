@@ -1,15 +1,15 @@
 /** The gate runner: verdicts, reruns and facts with a faked `exec`, the worktree's handling with real commands. */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { restoreEnv, until } from "../base/base-test-kit.ts";
+import { copyRepoTemplate, git, GIT_ENV, restoreEnv, until } from "../base/base-test-kit.ts";
+import { factoryHome } from "../base/home.ts";
 import { setMachine } from "./core-test-kit.ts";
-import { failingTests, rerunsTrailer, runGates, testSelection, type GateRecord, type GateTree } from "./gates.ts";
+import { failingTests, runGates, testSelection, type GateRecord, type GateTree } from "./gates.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { type CommandResult, runCommand } from "../base/run.ts";
-import { type CoreRequest, isWaitingForCores, lookCores, runBooked } from "../pool/core-budget.ts";
+import { type CoreRequest, isWaitingForCores, runBooked } from "../pool/core-budget.ts";
 import { MIN_COMMAND_RUNS } from "../pool/core-sizes.ts";
 
 const dirs: string[] = [];
@@ -20,6 +20,16 @@ afterEach(() => {
 function result(exitCode: number | null, output = "", over: Partial<CommandResult> = {}): CommandResult {
   return { exitCode, killed: false, timedOut: false, durationMs: 5, stdout: "", stdoutTruncated: false, output, ...over };
 }
+
+/** The bookings that hold cores now. */
+function heldBookings(): CoreRequest[] {
+  const dir = join(factoryHome(), "core-budget", "bookings");
+  const bookings = readdirSync(dir).map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")) as CoreRequest & { gotAt: string | null });
+  return bookings.filter(({ gotAt }) => gotAt !== null);
+}
+
+/** The last output line of a step that reran tests itself, as `factory/gates.sh` prints it. */
+const rerunsTrailer = (flaky: string[], reran: string[]) => `gate-reruns: ${JSON.stringify({ flaky, reran })}`;
 
 /** A gate run of no wave: its fact lands outside every wave's facts. */
 const NO_RECORD: GateRecord = { kind: "task", wave: null, plan: null, task: null };
@@ -136,7 +146,7 @@ describe("the command facts of a gate run", () => {
     const wave = crypto.randomUUID();
     const held: CoreRequest[] = [];
     const exec = async () => {
-      held.push(...(await lookCores()).held.map(({ use, by }) => ({ use, by })));
+      held.push(...heldBookings().map(({ use, by }) => ({ use, by })));
       return result(0);
     };
     await runGates([["types"], ["tests"]], fakeTree({}, { exec, gatesQueue: [["types"]], recordAs: { kind, wave, plan: null, task: null, merges } }));
@@ -203,7 +213,7 @@ describe("the command facts of a gate run", () => {
       process.env.FACTORY_SLOT_HELD = "1";
       const run = await runGates([["sleep", "0.05"]], tree);
       expect(run.verdict).toBe("passed");
-      expect((await lookCores()).held).toHaveLength(1);
+      expect(heldBookings()).toHaveLength(1);
     });
     const { commands, gates } = await readRunFacts({ wave: tree.recordAs.wave });
     expect(commands).toEqual([]);
@@ -296,18 +306,19 @@ describe("runGates", () => {
 });
 
 describe("runGates on a real tree", () => {
-  const gitIn = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+  const savedEnv = { ...process.env };
+  beforeAll(() => void Object.assign(process.env, GIT_ENV));
+  afterAll(() => restoreEnv(savedEnv));
 
   /** A repo with `b.txt` committed. */
   function repo(): string {
     const root = mkdtempSync(join(tmpdir(), "factory-gates-"));
     dirs.push(root);
-    gitIn(root, "init", "--quiet", "--initial-branch=main");
-    gitIn(root, "config", "user.email", "t@t");
-    gitIn(root, "config", "user.name", "t");
-    writeFileSync(join(root, "b.txt"), "b\n");
-    gitIn(root, "add", ".");
-    gitIn(root, "commit", "--quiet", "-m", "base");
+    copyRepoTemplate(root, "gates.test.ts", (template) => {
+      writeFileSync(join(template, "b.txt"), "b\n");
+      git(template, "add", ".");
+      git(template, "commit", "--quiet", "-m", "base");
+    });
     return root;
   }
 
@@ -337,13 +348,13 @@ describe("runGates on a real tree", () => {
     const root = repo();
     for (const name of ["committed", "staged", "unstaged", "deleted", "renamed"]) writeFileSync(join(root, `${name}.txt`), `${name}\n`);
     writeFileSync(join(root, ".gitignore"), "ignored.txt\n");
-    gitIn(root, "add", ".");
-    gitIn(root, "commit", "--quiet", "-m", "files");
-    const base = gitIn(root, "rev-parse", "HEAD");
+    git(root, "add", ".");
+    git(root, "commit", "--quiet", "-m", "files");
+    const base = git(root, "rev-parse", "HEAD");
     writeFileSync(join(root, "committed.txt"), "changed\n");
-    gitIn(root, "commit", "--quiet", "-am", "change");
+    git(root, "commit", "--quiet", "-am", "change");
     writeFileSync(join(root, "staged.txt"), "changed\n");
-    gitIn(root, "add", "staged.txt");
+    git(root, "add", "staged.txt");
     writeFileSync(join(root, "unstaged.txt"), "changed\n");
     unlinkSync(join(root, "deleted.txt"));
     renameSync(join(root, "renamed.txt"), join(root, "moved.txt"));

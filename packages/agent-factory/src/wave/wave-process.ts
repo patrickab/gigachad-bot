@@ -77,7 +77,7 @@ export async function moveStage(fold: WaveFold, from: WaveStage, choose: Chooser
   const recorded = written === null ? null : (chosen as StageChoice | null);
   if (recorded === null) log(id, `left ${from} meanwhile: the stage change is not recorded`);
   else log(id, `${from} -> ${recorded.to}${recorded.reason ? ` (${recorded.reason})` : ""}${recorded.detail === null ? "" : `: ${recorded.detail}`}`);
-  if (recorded !== null && waveFinal(recorded.to)) await recordWaveKept(id);
+  if (recorded !== null && waveFinal(recorded.to) && !(await recordWaveKept(id))) log(id, "the kept record waits: a thread's transcript is out of reach");
   return recorded;
 }
 

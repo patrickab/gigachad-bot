@@ -33,7 +33,6 @@ Facts:
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
-- [`packages/agent-factory/src/base/pi-events.ts`](../base/pi-events.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
@@ -48,13 +47,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeCommitMessage`](#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:53-79` |
-| [`CommitWriterLaunch`](#interface-CommitWriterLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:29-43` |
-| [`CommitWriterRun`](#interface-CommitWriterRun) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:45-50` |
+| [`writeCommitMessage`](#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:52-78` |
+| [`CommitWriterLaunch`](#interface-CommitWriterLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:28-42` |
+| [`CommitWriterRun`](#interface-CommitWriterRun) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:44-49` |
 
 <a id="interface-writeCommitMessage"></a>
 
-**`writeCommitMessage`** · `packages/agent-factory/src/task/commit-writer.ts:53-79` · function · ×1 files · ×1 uses
+**`writeCommitMessage`** · `packages/agent-factory/src/task/commit-writer.ts:52-78` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeCommitMessage(input: CommitWriterLaunch): Promise<CommitWriterRun>
@@ -64,7 +63,7 @@ One run of the committer on `input.diff`: its message, the launch it ran with an
 
 <a id="interface-CommitWriterLaunch"></a>
 
-**`CommitWriterLaunch`** · `packages/agent-factory/src/task/commit-writer.ts:29-43` · interface · ×0 files · ×0 uses
+**`CommitWriterLaunch`** · `packages/agent-factory/src/task/commit-writer.ts:28-42` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommitWriterLaunch
@@ -72,7 +71,7 @@ export interface CommitWriterLaunch
 
 <a id="interface-CommitWriterRun"></a>
 
-**`CommitWriterRun`** · `packages/agent-factory/src/task/commit-writer.ts:45-50` · interface · ×0 files · ×0 uses
+**`CommitWriterRun`** · `packages/agent-factory/src/task/commit-writer.ts:44-49` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommitWriterRun

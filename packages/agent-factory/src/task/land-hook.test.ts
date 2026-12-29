@@ -1,17 +1,20 @@
 /** The land hook against throwaway repos: its environment, its once-per-landing start, and the push of a landed target. */
-import { describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
+import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseFactoryYaml, type FactoryConfig } from "../base/config.ts";
-import { until } from "../base/base-test-kit.ts";
+import { copyRepoTemplate, git, GIT_ENV, restoreEnv, until } from "../base/base-test-kit.ts";
 import { runCommand } from "../base/run.ts";
 import { isAfterMergeOwed, runAfterMerge } from "./after-merge.ts";
 import { bringUpstreamIn, gatesOnMerge, refreshTarget } from "./upstream.ts";
-import { endedLandHooksOf, landHookEnv, landHooksDir, pushLanded, startLandHook, type LandHook } from "./land-hook.ts";
+import { landHookEnv, landHooksDir, landHooksOf, pushLanded, startLandHook, type LandHook } from "./land-hook.ts";
 import type { GateRequirement } from "./merge.ts";
 import { taskMergeGates } from "./ops.ts";
+
+const savedEnv = { ...process.env };
+Object.assign(process.env, GIT_ENV);
+afterAll(() => restoreEnv(savedEnv));
 
 const landing = { repo: "/repos/app", branch: "main", commit: "abc123", origin: "session-1", commands: [["deploy.sh"]], pushError: null };
 const landingEnv = { FACTORY_REPO: "/repos/app", FACTORY_BRANCH: "main", FACTORY_COMMIT: "abc123" };
@@ -32,7 +35,7 @@ describe("startLandHook", () => {
     const origin = `session-${crypto.randomUUID()}`;
     const hook: LandHook = { repo, branch: "main", commit: "f".repeat(40), plan: null, origin, commands: [["sh", "-c", `echo ran >> ${ranLog}`]], pushError: null };
     await Promise.all([startLandHook(hook, process.env), startLandHook(hook, process.env)]);
-    await until(async () => (await endedLandHooksOf(origin)).length > 0);
+    await until(async () => (await landHooksOf(origin)).ended.length > 0);
     await startLandHook(hook, process.env);
 
     const declarationsOfRepo = readdirSync(landHooksDir())
@@ -45,31 +48,27 @@ describe("startLandHook", () => {
 
 describe("pushLanded", () => {
   type Remote = "tracked" | "untracked" | "refusing";
-  const run = (cwd: string, ...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
   const loneTaskGates = (config: FactoryConfig): GateRequirement => taskMergeGates(config, {}, false);
   const changeGates = (list: string[][]): GateRequirement => ({ kind: "change", list, ownTests: false, roundGates: [] });
   const PUSHING = parseFactoryYaml("push: true\n");
 
-  const commitEmpty = (repo: string, message: string) => run(repo, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "--allow-empty", "-m", message);
+  const commitEmpty = (repo: string, message: string) => git(repo, "commit", "--quiet", "--allow-empty", "-m", message);
 
   /** A repo whose `main` landed one commit beyond its bare remote's `main`. */
   function landedRepo(remoteKind: Remote): { repo: string; remote: string; pushedBefore: string; commit: string } {
     const root = realpathSync(mkdtempSync(join(tmpdir(), "factory-push-test-")));
     const repo = join(root, "repo");
     const remote = join(root, "remote.git");
-    run(root, "init", "--quiet", "--bare", "-b", "main", remote);
+    copyRepoTemplate(repo, "land-hook.test.ts", (template) => void commitEmpty(template, "init"));
+    git(root, "clone", "--quiet", "--bare", repo, remote);
     if (remoteKind === "refusing") writeFileSync(join(remote, "hooks", "pre-receive"), "#!/bin/sh\necho 'protected branch' >&2\nexit 1\n", { mode: 0o755 });
-    run(root, "init", "--quiet", "-b", "main", repo);
-    commitEmpty(repo, "init");
-    run(repo, "remote", "add", "origin", remote);
-    const pushedBefore = run(repo, "rev-parse", "main");
-    // The hook refuses every push, so the refusing remote gets its first commit by hand.
-    run(remote, "fetch", "--quiet", repo, "main:main");
-    run(repo, "fetch", "--quiet", "origin");
-    if (remoteKind !== "untracked") run(repo, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
+    git(repo, "remote", "add", "origin", remote);
+    git(repo, "fetch", "--quiet", "origin");
+    const pushedBefore = git(repo, "rev-parse", "main");
+    if (remoteKind !== "untracked") git(repo, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
     commitEmpty(repo, "landed");
-    return { repo, remote, pushedBefore, commit: run(repo, "rev-parse", "main") };
+    return { repo, remote, pushedBefore, commit: git(repo, "rev-parse", "main") };
   }
 
   test("a commit made on the target after the landing is not pushed with it", async () => {
@@ -79,30 +78,30 @@ describe("pushLanded", () => {
     const push = await pushLanded(repo, "main", commit, PUSHING, loneTaskGates(PUSHING));
 
     expect(push?.error).toBeNull();
-    expect(run(remote, "rev-parse", "main")).toBe(commit);
+    expect(git(remote, "rev-parse", "main")).toBe(commit);
   });
 
   test("a landing whose commit a later landing's push took along counts as pushed", async () => {
     const { repo, remote, commit } = landedRepo("tracked");
     commitEmpty(repo, "a later landing");
-    const laterCommit = run(repo, "rev-parse", "main");
+    const laterCommit = git(repo, "rev-parse", "main");
     await pushLanded(repo, "main", laterCommit, PUSHING, loneTaskGates(PUSHING));
 
     const push = await pushLanded(repo, "main", commit, PUSHING, loneTaskGates(PUSHING));
 
     expect(push?.error).toBeNull();
-    expect(run(remote, "rev-parse", "main")).toBe(laterCommit);
+    expect(git(remote, "rev-parse", "main")).toBe(laterCommit);
   });
 
   /** Another host's landing on `remote`: a commit of `file` from a clone of its own. */
   function landElsewhere(remote: string, file: string): string {
     const other = realpathSync(mkdtempSync(join(tmpdir(), "factory-other-host-")));
-    run(other, "clone", "--quiet", remote, ".");
+    git(other, "clone", "--quiet", remote, ".");
     writeFileSync(join(other, file), "theirs\n");
-    run(other, "add", file);
+    git(other, "add", file);
     commitEmpty(other, "landed elsewhere");
-    run(other, "push", "--quiet", "origin", "main");
-    return run(other, "rev-parse", "main");
+    git(other, "push", "--quiet", "origin", "main");
+    return git(other, "rev-parse", "main");
   }
 
   test("a push that another host's landing beat takes that landing in and pushes both", async () => {
@@ -112,9 +111,9 @@ describe("pushLanded", () => {
     const push = await pushLanded(repo, "main", commit, PUSHING, loneTaskGates(PUSHING));
 
     expect(push?.error).toBeNull();
-    const pushed = run(remote, "rev-parse", "main");
-    expect(run(repo, "rev-parse", "main")).toBe(pushed);
-    expect(run(repo, "rev-parse", `${pushed}^1`, `${pushed}^2`).split("\n")).toEqual([commit, theirs]);
+    const pushed = git(remote, "rev-parse", "main");
+    expect(git(repo, "rev-parse", "main")).toBe(pushed);
+    expect(git(repo, "rev-parse", `${pushed}^1`, `${pushed}^2`).split("\n")).toEqual([commit, theirs]);
     expect(readFileSync(join(repo, "theirs.txt"), "utf8")).toBe("theirs\n");
   });
 
@@ -126,8 +125,8 @@ describe("pushLanded", () => {
     const push = await pushLanded(repo, "main", commit, config, loneTaskGates(config));
 
     expect(push?.error).toContain("fails on both landings together");
-    expect(run(remote, "rev-parse", "main")).toBe(theirs);
-    expect(run(repo, "rev-parse", "main")).toBe(commit);
+    expect(git(remote, "rev-parse", "main")).toBe(theirs);
+    expect(git(repo, "rev-parse", "main")).toBe(commit);
   });
 
   describe("after a landing whose checks refused its push", () => {
@@ -135,12 +134,12 @@ describe("pushLanded", () => {
 
     function landFile(repo: string, file: string): string {
       writeFileSync(join(repo, file), "ours\n");
-      run(repo, "add", file);
+      git(repo, "add", file);
       commitEmpty(repo, `landed ${file}`);
-      return run(repo, "rev-parse", "main");
+      return git(repo, "rev-parse", "main");
     }
 
-    const mergeUpstreamByHand = (repo: string) => run(repo, "-c", "user.name=test", "-c", "user.email=test@example.com", "merge", "--quiet", "--no-edit", "origin/main");
+    const mergeUpstreamByHand = (repo: string) => git(repo, "merge", "--quiet", "--no-edit", "origin/main");
 
     /** A pushing config whose one gate is `script`. */
     const gatedBy = (script: string) => parseFactoryYaml(`push: true\ngates:\n  - ${JSON.stringify(["sh", "-c", script])}\n`);
@@ -167,7 +166,7 @@ describe("pushLanded", () => {
 
       const push = await pushLanded(repo, "main", later, config, NO_GATES);
 
-      expect(run(remote, "rev-parse", "main")).toBe(theirs);
+      expect(git(remote, "rev-parse", "main")).toBe(theirs);
       expect(push?.error).toContain(commit.slice(0, 7));
       expect(push?.error).toContain("test -e repair.txt");
     });
@@ -179,13 +178,13 @@ describe("pushLanded", () => {
       const repair = await pushLanded(repo, "main", landFile(repo, "repair.txt"), config, NO_GATES);
 
       expect(repair?.error).toBeNull();
-      expect(run(remote, "merge-base", commit, "main")).toBe(commit);
+      expect(git(remote, "merge-base", commit, "main")).toBe(commit);
       const runsOfRepair = gateRuns();
       expect(runsOfRepair).toBe(runsOfRefused + 1);
 
       const further = landFile(repo, "further.txt");
       await pushLanded(repo, "main", further, config, NO_GATES);
-      expect(run(remote, "rev-parse", "main")).toBe(further);
+      expect(git(remote, "rev-parse", "main")).toBe(further);
       expect(gateRuns()).toBe(runsOfRepair);
     });
 
@@ -200,7 +199,7 @@ describe("pushLanded", () => {
       await pushLanded(repo, "main", later, gatedBy(`echo ran >> ${ranLog}; ${result}`), NO_GATES);
 
       expect(readFileSync(ranLog, "utf8")).toContain("ran");
-      expect(run(remote, "rev-parse", "main") === theirs).toBe(!isPushed);
+      expect(git(remote, "rev-parse", "main") === theirs).toBe(!isPushed);
     });
 
     test("a refused commit that was pushed by hand is not checked again", async () => {
@@ -208,12 +207,12 @@ describe("pushLanded", () => {
       const runsOfRefused = gateRuns();
       mergeUpstreamByHand(repo);
       // By path, so that the tracking ref does not follow: as pushed from another host.
-      run(repo, "push", "--quiet", remote, "main");
+      git(repo, "push", "--quiet", remote, "main");
       const later = landFile(repo, "later.txt");
 
       await pushLanded(repo, "main", later, config, NO_GATES);
 
-      expect(run(remote, "rev-parse", "main")).toBe(later);
+      expect(git(remote, "rev-parse", "main")).toBe(later);
       expect(gateRuns()).toBe(runsOfRefused);
     });
 
@@ -227,7 +226,7 @@ describe("pushLanded", () => {
       const push = await pushLanded(repo, "main", later, config, NO_GATES);
 
       expect(push?.error).toBeNull();
-      expect(run(remote, "rev-parse", "main")).toBe(later);
+      expect(git(remote, "rev-parse", "main")).toBe(later);
     });
   });
 
@@ -242,9 +241,9 @@ describe("pushLanded", () => {
     const push = await pushLanded(repo, "main", commit, config, loneTaskGates(config));
 
     expect(push?.error === null).toBe(isPushed);
-    const pushed = run(remote, "rev-parse", "main");
+    const pushed = git(remote, "rev-parse", "main");
     expect(pushed === theirs).toBe(!isPushed);
-    expect(run(repo, "rev-parse", "main")).toBe(isPushed ? pushed : commit);
+    expect(git(repo, "rev-parse", "main")).toBe(isPushed ? pushed : commit);
   });
 
   test("a landing is still pushed when a catch-up brings the other host's in while the gates run", async () => {
@@ -258,9 +257,9 @@ describe("pushLanded", () => {
     const push = await pushLanded(repo, "main", commit, PUSHING, changeGates([["sh", "-c", gate]]));
 
     expect(push?.error).toBeNull();
-    const pushed = run(remote, "rev-parse", "main");
-    expect(run(repo, "rev-parse", "main")).toBe(pushed);
-    expect(run(repo, "rev-parse", `${pushed}^1`, `${pushed}^2`).split("\n")).toEqual([commit, theirs]);
+    const pushed = git(remote, "rev-parse", "main");
+    expect(git(repo, "rev-parse", "main")).toBe(pushed);
+    expect(git(repo, "rev-parse", `${pushed}^1`, `${pushed}^2`).split("\n")).toEqual([commit, theirs]);
   });
 
   test("a catch-up does not move the branch to two landings that fail together", async () => {
@@ -271,7 +270,7 @@ describe("pushLanded", () => {
     const { problem } = await bringUpstreamIn(repo, "main", config, gatesOnMerge(repo, config, changeGates(config.gates)));
 
     expect(problem).toContain("fails on both landings together");
-    expect(run(repo, "rev-parse", "main")).toBe(commit);
+    expect(git(repo, "rev-parse", "main")).toBe(commit);
   });
 
   test("two landings that failed together are tested again only once either side changed", async () => {
@@ -302,7 +301,7 @@ describe("pushLanded", () => {
 
     await refreshTarget(repo, "main", PUSHING, (text) => logged.push(text))();
 
-    expect(run(repo, "rev-parse", "main")).toBe(commit);
+    expect(git(repo, "rev-parse", "main")).toBe(commit);
     expect(logged).toHaveLength(1);
   });
 
@@ -339,16 +338,16 @@ describe("pushLanded", () => {
   test("a push that conflicts with another host's landing changes nothing and names the file", async () => {
     const { repo, remote } = landedRepo("tracked");
     writeFileSync(join(repo, "same.txt"), "ours\n");
-    run(repo, "add", "same.txt");
+    git(repo, "add", "same.txt");
     commitEmpty(repo, "ours");
-    const commit = run(repo, "rev-parse", "main");
+    const commit = git(repo, "rev-parse", "main");
     const theirs = landElsewhere(remote, "same.txt");
 
     const push = await pushLanded(repo, "main", commit, PUSHING, loneTaskGates(PUSHING));
 
     expect(push?.error).toContain("conflict in same.txt");
-    expect(run(repo, "rev-parse", "main")).toBe(commit);
-    expect(run(remote, "rev-parse", "main")).toBe(theirs);
+    expect(git(repo, "rev-parse", "main")).toBe(commit);
+    expect(git(remote, "rev-parse", "main")).toBe(theirs);
   });
 
   test.each([
@@ -364,10 +363,10 @@ describe("pushLanded", () => {
 
     const push = await pushLanded(repo, "main", commit, config, loneTaskGates(config));
     await startLandHook({ repo, branch: "main", commit, plan: null, origin, commands: config.hooks.after_land, pushError: push?.error ?? null }, process.env);
-    await until(async () => (await endedLandHooksOf(origin)).length > 0);
+    await until(async () => (await landHooksOf(origin)).ended.length > 0);
 
-    const [ended] = await endedLandHooksOf(origin);
-    expect(run(remote, "rev-parse", "main")).toBe(remoteHolds === "landed" ? commit : pushedBefore);
+    const [ended] = (await landHooksOf(origin)).ended;
+    expect(git(remote, "rev-parse", "main")).toBe(remoteHolds === "landed" ? commit : pushedBefore);
     expect(push === null).toBe(!config.push);
     expect(ended.pushError !== null).toBe(isPushRefused);
     expect(readFileSync(ranLog, "utf8")).toBe("ran\n");

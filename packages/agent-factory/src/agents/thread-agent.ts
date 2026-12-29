@@ -31,13 +31,15 @@ import { fileURLToPath } from "node:url";
 import { agentRole, copiedAgentDirFiles, type AgentDefinition, type Engine, type HarnessId, type Json, type ModelId, type PiExtras, type Role, type ThinkingLevel, type ToolCallRequest, type ToolDecision } from "harness-bridge";
 import type { AgentLaunch } from "../answers.ts";
 import { AGENTS_SLICE } from "../base/control-group.ts";
-import { agentConfig, factoryExtensions, threadHarness } from "../base/settings.ts";
+import { agentConfig, factoryExtensions } from "../base/settings.ts";
 import { holdFactoryCpuWeight } from "../base/spawn.ts";
 import { rangedReadInput } from "../base/util.ts";
 import { agentDefinition, agentDefinitionPath } from "./agent-definitions.ts";
 import { PRUNING_TOOLS, ROLES, threadServerTools, visibleTools, type AgentRole } from "./agent-roles.ts";
 import { TOOL_SERVER_NAME } from "./tool-server.ts";
 
+/** The only harness the Pi engine serves. */
+const THREAD_HARNESS = "pi-bare" as HarnessId;
 const BUILTIN_PREFIX = "builtin:";
 const CODEMODE_EXTENSION = `${BUILTIN_PREFIX}codemode`;
 /** Below the user's Pi agent dir: pi-context-prune's, pi-rtk-optimizer's and pi-hashline's settings; a missing one is skipped. */
@@ -65,9 +67,6 @@ const THREAD_SHELL_EXTENSION = join(import.meta.dirname, "..", "pi", "thread-she
 /** Loads last: it undoes what a configured Vibe extension marks. */
 const API_CREDITS_EXTENSION = fileURLToPath(import.meta.resolve("completion-bridge/api-credits-extension"));
 
-/** `Role` requires them; `startThread` gives every thread the harness and model of its launch. */
-const UNUSED_DEFAULTS: Role["defaults"] = { harness: "pi-bare" as HarnessId, model: "set-per-run" as ModelId };
-
 /** Allows a call, an unranged `read` ranged from the file start. */
 export function rangedReadDecision(call: ToolCallRequest): ToolDecision {
   const ranged = rangedReadInput(call.name, call.input);
@@ -79,12 +78,13 @@ export function loadThreadRole(role: AgentRole): Role {
   const tools = threadServerTools(role);
   // A named server is granted even without a tool: a role without one names no server
   const serverTools: Role["serverTools"] = tools.length === 0 ? {} : { [TOOL_SERVER_NAME]: tools };
-  return agentRole(agentDefinition(role), { path: agentDefinitionPath(role), defaults: UNUSED_DEFAULTS, serverTools });
+  // No defaults: `startThread` gives every thread the harness and model of its launch
+  return agentRole(agentDefinition(role), { path: agentDefinitionPath(role), defaults: {}, serverTools });
 }
 
 /** The harness, model and thinking level a thread of `agent` starts with. */
 export async function threadModel(engine: Pick<Engine, "harnesses">, agent: AgentLaunch): Promise<{ harness: HarnessId; model: ModelId; thinking?: ThinkingLevel }> {
-  const harness = threadHarness(agent.tier) as HarnessId;
+  const harness = THREAD_HARNESS;
   const model = agent.model as ModelId;
   if (agent.thinking === null) return { harness, model };
   const harnesses = await engine.harnesses();

@@ -99,7 +99,7 @@ describe("repo-map populate", () => {
 
     expect(result.exitCode).toBe(0);
     expect(await unwrittenPaths()).toEqual([]);
-    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual([]);
+    expect(await directoriesWithoutCurrentOverview()).toEqual([]);
     expect(readFileSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH), "utf8")).toContain("src/");
     expect(readdirSync(systemTempDirectory)).toEqual([]);
     expect(untrackedOrChangedPaths()).toEqual([".docs/"]);
@@ -200,7 +200,7 @@ describe("repo-map populate", () => {
       "check-notes src/a.ts",
     ]);
     expect(await unwrittenPaths()).toEqual(["lib/c.ts"]);
-    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual(["", "lib"]);
+    expect(await directoriesWithoutCurrentOverview()).toEqual(["", "lib"]);
   }, TEST_TIMEOUT_MS);
 
   test("--page checks exactly the named pages", async () => {
@@ -254,7 +254,7 @@ describe("repo-map populate", () => {
     const result = await runCli([repositoryDir, "--only", "overviews"]);
 
     expect(result.exitCode).toBe(0);
-    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual([]);
+    expect(await directoriesWithoutCurrentOverview()).toEqual([]);
     expect(factoryCallKinds()).not.toContain("notes");
     expect(factoryCallKinds()).toContain("overviews");
   }, TEST_TIMEOUT_MS);
@@ -266,7 +266,7 @@ describe("repo-map populate", () => {
 
     expect(result.exitCode).toBe(EXIT_FAILED);
     expect(result.stdout).toContain("lib");
-    const missing = await directoriesWithoutCurrentStructuredOverview();
+    const missing = await directoriesWithoutCurrentOverview();
     expect(missing).toContain("lib");
     expect(missing).not.toContain("src");
     expect(existsSync(join(repositoryDir, MODULE_MAP_RELATIVE_PATH))).toBe(true);
@@ -418,7 +418,7 @@ describe("repo-map populate", () => {
 
     expect(result.exitCode).toBe(0);
     expect(await unwrittenPaths()).toEqual([]);
-    expect(await directoriesWithoutCurrentStructuredOverview()).toEqual([]);
+    expect(await directoriesWithoutCurrentOverview()).toEqual([]);
     expect(untrackedOrChangedPaths()).toEqual([".docs/"]);
   }, TEST_TIMEOUT_MS);
 
@@ -529,12 +529,11 @@ async function overviewVersions(): Promise<Map<string, string | undefined>> {
   return new Map(directories.map((directory) => [directory.path, directory.overview?.version]));
 }
 
-async function directoriesWithoutCurrentStructuredOverview(): Promise<string[]> {
+async function directoriesWithoutCurrentOverview(): Promise<string[]> {
   const { directories } = await readRepository(repositoryDir);
   expect(directories.map((directory) => directory.path)).toEqual(REPOSITORY_DIRECTORIES);
-  const isCurrentStructured = (overview: (typeof directories)[number]["overview"]) =>
-    overview !== null && overview.parts.summary !== null && overview.stale.length === 0;
-  return directories.filter((directory) => !isCurrentStructured(directory.overview)).map((directory) => directory.path);
+  const isCurrent = (overview: (typeof directories)[number]["overview"]) => overview !== null && overview.stale.length === 0;
+  return directories.filter((directory) => !isCurrent(directory.overview)).map((directory) => directory.path);
 }
 
 function renderedPagePaths(): string[] {

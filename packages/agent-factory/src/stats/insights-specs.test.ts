@@ -1,9 +1,11 @@
 /** The `specifications` section of the `insights` answer (`insights-specs.ts`) over fixture waves and spec inputs. */
 import { expect, test } from "bun:test";
 import type { AgentType, WaveTableRow } from "../answers.ts";
-import type { PlanSpecInputs, RunFacts } from "../base/run-facts.ts";
+import type { PlanSpecInputs } from "../base/run-facts.ts";
+import { EMPTY_TABLE } from "../views/view-fixtures.ts";
 import type { InsightWave } from "./insights.ts";
 import { specificationsOf } from "./insights-specs.ts";
+import { insightWave, runFacts } from "./insights-test-kit.ts";
 
 const REPO = { sourceFiles: 10, sourceChars: 5000, map: { unexplored: 1, stale: 2, check: 3, current: 4 } };
 const PLAN_INPUTS: PlanSpecInputs = {
@@ -24,27 +26,15 @@ function row(role: AgentType, id: string, cost: number | null, laterRounds = 0):
 /** A wave whose tasks each have one coder run and row; `tasks`: [key, state, cost, later rounds]. */
 function wave(id: string, plan: string, specifications: string[], began: string, ended: string | null, tasks: [string, "done" | "pending", number | null, number][], extraRows: WaveTableRow[] = []): InsightWave {
   const rows = [...tasks.map(([key, , cost, laterRounds]) => row("coder", `coder:${id}-${key}`, cost, laterRounds)), ...extraRows];
-  return {
-    id,
-    tag: `tag/${id}`,
+  return insightWave(id, {
     plan,
     began,
     ended,
-    table: { wave: id, tag: `tag/${id}`, plan, at: began, rows, byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" },
+    table: { ...EMPTY_TABLE, rows },
     runs: tasks.map(([key]) => ({ id: `coder:${id}-${key}`, type: "coder", task: `${id}-${key}`, started: began, time: null, usage: null })),
     tasks: tasks.map(([key, state]) => ({ key, id: `${id}-${key}`, state, time: null })),
-    titles: {},
     specifications,
-    mergedAt: null,
-    queued: { ms: 0, since: null },
-    mergeHold: { ms: 0, since: null },
-    reviews: [],
-    rests: { phases: [], questions: [], isAtRest: true },
-  };
-}
-
-function facts(specInputs: PlanSpecInputs[]): RunFacts {
-  return { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs, merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
+  });
 }
 
 test("specifications: counts, cost, duration and inputs per specification served by the scope's waves", () => {
@@ -52,7 +42,7 @@ test("specifications: counts, cost, duration and inputs per specification served
   const waveTwo = wave("w2", "plan-a", ["spec-2"], "2025-01-01T12:00:00.000Z", "2025-01-01T14:00:00.000Z", [["c", "done", 3, 0]]);
   const waveThree = wave("w3", "plan-b", ["spec-9"], "2025-01-01T12:00:00.000Z", null, [["d", "done", null, 1]]);
 
-  const outcomes = specificationsOf([waveOne, waveTwo, waveThree], facts([PLAN_INPUTS]));
+  const outcomes = specificationsOf([waveOne, waveTwo, waveThree], runFacts({ specInputs: [PLAN_INPUTS] }));
 
   expect(outcomes).toEqual([
     { plan: "plan-a", id: "spec-1", inputs: { at: PLAN_INPUTS.at, requirements: 3, textChars: 300, estimate: "S", repo: REPO }, waves: 1, tasks: 1, rounds: 3, cost: 1.5, durationMs: 3_600_000 },

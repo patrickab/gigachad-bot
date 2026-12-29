@@ -9,7 +9,7 @@
  */
 import { WAKE_REASONS, type AgentType, type ComparedGroup, type WaveComparison, type WaveMeasures, type WaveTableRow } from "../answers.ts";
 import { fiveNumbers, known, sumKnown } from "../agents/metrics.ts";
-import type { LaunchFact, OrchestratorTurnFact, RunFacts } from "../base/run-facts.ts";
+import { isTaskRole, type LaunchFact, type OrchestratorTurnFact, type RunFacts } from "../base/run-facts.ts";
 import { FactoryError } from "../base/util.ts";
 import type { InsightWave } from "./insights.ts";
 
@@ -90,12 +90,10 @@ function waitMs({ ms, since }: InsightWave["mergeHold"], end: string): number {
 
 /** As `provider/model`: a table row holds an agent's latest model, the launches also those before it. */
 function coderModelsOf(rows: readonly WaveTableRow[], launches: readonly LaunchFact[]): string[] {
-  const rowModels = rows.filter(({ role }) => isCoder(role)).flatMap(({ model }) => model ?? []);
-  const launchModels = launches.filter(({ role }) => isCoder(role)).flatMap(({ provider, model }) => (model === null ? [] : [provider === null ? model : `${provider}/${model}`]));
+  const rowModels = rows.filter(({ role }) => isTaskRole(role)).flatMap(({ model }) => model ?? []);
+  const launchModels = launches.filter(({ role }) => isTaskRole(role)).flatMap(({ provider, model }) => (model === null ? [] : [provider === null ? model : `${provider}/${model}`]));
   return [...new Set([...rowModels, ...launchModels])].sort();
 }
-
-const isCoder = (role: AgentType): boolean => role === "coder" || role === "documenter";
 
 const roleCost = (rows: readonly WaveTableRow[], role: AgentType): number | null => rowsCost(rows.filter((row) => row.role === role));
 

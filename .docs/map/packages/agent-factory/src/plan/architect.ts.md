@@ -9,7 +9,8 @@ Consumes:
 - The repository's `architect` role tier for the model; thinking is fixed at medium
 - The repository map and the store's existing contracts, both put into the brief
 - The plan document and the text of the graph of open plans, handed in by the caller
-- The `architect_done` contract, by which the turn hands over its result, and its check (`architecture-result.ts`)
+- The `architect_done` contract, by which the turn hands over its result; its check runs in the contract's tool
+- The plan agents' job records of `base/job.ts` and the role child's reading of a plan agent's hand-over
 
 Provides:
 - Whether a plan store still waits for its architect, which keeps the approval from declaring waves in that store; a wave declared by hand is not held back
@@ -48,12 +49,10 @@ Facts:
 - [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
-- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](../base/job.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/plan/architecture-result.ts`](architecture-result.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../wave/contracts.ts.md)
@@ -74,22 +73,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`architectJob`](#interface-architectJob) | constant | ×5 | ×7 | The architect of a plan store as a detached job: its record is the store's `log.jsonl`. | `packages/agent-factory/src/plan/architect.ts:68-82` |
-| [`architectPending`](#interface-architectPending) | function | ×3 | ×3 | Whether the store's plan record asks for the architect and no turn of it ended done. | `packages/agent-factory/src/plan/architect.ts:102-108` |
-| [`readArchitectLog`](#interface-readArchitectLog) | function | ×3 | ×3 |  | `packages/agent-factory/src/plan/architect.ts:57-60` |
-| [`ArchitectEvent`](#interface-ArchitectEvent) | type | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:43-47` |
-| [`cutOffTurns`](#interface-cutOffTurns) | function | ×2 | ×2 | How many of the architect's latest turns in a row died without an end; 0 while its runner lives or once its latest turn… | `packages/agent-factory/src/plan/architect.ts:88-92` |
-| [`MAX_CUT_OFF_TURNS`](#interface-MAX_CUT_OFF_TURNS) | constant | ×1 | ×1 | How many turns in a row may be cut off before the factory stops starting the architect again by itself. | `packages/agent-factory/src/plan/architect.ts:85` |
-| [`architectContracts`](#interface-architectContracts) | function | ×1 | ×1 | The contracts of each specification from the store's last done architect turn; empty before one. | `packages/agent-factory/src/plan/architect.ts:111-114` |
-| [`architectsDir`](#interface-architectsDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/architect.ts:50` |
-| [`runArchitect`](#interface-runArchitect) | function | ×1 | ×1 | Runs one architect turn between its `turn` and `end` events; answers why it failed, null when done. | `packages/agent-factory/src/plan/architect.ts:183-193` |
-| [`startArchitect`](#interface-startArchitect) | function | ×1 | ×1 | Starts the store's detached architect runner; false when one lives. | `packages/agent-factory/src/plan/architect.ts:117-125` |
-| [`appendArchitectEvent`](#interface-appendArchitectEvent) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/architect.ts:94-98` |
-| [`architectDir`](#interface-architectDir) | constant | ×0 | ×0 |  | `packages/agent-factory/src/plan/architect.ts:51` |
+| [`architectJob`](#interface-architectJob) | constant | ×5 | ×7 | The architect of a plan store as a detached job: its record is the store's `log.jsonl`. | `packages/agent-factory/src/plan/architect.ts:57-68` |
+| [`architectPending`](#interface-architectPending) | function | ×3 | ×3 | Whether the store's plan record asks for the architect and no turn of it ended done. | `packages/agent-factory/src/plan/architect.ts:82-88` |
+| [`readArchitectLog`](#interface-readArchitectLog) | unknown | ×3 | ×3 |  | `packages/agent-factory/src/plan/architect.ts` |
+| [`ArchitectEvent`](#interface-ArchitectEvent) | type | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:41-45` |
+| [`cutOffTurns`](#interface-cutOffTurns) | function | ×2 | ×2 | How many of the architect's latest turns in a row died without an end; 0 while its runner lives or once its latest turn… | `packages/agent-factory/src/plan/architect.ts:74-78` |
+| [`MAX_CUT_OFF_TURNS`](#interface-MAX_CUT_OFF_TURNS) | constant | ×1 | ×1 | How many turns in a row may be cut off before the factory stops starting the architect again by itself. | `packages/agent-factory/src/plan/architect.ts:71` |
+| [`architectContracts`](#interface-architectContracts) | function | ×1 | ×1 | The contracts of each specification from the store's last done architect turn; empty before one. | `packages/agent-factory/src/plan/architect.ts:91-94` |
+| [`architectsDir`](#interface-architectsDir) | unknown | ×1 | ×1 |  | `packages/agent-factory/src/plan/architect.ts` |
+| [`runArchitect`](#interface-runArchitect) | function | ×1 | ×1 | Runs one architect turn between its `turn` and `end` events; answers why it failed, null when done. | `packages/agent-factory/src/plan/architect.ts:158-168` |
+| [`startArchitect`](#interface-startArchitect) | function | ×1 | ×1 | Starts the store's detached architect runner; false when one lives. | `packages/agent-factory/src/plan/architect.ts:97-105` |
 
 <a id="interface-architectJob"></a>
 
-**`architectJob`** · `packages/agent-factory/src/plan/architect.ts:68-82` · constant · ×5 files · ×7 uses
+**`architectJob`** · `packages/agent-factory/src/plan/architect.ts:57-68` · constant · ×5 files · ×7 uses
 
 ```ts
 export const architectJob: JobKind<ArchitectEvent[]>
@@ -99,7 +96,7 @@ The architect of a plan store as a detached job: its record is the store's `log.
 
 <a id="interface-architectPending"></a>
 
-**`architectPending`** · `packages/agent-factory/src/plan/architect.ts:102-108` · function · ×3 files · ×3 uses
+**`architectPending`** · `packages/agent-factory/src/plan/architect.ts:82-88` · function · ×3 files · ×3 uses
 
 ```ts
 export async function architectPending(store: string): Promise<boolean>
@@ -109,15 +106,11 @@ Whether the store's plan record asks for the architect and no turn of it ended d
 
 <a id="interface-readArchitectLog"></a>
 
-**`readArchitectLog`** · `packages/agent-factory/src/plan/architect.ts:57-60` · function · ×3 files · ×3 uses
-
-```ts
-export async function readArchitectLog(store: string): Promise<ArchitectEvent[]>
-```
+**`readArchitectLog`** · `packages/agent-factory/src/plan/architect.ts` · unknown · ×3 files · ×3 uses
 
 <a id="interface-ArchitectEvent"></a>
 
-**`ArchitectEvent`** · `packages/agent-factory/src/plan/architect.ts:43-47` · type · ×2 files · ×2 uses
+**`ArchitectEvent`** · `packages/agent-factory/src/plan/architect.ts:41-45` · type · ×2 files · ×2 uses
 
 ```ts
 export type ArchitectEvent
@@ -125,7 +118,7 @@ export type ArchitectEvent
 
 <a id="interface-cutOffTurns"></a>
 
-**`cutOffTurns`** · `packages/agent-factory/src/plan/architect.ts:88-92` · function · ×2 files · ×2 uses
+**`cutOffTurns`** · `packages/agent-factory/src/plan/architect.ts:74-78` · function · ×2 files · ×2 uses
 
 ```ts
 export function cutOffTurns({ state, record: events }: Job<ArchitectEvent[]>): number
@@ -135,7 +128,7 @@ How many of the architect's latest turns in a row died without an end; 0 while i
 
 <a id="interface-MAX_CUT_OFF_TURNS"></a>
 
-**`MAX_CUT_OFF_TURNS`** · `packages/agent-factory/src/plan/architect.ts:85` · constant · ×1 files · ×1 uses
+**`MAX_CUT_OFF_TURNS`** · `packages/agent-factory/src/plan/architect.ts:71` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MAX_CUT_OFF_TURNS
@@ -145,7 +138,7 @@ How many turns in a row may be cut off before the factory stops starting the arc
 
 <a id="interface-architectContracts"></a>
 
-**`architectContracts`** · `packages/agent-factory/src/plan/architect.ts:111-114` · function · ×1 files · ×1 uses
+**`architectContracts`** · `packages/agent-factory/src/plan/architect.ts:91-94` · function · ×1 files · ×1 uses
 
 ```ts
 export async function architectContracts(store: string): Promise<SpecificationContracts[]>
@@ -155,15 +148,11 @@ The contracts of each specification from the store's last done architect turn; e
 
 <a id="interface-architectsDir"></a>
 
-**`architectsDir`** · `packages/agent-factory/src/plan/architect.ts:50` · constant · ×1 files · ×1 uses
-
-```ts
-export const architectsDir
-```
+**`architectsDir`** · `packages/agent-factory/src/plan/architect.ts` · unknown · ×1 files · ×1 uses
 
 <a id="interface-runArchitect"></a>
 
-**`runArchitect`** · `packages/agent-factory/src/plan/architect.ts:183-193` · function · ×1 files · ×1 uses
+**`runArchitect`** · `packages/agent-factory/src/plan/architect.ts:158-168` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runArchitect(input: ArchitectInput, log: (text: string) => void): Promise<string | null>
@@ -173,26 +162,10 @@ Runs one architect turn between its `turn` and `end` events; answers why it fail
 
 <a id="interface-startArchitect"></a>
 
-**`startArchitect`** · `packages/agent-factory/src/plan/architect.ts:117-125` · function · ×1 files · ×1 uses
+**`startArchitect`** · `packages/agent-factory/src/plan/architect.ts:97-105` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startArchitect(store: string, origin: string | null): Promise<boolean>
 ```
 
 Starts the store's detached architect runner; false when one lives.
-
-<a id="interface-appendArchitectEvent"></a>
-
-**`appendArchitectEvent`** · `packages/agent-factory/src/plan/architect.ts:94-98` · function · ×0 files · ×0 uses
-
-```ts
-export async function appendArchitectEvent(store: string, event: Distribute<ArchitectEvent>): Promise<void>
-```
-
-<a id="interface-architectDir"></a>
-
-**`architectDir`** · `packages/agent-factory/src/plan/architect.ts:51` · constant · ×0 files · ×0 uses
-
-```ts
-export const architectDir
-```

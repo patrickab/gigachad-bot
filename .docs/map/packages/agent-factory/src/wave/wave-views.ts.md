@@ -85,6 +85,7 @@ Facts:
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
+- [`packages/agent-factory/src/views/view-fixtures.ts`](../views/view-fixtures.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](../views/view-rows.ts.md)
 - [`packages/agent-factory/src/views/wave-answers.ts`](../views/wave-answers.ts.md)
 - [`packages/agent-factory/src/wave/coder-delivery.ts`](coder-delivery.ts.md)
@@ -108,8 +109,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lookWave`](#interface-lookWave) | function | ×19 | ×30 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:194-264` |
-| [`waveTaskViews`](#interface-waveTaskViews) | function | ×12 | ×17 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:81-104` |
+| [`lookWave`](#interface-lookWave) | function | ×20 | ×31 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:194-264` |
+| [`waveTaskViews`](#interface-waveTaskViews) | function | ×11 | ×15 | The looks of the wave's started tasks by key (`taskLook`), with their views and wall time by state as maps of their… | `packages/agent-factory/src/wave/wave-views.ts:81-104` |
 | [`taskView`](#interface-taskView) | function | ×9 | ×18 |  | `packages/agent-factory/src/wave/wave-views.ts:52-54` |
 | [`WaveLook`](#interface-WaveLook) | type | ×8 | ×18 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:136` |
 | [`taskWave`](#interface-taskWave) | function | ×3 | ×6 | What the task's view reads of its wave (`TaskWave`): null outside one, `removed` when its wave is gone. `known`: the… | `packages/agent-factory/src/wave/wave-views.ts:40-50` |
@@ -126,7 +127,7 @@ Facts:
 
 <a id="interface-lookWave"></a>
 
-**`lookWave`** · `packages/agent-factory/src/wave/wave-views.ts:194-264` · function · ×19 files · ×30 uses
+**`lookWave`** · `packages/agent-factory/src/wave/wave-views.ts:194-264` · function · ×20 files · ×31 uses
 
 ```ts
 export async function lookWave(id: string, known?: readonly FoldedWave[]): Promise<WaveLook>
@@ -138,7 +139,7 @@ they neither wait for this wave nor block its removal, and `waveUpstreams` reads
 
 <a id="interface-waveTaskViews"></a>
 
-**`waveTaskViews`** · `packages/agent-factory/src/wave/wave-views.ts:81-104` · function · ×12 files · ×17 uses
+**`waveTaskViews`** · `packages/agent-factory/src/wave/wave-views.ts:81-104` · function · ×11 files · ×15 uses
 
 ```ts
 export async function waveTaskViews(

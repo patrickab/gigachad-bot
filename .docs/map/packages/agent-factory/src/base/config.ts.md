@@ -55,7 +55,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/agents/thread-launch.ts`](../agents/thread-launch.ts.md)
@@ -98,7 +97,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×14 | ×21 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:365-375` |
-| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×11 | ×25 |  | `packages/agent-factory/src/base/config.ts:35-83` |
+| [`FactoryConfig`](#interface-FactoryConfig) | interface | ×11 | ×26 |  | `packages/agent-factory/src/base/config.ts:35-83` |
 | [`loadSettings`](#interface-loadSettings) | function | ×9 | ×9 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/config.ts:412-414` |
 | [`hookTimeoutMs`](#interface-hookTimeoutMs) | function | ×3 | ×5 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:103-105` |
 | [`parseFactoryYaml`](#interface-parseFactoryYaml) | function | ×3 | ×3 | `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:283-285` |
@@ -131,7 +130,7 @@ export async function loadTaskFiles(exec: Exec, root: string, base: string): Pro
 
 <a id="interface-FactoryConfig"></a>
 
-**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:35-83` · interface · ×11 files · ×25 uses
+**`FactoryConfig`** · `packages/agent-factory/src/base/config.ts:35-83` · interface · ×11 files · ×26 uses
 
 ```ts
 export interface FactoryConfig

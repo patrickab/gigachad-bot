@@ -73,6 +73,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`noteStates`](#interface-noteStates) | function | ×4 | ×3 | The entries of those `paths` that are files of the read's tree, sorted by path, each once. | `packages/memory-store/ts/repo_map/notes/read.ts:86-91` |
+| [`readHeaders`](#interface-readHeaders) | function | ×2 | ×1 | The whole header comment of every file of the tree, null without one; opens no store. | `packages/memory-store/ts/repo_map/notes/read.ts:106-109` |
 | [`readNote`](#interface-readNote) | function | ×2 | ×1 | One file of the read's tree with its importers and content hash; throws `no_such_file` for another path. | `packages/memory-store/ts/repo_map/notes/read.ts:45-50` |
 | [`readNotes`](#interface-readNotes) | function | ×2 | ×2 | `readNote` for those of `paths` that are files of the read's tree. | `packages/memory-store/ts/repo_map/notes/read.ts:53-56` |
 | [`CurrentFile`](#interface-CurrentFile) | interface | ×1 | ×4 | A file of the working tree as a write of its note needs it. | `packages/memory-store/ts/repo_map/notes/read.ts:124-129` |
@@ -82,7 +83,6 @@ Facts:
 | [`readCurrentBaselines`](#interface-readCurrentBaselines) | function | ×1 | ×1 | The baseline of each of `readCurrentFiles`. | `packages/memory-store/ts/repo_map/notes/read.ts:153-160` |
 | [`readCurrentFiles`](#interface-readCurrentFiles) | function | ×1 | ×2 | Those of `paths` that are files of the working tree, as they are now; `storeDirectory` holds the parse cache, null uses… | `packages/memory-store/ts/repo_map/notes/read.ts:132-150` |
 | [`readFileViewsWithHeaders`](#interface-readFileViewsWithHeaders) | function | ×1 | ×1 | Every file of the tree with its entry and importers, sorted by path, its whole header comment (null without one), every… | `packages/memory-store/ts/repo_map/notes/read.ts:94-103` |
-| [`readHeaders`](#interface-readHeaders) | function | ×1 | ×1 | The whole header comment of every file of the tree, null without one; opens no store. | `packages/memory-store/ts/repo_map/notes/read.ts:106-109` |
 | [`readNotesWithInterfaces`](#interface-readNotesWithInterfaces) | function | ×1 | ×1 | `readNotes` with the interface rows of the files it answers. | `packages/memory-store/ts/repo_map/notes/read.ts:59-67` |
 | [`readTreeAnalyses`](#interface-readTreeAnalyses) | function | ×1 | ×1 | The analysis of every file of the tree with a grammar and content, and every file with content; reads no note. | `packages/memory-store/ts/repo_map/notes/read.ts:112-121` |
 | [`TreeReadOptions`](#interface-TreeReadOptions) | type | ×0 | ×0 | `tree`: the module tree of the read's tree, when the caller already holds it. | `packages/memory-store/ts/repo_map/notes/read.ts:27` |
@@ -96,6 +96,16 @@ export async function noteStates(repositoryDir: string, paths: readonly string[]
 ```
 
 The entries of those `paths` that are files of the read's tree, sorted by path, each once.
+
+<a id="interface-readHeaders"></a>
+
+**`readHeaders`** · `packages/memory-store/ts/repo_map/notes/read.ts:106-109` · function · ×2 files · ×1 uses
+
+```ts
+export async function readHeaders(repositoryDir: string, options: TreeReadOptions = {}): Promise<Map<string, string | null>>
+```
+
+The whole header comment of every file of the tree, null without one; opens no store.
 
 <a id="interface-readNote"></a>
 
@@ -199,16 +209,6 @@ export async function readFileViewsWithHeaders(
 ```
 
 Every file of the tree with its entry and importers, sorted by path, its whole header comment (null without one), every interface row and what did not parse.
-
-<a id="interface-readHeaders"></a>
-
-**`readHeaders`** · `packages/memory-store/ts/repo_map/notes/read.ts:106-109` · function · ×1 files · ×1 uses
-
-```ts
-export async function readHeaders(repositoryDir: string, options: TreeReadOptions = {}): Promise<Map<string, string | null>>
-```
-
-The whole header comment of every file of the tree, null without one; opens no store.
 
 <a id="interface-readNotesWithInterfaces"></a>
 

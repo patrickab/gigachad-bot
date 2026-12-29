@@ -31,7 +31,6 @@ let session: AgentSession;
 let record: ThreadRecord;
 
 beforeEach(async () => {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
   repo = makeRepo();
   await openBrainstorm(repo);
   session = { dir: join(caseDir, "planner-session"), id: "run-1" };

@@ -1,11 +1,12 @@
+/** A plan's store (`plan-store.ts`) over real git repos: its specifications, landing order, target, and the sync of its central branch. */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { expectError, git } from "../base/base-test-kit.ts";
-import { approvedPlanStore, caseDir, makeRepo, startPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, makeRepo, startPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
 import { callAction } from "../core.ts";
 import * as waveStore from "../wave/wave-store.ts";
+import { commit } from "../wave/wave-test-kit.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { readPlanState } from "./plan-state.ts";
 import { planSpecifications, planStoresInLandingOrder, syncPlanCentral } from "./plan-store.ts";
@@ -15,7 +16,6 @@ afterEach(() => mock.restore());
 
 describe("planSpecifications", () => {
   test("answers the plan record's specifications of the plan's own repository, [] without one, not_found without a plan record", async () => {
-    mkdirSync(join(caseDir, "stores"), { recursive: true });
     const repo = makeRepo(true, "planned");
     const otherRepo = makeRepo(true, "other");
     const idea = await (await openBrainstorm(repo)).logs.idea.add({ title: "an idea" }, "user");
@@ -37,7 +37,6 @@ describe("planSpecifications", () => {
 });
 
 test("a plan's stores land in the order of links through after alone, the built-on repository first", async () => {
-  mkdirSync(join(caseDir, "stores"), { recursive: true });
   const [repo, builtOnRepo] = [makeRepo(true, "dependent"), makeRepo(true, "built-on")];
   const { plan, specificationIds } = await approvedPlanStore(repo, [{ title: "feat: dependent" }, { title: "feat: built on", repo: builtOnRepo }]);
   const { specification } = (await openBrainstorm(repo)).logs;
@@ -56,7 +55,6 @@ describe("the target of a plan's store", () => {
     // The plan's wave is declared without its runner, which would start an orchestrator.
     spyOn(waveStore, "pokeWaveRunner").mockResolvedValue();
     spyOn(waveStore, "pokeWave").mockResolvedValue(true);
-    mkdirSync(join(caseDir, "stores"), { recursive: true });
     const repo = makeRepo(true, `target-${target}`);
     await callAction("repos.add", {}, { cwd: repo });
     for (const branch of ["release", "feature"]) {
@@ -77,12 +75,6 @@ describe("the target of a plan's store", () => {
 });
 
 describe("syncPlanCentral", () => {
-  const commit = (cwd: string, file: string, text: string) => {
-    writeFileSync(join(cwd, file), text);
-    git(cwd, "add", file);
-    git(cwd, "commit", "-qm", `feat: ${file}`);
-    return git(cwd, "rev-parse", "HEAD");
-  };
   const cases: { name: string; central?: [string, string]; target?: [string, string]; moves: "none" | "fast-forward" | "merge"; conflicts: string[] }[] = [
     { name: "up to date", moves: "none", conflicts: [] },
     { name: "no own commits", target: ["landed.txt", "landed\n"], moves: "fast-forward", conflicts: [] },
@@ -90,11 +82,10 @@ describe("syncPlanCentral", () => {
     { name: "conflicting", central: ["a.txt", "planned\n"], target: ["a.txt", "landed\n"], moves: "none", conflicts: ["a.txt"] },
   ];
   test.each(cases)("$name", async ({ name, central, target, moves, conflicts }) => {
-    mkdirSync(join(caseDir, "stores"), { recursive: true });
     const repo = makeRepo(true, name.replaceAll(" ", "-"));
     const plan = await startPlanStore(repo);
-    const centralBefore = central === undefined ? git(repo, "rev-parse", plan.branch) : commit(plan.worktree, ...central);
-    const targetTip = target === undefined ? git(repo, "rev-parse", plan.target) : commit(repo, ...target);
+    const centralBefore = central === undefined ? git(repo, "rev-parse", plan.branch) : commit(plan.worktree, ...central, "feat: planned");
+    const targetTip = target === undefined ? git(repo, "rev-parse", plan.target) : commit(repo, ...target, "feat: landed");
 
     const synced = await syncPlanCentral(plan);
 

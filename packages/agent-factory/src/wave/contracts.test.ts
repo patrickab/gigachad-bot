@@ -2,23 +2,24 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { readMemories } from "memory-store";
 import { contractChanges, contractCheck, contractKind, contractsForLaunch, onlyAdds, readContract, stampOf, type ContractChange, type ContractFacts } from "./contracts.ts";
 import { decisionsFactText, decisionsOfFact, waveContractName, waveContracts, writeWaveContract } from "./contracts.ts";
 import { callAction } from "../core.ts";
 import { expectError, failure, RUN, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, makeRepo, messagesTaken, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, fakeRecord, makeRepo, messagesTaken, spec, stateEntry, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
-import { read } from "../base/store.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { readTask, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
-import type { WaveView } from "../answers.ts";
+import type { State, WaveDeclaration, WaveView } from "../answers.ts";
 import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { untoldContractChanges } from "./wave-record.ts";
 import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
+import { declaration } from "./wave-test-kit.ts";
 
 const agents = useInProcessAgents();
 useCoreFixture();
@@ -33,9 +34,33 @@ async function versionOf(name: string): Promise<string | undefined> {
   return /^\[version (\w+)\]\n\n/.exec(text ?? "")?.[1];
 }
 
+/** The text of the memory or document `path` as memory-store renders it, without its header line. */
+async function renderedByStore(path: string, withIds: boolean): Promise<string> {
+  const [_header, ...lines] = (await readMemories(STORE, [path], { ids: withIds })).split("\n");
+  return lines.join("\n").trim();
+}
+
+/** A task of a wave that has its record and a session resting in `state`. */
+interface StartedTask {
+  key: string;
+  id: string;
+  state: State;
+  contracts?: TaskRecord["contracts"];
+}
+
+async function createStartedWave(declared: WaveDeclaration, tasks: StartedTask[]): Promise<void> {
+  await createWave(declared);
+  await appendWaveEvent(declared.id, { kind: "tasks", tasks: tasks.map(({ key, id }) => ({ ...spec(key), id })) });
+  for (const { key, id, state, contracts } of tasks) {
+    const record: TaskRecord = { ...fakeRecord(id, declared.repo), plan: STORE, wave: declared.id, contracts };
+    await appendWaveEvent(declared.id, { kind: "task", key, taskId: id, sessionId: record.sessionId });
+    await writeTask(record);
+    writeSession(record, [TASK_ENTRY, stateEntry(state)]);
+  }
+}
+
 beforeEach(() => {
   storeRoot = join(caseDir, "stores");
-  process.env.MEMORY_STORE_ROOT = storeRoot;
   writeStore(storeRoot, STORE, {
     memories: { "run/contract/api/answer": ["{ok}"], "run/contract/api/errors/codes": ["400 and 404"], "map/other": ["not a contract"] },
     docs: { "run/contract/core.md": "core rules", "run/contract/one.md": "one document" },
@@ -71,7 +96,7 @@ describe("reading a contract", () => {
   test.each(cases)("$name reads as memory-store renders it, with and without ids; ids put a document's version above it", async ({ name, kind, paths }) => {
     expect(await contractKind(STORE, name)).toBe(kind);
     for (const withIds of [false, true]) {
-      const stored = await read(STORE, paths, withIds);
+      const stored = await Promise.all(paths.map((path) => renderedByStore(path, withIds)));
       const isVersioned = withIds && kind === "document";
       const rendered = isVersioned ? [`[version ${await versionOf(name)}]\n\n${stored[0]}`] : stored;
       expect(await readContract(STORE, name, withIds)).toEqual(new Map(paths.map((path, index) => [path, rendered[index]!])));
@@ -236,8 +261,7 @@ describe("contracts.apply", () => {
     const asked = `abc50000-${RUN}-4000-8000-000000000005`;
     const starting = `abc60000-${RUN}-4000-8000-000000000006`;
     const stamp = stampOf(await readContract(STORE, "api"));
-    const declaration = { id: wave, repo, tag: "team/w3", plan: STORE, title: "feat: w", request: "r", branch: "main-team-w3", target: "main", base: "abc", origin: "session-0", createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, contracts: ["core", "api"] };
-    await createWave(declaration);
+    await createWave(declaration(wave, { repo, plan: STORE, contracts: ["core", "api"] }));
     await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "ask", title: "feat: Task ask", request: "do ask", after: [], id: asked }, { key: "new", title: "feat: Task new", request: "do new", after: [], id: starting }] });
     await appendWaveEvent(wave, { kind: "stage", stage: "building", reason: null });
     for (const [key, id] of [["ask", asked], ["new", starting]]) {
@@ -247,7 +271,7 @@ describe("contracts.apply", () => {
       record.sessionDir = join(caseDir, "sessions", key);
       await writeTask(record);
     }
-    writeSession(await readTask(asked), [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:00.000Z", data: { state: "waiting_answer", round: 1, reason: "start" } }]);
+    writeSession(await readTask(asked), [TASK_ENTRY, stateEntry("waiting_answer")]);
 
     const answer = (await callAction("contracts.apply", { plan: STORE, name: "api", op: { op: "update", path: "answer", id: "f0", text: "{ok, raced}" } })) as { kept: { key: string }[] };
     expect(answer.kept.map((task) => task.key)).toEqual(["ask"]);
@@ -262,12 +286,7 @@ describe("contracts.apply", () => {
     const repo = await registeredRepo();
     const wave = `cafe0000-${RUN}-4000-8000-00000000000d`;
     const id = `abc70000-${RUN}-4000-8000-000000000007`;
-    await createWave({ id: wave, repo, tag: "team/old", plan: STORE, title: "feat: w", request: "r", branch: "main-team-old", target: "main", base: "abc", origin: "session-0", createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, contracts: ["api"] });
-    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id }] });
-    await appendWaveEvent(wave, { kind: "task", key: "a", taskId: id, sessionId: `session-${id}` });
-    const record: TaskRecord = { ...fakeRecord(id, repo), plan: STORE, wave };
-    await writeTask(record);
-    writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:00.000Z", data: { state: "done", round: 1, reason: "r" } }]);
+    await createStartedWave(declaration(wave, { repo, plan: STORE, contracts: ["api"] }), [{ key: "a", id, state: "done" }]);
     await appendWaveEvent(wave, { kind: "stage", stage: "merged", reason: null });
     const answer = (await callAction("contracts.apply", { plan: STORE, name: "api", op: { op: "update", path: "answer", id: "f0", text: "{changed}" } })) as { done: unknown[] };
     expect(answer.done).toEqual([]);
@@ -280,30 +299,33 @@ describe("a contract change on an orchestrated wave", () => {
     const repo = await registeredRepo();
     const wave = `cafe0000-${RUN}-4000-8000-00000000000f`;
     const id = `abc90000-${RUN}-4000-8000-000000000009`;
-    await createWave({ id: wave, repo, tag: "team/wo", plan: STORE, goal: "g", title: "feat: w", request: "r", branch: "main-team-wo", target: "main", base: "abc", origin: "session-0", createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, contracts: ["api"] });
-    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id }] });
-    await appendWaveEvent(wave, { kind: "task", key: "a", taskId: id, sessionId: `session-${id}` });
-    const record: TaskRecord = { ...fakeRecord(id, repo), plan: STORE, wave, contracts: { api: stampOf(await readContract(STORE, "api")) } };
-    await writeTask(record);
-    writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:00.000Z", data: { state: "waiting_answer", round: 1, reason: "start" } }]);
+    const contracts = { api: stampOf(await readContract(STORE, "api")) };
+    await createStartedWave(declaration(wave, { repo, plan: STORE, goal: "g", contracts: ["api"] }), [{ key: "a", id, state: "waiting_answer", contracts }]);
 
     const answer = await callAction("contracts.apply", { plan: STORE, name: "api", op: { op: "update", path: "answer", id: "f0", text: "{changed}" } });
     expect(answer.orchestrators.map((told) => told.wave)).toEqual([wave]);
     expect([answer.notified, answer.kept, answer.done]).toEqual([[], [], []]);
     expect((await readTask(id)).contractNotes).toBeUndefined();
-    expect(await contractCheck(record.id)).toBeNull();
+    expect(await contractCheck(id)).toBeNull();
     const events = (await readWave(wave)).events.filter((event) => event.kind === "contract");
     expect(events.map((event) => event.kind === "contract" && event.done)).toEqual([[]]);
   });
 
-  test("an orchestrator's write tells the other orchestrators, not its own", async () => {
+  test("an orchestrator's write reaches the other waves listing the contract, never its own orchestrator", async () => {
     const repo = makeRepo();
     const [writer, other] = ["0000000000c1", "0000000000d2"].map((suffix) => `cafe0000-${RUN}-4000-8000-${suffix}`);
+    // The tags differ: the two ids share the first 8 characters, which alone name a wave's folder below its tag.
     for (const [id, tag] of [[writer, "team/wc"], [other, "team/wd"]]) {
-      await createWave({ id, repo, tag, plan: STORE, goal: "g", title: "w", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: "session-0", createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, contracts: ["api"] });
+      await createWave(declaration(id, { repo, tag, plan: STORE, goal: "g", contracts: ["api"] }));
     }
+
     const answer = (await writeWaveContract(writer, STORE, "api", { op: "add", path: "limits", description: "limits", text: "100 per minute" })) as { orchestrators: { wave: string }[] };
+
     expect(answer.orchestrators.map((told) => told.wave)).toEqual([other]);
+    const otherEvents = (await readWave(other)).events;
+    expect(otherEvents.findLast((event) => event.kind === "contract")).toMatchObject({ name: "api", orchestrator: writer, changes: [{ path: "run/contract/api/limits", old: null }] });
+    expect(untoldContractChanges(otherEvents, other)).toHaveLength(1);
+    expect(untoldContractChanges((await readWave(writer)).events, writer)).toEqual([]);
   });
 });
 
@@ -350,12 +372,7 @@ describe("the runner's check", () => {
     const record = await blockedTask(repo);
     const wave = `cafe0000-${RUN}-4000-8000-00000000000e`;
     const doneId = `abc80000-${RUN}-4000-8000-000000000008`;
-    await createWave({ id: wave, repo, tag: "team/w5", plan: STORE, title: "w", request: "r", branch: "main-team-w5", target: "main", base: "abc", origin: "session-0", createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, contracts: ["api"] });
-    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: "Task a", request: "do a", after: [], id: doneId }] });
-    await appendWaveEvent(wave, { kind: "task", key: "a", taskId: doneId, sessionId: `session-${doneId}` });
-    const doneRecord: TaskRecord = { ...fakeRecord(doneId, repo), plan: STORE, wave };
-    await writeTask(doneRecord);
-    writeSession(doneRecord, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:00.000Z", data: { state: "done", round: 1, reason: "r" } }]);
+    await createStartedWave(declaration(wave, { repo, plan: STORE, contracts: ["api"] }), [{ key: "a", id: doneId, state: "done" }]);
     const data = readStore(storeRoot, STORE);
     data.memories["run/contract/api/answer"] = ["{ok, edited}"];
     writeStore(storeRoot, STORE, data);
@@ -370,22 +387,6 @@ describe("the runner's check", () => {
     await writeTask(record);
     process.env.MEMORY_STORE_ROOT = join(caseDir, "no-stores");
     expect(await contractCheck(record.id)).toBeNull();
-  });
-});
-
-describe("an orchestrator's contract write", () => {
-  test("reaches the other waves listing the contract, never the writer's own orchestrator", async () => {
-    const repo = makeRepo();
-    const [writer, other] = ["0000000000a1", "0000000000b2"].map((suffix) => `cafe0000-${RUN}-4000-8000-${suffix}`);
-    for (const [id, tag] of [[writer, "team/wa"], [other, "team/wb"]]) {
-      await createWave({ id, repo, tag, plan: STORE, title: "w", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: "session-0", createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, contracts: ["api"] });
-    }
-    await writeWaveContract(writer, STORE, "api", { op: "add", path: "limits", description: "limits", text: "100 per minute" });
-
-    const otherEvents = (await readWave(other)).events;
-    expect(otherEvents.findLast((event) => event.kind === "contract")).toMatchObject({ name: "api", orchestrator: writer, changes: [{ path: "run/contract/api/limits", old: null }] });
-    expect(untoldContractChanges(otherEvents, other)).toHaveLength(1);
-    expect(untoldContractChanges((await readWave(writer)).events, writer)).toEqual([]);
   });
 });
 
@@ -426,16 +427,11 @@ describe("the changed parts of a contract", () => {
     await writeOne(text);
     const wave = `cafe0000-${RUN}-4000-8000-00000000000f`;
     const doneId = `abc90000-${RUN}-4000-8000-000000000009`;
-    await createWave({ id: wave, repo, tag: "team/w6", plan: STORE, title: "w", request: "r", branch: "main-team-w6", target: "main", base: "abc", origin: "session-0", createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, contracts: ["one"] });
-    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: "Task a", request: "do a", after: [], id: doneId }, { key: "b", title: "Task b", request: "do b", after: [], id: ID_4 }] });
-    await appendWaveEvent(wave, { kind: "task", key: "a", taskId: doneId, sessionId: `session-${doneId}` });
-    await appendWaveEvent(wave, { kind: "task", key: "b", taskId: ID_4, sessionId: `session-${ID_4}` });
-    const doneRecord: TaskRecord = { ...fakeRecord(doneId, repo), plan: STORE, wave };
-    await writeTask(doneRecord);
-    writeSession(doneRecord, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:00.000Z", data: { state: "done", round: 1, reason: "r" } }]);
-    const blocked: TaskRecord = { ...fakeRecord(ID_4, repo), plan: STORE, wave, contracts: { one: stampOf(await readContract(STORE, "one")) } };
-    await writeTask(blocked);
-    writeSession(blocked, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:00.000Z", data: { state: "blocked", round: 1, reason: "gates" } }]);
+    const contracts = { one: stampOf(await readContract(STORE, "one")) };
+    await createStartedWave(declaration(wave, { repo, plan: STORE, contracts: ["one"] }), [
+      { key: "a", id: doneId, state: "done" },
+      { key: "b", id: ID_4, state: "blocked", contracts },
+    ]);
     type Answer = { done: { key: string }[]; changes: ContractChange[] };
     const lastEvent = async () => (await readWave(wave)).events.filter((event) => event.kind === "contract").at(-1) as { done: string[]; changes: ContractChange[] };
 
@@ -456,7 +452,7 @@ describe("the changed parts of a contract", () => {
     expect(note.includes("keep it small")).toBe(false);
     // The stamps were stored: the check finds no direct edit, so it logs no further event.
     const eventCount = (await readWave(wave)).events.length;
-    await contractCheck(blocked.id);
+    await contractCheck(ID_4);
     expect((await readWave(wave)).events.length).toBe(eventCount);
   });
 });

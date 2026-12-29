@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { Log, line, record, text } from "../../index.ts";
 import {
   cleanUpTestWorld,
   commitAll,
@@ -19,7 +18,6 @@ import {
   type Author,
   type Overview,
   type OverviewConfirm,
-  type OverviewContent,
   type OverviewPartsWrite,
   type StaleReason,
   type WriteResult,
@@ -65,7 +63,7 @@ async function shownOverview(world: World, directory: string, commit?: string): 
 
 type ConfirmRequest = Pick<OverviewConfirm, "directory" | "base"> & Partial<OverviewConfirm>;
 
-function write(world: World, request: ConfirmRequest & OverviewContent): Promise<WriteResult> {
+function write(world: World, request: ConfirmRequest & { parts: OverviewPartsWrite }): Promise<WriteResult> {
   return writeOverview({ repositoryDir: world.repositoryDir, store: STORE, root: world.storeRoot, author: coder, ...request });
 }
 
@@ -78,8 +76,8 @@ function writtenOf(result: WriteResult): Overview {
   return result.overview;
 }
 
-async function writeFirst(world: World, directory: string, text: string): Promise<Overview> {
-  return writtenOf(await write(world, { directory, base: null, text }));
+async function writeFirst(world: World, directory: string, summary: string): Promise<Overview> {
+  return writtenOf(await write(world, { directory, base: null, parts: { summary } }));
 }
 
 describe("directoryContentsOf", () => {
@@ -118,7 +116,7 @@ describe("directoryContentsOf", () => {
 describe("the directories of an overview", () => {
   test.each(["nope", "ts/tests", "ts/gen", "ts/a.ts", "./ts", "ts/"])("a write of %p is no_such_directory", async (directory) => {
     const world = createWorld();
-    await expect(write(world, { directory, base: null, text: "The sources." })).rejects.toMatchObject({ code: "no_such_directory" });
+    await expect(write(world, { directory, base: null, parts: { summary: "The sources." } })).rejects.toMatchObject({ code: "no_such_directory" });
   });
 
   test("a read leaves nothing in the store root but the checkout record and the parse cache", async () => {
@@ -181,7 +179,7 @@ const stalenessCases: StalenessCase[] = [
     before: writeSubOverview,
     change: async (world) => {
       const child = await shownOverview(world, "ts/sub") as Overview;
-      writtenOf(await write(world, { directory: "ts/sub", base: child.version, text: "Gamma, rewritten." }));
+      writtenOf(await write(world, { directory: "ts/sub", base: child.version, parts: { summary: "Gamma, rewritten." } }));
     },
     expected: [{ kind: "child_overview_replaced", path: "ts/sub" }],
   },
@@ -238,30 +236,15 @@ describe("writeOverview", () => {
   test("an older base answers stale_base with the newer text and stores nothing", async () => {
     const world = createWorld();
     const first = await writeFirst(world, "ts", "First.");
-    const second = writtenOf(await write(world, { directory: "ts", base: first.version, text: "Second." }));
+    const second = writtenOf(await write(world, { directory: "ts", base: first.version, parts: { summary: "Second." } }));
 
-    const refused = await write(world, { directory: "ts", base: first.version, text: "Third." });
+    const refused = await write(world, { directory: "ts", base: first.version, parts: { summary: "Third." } });
 
     expect(refused).toEqual({ ok: false, reason: "stale_base", current: second });
     expect(await shownOverview(world, "ts")).toEqual(second);
   });
 
-  test("stores the text trimmed", async () => {
-    const world = createWorld();
-    expect((await writeFirst(world, "ts", "  The sources.\n\n")).text).toBe("The sources.");
-  });
-
-  test("a write without content is refused with invalid_overview and stores nothing", async () => {
-    const world = createWorld();
-    const first = await writeFirst(world, "ts", "The sources.");
-    const withoutContent = { directory: "ts", base: first.version } as ConfirmRequest & OverviewContent;
-    await expect(write(world, withoutContent)).rejects.toMatchObject({ code: "invalid_overview" });
-    expect(await shownOverview(world, "ts")).toEqual(first);
-  });
-
-  const refusedWrites: { name: string; request: Partial<OverviewConfirm> & { text?: string }; code: RepoMapError["code"] }[] = [
-    { name: "an empty text", request: { text: "  \n " }, code: "invalid_text" },
-    { name: "an oversized text", request: { text: "x".repeat(MAX_TEXT_CHARACTERS + 1) }, code: "invalid_text" },
+  const refusedWrites: { name: string; request: Partial<OverviewConfirm>; code: RepoMapError["code"] }[] = [
     { name: "an empty author role", request: { author: { role: " ", id: "c-1" } }, code: "invalid_author" },
     { name: "a two-line author id", request: { author: { role: "coder", id: "c\n1" } }, code: "invalid_author" },
     { name: "an unknown directory", request: { directory: "nope" }, code: "no_such_directory" },
@@ -270,39 +253,8 @@ describe("writeOverview", () => {
 
   test.each(refusedWrites)("$name is refused and stores no overview", async ({ request, code }) => {
     const world = createWorld();
-    await expect(write(world, { directory: "ts", base: null, text: "The sources.", ...request })).rejects.toMatchObject({ code });
+    await expect(write(world, { directory: "ts", base: null, parts: { summary: "The sources." }, ...request })).rejects.toMatchObject({ code });
     expect(await shownOverview(world, "ts")).toBeNull();
-  });
-
-  test("a text of exactly the limit is stored", async () => {
-    const world = createWorld();
-    const text = "x".repeat(MAX_TEXT_CHARACTERS);
-    expect((await writeFirst(world, "ts", text)).text).toBe(text);
-  });
-});
-
-describe("the store of the overviews", () => {
-  test("a read shows an overview only the legacy log holds, and a write based on it becomes the shown overview", async () => {
-    const world = createWorld();
-    const legacyOverviewVersion = record("overview", {
-      describe: "One version of the overview of a directory",
-      fields: { directory: line(), text: text(), author_role: line(), author_id: line(), baseline: text() },
-    });
-    const legacyLogFile = join(world.storeRoot, STORE, "overviews.jsonl");
-    const legacyBaseline = JSON.stringify({ files: {}, children: {} });
-    const legacyItem = await new Log(legacyOverviewVersion, legacyLogFile, {}).add(
-      { directory: "ts", text: "Legacy sources.", author_role: scout.role, author_id: scout.id, baseline: legacyBaseline },
-      "scout:s-2",
-    );
-    const legacyLogText = readFileSync(legacyLogFile, "utf8");
-
-    const legacyOverview = await shownOverview(world, "ts");
-    expect(legacyOverview).toMatchObject({ text: "Legacy sources.", version: legacyItem.id, author: scout, time: legacyItem.at });
-
-    const rewritten = writtenOf(await write(world, { directory: "ts", base: legacyItem.id, text: "New sources." }));
-    expect(await shownOverview(world, "ts")).toEqual(rewritten);
-    expect(rewritten.version).not.toBe(legacyItem.id);
-    expect(readFileSync(legacyLogFile, "utf8")).toBe(legacyLogText);
   });
 });
 
@@ -315,7 +267,7 @@ describe("the overview version of a tree", () => {
     const world = createWorld();
     const masterOverview = await writeFirst(world, "ts/sub", "Master text.");
     const branchCommit = commitWrite(world, "ts/sub/c.ts", branchHeader);
-    const branchOverview = writtenOf(await write(world, { directory: "ts/sub", base: masterOverview.version, text: "Branch text." }));
+    const branchOverview = writtenOf(await write(world, { directory: "ts/sub", base: masterOverview.version, parts: { summary: "Branch text." } }));
     const masterCommit = commitWrite(world, "ts/sub/c.ts", masterHeader);
     return { world, masterOverview, masterCommit, branchOverview, branchCommit };
   }
@@ -338,14 +290,14 @@ describe("the overview version of a tree", () => {
 
   test("ancestors follow the version chosen for the tree at every level, in one directory and in the whole map", async () => {
     const { world, masterCommit, branchCommit } = await createTwoBranchWorld();
-    const masterParent = writtenOf(await write(world, { directory: "ts", base: null, text: "Master parent.", commit: masterCommit }));
-    const masterRoot = writtenOf(await write(world, { directory: "", base: null, text: "Master root.", commit: masterCommit }));
+    const masterParent = writtenOf(await write(world, { directory: "ts", base: null, parts: { summary: "Master parent." }, commit: masterCommit }));
+    const masterRoot = writtenOf(await write(world, { directory: "", base: null, parts: { summary: "Master root." }, commit: masterCommit }));
 
     const staleParent = await shownOverview(world, "ts", branchCommit);
     expect(staleParent?.stale).toEqual([{ kind: "child_overview_replaced", path: "ts/sub" }]);
 
-    const branchParent = writtenOf(await write(world, { directory: "ts", base: masterParent.version, text: "Branch parent.", commit: branchCommit }));
-    const branchRoot = writtenOf(await write(world, { directory: "", base: masterRoot.version, text: "Branch root.", commit: branchCommit }));
+    const branchParent = writtenOf(await write(world, { directory: "ts", base: masterParent.version, parts: { summary: "Branch parent." }, commit: branchCommit }));
+    const branchRoot = writtenOf(await write(world, { directory: "", base: masterRoot.version, parts: { summary: "Branch root." }, commit: branchCommit }));
 
     for (const [commit, root, parent] of [[masterCommit, masterRoot, masterParent], [branchCommit, branchRoot, branchParent]] as const) {
       expect(await shownOverview(world, "", commit)).toEqual(root);
@@ -463,39 +415,16 @@ describe("writeOverview with parts", () => {
     expect(await shownOverview(world, "ts")).toBeNull();
   });
 
-  test("text and parts together are refused with invalid_overview and store nothing", async () => {
-    const world = createWorld();
-    const bothContents = { directory: "ts", base: null, text: "The sources.", parts: sourceParts } as unknown as ConfirmRequest & OverviewContent;
-    await expect(write(world, bothContents)).rejects.toMatchObject({ code: "invalid_overview" });
-    expect(await shownOverview(world, "ts")).toBeNull();
-  });
-
   test("a summary of exactly the line limit is stored", async () => {
     const world = createWorld();
     const summary = "x".repeat(MAX_LINE_CHARS);
     expect((await writeFirstParts(world, { ...sourceParts, summary })).parts.summary).toBe(summary);
   });
 
-  test("a free-prose write reads with summary null and its text as description", async () => {
+  test("a description of exactly the limit is stored", async () => {
     const world = createWorld();
-    const written = await writeFirst(world, "ts", "The sources.\nMore.");
-    const freeProse = { summary: null, description: "The sources.\nMore.", boundaries: [], whereToChange: [] };
-    expect(written.parts).toEqual(freeProse);
-    expect((await shownOverview(world, "ts"))?.parts).toEqual(freeProse);
-  });
-
-  test("a log line stored without the parts field reads with summary null and its text as description", async () => {
-    const world = createWorld();
-    const versionWithoutParts = record("directory-overview", {
-      describe: "One version of the overview of the directory the log belongs to",
-      fields: { text: text(), author_role: line(), author_id: line(), baseline: text() },
-    });
-    const logFile = join(world.storeRoot, STORE, "overviews", "ts.jsonl");
-    const baseline = JSON.stringify({ files: {}, children: {} });
-    await new Log(versionWithoutParts, logFile, {}).add({ text: "Old sources.", author_role: coder.role, author_id: coder.id, baseline }, "coder:c-1");
-
-    const overview = await shownOverview(world, "ts");
-    expect(overview).toMatchObject({ text: "Old sources.", parts: { summary: null, description: "Old sources.", boundaries: [], whereToChange: [] } });
+    const description = "x".repeat(MAX_TEXT_CHARACTERS);
+    expect((await writeFirstParts(world, { ...sourceParts, description })).parts.description).toBe(description);
   });
 
   test("a confirm keeps the parts and the text and clears the reasons", async () => {

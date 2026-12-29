@@ -51,13 +51,6 @@ export type CoreRequest = { use: Exclude<CommandUse, "browser">; by: "merge" | "
 
 export type MachineBudget = Pick<MachineSettings, "cores" | "reserved" | "suiteCores" | "suites">;
 
-export type CoresLook = {
-  cores: number;
-  reserved: number;
-  held: (CoreRequest & { cores: number; pid: number; since: string })[];
-  waiting: (CoreRequest & { pid: number; parentPid: number; since: string })[];
-};
-
 export type BookedOptions = Omit<MeasuredOptions, "use" | "cores" | "booking"> & {
   /** Turns true to end the wait: the command is answered as killed and never runs. */
   stop?: () => boolean;
@@ -372,18 +365,6 @@ async function hintAtStuckTests({ task, wave, endedAt, tests }: RecordedCommand)
   } catch {
     // Facts that cannot be read never change the command's exit code: it gets no hint.
   }
-}
-
-/** Who holds cores and who waits for them now. */
-export async function lookCores(): Promise<CoresLook> {
-  const { cores, reserved } = machineSettings();
-  const bookings = await readBookings();
-  return {
-    cores,
-    reserved,
-    held: bookings.filter(isHeld).map(({ use, by, cores, pid, gotAt }) => ({ use, by, cores, pid, since: gotAt })),
-    waiting: bookings.filter((booking) => !isHeld(booking)).map(({ use, by, pid, parentPid, askedAt }) => ({ use, by, pid, parentPid, since: askedAt })),
-  };
 }
 
 /** Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits for cores now. */

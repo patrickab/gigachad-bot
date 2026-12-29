@@ -38,7 +38,6 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/agents/agent-contexts.ts`](../agents/agent-contexts.ts.md)
 - [`packages/agent-factory/src/agents/metrics.ts`](../agents/metrics.ts.md)
 - [`packages/agent-factory/src/agents/session-figures.ts`](../agents/session-figures.ts.md)
 - [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
@@ -75,6 +74,7 @@ Facts:
 - [`packages/agent-factory/src/stats/insights-standstills.ts`](insights-standstills.ts.md)
 - [`packages/agent-factory/src/stats/insights-summary.ts`](insights-summary.ts.md)
 - [`packages/agent-factory/src/stats/insights-task-times.ts`](insights-task-times.ts.md)
+- [`packages/agent-factory/src/stats/insights-test-kit.ts`](insights-test-kit.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](plan-report.ts.md)
 - [`packages/agent-factory/src/views/view-fixtures.ts`](../views/view-fixtures.ts.md)
 
@@ -82,19 +82,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsightWave`](#interface-InsightWave) | type | ×12 | ×41 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:44-64` |
-| [`insightWaveOf`](#interface-insightWaveOf) | function | ×3 | ×3 | The wave from its kept record, else computed now from `look` (read here when the caller has none). | `packages/agent-factory/src/stats/insights.ts:184-205` |
-| [`insightsOf`](#interface-insightsOf) | function | ×2 | ×2 | The `Insights` of `input`'s waves. | `packages/agent-factory/src/stats/insights.ts:80-122` |
-| [`insights`](#interface-insights) | function | ×1 | ×1 | The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when… | `packages/agent-factory/src/stats/insights.ts:128-144` |
-| [`isKeptWave`](#interface-isKeptWave) | function | ×1 | ×1 | Whether the wave counts over all waves: it ended and its record was kept. | `packages/agent-factory/src/stats/insights.ts:147-149` |
-| [`isoTime`](#interface-isoTime) | function | ×1 | ×1 | `value` in the one format the facts' times have, so both compare as text. | `packages/agent-factory/src/stats/insights.ts:161-165` |
-| [`tasksOf`](#interface-tasksOf) | function | ×1 | ×1 | The wave's tasks that left `pending`. | `packages/agent-factory/src/stats/insights.ts:231-236` |
-| [`InsightsInput`](#interface-InsightsInput) | type | ×0 | ×0 | `at`: ISO, now; a live wave's wall time runs to it. `facts`: the scope's run facts; `failures`: the scope's… | `packages/agent-factory/src/stats/insights.ts:72` |
-| [`PlanLanding`](#interface-PlanLanding) | type | ×0 | ×0 | A landed plan store and when it landed (ISO). | `packages/agent-factory/src/stats/insights.ts:66` |
+| [`InsightWave`](#interface-InsightWave) | type | ×13 | ×43 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:40-60` |
+| [`insightWaveOf`](#interface-insightWaveOf) | function | ×3 | ×3 | The wave from its kept record, else computed now from `look` (read here when the caller has none). | `packages/agent-factory/src/stats/insights.ts:178-199` |
+| [`insightsOf`](#interface-insightsOf) | function | ×2 | ×2 | The `Insights` of `input`'s waves. | `packages/agent-factory/src/stats/insights.ts:74-116` |
+| [`insights`](#interface-insights) | function | ×1 | ×1 | The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when… | `packages/agent-factory/src/stats/insights.ts:122-138` |
+| [`isKeptWave`](#interface-isKeptWave) | function | ×1 | ×1 | Whether the wave counts over all waves: it ended and its record was kept. | `packages/agent-factory/src/stats/insights.ts:141-143` |
+| [`isoTime`](#interface-isoTime) | function | ×1 | ×1 | `value` in the one format the facts' times have, so both compare as text. | `packages/agent-factory/src/stats/insights.ts:155-159` |
+| [`tasksOf`](#interface-tasksOf) | function | ×1 | ×1 | The wave's tasks that left `pending`. | `packages/agent-factory/src/stats/insights.ts:221-226` |
+| [`InsightsInput`](#interface-InsightsInput) | type | ×0 | ×0 | `at`: ISO, now; a live wave's wall time runs to it. `facts`: the scope's run facts; `failures`: the scope's… | `packages/agent-factory/src/stats/insights.ts:68` |
+| [`PlanLanding`](#interface-PlanLanding) | type | ×0 | ×0 | A landed plan store and when it landed (ISO). | `packages/agent-factory/src/stats/insights.ts:62` |
 
 <a id="interface-InsightWave"></a>
 
-**`InsightWave`** · `packages/agent-factory/src/stats/insights.ts:44-64` · type · ×12 files · ×41 uses
+**`InsightWave`** · `packages/agent-factory/src/stats/insights.ts:40-60` · type · ×13 files · ×43 uses
 
 ```ts
 export type InsightWave
@@ -104,7 +104,7 @@ One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; 
 
 <a id="interface-insightWaveOf"></a>
 
-**`insightWaveOf`** · `packages/agent-factory/src/stats/insights.ts:184-205` · function · ×3 files · ×3 uses
+**`insightWaveOf`** · `packages/agent-factory/src/stats/insights.ts:178-199` · function · ×3 files · ×3 uses
 
 ```ts
 export async function insightWaveOf(file: WaveFile, look?: WaveLook): Promise<InsightWave>
@@ -114,7 +114,7 @@ The wave from its kept record, else computed now from `look` (read here when the
 
 <a id="interface-insightsOf"></a>
 
-**`insightsOf`** · `packages/agent-factory/src/stats/insights.ts:80-122` · function · ×2 files · ×2 uses
+**`insightsOf`** · `packages/agent-factory/src/stats/insights.ts:74-116` · function · ×2 files · ×2 uses
 
 ```ts
 export function insightsOf(input: InsightsInput): Insights
@@ -124,7 +124,7 @@ The `Insights` of `input`'s waves.
 
 <a id="interface-insights"></a>
 
-**`insights`** · `packages/agent-factory/src/stats/insights.ts:128-144` · function · ×1 files · ×1 uses
+**`insights`** · `packages/agent-factory/src/stats/insights.ts:122-138` · function · ×1 files · ×1 uses
 
 ```ts
 export async function insights({ wave, split, ...asked }: { wave?: string; split?: string } & Partial<TimeWindow>): Promise<Insights>
@@ -135,7 +135,7 @@ none). `from` and `to` as `machineWindow` takes them, `split` as `comparisonOf` 
 
 <a id="interface-isKeptWave"></a>
 
-**`isKeptWave`** · `packages/agent-factory/src/stats/insights.ts:147-149` · function · ×1 files · ×1 uses
+**`isKeptWave`** · `packages/agent-factory/src/stats/insights.ts:141-143` · function · ×1 files · ×1 uses
 
 ```ts
 export function isKeptWave(file: WaveFile): file is WaveFile & { fold: EndedFold }
@@ -145,7 +145,7 @@ Whether the wave counts over all waves: it ended and its record was kept.
 
 <a id="interface-isoTime"></a>
 
-**`isoTime`** · `packages/agent-factory/src/stats/insights.ts:161-165` · function · ×1 files · ×1 uses
+**`isoTime`** · `packages/agent-factory/src/stats/insights.ts:155-159` · function · ×1 files · ×1 uses
 
 ```ts
 export function isoTime(name: string, value: string): string
@@ -155,7 +155,7 @@ export function isoTime(name: string, value: string): string
 
 <a id="interface-tasksOf"></a>
 
-**`tasksOf`** · `packages/agent-factory/src/stats/insights.ts:231-236` · function · ×1 files · ×1 uses
+**`tasksOf`** · `packages/agent-factory/src/stats/insights.ts:221-226` · function · ×1 files · ×1 uses
 
 ```ts
 export function tasksOf(wave: InsightWave): WaveTasks
@@ -165,7 +165,7 @@ The wave's tasks that left `pending`.
 
 <a id="interface-InsightsInput"></a>
 
-**`InsightsInput`** · `packages/agent-factory/src/stats/insights.ts:72` · type · ×0 files · ×0 uses
+**`InsightsInput`** · `packages/agent-factory/src/stats/insights.ts:68` · type · ×0 files · ×0 uses
 
 ```ts
 export type InsightsInput
@@ -177,7 +177,7 @@ tool-failure entries, null when no log covers the scope; `window`: of the `machi
 
 <a id="interface-PlanLanding"></a>
 
-**`PlanLanding`** · `packages/agent-factory/src/stats/insights.ts:66` · type · ×0 files · ×0 uses
+**`PlanLanding`** · `packages/agent-factory/src/stats/insights.ts:62` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlanLanding

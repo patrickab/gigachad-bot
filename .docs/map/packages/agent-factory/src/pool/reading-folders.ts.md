@@ -2,7 +2,7 @@
 
 Hands out bare work folders to agents that only read code, apart from the folders coders work in.
 
-Orchestrators, architects, scouts, reviewers and committers need a repository at a fixed commit but no installed dependencies. A pool of their own keeps them from waiting for a coder's folder, and from taking one except to borrow it for one command or a review's preview. Leasing, queueing and eviction are those of the coders' pool, run over separate state.
+Planners, orchestrators, architects, scouts, reviewers and committers need a repository at a fixed commit but no installed dependencies. A pool of their own keeps them from waiting for a coder's folder, and from taking one except to borrow it for one command or a review's preview. Leasing, queueing and eviction are those of the coders' pool, run over separate state.
 
 Consumes:
 - The lease mechanics of `pi-slots.ts` for any folder pool
@@ -41,13 +41,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`lookReadingFolders`](#interface-lookReadingFolders) | function | ×2 | ×2 | The pool as it is, read without a lock: the shape of `lookPiSlots`. | `packages/agent-factory/src/pool/reading-folders.ts:68-70` |
-| [`acquireReadingFolder`](#interface-acquireReadingFolder) | function | ×1 | ×1 | A lease on a reading folder of `repo` whose files are exactly `commit`; null when `stop()` turned true while queued. A… | `packages/agent-factory/src/pool/reading-folders.ts:54-65` |
-| [`readingFolderCap`](#interface-readingFolderCap) | function | ×0 | ×0 | The machine-wide number of reading folders: `FACTORY_READING_FOLDERS` when a positive integer, else by memory. | `packages/agent-factory/src/pool/reading-folders.ts:37-39` |
+| [`lookReadingFolders`](#interface-lookReadingFolders) | function | ×2 | ×2 | The pool as it is, read without a lock: the shape of `lookPiSlots`. | `packages/agent-factory/src/pool/reading-folders.ts:48-50` |
+| [`acquireReadingFolder`](#interface-acquireReadingFolder) | function | ×1 | ×1 | A lease on a reading folder of `repo` whose files are exactly `commit`; null when `stop()` turned true while queued. A… | `packages/agent-factory/src/pool/reading-folders.ts:42-45` |
+| [`readingFolderCap`](#interface-readingFolderCap) | function | ×0 | ×0 | The machine-wide number of reading folders: `FACTORY_READING_FOLDERS` when a positive integer, else by memory. | `packages/agent-factory/src/pool/reading-folders.ts:23-27` |
 
 <a id="interface-lookReadingFolders"></a>
 
-**`lookReadingFolders`** · `packages/agent-factory/src/pool/reading-folders.ts:68-70` · function · ×2 files · ×2 uses
+**`lookReadingFolders`** · `packages/agent-factory/src/pool/reading-folders.ts:48-50` · function · ×2 files · ×2 uses
 
 ```ts
 export async function lookReadingFolders(): Promise<PiSlotsLook>
@@ -57,18 +57,10 @@ The pool as it is, read without a lock: the shape of `lookPiSlots`.
 
 <a id="interface-acquireReadingFolder"></a>
 
-**`acquireReadingFolder`** · `packages/agent-factory/src/pool/reading-folders.ts:54-65` · function · ×1 files · ×1 uses
+**`acquireReadingFolder`** · `packages/agent-factory/src/pool/reading-folders.ts:42-45` · function · ×1 files · ×1 uses
 
 ```ts
-export async function acquireReadingFolder(input: {
-  repo: string;
-  commit: string;
-  dependencies?: SlotDependencies;
-  owner: SlotOwner;
-  prefer?: string;
-  child?: boolean;
-  stop: () => boolean;
-}): Promise<SlotLease | null>
+export async function acquireReadingFolder(input: Omit<FolderRequest, "checkout" | "saveDeadHolderWork"> & { commit: string }): Promise<SlotLease | null>
 ```
 
 A lease on a reading folder of `repo` whose files are exactly `commit`; null when `stop()` turned true while queued.
@@ -76,7 +68,7 @@ A `child` never queues, so it never gets null. `prefer`: the folder to take whil
 
 <a id="interface-readingFolderCap"></a>
 
-**`readingFolderCap`** · `packages/agent-factory/src/pool/reading-folders.ts:37-39` · function · ×0 files · ×0 uses
+**`readingFolderCap`** · `packages/agent-factory/src/pool/reading-folders.ts:23-27` · function · ×0 files · ×0 uses
 
 ```ts
 export function readingFolderCap(env: Record<string, string | undefined>, memoryBytes: number): number

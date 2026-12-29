@@ -464,7 +464,7 @@ export const TASKS = namespace({
         ];
         return decision(waveCard(result.wave, ""), `updated task ${result.key} of wave ${result.wave.tag}`, result.request, rows);
       },
-      // An action naming its task neither way is refused by its run; its cause read before is none (`causeOf`).
+      // An action naming its task neither way is refused by its run: that its cause could not be read is then ignored (`callFactoryTool`).
       decides: (params) => (params.id === undefined ? waveCause(params.wave ?? "") : taskCause(params.id)),
     }),
   },

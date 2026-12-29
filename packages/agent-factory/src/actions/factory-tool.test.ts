@@ -1,11 +1,9 @@
 /** The agents' `factory` tool (`factory-tool.ts`): the actions each role is offered, and an orchestrator's calls on its own wave, over the fixture of `core-test-kit.ts`. */
-import { afterEach, expect, mock, test } from "bun:test";
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { ACTIONS, type ActionName } from "../core.ts";
 import { AGENT_ROLES, type ToolRole } from "../agents/agent-roles.ts";
-import { RUN, until } from "../base/base-test-kit.ts";
-import { caseDir, makeRepo, runnerHolding, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
+import { RUN } from "../base/base-test-kit.ts";
+import { makeRepo, useCoreFixture, writeRestingTask } from "../task/core-test-kit.ts";
 import { sentCommands, stubTaskRunners } from "./actions-test-kit.ts";
 import { readDecisions } from "../notify/decisions.ts";
 import { agentError } from "../views/agent-view.ts";
@@ -15,7 +13,8 @@ import { FactoryError } from "../base/util.ts";
 import { pendingMessages } from "../agents/message-client.ts";
 import { messageData, postAddress } from "../agents/messages.ts";
 import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
-import { appendWaveEvent, createWave, liveWaveRunners, waveLockPath } from "../wave/wave-store.ts";
+import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
+import { declaration, liveWaveRunner } from "../wave/wave-test-kit.ts";
 
 useInProcessPools();
 useCoreFixture();
@@ -91,11 +90,25 @@ test.each([
   expect(toolCalls.filter((name) => !(agentActions("supervisor") as string[]).includes(name))).toEqual([]);
 });
 
+test("an action whose cause cannot be read answers and stores no decision", async () => {
+  const repo = makeRepo(true, "repo-unreadable-cause");
+  const wave = `62000000-${RUN}-4000-8000-000000000003`;
+  const origin = `unreadable-cause-session-${RUN}`;
+  await createWave(declaration(wave, { repo, tag: "plan/o3", plan: null, branch: "main-plan-o3", origin }));
+  await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id: `63000000-${RUN}-4000-8000-000000000001` }] });
+  spyOn(ACTIONS["tasks.update"], "decides").mockRejectedValue(new Error("unreadable"));
+
+  const { result } = await callFactoryTool({ action: "tasks.update", wave, key: "a", title: "feat: Task b" }, "supervisor", { origin });
+
+  expect(result).toMatchObject({ key: "a", changed: true });
+  expect(await readDecisions(origin)).toEqual([]);
+});
+
 test("an orchestrator's tasks.retry acts on its own wave's task by key, and its decision is the declaring session's", async () => {
   const repo = makeRepo(true, "repo-orchestrator-retry");
   const declare = async (n: number, origin: string | null) => {
     const wave = `62000000-${RUN}-4000-8000-00000000000${n}`;
-    await createWave({ id: wave, repo, tag: `plan/o${n}`, plan: null, title: "feat: Wave", request: "r", branch: `main-plan-o${n}`, target: "main", base: "abc", origin, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(wave, { repo, tag: `plan/o${n}`, plan: null, branch: `main-plan-o${n}`, origin }));
     return wave;
   };
   const origin = `declaring-session-${RUN}`;
@@ -105,9 +118,7 @@ test("an orchestrator's tasks.retry acts on its own wave's task by key, and its 
   await appendWaveEvent(ownWave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id: record.id }] });
   await appendWaveEvent(ownWave, { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
   // A stand-in of the wave's runner holds its lock, so the retry's poke starts none.
-  const runnerEnd = join(caseDir, "orchestrator-retry-runner-end");
-  const waveRunner = await runnerHolding(waveLockPath(ownWave), ownWave, { ...process.env, FAKE_RUNNER_END: runnerEnd });
-  await until(async () => (await liveWaveRunners(ownWave)).length === 1);
+  const stopWaveRunner = await liveWaveRunner(ownWave);
   const startRunner = stubTaskRunners();
   try {
     const params = { action: "tasks.retry", wave: otherWave, key: "a", message: "try the other way" };
@@ -125,7 +136,6 @@ test("an orchestrator's tasks.retry acts on its own wave's task by key, and its 
     expect(await asOrchestrator({ action: "tasks.get", id: record.id, part: "brief" })).toContain("brief of task");
     expect(await asOrchestrator({ action: "waves.get", id: otherWave })).toContain("plan/o2");
   } finally {
-    writeFileSync(runnerEnd, "");
-    await waveRunner.exited;
+    await stopWaveRunner();
   }
 }, 30_000);

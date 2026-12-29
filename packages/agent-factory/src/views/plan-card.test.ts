@@ -1,11 +1,10 @@
 /** The plan's landing card (`plan-card.ts`), over the fixture of `core-test-kit.ts`. */
 import { expect } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
-import { callAction } from "../core.ts";
+import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { caseTests } from "../base/base-test-kit.ts";
-import { approvedPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import { cardText } from "./cards.ts";
 import { planCard } from "./plan-card.ts";
 import { decisionsFactText, waveContractName, writePlanContract } from "../wave/contracts.ts";
@@ -19,22 +18,13 @@ useCoreFixture();
 
 const test = caseTests();
 
-/** A registered repository, its stores in the case's own directory. */
-async function registeredRepoWithStores(): Promise<string> {
-  mkdirSync(join(caseDir, "stores"));
-  Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
-  const repo = makeRepo();
-  await callAction("repos.add", {}, { cwd: repo });
-  return repo;
-}
-
 test("a second landing's card counts only the waves it covers first and lists none of their items", async () => {
-  const repo = await registeredRepoWithStores();
+  const repo = await registeredRepo();
   const { plan: store } = (await approvedPlanStore(repo)).plan;
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: repo, encoding: "utf8" }).trim();
   const mergedWave = async (tag: string, createdAt: string, items: { deviations: string[]; decisions: string[]; openPoint: string; ownerNote: string }) => {
     const id = crypto.randomUUID();
-    await createWave({ id, repo, tag, plan: store, title: "feat: w", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: null, createdAt, overrides: {} });
+    await createWave(declaration(id, { repo, tag, plan: store, createdAt }));
     const closing = { kind: "orchestrated", summary: "s", goal: "g", deviations: items.deviations, follow_ups: [items.ownerNote], owner_notes: [{ section: "open", text: items.ownerNote }] };
     await appendWaveEvent(id, closing as Parameters<typeof appendWaveEvent>[1]);
     await appendWaveEvent(id, { kind: "stage", stage: "merged", reason: null });
@@ -66,7 +56,7 @@ test("a second landing's card counts only the waves it covers first and lists no
 });
 
 test("planCard refuses a plan that has not landed", async () => {
-  const repo = await registeredRepoWithStores();
+  const repo = await registeredRepo();
   const { plan: store } = (await approvedPlanStore(repo)).plan;
   await expect(planCard(store, { waves: [], ownerNotes: 0 })).rejects.toMatchObject({ code: "refused" });
 });

@@ -6,8 +6,6 @@
  * - The plan's steps (`RetryPlanSteps`) come from the caller: plan/ lies above wave (`WAVE_RETRY_STEPS` in `plan-store.ts`).
  *   A plan's wave syncs its central branch first; a conflict blocks the wave and ends the retry
  * - A wave blocked for a cancelled conflict task goes on to its review, which meets the conflict again
- * - A cancelled conflict task of an earlier release left the central branch on the target's tip: the retry puts it back before the wave goes on,
- *   else a review would find the wave's change gone; a branch it cannot put back keeps the wave blocked
  * - A stage change is a compare-and-append on the log (`wave-store.ts`), then a poke
  * - Automatic retry (`retryOnGreenTarget`, from the wave's runner): a wave blocked by gates is retried once per target
  *   tip whose first passing gate proof ended after the block; a wave whose own work fails blocks again after that proof,
@@ -27,7 +25,6 @@ import { redBaseBlock, reproveWave } from "./wave-proof-gate.ts";
 import { proofsOfCommit, type LandedCommits, type ProofView } from "../central-worktree/central.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { restoreConflictBranch } from "./wave-fixes.ts";
 import { retryRestingTask } from "./wave-task-steps.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
 
@@ -63,18 +60,14 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, { re
   const { id } = view;
   if (!view.actions.includes("waves.retry")) throw new FactoryError("refused", `wave ${short(id)} is ${waveStageText(view)}, retry needs blocked (not rejected: rule on it with waves.add or a ruling) or interrupted`);
   const { commit, conflict } = await retryBase(file.declaration);
-  const blockOnConflict = async (detail: string): Promise<RetryResult> => {
+  if (conflict !== null) {
+    const detail = `${conflict}; waves.retry tries again after that merge`;
     await appendWaveEvents(id, (fold) => (waveFinal(fold.stage) ? null : [{ kind: "stage", stage: "blocked", reason: "conflict", detail }]));
     return { wave: (await lookWave(id)).view, commit, retried: [], refused: [] };
-  };
-  if (conflict !== null) return blockOnConflict(`${conflict}; waves.retry tries again after that merge`);
-  const { states, views } = await waveTaskViews(file.fold);
+  }
+  const { views } = await waveTaskViews(file.fold);
   // Blocked with tasks not started or not finished (a launch failed): build again, the runner starts them. Blocked
   // otherwise: review and merge again, the target brought in anew. Interrupted: the runner resumes the stage the log holds.
-  if (view.stage === "blocked") {
-    const restored = await restoreConflictBranch(file.fold, states);
-    if (restored !== null && !restored.isBack) return blockOnConflict(restored.detail);
-  }
   // Its tasks a dead runner left running (`interrupted`) or that lost the engine run again through `tasks.retry`'s
   // internals; a refusal is named in the answer and keeps no other from its retry.
   const outcomes = await Promise.all(

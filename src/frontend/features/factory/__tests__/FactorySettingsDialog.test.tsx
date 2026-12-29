@@ -1,3 +1,4 @@
+// The factory settings dialog: the repository settings it shows and how it stores the factory models list.
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { fireEvent, render, waitFor, within, type RenderResult } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
@@ -27,8 +28,8 @@ const REPO = "/home/me/git/gigachad-bot"
 
 const DEFAULTS: FactoryResolvedSettings = { ...RESOLVED_SETTINGS, maxRounds: 2 }
 const SETTINGS: FactoryRepoSettings = {
-  stored: { maxRounds: 3, preview: true, models: { big: "own/big-model" }, roles: { scout: "mini" } },
-  resolved: { ...DEFAULTS, maxRounds: 3, preview: true, models: { ...DEFAULTS.models, big: "own/big-model" }, roles: { ...DEFAULTS.roles, scout: "mini" } },
+  stored: { maxRounds: 3, models: { big: "own/big-model" }, roles: { scout: "mini" } },
+  resolved: { ...DEFAULTS, maxRounds: 3, models: { ...DEFAULTS.models, big: "own/big-model" }, roles: { ...DEFAULTS.roles, scout: "mini" } },
   defaults: DEFAULTS,
   source: { path: "factory.yaml", branch: "master", commit: "0123456789abcdef0123456789abcdef01234567" },
 }
@@ -82,7 +83,6 @@ describe("FactorySettingsDialog", () => {
       Scout: "mini",
       Architect: "small (default)",
       Explainer: "big (default)",
-      Preview: "on",
       "Max rounds": "3",
     })
     for (const sourcePart of ["factory.yaml", "master", "0123456"]) expect(section).toHaveTextContent(sourcePart)

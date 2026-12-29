@@ -39,7 +39,7 @@ export interface OverviewGroup {
   tokens: number;
 }
 
-/** `written`: the directories with a structured, current overview after the pass, under rewrite a new one; `missed`: the others. */
+/** `written`: the directories with a current overview after the pass, under rewrite a new one; `missed`: the others. */
 export interface OverviewGroupOutcome {
   group: OverviewGroup;
   written: string[];
@@ -49,10 +49,7 @@ export interface OverviewGroupOutcome {
 
 export function needsOverview(directory: DirectoryView): boolean {
   const { overview } = directory;
-  if (overview === null) return true;
-  const isFreeProse = overview.parts.summary === null;
-  const isStale = overview.stale.length > 0;
-  return isFreeProse || isStale;
+  return overview === null || overview.stale.length > 0;
 }
 
 function ancestorsOf(directoryPath: string): string[] {
@@ -125,7 +122,7 @@ export async function predictOverviewGroups(
 function overviewsTask(directories: readonly string[], partPaths: readonly string[], isRewrite: boolean): string {
   const rewriteRules = isRewrite ? ["- Every overview is written anew from its view, never confirmed, even a current one"] : [];
   return [
-    `Write one structured repo-map directory overview for each of these ${directories.length} directories:`,
+    `Write one repo-map directory overview for each of these ${directories.length} directories:`,
     ...directories.map((directory) => `- ${directoryLabel(directory)}`),
     "",
     "Their views are in these part files; read each whole, in this order (each fits one Read call):",
@@ -134,7 +131,6 @@ function overviewsTask(directories: readonly string[], partPaths: readonly strin
     "- Read these parts and no source file",
     "- Write each overview with `map_write`: a summary, a description only where it adds to the summary, and boundaries and whereToChange rows where they apply",
     "- Pass as `base` the overview version the directory's view shows; none when it shows no overview",
-    "- An overview shown without a summary line is free prose written under earlier rules: write it anew, structured, never confirm it",
     ...rewriteRules,
     "- Follow the writer rules your tool carries",
     "",

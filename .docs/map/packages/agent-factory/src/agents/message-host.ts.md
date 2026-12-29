@@ -26,8 +26,6 @@ The one holder of the machine's pool messages (contracts factory-pools and pools
 - [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
 - [`packages/agent-factory/src/wave/coder-delivery.ts`](../wave/coder-delivery.ts.md)
 - [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
-- [`packages/agent-factory/src/wave/older-coders.ts`](../wave/older-coders.ts.md)
-- [`packages/agent-factory/src/wave/older-messages.ts`](../wave/older-messages.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](../wave/wave-build.ts.md)
 
@@ -35,15 +33,15 @@ The one holder of the machine's pool messages (contracts factory-pools and pools
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PendingMessage`](#interface-PendingMessage) | type | ×10 | ×39 | An undelivered message with what its agent reads. | `packages/agent-factory/src/agents/message-host.ts:33` |
-| [`openMessageHost`](#interface-openMessageHost) | function | ×3 | ×3 |  | `packages/agent-factory/src/agents/message-host.ts:48-114` |
+| [`PendingMessage`](#interface-PendingMessage) | type | ×8 | ×29 | An undelivered message with what its agent reads. | `packages/agent-factory/src/agents/message-host.ts:33` |
+| [`openMessageHost`](#interface-openMessageHost) | function | ×3 | ×3 |  | `packages/agent-factory/src/agents/message-host.ts:48-112` |
 | [`MessageHost`](#interface-MessageHost) | type | ×2 | ×4 |  | `packages/agent-factory/src/agents/message-host.ts:38-46` |
 | [`MessageRequest`](#interface-MessageRequest) | type | ×2 | ×2 | What `message-client.ts` asks of the host. `callPoolTool` is the only one whose repetition could store twice. | `packages/agent-factory/src/agents/message-host.ts:22-30` |
 | [`MessageTrace`](#interface-MessageTrace) | type | ×2 | ×3 | A stored message without what it says. | `packages/agent-factory/src/agents/message-host.ts:36` |
 
 <a id="interface-PendingMessage"></a>
 
-**`PendingMessage`** · `packages/agent-factory/src/agents/message-host.ts:33` · type · ×10 files · ×39 uses
+**`PendingMessage`** · `packages/agent-factory/src/agents/message-host.ts:33` · type · ×8 files · ×29 uses
 
 ```ts
 export type PendingMessage
@@ -53,7 +51,7 @@ An undelivered message with what its agent reads.
 
 <a id="interface-openMessageHost"></a>
 
-**`openMessageHost`** · `packages/agent-factory/src/agents/message-host.ts:48-114` · function · ×3 files · ×3 uses
+**`openMessageHost`** · `packages/agent-factory/src/agents/message-host.ts:48-112` · function · ×3 files · ×3 uses
 
 ```ts
 export async function openMessageHost(options: {

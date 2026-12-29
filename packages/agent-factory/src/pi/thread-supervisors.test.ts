@@ -10,10 +10,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WakeContext } from "harness-bridge/tools";
 import { pendingMessages } from "../agents/message-client.ts";
-import { postAddress } from "../agents/messages.ts";
 import { caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.ts";
-import { TASK_ENTRY } from "../task/core-test-kit.ts";
-import { writeTask } from "../task/tasks.ts";
+import { TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
+import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { EngineError, type InjectedContext, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { deliveryRecordPath, readDeliveryRecord, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
 import { postMessage } from "../agents/message-client.ts";
@@ -24,9 +23,10 @@ import { claimMessages } from "../notify/supervisor-inbox.ts";
 import { coderSeat } from "../wave/coder-seat.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { startNotifier } from "../actions/notifier.ts";
-import { startEngineSessionDelivery, startMessageReactions, startThreadSupervisors, type KeyedWake, type MessageReactions } from "../actions/thread-supervisors.ts";
+import { startEngineSessionDelivery, startMessageReactions, startThreadSupervisors, type MessageReactions } from "../actions/thread-supervisors.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 import { callInProcess, openTestPools, orchestratedWave, type FactoryCall } from "../actions/actions-test-kit.ts";
 
@@ -60,17 +60,16 @@ const BLOCKED = { type: "custom", customType: "factory-state", data: { state: "b
 /** A task started by `origin` whose session holds `entries`. */
 async function taskOf(n: number, origin: string, entries: readonly object[]): Promise<void> {
   const sessionDir = join(process.env.PI_CODING_AGENT_DIR!, "factory", "sessions", "repo");
-  const sessionId = `session-${caseSerial()}-${n}`;
-  mkdirSync(sessionDir, { recursive: true });
-  writeFileSync(join(sessionDir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), [TASK_ENTRY, ...entries].map((entry) => `${JSON.stringify(entry)}\n`).join(""));
-  await writeTask({ id: taskId(n), repo: join(scratch, "repo"), branch: `task-${n}`, title: `task ${n}`, sessionId, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "team/a", plan: null, wave: null, start: "", origin });
+  const record: TaskRecord = { id: taskId(n), repo: join(scratch, "repo"), branch: `task-${n}`, title: `task ${n}`, sessionId: `session-${caseSerial()}-${n}`, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "team/a", plan: null, wave: null, origin };
+  writeSession(record, [TASK_ENTRY, ...entries]);
+  await writeTask(record);
 }
 
 const blockedTaskOf = (n: number, origin: string): Promise<void> => taskOf(n, origin, [BLOCKED]);
 
 /** A merged wave of a plan, declared by `origin`: its notice only informs. */
 async function mergedPlanWaveOf(n: number, origin: string): Promise<void> {
-  await createWave({ id: taskId(n), repo: join(scratch, "repo"), tag: `p/w${n}`, plan: "repo/p", title: `wave ${n}`, request: "", branch: `wave-${n}`, target: "main", base: "0".repeat(40), contracts: [], origin, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+  await createWave(declaration(taskId(n), { repo: join(scratch, "repo"), tag: `p/w${n}`, plan: "repo/p", origin }));
   await appendWaveEvent(taskId(n), { kind: "stage", stage: "merged", reason: null });
 }
 
@@ -130,7 +129,7 @@ test("an engine session without a process is woken once with its notice; one wit
 
   // The notice of the session with a process was left to that process.
   const ownNotices: string[] = [];
-  const own = startNotifier({ origin: "served-itself", send: (brief) => void ownNotices.push(brief), isTaskSession: () => false, onError: (error) => errors.push(error), lastTurnAt: null });
+  const own = startNotifier({ origin: "served-itself", send: (brief) => void ownNotices.push(brief), onError: (error) => errors.push(error), lastTurnAt: null });
   stops.push(() => own.stop());
   await own.look();
   expect(ownNotices.filter((brief) => brief.includes(taskId(1).slice(0, 8)))).toHaveLength(1);
@@ -148,25 +147,46 @@ async function messageReactions(): Promise<{ errors: unknown[] }> {
 
 const caseRepo = () => join(scratch, `repo-${caseSerial()}`);
 
-test("a message an older release stored is taken over by the reactions' look", async () => {
-  const repo = caseRepo();
-  await orchestratedWave(repo, "thread-a");
-  const data = { id: crypto.randomUUID(), from: { kind: "supervisor", session: "session-x", plan: null }, to: { kind: "planner" }, text: "an old wish" };
-  mkdirSync(join(factoryHome(), "messages"), { recursive: true });
-  writeFileSync(join(factoryHome(), "messages", `${encodeURIComponent(repo)}.jsonl`), `${JSON.stringify({ seq: 1, at: new Date().toISOString(), by: "factory", op: "event", data })}\n`);
+test("messages that wait in the pools before anybody serves their supervisor are delivered once, in their order", async () => {
+  closePools = await openTestPools();
+  const { supervisor, tellSupervisor } = await orchestratedWave(caseRepo(), "thread-a");
+  const stored = [await tellSupervisor("first"), await tellSupervisor("second")];
+  await closePools();
 
-  await messageReactions();
+  const { errors } = await messageReactions();
+  bind("thread-a");
+  const wakes = recordedWakes();
+  await until(async () => wakes.length > 0 && (await pendingMessages(supervisor)).length === 0);
+  // A later one shows that the looks after the delivery sent nothing again.
+  stored.push(await tellSupervisor("third"));
+  await until(() => wakes.length >= stored.length);
 
-  const planner = postAddress({ role: "planner", repo });
-  await until(async () => (await pendingMessages(planner)).some(({ message }) => message.text === "an old wish"));
+  expect(wakes.map(({ key }) => key)).toEqual(stored.map(({ id }) => `message:${id}`));
+  expect(errors).toEqual([]);
+});
+
+test("a bound thread whose repository cannot be read is reported and still gets its own notices; one outside a repository is not", async () => {
+  const errors: unknown[] = [];
+  const wakes: string[] = [];
+  const delivery = startThreadSupervisors({ wake: async (session) => void wakes.push(session), onError: (error) => errors.push(error) });
+  stops.push(() => delivery.stop());
+  const missing = join(scratch, "no-such-folder");
+  await blockedTaskOf(1, "thread-a");
+  await blockedTaskOf(2, "thread-b");
+  bind("thread-a", { workspace: missing });
+  bind("thread-b");
+  await until(() => wakes.length === 2);
+
+  expect(wakes.toSorted()).toEqual(["thread-a", "thread-b"]);
+  expect(errors.map(String)).toEqual([expect.stringContaining(missing)]);
 });
 
 test("a message to a private pool's supervisor wakes the bound thread once; one whose wake failed comes again before a later one", async () => {
   const { supervisor, tellSupervisor } = await orchestratedWave(caseRepo(), "thread-a");
   const { errors } = await messageReactions();
-  const wakes: KeyedWake[] = [];
+  const wakes: WakeContext[] = [];
   const secondStored = Promise.withResolvers<void>();
-  const wake = async (_session: string, context: KeyedWake) => {
+  const wake = async (_session: string, context: WakeContext) => {
     wakes.push(context);
     if (wakes.length !== 1) return;
     await secondStored.promise;
@@ -199,7 +219,7 @@ test("a session that takes over as supervisor gets what the earlier one was not 
   await messageReactions();
   const wakes: [string, boolean][] = [];
   const supervisorChanged = Promise.withResolvers<void>();
-  const wake = async (session: string, { text }: KeyedWake) => {
+  const wake = async (session: string, { text }: WakeContext) => {
     wakes.push([session, text.includes("left over")]);
     if (session !== "thread-a") return;
     await supervisorChanged.promise;
@@ -370,7 +390,7 @@ test("a session whose own process comes back during the delivery gets the notice
   const { injections, errors } = engineDelivery(async () => {
     await recordDeliveryOf("returning", { isGone: false });
     // Slower than the delivery from outside, which would therefore be the one to claim the later notice if it still looked.
-    const own = startNotifier({ origin: "returning", send: (brief) => void ownNotices.push(brief), isTaskSession: () => false, onError: console.error, lastTurnAt: null, debounceMs: 1_000 });
+    const own = startNotifier({ origin: "returning", send: (brief) => void ownNotices.push(brief), onError: console.error, lastTurnAt: null, debounceMs: 1_000 });
     stops.push(() => own.stop());
     await own.look();
   });

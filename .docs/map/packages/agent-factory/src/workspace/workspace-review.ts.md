@@ -1,8 +1,8 @@
 # `packages/agent-factory/src/workspace/workspace-review.ts`
 
-Starts and resumes the review of a workspace's changes by the factory's reviewer agent.
+Starts the review of a workspace's changes by the factory's reviewer agent.
 
-A workspace is a worktree an agent outside the factory works in. On request this freezes the worktree, open work included, as a snapshot commit, marks the workspace as reviewing and starts the background process that runs the reviewer; the outside agent may go on editing meanwhile. A review whose process died is started again on the same snapshot, and one whose approval still holds is not repeated.
+A workspace is a worktree an agent outside the factory works in. On request this freezes the worktree, open work included, as a snapshot commit, marks the workspace as reviewing and starts the background process that runs the reviewer; the outside agent may go on editing meanwhile. A review whose process died is started again on the same snapshot by the next read of the workspace (`workspace-land.ts`), and one whose approval still holds is not repeated.
 
 Consumes:
 - An open workspace whose target branch still exists; a workspace in another state, such as one with conflict markers, is refused
@@ -26,7 +26,6 @@ Facts:
 - A new brief and new earlier findings are ignored while the last approval still holds: no review runs
 - The state is checked again when the record is written; when it changed meanwhile, the fresh snapshot ref is dropped
 - A job that is discarded at its start gives the record back its previous review and its resting state, without earlier findings
-- Two readers may resume the same review at once: the one that finds the lock taken does nothing
 
 ## Directory
 
@@ -53,13 +52,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`reviewJob`](#interface-reviewJob) | constant | ×2 | ×2 |  | `packages/agent-factory/src/workspace/workspace-review.ts:35-43` |
 | [`dropReviewSnapshot`](#interface-dropReviewSnapshot) | function | ×1 | ×2 |  | `packages/agent-factory/src/workspace/workspace-review.ts:31-33` |
-| [`resumeReview`](#interface-resumeReview) | function | ×1 | ×1 | Starts an interrupted review of a `reviewing` workspace again; nothing while its job runs. | `packages/agent-factory/src/workspace/workspace-review.ts:108-115` |
 | [`reviewDir`](#interface-reviewDir) | constant | ×1 | ×4 | The directory of a workspace's review job: its lock, log and the reviewer's session dir. | `packages/agent-factory/src/workspace/workspace-review.ts:26` |
-| [`reviewJob`](#interface-reviewJob) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-review.ts:35-43` |
 | [`reviewSnapshotRef`](#interface-reviewSnapshotRef) | constant | ×1 | ×1 | The ref that keeps the snapshot of the reviewed worktree alive while its review runs. | `packages/agent-factory/src/workspace/workspace-review.ts:29` |
 | [`startReview`](#interface-startReview) | function | ×1 | ×1 | Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief`… | `packages/agent-factory/src/workspace/workspace-review.ts:69-105` |
 | [`ReviewRequest`](#interface-ReviewRequest) | interface | ×0 | ×0 |  | `packages/agent-factory/src/workspace/workspace-review.ts:59-63` |
+
+<a id="interface-reviewJob"></a>
+
+**`reviewJob`** · `packages/agent-factory/src/workspace/workspace-review.ts:35-43` · constant · ×2 files · ×2 uses
+
+```ts
+export const reviewJob: JobKind<WorkspaceRecord>
+```
 
 <a id="interface-dropReviewSnapshot"></a>
 
@@ -68,16 +74,6 @@ Facts:
 ```ts
 export async function dropReviewSnapshot(repo: string, id: string): Promise<void>
 ```
-
-<a id="interface-resumeReview"></a>
-
-**`resumeReview`** · `packages/agent-factory/src/workspace/workspace-review.ts:108-115` · function · ×1 files · ×1 uses
-
-```ts
-export async function resumeReview(record: WorkspaceRecord, env: RunnerEnv): Promise<void>
-```
-
-Starts an interrupted review of a `reviewing` workspace again; nothing while its job runs.
 
 <a id="interface-reviewDir"></a>
 
@@ -88,14 +84,6 @@ export const reviewDir
 ```
 
 The directory of a workspace's review job: its lock, log and the reviewer's session dir.
-
-<a id="interface-reviewJob"></a>
-
-**`reviewJob`** · `packages/agent-factory/src/workspace/workspace-review.ts:35-43` · constant · ×1 files · ×1 uses
-
-```ts
-export const reviewJob: JobKind<WorkspaceRecord>
-```
 
 <a id="interface-reviewSnapshotRef"></a>
 

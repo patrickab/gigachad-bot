@@ -56,17 +56,17 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/tool-sizes.ts`](../../scripts/tool-sizes.ts.md)
+- [`packages/agent-factory/src/pi/extension-test-kit.ts`](extension-test-kit.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `packages/agent-factory/src/pi/index.ts:40-138` |
+| [`default`](#interface-default) | function | ×1 | ×1 |  | `packages/agent-factory/src/pi/index.ts:34-132` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/agent-factory/src/pi/index.ts:40-138` · function · ×0 files · ×0 uses
+**`default`** · `packages/agent-factory/src/pi/index.ts:34-132` · function · ×1 files · ×1 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

@@ -10,7 +10,7 @@
  * - Its changelog entry goes to the changelog, never into the commit. A missing entry falls back to the body's bullets
  *   (`changelogText`)
  * - A message the user agreed to (`workspaces.commitMessage`) is only checked for what a commit takes
- *   (`agreedCommitMessage`): the format rules above are for messages a model writes unasked
+ *   (`agreedCommitMessage`), by the same limits: the format rules above are for messages a model writes unasked
  */
 
 import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_MESSAGE, COMMIT_TITLE_MAX_CHARS, type CommitMessage } from "agent-definitions/contracts";
@@ -54,25 +54,27 @@ export function changelogText(message: CommitMessage): string {
   return message.changelog ?? entryText(message.body);
 }
 
-/** What keeps a commit from carrying a model's `title` and `body`, one text per fault. */
-function commitMessageFaults(title: string, body: string): string[] {
-  const bodyLines = body === "" ? [] : body.trimEnd().split("\n");
-  const isBullet = (line: string) => line.startsWith("- ") && line.trimEnd().length > 2;
+const linesOf = (body: string): string[] => (body === "" ? [] : body.trimEnd().split("\n"));
+
+/** The limits of every commit message, whoever wrote it, that `title` and `body` break: one text per fault. */
+function limitFaults(title: string, body: string): string[] {
+  const lineCount = linesOf(body).length;
   const faults: [boolean, string][] = [
-    [!isConventionalTitle(title), 'title: no conventional commit title like "feat(scope): summary"'],
     [title.length > COMMIT_TITLE_MAX_CHARS, `title: ${title.length} characters, at most ${COMMIT_TITLE_MAX_CHARS} are taken`],
     [title.includes("\n") || CONTROL_CHAR_RE.test(title), "title: holds a line break or another control character"],
-    [bodyLines.length > COMMIT_BODY_MAX_LINES, `body: ${bodyLines.length} lines, at most ${COMMIT_BODY_MAX_LINES} are taken`],
+    [lineCount > COMMIT_BODY_MAX_LINES, `body: ${lineCount} lines, at most ${COMMIT_BODY_MAX_LINES} are taken`],
     [body.length > COMMIT_BODY_MAX_CHARS, `body: ${body.length} characters, at most ${COMMIT_BODY_MAX_CHARS} are taken`],
     [CONTROL_CHAR_RE.test(body), "body: holds a control character (a tab or carriage return counts)"],
-    [!bodyLines.every(isBullet), 'body: every line must be a "- " bullet with text, or the body ""'],
   ];
   return faults.flatMap(([isFaulty, fault]) => (isFaulty ? [fault] : []));
 }
 
 /** Refuses a handed-over message that a commit may not carry, naming every fault. */
 export function requireCommitMessage({ title, body }: CommitMessage): void {
-  const faults = commitMessageFaults(title, body);
+  const isBullet = (line: string) => line.startsWith("- ") && line.trimEnd().length > 2;
+  const faults = limitFaults(title, body);
+  if (!isConventionalTitle(title)) faults.unshift('title: no conventional commit title like "feat(scope): summary"');
+  if (!linesOf(body).every(isBullet)) faults.push('body: every line must be a "- " bullet with text, or the body ""');
   if (faults.length > 0) throw new FactoryError("invalid", faults.join("; "));
 }
 
@@ -86,10 +88,8 @@ export function agreedCommitMessage(text: string): CommitMessage {
   const invalid = (reason: string) => new FactoryError("invalid", `the commit message ${reason}`);
   if (title.trim() === "") throw invalid("needs a title on its first line");
   if (separator.trim() !== "") throw invalid("needs a blank line between its title and its body");
-  if (CONTROL_CHAR_RE.test(title) || CONTROL_CHAR_RE.test(body)) throw invalid("holds a control character (a tab or carriage return counts): only newlines are taken");
-  if (title.length > COMMIT_TITLE_MAX_CHARS) throw invalid(`has a title of ${title.length} characters, at most ${COMMIT_TITLE_MAX_CHARS} are taken`);
-  if (bodyLines.length > COMMIT_BODY_MAX_LINES) throw invalid(`has a body of ${bodyLines.length} lines, at most ${COMMIT_BODY_MAX_LINES} are taken`);
-  if (body.length > COMMIT_BODY_MAX_CHARS) throw invalid(`has a body of ${body.length} characters, at most ${COMMIT_BODY_MAX_CHARS} are taken`);
+  const faults = limitFaults(title, body);
+  if (faults.length > 0) throw invalid(`cannot be committed as it is: ${faults.join("; ")}`);
   return { title, body };
 }
 

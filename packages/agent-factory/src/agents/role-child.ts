@@ -26,17 +26,14 @@
  *   server tools and the thread's definition the factory's (`startThread`, `thread-launch.ts`). A later run (a rate-limit rerun, the orchestrator's next turns) sends
  *   its prompt to the last thread, never resolved again; a deleted thread starts a new one
  * - Its one run hook ranges an unranged `read` (`rangedReadDecision`). It is fixed when the thread is created and
- *   attached again before a later run is sent; a thread of an earlier release was created without it and runs on so.
- *   `RoleLaunch.afterStep` is attached the same way
+ *   attached again before a later run is sent. `RoleLaunch.afterStep` is attached the same way
  * - A later run first ends what a dead launcher left on the thread: pending messages are taken back and a running turn
  *   is interrupted
  * - `RoleLaunch.handOver` opens the session's turn once per call of `runRoleChild` (`hand-over.ts`), after what a
  *   dead launcher left running ended, also on the earlier thread a one-run role never resumes (revoked too); rate-limit reruns belong to it (`contractHandOver` is its course). A run whose turn broke off
  *   after an accepted hand-over is settled and not run again; a cancelled run, or one that changed its folder, applies none
- * - A resumed thread started without the contract's tool is asked for a JSON text; it shares the store and the limit. A
- *   turn that ends without a valid answer is asked for it outside the conversation (`awaitHandoff`), its cost kept with
- *   the session (`recordAskedUsage`)
- * - A hand-over on either path is recorded as one `hand_over` run fact, unless the run is void or failed for another reason
+ * - A run that is to hand over on a thread without the contract's tool ends `failed`
+ * - A hand-over is recorded as one `hand_over` run fact, unless the run is void or failed for another reason
  * - No place file applies, the user's or the repository's: they are for the user's threads. The `factory` tool grant
  *   is `ROLES`' (`loadThreadRole`, `startThread`)
  * - Its thread record (`tool-server.ts`) is written before each run: in the grant's bind on a new thread. It names the
@@ -49,13 +46,12 @@
  *   reruns, and revoke it after: a reviewer's context never holds an earlier review's diff. The session keeps every
  *   thread listed, so each run stays readable
  */
-import type { AgentContract } from "agent-definitions/contracts";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { awaitHandoff, EngineError, PlaceError, type Engine, type Json, type Awaitable, type JsonSchema, type Role, type RunHooks, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
+import { EngineError, PlaceError, type Engine, type Awaitable, type Role, type RunHooks, type SessionId, type TurnId, type TurnResult } from "harness-bridge";
 import { agentEngine } from "../base/engine.ts";
 import { recordRunFact, type HandOverFact } from "../base/run-facts.ts";
-import { canHandOverAgain, handOverRefusals, isHandOverAskDue, missingHandOverPrompt, openHandOver, readHandOver, refuseHandOver, refuseTextAnswer, takeHandOver, type HandOverCheck, type HandOverId, type HandOverOutcome, type TurnHandOver } from "./hand-over.ts";
+import { canHandOverAgain, handOverRefusals, isHandOverAskDue, missingHandOverPrompt, openHandOver, readHandOver, refuseHandOver, type HandOverId, type HandOverOutcome, type TurnHandOver } from "./hand-over.ts";
 import { readThreadRecord, revokeThread, threadContract, TOOL_SERVER_NAME, type ThreadRecord } from "./tool-server.ts";
 import { git, nulList, snapshotTree } from "../base/git.ts";
 import { compose, type ContextInput } from "./context-launcher.ts";
@@ -71,10 +67,11 @@ import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folder
 import type { SlotDependencies } from "../pool/pi-slots-folder.ts";
 import { ROLES, type AgentRole, type RoleRow } from "./agent-roles.ts";
 import { sessionFile, sessionThread, type AgentCaller } from "./agent-runs.ts";
-import { recordAskedUsage, ThreadFollower, transcriptItems } from "./thread-transcript.ts";
+import { ThreadFollower, transcriptItems } from "./thread-transcript.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
 import { runCommand } from "../base/run.ts";
 import { lastSlotDir, moveSession, sessionFolder } from "../base/session-move.ts";
+import type { AgentContract } from "agent-definitions/contracts";
 import type { AgentLaunch } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -94,14 +91,14 @@ const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "explainer", 
 
 /**
  * What a run hands over. `apply` takes an accepted value once per id and refuses by throwing a `FactoryError`, which the
- * thread is told; a dead process's hand-over is read with `readHandOver` before launching again. `check` is the
- * receiver's check of a text answer; a call of the contract's tool is checked by the tool.
+ * thread is told; a dead process's hand-over is read with `readHandOver` before launching again. The
+ * receiver's check is the tool's (`HAND_OVER_CHECKS`).
  */
-export type RoleHandOver = TurnHandOver<unknown> & { check?: HandOverCheck<unknown>; apply?: (value: unknown, id: HandOverId) => Awaitable<void> };
+export type RoleHandOver = TurnHandOver<unknown> & { apply?: (value: unknown, id: HandOverId) => Awaitable<void> };
 
 /** A read-only role child in a reading folder it may read, not change. */
 export interface RoleLaunch {
-  /** Its reading folder, at a detached checkout; compared before and after the run. The pi's cwd is the session's folder pointed at it. */
+  /** Its reading folder, at a detached checkout; compared before and after the run. The thread's workspace is the session's folder when that points at it. */
   slot: PiSlot;
   /** The session directory; holds the system prompt file. */
   dir: string;
@@ -152,6 +149,17 @@ export interface RoleRun {
   handOver: HandOverOutcome<unknown>;
 }
 
+/** What a plan agent's run handed over; throws why there is nothing. */
+export function handedOver<T>(role: "architect" | "planner", run: RoleRun | null, contract: AgentContract<T>): T {
+  if (run === null) throw new FactoryError("failed", `the ${role} got no reading folder`);
+  const { end, edited, handOver } = run;
+  if (end.kind !== "settled") throw new FactoryError("failed", `the ${role}'s run ended ${end.kind}: ${end.error}`);
+  if (edited.length > 0) throw new FactoryError("failed", `the ${role} changed its worktree (${edited.join(", ")})`);
+  if (handOver.kind === "missing") throw new FactoryError("failed", `the ${role} ended without ${contract.name}`);
+  if (handOver.kind === "refused") throw new FactoryError("failed", `the ${role}'s ${contract.name} was refused: ${handOver.reason}`);
+  return handOver.value as T;
+}
+
 /** How a thread's run ended and what it gave. */
 type ThreadOutcome = Pick<RoleRun, "end" | "handOver">;
 type RunOutcome = ThreadOutcome & { events: PiEvent[] };
@@ -161,7 +169,7 @@ const SETTLED_END: RunEnd = { kind: "settled", error: null };
 const CANCELLED_END: RunEnd = { kind: "cancelled", error: null };
 
 /** The opened turn of one `runRoleChild` call, over all its runs: what its `hand_over` fact tells. */
-type HandOverCourse = Pick<HandOverFact, "path" | "wasMissing" | "malformed" | "refused"> & {
+type HandOverCourse = Pick<HandOverFact, "wasMissing" | "malformed" | "refused"> & {
   isOpened: boolean;
   /** Null while no run ended for its hand-over: none was expected, or it was cancelled or failed for another reason. */
   outcome: HandOverFact["outcome"] | null;
@@ -240,7 +248,7 @@ async function runWithRetries(role: ReadOnlyRole, input: RoleLaunch, engine: Eng
   await forgetWait(session);
   let isSystemPromptWritten = false;
   let retriesUsed = 0;
-  const course: HandOverCourse = { isOpened: false, path: "text", wasMissing: false, malformed: 0, refused: 0, outcome: null };
+  const course: HandOverCourse = { isOpened: false, wasMissing: false, malformed: 0, refused: 0, outcome: null };
   for (;;) {
     const run = await runRoleChildOnce(role, input, engine, earlierThread, course);
     isSystemPromptWritten ||= run.isSystemPromptWritten;
@@ -330,11 +338,11 @@ function factScope(input: RoleLaunch): { wave: string | null; plan: string | nul
 }
 
 /** Records the `hand_over` fact of the opened turn; nothing when its runs said nothing about a hand-over. */
-async function recordHandOver(input: RoleLaunch, { path, wasMissing, malformed, refused, outcome }: HandOverCourse): Promise<void> {
+async function recordHandOver(input: RoleLaunch, { wasMissing, malformed, refused, outcome }: HandOverCourse): Promise<void> {
   if (outcome === null || input.handOver === undefined) return;
   const { expect } = input.handOver;
   const agent = { agent: input.handle, role: input.agentRole, session: input.sessionId, ...factScope(input) };
-  await recordRunFact({ fact: "hand_over", at: new Date().toISOString(), ...agent, path, expect, outcome, wasMissing, malformed, refused });
+  await recordRunFact({ fact: "hand_over", at: new Date().toISOString(), ...agent, path: "tool", expect, outcome, wasMissing, malformed, refused });
 }
 
 function recordRoleLaunch(input: RoleLaunch, assignment: Assignment, parts: readonly ContextPartRecord[]): Promise<RecordedLaunch> {
@@ -359,14 +367,8 @@ function eventSink(input: RoleLaunch, launch: RecordedLaunch): EventSink {
 /** A thread turn that was started: its thread and, once it ended, the turn and its result. */
 type StartedTurn = { thread: SessionId; ended: Promise<{ turn: TurnId; result: TurnResult }> };
 
-/** `isOptional`: a turn that ends without an answer is not asked for one. */
-type AnswerFormat = { schema: JsonSchema | null; isOptional: boolean };
-
-/** `output`: valid against the turn's schema; `fault`: why its final message was none, also when asking for it gave `output`. */
-type EndedTurn = { end: RunEnd; output: Json | null; fault: { kind: "missing" | "malformed"; message: string } | null };
-
 /** A started run as its hand-over goes on in it: the end of its first turn, further turns and what makes it void. */
-type Conversation = { first: () => Promise<EndedTurn>; next: (prompt: string) => Promise<EndedTurn>; isFolderChanged: () => Promise<boolean> };
+type Conversation = { first: () => Promise<RunEnd>; next: (prompt: string) => Promise<RunEnd>; isFolderChanged: () => Promise<boolean> };
 
 const isRunFailure = (error: unknown): error is EngineError | FactoryError => error instanceof EngineError || error instanceof FactoryError;
 
@@ -399,23 +401,20 @@ async function runThread(
   const hooks: RunHooks = { ...RANGED_READ_HOOKS, ...(input.afterStep === undefined ? {} : { afterStep: input.afterStep }) };
   try {
     let started: StartedTurn | null;
-    let format: AnswerFormat;
     try {
       const thread = await resumableThread(engine, input, earlierThread);
       // Before the turn is sent: all that comes after is this run's.
       if (thread !== null) {
         // A turn a dead launcher left running ends before the hooks are attached and the prompt is sent.
         await endLeftRun(engine, thread);
-        await attachRunHooks(engine, thread, hooks);
+        await attachAsCreated(engine, thread, hooks);
         follower = await follow(thread, false);
         await measurement.follow(thread);
       }
       // Only now: a call of a left turn must not count for the one opened here.
       await openOnce(engine, input, course, earlierThread);
-      course.path = await handOverPath(input, roleFile, thread);
-      format = answerFormat(input, course.path);
-      // A new thread has the contract's tool, so its first turn has no answer format.
-      started = thread === null ? await startFirstTurn(engine, roleFile, input, record, hooks) : await resumeThread(engine, thread, input, format, record);
+      await requireHandOverTool(input, roleFile, thread);
+      started = thread === null ? await startFirstTurn(engine, roleFile, input, record, hooks) : await resumeThread(engine, thread, input.prompt, record);
     } catch (error) {
       if (!isRunFailure(error)) throw error;
       return failed(error);
@@ -423,23 +422,21 @@ async function runThread(
     if (started === null) return { events, end: CANCELLED_END, ...NO_HAND_OVER };
     const { thread } = started;
     const firstTurn = started;
-    const endOf = async ({ ended }: StartedTurn): Promise<EndedTurn> => {
+    const endOf = async ({ ended }: StartedTurn): Promise<RunEnd> => {
       const { turn, result } = await endedOrInterrupted(ended, input.cancelled, () => engine.interrupt(thread));
       await follower?.endRun(turn, result);
-      if (format.schema === null) return { end: threadEnd(result), output: null, fault: null };
-      const output = result.status === "completed" ? (result.output ?? null) : null;
-      return { end: threadEnd(result), output, fault: answerFault(await engine.awaitTurn(turn)) };
+      return threadEnd(result);
     };
-    const first = async (): Promise<EndedTurn> => {
+    const first = async (): Promise<RunEnd> => {
       follower ??= await follow(thread, true);
       // A new thread's process started within the launch, so all it used counts.
       await measurement.follow(thread);
       return endOf(firstTurn);
     };
-    const next = async (prompt: string) => endOf(await sendTurn(engine, thread, prompt, input, format));
+    const next = async (prompt: string) => endOf(await sendTurn(engine, thread, prompt));
     const conversation: Conversation = { first, next, isFolderChanged };
     try {
-      const outcome = input.handOver === undefined ? { ...NO_HAND_OVER, end: (await first()).end } : await contractHandOver(role, input, input.handOver, conversation, course);
+      const outcome = input.handOver === undefined ? { ...NO_HAND_OVER, end: await first() } : await contractHandOver(role, input, input.handOver, conversation, course);
       return { events, ...outcome };
     } catch (error) {
       // A mid-turn engine failure ends the run `failed`, so the caller still compares and puts back the worktree.
@@ -471,33 +468,13 @@ async function stopEarlierThread(engine: Engine, thread: SessionId): Promise<voi
   if (!(await isDeleted(engine, thread))) await endLeftRun(engine, thread);
 }
 
-/** How the thread hands over: by its contract's tool, or as a JSON text when it was started without one. `thread` null: a new one. */
-async function handOverPath(input: RoleLaunch, { serverTools }: Role, thread: SessionId | null): Promise<HandOverFact["path"]> {
-  if (input.handOver === undefined) return "text";
+/** Refuses a run whose thread lacks the tool it is to hand over with. `thread` null: a new one, which gets the role's tools. */
+async function requireHandOverTool(input: RoleLaunch, { serverTools }: Role, thread: SessionId | null): Promise<void> {
+  if (input.handOver === undefined) return;
   const { name } = input.handOver.contract;
-  if (thread !== null) return threadContract(await readThreadRecord(thread), name) === undefined ? "text" : "tool";
-  const isGranted = serverTools[TOOL_SERVER_NAME]?.includes(name) ?? false;
-  if (!isGranted) throw new FactoryError("failed", `the ${input.agentRole} is to hand over with ${name}, which its factory tools do not name`);
-  return "tool";
+  const hasTool = thread === null ? serverTools[TOOL_SERVER_NAME]?.includes(name) : threadContract(await readThreadRecord(thread), name) !== undefined;
+  if (!hasTool) throw new FactoryError("failed", `the ${input.agentRole} is to hand over with ${name}, which its factory tools do not name`);
 }
-
-/** The format of the run's final messages; on the text path an optional hand-over is a field the agent can leave out. */
-function answerFormat({ handOver }: RoleLaunch, path: HandOverFact["path"]): AnswerFormat {
-  if (handOver === undefined) return { schema: null, isOptional: false };
-  if (path === "tool") return { schema: null, isOptional: handOver.expect === "optional" };
-  const { name, description, schema } = handOver.contract;
-  if (handOver.expect === "required") return { schema: schema as JsonSchema, isOptional: false };
-  return { schema: { type: "object", properties: { [name]: { ...schema, description } as JsonSchema }, additionalProperties: false }, isOptional: true };
-}
-
-/** Why a turn's own final message was no answer; null when it was one, or the turn ended for another reason. */
-function answerFault(result: TurnResult): EndedTurn["fault"] {
-  if (result.status !== "failed" || result.reason === "error") return null;
-  return { kind: result.reason === "output_missing" ? "missing" : "malformed", message: result.message };
-}
-
-const refusedAnswerPrompt = (reason: string): string =>
-  `Your final answer was refused: ${reason}\nFix what that names, with your tools where needed, then end the turn with your final structured answer again.`;
 
 /**
  * The run of a role that hands over by a contract: an accepted hand-over is applied, what cannot be applied goes back to
@@ -507,63 +484,49 @@ async function contractHandOver(role: ReadOnlyRole, input: RoleLaunch, handOver:
   const session = { dir: input.dir, id: input.sessionId };
   const { contract, expect, apply } = handOver;
   course.outcome = null;
-  let turn = await endedOrFailed(first());
+  let turnEnd = await endedOrFailed(first());
   for (;;) {
-    const isCancelled = input.cancelled() || turn.end.kind === "cancelled";
+    const isCancelled = input.cancelled() || turnEnd.kind === "cancelled";
     if (isCancelled) return { ...NO_HAND_OVER, end: CANCELLED_END };
     const isVoid = await isFolderChanged();
-    const answer = isVoid || course.path === "tool" ? null : await takeTextAnswer(input, handOver, turn, course);
     const outcome = await readHandOver(session, contract);
     // Settled also when the turn broke off after the accepted call: a rerun would find that call in the opened turn.
-    if (isVoid) return { ...NO_HAND_OVER, end: outcome.kind === "accepted" ? SETTLED_END : turn.end };
+    if (isVoid) return { ...NO_HAND_OVER, end: outcome.kind === "accepted" ? SETTLED_END : turnEnd };
 
-    let refusal = answer !== null && outcome.kind === "refused" ? outcome.reason : undefined;
+    let refusal: string | undefined;
     if (outcome.kind === "accepted") {
       refusal = await refusalOf(role, input, () => apply?.(outcome.value, outcome.id));
       if (refusal !== undefined) await refuseHandOver(session, outcome.id, refusal);
     }
     const canCallAgain = await canHandOverAgain(session);
     if (refusal !== undefined && canCallAgain) {
-      const prompt = course.path === "text" ? refusedAnswerPrompt(refusal) : `Your ${contract.name} was refused: ${refusal}\nFix what that names, with your tools where needed, then call ${contract.name} again.`;
-      turn = await endedOrFailed(next(prompt));
+      const prompt = `Your ${contract.name} was refused: ${refusal}\nFix what that names, with your tools where needed, then call ${contract.name} again.`;
+      turnEnd = await endedOrFailed(next(prompt));
       continue;
     }
-    // The text path's turns were asked already (`awaitHandoff`).
-    const isAskDue = course.path === "tool" && turn.end.kind === "settled" && isHandOverAskDue(outcome, expect, course.wasMissing);
+    const isAskDue = turnEnd.kind === "settled" && isHandOverAskDue(outcome, expect, course.wasMissing);
     if (isAskDue) {
       course.wasMissing = true;
-      turn = await endedOrFailed(next(missingHandOverPrompt(contract.name)));
+      turnEnd = await endedOrFailed(next(missingHandOverPrompt(contract.name)));
       continue;
     }
 
     const last: HandOverOutcome<unknown> = refusal === undefined ? outcome : { kind: "refused", reason: refusal };
     const isDecided = last.kind === "accepted" || !canCallAgain;
-    const end = isDecided || turn.fault !== null ? SETTLED_END : turn.end;
+    const end = isDecided ? SETTLED_END : turnEnd;
     Object.assign(course, await handOverRefusals(session));
     if (end.kind === "settled") course.outcome = last.kind;
     return { end, handOver: last };
   }
 }
 
-/** Stores what the thread answered as a JSON text like a call of the contract's tool; null: it handed over nothing. */
-async function takeTextAnswer(input: RoleLaunch, { contract, expect, check }: RoleHandOver, { output, fault }: EndedTurn, course: HandOverCourse): Promise<Json | null> {
-  const session = { dir: input.dir, id: input.sessionId };
-  if (fault?.kind === "malformed") await refuseTextAnswer(session, fault.message);
-  if (fault?.kind === "missing" && expect === "required") course.wasMissing = true;
-  const answer = expect === "required" ? output : ((output as Record<string, Json> | null)?.[contract.name] ?? null);
-  if (answer === null) return null;
-  const values = input.values ?? {};
-  await takeHandOver(session, contract, answer, (value, given) => check?.(value, { values, given }));
-  return answer;
-}
-
 /** The turn's end; one the engine broke off is `failed`: what the agent called before is still read. */
-async function endedOrFailed(ended: Promise<EndedTurn>): Promise<EndedTurn> {
+async function endedOrFailed(ended: Promise<RunEnd>): Promise<RunEnd> {
   try {
     return await ended;
   } catch (error) {
     if (!isRunFailure(error)) throw error;
-    return { end: { kind: "failed", error: error.message }, output: null, fault: null };
+    return { kind: "failed", error: error.message };
   }
 }
 
@@ -590,36 +553,21 @@ async function startFirstTurn(engine: Engine, roleFile: Role, input: RoleLaunch,
   return { thread, ended };
 }
 
-const askedUsageRecorder = ({ dir, sessionId, agent }: RoleLaunch) => (usage: TurnUsage) => recordAskedUsage({ dir, id: sessionId }, agent.model, usage);
-
 async function endedFirstTurn(engine: Engine, thread: SessionId): Promise<{ turn: TurnId; result: TurnResult }> {
   const [first] = await transcriptItems(engine, thread);
   if (first === undefined) throw new FactoryError("failed", `the thread ${thread} ended its first turn without a transcript`);
   return { turn: first.turn, result: await engine.awaitTurn(first.turn) };
 }
 
-async function resumeThread(engine: Engine, thread: SessionId, input: RoleLaunch, format: AnswerFormat, record: ThreadRecord): Promise<StartedTurn> {
+async function resumeThread(engine: Engine, thread: SessionId, prompt: string, record: ThreadRecord): Promise<StartedTurn> {
   await writeThreadRecord(thread, record);
-  const isWithoutTool = format.schema !== null;
-  const prompt = isWithoutTool ? `${input.prompt}\n\n${textEnding(input.handOver!.contract, format)}` : input.prompt;
-  return sendTurn(engine, thread, prompt, input, format);
-}
-
-/** Tells a thread without the contract's tool how its turn ends. */
-function textEnding({ name }: AgentContract<unknown>, { isOptional }: AnswerFormat): string {
-  if (isOptional) return `On this run ${name} is no tool: end the turn with a final structured answer that holds its parameters as ${name}, or an empty object when there is nothing to hand over.`;
-  return `On this run ${name} is no tool: end the turn with its parameters as your final structured answer.`;
+  return sendTurn(engine, thread, prompt);
 }
 
 /** Sends `prompt` as the thread's next turn. */
-async function sendTurn(engine: Engine, thread: SessionId, prompt: string, input: RoleLaunch, { schema, isOptional }: AnswerFormat): Promise<StartedTurn> {
-  const turn = await engine.send(thread, { message: [{ type: "text", text: prompt }], ...(schema === null ? {} : { outputSchema: schema }) });
-  const resultOf = async (): Promise<TurnResult> => {
-    const result = await engine.awaitTurn(turn);
-    const isLeftOut = isOptional && answerFault(result)?.kind === "missing";
-    return schema === null || isLeftOut ? result : awaitHandoff(engine, thread, turn, schema, askedUsageRecorder(input));
-  };
-  return { thread, ended: resultOf().then((result) => ({ turn, result })) };
+async function sendTurn(engine: Engine, thread: SessionId, prompt: string): Promise<StartedTurn> {
+  const turn = await engine.send(thread, { message: [{ type: "text", text: prompt }] });
+  return { thread, ended: engine.awaitTurn(turn).then((result) => ({ turn, result })) };
 }
 
 /** Why `take`, the caller's effect of an answer, refuses it; undefined when it takes it. */
@@ -631,15 +579,6 @@ async function refusalOf(role: ReadOnlyRole, input: RoleLaunch, take: () => Awai
     if (!(error instanceof FactoryError)) throw error;
     input.log(`the ${role}'s answer was refused: ${error.message}`);
     return error.message;
-  }
-}
-
-async function attachRunHooks(engine: Engine, thread: SessionId, hooks: RunHooks): Promise<void> {
-  try {
-    await attachAsCreated(engine, thread, hooks);
-  } catch (error) {
-    // Refused for a thread created without any hook.
-    if (!(error instanceof EngineError && error.code === "invalid_input")) throw error;
   }
 }
 

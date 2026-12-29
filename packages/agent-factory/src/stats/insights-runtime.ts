@@ -10,12 +10,11 @@
  * - Pure: reads only its inputs (`RunFacts` of `base/run-facts.ts`, `InsightWave` of `insights.ts`)
  */
 import { RUNTIME_PARTS, type GateKind, type GateTime, type RuntimeBreakdown, type RuntimeInsight, type RuntimePart, type TimeShare } from "../answers.ts";
-import type { GateFact, RunFacts, RuntimeSpan, SpanKind } from "../base/run-facts.ts";
+import { isTaskRole, type GateFact, type RunFacts, type RuntimeSpan, type SpanKind } from "../base/run-facts.ts";
 import { INFRA_EXIT, KILLED_EXIT } from "../task/state.ts";
 import type { InsightWave } from "./insights.ts";
 
 const PART_OF_SPAN: Record<SpanKind, RuntimePart> = { agent: "agents", slot_wait: "slotWait", review_wait: "reviewWait", answer_wait: "answerWait", landing: "landing" };
-const WORKER_ROLES: readonly string[] = ["coder", "documenter"];
 
 /** ms since the epoch. */
 export type Window = { startMs: number; endMs: number };
@@ -160,7 +159,7 @@ function planGates(waves: readonly InsightWave[], gates: readonly GateFact[]): G
 
 /** ms of the wave's first coder or documenter launch; Infinity when none launched. */
 function firstWorkerLaunchMs(wave: InsightWave, facts: RunFacts): number {
-  const workerLaunches = facts.launches.filter((launch) => launch.wave === wave.id && WORKER_ROLES.includes(launch.role));
+  const workerLaunches = facts.launches.filter((launch) => launch.wave === wave.id && isTaskRole(launch.role));
   return Math.min(Infinity, ...workerLaunches.map((launch) => Date.parse(launch.at)));
 }
 

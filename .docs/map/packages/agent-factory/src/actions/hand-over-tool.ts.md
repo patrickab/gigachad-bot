@@ -30,12 +30,12 @@ The tools an agent thread hands over its result with, one per contract of `agent
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HAND_OVER_TOOLS`](#interface-HAND_OVER_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/hand-over-tool.ts:68` |
+| [`HAND_OVER_TOOLS`](#interface-HAND_OVER_TOOLS) | constant | ×2 | ×2 |  | `packages/agent-factory/src/actions/hand-over-tool.ts:66` |
 | [`HAND_OVER_CHECKS`](#interface-HAND_OVER_CHECKS) | constant | ×0 | ×0 | The checks of the receivers no schema can express, by contract name; a contract without one has none. | `packages/agent-factory/src/actions/hand-over-tool.ts:32-41` |
 
 <a id="interface-HAND_OVER_TOOLS"></a>
 
-**`HAND_OVER_TOOLS`** · `packages/agent-factory/src/actions/hand-over-tool.ts:68` · constant · ×2 files · ×2 uses
+**`HAND_OVER_TOOLS`** · `packages/agent-factory/src/actions/hand-over-tool.ts:66` · constant · ×2 files · ×2 uses
 
 ```ts
 export const HAND_OVER_TOOLS: readonly AgentTool[]

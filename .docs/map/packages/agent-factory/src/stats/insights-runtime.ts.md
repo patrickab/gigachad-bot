@@ -43,17 +43,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runtimeOf`](#interface-runtimeOf) | function | ×2 | ×2 | The `RuntimeInsight` of `waves`; a live wave's wall time runs to `at`. | `packages/agent-factory/src/stats/insights-runtime.ts:26-40` |
-| [`Interval`](#interface-Interval) | type | ×1 | ×4 | A stretch of time claimed by `part`. | `packages/agent-factory/src/stats/insights-runtime.ts:23` |
-| [`Window`](#interface-Window) | type | ×1 | ×3 | ms since the epoch. | `packages/agent-factory/src/stats/insights-runtime.ts:21` |
-| [`clip`](#interface-clip) | function | ×1 | ×1 | `interval` cut to `window`; nothing when no time of it is left. | `packages/agent-factory/src/stats/insights-runtime.ts:69-72` |
-| [`gateDurations`](#interface-gateDurations) | function | ×1 | ×1 |  | `packages/agent-factory/src/stats/insights-runtime.ts:126-129` |
-| [`isFailedCheck`](#interface-isFailedCheck) | function | ×1 | ×1 | Whether a check failed: a killed run or a broken environment says nothing about the change. | `packages/agent-factory/src/stats/insights-runtime.ts:132-135` |
-| [`segmentsOf`](#interface-segmentsOf) | function | ×1 | ×1 | `window` in the segments between the intervals' boundaries, in order, each given to the first active part in… | `packages/agent-factory/src/stats/insights-runtime.ts:75-95` |
+| [`runtimeOf`](#interface-runtimeOf) | function | ×2 | ×2 | The `RuntimeInsight` of `waves`; a live wave's wall time runs to `at`. | `packages/agent-factory/src/stats/insights-runtime.ts:25-39` |
+| [`Interval`](#interface-Interval) | type | ×1 | ×4 | A stretch of time claimed by `part`. | `packages/agent-factory/src/stats/insights-runtime.ts:22` |
+| [`Window`](#interface-Window) | type | ×1 | ×3 | ms since the epoch. | `packages/agent-factory/src/stats/insights-runtime.ts:20` |
+| [`clip`](#interface-clip) | function | ×1 | ×1 | `interval` cut to `window`; nothing when no time of it is left. | `packages/agent-factory/src/stats/insights-runtime.ts:68-71` |
+| [`gateDurations`](#interface-gateDurations) | function | ×1 | ×1 |  | `packages/agent-factory/src/stats/insights-runtime.ts:125-128` |
+| [`isFailedCheck`](#interface-isFailedCheck) | function | ×1 | ×1 | Whether a check failed: a killed run or a broken environment says nothing about the change. | `packages/agent-factory/src/stats/insights-runtime.ts:131-134` |
+| [`segmentsOf`](#interface-segmentsOf) | function | ×1 | ×1 | `window` in the segments between the intervals' boundaries, in order, each given to the first active part in… | `packages/agent-factory/src/stats/insights-runtime.ts:74-94` |
 
 <a id="interface-runtimeOf"></a>
 
-**`runtimeOf`** · `packages/agent-factory/src/stats/insights-runtime.ts:26-40` · function · ×2 files · ×2 uses
+**`runtimeOf`** · `packages/agent-factory/src/stats/insights-runtime.ts:25-39` · function · ×2 files · ×2 uses
 
 ```ts
 export function runtimeOf(waves: readonly InsightWave[], facts: RunFacts, at: string, scope: "all" | "wave"): RuntimeInsight
@@ -63,7 +63,7 @@ The `RuntimeInsight` of `waves`; a live wave's wall time runs to `at`.
 
 <a id="interface-Interval"></a>
 
-**`Interval`** · `packages/agent-factory/src/stats/insights-runtime.ts:23` · type · ×1 files · ×4 uses
+**`Interval`** · `packages/agent-factory/src/stats/insights-runtime.ts:22` · type · ×1 files · ×4 uses
 
 ```ts
 export type Interval<Part extends string>
@@ -73,7 +73,7 @@ A stretch of time claimed by `part`.
 
 <a id="interface-Window"></a>
 
-**`Window`** · `packages/agent-factory/src/stats/insights-runtime.ts:21` · type · ×1 files · ×3 uses
+**`Window`** · `packages/agent-factory/src/stats/insights-runtime.ts:20` · type · ×1 files · ×3 uses
 
 ```ts
 export type Window
@@ -83,7 +83,7 @@ ms since the epoch.
 
 <a id="interface-clip"></a>
 
-**`clip`** · `packages/agent-factory/src/stats/insights-runtime.ts:69-72` · function · ×1 files · ×1 uses
+**`clip`** · `packages/agent-factory/src/stats/insights-runtime.ts:68-71` · function · ×1 files · ×1 uses
 
 ```ts
 export function clip<Part extends string>({ part, startMs, endMs }: Interval<Part>, window: Window): Interval<Part>[]
@@ -93,7 +93,7 @@ export function clip<Part extends string>({ part, startMs, endMs }: Interval<Par
 
 <a id="interface-gateDurations"></a>
 
-**`gateDurations`** · `packages/agent-factory/src/stats/insights-runtime.ts:126-129` · function · ×1 files · ×1 uses
+**`gateDurations`** · `packages/agent-factory/src/stats/insights-runtime.ts:125-128` · function · ×1 files · ×1 uses
 
 ```ts
 export function gateDurations({ queuedAt, startedAt, endedAt }: GateFact): { queueMs: number; runMs: number }
@@ -101,7 +101,7 @@ export function gateDurations({ queuedAt, startedAt, endedAt }: GateFact): { que
 
 <a id="interface-isFailedCheck"></a>
 
-**`isFailedCheck`** · `packages/agent-factory/src/stats/insights-runtime.ts:132-135` · function · ×1 files · ×1 uses
+**`isFailedCheck`** · `packages/agent-factory/src/stats/insights-runtime.ts:131-134` · function · ×1 files · ×1 uses
 
 ```ts
 export function isFailedCheck({ passed, steps }: GateFact): boolean
@@ -111,7 +111,7 @@ Whether a check failed: a killed run or a broken environment says nothing about 
 
 <a id="interface-segmentsOf"></a>
 
-**`segmentsOf`** · `packages/agent-factory/src/stats/insights-runtime.ts:75-95` · function · ×1 files · ×1 uses
+**`segmentsOf`** · `packages/agent-factory/src/stats/insights-runtime.ts:74-94` · function · ×1 files · ×1 uses
 
 ```ts
 export function segmentsOf<Part extends string>(intervals: readonly Interval<Part>[], precedence: readonly Part[], window: Window): (Window & { part: Part | null })[]

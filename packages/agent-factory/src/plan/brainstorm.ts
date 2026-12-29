@@ -6,14 +6,13 @@
  * The role tables live here, not in memory-store's log: they name this repository's Logs, which the package cannot know
  * `from` is the only link of origin: every `from` id is checked to name a live record when written; a question is answered
  * while a live decision's `from` names it (`brainstorm-graph.ts` derives it), so nothing is kept in step by hand.
- * A plan's `after` holds links to other plans written before links named goals: no role writes it, only `plan-links.ts`
- * reads it and turns its lines into links of goals.
+ * A plan's `after` holds the links between plans of old records: no role writes it and it links nothing.
  * A specification's `after` is the only home of its goal's links (contract wave-links): every write that sets it or
  * `plan_name` is refused when `linkFaults` finds a fault in the state the whole write ends in. A record stored before the
  * field existed stays without it when read, since only then its links are taken from its `from`: never fill in a default.
  * `withPlanRecordsLock` keeps a plan's start apart from writes of approvals and names, and from giving a goal a wave or
  * the start of one. A write of an approval or name takes it itself, so its holder must make none, only writes of other
- * fields (the start's `factory_plans`, `target` and `after`).
+ * fields (the start's `factory_plans` and `target`).
  * A plan's `target`, the branch its store in this repository lands on, is stored by the same write that approves it, so
  * that no start sees the approval without it; which branch that is, the caller of `approvingBrainstorm` says, since a
  * session's workspace is out of reach here.
@@ -24,7 +23,7 @@
  * or writes it.
  * Every field's description starts with its value format, so the role tools' help names it; a write whose field has the
  * wrong format is refused naming the field and one valid call, before memory-store's own check, which names neither.
- * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the user's ops `USER_OPS`, the schema of a write's data `recordDataSchema`, the session marks `markBrainstormSession`/`brainstormSession`, every brainstorm opened on this machine `openedBrainstorms`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
+ * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the user's ops `USER_OPS`, the schema of a write's data `recordDataSchema`, the session marks `markBrainstormSession`/`brainstormSession`, every brainstorm opened on this machine `openedBrainstorms`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`, a plan's stores `storesOfPlan`; consumes memory-store's log primitive.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
@@ -83,7 +82,7 @@ function formattedRecord<F extends Fields>(name: string, definition: { describe:
   return record(name, { ...definition, fields: describedFields });
 }
 
-/** Each record gets its own `from` field: `record()` names the field object it is given. */
+/** What a record comes from: its only link of origin. */
 const fromField = () => lines({ describe: "ids of the ideas, questions, decisions, plans or specifications this record comes from" });
 const sessionsField = () => lines({ describe: "origins of the factory sessions the record belongs to; only their turn diffs show it", editable: false });
 
@@ -125,8 +124,11 @@ const decisionRecord = formattedRecord("decision", {
   },
 });
 
+/** The plan stores the plan record names, one per repository; none before its start was claimed. */
+export const storesOfPlan = (plan: Record<string, unknown> | undefined): string[] => (plan?.factory_plans as string[] | undefined) ?? [];
+
 /** Whether the plan record names a plan store: its start was claimed. */
-export const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => ((plan?.factory_plans as string[] | undefined) ?? []).length > 0;
+export const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => storesOfPlan(plan).length > 0;
 
 /** The stores a stopped plan (`plans.stop`) takes up again once approved. */
 export const stoppedStores = (plan: Record<string, unknown> | undefined): string[] => (plan?.stopped_plans as string[] | undefined) ?? [];
@@ -158,7 +160,7 @@ const planRecord = formattedRecord("plan", {
   validate: validatePlanWrite,
   fields: {
     plan_name: line({ describe: "the plan's name" }),
-    after: lines({ describe: "links to other plans written before links named goals; the factory turns them into links of its specifications", editable: false }),
+    after: lines({ describe: "links to other plans that old records hold; they link nothing", editable: false }),
     approved: choice(["yes", "no"], { describe: "yes once the user approved the plan" }),
     architect: choice(["yes", "no"], { describe: "yes: the architect writes the contracts between the specifications before their waves start", initial: "no" }),
     factory_plans: lines({ describe: "factory plan stores the approval created for this plan; only the approval writes it", editable: false }),

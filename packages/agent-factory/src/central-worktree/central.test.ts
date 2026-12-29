@@ -14,7 +14,7 @@ function makeBranches(): { repo: string; central: CentralBranch } {
   git(repo, "branch", "up");
   git(repo, "switch", "--quiet", "-c", "work");
   commit(repo, "own.txt", "own\n", "feat: own");
-  const central: CentralBranch = { kind: "wave", id: "w1", repo, branch: "work", target: "main", worktree: null, rules: RULES.wave, sources: [], startedOn: null };
+  const central: CentralBranch = { kind: "wave", id: "w1", repo, branch: "work", target: "main", worktree: null, rules: RULES.wave, sources: [] };
   return { repo, central };
 }
 

@@ -17,9 +17,7 @@ import {
 } from "./explainer.ts";
 import { checkedEvidence, type FindingReport } from "./report-tool.ts";
 import { categoryCounts, overviewMarkdown, reportMarkdown } from "./report.ts";
-import {
-  decideReport, importChange, newImports, REPORTED_EXPLORATION, type ImportedFinding, type ReportDecision, type ReportOutcome, type ReportSource,
-} from "./reported.ts";
+import { decideReport, REPORTED_EXPLORATION, type ReportDecision, type ReportOutcome, type ReportSource } from "./reported.ts";
 
 export {
   COMPLEXITY_SCALE, EXPLORATION_CATEGORIES, GAIN_SCALE, isJudgementDue, isResolved, LEVELS, placesLine, RESOLUTIONS, STATUSES,
@@ -32,7 +30,7 @@ export {
 export { IMPACTS, type Evidence, type FindingReport } from "./report-tool.ts";
 export type { AgentAnswer } from "../plugin-kit.ts";
 export {
-  categoryNumbers, outdatedFindings, REPORTED_EXPLORATION, reportAnswer, type CategoryNumbers, type ImportedFinding, type ReportOutcome, type ReportSource,
+  categoryNumbers, outdatedFindings, REPORTED_EXPLORATION, reportAnswer, type CategoryNumbers, type ReportOutcome, type ReportSource,
 } from "./reported.ts";
 export {
   dismissFindings, readFindingDetails, readFindingsPanel, type FindingDetails, type FindingHead, type FindingRef,
@@ -287,22 +285,6 @@ export async function reportFinding(
   const finding = (await findingLog.get(written![0]!.id!))!;
   const { change, ...outcome } = decision;
   return { ...outcome, finding };
-}
-
-/** Adds the findings whose `imported_from` is not held yet; they never count as repeats of each other. */
-export async function importFindings(
-  repository: string,
-  findings: ImportedFinding[],
-  options: StoreOptions = {},
-): Promise<{ imported: number; skipped: number }> {
-  if (findings.length === 0) return { imported: 0, skipped: 0 };
-  const { findingLog } = await reportedExploration(repository, options);
-  let imported = 0;
-  for (const [role, findingsOfRole] of Map.groupBy(findings, ({ by }) => by)) {
-    const added = await findingLog.appendWith(({ items }) => newImports(findingsOfRole, items).map(importChange), role);
-    imported += added!.length;
-  }
-  return { imported, skipped: findings.length - imported };
 }
 
 /** The reported findings in the order added; `[]` when none was ever reported. */

@@ -17,13 +17,15 @@
  *   open and keeps both requests from the script and from `calls`
  * - A scripted verdict settles every earlier finding its review was given
  * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`
+ * - `orchestratedWaveTitle` reads which wave an orchestrating prompt is about, `addsOneTask` answers it; `addGoal` and
+ *   `addRecord` write a brainstorm's records, `waveTitled` and `waveTask` find what became of them
  * - An orchestrator closes by the call `CLOSING`. The answer to that call reaches `afterTool` too: it must end the turn
  *   then (`isClosingAnswer`), or the orchestrator closes again and again
  */
 import { CODER_DONE, ORCHESTRATION_DONE, SUBMIT_VERDICT, type Severity } from "agent-definitions/contracts";
 import { missingHandOverPrompt } from "../agents/hand-over.ts";
 import { registerRepo } from "../base/home.ts";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { test } from "bun:test";
@@ -39,7 +41,8 @@ import { writeStore, type StoreSeed } from "../base/store-test-kit.ts";
 import type { Notice } from "../notify/notify.ts";
 import { startNotifier } from "../actions/notifier.ts";
 import { listTasks } from "../task/tasks.ts";
-import { liveWaveRunners } from "../wave/wave-store.ts";
+import type { WaveFile } from "../wave/wave-record.ts";
+import { listWaves, liveWaveRunners } from "../wave/wave-store.ts";
 
 export type Role = "coder" | "reviewer" | "orchestrator";
 export interface ModelCall {
@@ -111,6 +114,14 @@ export const verdict = (...findings: { file: string; severity: Severity; claim: 
   { name: SUBMIT_VERDICT.name, args: { findings: findings.map((finding) => ({ line: null, failing_scenario: "the check fails", fix: "correct it", ...finding })) } },
 ];
 
+/** The title of the wave that `prompt` asks its orchestrator to orchestrate, as the brief it names has it; undefined for any other prompt. */
+export function orchestratedWaveTitle(prompt: string): string | undefined {
+  const briefPath = prompt.match(/its brief is in (\S+),/)?.[1];
+  if (briefPath === undefined) return undefined;
+  return readFileSync(briefPath, "utf8").match(/^# Wave \S+: (.+)$/m)![1];
+}
+/** An orchestrator's one task of its wave; the default request is the one a scripted coder reads the title from. */
+export const addsOneTask = (title: string, request = `BUILD ${title}`): ToolCall => ({ name: "factory", args: { action: "waves.add", tasks: [{ key: "x", title, request }] } });
 /** An orchestrator's closing of a wave of one task. */
 export const CLOSING: Reply = [
   { name: ORCHESTRATION_DONE.name, args: { summary: "one task", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "one file" }] } },
@@ -202,6 +213,24 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
     },
   });
 }
+
+/** Adds a record to the open brainstorm and returns its id. */
+export const addRecord = async (c: Case, record: "plan" | "specification", data: Record<string, unknown>): Promise<string> =>
+  (await c.act("brainstorm.call", { record, op: "add", data })).item.id;
+
+/** A goal of the plan `planName` that requires its title and nothing else. */
+export const addGoal = (c: Case, planName: string, title: string, after: string[] = []): Promise<string> =>
+  addRecord(c, "specification", { plan_name: planName, title, today: [], requirements: [title], constraints: [], after });
+
+export async function waveTitled(c: Case, title: string): Promise<WaveFile> {
+  const wave = (await listWaves({ repo: c.repo })).find(({ declaration }) => declaration.title === title);
+  if (wave === undefined) throw new Error(`no wave "${title}"`);
+  return wave;
+}
+
+/** The task `key` as `waves.get` answers it; undefined while the wave has none of that key. */
+export const waveTask = async (c: Case, waveId: string, key: string): Promise<any> =>
+  (await c.act("waves.get", { id: waveId })).wave.tasks.find((task: { key: string }) => task.key === key);
 
 /** The events of `notices`: `<task|wave>:<id>:<event>`, each key without its count. */
 export const events = (notices: Notice[]): string[] => notices.map((notice) => notice.key.split(":").slice(0, 3).join(":"));
@@ -297,7 +326,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
       const repo = await addRepo("repo");
       const origin = crypto.randomUUID();
       const onError = (error: unknown) => console.error("scenario notifier:", error);
-      const notifier = startNotifier({ origin, send: (_text, notice) => void notices.push(notice), isTaskSession: () => false, onError, lastTurnAt: null });
+      const notifier = startNotifier({ origin, send: (_text, notice) => void notices.push(notice), onError, lastTurnAt: null });
       let lastLookAt = 0;
       /** A look is a process of its own, and the notifier looks by itself once a file it watches changes. */
       const lookNowAndThen = async (): Promise<void> => {

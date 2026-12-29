@@ -80,6 +80,7 @@ Facts:
 | [`gatesSection`](#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:243-248` |
 | [`readDiffText`](#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): one part of it (`diffPage`), of only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:71-75` |
 | [`reviewPatch`](#interface-reviewPatch) | function | ×1 | ×1 | The patch as the committer's prompt holds it: every changed path first, then the patch cut at `maxChars`. | `packages/agent-factory/src/task/reviewer.ts:36-42` |
+| [`runUsage`](#interface-runUsage) | function | ×1 | ×1 | The usage of every assistant message of a run. | `packages/agent-factory/src/task/reviewer.ts:137-139` |
 | [`ReviewerLaunch`](#interface-ReviewerLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:165-175` |
 | [`SubmitVerdictGiven`](#interface-SubmitVerdictGiven) | type | ×0 | ×0 | What a review gives its check: the ids of the earlier findings it has to settle. | `packages/agent-factory/src/task/reviewer.ts:86` |
 
@@ -175,6 +176,16 @@ The patch as the committer's prompt holds it: every changed path first, then the
 - The header list survives any cut, capped at `PATHS_MAX`
 - A cut adds a marker naming, uncapped, the file the cut falls in (its left-out and total lines) and every later
   file with its section's line count, so its reader knows exactly what it has not seen
+
+<a id="interface-runUsage"></a>
+
+**`runUsage`** · `packages/agent-factory/src/task/reviewer.ts:137-139` · function · ×1 files · ×1 uses
+
+```ts
+export function runUsage(run: RoleRun): Usage
+```
+
+The usage of every assistant message of a run.
 
 <a id="interface-ReviewerLaunch"></a>
 

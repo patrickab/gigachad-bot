@@ -29,17 +29,16 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/hand-over-tool.ts`](../actions/hand-over-tool.ts.md)
-- [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`checkArchitectDone`](#interface-checkArchitectDone) | constant | ×2 | ×2 |  | `packages/agent-factory/src/plan/architecture-result.ts:9-17` |
+| [`checkArchitectDone`](#interface-checkArchitectDone) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/architecture-result.ts:9-17` |
 
 <a id="interface-checkArchitectDone"></a>
 
-**`checkArchitectDone`** · `packages/agent-factory/src/plan/architecture-result.ts:9-17` · constant · ×2 files · ×2 uses
+**`checkArchitectDone`** · `packages/agent-factory/src/plan/architecture-result.ts:9-17` · constant · ×1 files · ×1 uses
 
 ```ts
 export const checkArchitectDone

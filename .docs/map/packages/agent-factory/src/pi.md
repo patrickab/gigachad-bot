@@ -8,7 +8,7 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 
 ## Boundaries
 
-- No module outside this directory imports from it, tests and test kits excepted; the core knows `thread-shell.ts` by its file path alone
+- Apart from tests, test kits and `scripts/tool-sizes.ts`, no module outside this directory imports from it; the core knows `thread-shell.ts` by its file path alone
 - Modules here do not import the action table at run time: they run core actions in a child process of the command line (`actions/factory-call.ts`); the brainstorm tool starts an approved plan in the calling process when that runs the current release, and `/factory models` reads and writes the model list itself
 - The `factory` tool is registered by `register-factory-tool.ts`, which loads the card renderer and with it Pi's libraries
 - `thread-shell.ts` loads little: every reading thread's start loads it
@@ -20,6 +20,7 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 - Change what happens when a coder ends its turn: `packages/agent-factory/src/pi/task-session.ts`
 - Change the waves widget or what a supervisor session does: `packages/agent-factory/src/pi/supervisor-session.ts`
 - Change how factory results look in the terminal: `packages/agent-factory/src/pi/cards-tui.ts`, `packages/agent-factory/src/pi/task-detail-tui.ts`
+- Have the extension call a member of Pi that its tests do not stand in yet: `packages/agent-factory/src/pi/extension-test-kit.ts`
 
 ## Parent
 
@@ -33,11 +34,12 @@ Pi enters through `index.ts`, which decides at every session start whether the s
 | [`cards-tui.ts`](pi/cards-tui.ts.md)                         | Draws factory notices and factory tool results as readable cards in the Pi terminal |
 | [`cli-test-kit.ts`](pi/cli-test-kit.ts.md)                   | Test helper that speeds up tests of the Pi extension by reading its tool descriptions once per test file |
 | [`defaults-command.ts`](pi/defaults-command.ts.md)           | The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from |
+| [`extension-test-kit.ts`](pi/extension-test-kit.ts.md)       | The stand-in for Pi that the factory's extension (`index.ts`) is loaded into: the members of Pi's API and context the… |
 | [`index.ts`](pi/index.ts.md)                                 | The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks |
 | [`map-tools.ts`](pi/map-tools.ts.md)                         | Offers a Pi session the tools that read and write the repository's map. |
 | [`pool-tool.ts`](pi/pool-tool.ts.md)                         | Registers the factory's `intercom` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's… |
 | [`register-factory-tool.ts`](pi/register-factory-tool.ts.md) | Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results. |
-| [`session-messages.ts`](pi/session-messages.ts.md)           | Adds pool messages to the user's Pi session and tells when each one is safe there: once the stored session holds it. |
+| [`session-messages.ts`](pi/session-messages.ts.md)           | What the factory says in the user's Pi session: a word to the user (`tellUser`), a notice to user and model… |
 | [`spawn-subagent-tool.ts`](pi/spawn-subagent-tool.ts.md)     | Registers the `spawn_subagent` tool (`actions/spawn-subagent-tool.ts`) in a supervisor's Pi session. |
 | [`supervisor-session.ts`](pi/supervisor-session.ts.md)       | What a Pi session without a task gets: factory notices, the waves widget, scouts and the brainstorm |
 | [`task-detail-tui.ts`](pi/task-detail-tui.ts.md)             | The scrolling terminal window that shows one task, orchestrator, reviewer or architect in detail |

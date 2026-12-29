@@ -51,11 +51,11 @@ An agent calls the tool, which finds the recipient through the owner and hands t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MessagePools`](messagePools/types.ts.md#interface-MessagePools) | interface | ×1 | ×1 | The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart. | `packages/harness-bridge/src/messagePools/types.ts:116-146` |
+| [`MessagePools`](messagePools/types.ts.md#interface-MessagePools) | interface | ×1 | ×1 | The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart. | `packages/harness-bridge/src/messagePools/types.ts:121-151` |
 | [`OfferedMessage`](messagePools/sessionDelivery.ts.md#interface-OfferedMessage) | type | ×1 | ×1 | The data of a `message` event. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:16` |
 | [`sessionDeliveryOf`](messagePools/sessionDelivery.ts.md#interface-sessionDeliveryOf) | function | ×1 | ×1 | Throws `EngineError` `invalid_input` for pools `openMessagePools` did not make. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:40-44` |
 
-**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:116-146` · interface · ×1 files · ×1 uses
+**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:121-151` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface MessagePools

@@ -5,7 +5,7 @@ import type { Tool, ToolResult } from "../tools/types";
 import { errorText } from "../values";
 import type { AgentText } from "./agentText";
 import { type MessageDraft, type MessageStore, type Question, QuestionClosedError, StoredMessageError } from "./store";
-import type { Address, PoolMember, PoolMessage, PoolOwner, Seat } from "./types";
+import type { Address, PoolMember, PoolMessage, PoolOwner, PoolTool, Seat } from "./types";
 
 const MAX_LISTED_MEMBERS = 30;
 
@@ -58,7 +58,7 @@ export function poolToolListing(name: string): Pick<Tool, "name" | "description"
   return { name, description: DESCRIPTION, inputSchema: INPUT_SCHEMA };
 }
 
-export function createPoolTool(options: PoolToolOptions): Tool {
+export function createPoolTool(options: PoolToolOptions): PoolTool {
   return {
     ...poolToolListing(options.name),
     call: async (input, context) => {

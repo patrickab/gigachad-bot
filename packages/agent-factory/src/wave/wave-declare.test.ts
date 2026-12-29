@@ -26,7 +26,8 @@ import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { liveWaveRunners, stopWaveRunners, wavePokePath, appendWaveEvent, listWaves, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
 import type { State, WaveView } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
-import { readPromptText, readRunFacts } from "../base/run-facts.ts";
+import { readRunFacts } from "../base/run-facts.ts";
+import { factoryHome } from "../base/home.ts";
 
 useInProcessAgents();
 const runners = useInProcessRunners();
@@ -58,15 +59,16 @@ describe("waves", () => {
     expect(waveCard(wave, "started").rows?.map((row) => row.text)?.join("\n")).toContain("reports to nobody");
   });
 
-  test("a declared wave is covered by the run facts, its factory.yaml at its base readable by the wave fact's hash", async () => {
+  test("a wave start records its inputs without storing their text", async () => {
     const repo = await standInRepo();
     const wave = await startWave(repo, [spec("a")]);
     try {
       const facts = await readRunFacts({ wave: wave.id });
       expect(facts.coveredWaves).toEqual([wave.id]);
       const [fact] = facts.waves;
-      expect(fact!.base).toBe((await readWave(wave.id)).fold.base);
-      expect((await readPromptText(fact!.factoryYaml!))?.trim()).toBe(git(repo, "show", `${fact!.base}:factory.yaml`));
+      const { fold } = await readWave(wave.id);
+      expect(fact).toMatchObject({ wave: wave.id, repo: fold.repo, base: fold.base, plan: null });
+      expect(existsSync(join(factoryHome(), "run-facts", "texts"))).toBe(false);
     } finally {
       await stopWaveRunners(wave.id);
     }

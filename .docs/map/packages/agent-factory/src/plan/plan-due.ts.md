@@ -60,6 +60,7 @@ Facts:
 - [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-notes.ts`](plan-notes.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
@@ -84,7 +85,7 @@ Facts:
 | [`pokeDuePlans`](#interface-pokeDuePlans) | function | ×3 | ×3 | `startDuePlans` for a caller whose own work is done: a failure is recorded as a tool failure of the factory, never… | `packages/agent-factory/src/plan/plan-due.ts:62-68` |
 | [`recordFailure`](#interface-recordFailure) | function | ×1 | ×2 | Records a failure nobody waits for as a tool failure of the factory. | `packages/agent-factory/src/plan/plan-due.ts:71-75` |
 | [`startDuePlans`](#interface-startDuePlans) | function | ×1 | ×1 | Starts every due plan of `brainstormRepo`'s brainstorm in the current release, each as its own session; none without a… | `packages/agent-factory/src/plan/plan-due.ts:57-59` |
-| [`DuePlans`](#interface-DuePlans) | type | ×0 | ×0 | The plans that were due, by `plan_name`: the tags of the waves each start declared, or why it failed. | `packages/agent-factory/src/plan/plan-due.ts:47` |
+| [`DuePlans`](#interface-DuePlans) | type | ×0 | ×0 | The plans that were due, by `plan_name`: the tags of the waves each start declared, or why it failed. | `packages/agent-factory/src/plan/plan-due.ts:48` |
 
 <a id="interface-pokeDuePlans"></a>
 
@@ -118,7 +119,7 @@ Starts every due plan of `brainstormRepo`'s brainstorm in the current release, e
 
 <a id="interface-DuePlans"></a>
 
-**`DuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:47` · type · ×0 files · ×0 uses
+**`DuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:48` · type · ×0 files · ×0 uses
 
 ```ts
 export type DuePlans

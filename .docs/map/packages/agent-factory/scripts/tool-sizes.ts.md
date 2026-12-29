@@ -3,18 +3,18 @@
 Prints how much text each agent role's tool definitions take up, as a markdown report.
 Entry: Command that reports the size of the tool definitions per agent role
 
-It lists each role's tools as the factory's tool server offers them to agent threads, loads the supervisor's Pi extension into a stand-in for Pi, and measures each tool. No model is called and the report goes to the terminal only.
+It lists each role's tools as the factory's tool server offers them to agent threads, loads the supervisor's Pi extension into the factory tests' stand-in for Pi, and measures each tool. No model is called and the report goes to the terminal only.
 
 Consumes:
 - The role table, the agent tool table, the listing of the message tool and the actions' descriptions
-- The factory's Pi extension, for the supervisor's tools
+- The factory's Pi extension loaded into the stand-in of `src/pi/extension-test-kit.ts`, for the supervisor's tools
 
 Provides:
 - A size in characters per tool and a total per role, counting name, description and parameters
 
 Invariants:
 - The home and agent directory variables are set before any factory module is imported, as some read the home at import
-- The stand-in has to define the Pi members the extension calls while loading and at session start; the type cast hides a missing one, so only a run shows it
+- The Pi stand-in it shares with tests has to stay free of the test runner, since this script runs outside it
 
 State:
 - A temporary home, agent directory and git repository, removed at the end
@@ -35,4 +35,4 @@ Facts:
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../src/actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](../src/agents/agent-roles.ts.md)
 - [`packages/agent-factory/src/agents/session-figures.ts`](../src/agents/session-figures.ts.md)
-- [`packages/agent-factory/src/pi/index.ts`](../src/pi/index.ts.md)
+- [`packages/agent-factory/src/pi/extension-test-kit.ts`](../src/pi/extension-test-kit.ts.md)

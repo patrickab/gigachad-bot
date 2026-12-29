@@ -1,16 +1,13 @@
 /**
- * The extension's handlers and commands against a fake `pi` and `ctx`, on throwaway git repos in a temp dir. The coder
+ * The extension's handlers and commands in the stand-in for Pi, on throwaway git repos in a temp dir. The coder
  * is the test: it edits files between the events Pi would send. No model and no reviewer child runs, and a supervisor
  * session's look for notices fails at once: `notifier.test.ts` has them.
  */
 import { PI_MESSAGE_TOOL_NOTE } from "../agents/session-figures.ts";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test, type Mock } from "bun:test";
-import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import factory from "./index.ts";
 import { poolToolListing } from "harness-bridge/message-pools";
 import { factoryToolDescription, factoryToolParameters, offeredActions } from "../actions/factory-tool.ts";
 import { SUPERVISOR_MAP_READ } from "../actions/map-tools.ts";
@@ -18,16 +15,20 @@ import { ACTIONS } from "../actions/namespaces.ts";
 import { BRAINSTORM_DIFF } from "../actions/brainstorm-session.ts";
 import { brainstormSession, brainstormStore, markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
+import { loadExtension, type SentMessage } from "./extension-test-kit.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { CODER_REQUEST_LINE } from "../agents/prompts.ts";
-import { until, restoreEnv } from "../base/base-test-kit.ts";
+import { copyRepoTemplate, git, GIT_ENV, restoreEnv, until } from "../base/base-test-kit.ts";
 import { stateEntry, TASK_AGENTS, TASK_ENTRY } from "../task/core-test-kit.ts";
 import type { Settings } from "../answers.ts";
 import type { Draft } from "../task/state.ts";
+import { readTask, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { TaskAgents, TaskRole } from "../answers.ts";
 import { ROLES, type RoleRow } from "../agents/agent-roles.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
+import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
+import { commit, declaration } from "../wave/wave-test-kit.ts";
 
 useInProcessPools();
 
@@ -39,46 +40,38 @@ beforeAll(() => {
   noticeLooks = spyOn(cliCalls, "factoryCall").mockRejectedValue(new Error("no notices in this file"));
 });
 afterAll(() => noticeLooks.mockRestore());
-process.env.GIT_CONFIG_GLOBAL = "/dev/null";
-process.env.GIT_CONFIG_SYSTEM = "/dev/null";
+Object.assign(process.env, GIT_ENV);
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-index-test-")));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
-function gitIn(repo: string, ...args: string[]): string {
-  return execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-}
-
 let repo: string;
 let counter = 0;
 
-/** A repo on `main`. Its base commit has a gate that needs `required.txt`, and a coder role prompt. */
-const templateRepo = join(scratch, "template");
-beforeAll(() => {
-  mkdirSync(join(templateRepo, ".factory", "agents"), { recursive: true });
-  gitIn(templateRepo, "init", "--quiet", "--initial-branch", "main", "--template=");
-  gitIn(templateRepo, "config", "user.name", "Factory Test");
-  gitIn(templateRepo, "config", "user.email", "factory@test.invalid");
-  writeFileSync(join(templateRepo, "README.md"), "readme\n");
-  writeFileSync(join(templateRepo, "required.txt"), "required\n");
-  writeFileSync(join(templateRepo, "factory.yaml"), "gates:\n  - [test, -f, required.txt]\nprotected: [factory.yaml, \".factory/**\"]\n");
-  writeFileSync(join(templateRepo, ".factory", "agents", "coder.md"), "---\nname: coder\n---\nYou implement a task.\n");
-  gitIn(templateRepo, "add", "-A");
-  gitIn(templateRepo, "commit", "--quiet", "-m", "base");
-});
-
-/** Each test's own copy of the template. */
+/** Each test's own repo on `main`. Its base commit has a gate that needs `required.txt`, and a coder role prompt. */
 beforeEach(() => {
   counter += 1;
   repo = join(scratch, `repo-${counter}`);
-  cpSync(templateRepo, repo, { recursive: true });
+  copyRepoTemplate(repo, "pi/index.test", (template) => {
+    mkdirSync(join(template, ".factory", "agents"), { recursive: true });
+    writeFileSync(join(template, "README.md"), "readme\n");
+    writeFileSync(join(template, "required.txt"), "required\n");
+    writeFileSync(join(template, "factory.yaml"), "gates:\n  - [test, -f, required.txt]\nprotected: [factory.yaml, \".factory/**\"]\n");
+    commit(template, ".factory/agents/coder.md", "---\nname: coder\n---\nYou implement a task.\n", "base");
+  });
 });
 
 /** A linked worktree of `repo` on a new branch `task`, off `base`: where a task runs. */
 function addTaskWorktree(base = "main"): string {
   const worktree = join(scratch, `wt-${counter}`);
-  gitIn(repo, "worktree", "add", "--quiet", "-b", "task", worktree, base);
+  git(repo, "worktree", "add", "--quiet", "-b", "task", worktree, base);
   return worktree;
+}
+
+/** Writes the factory's record of the test's task: outside a wave, of the session `test-session`; `fields` over it. */
+async function recordTask(fields: Partial<TaskRecord> = {}): Promise<void> {
+  const task = { id: crypto.randomUUID(), repo, branch: "task", title: "feat: add b", sessionId: "test-session", sessionDir: scratch };
+  await writeTask({ ...task, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/task", plan: null, wave: null, origin: null, ...fields });
 }
 
 interface Entry {
@@ -94,53 +87,36 @@ afterEach(async () => {
 
 /** One extension instance in `cwd`, with what Pi would hold: the session's entries, sent messages, notifications and statuses. */
 function session(cwd: string, branch: Entry[] = [], stored: Record<string, unknown>[] = []) {
-  const handlers = new Map<string, (event: any, ctx: any) => unknown>();
-  let commandHandler: (args: string, ctx: any) => Promise<void> = async () => undefined;
   const entries: Entry[] = [...branch];
   const messages: string[] = [];
   /** `pi.sendMessage` calls: feedback the extension sends outside a coder turn's boundary. */
-  const sent: { message: any; options: any }[] = [];
+  const sent: { message: SentMessage; options: unknown }[] = [];
   const notes: string[] = [];
   const statuses: [string, string | undefined][] = [];
   const flags = { idle: true, aborts: 0 };
-  type Tool = { name: string; description: string; parameters: unknown; execute: (...args: unknown[]) => Promise<any>; exposure?: string };
-  const toolDefs = new Map<string, Tool>();
-  const pi = {
-    registerMessageRenderer: () => undefined,
-    registerEntryRenderer: () => undefined,
-    registerShortcut: () => undefined,
-    registerCommand: (_name: string, options: { handler: typeof commandHandler }) => {
-      commandHandler = options.handler;
-    },
-    registerTool: (tool: Tool) => toolDefs.set(tool.name, tool),
-    on: (name: string, handler: (event: any, ctx: any) => unknown) => handlers.set(name, handler),
-    appendEntry: (customType: string, data: unknown) => entries.push({ customType, data }),
-    sendUserMessage: (text: string) => messages.push(text),
-    sendMessage: (message: unknown, options: unknown) => sent.push({ message, options }),
-    setModel: async () => true,
-  };
-  const ctx = {
+  const { emit, callTool, runCommand, tools, sessionManager } = loadExtension({
     cwd,
-    isIdle: () => flags.idle,
-    abort: () => {
-      flags.aborts += 1;
+    sessionId: "test-session",
+    sessionFile: join(scratch, `session-${counter}`, "test-session.jsonl"),
+    entries: () => [...branch.map((entry) => ({ type: "custom", ...entry })), ...stored],
+    api: {
+      appendEntry: (customType, data) => entries.push({ customType, data }),
+      sendUserMessage: (text) => messages.push(String(text)),
+      sendMessage: (message, options) => sent.push({ message, options }),
     },
-    hasPendingMessages: () => false,
-    ui: {
-      setStatus: (key: string, text: string | undefined) => statuses.push([key, text]),
-      notify: (text: string, level: string) => notes.push(`${level}: ${text}`),
+    context: {
+      isIdle: () => flags.idle,
+      abort: () => {
+        flags.aborts += 1;
+      },
+      ui: {
+        setStatus: (key, text) => statuses.push([key, text]),
+        notify: (text, level) => notes.push(`${level}: ${text}`),
+      },
+      modelRegistry: { find: (provider, id) => (provider === "nobody" ? undefined : ({ provider, id } as never)), hasConfiguredAuth: () => true },
     },
-    model: undefined,
-    modelRegistry: { find: (provider: string, id: string) => (provider === "nobody" ? undefined : { provider, id }), hasConfiguredAuth: () => true },
-    sessionManager: {
-      getSessionId: () => "test-session",
-      getSessionFile: () => join(scratch, `session-${counter}`, "test-session.jsonl"),
-      getBranch: () => [...branch.map((entry) => ({ type: "custom", ...entry })), ...stored],
-      getEntries: () => [...branch.map((entry) => ({ type: "custom", ...entry })), ...stored],
-    },
-  };
-  factory(pi as unknown as ExtensionAPI);
-  const emit = (name: string, event: unknown = {}) => handlers.get(name)?.(event, ctx);
+  });
+  const command = (args: string) => runCommand("factory", args);
   endings.push(() => emit("session_shutdown"));
   const states = () => entries.filter((entry) => entry.customType === "factory-state").map((entry) => `${entry.data.state}/${entry.data.reason}`);
   return {
@@ -148,30 +124,30 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
     /** Raw branch entries after `branch`, as Pi stores them (e.g. a returned `custom_message`). */
     stored,
     messages,
-    sessionManager: ctx.sessionManager as Partial<typeof ctx.sessionManager>,
+    sessionManager,
     sent,
     notes,
     statuses,
     flags,
     emit,
     states,
-    command: (args: string) => commandHandler(args, ctx),
+    command,
     /** A coder's tool call, as Pi runs it in this session. */
-    tool: (name: string, params: unknown) => toolDefs.get(name)!.execute("call", params, undefined, undefined, ctx),
+    tool: callTool,
     /** The coder reports its round's work. */
-    handOver: () => toolDefs.get("coder_done")!.execute("call", { done: "done", open_points: [] }, undefined, undefined, ctx),
+    handOver: () => callTool("coder_done", { done: "done", open_points: [] }),
     /** The names of the tools registered so far. */
-    toolNames: () => [...toolDefs.keys()],
+    toolNames: () => [...tools.keys()],
     /** The exposure a tool was last registered with (`undefined` when the default). */
-    toolExposure: (name: string) => toolDefs.get(name)?.exposure,
+    toolExposure: (name: string) => tools.get(name)?.exposure,
     /** What the model reads of a tool, as last registered. */
     offeredTool: (name: string) => {
-      const { description, parameters } = toolDefs.get(name)!;
+      const { description, parameters } = tools.get(name)!;
       return { description, parameters: JSON.parse(JSON.stringify(parameters)) as unknown };
     },
     of: (customType: string) => entries.filter((entry) => entry.customType === customType).map((entry) => entry.data),
     start: (settings: Partial<Settings> = {}, agents: TaskAgents = TASK_AGENTS) =>
-      commandHandler(`start ${JSON.stringify({ request: "Add task.txt", title: "feat: add task file", settings: { branch: "main", maxRounds: 3, ...settings }, agents })}`, ctx),
+      command(`start ${JSON.stringify({ request: "Add task.txt", title: "feat: add task file", settings: { branch: "main", maxRounds: 3, ...settings }, agents })}`),
     /** The boundary after a coder turn. Pi commits the drafts it returns, so they join the entries. */
     boundary: async () => {
       const result = ((await emit("agent_before_settle", { outcome: "completed", entries: [] })) ?? { entries: [] }) as { entries: Draft[]; continue?: boolean };
@@ -191,8 +167,7 @@ test("the commit_message a coder calls when asked is the commit message, once it
   for (const wave of ["33000000-0000-4000-8000-0000000000aa", null]) {
     const worktree = addTaskWorktree();
     const pi = session(worktree);
-    const { readTask, writeTask } = await import("../task/tasks.ts");
-    await writeTask({ id: "43000000-0000-4000-8000-0000000000aa", repo, branch: "task", title: "Add task file", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/title", plan: null, wave, origin: null, start: "" });
+    await recordTask({ id: "43000000-0000-4000-8000-0000000000aa", title: "Add task file", wave });
     await pi.command(`start ${JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { branch: "main", maxRounds: 3 }, agents: TASK_AGENTS })}`);
     writeFileSync(join(worktree, "task.txt"), "done\n");
     expect(await pi.boundary()).toBe(true);
@@ -204,19 +179,16 @@ test("the commit_message a coder calls when asked is the commit message, once it
     expect(pi.of("factory-commit-message")).toEqual([{ title: "feat: add the task file", body: "- adds task.txt" }]);
     if (wave === null) expect((await readTask("43000000-0000-4000-8000-0000000000aa")).title).toBe("feat: add the task file");
     await pi.emit("session_shutdown");
-    gitIn(repo, "worktree", "remove", "--force", worktree);
-    gitIn(repo, "branch", "-D", "task");
+    git(repo, "worktree", "remove", "--force", worktree);
+    git(repo, "branch", "-D", "task");
   }
 });
 
 test("a message refused because the wave task is done becomes a note of its wave", async () => {
-  const { writeTask } = await import("../task/tasks.ts");
-  const { appendWaveEvent, createWave, readWave } = await import("../wave/wave-store.ts");
   const [waveId, taskId] = [crypto.randomUUID(), crypto.randomUUID()];
-  const createdAt = "2026-01-01T00:00:00.000Z";
-  await createWave({ id: waveId, repo, tag: "t/done", plan: null, title: "feat: wave", request: "r", branch: "wave", target: "main", base: gitIn(repo, "rev-parse", "main"), origin: null, createdAt, overrides: {} });
+  await createWave(declaration(waveId, { repo, plan: null, origin: null }));
   await appendWaveEvent(waveId, { kind: "tasks", tasks: [{ key: "a", id: taskId, title: "feat: add b", request: "do a", after: [], review: false }] });
-  await writeTask({ id: taskId, repo, branch: "task", title: "feat: add b", sessionId: "done-session", sessionDir: scratch, createdAt, tag: "t/done", plan: null, wave: waveId, origin: null, start: "" });
+  await recordTask({ id: taskId, sessionId: "done-session", wave: waveId });
   const pi = session(addTaskWorktree(), [TASK_ENTRY, stateEntry("done")]);
   pi.sessionManager.getSessionId = () => "done-session";
   await pi.emit("session_start");
@@ -248,7 +220,7 @@ describe("/factory start", () => {
     await pi.start();
     await pi.start();
     expect(pi.entries.map((entry) => entry.customType)).toEqual(["factory-task", "factory-round", "factory-state"]);
-    expect(pi.of("factory-task")[0]).toMatchObject({ branch: "task", mainBranch: "main", baseSha: gitIn(repo, "rev-parse", "HEAD") });
+    expect(pi.of("factory-task")[0]).toMatchObject({ branch: "task", mainBranch: "main", baseSha: git(repo, "rev-parse", "HEAD") });
     expect(pi.messages).toHaveLength(1);
     const prompt = String(pi.messages[0]);
     expect(prompt.endsWith(`## Your task\n\nAdd task.txt\n\n${CODER_REQUEST_LINE}`)).toBe(true);
@@ -266,8 +238,7 @@ describe("/factory start", () => {
   });
 
   test("a task's session has report_finding with the repository's categories", async () => {
-    writeFileSync(join(repo, "factory.yaml"), "gates: []\ncategories_findings:\n  style: Code reads badly.\n");
-    gitIn(repo, "commit", "--quiet", "-am", "chore: categories");
+    commit(repo, "factory.yaml", "gates: []\ncategories_findings:\n  style: Code reads badly.\n", "chore: categories");
     const coder = session(addTaskWorktree());
     await coder.start();
     const report = { category: "style", impact: "medium", title: "t", problem: "p", evidence: [{ file: "README.md", line: 1 }] };
@@ -294,10 +265,8 @@ describe("/factory start", () => {
       { role: "documenter", entered: "started" },
       { role: "documenter", entered: "resumed" },
     ] as const)("a $role task's session, $entered, has report_finding with its row's categories and the defaults", async ({ role, entered }) => {
-      const { writeTask } = await import("../task/tasks.ts");
-      const id = crypto.randomUUID();
-      const sessionId = `session-of-${id}`;
-      await writeTask({ id, repo, branch: "task", title: "feat: add b", sessionId, sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/role", plan: null, wave: null, origin: null, role });
+      const sessionId = `session-${crypto.randomUUID()}`;
+      await recordTask({ sessionId, role });
       const pi = session(addTaskWorktree(), entered === "resumed" ? [TASK_ENTRY, stateEntry("running")] : []);
       pi.sessionManager.getSessionId = () => sessionId;
       if (entered === "resumed") await pi.emit("session_start");
@@ -309,8 +278,7 @@ describe("/factory start", () => {
   });
 
   test("an interrupted task resumed where categories_findings is invalid starts completely, with the default categories and a warning", async () => {
-    writeFileSync(join(repo, "factory.yaml"), "gates: []\ncategories_findings: {}\n");
-    gitIn(repo, "commit", "--quiet", "-am", "chore: empty categories");
+    commit(repo, "factory.yaml", "gates: []\ncategories_findings: {}\n", "chore: empty categories");
     const resumed = session(addTaskWorktree(), [TASK_ENTRY, stateEntry("running")]);
     await resumed.emit("session_start");
 
@@ -411,7 +379,7 @@ test("a coder that rewrites factory.yaml and its role prompt is still held to th
   expect(pi.of("factory-round").at(-1)).toEqual({ round: 3, trigger: "protected" });
   expect(pi.of("factory-feedback").at(-1)).toContain("- .factory/agents/coder.md\n- factory.yaml\n");
   expect(pi.of("factory-merge")).toEqual([]);
-  expect(gitIn(repo, "log", "--format=%s")).toBe("base");
+  expect(git(repo, "log", "--format=%s")).toBe("base");
 });
 
 describe("how a run ends", () => {
@@ -452,8 +420,8 @@ describe("how a run ends", () => {
     await pi.settled(true);
     expect(pi.states()).toEqual(["running/start", "merging/passed", "blocked/stopped"]);
     expect(pi.of("factory-merge")).toEqual([]);
-    expect(gitIn(repo, "log", "--format=%s")).toBe("base");
-    expect(gitIn(worktree, "status", "--porcelain")).toBe("?? task.txt");
+    expect(git(repo, "log", "--format=%s")).toBe("base");
+    expect(git(worktree, "status", "--porcelain")).toBe("?? task.txt");
   });
 
   test("an abort seen after a passing round of a wave's task: no wave review is waited for, the task is stopped", async () => {
@@ -461,19 +429,15 @@ describe("how a run ends", () => {
     const saved = process.env.PI_CODING_AGENT_DIR;
     process.env.PI_CODING_AGENT_DIR = agent;
     try {
-      const { appendWaveEvent, createWave } = await import("../wave/wave-store.ts");
-      const { writeTask } = await import("../task/tasks.ts");
       const { factoryHome } = await import("../base/home.ts");
-      const wave = `33000000-${String(counter).padStart(4, "0")}-4000-8000-000000000001`;
-      await createWave({ id: wave, repo, tag: "t/each", plan: null, title: "Each", request: "r", branch: "main", target: "main", base: gitIn(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
-      const id = `43000000-${String(counter).padStart(4, "0")}-4000-8000-000000000001`;
+      const [wave, id] = [crypto.randomUUID(), crypto.randomUUID()];
+      await createWave(declaration(wave, { repo, plan: null, branch: "main", base: git(repo, "rev-parse", "main"), origin: null }));
       await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "each", id, title: "feat: each", request: "r", after: [], review: false }] });
       const worktree = addTaskWorktree();
       const sessionDir = join(factoryHome(), "sessions", "--each--");
       mkdirSync(sessionDir, { recursive: true });
-      await writeTask({ id, repo, branch: "task", title: "Each", sessionId: "test-session", sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/each", plan: null, wave, origin: null, start: "" });
+      await recordTask({ id, sessionDir, wave });
       const pi = session(worktree);
-      (pi.sessionManager as { getSessionDir?: () => string }).getSessionDir = () => sessionDir;
       await pi.start();
       writeFileSync(join(worktree, "task.txt"), "task\n");
       await pi.boundary();
@@ -548,7 +512,7 @@ describe("the task's worktree", () => {
 
 /** A resumed task of `worktree` whose merge gate failed on its last round: it rests blocked, the coder's change uncommitted. */
 async function restingBlocked(worktree: string, maxRounds = 3) {
-  const baseSha = gitIn(repo, "rev-parse", "HEAD");
+  const baseSha = git(repo, "rev-parse", "HEAD");
   const pi = session(worktree, [
     { customType: "factory-task", data: { title: "feat: add task file", request: "R", settings: { branch: "main", maxRounds }, agents: TASK_AGENTS, branch: "task", mainBranch: "main", baseSha } },
     { customType: "factory-round", data: { round: 1, trigger: "start" } },
@@ -563,12 +527,10 @@ describe("a resumed task", () => {
 
   test("retry on a rebase left open in the worktree keeps it and opens a conflict round with feedback", async () => {
     const worktree = addTaskWorktree();
-    const baseSha = gitIn(repo, "rev-parse", "HEAD");
-    writeFileSync(join(repo, "README.md"), "main version\n");
-    gitIn(repo, "commit", "--quiet", "-am", "main edit");
-    writeFileSync(join(worktree, "README.md"), "task version\n");
-    gitIn(worktree, "commit", "--quiet", "-am", "T");
-    expect(() => gitIn(worktree, "rebase", "--quiet", "main")).toThrow();
+    const baseSha = git(repo, "rev-parse", "HEAD");
+    commit(repo, "README.md", "main version\n", "main edit");
+    commit(worktree, "README.md", "task version\n", "T");
+    expect(() => git(worktree, "rebase", "--quiet", "main")).toThrow();
 
     const pi = session(worktree, [
       { customType: "factory-task", data: { title: "T", request: "R", settings, branch: "task", mainBranch: "main", baseSha } },
@@ -578,7 +540,7 @@ describe("a resumed task", () => {
     await pi.emit("session_start");
     await pi.command("retry");
 
-    expect(gitIn(worktree, "status", "--porcelain")).toBe("UU README.md");
+    expect(git(worktree, "status", "--porcelain")).toBe("UU README.md");
     expect(pi.states().at(-1)).toBe("running/conflict");
     expect(pi.of("factory-round").at(-1)).toEqual({ round: 2, trigger: "conflict" });
     expect(pi.messages).toEqual([]);
@@ -588,16 +550,15 @@ describe("a resumed task", () => {
 
   test("a line typed into a done task's session: refused in a wave, a run outside one", async () => {
     const worktree = addTaskWorktree();
-    const baseSha = gitIn(repo, "rev-parse", "HEAD");
+    const baseSha = git(repo, "rev-parse", "HEAD");
     const pi = session(worktree, [
       { customType: "factory-task", data: { title: "T", request: "R", settings, branch: "task", mainBranch: "main", baseSha } },
       { customType: "factory-round", data: { round: 1, trigger: "start" } },
       { customType: "factory-state", data: { state: "done", round: 1, reason: "merged" } },
     ]);
-    const { writeTask } = await import("../task/tasks.ts");
     // Null last: the other tests of this file share the session id and read its record.
     for (const [wave, answer] of [["typed-wave", { action: "handled" }], [null, undefined]] as const) {
-      await writeTask({ id: "43000000-0000-4000-8000-0000000000aa", repo, branch: "task", title: "T", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/done", plan: null, wave, origin: null, start: "" });
+      await recordTask({ id: "43000000-0000-4000-8000-0000000000aa", wave });
       await pi.emit("session_start");
       expect(await pi.emit("input", { text: "one more thing" })).toEqual(answer);
     }
@@ -605,7 +566,7 @@ describe("a resumed task", () => {
 
   test("a session switched in process from a task's to one without a task holds no task", async () => {
     const worktree = addTaskWorktree();
-    const baseSha = gitIn(repo, "rev-parse", "HEAD");
+    const baseSha = git(repo, "rev-parse", "HEAD");
     const branch: Entry[] = [
       { customType: "factory-task", data: { title: "T", request: "R", settings, branch: "task", mainBranch: "main", baseSha } },
       { customType: "factory-round", data: { round: 1, trigger: "start" } },
@@ -630,27 +591,24 @@ describe("a task and its target branch (B7)", () => {
     const worktree = addTaskWorktree("main");
     writeFileSync(join(worktree, "README.md"), "task version\n");
     const pi = await restingBlocked(worktree, maxRounds);
-    writeFileSync(join(repo, "README.md"), "main version\n");
-    gitIn(repo, "commit", "--quiet", "-am", "main edit");
+    commit(repo, "README.md", "main version\n", "main edit");
     return { worktree, pi };
   };
 
   test("the task branch is squashed before a rebase: a file one run changed and the next reverted never conflicts", async () => {
     const worktree = addTaskWorktree("main");
     // The first run's commit changed README.md, the next run reverted it and added z.txt.
-    writeFileSync(join(worktree, "README.md"), "task version\n");
-    gitIn(worktree, "commit", "--quiet", "-am", "first run");
-    gitIn(worktree, "checkout", "main", "--", "README.md");
+    commit(worktree, "README.md", "task version\n", "first run");
+    git(worktree, "checkout", "main", "--", "README.md");
     writeFileSync(join(worktree, "z.txt"), "z\n");
     const pi = await restingBlocked(worktree);
-    writeFileSync(join(repo, "README.md"), "main version\n");
-    gitIn(repo, "commit", "--quiet", "-am", "main edit");
+    commit(repo, "README.md", "main version\n", "main edit");
 
     expect(await pi.emit("input", { text: "go on" })).toBeUndefined();
     expect(await pi.emit("before_agent_start", userEvent())).toBeUndefined();
     expect(pi.states().at(-1)).toBe("running/message");
-    expect(gitIn(worktree, "log", "--format=%s")).toBe("feat: add task file\nmain edit\nbase");
-    expect(gitIn(worktree, "show", "--format=", "--name-only", "HEAD")).toBe("z.txt");
+    expect(git(worktree, "log", "--format=%s")).toBe("feat: add task file\nmain edit\nbase");
+    expect(git(worktree, "show", "--format=", "--name-only", "HEAD")).toBe("z.txt");
   });
 
   test("a conflicting rebase at run open becomes a conflict round, a rebase left open gets feedback again, the resolved task merges", async () => {
@@ -661,18 +619,18 @@ describe("a task and its target branch (B7)", () => {
     expect(opened.message.content).toContain("- README.md");
     expect(pi.of("factory-round").at(-1)).toEqual({ round: 2, trigger: "conflict" });
     expect(pi.states().at(-1)).toBe("running/conflict");
-    expect(gitIn(worktree, "status", "--porcelain")).toBe("");
-    expect(gitIn(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
+    expect(git(worktree, "status", "--porcelain")).toBe("");
+    expect(git(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
 
-    expect(() => gitIn(worktree, "rebase", "--quiet", "main")).toThrow();
+    expect(() => git(worktree, "rebase", "--quiet", "main")).toThrow();
     await pi.handOver();
     expect(await pi.boundary()).toBe(true);
     expect(pi.of("factory-round").at(-1)).toEqual({ round: 3, trigger: "conflict" });
-    expect(gitIn(worktree, "status", "--porcelain")).toBe("UU README.md");
+    expect(git(worktree, "status", "--porcelain")).toBe("UU README.md");
 
     writeFileSync(join(worktree, "README.md"), "main version\ntask version\n");
-    gitIn(worktree, "add", "README.md");
-    gitIn(worktree, "-c", "core.editor=true", "rebase", "--continue");
+    git(worktree, "add", "README.md");
+    git(worktree, "-c", "core.editor=true", "rebase", "--continue");
     await pi.handOver();
     expect(await pi.boundary()).toBe(false);
     await pi.settled();
@@ -687,22 +645,14 @@ describe("a wave task's worktree syncs its wave's central branch at turn boundar
 
   /** A running task of a wave on `main` (its wave's central branch here) whose base holds `notes.txt` with five lines. */
   const runningWaveTask = async () => {
-    writeFileSync(join(repo, "notes.txt"), "1\n2\n3\n4\n5\n");
-    gitIn(repo, "add", "notes.txt");
-    gitIn(repo, "commit", "--quiet", "-m", "notes");
-    const { writeTask } = await import("../task/tasks.ts");
+    commit(repo, "notes.txt", "1\n2\n3\n4\n5\n", "notes");
     const worktree = addTaskWorktree();
-    await writeTask({ id: `43000000-${String(counter).padStart(4, "0")}-4000-8000-000000000002`, repo, branch: "task", title: "Sync", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/sync", plan: null, wave: "sync-wave", origin: null, start: "" });
+    await recordTask({ wave: "sync-wave" });
     const pi = session(worktree);
     await pi.start();
     return { worktree, pi };
   };
-  const commitOnMain = (file: string, content: string): string => {
-    writeFileSync(join(repo, file), content);
-    gitIn(repo, "add", file);
-    gitIn(repo, "commit", "--quiet", "-m", `main edit of ${file}`);
-    return gitIn(repo, "rev-parse", "main");
-  };
+  const commitOnMain = (file: string, content: string): string => commit(repo, file, content, `main edit of ${file}`);
   // The wave's record of this session's task lives in a store of its own, so later tests find no wave task.
   const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
   beforeEach(() => {
@@ -719,10 +669,10 @@ describe("a wave task's worktree syncs its wave's central branch at turn boundar
     const tip = commitOnMain("notes.txt", "main\n2\n3\n4\n5\n");
 
     await pi.emit("tool_call", { toolName: "bash", input: { command: "true" } });
-    expect(gitIn(worktree, "merge-base", "HEAD", "main")).not.toBe(tip);
+    expect(git(worktree, "merge-base", "HEAD", "main")).not.toBe(tip);
 
     const result = (await pi.emit("turn_end", turnEnd)) as { entries: { customType: string }[]; continue: boolean };
-    expect(gitIn(worktree, "merge-base", "HEAD", "main")).toBe(tip);
+    expect(git(worktree, "merge-base", "HEAD", "main")).toBe(tip);
     expect(readFileSync(join(worktree, "notes.txt"), "utf8")).toContain("<<<<<<<");
     expect(result.continue).toBe(true);
     expect(result.entries.map((entry) => entry.customType)).toEqual(["factory-sync"]);
@@ -737,22 +687,18 @@ describe("a wave task's worktree syncs its wave's central branch at turn boundar
     const tip = commitOnMain(file, content);
 
     expect(await pi.emit("turn_end", turnEnd)).toBeUndefined();
-    expect(gitIn(worktree, "merge-base", "HEAD", "main")).toBe(tip);
+    expect(git(worktree, "merge-base", "HEAD", "main")).toBe(tip);
     expect(readFileSync(join(worktree, file), "utf8")).toBe(merged);
   });
 });
 
 describe("a merge in the background", () => {
   test("the auto merge is not awaited in agent_settled: a cancel during a merge gate ends the task cancelled, main unmoved", async () => {
-    writeFileSync(join(repo, "factory.yaml"), "gates:\n  - [sh, -c, 'if [ -f slow ]; then sleep 20; fi']\n");
-    gitIn(repo, "commit", "--quiet", "-am", "slow gate");
+    commit(repo, "factory.yaml", "gates:\n  - [sh, -c, 'if [ -f slow ]; then sleep 20; fi']\n", "slow gate");
     const worktree = addTaskWorktree();
     const pi = session(worktree);
     await pi.start();
-    writeFileSync(join(repo, "other.txt"), "other\n");
-    gitIn(repo, "add", "other.txt");
-    gitIn(repo, "commit", "--quiet", "-m", "other");
-    const main = gitIn(repo, "rev-parse", "main");
+    const main = commit(repo, "other.txt", "other\n", "other");
     writeFileSync(join(worktree, "task.txt"), "task\n");
     await pi.boundary();
     writeFileSync(join(worktree, "slow"), "");
@@ -762,13 +708,12 @@ describe("a merge in the background", () => {
     await until(() => pi.statuses.some(([, text]) => text?.includes("merge gate")));
     await pi.command("cancel");
     await pi.until("cancelled/cancelled");
-    expect(gitIn(repo, "rev-parse", "main")).toBe(main);
+    expect(git(repo, "rev-parse", "main")).toBe(main);
   });
 });
 
 test("an ordinary task still commits its untracked files, a gate's output too, and nothing removes them", async () => {
-  writeFileSync(join(repo, "factory.yaml"), "gates:\n  - [sh, -c, 'echo x > gate-output.txt']\n");
-  gitIn(repo, "commit", "--quiet", "-am", "gate writes a file");
+  commit(repo, "factory.yaml", "gates:\n  - [sh, -c, 'echo x > gate-output.txt']\n", "gate writes a file");
   const worktree = addTaskWorktree();
   const pi = session(worktree);
   await pi.start();
@@ -776,8 +721,8 @@ test("an ordinary task still commits its untracked files, a gate's output too, a
   await pi.boundary();
   await pi.settled();
   await pi.until("done/merged");
-  expect(gitIn(repo, "ls-tree", "--name-only", "main").split("\n")).toEqual(expect.arrayContaining(["gate-output.txt", "task.txt"]));
-  expect(gitIn(worktree, "status", "--porcelain")).toBe("");
+  expect(git(repo, "ls-tree", "--name-only", "main").split("\n")).toEqual(expect.arrayContaining(["gate-output.txt", "task.txt"]));
+  expect(git(worktree, "status", "--porcelain")).toBe("");
 });
 
 describe("a factory session's brainstorm", () => {

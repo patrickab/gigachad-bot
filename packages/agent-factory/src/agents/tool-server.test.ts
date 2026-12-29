@@ -87,7 +87,6 @@ async function blockedTaskOf(origin: string, digits: string): Promise<TaskRecord
     tag: "team/a",
     plan: null,
     wave: null,
-    start: "",
     origin,
   };
   const blocked = { type: "custom", customType: "factory-state", data: { state: "blocked", round: 1, reason: "gates_failed" }, timestamp: "2026-01-01T00:01:00.000Z" };

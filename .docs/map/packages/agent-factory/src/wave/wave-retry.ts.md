@@ -20,7 +20,6 @@ Invariants:
 - A task whose cancel is asked for and not yet recorded is not run again: the next look of the wave's runner completes the cancel
 - The stage moves on only if the wave is still blocked when the change is written; a sync conflict records `blocked` at any stage but a final one
 - The automatic retry needs the tip's first passing proof to have ended after the block, so each tip gives at most one
-- A blocked wave whose conflict task of an earlier release was cancelled gets its branch back on its own commits before it goes on: otherwise the review finds the wave's change gone
 
 Facts:
 - A task retried from a blocked wave counts its wave as building, since `tasks.retry` itself refuses it then
@@ -31,7 +30,6 @@ Facts:
 - An interrupted wave keeps its logged stage: its interrupted tasks are retried and the runner is woken
 - A wave its review rejected cannot be retried: it needs new tasks or a ruling
 - The automatic retry does not find out whose failure it was: a wave failing by its own fault blocks again and waits for the next tip
-- A branch checked out in a worktree cannot be put back: the wave stays blocked, `conflict`; a branch moved by hand since is left as it is
 - A failed or interrupted base proof is not run again on a tip a plan landed: the wave then drops its proof
 - A wave blocked for a cancelled conflict task goes on to its review, which meets the conflict again and gives it a new task
 
@@ -50,7 +48,6 @@ Facts:
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
-- [`packages/agent-factory/src/wave/wave-fixes.ts`](wave-fixes.ts.md)
 - [`packages/agent-factory/src/wave/wave-links.ts`](wave-links.ts.md)
 - [`packages/agent-factory/src/wave/wave-proof-gate.ts`](wave-proof-gate.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
@@ -68,15 +65,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RetryPlanSteps`](#interface-RetryPlanSteps) | type | ×1 | ×1 | The plan steps of a retry. | `packages/agent-factory/src/wave/wave-retry.ts:38-42` |
-| [`retryOnGreenTarget`](#interface-retryOnGreenTarget) | function | ×1 | ×1 | Retries a wave blocked by gates through `retryWave` when the tip of one of `branches` (the branches it descends from)… | `packages/agent-factory/src/wave/wave-retry.ts:125-135` |
-| [`retryWave`](#interface-retryWave) | function | ×1 | ×1 | Retries the wave `waveId` names; `provesRedAgain`: a tip of its target known red is proven again, as someone asked for… | `packages/agent-factory/src/wave/wave-retry.ts:60-111` |
-| [`RetryBase`](#interface-RetryBase) | type | ×0 | ×0 | The tip of the wave's target a retry works from; `conflict` when syncing a plan's central branch conflicts. | `packages/agent-factory/src/wave/wave-retry.ts:35` |
-| [`isRetryDue`](#interface-isRetryDue) | function | ×0 | ×0 | Whether a wave blocked by gates gets its one automatic retry on a tip: the tip's first passing proof ended after the… | `packages/agent-factory/src/wave/wave-retry.ts:114-119` |
+| [`RetryPlanSteps`](#interface-RetryPlanSteps) | type | ×1 | ×1 | The plan steps of a retry. | `packages/agent-factory/src/wave/wave-retry.ts:35-39` |
+| [`retryOnGreenTarget`](#interface-retryOnGreenTarget) | function | ×1 | ×1 | Retries a wave blocked by gates through `retryWave` when the tip of one of `branches` (the branches it descends from)… | `packages/agent-factory/src/wave/wave-retry.ts:118-128` |
+| [`retryWave`](#interface-retryWave) | function | ×1 | ×1 | Retries the wave `waveId` names; `provesRedAgain`: a tip of its target known red is proven again, as someone asked for… | `packages/agent-factory/src/wave/wave-retry.ts:57-104` |
+| [`RetryBase`](#interface-RetryBase) | type | ×0 | ×0 | The tip of the wave's target a retry works from; `conflict` when syncing a plan's central branch conflicts. | `packages/agent-factory/src/wave/wave-retry.ts:32` |
+| [`isRetryDue`](#interface-isRetryDue) | function | ×0 | ×0 | Whether a wave blocked by gates gets its one automatic retry on a tip: the tip's first passing proof ended after the… | `packages/agent-factory/src/wave/wave-retry.ts:107-112` |
 
 <a id="interface-RetryPlanSteps"></a>
 
-**`RetryPlanSteps`** · `packages/agent-factory/src/wave/wave-retry.ts:38-42` · type · ×1 files · ×1 uses
+**`RetryPlanSteps`** · `packages/agent-factory/src/wave/wave-retry.ts:35-39` · type · ×1 files · ×1 uses
 
 ```ts
 export type RetryPlanSteps
@@ -86,7 +83,7 @@ The plan steps of a retry.
 
 <a id="interface-retryOnGreenTarget"></a>
 
-**`retryOnGreenTarget`** · `packages/agent-factory/src/wave/wave-retry.ts:125-135` · function · ×1 files · ×1 uses
+**`retryOnGreenTarget`** · `packages/agent-factory/src/wave/wave-retry.ts:118-128` · function · ×1 files · ×1 uses
 
 ```ts
 export async function retryOnGreenTarget(fold: WaveFold, branches: readonly string[], env: RunnerEnv, planSteps: RetryPlanSteps): Promise<boolean>
@@ -97,7 +94,7 @@ is due (`isRetryDue`); a retry that did not end blocked again notes it to the su
 
 <a id="interface-retryWave"></a>
 
-**`retryWave`** · `packages/agent-factory/src/wave/wave-retry.ts:60-111` · function · ×1 files · ×1 uses
+**`retryWave`** · `packages/agent-factory/src/wave/wave-retry.ts:57-104` · function · ×1 files · ×1 uses
 
 ```ts
 export async function retryWave(waveId: string, env: RunnerEnv | undefined, { retryBase, isPlanLanding }: RetryPlanSteps, provesRedAgain = true): Promise<RetryResult>
@@ -107,7 +104,7 @@ Retries the wave `waveId` names; `provesRedAgain`: a tip of its target known red
 
 <a id="interface-RetryBase"></a>
 
-**`RetryBase`** · `packages/agent-factory/src/wave/wave-retry.ts:35` · type · ×0 files · ×0 uses
+**`RetryBase`** · `packages/agent-factory/src/wave/wave-retry.ts:32` · type · ×0 files · ×0 uses
 
 ```ts
 export type RetryBase
@@ -117,7 +114,7 @@ The tip of the wave's target a retry works from; `conflict` when syncing a plan'
 
 <a id="interface-isRetryDue"></a>
 
-**`isRetryDue`** · `packages/agent-factory/src/wave/wave-retry.ts:114-119` · function · ×0 files · ×0 uses
+**`isRetryDue`** · `packages/agent-factory/src/wave/wave-retry.ts:107-112` · function · ×0 files · ×0 uses
 
 ```ts
 export function isRetryDue(fold: Pick<WaveFold, "stage" | "reason" | "spent">, tipProofs: readonly Pick<ProofView, "state" | "endedAt">[]): boolean

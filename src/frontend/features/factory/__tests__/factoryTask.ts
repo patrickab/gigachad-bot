@@ -9,7 +9,6 @@ const [SAMPLE_WAVE_TASK] = SAMPLE_WAVE.tasks
 /** A repository's settings with every value resolved. */
 export const RESOLVED_SETTINGS: FactoryResolvedSettings = {
   maxRounds: 3,
-  preview: false,
   fixMinors: false,
   outputReportTokens: 0,
   outputStopTokens: 0,
