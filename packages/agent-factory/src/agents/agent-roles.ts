@@ -76,7 +76,7 @@ export interface RoleRow {
 const REPOSITORY_RULES: ContextPart = { file: ["AGENTS.md", "CLAUDE.md"], heading: "## The repository's rules ({file})" };
 const MAP_INDEX: ContextPart = { input: "mapIndex", heading: "## The map's index" };
 const TASK_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of your directories" };
-const GOAL_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of the directories named" };
+const GOAL_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of the goal's directories" };
 const ROLE_PROMPT: ContextPart = { input: "rolePrompt" };
 const WRITER_INSTRUCTIONS: ContextPart = { input: "writerInstructions", heading: "## The repository's instructions for file notes" };
 
