@@ -84,6 +84,16 @@ export async function conflictTask(fold: WaveFold, phase: WaveConflict["phase"],
   return { key, events: [{ kind: "conflict", phase, key, head, onto, files: conflicting, from }, { kind: "tasks", tasks: [spec] }] };
 }
 
+/**
+ * The commit the carried minors task `key` is about while the wave's branch lacks it; null once the task may start. A
+ * conflict task made for the commit has the wave to itself while open, and once it ended nothing else brings the commit.
+ */
+export async function missingCode(fold: WaveFold, key: string): Promise<string | null> {
+  const needs = fold.minorsTasks.find((task) => task.key === key)?.needs;
+  if (needs === undefined || fold.conflicts.some(({ onto }) => onto === needs)) return null;
+  return (await isAncestor(runCommand, fold.repo, needs, `refs/heads/${fold.branch}`)) ? null : needs;
+}
+
 /** A plan's conflict with its target as a wave is declared with it (`WaveInput.conflict`), and what its first task's coder reads. */
 export type PlanConflict = { conflict: Omit<WaveConflict, "at" | "key">; request: string };
 

@@ -37,6 +37,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-fix-waves.ts`](../plan/plan-fix-waves.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
+- [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-stage.ts`](../plan/plan-stage.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
@@ -75,14 +76,14 @@ Facts:
 | [`ProofView`](proof.ts.md#interface-ProofView) | re-export | ×7 | ×10 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:199` |
 | [`SyncConflict`](#interface-SyncConflict) | type | ×7 | ×14 |  | `packages/agent-factory/src/central-worktree/central.ts:53-60` |
 | [`proofView`](proof.ts.md#interface-proofView) | re-export | ×6 | ×7 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:189` |
+| [`tipOf`](sync.ts.md#interface-tipOf) | re-export | ×6 | ×13 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:214` |
 | [`LandedCommits`](proof.ts.md#interface-LandedCommits) | re-export | ×5 | ×6 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:197` |
 | [`RULES`](#interface-RULES) | constant | ×5 | ×7 |  | `packages/agent-factory/src/central-worktree/central.ts:134-162` |
-| [`tipOf`](sync.ts.md#interface-tipOf) | re-export | ×5 | ×12 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:214` |
 | [`SyncHooks`](sync.ts.md#interface-SyncHooks) | re-export | ×4 | ×4 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:216` |
 | [`SyncRecords`](sync.ts.md#interface-SyncRecords) | re-export | ×4 | ×7 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:217` |
 | [`cleanUpCentral`](fork.ts.md#interface-cleanUpCentral) | re-export | ×4 | ×4 | from packages/agent-factory/src/central-worktree/fork.ts | `packages/agent-factory/src/central-worktree/central.ts:177` |
 | [`proveCentral`](proof.ts.md#interface-proveCentral) | re-export | ×4 | ×4 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:191` |
-| [`syncCentral`](sync.ts.md#interface-syncCentral) | re-export | ×4 | ×6 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:208` |
+| [`syncCentral`](sync.ts.md#interface-syncCentral) | re-export | ×4 | ×7 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:208` |
 | [`CentralSync`](#interface-CentralSync) | interface | ×3 | ×9 |  | `packages/agent-factory/src/central-worktree/central.ts:164-175` |
 | [`affectedFiles`](sync.ts.md#interface-affectedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:202` |
 | [`changedFiles`](sync.ts.md#interface-changedFiles) | re-export | ×3 | ×4 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:203` |
@@ -92,7 +93,7 @@ Facts:
 | [`proofRests`](proof.ts.md#interface-proofRests) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:185` |
 | [`proofsDir`](proof.ts.md#interface-proofsDir) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:186` |
 | [`syncMessage`](sync.ts.md#interface-syncMessage) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:210` |
-| [`syncMoveError`](sync.ts.md#interface-syncMoveError) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:211` |
+| [`syncMoveError`](sync.ts.md#interface-syncMoveError) | re-export | ×3 | ×4 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:211` |
 | [`CentralSource`](#interface-CentralSource) | interface | ×2 | ×3 | Another branch whose code a central branch builds on. | `packages/agent-factory/src/central-worktree/central.ts:44-51` |
 | [`isPublished`](land.ts.md#interface-isPublished) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/land.ts | `packages/agent-factory/src/central-worktree/central.ts:178` |
 | [`ownChangeBase`](sync.ts.md#interface-ownChangeBase) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:206` |
@@ -161,6 +162,12 @@ export type SyncConflict
 
 Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#interface-proofView)
 
+<a id="interface-tipOf"></a>
+
+**`tipOf`** · `packages/agent-factory/src/central-worktree/central.ts:214` · re-export · ×6 files · ×13 uses
+
+Defined in [`packages/agent-factory/src/central-worktree/sync.ts`](sync.ts.md#interface-tipOf)
+
 <a id="interface-LandedCommits"></a>
 
 **`LandedCommits`** · `packages/agent-factory/src/central-worktree/central.ts:197` · re-export · ×5 files · ×6 uses
@@ -174,12 +181,6 @@ Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#
 ```ts
 export const RULES: Record<CentralKind, CentralRules>
 ```
-
-<a id="interface-tipOf"></a>
-
-**`tipOf`** · `packages/agent-factory/src/central-worktree/central.ts:214` · re-export · ×5 files · ×12 uses
-
-Defined in [`packages/agent-factory/src/central-worktree/sync.ts`](sync.ts.md#interface-tipOf)
 
 <a id="interface-SyncHooks"></a>
 
@@ -207,7 +208,7 @@ Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#
 
 <a id="interface-syncCentral"></a>
 
-**`syncCentral`** · `packages/agent-factory/src/central-worktree/central.ts:208` · re-export · ×4 files · ×6 uses
+**`syncCentral`** · `packages/agent-factory/src/central-worktree/central.ts:208` · re-export · ×4 files · ×7 uses
 
 Defined in [`packages/agent-factory/src/central-worktree/sync.ts`](sync.ts.md#interface-syncCentral)
 
@@ -269,7 +270,7 @@ Defined in [`packages/agent-factory/src/central-worktree/sync.ts`](sync.ts.md#in
 
 <a id="interface-syncMoveError"></a>
 
-**`syncMoveError`** · `packages/agent-factory/src/central-worktree/central.ts:211` · re-export · ×3 files · ×3 uses
+**`syncMoveError`** · `packages/agent-factory/src/central-worktree/central.ts:211` · re-export · ×3 files · ×4 uses
 
 Defined in [`packages/agent-factory/src/central-worktree/sync.ts`](sync.ts.md#interface-syncMoveError)
 

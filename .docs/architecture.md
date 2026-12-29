@@ -515,7 +515,7 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 ## Git
 
 - The editor's diffs compare the working tree with `HEAD`, those of tasks and workspaces show a branch's changes, uncommitted work included, since it left its target or, on request, since the commit it started on. The first leaves out what others landed meanwhile, the second includes what was merged in. Review notes are anchored by text and context, not by line number, and stay in the browser.
-- New worktrees go to `~/git/worktrees/<repository>/<name>`, the layout the agents use as well.
+- New worktrees go to `~/git/worktrees/<repository>/<name>`, the layout the agents use as well; those of a preview's sample repository go to its own data folder (`GIGACHAD_WORKTREES_DIR`), a workspace's live preview works on the real repositories and keeps the usual place.
 - The main checkout is never switched. Creating a worktree fast-forwards its base branch in whichever checkout holds it, the main one included. Dirty worktrees and unmerged branches need confirmation, remote branches are never deleted.
 - Remote git runs without prompts and with the user's SSH configuration only, unless `GIT_SSH_COMMAND` is set.
 

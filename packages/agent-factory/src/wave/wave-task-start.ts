@@ -3,6 +3,7 @@
  * this module launches them (`launchTask`) and records a `task` event for each.
  * - Only the wave's runner calls it, holding its lock: no task starts twice; an orphaned record is adopted
  * - Nothing starts before the wave's proof gate passed (`wave-proof-gate.ts`)
+ * - A carried minors task waits until the wave's branch holds the code it is about (`missingCode`)
  * - While a conflict of the wave is open only its own task starts: others would work without the code it brings in
  */
 import { join } from "node:path";
@@ -17,7 +18,7 @@ import { errorText, FactoryError, oneLine } from "../base/util.ts";
 import { appendWaveEvent, readWave, waveDir } from "./wave-store.ts";
 import { openConflict, passedReview, stackOf, startableKeys, startsTasks } from "./wave-tasks.ts";
 import { waveTaskViews } from "./wave-views.ts";
-import { conflictStart } from "./wave-fixes.ts";
+import { conflictStart, missingCode } from "./wave-fixes.ts";
 import { proofGate } from "./wave-proof-gate.ts";
 
 /**
@@ -56,6 +57,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
       continue;
     }
     if (conflictAtWork !== null && key !== conflictAtWork.key) continue;
+    if ((await missingCode(fold, key)) !== null) continue;
     const conflict = fold.conflicts.find((candidate) => candidate.key === key);
     const stack = stackOf(fold, key, states);
     let base: string | undefined;

@@ -45,6 +45,7 @@ Facts:
 - [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
 - [`packages/agent-factory/src/task/findings.ts`](../task/findings.ts.md)
@@ -68,22 +69,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](#interface-Point) | interface | ×2 | ×4 | Something a reviewer or coder noted, as a plan's list keeps it. | `packages/agent-factory/src/plan/plan-points.ts:33-49` |
-| [`planPoints`](#interface-planPoints) | function | ×2 | ×2 | The plan's list: every point of its waves but the dropped ones, oldest first. | `packages/agent-factory/src/plan/plan-points.ts:135-139` |
-| [`PointOutcome`](#interface-PointOutcome) | type | ×1 | ×3 | What became of a point: its state on the plan's list and why the plan's minors task left it. | `packages/agent-factory/src/plan/plan-points.ts:142` |
-| [`closePoints`](#interface-closePoints) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-points.ts:299-308` |
-| [`closingMinorsTask`](#interface-closingMinorsTask) | function | ×1 | ×1 | The closing minors task of `fold`, its plan's last wave about to merge (contract minors-carry): every open minor point… | `packages/agent-factory/src/plan/plan-points.ts:279-294` |
-| [`findingPointId`](#interface-findingPointId) | function | ×1 | ×1 | The id the medium `finding` has on the plan's list; `task`: the key of the task its review judged, null: the wave's own… | `packages/agent-factory/src/plan/plan-points.ts:65-67` |
-| [`pointOutcomes`](#interface-pointOutcomes) | function | ×1 | ×1 | Every point ever on the plan's list by its id, dropped ones included. | `packages/agent-factory/src/plan/plan-points.ts:145-148` |
-| [`recordWavePoints`](#interface-recordWavePoints) | function | ×1 | ×1 | Appends the wave's points to its plan's list, settles the points its done minors tasks were given and carries its open… | `packages/agent-factory/src/plan/plan-points.ts:259-270` |
-| [`ClosedPoints`](#interface-ClosedPoints) | type | ×0 | ×0 | What `points.close` answers: the points as they were before, and the list's open count after. | `packages/agent-factory/src/plan/plan-points.ts:297` |
-| [`appendPoints`](#interface-appendPoints) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/plan-points.ts:122-132` |
-| [`pointId`](#interface-pointId) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/plan-points.ts:55-58` |
-| [`wavePoints`](#interface-wavePoints) | function | ×0 | ×0 | The wave's points from its view and log (rules: contract `points-1-open-points`). | `packages/agent-factory/src/plan/plan-points.ts:70-91` |
+| [`Point`](#interface-Point) | interface | ×2 | ×4 | Something a reviewer or coder noted, as a plan's list keeps it. | `packages/agent-factory/src/plan/plan-points.ts:34-50` |
+| [`planPoints`](#interface-planPoints) | function | ×2 | ×2 | The plan's list: every point of its waves but the dropped ones, oldest first. | `packages/agent-factory/src/plan/plan-points.ts:136-140` |
+| [`PointOutcome`](#interface-PointOutcome) | type | ×1 | ×3 | What became of a point: its state on the plan's list and why the plan's minors task left it. | `packages/agent-factory/src/plan/plan-points.ts:143` |
+| [`closePoints`](#interface-closePoints) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/plan-points.ts:303-312` |
+| [`closingMinorsTask`](#interface-closingMinorsTask) | function | ×1 | ×1 | The closing minors task of `fold`, its plan's last wave about to merge (contract minors-carry): every open minor point… | `packages/agent-factory/src/plan/plan-points.ts:283-298` |
+| [`findingPointId`](#interface-findingPointId) | function | ×1 | ×1 | The id the medium `finding` has on the plan's list; `task`: the key of the task its review judged, null: the wave's own… | `packages/agent-factory/src/plan/plan-points.ts:66-68` |
+| [`pointOutcomes`](#interface-pointOutcomes) | function | ×1 | ×1 | Every point ever on the plan's list by its id, dropped ones included. | `packages/agent-factory/src/plan/plan-points.ts:146-149` |
+| [`recordWavePoints`](#interface-recordWavePoints) | function | ×1 | ×1 | Appends the wave's points to its plan's list, settles the points its done minors tasks were given and carries its open… | `packages/agent-factory/src/plan/plan-points.ts:263-274` |
+| [`ClosedPoints`](#interface-ClosedPoints) | type | ×0 | ×0 | What `points.close` answers: the points as they were before, and the list's open count after. | `packages/agent-factory/src/plan/plan-points.ts:301` |
+| [`appendPoints`](#interface-appendPoints) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/plan-points.ts:123-133` |
+| [`pointId`](#interface-pointId) | function | ×0 | ×0 |  | `packages/agent-factory/src/plan/plan-points.ts:56-59` |
+| [`wavePoints`](#interface-wavePoints) | function | ×0 | ×0 | The wave's points from its view and log (rules: contract `points-1-open-points`). | `packages/agent-factory/src/plan/plan-points.ts:71-92` |
 
 <a id="interface-Point"></a>
 
-**`Point`** · `packages/agent-factory/src/plan/plan-points.ts:33-49` · interface · ×2 files · ×4 uses
+**`Point`** · `packages/agent-factory/src/plan/plan-points.ts:34-50` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface Point
@@ -93,7 +94,7 @@ Something a reviewer or coder noted, as a plan's list keeps it.
 
 <a id="interface-planPoints"></a>
 
-**`planPoints`** · `packages/agent-factory/src/plan/plan-points.ts:135-139` · function · ×2 files · ×2 uses
+**`planPoints`** · `packages/agent-factory/src/plan/plan-points.ts:136-140` · function · ×2 files · ×2 uses
 
 ```ts
 export async function planPoints(store: string): Promise<Point[]>
@@ -103,7 +104,7 @@ The plan's list: every point of its waves but the dropped ones, oldest first.
 
 <a id="interface-PointOutcome"></a>
 
-**`PointOutcome`** · `packages/agent-factory/src/plan/plan-points.ts:142` · type · ×1 files · ×3 uses
+**`PointOutcome`** · `packages/agent-factory/src/plan/plan-points.ts:143` · type · ×1 files · ×3 uses
 
 ```ts
 export type PointOutcome
@@ -113,7 +114,7 @@ What became of a point: its state on the plan's list and why the plan's minors t
 
 <a id="interface-closePoints"></a>
 
-**`closePoints`** · `packages/agent-factory/src/plan/plan-points.ts:299-308` · function · ×1 files · ×1 uses
+**`closePoints`** · `packages/agent-factory/src/plan/plan-points.ts:303-312` · function · ×1 files · ×1 uses
 
 ```ts
 export async function closePoints(store: string, pointIds: readonly string[], dropped: boolean): Promise<ClosedPoints>
@@ -121,7 +122,7 @@ export async function closePoints(store: string, pointIds: readonly string[], dr
 
 <a id="interface-closingMinorsTask"></a>
 
-**`closingMinorsTask`** · `packages/agent-factory/src/plan/plan-points.ts:279-294` · function · ×1 files · ×1 uses
+**`closingMinorsTask`** · `packages/agent-factory/src/plan/plan-points.ts:283-298` · function · ×1 files · ×1 uses
 
 ```ts
 export async function closingMinorsTask(fold: WaveFold, pending: readonly NewWaveEvent[]): Promise<{ key: string; events: NewWaveEvent[] } | null>
@@ -135,7 +136,7 @@ among them count as the wave's own. The caller checks that the wave has no closi
 
 <a id="interface-findingPointId"></a>
 
-**`findingPointId`** · `packages/agent-factory/src/plan/plan-points.ts:65-67` · function · ×1 files · ×1 uses
+**`findingPointId`** · `packages/agent-factory/src/plan/plan-points.ts:66-68` · function · ×1 files · ×1 uses
 
 ```ts
 export function findingPointId(waveId: string, task: string | null, finding: Finding): string
@@ -145,7 +146,7 @@ The id the medium `finding` has on the plan's list; `task`: the key of the task 
 
 <a id="interface-pointOutcomes"></a>
 
-**`pointOutcomes`** · `packages/agent-factory/src/plan/plan-points.ts:145-148` · function · ×1 files · ×1 uses
+**`pointOutcomes`** · `packages/agent-factory/src/plan/plan-points.ts:146-149` · function · ×1 files · ×1 uses
 
 ```ts
 export async function pointOutcomes(store: string): Promise<Map<string, PointOutcome>>
@@ -155,7 +156,7 @@ Every point ever on the plan's list by its id, dropped ones included.
 
 <a id="interface-recordWavePoints"></a>
 
-**`recordWavePoints`** · `packages/agent-factory/src/plan/plan-points.ts:259-270` · function · ×1 files · ×1 uses
+**`recordWavePoints`** · `packages/agent-factory/src/plan/plan-points.ts:263-274` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordWavePoints(view: WaveView, events: readonly WaveEvent[]): Promise<PointsSummary>
@@ -166,7 +167,7 @@ open minor points on; answers the counts after settling. For a wave with a plan 
 
 <a id="interface-ClosedPoints"></a>
 
-**`ClosedPoints`** · `packages/agent-factory/src/plan/plan-points.ts:297` · type · ×0 files · ×0 uses
+**`ClosedPoints`** · `packages/agent-factory/src/plan/plan-points.ts:301` · type · ×0 files · ×0 uses
 
 ```ts
 export type ClosedPoints
@@ -176,7 +177,7 @@ What `points.close` answers: the points as they were before, and the list's open
 
 <a id="interface-appendPoints"></a>
 
-**`appendPoints`** · `packages/agent-factory/src/plan/plan-points.ts:122-132` · function · ×0 files · ×0 uses
+**`appendPoints`** · `packages/agent-factory/src/plan/plan-points.ts:123-133` · function · ×0 files · ×0 uses
 
 ```ts
 export async function appendPoints(store: string, points: readonly Point[]): Promise<void>
@@ -184,7 +185,7 @@ export async function appendPoints(store: string, points: readonly Point[]): Pro
 
 <a id="interface-pointId"></a>
 
-**`pointId`** · `packages/agent-factory/src/plan/plan-points.ts:55-58` · function · ×0 files · ×0 uses
+**`pointId`** · `packages/agent-factory/src/plan/plan-points.ts:56-59` · function · ×0 files · ×0 uses
 
 ```ts
 export function pointId(waveId: string, point: PointContent): string
@@ -192,7 +193,7 @@ export function pointId(waveId: string, point: PointContent): string
 
 <a id="interface-wavePoints"></a>
 
-**`wavePoints`** · `packages/agent-factory/src/plan/plan-points.ts:70-91` · function · ×0 files · ×0 uses
+**`wavePoints`** · `packages/agent-factory/src/plan/plan-points.ts:71-92` · function · ×0 files · ×0 uses
 
 ```ts
 export function wavePoints(view: WaveView, events: readonly WaveEvent[]): Point[]

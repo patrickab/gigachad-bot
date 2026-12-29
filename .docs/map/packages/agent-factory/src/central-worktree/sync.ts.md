@@ -29,14 +29,14 @@ How a central branch follows its target and its sources (contracts central-branc
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`targetMoved`](#interface-targetMoved) | function | ×11 | ×12 | Starts the detached run of `syncDependents` for `target` of the repository `cwd` lies in; a failure is only logged.… | `packages/agent-factory/src/central-worktree/sync.ts:507-519` |
-| [`tipOf`](#interface-tipOf) | function | ×6 | ×12 | The commit `branch` of `repo` points at. | `packages/agent-factory/src/central-worktree/sync.ts:45-47` |
+| [`tipOf`](#interface-tipOf) | function | ×7 | ×13 | The commit `branch` of `repo` points at. | `packages/agent-factory/src/central-worktree/sync.ts:45-47` |
 | [`SyncHooks`](#interface-SyncHooks) | interface | ×5 | ×4 | What a kind hands in for its central branches. | `packages/agent-factory/src/central-worktree/sync.ts:349-366` |
 | [`SyncRecords`](#interface-SyncRecords) | interface | ×5 | ×7 | What only the records of waves and plans tell of commits; they lie in higher areas, so the caller hands it in. | `packages/agent-factory/src/central-worktree/sync.ts:524-530` |
-| [`syncCentral`](#interface-syncCentral) | function | ×5 | ×6 | Merges the target and the tip of every source into the central branch. | `packages/agent-factory/src/central-worktree/sync.ts:80-82` |
+| [`syncCentral`](#interface-syncCentral) | function | ×5 | ×7 | Merges the target and the tip of every source into the central branch. | `packages/agent-factory/src/central-worktree/sync.ts:80-82` |
 | [`affectedFiles`](#interface-affectedFiles) | function | ×4 | ×4 | The changed files that matter to the touched ones, sorted: changed ∩ touched, plus each changed file a touched file… | `packages/agent-factory/src/central-worktree/sync.ts:546-553` |
 | [`changedFiles`](#interface-changedFiles) | function | ×4 | ×4 | Files `from..to` changes, sorted. | `packages/agent-factory/src/central-worktree/sync.ts:533-535` |
 | [`syncMessage`](#interface-syncMessage) | function | ×4 | ×3 | The message of an affected sync: `conflicts` first (resolving them comes before one's own work), the waves merged in… | `packages/agent-factory/src/central-worktree/sync.ts:571-583` |
-| [`syncMoveError`](#interface-syncMoveError) | function | ×4 | ×3 |  | `packages/agent-factory/src/central-worktree/sync.ts:84-86` |
+| [`syncMoveError`](#interface-syncMoveError) | function | ×4 | ×4 |  | `packages/agent-factory/src/central-worktree/sync.ts:84-86` |
 | [`ownChangeBase`](#interface-ownChangeBase) | function | ×3 | ×2 | A commit whose diff to the branch's tip is only what the branch itself changed: the latest commit of the target it… | `packages/agent-factory/src/central-worktree/sync.ts:230-236` |
 | [`touchedFiles`](#interface-touchedFiles) | function | ×3 | ×2 | Files changed since `base` in `root`: committed plus uncommitted (tracked and untracked), sorted. | `packages/agent-factory/src/central-worktree/sync.ts:538-540` |
 | [`commitConflicts`](#interface-commitConflicts) | function | ×2 | ×1 | The files in which the commits of the worktree's HEAD conflict with `commit`, sorted. | `packages/agent-factory/src/central-worktree/sync.ts:211-214` |
@@ -63,7 +63,7 @@ Session `origin` is told of the end of a proof the run starts.
 
 <a id="interface-tipOf"></a>
 
-**`tipOf`** · `packages/agent-factory/src/central-worktree/sync.ts:45-47` · function · ×6 files · ×12 uses
+**`tipOf`** · `packages/agent-factory/src/central-worktree/sync.ts:45-47` · function · ×7 files · ×13 uses
 
 ```ts
 export function tipOf(repo: string, branch: string): Promise<string>
@@ -93,7 +93,7 @@ What only the records of waves and plans tell of commits; they lie in higher are
 
 <a id="interface-syncCentral"></a>
 
-**`syncCentral`** · `packages/agent-factory/src/central-worktree/sync.ts:80-82` · function · ×5 files · ×6 uses
+**`syncCentral`** · `packages/agent-factory/src/central-worktree/sync.ts:80-82` · function · ×5 files · ×7 uses
 
 ```ts
 export async function syncCentral(central: CentralBranch, targetCommit?: string | null, proof?: SyncProof): Promise<CentralSync>
@@ -146,7 +146,7 @@ Without `isDiffIncluded`, one `git diff` of all `files` stands in place of the d
 
 <a id="interface-syncMoveError"></a>
 
-**`syncMoveError`** · `packages/agent-factory/src/central-worktree/sync.ts:84-86` · function · ×4 files · ×3 uses
+**`syncMoveError`** · `packages/agent-factory/src/central-worktree/sync.ts:84-86` · function · ×4 files · ×4 uses
 
 ```ts
 export function syncMoveError({ branch, target }: CentralBranch, output: string): FactoryError

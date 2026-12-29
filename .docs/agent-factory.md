@@ -464,7 +464,7 @@ What a task's merge does with the queue:
   declared and the wave's diff touches its `user_visible` globs); it tests the `ui` tests of all the wave's tasks. A
   task review starts no preview.
 - **Medium findings of a plan** are fixed by minors tasks (`fixMinors`, default on): at a wave's merge its open medium
-  points go into the plan's next wave, and the plan's last wave gets a closing minors task after its final review
+  points go into the plan's next wave, where their task starts once that wave's branch holds the merged code, and the plan's last wave gets a closing minors task after its final review
   approved (reviewed on its own, as no final review follows it), then merges after its gates. A minors task answers each
   point by its id in `findings` of `coder_done`: only `fixed` closes one, `rejected` and `left_open` keep it open with
   their reason, and one without an answer goes to the closing task once more. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on

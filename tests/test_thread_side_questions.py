@@ -256,11 +256,7 @@ def test_only_an_ordinary_thread_is_listed(postgres_pool, user):
     owners.register_side_question(SIDE_QUESTION, PARENT)
     owners.register(FACTORY_SESSION)
     with postgres_pool.connection() as connection:
-        connection.execute(
-            "INSERT INTO thread_factory_sessions (thread_id, session_file, role, caller_kind, caller_id)"
-            " VALUES (%s, '/sessions/factory.jsonl', 'coder', 'task', 'task-1')",
-            (FACTORY_SESSION,),
-        )
+        connection.execute("INSERT INTO thread_factory_sessions (thread_id) VALUES (%s)", (FACTORY_SESSION,))
 
     is_listed = {thread_id: owners.is_listed(thread_id) for thread_id in owners.owned()}
 

@@ -136,9 +136,9 @@ export type WaveEvent =
   /**
    * `by: "reviewer"`: the factory's fix task from the wave's fit findings (`reviewerFixEvents`), counted against
    * `REVIEWER_FIX_CAP`. `by: "plan"`: a minors task fixing the plan's minor points `points` (their ids), `closing` the
-   * wave's closing one (contract minors-carry). Absent: the supervisor's or orchestrator's tasks.
+   * wave's closing one (contract minors-carry), `needs` the merged commit a carried one is about. Absent: the supervisor's or orchestrator's tasks.
    */
-  | { at: string; kind: "tasks"; tasks: WaveTaskEntry[]; dropped?: string[]; by?: "reviewer" | "plan"; points?: string[]; closing?: true }
+  | { at: string; kind: "tasks"; tasks: WaveTaskEntry[]; dropped?: string[]; by?: "reviewer" | "plan"; points?: string[]; closing?: true; needs?: string }
   | { at: string; kind: "task"; key: string; taskId: string; sessionId: string }
   /**
    * `built`: all the wave's tasks were merged into its central branch once, so waves after it may start. `standstill`:
@@ -377,7 +377,7 @@ export interface WaveFold extends WaveDeclaration {
 export const waveCentral = ({ id, repo, branch, target }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave, sources: [] });
 
 /** A minors task of the wave: its key, the ids of the plan's points it was given, whether it is the wave's closing one. */
-export type WaveMinorsTask = { key: string; points: string[]; closing: boolean };
+export type WaveMinorsTask = { key: string; points: string[]; closing: boolean; needs?: string };
 
 /** How many tasks the wave was given: the factory's fix, conflict and minors tasks do not count. */
 export function givenTaskCount(fold: Pick<WaveFold, "tasks" | "fixes" | "conflicts" | "minorsTasks">): number {
@@ -464,7 +464,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
       }
       if (added.length > 0) closeMergeHold(fold, event.at);
       if (event.by === "reviewer") fold.fixes += event.tasks.length;
-      if (event.by === "plan") for (const key of added) fold.minorsTasks.push({ key, points: [...(event.points ?? [])], closing: event.closing === true });
+      if (event.by === "plan") for (const key of added) fold.minorsTasks.push({ key, points: [...(event.points ?? [])], closing: event.closing === true, ...(event.needs === undefined ? {} : { needs: event.needs }) });
       break;
     }
     case "task": {
