@@ -23,7 +23,7 @@
 | [`FactoryRelease.tsx`](panel/FactoryRelease.tsx.md)               | Shows that the running factory is behind its master branch, with a button to promote it |
 | [`FactorySidebar.tsx`](panel/FactorySidebar.tsx.md)               | The factory overview of a session: plans as a list or graph, what to decide and what was decided |
 | [`InsightBlockers.tsx`](panel/InsightBlockers.tsx.md)             | Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log |
-| [`InsightCharts.tsx`](panel/InsightCharts.tsx.md)                 | Small charts of the factory's analytics page: bars, box plots, stacked bars and a trend |
+| [`InsightCharts.tsx`](panel/InsightCharts.tsx.md)                 | Charts and small shared parts of the factory's analytics page: bars, box plots, stacked bars and a trend |
 | [`InsightContext.tsx`](panel/InsightContext.tsx.md)               | Analytics views of what fills each agent role's context and what orchestrating the work costs |
 | [`InsightHandOvers.tsx`](panel/InsightHandOvers.tsx.md)           | The analytics page's hand-overs (contract hand-over-figures): per role, how the turns that hand over a result went. |
 | [`InsightRuntime.tsx`](panel/InsightRuntime.tsx.md)               | Analytics views of where the factory's running time went and how many agents worked in parallel |

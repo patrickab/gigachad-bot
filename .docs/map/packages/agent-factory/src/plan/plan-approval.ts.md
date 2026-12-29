@@ -2,12 +2,11 @@
 
 Turns an approved plan into work: its stores, a wave per specification and changed goals.
 
-Approving a plan in the brainstorm starts it, whatever other plans do; a specification that needs the result of another waits as a queued wave. This step is safe to repeat and runs after the user or the supervisor adds or edits a plan or specification, after the architect, after each finished plan wave and after a landing; each run starts whatever has become possible since and completes a start that was cut off. It also carries out the user's own brainstorm edits.
+Approving a plan in the brainstorm starts it, whatever other plans do; a specification that needs the result of another waits as a queued wave. This step is safe to repeat and runs after the user or the supervisor adds or edits a plan or specification, after the architect, after a batch of link changes, after each finished plan wave, after a landing and for each due plan; each run starts whatever has become possible since and completes a start that was cut off. It also carries out the user's own brainstorm edits.
 
 Consumes:
 - The approved plan record and its specifications with their links (`goalLinksOf`), and how far each linked one is (`wave-links.ts`)
 - The refusals of a start, decided in `plan-startable.ts`, and the plan's standing (`plan-standing.ts`), which says whether a plan landed and whether a started one is still being built
-- The turning of links between plans into links of goals (`plan-links.ts`), before each start
 - The lock on plan records in `brainstorm.ts`, which writes of approvals and names also take
 - The architect's state and contracts per plan store
 - The specifications each wave serves now, from its fold: `waves.update` may have changed the declared ones
@@ -24,7 +23,7 @@ Provides:
 
 Invariants:
 - The plan record names its stores before any store, branch or wave of the start exists; every plan-level refusal comes before that
-- From turning the plan links to naming the stores the plan records lock is held; inside it no plan may be added and neither approval nor name written, since the lock is not reentrant
+- While the stores are claimed the plan records lock is held; inside it no plan may be added and neither approval nor name written, since the lock is not reentrant
 - A plan's deletion is judged and written under the same lock, so no start comes in between
 - A wave's dependency commits are fixed when it is declared
 - Goals are rendered by one function at declaration and update: any difference between the two would change open waves' goals for no reason

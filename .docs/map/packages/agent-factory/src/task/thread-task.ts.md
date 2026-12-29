@@ -7,9 +7,9 @@ A coder is a harness-bridge thread; the task runner drives the task flow from he
 Consumes:
 - The harness-bridge engine and its run hooks
 - For a thread's first start, the role of the task's coder or documenter (`loadThreadRole`: its definition `agents/<role>.md` with the factory's server tools) and the thread definition of `agents/thread-agent.ts`
-- The thread follower, transcript entries, model requests and the schema question outside the conversation of `agents/thread-transcript.ts`
+- The thread follower, transcript entries and the schema question outside the conversation of `agents/thread-transcript.ts`
 - The coder's hand-overs (`coder_done`, `commit_message`) through `coder-hand-over.ts`
-- The coder's message pool through `coder-inbox.ts`, the runner's inbox for the factory's own words, and the outbox of threads that still have the old tools
+- The coder's message pool through `coder-inbox.ts`, and the runner's inbox for the factory's own words
 - The runner's measurement of the thread's process, followed before a run is sent and read at each run end
 - A writer of wave notes handed in by the runner, because the wave area lies above this one
 - The task's cancel request mark, which tells a stop for a cancel from any other stop
@@ -36,7 +36,7 @@ Invariants:
 - A cancelled or interrupted run sends nothing more
 - A text steered while a start waited does not start the thread once that start was cancelled
 - Nothing decided at a step rests on that step's events, which arrive later; the step itself is what is used
-- The inbox offset is stored before a line is sent, so no line goes out twice; a line with a sender line moves it only after its post into the pool, whose derived id prevents a second one
+- The inbox offset is stored before a line is sent, so no line goes out twice
 - Whether a question pauses the task is asked of the pools at the step that called the pool tool and again at the run end, before the round's steps
 - The thread's system prompt is the factory's composed one, the repository's coder prompt and the worktree section; its first message holds the task alone, preceded by the task restated (`coderFirstMessage`) when the task ran before and has no thread
 
@@ -58,7 +58,6 @@ Facts:
 - Engine loss is an `EngineError` `unavailable`, message pools out of reach at a run end, or a failed run with the engine's `TURN_LEFT_WITHOUT_END` message, which a crash of the thread's own Pi process gives too; other failed runs stay `agent_error`
 - A faulty agent definition met when the thread starts blocks the task as `agent_error`
 - A service that stays out of reach reports no run end: `onFollowLost` then rests a running task, `cancelled` if it was being cancelled; without it the runner would wait forever
-- The step hook only peeks at the outbox; its question and notes are posted at the run end
 - An answer that is there when the turn ends continues the round at once, before its checks run
 - The poll loop fetches the pool on the task's signal, before the runner leaves and every 30 s; it does not ask the pools at each poll
 - `/factory messages` itself does nothing: the fetch that follows every accepted command takes the task up, or none does
@@ -70,7 +69,6 @@ Facts:
 - A thread created without `afterStep` (earlier release) rejects it on attach with `invalid_input`: the hooks are then attached without it and the limits act at run ends only
 - A step after the output stop ends the turn, unless it called `coder_done`, was refused and may call again
 - A failing step or run end blocks a running task, since a throwing `afterStep` would otherwise count as continue
-- An ask of the old tool is refused when its message holds other calls or a message is pending, read from the thread's model requests
 - A shell command's writes are not judged by the guard
 - The commit message is asked outside the conversation so later rounds do not pay for it; it becomes a turn of the thread with the `commit_message` tool only when that gives no accepted message or a message for the coder joins it, and then a message given already is dropped
 - A run end carries the round on before its steps after a rate limit, at most five times in a row with a growing wait, or when the coder must read something

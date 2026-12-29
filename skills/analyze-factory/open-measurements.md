@@ -2,7 +2,7 @@
 
 Questions about the agent factory that only later records can answer. The form of an entry and the duties of a round: [.docs/evaluation.md](../../.docs/evaluation.md).
 
-**Round of 2026-12-28.** The first six entries ask whether the plan `gigachad-bot/factory-round-2026-12-28` helped. Their counts begin with this block, run as [SKILL.md](SKILL.md), "Get the data", says, after a full export. It gives three `sides`:
+**Round of 2026-12-28.** The first six entries ask whether the plan `gigachad-bot/factory-round-2026-12-28` helped, the seventh whether reviewers need more context. Their counts begin with this block, run as [SKILL.md](SKILL.md), "Get the data", says, after a full export. It gives three `sides`:
 
 | Side | Waves | Merged tasks |
 |---|---|---|
@@ -13,6 +13,7 @@ Questions about the agent factory that only later records can answer. The form o
 - `LANDED` is the commit in `stage: landed <commit> on master` of `factory plans.report '{"plan":"gigachad-bot/factory-round-2026-12-28"}'`. While the stage is `open`, no entry is answerable
 - The landing alone starts no wave on the plan's version: only a promoted release does (SKILL.md, "`master` is not what runs"). So the block asks git whether each of a wave's `releases` has `LANDED` as an ancestor. Run it in a checkout whose git holds these commits
 - The block stops with an error below 40 such waves: too few records, the entries stay open
+- The intercom for factory agents (`05bb200df2`) landed on 2026-12-28 about two hours before the plan (`c21f66e1b5`), so every wave of `after` holds both: a change in orchestrator cost or turns may come from either
 - Another baseline than the one written here means the records were computed again with another definition: compare with what the block prints then, and name both
 
 ```python
@@ -84,6 +85,7 @@ for name, side in sides.items():
 ```
 
 - The owner's figure is 3.8 of 9.4 h, 40%. It takes the runs by their own time and so holds 2 landings more, of `perf-next` waves begun before the period
+- A landing run had two steps, `gates.sh --reuse` and `gates.sh --changed --reuse desktop`. Since `factory.yaml` names the single `gates.sh --reuse --with-changed-desktop`, it has one step under this new command text, which includes a desktop build. The number of runs and the block stay comparable, only a comparison by step name needs the texts matched. A fall may come from this switch as well as from the plan
 
 ## Did repeated changelog turns fall?
 
@@ -188,6 +190,32 @@ for name, side in sides.items():
 - The same as the owner's figures
 - Judge `after` against the week before, the side without `factory-lean`. Of the $1.50 more, scouts are $0.55, coders $0.55, reviewers $0.24 and orchestrators $0.19
 - 14 waves are few, and 40 waves hold about as many small ones: below 30 small waves the entry stays open and gets a later `Answerable from`
+
+## Does a reviewer's peak context grow on the same model and wave size?
+
+- State: open
+- Count: the block below, after the round's block: median `peakContext` of the reviewers by model and merged tasks of their wave
+- Baseline: the table below, 42 reviewers, 2026-12-27T01:39Z to 2026-12-28T07:00Z, and 144 on the same model in the 7 days before
+- Answerable from: the first 40 waves that merged on the version with the plan `factory-round-2026-12-28`
+- Result:
+
+| Merged tasks of the wave | Week before | Baseline |
+|---|---|---|
+| 1-3 | 87,926 (38 reviewers) | 96,987 (13) |
+| 4-10 | 193,107 (53) | 211,211 (17) |
+| 11 or more | 315,937 (53) | 377,597 (12) |
+
+```python
+wave_size = pl.col("mergedTasks").cut([3, 10], labels=["1-3", "4-10", "11+"])
+for name, side in sides.items():
+    reviewers = of_side(agents, side).filter(pl.col("role") == "reviewer").unnest("figures")
+    sized = reviewers.join(side.select("wave", size=wave_size), on="wave")
+    by_model_and_size = sized.group_by("model", "size").agg(pl.len(), pl.col("peakContext").median())
+    print(name, by_model_and_size.sort("model", "size"))
+```
+
+- The table holds `claude-opus-5-6` alone, the reviewer since 2026-12-23. 96 reviewers of the week before ran on `claude-opus-5-5` with a median of 40,730: never compare across the two
+- 12 to 17 reviewers per size are few: a difference as small as the one in the table needs more waves
 
 ## Which share of the reviews' findings is fixed, rejected and accepted as rejected, overruled or left open, by severity and model?
 

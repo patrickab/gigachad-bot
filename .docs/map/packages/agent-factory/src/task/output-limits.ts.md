@@ -19,16 +19,16 @@ Provides:
 
 Invariants:
 - Counts derive from the entries handed in, so a restarted runner continues the same count
-- Each message is told once per span: a new round, and for the report also a file change or a report (an `ask` of `factory_message`, or the retired ask tool), opens a new span
+- Each message is told once per span: a new round, and for the report also a file change or a report (an `ask` of the message tool `intercom`), opens a new span
 - After the stop was told nothing further fires in that round, and no sync is asked for
 
 Facts:
 - A thread's hook does not see `grep`, `find` and `ls`, so they are not refused after the stop
-- A step's `factory_message` call handed in without its arguments counts as no report, since an `ask` cannot be told from a `send`
+- A step's message-tool call handed in without its arguments counts as no report, since an `ask` cannot be told from a `send`
 - A limit that is absent or 0 never fires
 - The message that contains the span-opening call is not counted itself
 - A report is asked only of an agent that goes on; the stop always gets its one turn to hand over
-- The retired report tool's name and the orchestrator's result tools are repeated here as literals: renaming one elsewhere breaks the span silently
+- Some of the orchestrator's result tools are repeated here as literals: renaming one elsewhere breaks the span silently
 
 ## Directory
 

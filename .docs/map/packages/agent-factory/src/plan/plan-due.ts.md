@@ -12,7 +12,7 @@ Consumes:
 - The architect's log and runner lock of a plan store, to tell a cut-off turn from a failed or living one
 - A landing's intent and lock, the wave runners' locks and the gate proofs, to tell a landing that died from one that is worked on
 - The specifications a wave serves now (the wave's fold), not those it was declared with
-- The opening words of the plan stage's note on a failed landing
+- The once-only notes on a plan (`plan-notes.ts`), among them whether a failed landing was noted
 
 Provides:
 - The due plans of a brainstorm with the waves each start declared or why it failed
@@ -30,7 +30,7 @@ State:
 - The notes on the waves of the plans linked to are the only record of what the owner was told
 
 Facts:
-- A finished plan whose landing failure is only noted on a wave, not recorded in the plan's log, is left alone too: waking it would repeat the note on every sweep. It is recognised by the wording of that note in the plan stage
+- A finished plan whose landing failure is only noted on a wave, not recorded in the plan's log, is left alone too: waking it would repeat the note on every sweep. It is recognised by the opening words of that note
 - A wave whose runner lives is not poked for an interrupted landing: that runner may be the caller, and the poke would repeat a failure at once
 - A sandbox call wakes no wave and no landing and restarts no cut-off architect turn
 - A running proof counts by its branch, not its commit: a sync may have moved the branch since
