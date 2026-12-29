@@ -2,7 +2,7 @@
  * The helpers any layer's tests share: it imports base/ alone, so a test that needs nothing above base/ is not picked
  * for a change of a higher layer (`factory/gates.sh --affected`).
  *
- * - Loading it checks that the factory home and memory-store root lie in the temp dir; the other test kits import it
+ * - Loading it checks that the factory home and memory-store root lie in the temp dir
  * - `copyRepoTemplate`: a copy of a repo made once per process, so two repos share their first commit
  * - `makeCurrentRelease`: a release of the case's own factory home with the package's real code, for tests of which
  *   release a start runs from
