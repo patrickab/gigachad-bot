@@ -59,11 +59,11 @@ describe("reasoning of an answer", () => {
 
 describe("headings of an answer with reasoning between its texts", () => {
   const ANSWER = "## Setup\n\n[go](#result)\n<thought>\n## Setup\n</thought>## Setup\n\n## Result"
-  afterEach(() => { Reflect.deleteProperty(Element.prototype, "scrollIntoView") })
+  afterEach(() => { vi.restoreAllMocks() })
 
   it("share one outline and one set of links, without the reasoning's", async () => {
     const jumped: Element[] = []
-    Element.prototype.scrollIntoView = vi.fn(function (this: Element) { jumped.push(this) })
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { jumped.push(this) })
     render(<AssistantMessageContent content={ANSWER} />)
     fireEvent.click(folds()[0])
     const [first, , second] = screen.getAllByRole("heading", { name: "Setup" })

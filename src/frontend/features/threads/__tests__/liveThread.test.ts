@@ -85,11 +85,13 @@ describe("going back to a thread", () => {
     await openAndLeave("failed")
     vi.useFakeTimers()
     try {
-      const sentBefore = socket().frames.length
-      socket().frame({ type: "error", threadId: "failed", status: 503, message: "down" })
+      // The client closes it while the time passes
+      const connection = socket()
+      const sentBefore = connection.frames.length
+      connection.frame({ type: "error", threadId: "failed", status: 503, message: "down" })
       vi.advanceTimersByTime(10_000)
       expect(liveThread("failed").store.get().isLoaded).toBe(false)
-      expect(socket().frames.slice(sentBefore)).toEqual([{ type: "unsubscribe", threadId: "failed" }])
+      expect(connection.frames.slice(sentBefore)).toEqual([{ type: "unsubscribe", threadId: "failed" }])
     } finally {
       vi.useRealTimers()
     }

@@ -254,8 +254,11 @@ function isThreadSocket(socket: FakeSocket): socket is ThreadSocket {
 
 /** The page's thread socket, opened; other sockets of the page (factory change notices) are passed over. */
 export function socket(): ThreadSocket {
-  const current = FakeSocket.instances.findLast(isThreadSocket)!
-  if (current.readyState !== FakeSocket.OPEN) current.open()
+  const current = FakeSocket.instances.findLast(isThreadSocket)
+  if (!current || current.readyState === FakeSocket.CLOSED) {
+    throw new Error("the page has no thread socket: the client has not (re)connected yet")
+  }
+  if (current.readyState === FakeSocket.CONNECTING) current.open()
   return current
 }
 

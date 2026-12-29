@@ -9,7 +9,10 @@ const POLL_MS = 1_000
 const api = vi.hoisted(() => ({
   fetchLogins: vi.fn(), startSignIn: vi.fn(), fetchSignIn: vi.fn(), answerSignIn: vi.fn(), cancelSignIn: vi.fn(), signOut: vi.fn(),
 }))
-vi.mock("@/lib/client/api", () => ({ ...api, ApiError: class extends Error {} }))
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 
 /** What the backend holds of the running flow. */
 let flow: SignInFlow

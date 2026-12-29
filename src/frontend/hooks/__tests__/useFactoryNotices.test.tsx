@@ -46,9 +46,13 @@ async function mountReader(props: Partial<ReaderProps> = {}) {
 
 /** A read that stays under way until `finishNext`. */
 function slowRead() {
-  const finishers: (() => void)[] = []
-  const read = vi.fn(() => new Promise<void>((resolve) => { finishers.push(resolve) }))
-  return { read, finishNext: () => finishers.shift()!() }
+  const runs: PromiseWithResolvers<void>[] = []
+  const read = vi.fn(() => {
+    const run = Promise.withResolvers<void>()
+    runs.push(run)
+    return run.promise
+  })
+  return { read, finishNext: () => runs.shift()!.resolve() }
 }
 
 beforeEach(() => {
