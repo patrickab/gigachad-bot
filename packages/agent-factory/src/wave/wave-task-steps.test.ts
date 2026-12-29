@@ -240,6 +240,20 @@ test("a message to a pending wave task waits in its coder's pool and leaves the 
   }
 });
 
+test("an answer to an older question of a task that waits with a newer one goes to the older and starts no runner", async () => {
+  const startRunner = stubTaskRunners();
+  const record = await writeRestingTask(makeRepo());
+  const { pool, post, partner } = (await coderSeat(record))!;
+  const older = await postMessage({ kind: "question", pool, from: post, to: partner, text: "OLDER", default: "guess" });
+  const awaited = await askAndWait(record);
+
+  await callAction("tasks.message", { id: record.id, question: older.id, text: "to the older" }, { origin: "session-0" });
+
+  expect((await pendingMessages(post)).map(({ message }) => message)).toMatchObject([{ kind: "answer", question: older.id, text: "to the older" }]);
+  expect((await openQuestions(partner)).map(({ id }) => id)).toEqual([awaited]);
+  expect(startRunner).not.toHaveBeenCalled();
+});
+
 test("a message to a task that waits answers its question and starts one runner; a second one before the runner took it is a message", async () => {
   const startRunner = stubTaskRunners();
   const record = await writeRestingTask(makeRepo());

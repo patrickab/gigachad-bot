@@ -233,10 +233,10 @@ function stuckTestNotice(task: TaskView, stuck: StuckTest, origin: string): Noti
   return { ...notice(`task:${task.id}:stuck:${stuckTestKey(stuck)}`, origin, title, () => taskCard(task, title, "attention")), needsAnswer: true };
 }
 
-/** How a waiting pool message is shown to `session`, its supervisor; the agent reads it as the pools word it, whole. */
-export function messageNotice({ message, text, summary }: PendingMessage, session: string): Notice {
+/** How a waiting pool message is shown to `session`, its supervisor; the agent reads it as the pools word it, whole. A late return starts no turn. */
+export function messageNotice({ message, text, summary, isLateReturn }: PendingMessage, session: string): Notice {
   const built = notice(`message:${message.id}`, session, summary, () => card("action", "quiet", summary, { text: message.text }));
-  return { ...built, brief: text, startsTurn: true };
+  return { ...built, brief: text, ...(isLateReturn ? {} : { startsTurn: true as const }) };
 }
 
 /** One notice per `contract` event of a wave declared with tasks (`contracts.apply` changed a contract its done tasks worked by). */
@@ -266,9 +266,9 @@ function unreadContractNotices({ view, events }: NoticeWave, origin: string): No
 /** The key of the notice of the wave's `note` event at `index`. */
 const noteKey = (waveId: string, index: number): string => `wave:${waveId}:note:${index}`;
 
-/** The notice key of the orchestrator's newest open own question. */
-export function orchestratorQuestionKey(waveId: string, events: readonly { kind: string }[]): string | undefined {
-  const index = openOrchestratorQuestionIndex(events as readonly WaveEvent[]);
+/** The notice key of the orchestrator's open own question whose message is `question`; without it, of the newest. */
+export function orchestratorQuestionKey(waveId: string, events: readonly { kind: string }[], question?: string): string | undefined {
+  const index = openOrchestratorQuestionIndex(events as readonly WaveEvent[], question);
   return index === -1 ? undefined : noteKey(waveId, index);
 }
 
@@ -318,11 +318,9 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
         return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text)), needsAnswer: !landedPlans.has(view.plan ?? "") }];
       }
       if (by === "orchestrator" && taskId === null) {
-        // One without a message id was not asked through the pools, so the message tool cannot reply to it.
-        const answering = message === undefined ? "waves.message" : "the factory's intercom or waves.message";
-        const title = `the orchestrator of wave ${view.tag} asks: answer it with ${answering}`;
+        const title = `the orchestrator of wave ${view.tag} asks: answer it with waves.message`;
         const needsAnswer = isOrchestratorQuestionOpenAt(events as readonly WaveEvent[], index) && !waveFinal(view.stage);
-        // The row stays `waves.message` alone: by exactly it the app offers its button to answer.
+        // By exactly `waves.message` in the row the app offers its button to answer.
         return [{ ...notice(key, origin, title, () => attentionCard(view, changed, title, text, "waves.message"), { withText: true }), needsAnswer }];
       }
       if (by === "orchestrator") {

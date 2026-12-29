@@ -149,6 +149,9 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
 export const REPO = str({ description: "A path inside the git repository. Default: the current directory" });
 export const ID = str({ description: "The task id or a unique prefix of it" });
 export const WAVE_ID = str({ description: "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)" });
+
+/** The question a message answers, as the pools name it to its recipient. */
+export const QUESTION_ID = opt(str({ description: "The id of the open question this answers" }));
 /** What a wave task's `review` says, wherever one is written or changed. */
 export const TASK_REVIEW = "true: the reviewer judges this task before it merges and other tasks build on it. Default false: only the wave's final review sees it";
 /** The fields of a wave task besides its body. */

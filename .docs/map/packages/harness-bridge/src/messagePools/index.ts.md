@@ -48,7 +48,7 @@ State:
 | [`PostAddress`](types.ts.md#interface-PostAddress) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:23` |
 | [`Seat`](types.ts.md#interface-Seat) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:24` |
 | [`Standing`](types.ts.md#interface-Standing) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/types.ts | `packages/harness-bridge/src/messagePools/index.ts:25` |
-| [`openMessagePools`](#interface-openMessagePools) | function | ×0 | ×0 | Opens the pools of one message store. To reach sessions by their own id, hand them to `createToolServer` as… | `packages/harness-bridge/src/messagePools/index.ts:39-81` |
+| [`openMessagePools`](#interface-openMessagePools) | function | ×0 | ×0 | Opens the pools of one message store. To reach sessions by their own id, hand them to `createToolServer` as… | `packages/harness-bridge/src/messagePools/index.ts:40-84` |
 | [`poolToolListing`](tool.ts.md#interface-poolToolListing) | re-export | ×0 | ×0 | from packages/harness-bridge/src/messagePools/tool.ts | `packages/harness-bridge/src/messagePools/index.ts:11` |
 
 <a id="interface-Address"></a>
@@ -125,7 +125,7 @@ Defined in [`packages/harness-bridge/src/messagePools/types.ts`](types.ts.md#int
 
 <a id="interface-openMessagePools"></a>
 
-**`openMessagePools`** · `packages/harness-bridge/src/messagePools/index.ts:39-81` · function · ×0 files · ×0 uses
+**`openMessagePools`** · `packages/harness-bridge/src/messagePools/index.ts:40-84` · function · ×0 files · ×0 uses
 
 ```ts
 export async function openMessagePools(options: {
@@ -134,6 +134,7 @@ export async function openMessagePools(options: {
   statePath: string;
   toolName: string;
   nameInTexts?: string;
+  answeringCall?: AnsweringCall;
 }): Promise<MessagePools>
 ```
 
@@ -142,6 +143,7 @@ Opens the pools of one message store. To reach sessions by their own id, hand th
 - `statePath`: file of the message store; its directory is created
 - `toolName`: the name of the agents' tool
 - `nameInTexts`: what the texts agents read call it, for agents that hold tools of several pools; default `toolName`
+- `answeringCall`: for a recipient that answers by another tool than this one
 - Rejects when the store cannot be read, or while other pools hold it open, also those of another process
 
 <a id="interface-poolToolListing"></a>

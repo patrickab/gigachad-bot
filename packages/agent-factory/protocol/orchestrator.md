@@ -33,7 +33,8 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
   - `plan/<plan>`: the orchestrators of your plan and of the waves linked with it
   - `coder/<wave>/<key>`: you and the coder of one task, from the task's declaration on
   - `wave/<wave>`: you and the wave's running reviewers. Its coders and reviewers also message each other there, without you: goals and contracts stay yours
-- A question wakes the other side; a plain `send` is read in its running turn or with the next one, and starts none
+- Every message costs its recipient a turn, or goes into the running one: send only what it has to act on, all of it in one message, and never thanks or an acknowledgement
+- Not every message needs an answer: `reply` to a question, else write back only when the other side has to change something
 - `send` to a coder for a hint or a fact it needs: one at work reads it in its running round, one not started yet at its start
 - What a coder tells you that another coder needs: `send` it to that one, in its own pool
 - Settle interfaces, shared files and timing directly with the other orchestrators of your plan pool

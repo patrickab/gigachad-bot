@@ -33,25 +33,25 @@ The one holder of the machine's pool messages (contracts factory-pools and pools
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PendingMessage`](#interface-PendingMessage) | type | ×8 | ×29 | An undelivered message with what its agent reads. | `packages/agent-factory/src/agents/message-host.ts:33` |
-| [`openMessageHost`](#interface-openMessageHost) | function | ×3 | ×3 |  | `packages/agent-factory/src/agents/message-host.ts:48-112` |
+| [`PendingMessage`](#interface-PendingMessage) | type | ×8 | ×27 | An undelivered message with what its agent reads. `isLateReturn`: it starts no turn. | `packages/agent-factory/src/agents/message-host.ts:33` |
+| [`openMessageHost`](#interface-openMessageHost) | function | ×3 | ×3 |  | `packages/agent-factory/src/agents/message-host.ts:48-114` |
 | [`MessageHost`](#interface-MessageHost) | type | ×2 | ×4 |  | `packages/agent-factory/src/agents/message-host.ts:38-46` |
 | [`MessageRequest`](#interface-MessageRequest) | type | ×2 | ×2 | What `message-client.ts` asks of the host. `callPoolTool` is the only one whose repetition could store twice. | `packages/agent-factory/src/agents/message-host.ts:22-30` |
 | [`MessageTrace`](#interface-MessageTrace) | type | ×2 | ×3 | A stored message without what it says. | `packages/agent-factory/src/agents/message-host.ts:36` |
 
 <a id="interface-PendingMessage"></a>
 
-**`PendingMessage`** · `packages/agent-factory/src/agents/message-host.ts:33` · type · ×8 files · ×29 uses
+**`PendingMessage`** · `packages/agent-factory/src/agents/message-host.ts:33` · type · ×8 files · ×27 uses
 
 ```ts
 export type PendingMessage
 ```
 
-An undelivered message with what its agent reads.
+An undelivered message with what its agent reads. `isLateReturn`: it starts no turn.
 
 <a id="interface-openMessageHost"></a>
 
-**`openMessageHost`** · `packages/agent-factory/src/agents/message-host.ts:48-112` · function · ×3 files · ×3 uses
+**`openMessageHost`** · `packages/agent-factory/src/agents/message-host.ts:48-114` · function · ×3 files · ×3 uses
 
 ```ts
 export async function openMessageHost(options: {
