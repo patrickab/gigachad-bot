@@ -819,7 +819,7 @@ This section owns the current rules for directory overviews, among them versions
 - `Overview.text`: the markdown of its parts rendered at the read (summary, the description when not empty, boundaries, where-to-change rows), also for a version stored earlier; first line the summary
   - The store keeps the rendering made at the write with the rows; staleness compares that stored text (see Staleness)
 - Overview versions: items of the directory's own add-only memory-store log, `overviews/<directory path>.jsonl` in the repository's store; a write adds one item, nothing is edited or removed, older versions keep their author and time
-  - The version a reader gets: the newest one that is current for the read's tree (no stale reason, see Staleness), else the newest of all; the same rule for the reads of the map and the child overviews a parent's baseline digests
+  - The version a reader gets: the one with the fewest stale reasons for the read's tree (see Staleness), the newest of those on a tie, so the newest current one when there is one; the same rule for the reads of the map and the child overviews a parent's baseline digests
   - Reason: all worktrees share one store, so the newest version may describe a directory that has not landed; it leaves the overview in every other checkout as it is
   - A directory's choice depends on the texts chosen for its children, so a write also reads the header comments and overview logs of everything below it
 - An overview of a directory that no longer exists is never shown
@@ -835,7 +835,7 @@ const overview = directories.find((directory) => directory.path === "ts")?.overv
 if (overview) console.log(renderOverview("ts", overview));  // markdown, shows the version
 const result = await writeOverview({ repositoryDir: dir, store, directory: "ts", base: overview?.version ?? null,
   author: { role: "coder", id: "c-1" }, parts: { summary: "The sources." } });
-if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_base: someone wrote a newer version first
+if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_base: another version fits this tree
 else await confirmOverview({ repositoryDir: dir, store, directory: "ts", base: result.overview.version,
   author: { role: "reviewer", id: "r-1" } });  // it still holds: a new version with the same content
 ```
@@ -863,9 +863,11 @@ else await confirmOverview({ repositoryDir: dir, store, directory: "ts", base: r
 - `confirmOverview` stores the text and parts of `base` as a new version with the new author and time
 - A where-to-change path has the map's form: a file path, or a directory without `./` or trailing `/`, strictly below `directory` (for the root any file or non-root directory); checked against the tree at `commit`
 - `commit`: the tree the write is checked against, default HEAD
-- A refused write is a result, not a throw: `{ ok: false, reason: "stale_base", current }` when `base` is not the version the tree shows at `commit` when the write is stored, with the version it shows and its stale reasons; nothing is written
-  - A newer version written for another tree refuses no write while the writer's tree still shows `base`
-  - Of two first writes (`base: null`) of one directory, one is stored and the other gets `stale_base`
+- A refused write is a result, not a throw: `{ ok: false, reason: "stale_base", current }` with the version the tree shows at `commit` and its stale reasons; nothing is written. Judged when the write is stored, it is refused only when:
+  - another version than `base` is current for the writer's tree, or
+  - `base` names no version of a directory that has some (`null` included)
+- Otherwise it is stored, also when versions for other trees were written since `base`; a confirm stores the text of `base`, not of the version the tree shows
+- Of two writers in trees of the same content working from the same `base`, one is stored and the other gets `stale_base`
 - Success answers `{ ok: true, overview }`: the new version with no stale reason
 - Description limit: 4,000 characters after trimming
 
