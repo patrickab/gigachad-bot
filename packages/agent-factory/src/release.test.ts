@@ -237,6 +237,13 @@ test("the release resolves the factory's workspace dependencies, and only commit
   expect(await status(repo)).toContain("waiting: 2 commits");
 });
 
+test("the dirs command, which a deploy calls, prints each folder the factory runs on in a line of its own", () => {
+  const head = factoryWorkspace();
+  const releaseScript = join(import.meta.dirname, "release.ts");
+  const printed = execFileSync("bun", [releaseScript, "dirs", repo, head], { encoding: "utf8" });
+  expect(printed.trim().split("\n").sort()).toEqual(["agents", "packages/agent-factory", "packages/queue", "packages/store"]);
+});
+
 test("a commit that touches only a workspace dependency outside packages/ counts as waiting", async () => {
   await publish(repo, factoryWorkspace());
   commit({ "agents/scout.md": "Look around.\n" });

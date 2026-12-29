@@ -12,7 +12,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import { readFile, readlink, realpath } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { git, releasedPathspec } from "./git.ts";
+import { git, releasedDirs } from "./git.ts";
 import { releasesDir, waveLockPath } from "./home.ts";
 import { lockRunner } from "./lock.ts";
 import { runCommand } from "./run.ts";
@@ -42,8 +42,8 @@ export async function linkedCommit(name: string): Promise<string | null> {
  */
 export async function commitsBehindRelease(repo: string, current: string | null, head: string, packageDir: string): Promise<{ hash: string; subject: string }[]> {
   const range = current === null ? head : `${current}..${head}`;
-  const pathspec = await releasedPathspec(runCommand, repo, head, packageDir);
-  const log = await git(runCommand, repo, ["log", "--format=%h%x00%s", range, ...pathspec]);
+  const dirs = await releasedDirs(runCommand, repo, head, packageDir);
+  const log = await git(runCommand, repo, ["log", "--format=%h%x00%s", range, "--", ...dirs]);
   if (log === "") return [];
   return log.split("\n").map((line) => {
     const [hash = "", subject = ""] = line.split("\0");

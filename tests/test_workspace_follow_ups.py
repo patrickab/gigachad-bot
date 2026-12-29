@@ -1001,7 +1001,13 @@ def test_a_refused_review_counts_for_nothing(client, pool, factory):
 
 
 @pytest.mark.parametrize(
-    "failure", [engine.EngineUnreached("down"), engine.EngineRejected(409, "a turn is queued", "conflict")], ids=["down", "queued"]
+    "failure",
+    [
+        engine.EngineUnreached("down"),
+        engine.EngineRejected(409, "a turn is queued", "conflict"),
+        engine.EngineRejected(503, "the engine is newer", "client_outdated"),
+    ],
+    ids=["down", "queued", "newer-engine"],
 )
 def test_a_result_the_engine_cannot_take_now_is_offered_again(client, pool, factory, fake_engine, failure):
     _start_review(pool)

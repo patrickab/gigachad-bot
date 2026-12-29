@@ -47,22 +47,22 @@ For a thread, the package merges global, role, project, agent and per-thread set
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:222-233` |
-| [`CORE_METHODS`](harness-bridge/src/pi/wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×1 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` |
-| [`ClientFrame`](harness-bridge/src/pi/wire/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` |
-| [`LineSplitter`](harness-bridge/src/pi/wire/protocol.ts.md#interface-LineSplitter) | class | ×1 | ×1 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` |
+| [`stopService`](harness-bridge/src/pi/client.ts.md#interface-stopService) | function | ×3 | ×3 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:239-250` |
+| [`CORE_METHODS`](harness-bridge/src/pi/wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×1 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:33-39` |
+| [`ClientFrame`](harness-bridge/src/pi/wire/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:62-65` |
+| [`LineSplitter`](harness-bridge/src/pi/wire/protocol.ts.md#interface-LineSplitter) | class | ×1 | ×1 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:117-127` |
 | [`MODEL_REQUEST_METHODS`](harness-bridge/src/pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:241-243` |
-| [`PROTOCOL_VERSION`](harness-bridge/src/pi/wire/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised when the shape of a method or the events of a scope change; a new method needs no raise. | `packages/harness-bridge/src/pi/wire/protocol.ts:27` |
+| [`PROTOCOL_VERSION`](harness-bridge/src/pi/wire/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised when a method is removed or its shape or the events of a scope change; a new method needs no raise. By it a… | `packages/harness-bridge/src/pi/wire/protocol.ts:30` |
 | [`SESSION_METHODS`](harness-bridge/src/pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What a service answers whatever its operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:72-80` |
-| [`ServiceInfo`](harness-bridge/src/pi/wire/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` |
+| [`ServiceInfo`](harness-bridge/src/pi/wire/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:41-51` |
 | [`SessionPageInput`](harness-bridge/src/pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | `cursor`: how many items to skip. | `packages/harness-bridge/src/pi/wire/operations.ts:48` |
-| [`decodeFrameOrNull`](harness-bridge/src/pi/wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×1 | ×1 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` |
+| [`decodeFrameOrNull`](harness-bridge/src/pi/wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×1 | ×1 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:79-86` |
 | [`defaultStateDir`](harness-bridge/src/pi/wire/paths.ts.md#interface-defaultStateDir) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:22-24` |
-| [`encodeFrame`](harness-bridge/src/pi/wire/protocol.ts.md#interface-encodeFrame) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:71-73` |
+| [`encodeFrame`](harness-bridge/src/pi/wire/protocol.ts.md#interface-encodeFrame) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:74-76` |
 | [`pageOf`](harness-bridge/src/values.ts.md#interface-pageOf) | function | ×1 | ×2 | One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`. | `packages/harness-bridge/src/values.ts:41-47` |
 | [`servicePaths`](harness-bridge/src/pi/wire/paths.ts.md#interface-servicePaths) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:30-39` |
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:222-233` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:239-250` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>
@@ -70,7 +70,7 @@ export async function stopService(stateDir: string): Promise<void>
 
 Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already.
 
-**`CORE_METHODS`** · `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` · constant · ×1 files · ×1 uses
+**`CORE_METHODS`** · `packages/harness-bridge/src/pi/wire/protocol.ts:33-39` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CORE_METHODS
@@ -78,13 +78,13 @@ export const CORE_METHODS
 
 Never change their shape: clients of any version replace an older service through them.
 
-**`ClientFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` · type · ×1 files · ×1 uses
+**`ClientFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:62-65` · type · ×1 files · ×1 uses
 
 ```ts
 export type ClientFrame
 ```
 
-**`LineSplitter`** · `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` · class · ×1 files · ×1 uses
+**`LineSplitter`** · `packages/harness-bridge/src/pi/wire/protocol.ts:117-127` · class · ×1 files · ×1 uses
 
 ```ts
 export class LineSplitter
@@ -98,13 +98,14 @@ Splits a stream of text chunks into its lines, holding a partial last one until 
 export const MODEL_REQUEST_METHODS
 ```
 
-**`PROTOCOL_VERSION`** · `packages/harness-bridge/src/pi/wire/protocol.ts:27` · constant · ×1 files · ×1 uses
+**`PROTOCOL_VERSION`** · `packages/harness-bridge/src/pi/wire/protocol.ts:30` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PROTOCOL_VERSION
 ```
 
-Raised when the shape of a method or the events of a scope change; a new method needs no raise.
+Raised when a method is removed or its shape or the events of a scope change; a new method needs no raise. By it a
+client that misses a method knows whether the service or itself is too old.
 
 **`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:72-80` · constant · ×1 files · ×2 uses
 
@@ -114,7 +115,7 @@ export const SESSION_METHODS
 
 What a service answers whatever its operation groups.
 
-**`ServiceInfo`** · `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` · type · ×1 files · ×1 uses
+**`ServiceInfo`** · `packages/harness-bridge/src/pi/wire/protocol.ts:41-51` · type · ×1 files · ×1 uses
 
 ```ts
 export type ServiceInfo
@@ -128,7 +129,7 @@ export type SessionPageInput
 
 `cursor`: how many items to skip.
 
-**`decodeFrameOrNull`** · `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` · function · ×1 files · ×1 uses
+**`decodeFrameOrNull`** · `packages/harness-bridge/src/pi/wire/protocol.ts:79-86` · function · ×1 files · ×1 uses
 
 ```ts
 export function decodeFrameOrNull<Frame extends ClientFrame | ServiceFrame>(line: string): Frame | null
@@ -142,7 +143,7 @@ The frame a line holds, or `null` for a line that is no JSON.
 export function defaultStateDir(agentDir: string): string
 ```
 
-**`encodeFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:71-73` · function · ×1 files · ×1 uses
+**`encodeFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:74-76` · function · ×1 files · ×1 uses
 
 ```ts
 export function encodeFrame(frame: ClientFrame | ServiceFrame): string

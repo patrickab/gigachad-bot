@@ -169,6 +169,7 @@ test("each EngineError code answers the contract's status and error body", async
     conflict: 409,
     unsupported: 409,
     cursor_expired: 410,
+    client_outdated: 503,
     unavailable: 503,
     outdated: 503,
     unauthorized: 502,

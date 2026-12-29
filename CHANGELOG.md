@@ -2,6 +2,23 @@
 
 # 2026-12-29
 
+## fix(factory): a deploy keeps the factory and the engine in step
+
+*Interactive session*
+
+- The factory now updates itself whenever a package it runs on changes, not only when its own code does
+- An agent start that is too old for the agent engine now fails at once and says that a retry helps. Before, it waited forever without starting
+- Factory updates are no longer blocked at random by one unreliable test
+
+<details><summary>What changed</summary>
+
+- The deploy asks the factory which folders it runs on (`release.ts dirs`) and stops before changing production when it gets no answer
+- New engine error `client_outdated` for a program older than the running engine service. Such a program no longer replaces the newer service
+- The engine's protocol version is now 9, and a test fails when a method is removed without raising it
+- The scripted orchestrator of the scenario tests answers the request to close its turn, as a real one does
+
+</details>
+
 ## test(factory): the agent factory's tests share their set-up and repeat no proof
 
 *Brainstorm plan slop-cleanup-factory*

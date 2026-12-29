@@ -23,8 +23,11 @@ export function serviceMethod<Input, Output>(name: string): ServiceMethod<Input,
   return name as ServiceMethod<Input, Output>;
 }
 
-/** Raised when the shape of a method or the events of a scope change; a new method needs no raise. */
-export const PROTOCOL_VERSION = 8;
+/**
+ * Raised when a method is removed or its shape or the events of a scope change; a new method needs no raise. By it a
+ * client that misses a method knows whether the service or itself is too old.
+ */
+export const PROTOCOL_VERSION = 9;
 
 /** Never change their shape: clients of any version replace an older service through them. */
 export const CORE_METHODS = {

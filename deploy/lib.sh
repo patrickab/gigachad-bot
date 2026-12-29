@@ -252,18 +252,20 @@ postgres_profile() {
 }
 
 # Reads changed repository paths on stdin, prints each deploy area they need once, in the order
-# backend, genai-host, factory, frontend, heavy-jobs: deploy_areas
+# backend, genai-host, factory, frontend, heavy-jobs: deploy_areas <folder the factory runs on>...
 # A path no rule names needs the backend (fail safe); docs and tests need nothing.
 deploy_areas() {
-    local path backend=false genai_host=false factory=false frontend=false heavy_jobs=false
+    local path factory_dir backend=false genai_host=false factory=false frontend=false heavy_jobs=false
     while IFS= read -r path; do
         [[ -z $path ]] && continue
-        # agents/ is part of the factory's release; genai-host loads its contracts too.
+        for factory_dir in "$@"; do
+            [[ $path != "$factory_dir"/* ]] || factory=true
+        done
         if [[ $path == agents/*.ts || $path == agents/package.json ]]; then
+            # genai-host loads the agents' contracts
             genai_host=true
-            factory=true
         elif [[ $path == agents/* || $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
-            factory=true
+            : # only the factory runs these
         elif [[ $path == genai-host/* || $path == packages/* ]]; then
             genai_host=true
         elif [[ $path == package.json || $path == bun.lock ]]; then

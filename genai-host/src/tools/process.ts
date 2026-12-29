@@ -766,7 +766,9 @@ function isUnavailableError(error: unknown): boolean {
 }
 
 function isTransientEngineError(error: unknown): boolean {
-  return isUnavailableError(error) || (error instanceof EngineError && error.code === "outdated");
+  // `client_outdated`: genai-host's restart onto the engine's version reports the exit
+  const isVersionMismatch = error instanceof EngineError && (error.code === "outdated" || error.code === "client_outdated");
+  return isUnavailableError(error) || isVersionMismatch;
 }
 
 function describeExit(exit: string): string {

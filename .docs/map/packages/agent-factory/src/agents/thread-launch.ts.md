@@ -33,20 +33,20 @@ Starts a factory agent as an engine thread and records its launch, for every lau
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`endLeftRun`](#interface-endLeftRun) | function | ×3 | ×5 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:217-221` |
-| [`attachAsCreated`](#interface-attachAsCreated) | function | ×2 | ×2 | Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. | `packages/agent-factory/src/agents/thread-launch.ts:240-248` |
+| [`endLeftRun`](#interface-endLeftRun) | function | ×3 | ×5 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:218-222` |
+| [`attachAsCreated`](#interface-attachAsCreated) | function | ×2 | ×2 | Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. | `packages/agent-factory/src/agents/thread-launch.ts:241-249` |
 | [`recordThreadLaunch`](#interface-recordThreadLaunch) | function | ×2 | ×2 | Writes the records of `launch`; call it before the agent's first turn. | `packages/agent-factory/src/agents/thread-launch.ts:67-89` |
-| [`startThread`](#interface-startThread) | function | ×2 | ×2 | Starts a new thread with its first turn and adds it to its session's, waiting while the engine service is too old for… | `packages/agent-factory/src/agents/thread-launch.ts:117-139` |
-| [`writeThreadRecord`](#interface-writeThreadRecord) | function | ×2 | ×2 | Writes the thread's record; what its start alone knows (finding categories, session, contracts) stays when `record`… | `packages/agent-factory/src/agents/thread-launch.ts:210-214` |
+| [`startThread`](#interface-startThread) | function | ×2 | ×2 | Starts a new thread with its first turn and adds it to its session's, waiting while the engine service is too old for… | `packages/agent-factory/src/agents/thread-launch.ts:117-140` |
+| [`writeThreadRecord`](#interface-writeThreadRecord) | function | ×2 | ×2 | Writes the thread's record; what its start alone knows (finding categories, session, contracts) stays when `record`… | `packages/agent-factory/src/agents/thread-launch.ts:211-215` |
 | [`RecordedLaunch`](#interface-RecordedLaunch) | interface | ×1 | ×2 | A recorded launch: give it every event of the agent, then its exit. | `packages/agent-factory/src/agents/thread-launch.ts:60-64` |
-| [`launchFindingCategories`](#interface-launchFindingCategories) | function | ×1 | ×1 | The finding categories of a factory agent of `role` working in the checkout `workspace`. | `packages/agent-factory/src/agents/thread-launch.ts:199-207` |
-| [`takeBackPending`](#interface-takeBackPending) | function | ×1 | ×1 | Takes the thread's pending messages back, so none of them starts a turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:224-237` |
+| [`launchFindingCategories`](#interface-launchFindingCategories) | function | ×1 | ×1 | The finding categories of a factory agent of `role` working in the checkout `workspace`. | `packages/agent-factory/src/agents/thread-launch.ts:200-208` |
+| [`takeBackPending`](#interface-takeBackPending) | function | ×1 | ×1 | Takes the thread's pending messages back, so none of them starts a turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:225-238` |
 | [`ThreadLaunch`](#interface-ThreadLaunch) | interface | ×0 | ×0 | One launch as its records tell it. | `packages/agent-factory/src/agents/thread-launch.ts:45-57` |
 | [`ThreadStart`](#interface-ThreadStart) | interface | ×0 | ×0 | What a new thread starts from. | `packages/agent-factory/src/agents/thread-launch.ts:92-111` |
 
 <a id="interface-endLeftRun"></a>
 
-**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:217-221` · function · ×3 files · ×5 uses
+**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:218-222` · function · ×3 files · ×5 uses
 
 ```ts
 export async function endLeftRun(engine: Engine, thread: SessionId): Promise<string[]>
@@ -56,7 +56,7 @@ Takes the thread's pending messages back, so none of them starts a turn, and end
 
 <a id="interface-attachAsCreated"></a>
 
-**`attachAsCreated`** · `packages/agent-factory/src/agents/thread-launch.ts:240-248` · function · ×2 files · ×2 uses
+**`attachAsCreated`** · `packages/agent-factory/src/agents/thread-launch.ts:241-249` · function · ×2 files · ×2 uses
 
 ```ts
 export async function attachAsCreated(engine: Engine, thread: SessionId, hooks: RunHooks): Promise<void>
@@ -76,18 +76,18 @@ Writes the records of `launch`; call it before the agent's first turn.
 
 <a id="interface-startThread"></a>
 
-**`startThread`** · `packages/agent-factory/src/agents/thread-launch.ts:117-139` · function · ×2 files · ×2 uses
+**`startThread`** · `packages/agent-factory/src/agents/thread-launch.ts:117-140` · function · ×2 files · ×2 uses
 
 ```ts
 export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown> | null>
 ```
 
 Starts a new thread with its first turn and adds it to its session's, waiting while the engine service is too old for
-it; null: cancelled during that wait.
+it; null: cancelled during that wait. Throws at once when this release is too old for the engine service.
 
 <a id="interface-writeThreadRecord"></a>
 
-**`writeThreadRecord`** · `packages/agent-factory/src/agents/thread-launch.ts:210-214` · function · ×2 files · ×2 uses
+**`writeThreadRecord`** · `packages/agent-factory/src/agents/thread-launch.ts:211-215` · function · ×2 files · ×2 uses
 
 ```ts
 export async function writeThreadRecord(thread: SessionId, record: ThreadRecord): Promise<void>
@@ -107,7 +107,7 @@ A recorded launch: give it every event of the agent, then its exit.
 
 <a id="interface-launchFindingCategories"></a>
 
-**`launchFindingCategories`** · `packages/agent-factory/src/agents/thread-launch.ts:199-207` · function · ×1 files · ×1 uses
+**`launchFindingCategories`** · `packages/agent-factory/src/agents/thread-launch.ts:200-208` · function · ×1 files · ×1 uses
 
 ```ts
 export async function launchFindingCategories(workspace: string, role: AgentRole): Promise<FindingCategories>
@@ -117,7 +117,7 @@ The finding categories of a factory agent of `role` working in the checkout `wor
 
 <a id="interface-takeBackPending"></a>
 
-**`takeBackPending`** · `packages/agent-factory/src/agents/thread-launch.ts:224-237` · function · ×1 files · ×1 uses
+**`takeBackPending`** · `packages/agent-factory/src/agents/thread-launch.ts:225-238` · function · ×1 files · ×1 uses
 
 ```ts
 export async function takeBackPending(engine: Engine, thread: SessionId): Promise<string[]>

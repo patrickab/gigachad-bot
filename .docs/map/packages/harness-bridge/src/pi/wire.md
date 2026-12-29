@@ -40,23 +40,23 @@ A running service may be older or newer than the client. A client counts a servi
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`OPERATIONS`](wire/operations.ts.md#interface-OPERATIONS) | constant | ×26 | ×27 |  | `packages/harness-bridge/src/pi/wire/operations.ts:255-284` |
-| [`LineSplitter`](wire/protocol.ts.md#interface-LineSplitter) | class | ×4 | ×4 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` |
+| [`LineSplitter`](wire/protocol.ts.md#interface-LineSplitter) | class | ×4 | ×4 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:117-127` |
 | [`NextAskInput`](wire/operations.ts.md#interface-NextAskInput) | type | ×4 | ×5 | `deciding`: the request ids of the asks the caller is deciding now, which it is not offered again. | `packages/harness-bridge/src/pi/wire/operations.ts:221` |
 | [`SESSION_METHODS`](wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×4 | ×14 | What a service answers whatever its operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:72-80` |
 | [`TURN_LEFT_WITHOUT_END`](wire/operations.ts.md#interface-TURN_LEFT_WITHOUT_END) | constant | ×4 | ×3 | The result of a turn without an end that no process runs any more. | `packages/harness-bridge/src/pi/wire/operations.ts:298-302` |
 | [`ToolGate`](wire/operations.ts.md#interface-ToolGate) | type | ×4 | ×6 | What a session with a `beforeTool` hook is created with. | `packages/harness-bridge/src/pi/wire/operations.ts:54` |
 | [`defaultSessionsDir`](wire/paths.ts.md#interface-defaultSessionsDir) | function | ×4 | ×5 |  | `packages/harness-bridge/src/pi/wire/paths.ts:26-28` |
 | [`BTW_METHODS`](wire/operations.ts.md#interface-BTW_METHODS) | constant | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:216-218` |
-| [`CORE_METHODS`](wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×3 | ×7 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` |
-| [`ClientFrame`](wire/protocol.ts.md#interface-ClientFrame) | type | ×3 | ×5 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` |
+| [`CORE_METHODS`](wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×3 | ×7 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:33-39` |
+| [`ClientFrame`](wire/protocol.ts.md#interface-ClientFrame) | type | ×3 | ×5 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:62-65` |
 | [`MODEL_REQUEST_METHODS`](wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/operations.ts:241-243` |
 | [`RUN_USAGE_METHODS`](wire/operations.ts.md#interface-RUN_USAGE_METHODS) | constant | ×3 | ×3 | A long poll: answers at the next change, or unchanged after a while without one. | `packages/harness-bridge/src/pi/wire/operations.ts:169-171` |
 | [`STEP_HOOK_METHODS`](wire/operations.ts.md#interface-STEP_HOOK_METHODS) | constant | ×3 | ×7 | `nextStep` is a long poll: `null` when no step came meanwhile. | `packages/harness-bridge/src/pi/wire/operations.ts:235-239` |
 | [`ServiceMethod`](wire/protocol.ts.md#interface-ServiceMethod) | type | ×3 | ×8 | The name of a service method; its type carries the method's input and output, which no value holds. | `packages/harness-bridge/src/pi/wire/protocol.ts:19` |
 | [`TOOL_HOOK_METHODS`](wire/operations.ts.md#interface-TOOL_HOOK_METHODS) | constant | ×3 | ×7 | `nextCall` is a long poll: `null` when no call came meanwhile. | `packages/harness-bridge/src/pi/wire/operations.ts:226-230` |
 | [`TURN_CONTROL_METHODS`](wire/operations.ts.md#interface-TURN_CONTROL_METHODS) | constant | ×3 | ×15 |  | `packages/harness-bridge/src/pi/wire/operations.ts:94-102` |
-| [`decodeFrameOrNull`](wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×3 | ×3 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` |
-| [`encodeFrame`](wire/protocol.ts.md#interface-encodeFrame) | function | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:71-73` |
+| [`decodeFrameOrNull`](wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×3 | ×3 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:79-86` |
+| [`encodeFrame`](wire/protocol.ts.md#interface-encodeFrame) | function | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:74-76` |
 | [`servicePaths`](wire/paths.ts.md#interface-servicePaths) | function | ×3 | ×6 |  | `packages/harness-bridge/src/pi/wire/paths.ts:30-39` |
 | [`CHECKPOINT_METHODS`](wire/operations.ts.md#interface-CHECKPOINT_METHODS) | constant | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/operations.ts:196-200` |
 | [`COMMAND_METHODS`](wire/operations.ts.md#interface-COMMAND_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:117-120` |
@@ -71,7 +71,7 @@ A running service may be older or newer than the client. A client counts a servi
 | [`MARK_METHODS`](wire/operations.ts.md#interface-MARK_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:173-176` |
 | [`MODEL_SWITCH_METHODS`](wire/operations.ts.md#interface-MODEL_SWITCH_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:124-126` |
 | [`MOVE_SESSION_METHODS`](wire/operations.ts.md#interface-MOVE_SESSION_METHODS) | constant | ×2 | ×4 | Read-only has a method of its own: an older service would ignore it as a field and give write access. | `packages/harness-bridge/src/pi/wire/operations.ts:147-150` |
-| [`PROTOCOL_VERSION`](wire/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×2 | ×2 | Raised when the shape of a method or the events of a scope change; a new method needs no raise. | `packages/harness-bridge/src/pi/wire/protocol.ts:27` |
+| [`PROTOCOL_VERSION`](wire/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×2 | ×2 | Raised when a method is removed or its shape or the events of a scope change; a new method needs no raise. By it a… | `packages/harness-bridge/src/pi/wire/protocol.ts:30` |
 | [`RENAME_METHODS`](wire/operations.ts.md#interface-RENAME_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:182-184` |
 | [`RESOURCE_USAGE_METHODS`](wire/operations.ts.md#interface-RESOURCE_USAGE_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:245-247` |
 | [`RunUsageReport`](wire/operations.ts.md#interface-RunUsageReport) | type | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:159` |
@@ -79,8 +79,8 @@ A running service may be older or newer than the client. A client counts a servi
 | [`SEND_ONCE_METHODS`](wire/operations.ts.md#interface-SEND_ONCE_METHODS) | constant | ×2 | ×4 | `key`: the caller's own id of the message, unique in the session. | `packages/harness-bridge/src/pi/wire/operations.ts:105-108` |
 | [`SESSION_DELETION_METHODS`](wire/operations.ts.md#interface-SESSION_DELETION_METHODS) | constant | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/operations.ts:209-212` |
 | [`SET_AGENT_METHODS`](wire/operations.ts.md#interface-SET_AGENT_METHODS) | constant | ×2 | ×2 |  | `packages/harness-bridge/src/pi/wire/operations.ts:140-142` |
-| [`ServiceFrame`](wire/protocol.ts.md#interface-ServiceFrame) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:64-67` |
-| [`ServiceInfo`](wire/protocol.ts.md#interface-ServiceInfo) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` |
+| [`ServiceFrame`](wire/protocol.ts.md#interface-ServiceFrame) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:67-70` |
+| [`ServiceInfo`](wire/protocol.ts.md#interface-ServiceInfo) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:41-51` |
 | [`ServiceLaunch`](wire/serviceLaunch.ts.md#interface-ServiceLaunch) | type | ×2 | ×5 | The settings plus what tests add. | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:19-24` |
 | [`ServicePaths`](wire/paths.ts.md#interface-ServicePaths) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/paths.ts:11-20` |
 | [`ServiceSettings`](wire/serviceLaunch.ts.md#interface-ServiceSettings) | type | ×2 | ×6 |  | `packages/harness-bridge/src/pi/wire/serviceLaunch.ts:3-16` |
@@ -108,8 +108,8 @@ A running service may be older or newer than the client. A client counts a servi
 | [`SetModelInput`](wire/operations.ts.md#interface-SetModelInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:122` |
 | [`WireImage`](wire/operations.ts.md#interface-WireImage) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:82` |
 | [`WireMessage`](wire/operations.ts.md#interface-WireMessage) | type | ×1 | ×1 | A message as it crosses the wire: its text parts joined, its image parts as they are. | `packages/harness-bridge/src/pi/wire/operations.ts:85` |
-| [`decodeEngineError`](wire/protocol.ts.md#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:107-111` |
-| [`encodeEngineError`](wire/protocol.ts.md#interface-encodeEngineError) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:102-105` |
+| [`decodeEngineError`](wire/protocol.ts.md#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:110-114` |
+| [`encodeEngineError`](wire/protocol.ts.md#interface-encodeEngineError) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:105-108` |
 | [`servedMethods`](wire/operations.ts.md#interface-servedMethods) | function | ×1 | ×1 | Every method a service with the built-in groups and `extraGroups` answers, besides the core ones. | `packages/harness-bridge/src/pi/wire/operations.ts:292-295` |
 
 **`OPERATIONS`** · `packages/harness-bridge/src/pi/wire/operations.ts:255-284` · constant · ×26 files · ×27 uses
@@ -118,7 +118,7 @@ A running service may be older or newer than the client. A client counts a servi
 export const OPERATIONS
 ```
 
-**`LineSplitter`** · `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` · class · ×4 files · ×4 uses
+**`LineSplitter`** · `packages/harness-bridge/src/pi/wire/protocol.ts:117-127` · class · ×4 files · ×4 uses
 
 ```ts
 export class LineSplitter
@@ -170,7 +170,7 @@ export function defaultSessionsDir(agentDir: string): string
 export const BTW_METHODS
 ```
 
-**`CORE_METHODS`** · `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` · constant · ×3 files · ×7 uses
+**`CORE_METHODS`** · `packages/harness-bridge/src/pi/wire/protocol.ts:33-39` · constant · ×3 files · ×7 uses
 
 ```ts
 export const CORE_METHODS
@@ -178,7 +178,7 @@ export const CORE_METHODS
 
 Never change their shape: clients of any version replace an older service through them.
 
-**`ClientFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` · type · ×3 files · ×5 uses
+**`ClientFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:62-65` · type · ×3 files · ×5 uses
 
 ```ts
 export type ClientFrame
@@ -228,7 +228,7 @@ export const TOOL_HOOK_METHODS
 export const TURN_CONTROL_METHODS
 ```
 
-**`decodeFrameOrNull`** · `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` · function · ×3 files · ×3 uses
+**`decodeFrameOrNull`** · `packages/harness-bridge/src/pi/wire/protocol.ts:79-86` · function · ×3 files · ×3 uses
 
 ```ts
 export function decodeFrameOrNull<Frame extends ClientFrame | ServiceFrame>(line: string): Frame | null
@@ -236,7 +236,7 @@ export function decodeFrameOrNull<Frame extends ClientFrame | ServiceFrame>(line
 
 The frame a line holds, or `null` for a line that is no JSON.
 
-**`encodeFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:71-73` · function · ×3 files · ×3 uses
+**`encodeFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:74-76` · function · ×3 files · ×3 uses
 
 ```ts
 export function encodeFrame(frame: ClientFrame | ServiceFrame): string
@@ -330,13 +330,14 @@ export const MOVE_SESSION_METHODS
 
 Read-only has a method of its own: an older service would ignore it as a field and give write access.
 
-**`PROTOCOL_VERSION`** · `packages/harness-bridge/src/pi/wire/protocol.ts:27` · constant · ×2 files · ×2 uses
+**`PROTOCOL_VERSION`** · `packages/harness-bridge/src/pi/wire/protocol.ts:30` · constant · ×2 files · ×2 uses
 
 ```ts
 export const PROTOCOL_VERSION
 ```
 
-Raised when the shape of a method or the events of a scope change; a new method needs no raise.
+Raised when a method is removed or its shape or the events of a scope change; a new method needs no raise. By it a
+client that misses a method knows whether the service or itself is too old.
 
 **`RENAME_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:182-184` · constant · ×2 files · ×2 uses
 
@@ -382,13 +383,13 @@ export const SESSION_DELETION_METHODS
 export const SET_AGENT_METHODS
 ```
 
-**`ServiceFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:64-67` · type · ×2 files · ×3 uses
+**`ServiceFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:67-70` · type · ×2 files · ×3 uses
 
 ```ts
 export type ServiceFrame
 ```
 
-**`ServiceInfo`** · `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` · type · ×2 files · ×4 uses
+**`ServiceInfo`** · `packages/harness-bridge/src/pi/wire/protocol.ts:41-51` · type · ×2 files · ×4 uses
 
 ```ts
 export type ServiceInfo
@@ -572,13 +573,13 @@ export type WireMessage
 
 A message as it crosses the wire: its text parts joined, its image parts as they are.
 
-**`decodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:107-111` · function · ×1 files · ×1 uses
+**`decodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:110-114` · function · ×1 files · ×1 uses
 
 ```ts
 export function decodeEngineError(error: EncodedEngineError): EngineError
 ```
 
-**`encodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:102-105` · function · ×1 files · ×2 uses
+**`encodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:105-108` · function · ×1 files · ×2 uses
 
 ```ts
 export function encodeEngineError(error: EngineError): EncodedEngineError

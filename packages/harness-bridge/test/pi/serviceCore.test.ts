@@ -572,6 +572,18 @@ describe("Pi service core", () => {
     expect(isProcessAlive(restarted.service.pid)).toBe(true);
   });
 
+  test("a client older than the service is told so at a method the service no longer has, and never replaces it", async () => {
+    const launch = await throwawayLaunch();
+    const newer = await connect({ ...launch, protocolVersion: PROTOCOL_VERSION + 1 });
+    const older = await connect({ ...launch, extraModules: [TEST_MODULE, NEWER_TEST_MODULE] });
+
+    const removedMethod = await rejectionOf(older.call(NEWER_METHOD, null));
+
+    expect(removedMethod.code).toBe("client_outdated");
+    expect(older.service.pid).toBe(newer.service.pid);
+    expect(isProcessAlive(newer.service.pid)).toBe(true);
+  });
+
   test("an event subscription on a connection the service closed reaches the service running now", async () => {
     const launch = await throwawayLaunch();
     const starter = await connect(launch);

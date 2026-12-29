@@ -59,6 +59,7 @@ const STATUS_BY_CODE: Record<ErrorCode, number> = {
   conflict: 409,
   unsupported: 409,
   cursor_expired: 410,
+  client_outdated: 503,
   unavailable: 503,
   outdated: 503,
   // genai-host's own engine token is wrong: a server fault, not the caller's.

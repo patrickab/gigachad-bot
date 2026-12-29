@@ -54,13 +54,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CONFLICT_HINT`](#interface-CONFLICT_HINT) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:78-81` |
+| [`CONFLICT_HINT`](#interface-CONFLICT_HINT) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:79-82` |
 | [`CONFLICT_ONLY`](#interface-CONFLICT_ONLY) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:50-54` |
-| [`FIX_REQUEST`](#interface-FIX_REQUEST) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:74-77` |
+| [`FIX_REQUEST`](#interface-FIX_REQUEST) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:75-78` |
 | [`FOLLOW_SECONDS`](#interface-FOLLOW_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:45` |
 | [`MAX_RETRY_SECONDS`](#interface-MAX_RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:44` |
 | [`MAX_WAKE_TRIES`](#interface-MAX_WAKE_TRIES) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:48` |
-| [`MESSAGE_INTERRUPTED`](#interface-MESSAGE_INTERRUPTED) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:82-85` |
+| [`MESSAGE_INTERRUPTED`](#interface-MESSAGE_INTERRUPTED) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:83-86` |
 | [`MOVE_FAILURE_TRIES`](#interface-MOVE_FAILURE_TRIES) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:49` |
 | [`NOTED_TURN`](#interface-NOTED_TURN) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:66-71` |
 | [`PARK_AFTER`](#interface-PARK_AFTER) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:47` |
@@ -69,18 +69,18 @@ Facts:
 | [`POLL_SECONDS`](#interface-POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:43` |
 | [`REPORT_TURN`](#interface-REPORT_TURN) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:59-65` |
 | [`REQUESTED_TURN`](#interface-REQUESTED_TURN) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:72` |
-| [`ReportedTips`](#interface-ReportedTips) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:635` |
-| [`advance`](#interface-advance) | function | ×0 | ×0 | Take the next step of every pending follow-up and due worktree request, but for those another round is at. | `src/lib/threads/workspace_follow_ups.py:149-153` |
-| [`carry_on_forever`](#interface-carry_on_forever) | function | ×0 | ×0 | Advance the pending follow-ups, follow the target branches and park unused workspaces. | `src/lib/threads/workspace_follow_ups.py:770-778` |
-| [`follow_targets`](#interface-follow_targets) | function | ×0 | ×0 | Report moved target branches and have recorded conflicts resolved, for this backend's open workspaces. | `src/lib/threads/workspace_follow_ups.py:638-643` |
+| [`ReportedTips`](#interface-ReportedTips) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:636` |
+| [`advance`](#interface-advance) | function | ×0 | ×0 | Take the next step of every pending follow-up and due worktree request, but for those another round is at. | `src/lib/threads/workspace_follow_ups.py:150-154` |
+| [`carry_on_forever`](#interface-carry_on_forever) | function | ×0 | ×0 | Advance the pending follow-ups, follow the target branches and park unused workspaces. | `src/lib/threads/workspace_follow_ups.py:771-779` |
+| [`follow_targets`](#interface-follow_targets) | function | ×0 | ×0 | Report moved target branches and have recorded conflicts resolved, for this backend's open workspaces. | `src/lib/threads/workspace_follow_ups.py:639-644` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:41` |
-| [`park_unused`](#interface-park_unused) | function | ×0 | ×0 | Give back the slot of every workspace of this backend that rested for `PARK_AFTER`; failures are only logged. | `src/lib/threads/workspace_follow_ups.py:715-723` |
-| [`report_moved_targets`](#interface-report_moved_targets) | function | ×0 | ×0 | Tell the factory each target whose tip is not in *reported*, and add it there unless that failed. | `src/lib/threads/workspace_follow_ups.py:646-660` |
-| [`tell_conflicts`](#interface-tell_conflicts) | function | ×0 | ×0 | Have each idle agent resolve the conflict the factory recorded; failures are only logged. | `src/lib/threads/workspace_follow_ups.py:663-669` |
+| [`park_unused`](#interface-park_unused) | function | ×0 | ×0 | Give back the slot of every workspace of this backend that rested for `PARK_AFTER`; failures are only logged. | `src/lib/threads/workspace_follow_ups.py:716-724` |
+| [`report_moved_targets`](#interface-report_moved_targets) | function | ×0 | ×0 | Tell the factory each target whose tip is not in *reported*, and add it there unless that failed. | `src/lib/threads/workspace_follow_ups.py:647-661` |
+| [`tell_conflicts`](#interface-tell_conflicts) | function | ×0 | ×0 | Have each idle agent resolve the conflict the factory recorded; failures are only logged. | `src/lib/threads/workspace_follow_ups.py:664-670` |
 
 <a id="interface-CONFLICT_HINT"></a>
 
-**`CONFLICT_HINT`** · `src/lib/threads/workspace_follow_ups.py:78-81` · constant · ×0 files · ×0 uses
+**`CONFLICT_HINT`** · `src/lib/threads/workspace_follow_ups.py:79-82` · constant · ×0 files · ×0 uses
 
 ```python
 CONFLICT_HINT
@@ -96,7 +96,7 @@ CONFLICT_ONLY
 
 <a id="interface-FIX_REQUEST"></a>
 
-**`FIX_REQUEST`** · `src/lib/threads/workspace_follow_ups.py:74-77` · constant · ×0 files · ×0 uses
+**`FIX_REQUEST`** · `src/lib/threads/workspace_follow_ups.py:75-78` · constant · ×0 files · ×0 uses
 
 ```python
 FIX_REQUEST
@@ -128,7 +128,7 @@ MAX_WAKE_TRIES
 
 <a id="interface-MESSAGE_INTERRUPTED"></a>
 
-**`MESSAGE_INTERRUPTED`** · `src/lib/threads/workspace_follow_ups.py:82-85` · constant · ×0 files · ×0 uses
+**`MESSAGE_INTERRUPTED`** · `src/lib/threads/workspace_follow_ups.py:83-86` · constant · ×0 files · ×0 uses
 
 ```python
 MESSAGE_INTERRUPTED
@@ -200,7 +200,7 @@ REQUESTED_TURN
 
 <a id="interface-ReportedTips"></a>
 
-**`ReportedTips`** · `src/lib/threads/workspace_follow_ups.py:635` · constant · ×0 files · ×0 uses
+**`ReportedTips`** · `src/lib/threads/workspace_follow_ups.py:636` · constant · ×0 files · ×0 uses
 
 ```python
 ReportedTips
@@ -208,7 +208,7 @@ ReportedTips
 
 <a id="interface-advance"></a>
 
-**`advance`** · `src/lib/threads/workspace_follow_ups.py:149-153` · function · ×0 files · ×0 uses
+**`advance`** · `src/lib/threads/workspace_follow_ups.py:150-154` · function · ×0 files · ×0 uses
 
 ```python
 async def advance(pool: ConnectionPool) -> None
@@ -218,7 +218,7 @@ Take the next step of every pending follow-up and due worktree request, but for 
 
 <a id="interface-carry_on_forever"></a>
 
-**`carry_on_forever`** · `src/lib/threads/workspace_follow_ups.py:770-778` · function · ×0 files · ×0 uses
+**`carry_on_forever`** · `src/lib/threads/workspace_follow_ups.py:771-779` · function · ×0 files · ×0 uses
 
 ```python
 async def carry_on_forever(pool: ConnectionPool) -> None
@@ -228,7 +228,7 @@ Advance the pending follow-ups, follow the target branches and park unused works
 
 <a id="interface-follow_targets"></a>
 
-**`follow_targets`** · `src/lib/threads/workspace_follow_ups.py:638-643` · function · ×0 files · ×0 uses
+**`follow_targets`** · `src/lib/threads/workspace_follow_ups.py:639-644` · function · ×0 files · ×0 uses
 
 ```python
 async def follow_targets(pool: ConnectionPool, reported: ReportedTips) -> None
@@ -246,7 +246,7 @@ log
 
 <a id="interface-park_unused"></a>
 
-**`park_unused`** · `src/lib/threads/workspace_follow_ups.py:715-723` · function · ×0 files · ×0 uses
+**`park_unused`** · `src/lib/threads/workspace_follow_ups.py:716-724` · function · ×0 files · ×0 uses
 
 ```python
 async def park_unused(pool: ConnectionPool) -> None
@@ -256,7 +256,7 @@ Give back the slot of every workspace of this backend that rested for `PARK_AFTE
 
 <a id="interface-report_moved_targets"></a>
 
-**`report_moved_targets`** · `src/lib/threads/workspace_follow_ups.py:646-660` · function · ×0 files · ×0 uses
+**`report_moved_targets`** · `src/lib/threads/workspace_follow_ups.py:647-661` · function · ×0 files · ×0 uses
 
 ```python
 async def report_moved_targets(workspaces: list[RestingWorkspace], reported: ReportedTips) -> None
@@ -266,7 +266,7 @@ Tell the factory each target whose tip is not in *reported*, and add it there un
 
 <a id="interface-tell_conflicts"></a>
 
-**`tell_conflicts`** · `src/lib/threads/workspace_follow_ups.py:663-669` · function · ×0 files · ×0 uses
+**`tell_conflicts`** · `src/lib/threads/workspace_follow_ups.py:664-670` · function · ×0 files · ×0 uses
 
 ```python
 async def tell_conflicts(pool: ConnectionPool, workspaces: list[RestingWorkspace]) -> None

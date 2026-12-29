@@ -70,7 +70,8 @@ NOTED_TURN = (
     "notes ask for, call `request_worktree` with the task last. Your notes for after the merge:"
 )
 REQUESTED_TURN = "The user did not write: this is the worktree you asked for. Go on with your task now:"
-_ENGINE_CONFLICT = "conflict"
+# Refusals that come before the engine takes anything.
+_UNDELIVERED_CODES = frozenset({"conflict", "client_outdated"})
 FIX_REQUEST = (
     "Merging this workspace failed. Fix the cause and commit the fix; the merge starts again by itself once you are done. "
     "What failed:"
@@ -84,14 +85,14 @@ MESSAGE_INTERRUPTED = (
     "the session, then start the merge again."
 )
 _ENGINE_FAILURES = (engine.EngineRejected, engine.EngineUnavailable, engine.EngineBadResponse, engine.ThreadNotFound)
-# With `_ENGINE_CONFLICT`, the only failures that prove the engine did not take the text.
+# With `_UNDELIVERED_CODES`, the only failures that prove the engine did not take the text.
 _UNDELIVERED = (engine.EngineUnreached, engine.EngineOutdated)
 _FACTORY_FAILURES = (FactoryCallError, FactoryCliMissing)
 _UNREADABLE_WORKSPACE = (*_FACTORY_FAILURES, UpstreamContractError, UpstreamRequestFailed)
 
 
 def _is_undelivered(exc: Exception) -> bool:
-    return isinstance(exc, _UNDELIVERED) or getattr(exc, "code", None) == _ENGINE_CONFLICT
+    return isinstance(exc, _UNDELIVERED) or getattr(exc, "code", None) in _UNDELIVERED_CODES
 
 
 @dataclass(frozen=True)

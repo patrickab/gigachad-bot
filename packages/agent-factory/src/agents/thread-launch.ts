@@ -112,7 +112,7 @@ export interface ThreadStart {
 
 /**
  * Starts a new thread with its first turn and adds it to its session's, waiting while the engine service is too old for
- * it; null: cancelled during that wait.
+ * it; null: cancelled during that wait. Throws at once when this release is too old for the engine service.
  */
 export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown> | null> {
   const grantedTools = start.roleFile.serverTools[TOOL_SERVER_NAME] ?? [];
@@ -129,8 +129,9 @@ export async function startThread(engine: Engine, start: ThreadStart): Promise<R
     try {
       return await tryStartThread(engine, start, record);
     } catch (error) {
-      const isEngineOutdated = error instanceof EngineError && error.code === "outdated";
-      if (!isEngineOutdated) throw error;
+      if (!(error instanceof EngineError)) throw error;
+      if (error.code === "client_outdated") throw new FactoryError("failed", `this run's factory release is too old for the running engine service; a retry starts on the current release: ${error.message}`);
+      if (error.code !== "outdated") throw error;
     }
     if (!isWaitTold) start.onEngineWait(OUTDATED_ENGINE_WAIT);
     isWaitTold = true;

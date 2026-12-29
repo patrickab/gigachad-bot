@@ -852,6 +852,7 @@ const engine = await connectPi({
 - It keeps the environment and `piCommand` of the client that started it: a later client's `piCommand` does not change a running service
 - Two consumers on one state dir see the same sessions and events
 - Replacement: a client that meets an older service (a lower protocol version, or a method missing that the client serves) asks it to stop and starts its own. A service with a running turn refuses and stays in use until it is idle (see "Limits"). A client with `runningServiceOnly` uses the older service as it is; the methods that service lacks reject `outdated`
+- A client older than the service uses it as it is and never replaces it. A method the service no longer has rejects `client_outdated`: only a restart of the client on the current version helps. This rests on `PROTOCOL_VERSION`, which every removal of a method raises
 - Replacement after a code change: neither the protocol version nor the methods show a change inside the service, so without `replaceOutdatedSources` it keeps running the old code
   - The service reports a fingerprint of the sources it was started from: this package's `src` and its extra service modules, not the installed packages
   - A client with the option compares it, instead of version and methods, with the fingerprint of its own process; a differing or missing one counts as older
