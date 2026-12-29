@@ -3,8 +3,9 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { addFindings, startExploration } from "memory-store/exploration";
 import { repoStoreName, writeOverview } from "memory-store/repo-map";
-import { agentMapView, goalMap, taskMap } from "./context-map.ts";
+import { agentMapView, goalMap, goalNamesMapDirectory, taskMap } from "./context-map.ts";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 
@@ -84,6 +85,72 @@ test("goalMap, the map of orchestrator, architect and planner: the index of dire
   const views = map.inputs.mapViews ?? "";
   expect(views.indexOf("PI-OVERVIEW")).toBeLessThan(views.indexOf("SRC-OVERVIEW"));
   expect(views).toContain("a.ts");
+});
+
+/** A log of `repo` holding one finding per file of `evidenceFiles`, `finding-1` first. */
+async function findingLog(repo: string, evidenceFiles: string[]): Promise<string> {
+  const repository = await repoStoreName(repo);
+  const log = `${repository}/explorations/audit`;
+  await startExploration(log, { goal: "Audit", yardstick: "Worth it", repository });
+  const proposals = evidenceFiles.map((file, index) => ({
+    title: `Finding ${index}`, problem: "A problem", category: "slop", impact: "medium" as const, area: "", boundary: [], evidence: [{ file, line: 1 }],
+  }));
+  await addFindings(log, proposals, "finder");
+  return log;
+}
+
+const deliveredDirectories = async (repo: string, goal: string): Promise<string[]> =>
+  (await goalMap(repo, goal)).delivered.map(({ directory }) => directory);
+
+test("goalMap of a goal that names findings: the directories named outside Constraints, then those of their evidence, most findings first", async () => {
+  const repo = await mapRepo();
+  const log = await findingLog(repo, ["lib/c.ts", "src/pi/b.ts", "src/pi/gone/x.ts"]);
+  const references = [
+    "Fix finding-1, finding-2 and finding-3.",
+    "Finding-1 and finding-2 and Finding-3",
+    "these findings for this goal: 1 2 3",
+    "about tests and test helpers: findings 1 2 3",
+    "Findings 1, 2 and 3",
+  ];
+
+  for (const reference of references) {
+    const goal = `${reference}\nThe log is ${log}; write finding-<number> in the commit.\n## Constraints\nDo not touch src/.`;
+    expect([reference, await deliveredDirectories(repo, goal)]).toEqual([reference, ["src/pi", "lib"]]);
+  }
+  expect(await deliveredDirectories(repo, `Start in src/a.ts with findings 1 2 3 of ${log}.`)).toEqual(["src", "src/pi", "lib"]);
+  const map = await goalMap(repo, `finding-2 of ${log}`);
+  expect(map.inputs.mapViews).toContain("PI-OVERVIEW");
+  expect(map.inputs.mapViews).not.toContain("b.ts");
+});
+
+test("goalMap of a goal without findings: full views of the directories named outside Constraints, short ones of those only Constraints names", async () => {
+  const repo = await mapRepo();
+  const goal = "## Constraints\nKeep lib/ as it is.\n## Work\nChange src/pi/.";
+
+  const map = await goalMap(repo, goal);
+
+  expect(map.delivered.map(({ directory }) => directory)).toEqual(["src/pi", "lib"]);
+  expect(map.inputs.mapViews).toContain("b.ts");
+  expect(map.inputs.mapViews).not.toContain("c.ts");
+});
+
+test("goalMap with a finding log that cannot be read keeps the index and the views of the directories the goal names", async () => {
+  const repo = await mapRepo();
+  const log = await findingLog(repo, ["lib/c.ts"]);
+  writeFileSync(join(process.env.MEMORY_STORE_ROOT as string, log, "findings.jsonl"), "damaged\n");
+
+  const map = await goalMap(repo, `Fix finding-1 of ${log} in src/pi/.`);
+
+  expect(map.inputs.mapIndex).toContain("pi/");
+  expect(map.delivered.map(({ directory }) => directory)).toEqual(["src/pi"]);
+  expect(map.inputs.mapViews).toContain("b.ts");
+});
+
+test("goalNamesMapDirectory counts a path under Constraints and no finding", async () => {
+  const repo = await mapRepo();
+
+  expect(await goalNamesMapDirectory(repo, "## Constraints\nDo not touch lib/.")).toBe(true);
+  expect(await goalNamesMapDirectory(repo, "Fix finding-1 and finding-2.")).toBe(false);
 });
 
 test("taskMap gives the writer instructions exactly when the store holds INSTRUCTIONS.md", async () => {

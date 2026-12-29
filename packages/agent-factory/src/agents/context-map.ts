@@ -1,20 +1,23 @@
 /**
  * The map parts of a launch context, from the `repo-map` package's index and views, with the directories whose views
  * they deliver for the map-use log (`deliveredUses`, `map-use.ts`; the index counts as no delivery):
- * - `goalMap` (orchestrator, architect, planner): the index of directories only, and the `full` views of the
- *   directories a goal names
- * - `goalNamesMapDirectory`: whether a goal names any, by the same rule; the orchestrator's model tier depends on it
+ * - `goalMap` (orchestrator, architect, planner): the index of directories only, and views chosen by the goal:
+ *   - findings named by number with file evidence: `description` views, within a token budget, of the directories named
+ *     outside the Constraints sections, then of the evidence
+ *   - else `full` views of the directories named outside Constraints, `description` views of those only named there
+ * - `goalNamesMapDirectory`: whether a goal names any directory, Constraints included; the orchestrator's model tier depends on it
  * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `description` views of the task's
  *   directories, and the repository owner's writer instructions for file notes (only the scout's context takes them);
  *   an overview a scout may write is shown whole, with the version a write names
  * - A map or instructions that cannot be read never fail a launch: the part names the error
  * - `agentMapView` (`map.agentView`): every part a role's launch may hold, rendered as above, with token estimates
  * - Each reads the map once and projects index and views from that read: `readDirectories`, which opens no note log, or
- *   the whole `readRepository` where `full` views are shown
+ *   the whole `readRepository` where `full` views may be shown
  * - Used by the launches of those roles (`wave/`, `plan/`, `task/`, `workspace/`, scouts) and `actions/actions-map.ts`
  */
 import { statSync } from "node:fs";
 import { join, posix } from "node:path";
+import { readFindings, readReportedFindings, type Finding } from "memory-store/exploration";
 import {
   directoryMapViewOf,
   headCommit,
@@ -45,6 +48,12 @@ export type DeliveredOverview = { directory: string; overview: OverviewState };
 export type MapContext = { inputs: Partial<Record<ContextInput, string>>; delivered: DeliveredOverview[] };
 
 const ROOT_DIRECTORY: DirectoryPath = "";
+/** The most the views of a goal with findings take together. */
+const FINDING_VIEWS_MAX_TOKENS = 6000;
+
+/** `finding-7`, or `findings` before a list of numbers such as `for this goal: 1 2 and 3`. */
+const FINDING_REFERENCE = /\bfinding-(\d+)|\bfindings?(?=[\s:])(?:[^\d\n.;]*:)?\s*(\d+(?:[\s,]+(?:and\s+)?\d+)*)/gi;
+const CONSTRAINTS_HEADING = /^#{1,6}[ \t]+Constraints[ \t]*$/im;
 
 /** The `delivered` lines of a launch context's map, for `recordMapUse`. */
 export function deliveredUses(delivered: readonly DeliveredOverview[], role: AgentRole, session: string): MapUse[] {
@@ -62,8 +71,15 @@ const parentOf = (path: string): DirectoryPath => (path.includes("/") ? posix.di
 
 const directoryPathsOf = (read: Pick<DirectoriesRead, "directories">): DirectoryPath[] => read.directories.map((directory) => directory.path);
 
+/** `directory`, else its nearest ancestor that is one of `mapDirectories`. */
+function nearestMapDirectory(directory: DirectoryPath, mapDirectories: ReadonlySet<DirectoryPath>): DirectoryPath {
+  let candidate = directory;
+  while (candidate !== ROOT_DIRECTORY && !mapDirectories.has(candidate)) candidate = parentOf(candidate);
+  return candidate;
+}
+
 /** The `description` views of `directories`, each a directory of `read`. */
-function descriptionViewsOf(read: DirectoriesRead, directories: readonly DirectoryPath[]): DirectoryMapView[] {
+function descriptionViewsOf(read: Pick<DirectoriesRead, "directories">, directories: readonly DirectoryPath[]): DirectoryMapView[] {
   return directories.map((directory) => directoryMapViewOf(read, directory, "description") as DirectoryMapView);
 }
 
@@ -126,14 +142,12 @@ async function taskDirectoriesMap(
   try {
     const read = await readDirectories(dir, await mapReadOptions(dir, commit));
     const mapDirectories = new Set(directoryPathsOf(read));
-    const nearestMapDirectory = (path: string): DirectoryPath => {
+    const taskDirectory = (path: string): DirectoryPath => {
       const trimmed = path.replace(/^\.\//, "").replace(/\/+$/, "");
       const isDirectory = path.endsWith("/") || statSync(join(dir, trimmed), { throwIfNoEntry: false })?.isDirectory() === true;
-      let directory = isDirectory ? trimmed : parentOf(trimmed);
-      while (directory !== ROOT_DIRECTORY && !mapDirectories.has(directory)) directory = parentOf(directory);
-      return directory;
+      return nearestMapDirectory(isDirectory ? trimmed : parentOf(trimmed), mapDirectories);
     };
-    const taskDirectories = paths.length === 0 ? [ROOT_DIRECTORY] : [...new Set(paths.map(nearestMapDirectory))];
+    const taskDirectories = paths.length === 0 ? [ROOT_DIRECTORY] : [...new Set(paths.map(taskDirectory))];
     const views = descriptionViewsOf(read, taskDirectories);
     return mapContext(repositoryIndexOf(read, { files: false }), views, renderTaskViews(read, views, writableDirectories));
   } catch (error) {
@@ -150,7 +164,8 @@ const tokensOf = (parts: readonly MapViewPart[]): number => parts.reduce((sum, p
 /**
  * What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: the index of
  * directories) and one part per directory a goal or task may name
- * (`on-demand`: its view at the role's detail), each rendered exactly as `goalMap` and `taskMap` render it.
+ * (`on-demand`: its view at the role's detail), each rendered exactly as `taskMap` and, for a goal without findings,
+ * `goalMap` render it.
  * - A map that cannot be read answers no parts and a `note` naming the error
  */
 export async function agentMapView(dir: string, role: MapViewRole): Promise<MapAgentView> {
@@ -200,11 +215,66 @@ function goalDirectories(read: Pick<DirectoriesRead, "directories">, goal: strin
   return [...new Set(namedDirectories)];
 }
 
-/** The map of a goal: the index of directories and the `full` views of the directories the goal names (`goalDirectories`). */
+/** `goal` without its Constraints sections, each reaching from its heading to the next one. */
+function withoutConstraints(goal: string): string {
+  const sections = goal.split(/^(?=#{1,6}[ \t])/m);
+  return sections.filter((section) => !CONSTRAINTS_HEADING.test(section)).join("");
+}
+
+/**
+ * The findings `goal` names by number, from the log it names, else from those reported in `repository`; none when that
+ * log cannot be read, so a launch never fails on it.
+ */
+async function namedFindings(goal: string, repository: string): Promise<Finding[]> {
+  const numberLists = Array.from(goal.matchAll(FINDING_REFERENCE), ([, single, list]) => single ?? list!);
+  const ids = new Set(numberLists.flatMap((list) => list.match(/\d+/g)!).map((number) => `finding-${number}`));
+  if (ids.size === 0) return [];
+  const log = goalPathTokens(goal).find((token) => /^[\w.-]+\/explorations\/[\w.-]+$/.test(token));
+  try {
+    const findings = log === undefined ? await readReportedFindings(repository) : await readFindings(log);
+    return findings.filter((finding) => ids.has(finding.id));
+  } catch {
+    return [];
+  }
+}
+
+/** The map directories of the files in the evidence of `findings`, those with the most findings first. */
+function evidenceDirectories(read: Pick<DirectoriesRead, "directories">, findings: readonly Finding[]): DirectoryPath[] {
+  const mapDirectories = new Set(directoryPathsOf(read));
+  const findingCounts = new Map<DirectoryPath, number>();
+  for (const finding of findings) {
+    const directories = finding.evidence.flatMap((entry) => ("file" in entry ? nearestMapDirectory(parentOf(entry.file), mapDirectories) : []));
+    for (const directory of new Set(directories)) findingCounts.set(directory, (findingCounts.get(directory) ?? 0) + 1);
+  }
+  return [...findingCounts.keys()].sort((left, right) => findingCounts.get(right)! - findingCounts.get(left)!);
+}
+
+/** The leading `views` whose estimated tokens together stay within `maxTokens`. */
+function viewsWithinBudget(views: DirectoryMapView[], maxTokens: number): DirectoryMapView[] {
+  let tokens = 0;
+  const firstOverBudget = views.findIndex((view) => (tokens += estimatedTokens(renderMapViews([view]))) > maxTokens);
+  return firstOverBudget === -1 ? views : views.slice(0, firstOverBudget);
+}
+
+/** The directory views a goal that names `findings` starts from (the header says which). */
+function goalViews(snapshot: RepositorySnapshot, goal: string, findings: readonly Finding[]): DirectoryMapView[] {
+  const namedOutsideConstraints = goalDirectories(snapshot, withoutConstraints(goal));
+  const evidenced = evidenceDirectories(snapshot, findings);
+  if (evidenced.length > 0) {
+    const directories = [...new Set([...namedOutsideConstraints, ...evidenced])];
+    return viewsWithinBudget(descriptionViewsOf(snapshot, directories), FINDING_VIEWS_MAX_TOKENS);
+  }
+  const namedOnlyInConstraints = goalDirectories(snapshot, goal).filter((directory) => !namedOutsideConstraints.includes(directory));
+  return [...fullViewsOf(snapshot, namedOutsideConstraints), ...descriptionViewsOf(snapshot, namedOnlyInConstraints)];
+}
+
+/** The map of a goal: the index of directories and the views the goal starts from (`goalViews`). */
 export async function goalMap(dir: string, goal: string, commit?: string): Promise<MapContext> {
   try {
-    const snapshot = await readRepository(dir, await mapReadOptions(dir, commit));
-    return mapContext(repositoryIndexOf(snapshot, { files: false }), fullViewsOf(snapshot, goalDirectories(snapshot, goal)));
+    const options = await mapReadOptions(dir, commit);
+    const snapshot = await readRepository(dir, options);
+    const findings = await namedFindings(goal, options.store);
+    return mapContext(repositoryIndexOf(snapshot, { files: false }), goalViews(snapshot, goal, findings));
   } catch (error) {
     return unreadableMap(error);
   }
