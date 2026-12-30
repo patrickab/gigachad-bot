@@ -30,15 +30,15 @@ export async function waveFindings({ id, repo }: { id: string; repo: string }): 
     .map(({ id, category, impact, title, task }) => ({ id, category, impact, title, task: task || null }));
 }
 
-/** `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its agents and what their numbers could not know. */
+/** `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request, files and reads, its agents and what their numbers could not know. */
 export async function waveDetail(id: string) {
   const file = await findWave(id);
   const { view, agents, unknown } = await lookWave(file.declaration.id, (await listReadableWaves({ scope: "open" })).waves);
   const { fold } = await readWave(view.id);
   const tasks = view.tasks.map((task) => {
     const folded = fold.tasks.find((candidate) => candidate.key === task.key)!;
-    const { files } = folded;
-    return { ...task, request: taskMarkdown(folded), ...(files === undefined ? {} : { files }) };
+    const { files, reads } = folded;
+    return { ...task, request: taskMarkdown(folded), ...(files === undefined ? {} : { files }), ...(reads === undefined ? {} : { reads }) };
   });
   return { wave: { ...view, tasks, taskReviews: fold.taskReviews.map(publishedReview), contracts: fold.contracts ?? [], findings: await waveFindings(file.declaration) }, agents, unknown };
 }

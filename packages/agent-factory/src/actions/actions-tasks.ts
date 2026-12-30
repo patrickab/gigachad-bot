@@ -12,8 +12,9 @@
  * - `tasks.wait`'s text names a refused landing of a watched workspace; its `attention` does not, as that would end a
  *   wait whose tasks still run
  */
+import { reads } from "agent-definitions/contracts";
 import { arr, bool, int, oneOf, opt, type Static, str } from "harness-bridge/schema";
-import { action, ID, namespace, primaryOf, QUESTION_ID, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
+import { action, ID, namespace, newPathRows, primaryOf, QUESTION_ID, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
 import { TASK_ROLES, THINKING_LEVELS, TIERS, type ListedTask, type TaskListRow, type TaskView } from "../answers.ts";
 import type { listedTasksSchema, removedTaskSchema, taskDiffBaseSchema, taskLocationSchema } from "../answer-schemas.ts";
 import { decision, proofCard, taskCard, taskState, waveCard, waveState, workspaceCard } from "../views/cards.ts";
@@ -430,18 +431,18 @@ export const TASKS = namespace({
       },
     }),
     "tasks.update": action({
-      summary: "Change a task of a wave: a pending one's title, after, files, model, review or body, a started one's body",
+      summary: "Change a task of a wave: a pending one's title, after, files, reads, model, review or body, a started one's body",
       help: [
         "- Name the task by `id` (waves.get shows it) or by `wave` and `key`, exactly one way",
-        "- Give at least one of title, after, files, model, review or a body field; each given field replaces that field whole",
+        "- Give at least one of title, after, files, reads, model, review or a body field; each given field replaces that field whole",
         "- Body: `request` for a text task; `change`, `contracts`, `tests` for a structured one; a field of the other kind is invalid",
         "- `after`: keys of the same wave; a cycle is invalid. `model`: a tier, checked against the wave's overrides",
-        "- `files`: the repository paths the task changes (a directory ends in /), as in waves.add",
+        "- `files`: the repository paths the task changes (a directory ends in /); `reads`: what else its coder should know, never the same path in both; both as in waves.add",
         "- An `after` or `files` that leaves two open tasks sharing a file without an order is refused",
         "- Pending task: one `update` event, the wave runner poked (a new `after` may let it start)",
         "- Started task: only body fields, while its wave is orchestrating or building and the task is not done, cancelled or merging; its coder is sent the changed parts of its text, old and new. The orchestrator is not told",
-        "- Answers `{wave, key, changed, told, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed",
-        "- Refused: the wave is merged or cancelled; the task was dropped; title, after, files, model or review of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
+        "- Answers `{wave, key, changed, told, newPaths, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed; `newPaths` names the given paths in files and reads that the wave's central branch lacks, never refused",
+        "- Refused: the wave is merged or cancelled; the task was dropped; title, after, files, reads, model or review of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
       ].join("\n"),
       params: {
         id: opt({ ...ID, description: "The task, pending ones too; or name it by wave and key" }),
@@ -449,7 +450,8 @@ export const TASKS = namespace({
         title: opt(str()),
         ...TASK_BODY_PROPERTIES,
         after: opt(arr(str(), { description: "Keys of the same wave" })),
-        files: opt(arr(str(), { description: "Repository paths the task changes; a directory ends in /" })),
+        files: opt(arr(str(), { description: "Repository paths the task changes; a directory ends in /. What else its coder should know goes in reads, never the same path in both" })),
+        reads: opt(reads),
         model: opt(oneOf(WAVE_TIERS, { description: "The tier a task's coder runs on" })),
         review: opt(bool({ description: TASK_REVIEW })),
       },
@@ -457,14 +459,17 @@ export const TASKS = namespace({
       repair: true,
       run: (params, { env }) => updateTask(params, env),
       view: (result, params) => {
-        if (!result.changed) return decision(waveCard(result.wave, ""), `task ${result.key}: nothing changed`, undefined, []);
+        const newPaths = newPathRows(result.newPaths);
+        if (!result.changed) return decision(waveCard(result.wave, ""), `task ${result.key}: nothing changed`, undefined, newPaths);
         const rows = [
           ...(params.title !== undefined ? [{ label: "title", text: params.title }] : []),
           ...(params.after !== undefined ? [{ label: "after", text: params.after.join(", ") || "none" }] : []),
           ...(params.files !== undefined ? [{ label: "files", text: params.files.join(", ") || "none" }] : []),
+          ...(params.reads !== undefined ? [{ label: "reads", text: params.reads.map(({ path }) => path).join(", ") || "none" }] : []),
           ...(params.model !== undefined ? [{ label: "model", text: params.model }] : []),
           ...(params.review !== undefined ? [{ label: "review", text: params.review ? "before it merges" : "none of its own" }] : []),
           ...(result.told ? [{ label: "coder", text: "told the changed parts" }] : []),
+          ...newPaths,
         ];
         return decision(waveCard(result.wave, ""), `updated task ${result.key} of wave ${result.wave.tag}`, result.request, rows);
       },

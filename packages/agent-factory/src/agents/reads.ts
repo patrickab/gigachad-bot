@@ -16,6 +16,7 @@ export function requireReads(reads: Reads, where: string): void {
 
 /** Those of `paths` that `commit` of `repo` holds neither as file nor as folder, each once, as given. Also right for paths the map leaves out. */
 export async function newPathsOf(repo: string, commit: string, paths: readonly string[]): Promise<string[]> {
+  if (paths.length === 0) return [];
   const entries = nulList(await git(runCommand, repo, ["ls-tree", "-r", "-t", "-z", commit]));
   const held = new Set(["./"]);
   for (const entry of entries) {
