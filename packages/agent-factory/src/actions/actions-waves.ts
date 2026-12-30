@@ -10,7 +10,8 @@
  */
 import { COMMIT_TITLE_RULE } from "agent-definitions/contracts";
 import { arr, bool, oneOf, opt, str } from "harness-bridge/schema";
-import { action, namespace, newPathRows, primaryOf, QUESTION_ID, REPO, TAG, tagParam, WAVE_ID, WAVE_TASK_ITEM } from "./action.ts";
+import { action, namespace, primaryOf, QUESTION_ID, REPO, TAG, tagParam, WAVE_ID, WAVE_TASK_ITEM } from "./action.ts";
+import { newPathRows } from "../agents/reads.ts";
 import { THINKING_LEVELS, WAVES_LIST_FULL_PARTS, WAVES_LIST_SHORT_PARTS, type WavesListAnswer, type WavesListPartsAnswer, type WorkGraph } from "../answers.ts";
 import { decision, waveCard, waveState, waveTableCard } from "../views/cards.ts";
 import { standingText } from "../views/plan-answer.ts";

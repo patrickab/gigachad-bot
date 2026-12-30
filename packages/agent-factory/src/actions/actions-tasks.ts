@@ -14,7 +14,8 @@
  */
 import { COMMIT_TITLE_RULE, reads } from "agent-definitions/contracts";
 import { arr, bool, int, oneOf, opt, type Static, str } from "harness-bridge/schema";
-import { action, ID, namespace, newPathRows, primaryOf, QUESTION_ID, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
+import { action, ID, namespace, primaryOf, QUESTION_ID, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
+import { newPathRows } from "../agents/reads.ts";
 import { TASK_ROLES, THINKING_LEVELS, TIERS, type ListedTask, type TaskListRow, type TaskView } from "../answers.ts";
 import type { listedTasksSchema, removedTaskSchema, taskDiffBaseSchema, taskLocationSchema } from "../answer-schemas.ts";
 import { decision, proofCard, taskCard, taskState, waveCard, waveState, workspaceCard } from "../views/cards.ts";

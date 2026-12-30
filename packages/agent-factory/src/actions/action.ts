@@ -13,7 +13,6 @@ import { COMMIT_TITLE_RULE, reads } from "agent-definitions/contracts";
 import { arr, bool, obj, oneOf, opt, type Properties, type StaticObject, str } from "harness-bridge/schema";
 import { TASK_ROLES } from "../answers.ts";
 import type { CardRow, FactoryCard } from "../base/card.ts";
-import { newPathsText } from "../agents/reads.ts";
 import type { ActionName } from "./namespaces.ts";
 import type { Cause } from "../notify/decisions.ts";
 import { primaryCheckout } from "../base/git.ts";
@@ -176,10 +175,6 @@ const WAVE_TASK_FIELDS = {
 export const WAVE_TASK_ITEM = obj({ ...WAVE_TASK_FIELDS, ...TASK_BODY_PROPERTIES });
 export const TAG = str({ description: "A task tag: segments of A-Z a-z 0-9 . _ @ + - joined by /" });
 export const TAG_FILTER = str({ description: "Only the tasks whose tag is this one or lies under it (a holds a/b, not ab)" });
-
-/** The card row naming the paths a call gave that do not exist; none when all exist. */
-export const newPathRows = (newPaths: readonly string[]): CardRow[] =>
-  newPaths.length === 0 ? [] : [{ label: "new paths", text: newPathsText(newPaths) }];
 
 // ---- param helpers ----
 
