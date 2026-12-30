@@ -16,6 +16,7 @@
 import { isUserManagerReachable } from "./control-group.ts";
 import { factoryHome, releasesDir } from "./home.ts";
 import { ownFactoryRoot } from "./release-roots.ts";
+import { LANDED_HISTORY_ENV } from "./run.ts";
 import { FactoryError } from "./util.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
@@ -93,6 +94,11 @@ export const GIT_ENV = {
 
 export function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
+
+/** `git` as the factory runs it: a landed branch counts as merged (`LANDED_HISTORY_ENV`), where `git` sees the clean history. */
+export function factoryGit(cwd: string, ...args: string[]): string {
+  return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, ...LANDED_HISTORY_ENV } }).trim();
 }
 
 /** Sets the environment back to `saved`: a variable set since is removed. */

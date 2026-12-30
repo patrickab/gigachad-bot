@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { basename, join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import { caseTests, commitSettings, expectError, failure, git, noted, prompts, until } from "../base/base-test-kit.ts";
+import { caseTests, commitSettings, expectError, factoryGit, failure, git, noted, prompts, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, startPlanStore, caseDir, fakeRecord, makeRepo, recordById, reviewGate, runnerEnded, startCommandOf, runnerHolding, spec, stateOf, TAG, taskId, taskOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { sentCommands, stubTaskRunners, getWave, registeredRepo, startWave } from "./actions-test-kit.ts";
 import { pendingMessages, postMessage } from "../agents/message-client.ts";
@@ -376,7 +376,7 @@ describe("waves", () => {
     await expectError(finish(), "failed");
     await callAction("gates.prove", { branch: plan.branch }, { cwd: repo });
     await until(() => finish().then((answer) => "commit" in answer, () => false));
-    expect(git(repo, "rev-parse", "HEAD^2")).toBe(git(repo, "rev-parse", plan.branch));
+    expect(factoryGit(repo, "rev-parse", "HEAD^2")).toBe(git(repo, "rev-parse", plan.branch));
   });
 
   test("two landings of an ended plan started at once land it once, after one gate proof", async () => {
@@ -391,7 +391,7 @@ describe("waves", () => {
     await until(async () => (await Promise.all(proofIds().map(proofView))).every((proof) => proof.state === "passed"));
     const landings = await Promise.all([finish(), finish()]);
     expect(landings.map((landing) => landing.alreadyLanded).sort()).toEqual([false, true]);
-    expect(git(repo, "rev-parse", "HEAD^2")).toBe(git(repo, "rev-parse", plan.branch));
+    expect(factoryGit(repo, "rev-parse", "HEAD^2")).toBe(git(repo, "rev-parse", plan.branch));
     expect(git(repo, "log", "--first-parent", "--format=%s", "-2")).toBe(`Merge plan ${planNameOf(plan.plan)}\nfeat: gated`);
     expect(readFileSync(gateRuns, "utf8")).toBe("ran\n");
   });
@@ -420,7 +420,8 @@ describe("waves", () => {
     await until(async () => (await notes()).length > 0, 60_000);
     await runners.ended();
     const [landed] = await notes();
-    expect(git(repo, "rev-parse", "HEAD^2")).toBe(base);
+    // Its second parent is the commit of the wave's goal.
+    expect(factoryGit(repo, "rev-parse", "HEAD^3")).toBe(base);
     expect(landed).toMatchObject({ by: "plan", card: { kind: "plan", landing: { sha: git(repo, "rev-parse", "HEAD").slice(0, 8) } } });
   });
 

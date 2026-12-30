@@ -12,7 +12,7 @@
 import type { EarlierFinding, Finding, FindingAnswer, FindingRuling } from "agent-definitions/contracts";
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type Standstill, type StandstillCause, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
-import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
+import { PLAN_WAVE_RULES, RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
 import { readFindings, readSeverityCounts, type RecordedFinding } from "../task/findings.ts";
 import { gateStepPassed } from "../task/gates.ts";
 import type { GateStep } from "../answers.ts";
@@ -374,7 +374,7 @@ export interface WaveFold extends WaveDeclaration {
 }
 
 /** The wave's central branch as the shared code of `central-worktree/` takes it. */
-export const waveCentral = ({ id, repo, branch, target }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave, sources: [] });
+export const waveCentral = ({ id, repo, branch, target, plan }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: plan === null ? RULES.wave : PLAN_WAVE_RULES, sources: [] });
 
 /** A minors task of the wave: its key, the ids of the plan's points it was given, whether it is the wave's closing one. */
 export type WaveMinorsTask = { key: string; points: string[]; closing: boolean; needs?: string };
