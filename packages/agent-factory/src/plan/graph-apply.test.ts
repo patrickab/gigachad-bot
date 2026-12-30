@@ -202,6 +202,21 @@ test("a touched record written after the revision is stale; another one is not, 
   expect(notes[1]).not.toContain(changed);
 }, TEST_TIMEOUT_MS);
 
+test("of two architects' batches built on one revision that touch the same goal, the second is refused as stale", async () => {
+  const { goal, draft, revision, apply, refusal, linesOf } = await world();
+  const [one, two] = [await draft("one"), await draft("two")];
+  const [ofOne, ofTwo] = [await goal("one"), await goal("two")];
+  await draft("shared");
+  const shared = await goal("shared");
+  const at = await revision();
+
+  await apply([link(shared, ofOne)], { role: "architect", plan: one, run: "r1" }, at);
+  const second = await refusal([link(shared, ofTwo)], { role: "architect", plan: two, run: "r2" }, at);
+
+  expect(second).toMatchObject({ code: "refused", message: expect.stringMatching(new RegExp(`^stale: .*${shared}`)) });
+  expect(await linesOf(shared)).toEqual([`${ofOne}: needs it`]);
+}, TEST_TIMEOUT_MS);
+
 test("goals or plans that would wait for each other are refused, a link turned around in one batch is not", async () => {
   const { goal, draft, refusal, apply, linesOf } = await world();
   await draft("one");
@@ -293,14 +308,14 @@ test("each author changes what the contract's table gives it, and signs its writ
   const [wave] = await wavesOf(running);
 
   const architect: GraphAuthor = { role: "architect", plan: own, run: "r1" };
+  const architectOfStarted: GraphAuthor = { role: "architect", plan: approved, run: "r2" };
   const orchestrator: GraphAuthor = { role: "orchestrator", wave: wave!.id };
-  const planner: GraphAuthor = { role: "planner", run: "r2" };
   const refusedChanges: [GraphAuthor, GraphChange, string][] = [
-    [architect, link(otherGoal, ownGoal), "no goal of the architect's plan"],
+    [architect, link(running, ownGoal), "of another plan has started"],
     [architect, move(ownGoal, other), "an architect moves no goal"],
+    [architect, move(otherGoal, own), "an architect moves no goal"],
     [orchestrator, link(queued, otherGoal), "no goal of the orchestrator's wave"],
     [orchestrator, move(queued, approved), "an orchestrator moves no goal"],
-    [planner, link(running, otherGoal), "the planner may not change its links"],
   ];
   for (const [author, change, fault] of refusedChanges) {
     expect(await refusal([change], author)).toMatchObject({ code: "refused", message: expect.stringContaining(fault) });
@@ -308,9 +323,12 @@ test("each author changes what the contract's table gives it, and signs its writ
 
   const allowedChanges: [GraphAuthor, GraphChange, string][] = [
     [architect, link(ownGoal, otherGoal), `(plan ${own}, run r1)`],
+    [architect, unlink(ownGoal, otherGoal), `(plan ${own}, run r1)`],
+    [architect, link(otherGoal, ownGoal), `(plan ${own}, run r1)`],
+    [architect, unlink(otherGoal, ownGoal), `(plan ${own}, run r1)`],
+    [architectOfStarted, link(running, ownGoal), `(plan ${approved}, run r2)`],
+    [architectOfStarted, unlink(running, ownGoal), `(plan ${approved}, run r2)`],
     [orchestrator, link(running, otherGoal), `(wave ${wave!.id})`],
-    [planner, link(queued, otherGoal), "(run r2)"],
-    [planner, move(ownGoal, other), "(run r2)"],
     [SUPERVISOR, unlink(running, otherGoal), `(session ${SESSION})`],
   ];
   for (const [author, change, signature] of allowedChanges) {

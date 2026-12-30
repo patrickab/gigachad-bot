@@ -72,15 +72,9 @@ A [pool message](.docs/planning.md#messages) to a supervisor is a notice of its 
 - The agent reads it whole, as the pools word it: kind, id, sender, pool, text, `data`, and for a question the default and how to `reply`
 - Its card is of kind `action`, `quiet`: the title is one line naming kind, sender and the text's start; the text is the message
 - It starts a turn, one per message, never folded with others; as `tasks.wait` judges it, it needs no answer
-- What a planner run changed reaches each changed plan's supervisor as one such message from the planner
+- The links an architect's turn changed on goals of another plan reach that plan's supervisor as one such message, from the supervisor address of the architect's plan ([The architect](.docs/planning.md#the-architect))
 
-The planner's notice goes to the session that started the run, once per ended run; its card is of kind `plan`:
-
-- Title: the planner of the repository is done, failed or was interrupted
-- Text: the summary, the proposals and the goal conflicts, with the line that conflicts are the owner's to decide; after a failure the error; after an interruption that the changed plans may not have been told. Its details line names `planner.get`
-- A run that failed, was interrupted or found goal conflicts is `attention` and needs an answer; any other is `quiet`
-
-The architect's notice goes to the session that caused its turn: a turn that ended `done` is quiet, one row per specification with the contracts it provides and consumes; a turn that `failed` or was `interrupted` is an attention notice with the error and a `next` row naming a write of the plan record or a specification to retry.
+The architect's notice goes to the session that caused its turn: a turn that ended `done` is quiet, one row per specification with the contracts it provides and consumes, and holds its proposals and goal conflicts (with a goal conflict it needs an answer and says that the owner decides it); a turn that `failed` or was `interrupted` is an attention notice with the error and a `next` row naming a write of the plan record or a specification to retry.
 
 ## The card
 

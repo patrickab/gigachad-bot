@@ -21,7 +21,6 @@
  *   Notices, retries and shared folders never depend on it; only the watch of the brainstorm does, whose edits the tree shows
  * - A plan with a wave this release cannot read counts as not landed: its failed landing is told, the look goes on
  * - A scout whose view cannot be read stays open work until its runner is gone; then its end is told with the reason
- * - A planner run is told to the session that started it, from the planner's own job records (`plannerRunsOf`)
  * - Pool messages come first among the notices, each with the `claim` of its own (`supervisor-inbox.ts`) instead of
  *   sendings. When they cannot be fetched the look goes on without them and says why (`messagesFailure`)
  */
@@ -38,7 +37,6 @@ import { claimMessages, type Deliverer } from "./supervisor-inbox.ts";
 import { architectsDir } from "../plan/architect.ts";
 import { brainstormSession, findBrainstorm } from "../plan/brainstorm.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
-import { plannerRunsOf, plannersDir } from "../plan/planner.ts";
 import { architectNoticePlans, sessionPlanViews } from "../plan/plan-views.ts";
 import { scoutDirs, scoutLockPath, scoutsDir, scoutView, type ScoutView } from "../agents/scouts.ts";
 import { lockHeld } from "../base/lock.ts";
@@ -209,7 +207,7 @@ async function claimedMessages(origin: string, deliverer: Deliverer | undefined)
 }
 
 /** The dirs a change of any session's work is written to. */
-const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir(), plannersDir()];
+const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir()];
 
 function hasBrainstorm(origin: string): boolean {
   const mark = brainstormSession(origin);
@@ -249,8 +247,8 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const architectPlans = tree?.plans ?? (await sessionPlanViews(origin));
   const open = openWork(tasks, waves);
   const landHooks = await landHooksOf(origin);
-  const looked = { scouts: scouts.open.flatMap((scout) => ("view" in scout ? [scout.view] : [])), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans, stuckTests: await dueStuckTests(tasks, waves), planner: await plannerRunsOf(origin) };
-  const ownWork = [tasks, waves, settled, architectPlans, scouts.open, scouts.reported, looked.gates, looked.plans, looked.planner];
+  const looked = { scouts: scouts.open.flatMap((scout) => ("view" in scout ? [scout.view] : [])), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans, stuckTests: await dueStuckTests(tasks, waves) };
+  const ownWork = [tasks, waves, settled, architectPlans, scouts.open, scouts.reported, looked.gates, looked.plans];
   const hasOwnWork = ownWork.some((items) => items.length > 0) || landHooks.isRunning || hasBrainstorm(origin) || (await hasEndedWave(origin));
   const unreadableScouts = scouts.open.flatMap((scout) => ("failure" in scout && !scout.isRunning ? [unreadableScoutNotice(scout.id, scout.dir, scout.failure, origin)] : []));
   // First: a look's last message starts its turn, a peer note never does.
@@ -273,7 +271,6 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
     openWork(tasks.filter(isOwn), waves.filter((wave) => isOwn(wave.view))).length > 0 ||
     scouts.open.length > newlyReported.length ||
     looked.gates.some((proof) => proof.running) ||
-    looked.planner.some((run) => run.state === "running") ||
     landHooks.isRunning ||
     looked.brainstorm.some((plan) => plan.architect?.turns.at(-1)?.state === "running");
   const finalWaves = waves.filter((wave) => waveFinal(wave.view.stage)).map((wave) => wave.view.id);

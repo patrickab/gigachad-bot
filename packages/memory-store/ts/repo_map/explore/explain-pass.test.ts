@@ -58,6 +58,7 @@ interface StartedExplainer {
   findingIds: string[];
   task: string;
   type: string;
+  tier?: string;
   answer?: string;
 }
 
@@ -101,7 +102,7 @@ describe("explainFindings", () => {
     ]);
   });
 
-  test("asks for scouts of role explainer with the brief of the current commit; only critical and high ones are explained", async () => {
+  test("asks for scouts of the big tier that judge findings, with the brief of the current commit; only critical and high ones are explained", async () => {
     const [high, medium] = await propose({}, {});
     const rated = { ...CONFIRMED, impact: "high", gain: "high", explanation: EXPLANATION };
     scoutPlan = { first: { [high]: rated, [medium]: { ...CONFIRMED, explanation: EXPLANATION } } };
@@ -109,7 +110,7 @@ describe("explainFindings", () => {
     await explainFindings(options());
 
     const head = git(repositoryDir, "rev-parse", "HEAD").trim();
-    expect(startedExplainers).toMatchObject([{ type: "explainer", answer: "finding_outcomes", task: expect.stringContaining(head) }]);
+    expect(startedExplainers).toMatchObject([{ type: "scout", tier: "big", answer: "finding_outcomes", task: expect.stringContaining(head) }]);
     expect(await storedFindings()).toMatchObject([
       { impact: "high", explanation: EXPLANATION },
       { impact: "medium", explanation: null },
@@ -312,7 +313,7 @@ const reportOf = (findings: Outcome[]): string => blockReport({ findings });
 async function explainByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   const explainersBefore = [...startedExplainers];
   const findingIds = params.task.split("\n", 1)[0]!.match(/finding-\d+/g)!;
-  startedExplainers.push({ findingIds, task: params.task, type: params.type, answer: params.answer });
+  startedExplainers.push({ findingIds, task: params.task, type: params.type, tier: params.tier, answer: params.answer });
   const outcomes = findingIds.flatMap((id) => {
     const isRetry = explainersBefore.some((explainer) => explainer.findingIds.includes(id));
     const planned = (isRetry ? scoutPlan.retry : scoutPlan.first)?.[id] ?? [];

@@ -1,13 +1,14 @@
 /** The contexts namespace: `contexts.get`, the recorded first contexts of an agent, by its handle (contract `agent-context`). */
 import { str } from "harness-bridge/schema";
 import { action, namespace } from "./action.ts";
+import { FORMER_AGENT_ROLES } from "../agents/agent-roles.ts";
 import { handleRecords, sessionRecords } from "../agents/agent-runs.ts";
 import { MODEL_ROLES, TASK_ROLES } from "../answers.ts";
 import { card } from "../base/card.ts";
 import { readAgentContexts, type AgentContext } from "../agents/agent-contexts.ts";
 import { FactoryError, plural } from "../base/util.ts";
 
-const HANDLE_TYPES: readonly string[] = [...new Set([...MODEL_ROLES, ...TASK_ROLES, "planner"])];
+const HANDLE_TYPES: readonly string[] = [...new Set([...MODEL_ROLES, ...TASK_ROLES, ...FORMER_AGENT_ROLES])];
 
 /** The launches of every session the agent's records name, ordered by `at`. */
 async function agentContexts(handle: string): Promise<AgentContext[]> {
@@ -37,7 +38,7 @@ export const CONTEXTS = namespace({
     "contexts.get": action({
       summary: "What an agent got at each launch: its first context and cache share",
       help: [
-        "- `agent`: a handle `<type>:<id>`; types orchestrator, reviewer (a wave's, else a standalone task's), architect, planner (its run's id), scout, coder, documenter",
+        "- `agent`: a handle `<type>:<id>`; types orchestrator, reviewer (a wave's, else a standalone task's), architect, scout, coder, documenter, and those of former roles",
         "- Answers `{agent, contexts: {role, at, parts: {name, source, stable, chars, tokens, text}[], cacheShare}[]}` ordered by `at`; `contexts` is [] when none was recorded",
         "- Refused (invalid) for a handle without `<type>:` or an unknown type; not_found when the id names no such wave, task or scout",
       ].join("\n"),

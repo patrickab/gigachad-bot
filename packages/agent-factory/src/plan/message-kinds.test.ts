@@ -22,7 +22,6 @@ import { addGoal, caseDir, declaration, editGoal, makeUnreadable, setState, task
 import { markBrainstormSession, openBrainstorm } from "./brainstorm.ts";
 import { MESSAGE_KINDS, supervisorIn } from "./message-kinds.ts";
 import { startPlanByHand } from "./plan-test-kit.ts";
-import { appendPlannerEvent } from "./planner.ts";
 import { architectKindWith, waveKindWith } from "./run-kinds.ts";
 
 const test = useWaveFixture();
@@ -203,19 +202,12 @@ test("a replaced orchestrator thread and a scout have no seat", async () => {
   expect(await poolsOf("thread-now")).toContain(ownPool(waves.first));
 });
 
-test("the planner is a member of its repository's pool, and has a seat while its run lasts", async () => {
+test("the repository's pool holds the supervisors of its live plans alone", async () => {
   const { world, waves } = await World.chain();
   const pool = poolName({ kind: "repository", repo: world.repo });
-  const planner = postAddress({ role: "planner", repo: world.repo });
-  await world.thread("thread-planner", "planner", { [AGENT_VALUE.plannerRepo]: world.repo, [AGENT_VALUE.plannerRun]: "run-1" });
-  await appendPlannerEvent(world.repo, { kind: "run", id: "run-1", plans: [], request: null, origin: null });
-  expect(await poolsOf("thread-planner")).toEqual([pool]);
-  await appendPlannerEvent(world.repo, { kind: "end", id: "run-1", state: "failed", error: "it broke" });
-  expect(await poolsOf("thread-planner")).toEqual([]);
-  expect(await standing(pool, planner)).toEqual({ state: "member" });
-
   await world.end(waves.other, "cancelled");
-  expect(await memberAddresses(pool, planner)).toEqual([planner, supervisor("session-of-a"), supervisor("session-of-b")].sort());
+  expect(await memberAddresses(pool, supervisor("session-of-a"))).toEqual([supervisor("session-of-a"), supervisor("session-of-b")].sort());
+  expect(await standing(pool, postAddress({ role: "planner", repo: world.repo }))).toEqual({ state: "unknown" });
   expect(await standing(pool, supervisor("session-of-c"))).toEqual({ state: "ended", inCharge: null });
 });
 

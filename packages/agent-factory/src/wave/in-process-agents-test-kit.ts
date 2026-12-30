@@ -7,13 +7,11 @@
  *   `FAKE_ORCHESTRATION`, `FAKE_RULING`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`, `FAKE_REPORT_<key>`,
  *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). Its verdicts settle every earlier finding
  *   but `keep`, which finds nothing new and leaves them open. It refuses every other role but the
- *   architect and the planner
+ *   architect
  * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
  *   effect of `contract_write`, applies its `changes` with `graph.apply` as its thread's record names it, and hands over
  *   `done` through the real `architect_done` tool; a list gives the calls of one turn, noting each refusal as
  *   `architect_refused`. Without `done` it calls nothing, also when it is asked for it
- * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands over
- *   `done` through the real `planner_done` tool; without `done` it calls nothing, also when it is asked for it
  * - An orchestrator hands over `$FAKE_ORCHESTRATION`, a summary or JSON, through the real tools.
  *   Its closing holds one decision and an incomplete plan unless the knob names its own; a JSON list gives
  *   one per turn (the last repeats), null for none. A changelog turn hands over the knob's `entry`, nothing without one
@@ -235,7 +233,7 @@ function standInEngine(testEnd: () => AbortSignal): Engine {
 
 function refuseUnplayed(role: string, values: Values): void {
   if (values.FAKE_PI_EXIT === "1") throw new EngineError("unavailable", "the played agent exits at once");
-  const isPlayed = ["reviewer", "orchestrator", "architect", "planner"].includes(role);
+  const isPlayed = ["reviewer", "orchestrator", "architect"].includes(role);
   if (!isPlayed) throw new Error(`no ${role} is played in the test process`);
 }
 
@@ -258,7 +256,6 @@ async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: 
     return { result: { status: "failed", reason: "error", message: "429 rate_limit_error" } };
   }
   if (role === "architect") return playArchitect(thread, workspace, prompt, values);
-  if (role === "planner") return playPlanner(thread, workspace, prompt, values);
   const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
   note("reviewing", key);
   const gate = values.FAKE_REVIEW_GATE;
@@ -310,16 +307,6 @@ async function applyGraphAs(thread: SessionId, changes: Json[]): Promise<void> {
     if (assignment === undefined) delete process.env[ASSIGNMENT_ENV];
     else process.env[ASSIGNMENT_ENV] = assignment;
   }
-}
-
-/** The planner's turn: its changes of the graph in the first one, then its hand-over; see the header. */
-async function playPlanner(thread: SessionId, workspace: string, prompt: string, values: Values): Promise<Answer> {
-  const isFirstTurn = noted<{ thread: SessionId }>("planning").every((turn) => turn.thread !== thread);
-  note("planning", { thread, prompt });
-  const { changes = [], done } = JSON.parse(values.FAKE_PLANNER ?? "{}") as { changes?: Json[]; done?: Json };
-  if (isFirstTurn && changes.length > 0) await applyGraphAs(thread, changes);
-  if (done !== undefined) await callHandOverTool("planner_done", thread, workspace, done);
-  return { result: { status: "completed", usage: USAGE }, text: "done" };
 }
 
 /** Calls the hand-over tool `name` as the agent of `thread` does. */

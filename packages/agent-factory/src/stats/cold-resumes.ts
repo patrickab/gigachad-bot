@@ -11,7 +11,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { orchestratorTurnAt, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
 import { choice, line, Log, number, record, text, type Item } from "memory-store";
-import { AGENT_ROLES, CACHE_RETENTION, type AgentRole } from "../agents/agent-roles.ts";
+import { AGENT_ROLES, CACHE_RETENTION, FORMER_AGENT_ROLES, type AgentRole } from "../agents/agent-roles.ts";
 import { readAgentRecords, sessionRecords, type AgentCaller } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
@@ -114,7 +114,7 @@ const coldResumeRecord = record("cold_resume", {
     wave: line(),
     waveId: line(),
     task: line(),
-    role: choice(AGENT_ROLES),
+    role: choice([...AGENT_ROLES, ...FORMER_AGENT_ROLES]),
     sessionId: line(),
     entry: line(),
     model: line(),

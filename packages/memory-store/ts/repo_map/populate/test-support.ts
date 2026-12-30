@@ -8,6 +8,7 @@ const FAKE_SCOUT = { role: "scout", id: "fake" };
 
 export interface ScoutParams {
   type: string;
+  tier?: string;
   task: string;
   /** The name of the contract its answer is asked by. */
   answer?: string;

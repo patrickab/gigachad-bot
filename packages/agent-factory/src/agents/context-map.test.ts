@@ -69,7 +69,7 @@ test("taskMap: the index of directories only and the reduced views of the task's
   expect(rootTask.inputs.mapViews).toContain("ROOT-OVERVIEW");
 });
 
-test("goalMap, the map of orchestrator, architect and planner: the index of directories only and the full views of the directories the goal names, in order, each once", async () => {
+test("goalMap, the map of orchestrator and architect: the index of directories only and the full views of the directories the goal names, in order, each once", async () => {
   const repo = await mapRepo();
   const goal = `Change src/pi/b.ts and lib/, see ./src. and src/pi: not ${join(repo, "lib")}, /etc/passwd, and/or ~/src/x.`;
 

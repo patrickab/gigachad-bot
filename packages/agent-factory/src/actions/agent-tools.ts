@@ -118,7 +118,7 @@ async function scoutMapContext({ cwd, sessionId }: AgentToolCall): Promise<MapTo
   const scoutDir = agentValue(AGENT_VALUE.scoutDir);
   if (!mapStore || !commit || !scoutDir) throw new Error("the map tools run only in a scout (no map store, commit or scout directory in its values)");
   const { declaration } = await readScout(scoutDir);
-  const { role } = declaration;
+  const role = "scout";
   const author = { role, id: declaration.id };
   return { role, author, plan: declaration.plan, session: sessionId, store: mapStore, commit, cwd, scoutDir, writes: declaration.params.writes };
 }
@@ -135,7 +135,7 @@ async function mapWriteContext(call: AgentToolCall): Promise<MapToolContext> {
   return task === null ? scoutMapContext(call) : taskMapContext(task, call.cwd, call.sessionId);
 }
 
-/** `map_read`'s context: a coder's or a scout's own, the orchestrator's worktree or the reviewer's, architect's or planner's cwd at their HEAD. */
+/** `map_read`'s context: a coder's or a scout's own, the orchestrator's worktree or the reviewer's or architect's cwd at their HEAD. */
 async function mapReadContext(call: AgentToolCall): Promise<MapToolContext> {
   const task = await threadTask();
   if (task !== null) return taskMapContext(task, call.cwd, call.sessionId);
@@ -156,11 +156,7 @@ async function mapReadContext(call: AgentToolCall): Promise<MapToolContext> {
     const store = architectStore();
     return mapToolContext(call.cwd, await headCommit(call.cwd), { role, author: { role, id: store }, plan: store, session });
   }
-  if (role === "planner") {
-    const author = { role, id: requiredAgentValue(AGENT_VALUE.plannerRun) };
-    return mapToolContext(call.cwd, await headCommit(call.cwd), { role, author, plan: null, session });
-  }
-  throw new FactoryError("refused", "map_read runs only in a coder, a scout, a reviewer, an orchestrator, an architect or a planner");
+  throw new FactoryError("refused", "map_read runs only in a coder, a scout, a reviewer, an orchestrator or an architect");
 }
 
 function mapTool<Params extends Record<string, unknown>>(name: string, { run, ...definition }: MapTool<Params, MapToolContext>, context: (call: AgentToolCall) => Promise<MapToolContext>): AgentTool {

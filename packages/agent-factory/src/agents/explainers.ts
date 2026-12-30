@@ -1,7 +1,7 @@
 /**
  * The explainer of each repository (contract finding-explainer): the detached job that runs its queue
- * (`explainer-queue.ts`), what wakes it and what it answers about itself. Its agents are scouts of role `explainer`.
- * - An agent is asked for `finding_outcomes` as its typed answer
+ * (`explainer-queue.ts`), what wakes it and what it answers about itself. Its agents are scouts on the tier big.
+ * - A scout is asked for `finding_outcomes` as its typed answer, which also keeps it from writing the map (`scout-runner.ts`)
  * - A job is the folder `explainers/<memory_store's name>/` under the factory home, also its id: the lock, the queue's
  *   record, and `checkout`, the primary checkout it was last woken for. It needs no `factory.yaml` and no registration
  * - Waking is cheap and repeatable: it starts a job only where there is work and none runs. A job looks for work once more
@@ -62,7 +62,7 @@ export function scoutExplainer(repo: string): ExplainerAgent {
     headCommit: () => headCommit(repo),
     start: async (brief) => {
       const { dir } = await sendScout({
-        type: "explainer", task: brief, answer: FINDING_OUTCOMES.name, params: {}, caller: EXPLAINER_CALLER, plan: null, repo, waveOverrides: null, dir: repo,
+        type: "scout", tier: "big", task: brief, answer: FINDING_OUTCOMES.name, params: {}, caller: EXPLAINER_CALLER, plan: null, repo, waveOverrides: null, dir: repo,
       });
       return basename(dir);
     },

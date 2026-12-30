@@ -203,6 +203,7 @@ const ARCHITECT: Spec<ArchitectView> = {
           specifications: {
             array: { fields: { specification: "string", provides: STRINGS, consumes: STRINGS } },
           },
+          proposals: STRINGS, goalConflicts: { array: { fields: { goals: STRINGS, conflict: "string" } } },
         },
       },
     },

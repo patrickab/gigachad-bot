@@ -1,7 +1,7 @@
 /**
  * Detached jobs: the one lifecycle of every detached runner but a task's and a wave's (gate proofs, land hooks,
  * scouts, the architect). A kind (`JobKind`) owns its paths, its record and its work; this module owns its pid lock.
- * - `planJobRecords` keeps the records of a plan agent's jobs (architect, planner)
+ * - `planJobRecords` keeps the records of a plan agent's jobs (the architect's)
  * - `startJob` takes the lock, declares, then hands the lock to the runner (`startRunner`)
  * - State: the lock is read BEFORE the record, and a runner writes its end before it gives the lock up (`runJob`):
  *   a job whose runner died reads `interrupted`, never `running`

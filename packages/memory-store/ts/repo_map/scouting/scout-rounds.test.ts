@@ -60,14 +60,14 @@ describe("runScoutJobs", () => {
       { task: SCOUT_ID, writes: ["src"] },
       { type: "scout", params: { length: "brief", writes: ["src"] } },
     ],
-    ["an explainer, which takes neither", { task: SCOUT_ID, role: "explainer" }, { type: "explainer", params: {} }],
-  ])("%s is started by its type and that type's params", async (_, request, expected) => {
+    ["a scout that judges findings, which takes neither", { task: SCOUT_ID, tier: "big" }, { type: "scout", tier: "big", params: {} }],
+  ])("%s is started with its parameters", async (_, request, expected) => {
     writeFakeFactory([DONE]);
 
     await runScoutJobs(createPass({ request }), [createJob()]);
 
     const params = { ...(expected.params as object), repo: world };
-    expect(factoryCalls().map((call) => call.params)).toEqual([{ type: expected.type, task: SCOUT_ID, params }]);
+    expect(factoryCalls().map((call) => call.params)).toEqual([{ ...expected, task: SCOUT_ID, params }]);
   });
 
   test("a request with a contract starts the scout with the contract's name and brings the value back", async () => {

@@ -3,7 +3,7 @@
  * `graph.get` reads it and `graph.goal` one goal or one of its contracts (`plan/graph.ts`), `graph.apply` changes it in
  * one batch (`plan/graph-apply.ts`).
  * - The text of `graph.goal` is not scrubbed (`factory-tool.ts`): agents read specification and contract word for word
- * - `graph.apply` writes as the calling supervisor, architect, orchestrator or planner (`calling-agent.ts`): the
+ * - `graph.apply` writes as the calling supervisor, architect or orchestrator (`calling-agent.ts`): the
  *   author never comes from the params
  */
 import { basename } from "node:path";

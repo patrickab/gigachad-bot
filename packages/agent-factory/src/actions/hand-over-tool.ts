@@ -9,7 +9,6 @@ import {
   CODER_DONE,
   COMMIT_MESSAGE,
   ORCHESTRATION_DONE,
-  PLANNER_DONE,
   RULE_ON_FINDINGS,
   SUBMIT_REPORT,
   SUBMIT_VERDICT,
@@ -20,7 +19,6 @@ import { checkSubmitReport } from "../agents/scouts.ts";
 import { readThreadRecord, threadContract } from "../agents/tool-server.ts";
 import { FactoryError } from "../base/util.ts";
 import { checkArchitectDone } from "../plan/architecture-result.ts";
-import { checkPlannerDone } from "../plan/planner.ts";
 import { checkCoderDone } from "../task/coder-hand-over.ts";
 import { requireCommitMessage } from "../task/commitmsg.ts";
 import { checkSubmitVerdict } from "../task/reviewer.ts";
@@ -34,7 +32,6 @@ export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new
   [CODER_DONE.name, checkCoderDone],
   [COMMIT_MESSAGE.name, checkOf(COMMIT_MESSAGE, requireCommitMessage)],
   [ORCHESTRATION_DONE.name, checkOrchestrationDone],
-  [PLANNER_DONE.name, checkPlannerDone],
   [RULE_ON_FINDINGS.name, checkRuleOnFindings],
   [SUBMIT_REPORT.name, checkSubmitReport],
   [SUBMIT_VERDICT.name, checkSubmitVerdict],

@@ -456,7 +456,7 @@ What a task's merge does with the queue:
 - **Folders**, each kind with a cap per machine:
   - pi-slots, with packages: coders, workspaces, a wave's review preparation, suite and merge, borrows; `agentSlots` of the machine file
     `~/.config/gigachad-bot/machine.yaml` (`packages/machine-settings/README.md`)
-  - reading folders, bare: reviewer, orchestrator, architect, planner, scout, committer; `FACTORY_READING_FOLDERS`, else by
+  - reading folders, bare: reviewer, orchestrator, architect, scout, committer; `FACTORY_READING_FOLDERS`, else by
     memory: 4, from 24 GiB 20, from 48 GiB 60
   - `factory insights` reports per role how long it waited for a folder, and whether the cap on reading folders was reached
 - **One reviewer agent per wave** in the views: all review sessions of the wave sum up in its row.
@@ -488,7 +488,7 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 | the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
 | a wave merged | the orchestrator's summary for the user (whole without a click, never folded, starts no turn), the commit range and what the review left open |
 | a pool message, to the session that supervises at delivery | sender, text, for a question how to reply ([Messages](../packages/agent-factory/.docs/planning.md#messages)) |
-| a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
+| an architect turn ended, to the session that caused it | the contracts per specification, its proposals and goal conflicts, or the error ([The architect](../packages/agent-factory/.docs/planning.md#the-architect)) |
 
 - Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
   whose delivery fails is given back and comes at a later look. A pool message is claimed in `message-claims.jsonl`
@@ -521,7 +521,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 
 | Trigger | When |
 |---|---|
-| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts and the marker of a pool message for it (`<factory home>/message-marks/`); once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects, planner runs); with the panel also the logs of its brainstorm |
+| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts and the marker of a pool message for it (`<factory home>/message-marks/`); once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects); with the panel also the logs of its brainstorm |
 | a factory call of the session itself ends | 0.5 s later, only while it does not watch the shared folders |
 | `lookAgainAt` in a look's answer | at that time: a notice is held back until then (blocked tasks that may share a cause), and its falling due changes no file |
 | the safety net | every 60 s, and 10 s after a look or delivery failed (a second failure in a row waits for the 60 s) |
@@ -579,7 +579,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
   `architect` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
   `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and architect on their
-  role's tier (the planner on the architect's). The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
+  role's tier. The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
   its orchestrator turns on `huge`, whatever the repository set. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
 - **The settings dialog** shows the repository's settings read-only with their source, a value the repository does not set
   marked `(default)`. It edits only the factory models list, which all repositories share: Save stores a changed one.
