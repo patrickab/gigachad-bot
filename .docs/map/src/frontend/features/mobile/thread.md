@@ -14,6 +14,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 
 | Name                                                         | Description |
 | ------------------------------------------------------------ | --- |
+| [`ImageViewer.tsx`](thread/ImageViewer.tsx.md)               | The phone's full-screen view of one session image: swiping walks the others, Back closes it. Its state lies above the… |
 | [`ShownView.tsx`](thread/ShownView.tsx.md)                   | The phone's full-screen view of a widget, file or app preview that an agent session shows. |
 | [`ThreadChanges.tsx`](thread/ThreadChanges.tsx.md)           | The phone view of an agent thread's worktree: its state, merge and review actions, preview and diff with comments. |
 | [`ThreadConversation.tsx`](thread/ThreadConversation.tsx.md) | An agent's conversation on the phone: live transcript, notices and questions, message field and model choice |
@@ -49,6 +50,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 ## Imported by
 
 - [`src/frontend/app/m/thread/`](../../app/m/thread.md)
+- [`src/frontend/features/mobile/`](../mobile.md)
 - [`src/frontend/features/mobile/chat/`](chat.md)
 - [`src/frontend/features/mobile/factory/`](factory.md)
 - [`src/frontend/features/mobile/new/`](new.md)
@@ -58,28 +60,36 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:58-64` |
-| [`ReasoningBlock`](thread/transcriptParts.tsx.md#interface-ReasoningBlock) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:95-101` |
-| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:147-219` |
+| [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:62-68` |
+| [`ImageViewerProvider`](thread/ImageViewer.tsx.md#interface-ImageViewerProvider) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/ImageViewer.tsx:79-93` |
+| [`ReasoningBlock`](thread/transcriptParts.tsx.md#interface-ReasoningBlock) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:99-105` |
+| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:148-220` |
 | [`ThreadModelPicker`](thread/ThreadModelPicker.tsx.md#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-44` |
 | [`ThreadScreen`](thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:51-117` |
-| [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:159-176` |
-| [`TranscriptItems`](thread/TranscriptList.tsx.md#interface-TranscriptItems) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:46-173` |
-| [`UserMessage`](thread/transcriptParts.tsx.md#interface-UserMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:40-56` |
+| [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:163-180` |
+| [`TranscriptItems`](thread/TranscriptList.tsx.md#interface-TranscriptItems) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:47-178` |
+| [`UserMessage`](thread/transcriptParts.tsx.md#interface-UserMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:44-60` |
+| [`useDropLeftoverViewerEntry`](thread/ImageViewer.tsx.md#interface-useDropLeftoverViewerEntry) | function | ×1 | ×1 | A reload loses the view but keeps its entry, on which the first Back would seem to do nothing: drops it. | `src/frontend/features/mobile/thread/ImageViewer.tsx:70-77` |
 
-**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:58-64` · function · ×1 files · ×2 uses
+**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:62-68` · function · ×1 files · ×2 uses
 
 ```tsx
 export function AssistantMessage({ text, streaming = false }: { text: string; streaming?: boolean })
 ```
 
-**`ReasoningBlock`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:95-101` · function · ×1 files · ×1 uses
+**`ImageViewerProvider`** · `src/frontend/features/mobile/thread/ImageViewer.tsx:79-93` · function · ×1 files · ×2 uses
+
+```tsx
+export function ImageViewerProvider({ children }: { children: ReactNode })
+```
+
+**`ReasoningBlock`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:99-105` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ReasoningBlock({ text }: { text: string })
 ```
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:147-219` · function · ×1 files · ×1 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:148-220` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend }: ThreadConversationProps)
@@ -97,20 +107,28 @@ export function ThreadModelPicker({ current: stored, onChange }: { current: Mode
 export function ThreadScreen({ threadId }: { threadId: string })
 ```
 
-**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:159-176` · function · ×1 files · ×1 uses
+**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:163-180` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ToolCallRow({ name, input, output, shortened, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps)
 ```
 
-**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:46-173` · function · ×1 files · ×1 uses
+**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:47-178` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps)
 ```
 
-**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:40-56` · function · ×1 files · ×2 uses
+**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:44-60` · function · ×1 files · ×2 uses
 
 ```tsx
 export function UserMessage({ text, images = [], contextLabels = [] }: { text: string; images?: readonly ThreadImage[]; contextLabels?: readonly string[] })
 ```
+
+**`useDropLeftoverViewerEntry`** · `src/frontend/features/mobile/thread/ImageViewer.tsx:70-77` · function · ×1 files · ×1 uses
+
+```tsx
+export function useDropLeftoverViewerEntry(): void
+```
+
+A reload loses the view but keeps its entry, on which the first Back would seem to do nothing: drops it.

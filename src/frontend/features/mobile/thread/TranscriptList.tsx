@@ -3,14 +3,15 @@
 // - Follows the bottom while the reader is there; scrolled up, what is being read stays put
 "use client"
 
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { use, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { ArrowDown } from "lucide-react"
 import { VisualOutputs } from "@/components/content/VisualActions"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useThreadSelector, useWholeTranscript } from "@/features/threads/useThread"
 import { liveThread, type LiveThreadState, type ThreadItem } from "@/lib/client"
 import { useFollowBottom } from "../useFollowBottom"
-import { StepGroup, TranscriptItemView, TranscriptThreadContext } from "./transcriptParts"
+import { ImageViewerContext, transcriptImages } from "./ImageViewer"
+import { OpenImageContext, StepGroup, TranscriptItemView, TranscriptThreadContext } from "./transcriptParts"
 import { transcriptRows } from "./transcriptRows"
 
 const PAGE_SIZE = 200
@@ -47,6 +48,8 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
   /** Index of the first shown item once the reader scrolled up or asked for earlier ones, null while the newest page is followed. */
   const [heldFirstShown, setHeldFirstShown] = useState<number | null>(null)
   const [isAway, setIsAway] = useState(false)
+  const openViewer = use(ImageViewerContext)
+  const openImage = useCallback((url: string) => openViewer?.(transcriptImages(items), url), [openViewer, items])
   const { scrollerRef, listRef, isFollowingRef, followBottom, trackReader } = useFollowBottom()
   const earlierRef = useRef<HTMLButtonElement>(null)
   // Measured from the content's end: unlike the height added, it stays right when the browser's scroll anchoring already
@@ -137,37 +140,39 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
   }
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={scrollerRef} onScroll={(event) => holdPlace(event.currentTarget)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <ol ref={listRef} aria-label="Transcript" className="flex flex-col gap-2 px-4 py-3">
-          {(firstShown > 0 || onLoadEarlier) && (
-            <li>
-              <button ref={earlierRef} type="button" onClick={showEarlier} className="min-h-11 w-full rounded-md text-sm text-ink-subtle active:bg-hover">
-                Show earlier{firstShown > 0 && ` (${firstShown})`}
-              </button>
-            </li>
-          )}
-          {rows.map((row, index) => (
-            <li key={row.key} className={ROW_CLASS}>
-              {row.kind === "steps"
-                ? <StepGroup steps={row.steps} isThreadRunning={isRunning} isLatest={isRunning && !streaming && index === rows.length - 1} />
-                : <TranscriptItemView item={row.item} isThreadRunning={isRunning} />}
-            </li>
-          ))}
-          {streaming && (
-            <li key={streaming.itemId}>
-              <TranscriptItemView item={streaming} isStreaming isThreadRunning={isRunning} />
-            </li>
-          )}
-          {isRunning && !streaming && <li role="status" className="flex min-h-8 items-center gap-2 text-xs text-ink-faint"><StatusDot tone="active" />Working</li>}
-        </ol>
+    <OpenImageContext value={openImage}>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div ref={scrollerRef} onScroll={(event) => holdPlace(event.currentTarget)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <ol ref={listRef} aria-label="Transcript" className="flex flex-col gap-2 px-4 py-3">
+            {(firstShown > 0 || onLoadEarlier) && (
+              <li>
+                <button ref={earlierRef} type="button" onClick={showEarlier} className="min-h-11 w-full rounded-md text-sm text-ink-subtle active:bg-hover">
+                  Show earlier{firstShown > 0 && ` (${firstShown})`}
+                </button>
+              </li>
+            )}
+            {rows.map((row, index) => (
+              <li key={row.key} className={ROW_CLASS}>
+                {row.kind === "steps"
+                  ? <StepGroup steps={row.steps} isThreadRunning={isRunning} isLatest={isRunning && !streaming && index === rows.length - 1} />
+                  : <TranscriptItemView item={row.item} isThreadRunning={isRunning} />}
+              </li>
+            ))}
+            {streaming && (
+              <li key={streaming.itemId}>
+                <TranscriptItemView item={streaming} isStreaming isThreadRunning={isRunning} />
+              </li>
+            )}
+            {isRunning && !streaming && <li role="status" className="flex min-h-8 items-center gap-2 text-xs text-ink-faint"><StatusDot tone="active" />Working</li>}
+          </ol>
+        </div>
+        {isAway && (
+          <button type="button" aria-label="Go to the latest" onClick={showLatest}
+            className="absolute bottom-2 left-1/2 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full border border-divider bg-surface-elevated text-ink shadow-[var(--shadow-md)] active:bg-hover">
+            <ArrowDown className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
-      {isAway && (
-        <button type="button" aria-label="Go to the latest" onClick={showLatest}
-          className="absolute bottom-2 left-1/2 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full border border-divider bg-surface-elevated text-ink shadow-[var(--shadow-md)] active:bg-hover">
-          <ArrowDown className="h-4 w-4" aria-hidden="true" />
-        </button>
-      )}
-    </div>
+    </OpenImageContext>
   )
 }

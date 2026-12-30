@@ -32,6 +32,7 @@ Facts:
 
 - [`src/frontend/components/content/VisualActions.tsx`](../../../components/content/VisualActions.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/features/mobile/thread/ImageViewer.tsx`](ImageViewer.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](transcriptParts.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptRows.ts`](transcriptRows.ts.md)
 - [`src/frontend/features/mobile/useFollowBottom.ts`](../useFollowBottom.ts.md)
@@ -47,12 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:46-173` |
-| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:23-36` |
+| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:47-178` |
+| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:24-37` |
 
 <a id="interface-TranscriptItems"></a>
 
-**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:46-173` · function · ×1 files · ×1 uses
+**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:47-178` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps)
@@ -60,7 +61,7 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
 
 <a id="interface-TranscriptList"></a>
 
-**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:23-36` · function · ×1 files · ×1 uses
+**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:24-37` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptList({ threadId }: { threadId: string })

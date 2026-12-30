@@ -132,7 +132,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×75 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×74 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×47 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:225` |
-| [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×17 | ×94 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
+| [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×18 | ×95 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×15 | ×51 |  | `src/frontend/lib/domain/canvasDocument.ts:75-82` |
 | [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
@@ -155,6 +155,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`Json`](domain/threads.ts.md#interface-Json) | type | ×7 | ×16 |  | `src/frontend/lib/domain/threads.ts:25` |
 | [`PlotFigure`](domain/types.ts.md#interface-PlotFigure) | interface | ×7 | ×10 | Plotly figure JSON as `fig.to_json()` writes it. | `src/frontend/lib/domain/types.ts:43-47` |
 | [`RootDiffFiles`](domain/files.ts.md#interface-RootDiffFiles) | type | ×7 | ×10 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
+| [`ThreadImage`](domain/threads.ts.md#interface-ThreadImage) | interface | ×7 | ×14 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:119-124` |
 | [`Usage`](domain/types.ts.md#interface-Usage) | type | ×7 | ×18 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:8-12` |
 | [`architectureSlug`](domain/architecturePaths.ts.md#interface-architectureSlug) | constant | ×7 | ×7 |  | `src/frontend/lib/domain/architecturePaths.ts:5` |
 | [`formatTokens`](domain/factory.ts.md#interface-formatTokens) | function | ×7 | ×16 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
@@ -165,7 +166,6 @@ The factory is released separately, so its answers to the supported actions pass
 | [`FileTreeNode`](domain/files.ts.md#interface-FileTreeNode) | type | ×6 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
 | [`Rect`](domain/edgeBend.ts.md#interface-Rect) | interface | ×6 | ×15 |  | `src/frontend/lib/domain/edgeBend.ts:6-9` |
 | [`Rect`](domain/edgeBend.ts.md#interface-Rect) | re-export | ×6 | ×15 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
-| [`ThreadImage`](domain/threads.ts.md#interface-ThreadImage) | interface | ×6 | ×10 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:119-124` |
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:7` |
 | [`attachmentTraits`](domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×6 | ×6 |  | `src/frontend/lib/domain/canvasAttachments.ts:18-24` |
 | [`fileContentOf`](domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:52-59` |
@@ -503,7 +503,7 @@ A thread as lists and headers show it.
 - `isSupervisor`: it started a factory wave
 - `imported` is set for a thread made from an old Pi or OMP session
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×17 files · ×94 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×18 files · ×95 uses
 
 ```ts
 export type ThreadItem
@@ -678,6 +678,14 @@ export type RootDiffFiles
 
 The changed files of a working tree; a file's line counts are null without a text diff.
 
+**`ThreadImage`** · `src/frontend/lib/domain/threads.ts:119-124` · interface · ×7 files · ×14 uses
+
+```ts
+export interface ThreadImage
+```
+
+An image a transcript item shows, `url` under `/api/threads`.
+
 **`Usage`** · `src/frontend/lib/domain/types.ts:8-12` · type · ×7 files · ×18 uses
 
 ```ts
@@ -745,14 +753,6 @@ export interface Rect extends Point
 **`Rect`** · `src/frontend/lib/domain/edgeRouting.ts:7` · re-export · ×6 files · ×15 uses
 
 Defined in [`src/frontend/lib/domain/edgeBend.ts`](domain/edgeBend.ts.md#interface-Rect)
-
-**`ThreadImage`** · `src/frontend/lib/domain/threads.ts:119-124` · interface · ×6 files · ×10 uses
-
-```ts
-export interface ThreadImage
-```
-
-An image a transcript item shows, `url` under `/api/threads`.
 
 **`architectureSource`** · `src/frontend/lib/domain/architecturePaths.ts:7` · constant · ×6 files · ×6 uses
 

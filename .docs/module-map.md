@@ -1820,6 +1820,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── SessionsScreen.tsx        The phone's start screen: agent sessions and chats in one searchable, filterable list.
 │   │   │   │   │   └── sessionEntries.ts         Merges agent sessions, chats and search hits into the one list the phone shows.
 │   │   │   │   ├── thread/                       One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises.
+│   │   │   │   │   ├── ImageViewer.tsx           The phone's full-screen view of one session image: swiping walks the others, Back closes it. Its state lies above the…
 │   │   │   │   │   ├── ShownView.tsx             The phone's full-screen view of a widget, file or app preview that an agent session shows.
 │   │   │   │   │   ├── ThreadChanges.tsx         The phone view of an agent thread's worktree: its state, merge and review actions, preview and diff with comments.
 │   │   │   │   │   ├── ThreadConversation.tsx    An agent's conversation on the phone: live transcript, notices and questions, message field and model choice

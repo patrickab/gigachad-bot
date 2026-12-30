@@ -54,7 +54,7 @@ The overview at `/m/factory` shows one repository, the last one picked on this d
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryHome`](factory/FactoryHome.tsx.md#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:51-60` |
-| [`TaskScreen`](factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:43-93` |
+| [`TaskScreen`](factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:44-96` |
 | [`WaveRow`](factory/FactoryRows.tsx.md#interface-WaveRow) | function | ×1 | ×2 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:24-41` |
 | [`WaveScreen`](factory/WaveScreen.tsx.md#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:61-87` |
 | [`isWaveFinal`](factory/FactoryRows.tsx.md#interface-isWaveFinal) | constant | ×1 | ×2 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:15` |
@@ -66,7 +66,7 @@ The overview at `/m/factory` shows one repository, the last one picked on this d
 export function FactoryHome()
 ```
 
-**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:43-93` · function · ×1 files · ×1 uses
+**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:44-96` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })

@@ -46,6 +46,22 @@ it("opens a finished task on the last message the core answers", async () => {
   expect(await screen.findByText("All fixed")).toBeInTheDocument()
 })
 
+it("keeps an opened session image when the transcript leaves the screen, until Escape", async () => {
+  list.tasks = [factoryTask("t4")]
+  list.arrived.resolve()
+  const shot = { kind: "user", itemId: "shot", text: "look", contextLabels: [], images: [{ url: "/images/shot", mimeType: "image/png" }] }
+  api.fetchLegacySessionItems.mockResolvedValue({ items: [shot] as never[], complete: true })
+  render(<TaskScreen repo="/git/images" taskId="t4" />)
+
+  fireEvent.click(await screen.findByRole("button", { name: "Open image" }))
+  fireEvent.click(screen.getByRole("button", { name: "Brief" }))
+  expect(screen.queryByRole("button", { name: "Open image" })).toBeNull()
+  expect(screen.getByRole("dialog", { name: "Image" })).toBeInTheDocument()
+
+  fireEvent.keyDown(window, { key: "Escape" })
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+})
+
 it.each([
   { subject: "task", title: "Task", renderScreen: () => render(<TaskScreen repo="/git/cancel" taskId="t3" />), id: "t3" },
   { subject: "wave", title: "Wave", renderScreen: () => render(<WaveScreen repo="/git/cancel" waveId="w3" />), id: "w3" },

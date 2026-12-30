@@ -175,10 +175,10 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`isInside`](lib/paths.ts.md#interface-isInside) | function | ×15 | ×24 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
 | [`dirName`](lib/paths.ts.md#interface-dirName) | function | ×14 | ×21 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
 | [`useDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×14 | ×19 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:121-125` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×59 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×13 | ×59 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×13 | ×37 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
 | [`FactoryTask`](lib/domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×58 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×12 | ×58 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
 | [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | type | ×12 | ×21 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:225` |
 | [`useUserSetting`](lib/settings/userSettings.ts.md#interface-useUserSetting) | function | ×12 | ×18 |  | `src/frontend/lib/settings/userSettings.ts:210-213` |
 | [`StrokeData`](lib/drawing.ts.md#interface-StrokeData) | interface | ×11 | ×30 |  | `src/frontend/lib/drawing.ts:4-14` |
@@ -308,6 +308,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`RouteCard`](lib/domain/edgeRouting.ts.md#interface-RouteCard) | interface | ×4 | ×14 |  | `src/frontend/lib/domain/edgeRouting.ts:14-19` |
 | [`TASK_STATE_LABELS`](lib/domain/factory.ts.md#interface-TASK_STATE_LABELS) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/factory.ts:76-87` |
 | [`ThreadId`](lib/domain/threads.ts.md#interface-ThreadId) | type | ×4 | ×8 |  | `src/frontend/lib/domain/threads.ts:19` |
+| [`ThreadImage`](lib/domain/threads.ts.md#interface-ThreadImage) | re-export | ×4 | ×10 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
+| [`ThreadImage`](lib/domain/threads.ts.md#interface-ThreadImage) | interface | ×4 | ×10 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:119-124` |
 | [`Usage`](lib/domain/types.ts.md#interface-Usage) | type | ×4 | ×13 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:8-12` |
 | [`WorkNode`](lib/factory-answers/generated-answers.ts.md#interface-WorkNode) | re-export | ×4 | ×45 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`WorkNode`](lib/factory-answers/generated-answers.ts.md#interface-WorkNode) | type | ×4 | ×45 |  | `src/frontend/lib/factory-answers/generated-answers.ts:222-246` |
@@ -383,8 +385,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Surface`](lib/perf/view.ts.md#interface-Surface) | re-export | ×3 | ×3 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:15` |
 | [`Surface`](lib/perf/view.ts.md#interface-Surface) | type | ×3 | ×3 |  | `src/frontend/lib/perf/view.ts:6-7` |
 | [`TexProject`](lib/domain/latex.ts.md#interface-TexProject) | type | ×3 | ×4 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:19` |
-| [`ThreadImage`](lib/domain/threads.ts.md#interface-ThreadImage) | re-export | ×3 | ×6 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
-| [`ThreadImage`](lib/domain/threads.ts.md#interface-ThreadImage) | interface | ×3 | ×6 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:119-124` |
 | [`ThreadWorkspaceState`](lib/domain/threads.ts.md#interface-ThreadWorkspaceState) | type | ×3 | ×4 | A thread's factory workspace, null when it has none, and its preview. | `src/frontend/lib/domain/threads.ts:255` |
 | [`Tier`](lib/factory-answers/answers.ts.md#interface-Tier) | type | ×3 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:206` |
 | [`ToolCallRecord`](lib/domain/types.ts.md#interface-ToolCallRecord) | interface | ×3 | ×7 | A tool call the model made mid-answer. It belongs to that assistant message and is no pair of its own. | `src/frontend/lib/domain/types.ts:108-118` |
@@ -1695,6 +1695,18 @@ export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) =
 
 The value and its setter, in sync across components and tabs.
 
+**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×13 files · ×59 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadItem)
+
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×13 files · ×59 uses
+
+```ts
+export type ThreadItem
+```
+
+One item of a transcript as every agent view shows it, whatever harness ran the thread.
+
 **`isRecord`** · `src/frontend/lib/utils.ts:75-77` · function · ×13 files · ×37 uses
 
 ```ts
@@ -1710,18 +1722,6 @@ export type FactoryTask
 ```
 
 A row of `tasks.list`.
-
-**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×12 files · ×58 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadItem)
-
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×12 files · ×58 uses
-
-```ts
-export type ThreadItem
-```
-
-One item of a transcript as every agent view shows it, whatever harness ran the thread.
 
 **`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:225` · type · ×12 files · ×21 uses
 
@@ -2576,6 +2576,18 @@ export const TASK_STATE_LABELS: Record<FactoryShownState, string>
 export type ThreadId
 ```
 
+**`ThreadImage`** · `src/frontend/lib/client/index.ts:29` · re-export · ×4 files · ×10 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadImage)
+
+**`ThreadImage`** · `src/frontend/lib/domain/threads.ts:119-124` · interface · ×4 files · ×10 uses
+
+```ts
+export interface ThreadImage
+```
+
+An image a transcript item shows, `url` under `/api/threads`.
+
 **`Usage`** · `src/frontend/lib/domain/types.ts:8-12` · type · ×4 files · ×13 uses
 
 ```ts
@@ -3050,18 +3062,6 @@ The LaTeX project a file belongs to.
 
 - `root` is the `.tex` that builds, null when none was found; `folder` holds it
 - `candidates` are the root `.tex` files to choose from when `root` is null (empty for non-`.tex` files)
-
-**`ThreadImage`** · `src/frontend/lib/client/index.ts:29` · re-export · ×3 files · ×6 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadImage)
-
-**`ThreadImage`** · `src/frontend/lib/domain/threads.ts:119-124` · interface · ×3 files · ×6 uses
-
-```ts
-export interface ThreadImage
-```
-
-An image a transcript item shows, `url` under `/api/threads`.
 
 **`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:255` · type · ×3 files · ×4 uses
 

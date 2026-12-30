@@ -20,6 +20,7 @@ import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
 import { DiffView } from "../review/DiffView"
 import { FACTORY_HREF } from "../routes"
+import { ImageViewerProvider } from "../thread/ImageViewer"
 import { TranscriptItems } from "../thread/TranscriptList"
 import { EmptyNote, Segments, useShownSurface } from "../ui"
 import { useRetryCancelMenu } from "./retryCancelMenu"
@@ -68,26 +69,28 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
       back={FACTORY_HREF}
       actions={menu}
     >
-      <div className="flex h-full flex-col">
-        <Segments label="Task view" value={pane} onChange={showPane} options={[
-          { value: "session", label: "Session" },
-          { value: "brief", label: "Brief" },
-          ...(handoff ? [{ value: "handoff" as const, label: "Handoff" }] : []),
-          { value: "changes", label: "Changes", count: diff.files?.length },
-        ]} />
-        <ErrorText className="px-4 py-1">{shownError}</ErrorText>
-        {task?.question && <p className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3 text-sm text-ink">{task.question}</p>}
-        {!task ? (isRead && detailError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
-          : pane === "session" ? (detail ? <TaskSessionPane sessionId={detail.sessionId} isRunning={isRunning} /> : !detailError && <LoadingPlaceholder />)
-          : <div className="min-h-0 flex-1 overflow-y-auto">
-            {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={review.canSend} />
-              : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, lastMessage, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}
-          </div>}
-        {canMessage && pane !== "changes" && (
-          <MobileComposer isRunning={false} draftKey={`task:${taskId}`} placeholder={task?.question ? "Answer" : "Message the coder"}
-            onSend={async (text) => { await callFactory("tasks.message", { id: taskId, text }); await refresh() }} />
-        )}
-      </div>
+      <ImageViewerProvider>
+        <div className="flex h-full flex-col">
+          <Segments label="Task view" value={pane} onChange={showPane} options={[
+            { value: "session", label: "Session" },
+            { value: "brief", label: "Brief" },
+            ...(handoff ? [{ value: "handoff" as const, label: "Handoff" }] : []),
+            { value: "changes", label: "Changes", count: diff.files?.length },
+          ]} />
+          <ErrorText className="px-4 py-1">{shownError}</ErrorText>
+          {task?.question && <p className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3 text-sm text-ink">{task.question}</p>}
+          {!task ? (isRead && detailError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
+            : pane === "session" ? (detail ? <TaskSessionPane sessionId={detail.sessionId} isRunning={isRunning} /> : !detailError && <LoadingPlaceholder />)
+            : <div className="min-h-0 flex-1 overflow-y-auto">
+              {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={review.canSend} />
+                : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, lastMessage, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}
+            </div>}
+          {canMessage && pane !== "changes" && (
+            <MobileComposer isRunning={false} draftKey={`task:${taskId}`} placeholder={task?.question ? "Answer" : "Message the coder"}
+              onSend={async (text) => { await callFactory("tasks.message", { id: taskId, text }); await refresh() }} />
+          )}
+        </div>
+      </ImageViewerProvider>
     </MobileScreen>
   )
 }

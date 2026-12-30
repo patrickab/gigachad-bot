@@ -21,6 +21,7 @@ import { filesOfMessage, isImageFile, outgoingImages } from "../composerFiles"
 import { threadDraftKey, type DraftMessage } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { EmptyNote } from "../ui"
+import { ImageViewerProvider } from "./ImageViewer"
 import { ThreadModelPicker } from "./ThreadModelPicker"
 import { ThreadRequests } from "./ThreadRequests"
 import { TranscriptList } from "./TranscriptList"
@@ -195,7 +196,7 @@ export function ThreadConversation({ threadId, beforeSend }: ThreadConversationP
       <ErrorText className="px-3 py-1">{readError ?? actionError}</ErrorText>
       {!isLoaded && <p className="px-3 py-2 text-sm text-ink-faint">Loading…</p>}
       {isEmpty && !isRunning && <EmptyNote>No messages yet</EmptyNote>}
-      <TranscriptList threadId={threadId} />
+      <ImageViewerProvider><TranscriptList threadId={threadId} /></ImageViewerProvider>
       <ThreadRequests threadId={threadId} />
       <ThreadNotices threadId={threadId} />
       <MobileComposer

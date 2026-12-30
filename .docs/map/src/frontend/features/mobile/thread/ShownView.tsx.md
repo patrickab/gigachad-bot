@@ -34,13 +34,23 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/mobile/thread/ImageViewer.tsx`](ImageViewer.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](ThreadScreen.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`FullScreen`](#interface-FullScreen) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/ShownView.tsx:22-42` |
 | [`ShownView`](#interface-ShownView) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ShownView.tsx:91-95` |
+
+<a id="interface-FullScreen"></a>
+
+**`FullScreen`** · `src/frontend/features/mobile/thread/ShownView.tsx:22-42` · function · ×1 files · ×2 uses
+
+```tsx
+export function FullScreen({ title, actions, onClose, children }: { title: string; actions?: ReactNode; onClose: () => void; children: ReactNode })
+```
 
 <a id="interface-ShownView"></a>
 

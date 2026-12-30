@@ -38,6 +38,7 @@ Facts:
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../MobileComposer.tsx.md)
 - [`src/frontend/features/mobile/composerFiles.ts`](../composerFiles.ts.md)
 - [`src/frontend/features/mobile/drafts.ts`](../drafts.ts.md)
+- [`src/frontend/features/mobile/thread/ImageViewer.tsx`](ImageViewer.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadModelPicker.tsx`](ThreadModelPicker.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](ThreadRequests.tsx.md)
 - [`src/frontend/features/mobile/thread/TranscriptList.tsx`](TranscriptList.tsx.md)
@@ -62,12 +63,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:147-219` |
-| [`PreparedPrompt`](#interface-PreparedPrompt) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:29-33` |
+| [`ThreadConversation`](#interface-ThreadConversation) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:148-220` |
+| [`PreparedPrompt`](#interface-PreparedPrompt) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:30-34` |
 
 <a id="interface-ThreadConversation"></a>
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:147-219` · function · ×2 files · ×2 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:148-220` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend }: ThreadConversationProps)
@@ -75,7 +76,7 @@ export function ThreadConversation({ threadId, beforeSend }: ThreadConversationP
 
 <a id="interface-PreparedPrompt"></a>
 
-**`PreparedPrompt`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:29-33` · interface · ×0 files · ×0 uses
+**`PreparedPrompt`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:30-34` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PreparedPrompt

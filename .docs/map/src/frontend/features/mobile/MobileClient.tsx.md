@@ -19,6 +19,7 @@ Invariants:
 
 ## Imports
 
+- [`src/frontend/features/mobile/thread/ImageViewer.tsx`](thread/ImageViewer.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/clientSetup.ts`](../../lib/clientSetup.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
@@ -31,11 +32,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileClient`](#interface-MobileClient) | function | ×1 | ×2 |  | `src/frontend/features/mobile/MobileClient.tsx:13-15` |
+| [`MobileClient`](#interface-MobileClient) | function | ×1 | ×2 |  | `src/frontend/features/mobile/MobileClient.tsx:14-17` |
 
 <a id="interface-MobileClient"></a>
 
-**`MobileClient`** · `src/frontend/features/mobile/MobileClient.tsx:13-15` · function · ×1 files · ×2 uses
+**`MobileClient`** · `src/frontend/features/mobile/MobileClient.tsx:14-17` · function · ×1 files · ×2 uses
 
 ```tsx
 export function MobileClient({ children }: { children: ReactNode })

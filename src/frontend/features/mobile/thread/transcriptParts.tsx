@@ -23,15 +23,19 @@ const PREVIEW_KEYS = ["command", "path", "file_path", "filePath", "pattern", "qu
 
 const PRE_CLASS = "max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-hover px-2 py-1.5 font-mono text-xs text-ink-subtle"
 
+/** Opens a transcript image in full screen. */
+export const OpenImageContext = createContext<((url: string) => void) | null>(null)
+
 function ImageStrip({ images }: { images: readonly ThreadImage[] }) {
+  const open = use(OpenImageContext)
   if (images.length === 0) return null
   return (
     <div className="flex flex-wrap gap-2">
       {images.map((image) => (
-        <a key={image.url} href={image.url} target="_blank" rel="noreferrer" className="block">
+        <button key={image.url} type="button" aria-label="Open image" onClick={() => open?.(image.url)} className="block">
           {/* eslint-disable-next-line @next/next/no-img-element -- thread images are backend URLs, not static assets */}
           <img src={image.thumbUrl ?? image.url} alt="" className="max-h-48 max-w-full rounded-md border border-divider object-contain" />
-        </a>
+        </button>
       ))}
     </div>
   )

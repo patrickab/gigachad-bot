@@ -107,8 +107,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×19 | ×96 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×19 | ×47 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:225` |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×18 | ×95 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
 | [`ModelRef`](#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:78` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:75` |
 | [`Harness`](#interface-Harness) | type | ×8 | ×10 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:48` |
@@ -117,8 +117,8 @@ Facts:
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×8 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:258` |
 | [`ContextBreakdown`](#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go; `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:54` |
 | [`Json`](#interface-Json) | type | ×7 | ×16 |  | `src/frontend/lib/domain/threads.ts:25` |
+| [`ThreadImage`](#interface-ThreadImage) | interface | ×7 | ×14 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:119-124` |
 | [`CheckpointId`](#interface-CheckpointId) | type | ×6 | ×6 |  | `src/frontend/lib/domain/threads.ts:21` |
-| [`ThreadImage`](#interface-ThreadImage) | interface | ×6 | ×10 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:119-124` |
 | [`NestedToolCall`](#interface-NestedToolCall) | interface | ×5 | ×7 | A call another tool call made while it ran (a codemode script's call); `args` null when only their size was kept. | `src/frontend/lib/domain/threads.ts:153-161` |
 | [`PendingMessage`](#interface-PendingMessage) | type | ×5 | ×8 | A message to a running thread that the agent has not read yet. | `src/frontend/lib/domain/threads.ts:51` |
 | [`SendMode`](#interface-SendMode) | type | ×5 | ×4 | `prompt` starts a turn, `steer` goes into the running one, `followUp` waits for it to end. | `src/frontend/lib/domain/threads.ts:249` |
@@ -207,6 +207,16 @@ Facts:
 | [`ThreadWidgetError`](#interface-ThreadWidgetError) | interface | ×0 | ×0 | A script error of a widget; pending until the thread's next message takes it to the agent. | `src/frontend/lib/domain/threads.ts:402-406` |
 | [`clampThinking`](#interface-clampThinking) | function | ×0 | ×0 | `level` if `levels` offers it, else medium, else the highest offered; unchanged when `levels` is empty. | `src/frontend/lib/domain/threads.ts:294-297` |
 
+<a id="interface-ThreadItem"></a>
+
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×19 files · ×96 uses
+
+```ts
+export type ThreadItem
+```
+
+One item of a transcript as every agent view shows it, whatever harness ran the thread.
+
 <a id="interface-ThreadSummary"></a>
 
 **`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:225` · type · ×19 files · ×47 uses
@@ -220,16 +230,6 @@ A thread as lists and headers show it.
 - `harnessSessionId` is the harness's own id of the session, null until the harness started it
 - `isSupervisor`: it started a factory wave
 - `imported` is set for a thread made from an old Pi or OMP session
-
-<a id="interface-ThreadItem"></a>
-
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×18 files · ×95 uses
-
-```ts
-export type ThreadItem
-```
-
-One item of a transcript as every agent view shows it, whatever harness ran the thread.
 
 <a id="interface-ModelRef"></a>
 
@@ -307,6 +307,16 @@ Where the thread's context tokens go; `estimated` parts are not measured.
 export type Json
 ```
 
+<a id="interface-ThreadImage"></a>
+
+**`ThreadImage`** · `src/frontend/lib/domain/threads.ts:119-124` · interface · ×7 files · ×14 uses
+
+```ts
+export interface ThreadImage
+```
+
+An image a transcript item shows, `url` under `/api/threads`.
+
 <a id="interface-CheckpointId"></a>
 
 **`CheckpointId`** · `src/frontend/lib/domain/threads.ts:21` · type · ×6 files · ×6 uses
@@ -314,16 +324,6 @@ export type Json
 ```ts
 export type CheckpointId
 ```
-
-<a id="interface-ThreadImage"></a>
-
-**`ThreadImage`** · `src/frontend/lib/domain/threads.ts:119-124` · interface · ×6 files · ×10 uses
-
-```ts
-export interface ThreadImage
-```
-
-An image a transcript item shows, `url` under `/api/threads`.
 
 <a id="interface-NestedToolCall"></a>
 

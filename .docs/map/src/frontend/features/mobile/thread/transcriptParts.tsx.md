@@ -52,20 +52,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantMessage`](#interface-AssistantMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:58-64` |
-| [`NOTICE_TONE`](#interface-NOTICE_TONE) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:246` |
-| [`ReasoningBlock`](#interface-ReasoningBlock) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:95-101` |
-| [`StepGroup`](#interface-StepGroup) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:298-318` |
-| [`ToolCallRow`](#interface-ToolCallRow) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:159-176` |
-| [`TranscriptItemView`](#interface-TranscriptItemView) | constant | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:248-284` |
-| [`TranscriptThreadContext`](#interface-TranscriptThreadContext) | constant | ×1 | ×2 | The id of the thread whose items are drawn, to read a plot's figure from. | `src/frontend/features/mobile/thread/transcriptParts.tsx:187` |
-| [`UserMessage`](#interface-UserMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:40-56` |
-| [`ToolCallRowProps`](#interface-ToolCallRowProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:103-116` |
-| [`argumentPreview`](#interface-argumentPreview) | function | ×0 | ×0 | One line of what a tool call works on: its command or path, else its first text argument. | `src/frontend/features/mobile/thread/transcriptParts.tsx:119-125` |
+| [`AssistantMessage`](#interface-AssistantMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:62-68` |
+| [`NOTICE_TONE`](#interface-NOTICE_TONE) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:250` |
+| [`OpenImageContext`](#interface-OpenImageContext) | constant | ×1 | ×2 | Opens a transcript image in full screen. | `src/frontend/features/mobile/thread/transcriptParts.tsx:27` |
+| [`ReasoningBlock`](#interface-ReasoningBlock) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:99-105` |
+| [`StepGroup`](#interface-StepGroup) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:302-322` |
+| [`ToolCallRow`](#interface-ToolCallRow) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:163-180` |
+| [`TranscriptItemView`](#interface-TranscriptItemView) | constant | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:252-288` |
+| [`TranscriptThreadContext`](#interface-TranscriptThreadContext) | constant | ×1 | ×2 | The id of the thread whose items are drawn, to read a plot's figure from. | `src/frontend/features/mobile/thread/transcriptParts.tsx:191` |
+| [`UserMessage`](#interface-UserMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:44-60` |
+| [`ToolCallRowProps`](#interface-ToolCallRowProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:107-120` |
+| [`argumentPreview`](#interface-argumentPreview) | function | ×0 | ×0 | One line of what a tool call works on: its command or path, else its first text argument. | `src/frontend/features/mobile/thread/transcriptParts.tsx:123-129` |
 
 <a id="interface-AssistantMessage"></a>
 
-**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:58-64` · function · ×1 files · ×2 uses
+**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:62-68` · function · ×1 files · ×2 uses
 
 ```tsx
 export function AssistantMessage({ text, streaming = false }: { text: string; streaming?: boolean })
@@ -73,15 +74,25 @@ export function AssistantMessage({ text, streaming = false }: { text: string; st
 
 <a id="interface-NOTICE_TONE"></a>
 
-**`NOTICE_TONE`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:246` · constant · ×1 files · ×1 uses
+**`NOTICE_TONE`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:250` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const NOTICE_TONE
 ```
 
+<a id="interface-OpenImageContext"></a>
+
+**`OpenImageContext`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:27` · constant · ×1 files · ×2 uses
+
+```tsx
+export const OpenImageContext
+```
+
+Opens a transcript image in full screen.
+
 <a id="interface-ReasoningBlock"></a>
 
-**`ReasoningBlock`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:95-101` · function · ×1 files · ×1 uses
+**`ReasoningBlock`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:99-105` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ReasoningBlock({ text }: { text: string })
@@ -89,7 +100,7 @@ export function ReasoningBlock({ text }: { text: string })
 
 <a id="interface-StepGroup"></a>
 
-**`StepGroup`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:298-318` · constant · ×1 files · ×1 uses
+**`StepGroup`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:302-322` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const StepGroup
@@ -97,7 +108,7 @@ export const StepGroup
 
 <a id="interface-ToolCallRow"></a>
 
-**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:159-176` · function · ×1 files · ×1 uses
+**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:163-180` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ToolCallRow({ name, input, output, shortened, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps)
@@ -105,7 +116,7 @@ export function ToolCallRow({ name, input, output, shortened, isError = false, i
 
 <a id="interface-TranscriptItemView"></a>
 
-**`TranscriptItemView`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:248-284` · constant · ×1 files · ×2 uses
+**`TranscriptItemView`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:252-288` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TranscriptItemView
@@ -113,7 +124,7 @@ export const TranscriptItemView
 
 <a id="interface-TranscriptThreadContext"></a>
 
-**`TranscriptThreadContext`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:187` · constant · ×1 files · ×2 uses
+**`TranscriptThreadContext`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:191` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const TranscriptThreadContext
@@ -123,7 +134,7 @@ The id of the thread whose items are drawn, to read a plot's figure from.
 
 <a id="interface-UserMessage"></a>
 
-**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:40-56` · function · ×1 files · ×2 uses
+**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:44-60` · function · ×1 files · ×2 uses
 
 ```tsx
 export function UserMessage({ text, images = [], contextLabels = [] }: { text: string; images?: readonly ThreadImage[]; contextLabels?: readonly string[] })
@@ -131,7 +142,7 @@ export function UserMessage({ text, images = [], contextLabels = [] }: { text: s
 
 <a id="interface-ToolCallRowProps"></a>
 
-**`ToolCallRowProps`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:103-116` · interface · ×0 files · ×0 uses
+**`ToolCallRowProps`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:107-120` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ToolCallRowProps
@@ -139,7 +150,7 @@ export interface ToolCallRowProps
 
 <a id="interface-argumentPreview"></a>
 
-**`argumentPreview`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:119-125` · function · ×0 files · ×0 uses
+**`argumentPreview`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:123-129` · function · ×0 files · ×0 uses
 
 ```tsx
 export function argumentPreview(input: Json): string

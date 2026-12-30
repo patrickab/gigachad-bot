@@ -2,6 +2,13 @@
 
 # 2026-12-30
 
+## feat(mobile): swipe through session images in a full-screen viewer
+
+*Interactive session*
+
+- On the phone, tap an image in a session to see it full screen and swipe left or right through the session's other images
+- A counter shows where you are, and Back closes the viewer
+
 ## feat(chat): browse image previews with the arrow keys
 
 *Interactive session*

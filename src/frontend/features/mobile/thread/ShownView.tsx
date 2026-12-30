@@ -19,7 +19,7 @@ import type { Shown } from "./shown"
 
 const selectUiParts = (state: LiveThreadState) => state.thread.uiParts
 
-function FullScreen({ title, actions, onClose, children }: { title: string; actions?: ReactNode; onClose: () => void; children: ReactNode }) {
+export function FullScreen({ title, actions, onClose, children }: { title: string; actions?: ReactNode; onClose: () => void; children: ReactNode }) {
   const viewRef = useRef<HTMLElement>(null)
   useEscapeLayer(onClose, true)
   useEffect(() => {
