@@ -1,7 +1,7 @@
 /**
  * The scouts namespace: `scouts.start` and `scouts.get` over the scout domain (`scouts.ts`), and the notice of an ended scout.
- * - The supervisor's notice carries only the report's head (RESULT, ANSWERS; section names from `prompts.ts`, MEMORY among the later ones);
- *   `scouts.get` and a waited `scouts.start` answer the whole report
+ * - The supervisor's notice carries only the report's head (RESULT, ANSWERS; section names from `prompts.ts`, MEMORY among the later ones),
+ *   a report in a form of its caller's whole; `scouts.get` and a waited `scouts.start` answer the whole report
  * - `wait` on either action is the same wait (`waitForScout`): one process holds it until the scout ended. An ended scout's
  *   report answered to the session that started it claims its notice (`claimWaitedNotice`), so it is not delivered again
  * - `scouts.start` finds the scout's caller, plan and wave overrides (`scoutCallerOf`, `wave/scout-caller.ts`) and hands them to `sendScout`
@@ -44,15 +44,17 @@ function reportHead(report: string): string {
   return hasHead ? lines.slice(0, firstLater).join("\n").trimEnd() : report;
 }
 
-/** The supervisor's notice of an ended scout: the report's head as text, its `report` row names the file for the rest. */
+/** The supervisor's notice of an ended scout: the report as text, one with the usual sections cut to its head; its `report` row names the file. */
 function scoutNotice(scout: ScoutView): Notice | null {
   if (scout.caller.kind !== "session" || scout.caller.id === null) return null;
   const ended = FINAL_SCOUT_STATES.includes(scout.state);
   if (!ended && !scout.interrupted) return null;
   const title = scoutEndTitle(scout);
-  const headOnly = { ...scout, report: scout.report === null ? null : reportHead(scout.report) };
-  // The report's head is the answer the supervisor started the scout for: it reaches the model whole.
-  return notice(scoutNoticeKey(scout.id), scout.caller.id, title, () => scoutCard(headOnly, title), { withText: true });
+  // A form of the caller's has no later sections: a line of it that reads like one is part of the answer.
+  const isCut = scout.report !== null && scout.form === undefined;
+  const shown = isCut ? { ...scout, report: reportHead(scout.report!) } : scout;
+  // The report shown is the answer the supervisor started the scout for: it reaches the model whole.
+  return notice(scoutNoticeKey(scout.id), scout.caller.id, title, () => scoutCard(shown, title), { withText: true });
 }
 
 /** Claims the notice of a waited scout when the call answers its report to the session the notice is for. */
@@ -71,7 +73,7 @@ export const SCOUTS = namespace({
         describeSubagentsOrFault(),
         "Rules:",
         "- It runs in the caller's working directory (or `params.repo`) on the tier of its type's role: scout small, explainer big by default",
-        "- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest",
+        "- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest; a report in its `params.form` it carries whole",
         "- At most four scouts of one caller run at once; more queue",
         "- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked",
         "- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done",

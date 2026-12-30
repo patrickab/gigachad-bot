@@ -123,11 +123,12 @@ describe("scouts.start", () => {
     ["an empty task", { type: "scout", task: " " }, "invalid", ["task"]],
     ["no task", { type: "scout" }, "invalid", ["task"]],
     ["a parameter of another type", { type: "explainer", task: "a", params: { length: "brief" } }, "invalid", ["params.length", "questions, wait, repo"]],
-    ["a parameter of no type", { type: "scout", task: "a", params: { depth: 1 } }, "invalid", ["params.depth", "questions, length, writes, wait, repo"]],
+    ["a parameter of no type", { type: "scout", task: "a", params: { depth: 1 } }, "invalid", ["params.depth", "questions, length, form, writes, wait, repo"]],
+    ["a blank form", { type: "scout", task: "a", params: { form: "  \n " } }, "invalid", ["params.form"]],
     ["an unknown length", { type: "scout", task: "a", params: { length: "huge" } }, "invalid", ["params.length", "brief", "normal", "full"]],
     ["questions that are no list", { type: "scout", task: "a", params: { questions: "why?" } }, "invalid", ["params.questions", "array"]],
     ["params that are no object", { type: "scout", task: "a", params: "brief" }, "invalid", ["params", "object"]],
-    ["an unknown tier", { type: "scout", task: "a", tier: "big" }, "invalid", ["tier", "mini", "small"]],
+    ["an unknown tier", { type: "scout", task: "a", tier: "huge" }, "invalid", ["tier", "mini", "small", "big"]],
     ["a tier for an explainer", { type: "explainer", task: "a", tier: "mini" }, "refused", ["tier"]],
     ["the parameters of older releases", { concern: "a", writes: ["src"] }, "invalid", ["concern", "type, task, tier, params"]],
   ])("%s is refused, the message naming what is wrong and what is accepted", async (_name, call, code, named) => {
@@ -147,12 +148,13 @@ describe("scouts.start", () => {
     }
   });
 
-  test("only the supervisor picks a scout's tier, mini or small; a factory agent's scout runs on the scout role's", () => {
+  test("only the supervisor picks a scout's tier, mini, small or big; a factory agent's scout runs on the scout role's", () => {
     const cases: [AgentCaller["kind"], unknown, Tier | undefined | null][] = [
       ["session", undefined, undefined],
       ["session", "mini", "mini"],
       ["session", "small", "small"],
-      ["session", "big", null],
+      ["session", "big", "big"],
+      ["session", "huge", null],
       ["task", undefined, undefined],
       ["task", "mini", null],
       ["wave", "mini", null],
@@ -191,11 +193,23 @@ describe("scouts.start", () => {
     await expect(startWith("no_such_contract")).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining("no_such_contract") });
     expect(await scoutDirs()).toEqual([]);
 
-    const named = await startWith("planner_done");
-    expect((await startWith("planner_done")).joined).toBe(true);
+    const named = await startWith("code_findings");
+    expect((await startWith("code_findings")).joined).toBe(true);
     const others = [await startWith("architect_done"), await startWith()];
     expect(others.map(({ joined }) => joined)).toEqual([false, false]);
     expect(new Set([named, ...others].map(({ scout }) => scout.id)).size).toBe(3);
+  });
+
+  test("a running scout is joined only with the same report form", async () => {
+    useIdleScouts();
+    const repo = makeRepo();
+    const startWith = (form?: string) => start({ type: "scout", task: "one concern", params: { form } }, repo, "session-1");
+
+    const formed = await startWith("one word");
+    expect((await startWith("one word")).joined).toBe(true);
+    const others = [await startWith("a list"), await startWith()];
+    expect(others.map(({ joined }) => joined)).toEqual([false, false]);
+    expect(new Set([formed, ...others].map(({ scout }) => scout.id)).size).toBe(3);
   });
 
   test("a scout sees its caller's folder as it is and changes nothing but the overviews of its writes", async () => {
@@ -450,6 +464,7 @@ describe("scout records", () => {
   test.each([
     ["nulls", declaration({})],
     ["set values", declaration({ caller: { kind: "plan", id: "repo/one" }, plan: "repo/one", agent: { tier: "big", model: "p/m", thinking: null }, params: { questions: ["why?", "how?"], writes: ["src", "src/pi"], length: "full" } })],
+    ["a report form", declaration({ params: { questions: [], writes: [], length: "normal", form: "one word:\nyes or no" } })],
   ])("a declaration with %s reads back the same, queued", async (_name, written) => {
     const dir = scoutDir(written.caller, written.id);
     await writeScoutDeclaration(dir, written);

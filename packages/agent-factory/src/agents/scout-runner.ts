@@ -7,10 +7,11 @@
  * - Its main runs through `runJob` (`base/job.ts`): a thrown error records `failed`, the snapshot ref is deleted, then the job module gives the lock up
  * - The brief is the first message itself and holds whole each overview the scout may write; `prompt.md` keeps it for the record; the scout's fixed prompt is its system
  *   prompt (its definition and protocol, `compose`)
+ * - A report form of its caller's (`params.form`) stands in the brief beside the budget, which then bounds the length alone
  * - Its run facts carry its caller's wave (a task caller's: the task record's, null once the task is gone) and the
  *   declaration's plan
- * - `report.md` is the report plus a MEMORY section built from the written log (`writtenPaths`), not from the model; the
- *   report is what the thread hands over with `submit_report`, and a run that changed its folder hands over none
+ * - `report.md` is the report plus, without a report form, a MEMORY section built from the written log (`writtenPaths`),
+ *   not from the model; the report is what the thread hands over with `submit_report`, and a run that changed its folder hands over none
  * - The `answer` of a named contract comes with that call and is kept as given in `answer.json`
  */
 import { writeFile } from "node:fs/promises";
@@ -19,11 +20,12 @@ import { compose } from "./context-launcher.ts";
 import { deliveredUses, taskMap, type DeliveredOverview } from "./context-map.ts";
 import { recordMapUse } from "./map-use.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_BUDGETS } from "./prompts.ts";
+import type { ScoutLength } from "./subagents.ts";
 import { callerKey, type AgentCaller } from "./agent-runs.ts";
 import { readTask } from "../task/tasks.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "./role-child.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
-import { isAtNamedCommit, readScout, recordScoutState, reportContract, runningScouts, SCOUT_LIMIT, scoutAnswerPath, scoutJob, scoutSnapshotRef, scoutsDir, writtenPaths, type ScoutDeclaration, type ScoutReport } from "./scouts.ts";
+import { isAtNamedCommit, readScout, recordScoutState, reportContract, runningScouts, SCOUT_LIMIT, scoutAnswerPath, scoutJob, scoutSnapshotRef, scoutsDir, writtenPaths, type ScoutDeclaration, type ScoutParams, type ScoutReport } from "./scouts.ts";
 import { git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { withLock } from "../base/lock.ts";
@@ -37,20 +39,33 @@ const POLL_MS = 1_000;
 /** A map entry as the scout reads it: a directory or file path, the root by name. */
 const mapEntryName = (path: string) => path || "(the root)";
 
+/** `SCOUT_REPORT_BUDGETS` for a report in a form of its caller's: the length alone, as those texts name the usual sections. */
+const FORM_REPORT_BUDGETS: Record<ScoutLength, string> = {
+  brief: "Brief: about 300 words in all.",
+  normal: "Normal: about 800 words in all.",
+  full: SCOUT_REPORT_BUDGETS.full,
+};
+
+/** What the brief says of the report: its budget and, where the caller named one, its form. */
+function reportBudget({ length, form }: ScoutParams): string {
+  if (form === undefined) return SCOUT_REPORT_BUDGETS[length];
+  return `${FORM_REPORT_BUDGETS[length]}\n\n## Report form\n\nThe report is exactly in this form:\n\n${form}`;
+}
+
 /**
  * The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the directories it may write (the index of
  * directories and their description views at its declaration's commit, an overview it may write whole), concern, numbered questions and the report
- * budget of its length; and the overviews it delivered.
+ * budget of its length with the caller's report form; and the overviews it delivered.
  */
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }> {
-  const { writes, length } = declaration.params;
+  const { writes } = declaration.params;
   const questions = declaration.params.questions.map((question, index) => `${index + 1}. ${question}`).join("\n");
   const overviews = writes.length === 0 ? "no overview" : `only the overviews of: ${writes.map(mapEntryName).join(", ")}`;
   const paths = (await isAtNamedCommit(root, declaration.id))
     ? `You write the notes your concern asks for and ${overviews}. Your folder holds commit ${declaration.commit}; your map tools read and write the map at it.`
     : `You write the note of every file you read, wherever it lies, and ${overviews}. Your folder holds your caller's folder as it is, with its uncommitted and new files; your map tools read and write the map at commit ${declaration.commit}, which may lack files git does not track there.`;
   const map = await taskMap(root, writes, declaration.commit, writes);
-  const inputs = { ...map.inputs, paths, concern: declaration.concern, questions, budget: SCOUT_REPORT_BUDGETS[length] };
+  const inputs = { ...map.inputs, paths, concern: declaration.concern, questions, budget: reportBudget(declaration.params) };
   return { ...composedPrompt(await compose(declaration.role, { root, ...inputs })), delivered: map.delivered };
 }
 
@@ -148,7 +163,8 @@ async function main(dir: string): Promise<void> {
   }
   const { report, answer } = run.handOver.value as ScoutReport;
   if (answer !== undefined) await writeFile(scoutAnswerPath(dir), JSON.stringify(answer));
-  await writeFile(join(dir, "report.md"), `${report.trim()}${await memorySection(dir)}\n`);
+  const appended = declaration.params.form === undefined ? await memorySection(dir) : "";
+  await writeFile(join(dir, "report.md"), `${report.trim()}${appended}\n`);
   await recordScoutState(dir, "done");
 }
 

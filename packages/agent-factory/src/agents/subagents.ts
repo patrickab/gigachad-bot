@@ -22,7 +22,7 @@ export const SCOUT_LENGTHS = ["brief", "normal", "full"] as const;
 export type ScoutLength = (typeof SCOUT_LENGTHS)[number];
 
 /** The tiers the supervisor may pick, for the types whose entry allows it. */
-export const SUPERVISOR_SCOUT_TIERS = ["mini", "small"] as const satisfies readonly Tier[];
+export const SUPERVISOR_SCOUT_TIERS = ["mini", "small", "big"] as const satisfies readonly Tier[];
 
 export interface SubagentDefinition {
   /** What only the factory knows about its report: follows the definition's description in the model's line of the type. */
@@ -43,10 +43,11 @@ const QUESTIONS = opt(arr(str({ minLength: 1 }), { description: "Questions the r
 export const SUBAGENTS = {
   scout: {
     reportForm:
-      "It answers from the map, explores where that is not current, writes notes of the files it reads and reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).",
+      "It answers from the map, explores where that is not current, writes notes of the files it reads and, without `params.form`, reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).",
     params: {
       questions: QUESTIONS,
       length: opt(oneOf(SCOUT_LENGTHS, { description: "How long the report may be: brief, normal (default) or full (complete, untruncated)" })),
+      form: opt(str({ pattern: "\\S", description: "The form you want the report in, not blank: the report is then exactly that, without the usual sections" })),
       writes: opt(arr(str({ minLength: 1 }), { description: 'Directories whose overview the scout may write (repository-relative, "." the root); default none' })),
       ...CALL_PARAMS,
     },
@@ -76,7 +77,7 @@ const typesThat = (isMeant: (definition: SubagentDefinition) => boolean): string
 export const SUBAGENT_START_PARAMS = {
   type: oneOf(SUBAGENT_TYPES, { description: "Which agent does the task" }),
   task: str({ description: "What it finds out" }),
-  tier: opt(oneOf(SUPERVISOR_SCOUT_TIERS, { description: `Supervisor only, for ${typesThat(({ mayPickTier }) => mayPickTier)}: mini for lookups (where a key, a label or a docs line lives), small (default) when the answer needs judgement` })),
+  tier: opt(oneOf(SUPERVISOR_SCOUT_TIERS, { description: `Supervisor only, for ${typesThat(({ mayPickTier }) => mayPickTier)}: mini for lookups (where a key, a label or a docs line lives), small (default) when the answer needs judgement, big only for a question that needs hard reasoning over much code` })),
   params: opt(map(unknown(), { description: "Parameters of the type" })),
 };
 
@@ -119,7 +120,7 @@ export function describeSpawnSubagentTool(): string {
     "Give a read-only agent one task in your working directory; it returns one report.",
     describeSubagents(),
     "Rules:",
-    "- wait: true returns after 15 minutes at the latest, then with what it wrote so far; else you get its id at once and the report follows by itself, cut to its head with the file for the rest",
+    "- wait: true returns after 15 minutes at the latest, then with what it wrote so far; else you get its id at once and the report follows by itself, cut to its head with the file for the rest (one in your `params.form` whole)",
     "- At most four of yours run at once, more queue",
     "- A task an agent of the same type is working on in the same repository is joined, whoever started it: you get that agent's report",
   ].join("\n");

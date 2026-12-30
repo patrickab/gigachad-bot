@@ -107,9 +107,9 @@ test("a blank report is refused and the scout can hand over again", async () => 
 
 test("a scout with a named contract hands over its answer beside the report, after a call without a fitting one is refused", async () => {
   const repo = makeRepo();
-  const answer = { summary: "linked", proposals: ["one"], goal_conflicts: [] };
+  const answer = { workflows: [] };
   const submit = (args: Record<string, unknown>) => callServerTool("factory", "submit_report", { report: "RESULT\nshort", ...args });
-  const asked = { ...threadScout(repo, submit({}) + submit({ answer }) + submit({ answer: { summary: "no lists" } })), answerContract: "planner_done" };
+  const asked = { ...threadScout(repo, submit({}) + submit({ answer }) + submit({ answer: { summary: "no lists" } })), answerContract: "workflow_list" };
   const run = async (declaration: ScoutDeclaration) => {
     git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
     return (await waitForScout(await startScout(declaration))).scout;
@@ -180,7 +180,25 @@ test("the first message of a scout with writes holds the whole overview of a dir
   for (const shown of [written.ok ? written.overview.version : "", "src/added.ts", "BOUNDARY", "CHANGE: `src/a.ts`"]) expect(text).toContain(shown);
 });
 
-test("a done scout's report ends with a MEMORY section of its written log", async () => {
+test.each([
+  { asked: {}, hasUsualSections: true },
+  { asked: { form: "One word: yes or no" }, hasUsualSections: false },
+])("the brief asks for the report in the caller's form, else in the usual sections: $asked", async ({ asked, hasUsualSections }) => {
+  const repo = makeRepo();
+  const params = { questions: ["QUESTION"], writes: [], length: "brief" as const, ...asked };
+
+  const { text } = await scoutBrief({ ...declarationIn(repo), params }, repo);
+
+  expect(text.includes(SCOUT_REPORT_BUDGETS.brief)).toBe(hasUsualSections);
+  expect(text.includes("RESULT")).toBe(hasUsualSections);
+  expect(text.includes("## Report form")).toBe(!hasUsualSections);
+  if (asked.form !== undefined) expect(text).toContain(asked.form);
+});
+
+test.each([
+  { asked: {}, ending: "MEMORY\n- (the root)\n- sub\n" },
+  { asked: { form: "Free text" }, ending: "RESULT\nthe answer\n" },
+])("a done scout that wrote notes ends its report with a MEMORY section only without a form: $asked", async ({ asked, ending }) => {
   const repo = makeRepo();
   mkdirSync(join(repo, "sub"));
   writeFileSync(join(repo, "sub", "b.txt"), "b\n");
@@ -191,11 +209,11 @@ test("a done scout's report ends with a MEMORY section of its written log", asyn
     { directory: "sub", summary: "SUB-OVERVIEW", description: "SUB-OVERVIEW" },
   ];
   const turn = writes.map((write) => callServerTool("factory", "map_write", write)).join("") + handsOff("RESULT\nthe answer");
-  const declaration = { ...threadScout(repo, turn), params: { writes: ["", "sub"] } };
+  const declaration = { ...threadScout(repo, turn), params: { writes: ["", "sub"], ...asked } };
   git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
   const dir = await startScout(declaration);
   expect((await waitForScout(dir)).scout).toMatchObject({ state: "done" });
 
   const report = readFileSync(join(dir, "report.md"), "utf8");
-  expect(report.trimEnd().endsWith("MEMORY\n- (the root)\n- sub")).toBe(true);
+  expect(report.endsWith(ending)).toBe(true);
 });
