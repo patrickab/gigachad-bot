@@ -61,8 +61,7 @@ import { configConflictText, ProtectedConflictError } from "../wave/wave-fixes.t
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
-import { orchestratorHome } from "../wave/orchestrator-session.ts";
-import { waveTaskViews } from "../wave/wave-views.ts";
+import { waveAuthors } from "../wave/wave-views.ts";
 import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-store.ts";
 import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent, type LandingIntent } from "./plan-state.ts";
@@ -189,20 +188,6 @@ const idsOf = (waves: readonly WaveFile[]): string[] => waves.map((wave) => wave
 
 const goalsOf = (waves: readonly WaveFile[]): string[] => [...new Set(waves.flatMap((wave) => wave.fold.specifications ?? []))];
 
-/** The session of the orchestrator of the first of `waves` that launched one. */
-function orchestratorOf(waves: readonly WaveFile[]): string | null {
-  const orchestrated = waves.find((wave) => wave.events.some((event) => event.kind === "orchestrator_launch"));
-  return orchestrated === undefined ? null : orchestratorHome(orchestrated.declaration.id).sessionId;
-}
-
-/** The coders of the wave's merged tasks. */
-async function codersOf({ fold }: WaveFile): Promise<LandedCommit["coders"]> {
-  const { states } = await waveTaskViews(fold);
-  const merged = fold.tasks.filter((task) => states.get(task.key) === "done");
-  // A task that is done has started, which gave it its session.
-  return merged.map((task) => ({ task: task.id, session: task.sessionId! }));
-}
-
 /** The commits the wave's merge brought to the plan's branch, oldest first, without merges. */
 async function originalsOf(repo: string, { fold }: WaveFile): Promise<string[]> {
   if (fold.merge === null) return [];
@@ -219,9 +204,11 @@ async function landedCommitRecords(plan: PlanState, waves: readonly WaveFile[], 
   const goalRecords = goalCommits.map(async (goal): Promise<Omit<LandedCommit, "at">> => {
     const share = goal.waves.map((id) => landedWaves.find((wave) => wave.declaration.id === id)!);
     const inOrder = landedWaves.filter((wave) => share.includes(wave));
-    const coders = (await Promise.all(share.map(codersOf))).flat();
+    const authors = await Promise.all(share.map(waveAuthors));
+    const orchestrator = authors.find((author) => author.orchestrator !== null)?.orchestrator ?? null;
+    const coders = authors.flatMap((author) => author.coders);
     const originals = (await Promise.all(inOrder.map((wave) => originalsOf(plan.repo, wave)))).flat();
-    return { ...landing, commit: goal.commit, kind: "goal", waves: goal.waves, goals: goalsOf(share), orchestrator: orchestratorOf(share), coders, originals };
+    return { ...landing, commit: goal.commit, kind: "goal", waves: goal.waves, goals: goalsOf(share), orchestrator, coders, originals };
   });
   const planRecord: Omit<LandedCommit, "at"> = { ...landing, commit, kind: "plan", waves: idsOf(landedWaves), goals: goalsOf(landedWaves), orchestrator: null, coders: [], originals: [] };
   return [...(await Promise.all(goalRecords)), planRecord];
