@@ -28,20 +28,20 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](TextDocumentEditor.tsx.md)
-- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../workbench/MarkdownWorkbench.tsx.md)
+- [`src/frontend/features/editor/useMarkdownDocument.ts`](useMarkdownDocument.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePreviewEdits`](#interface-usePreviewEdits) | function | ×2 | ×2 | The text a preview shows and its `edit` handler, which changes with the callbacks passed in. | `src/frontend/features/editor/usePreviewEdits.ts:41-103` |
+| [`usePreviewEdits`](#interface-usePreviewEdits) | function | ×2 | ×2 | The text a preview shows and its `edit` handler, which changes with the callbacks passed in. | `src/frontend/features/editor/usePreviewEdits.ts:43-105` |
 
 <a id="interface-usePreviewEdits"></a>
 
-**`usePreviewEdits`** · `src/frontend/features/editor/usePreviewEdits.ts:41-103` · function · ×2 files · ×2 uses
+**`usePreviewEdits`** · `src/frontend/features/editor/usePreviewEdits.ts:43-105` · function · ×2 files · ×2 uses
 
 ```ts
-export function usePreviewEdits({ text: storedText, unsaved, editUnsaved, write, refresh, report }: PreviewEditsOptions)
+export function usePreviewEdits({ text: storedText, unsaved = null, editUnsaved = hasNoNeovim, write, refresh, report }: PreviewEditsOptions)
 ```
 
 The text a preview shows and its `edit` handler, which changes with the callbacks passed in.

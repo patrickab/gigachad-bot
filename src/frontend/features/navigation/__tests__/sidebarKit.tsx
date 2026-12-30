@@ -5,7 +5,7 @@ import { Sidebar as SidebarFrame } from "@/features/navigation/Sidebar"
 
 const IDLE_PROPS: ComponentProps<typeof SidebarFrame> = {
   onProjectSelect: () => {}, onProjectRenamed: () => {}, onNewChat: () => {}, onItemOpen: () => {},
-  renderSettings: () => null, workbench: false, activeQaIndex: null,
+  renderSettings: () => null, workbenches: [], activeQaIndex: null,
 }
 
 /** The sidebar with idle props for those a test leaves out. */

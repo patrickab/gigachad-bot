@@ -33,18 +33,19 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/AssistedConsoleEditor.tsx`](AssistedConsoleEditor.tsx.md)
+- [`src/frontend/features/editor/MarkdownEditor.tsx`](MarkdownEditor.tsx.md)
 - [`src/frontend/features/zettelkasten/NoteEditor.tsx`](../zettelkasten/NoteEditor.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConsoleEditor`](#interface-ConsoleEditor) | function | ×2 | ×4 |  | `src/frontend/features/editor/ConsoleEditor.tsx:35-130` |
+| [`ConsoleEditor`](#interface-ConsoleEditor) | function | ×3 | ×5 |  | `src/frontend/features/editor/ConsoleEditor.tsx:72-168` |
 | [`InlineEditRequest`](#interface-InlineEditRequest) | interface | ×1 | ×3 | A Ctrl/Cmd+I selection; `scrollTop` is how far the editor was scrolled. | `src/frontend/features/editor/ConsoleEditor.tsx:15-20` |
 
 <a id="interface-ConsoleEditor"></a>
 
-**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:35-130` · function · ×2 files · ×4 uses
+**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:72-168` · function · ×3 files · ×5 uses
 
 ```tsx
 export function ConsoleEditor({

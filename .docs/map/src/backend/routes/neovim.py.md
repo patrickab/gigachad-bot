@@ -55,31 +55,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackgroundMessage`](#interface-BackgroundMessage) | class | ×0 | ×0 |  | `src/backend/routes/neovim.py:171-173` |
+| [`BackgroundMessage`](#interface-BackgroundMessage) | class | ×0 | ×0 |  | `src/backend/routes/neovim.py:164-166` |
 | [`EditContentMessage`](#interface-EditContentMessage) | class | ×0 | ×0 | An edit of *path* from `base`, its text with unsaved edits, to `content`: the buffer takes it as unsaved too. | `src/backend/routes/neovim.py:96-102` |
-| [`InsertFrameMessage`](#interface-InsertFrameMessage) | class | ×0 | ×0 | Put the beamer frame `text` after the frame around the cursor, else below the cursor. | `src/backend/routes/neovim.py:156-160` |
-| [`InsertImageMessage`](#interface-InsertImageMessage) | class | ×0 | ×0 | Put *path* in the cursor line's first `example-image` placeholder, else the lines of `reference` below the cursor. | `src/backend/routes/neovim.py:163-168` |
-| [`InsertLinesMessage`](#interface-InsertLinesMessage) | class | ×0 | ×0 | Put the lines of `text` below the cursor, which moves to the first one. | `src/backend/routes/neovim.py:149-153` |
+| [`InsertFrameMessage`](#interface-InsertFrameMessage) | class | ×0 | ×0 | Put the beamer frame `text` after the frame around the cursor, else below the cursor. | `src/backend/routes/neovim.py:149-153` |
+| [`InsertImageMessage`](#interface-InsertImageMessage) | class | ×0 | ×0 | Put *path* in the cursor line's first `example-image` placeholder, else the lines of `reference` below the cursor. | `src/backend/routes/neovim.py:156-161` |
 | [`OpenFileMessage`](#interface-OpenFileMessage) | class | ×0 | ×0 | Show the file *path*, with `line` the cursor goes there, at the 0-based byte `column`. Saves nothing. | `src/backend/routes/neovim.py:112-128` |
 | [`OpenMessage`](#interface-OpenMessage) | class | ×0 | ×0 | The document to edit. | `src/backend/routes/neovim.py:46-63` |
 | [`RenamedMessage`](#interface-RenamedMessage) | class | ×0 | ×0 | The file of buffer `from` is now *path*, its unsaved edits stay. The text of a notebook stays one, see `OpenMessage`. | `src/backend/routes/neovim.py:141-146` |
 | [`ReplyMessage`](#interface-ReplyMessage) | class | ×0 | ×0 | The answer to question `id`: `saved` with `content` or `error`, `clipboard` with `text` or `error`. | `src/backend/routes/neovim.py:76-85` |
 | [`ResizeMessage`](#interface-ResizeMessage) | class | ×0 | ×0 |  | `src/backend/routes/neovim.py:70-73` |
-| [`SaveFailed`](#interface-SaveFailed) | class | ×0 | ×0 | The browser could not persist a `:w`. | `src/backend/routes/neovim.py:234-235` |
+| [`SaveFailed`](#interface-SaveFailed) | class | ×0 | ×0 | The browser could not persist a `:w`. | `src/backend/routes/neovim.py:226-227` |
 | [`SetContentMessage`](#interface-SetContentMessage) | class | ×0 | ×0 | The file *path* changed on disk: its buffer takes `content`, merged into unsaved edits, and keeps the cursor. | `src/backend/routes/neovim.py:88-93` |
-| [`ShowErrorMessage`](#interface-ShowErrorMessage) | class | ×0 | ×0 | Neovim shows `text` as an error. | `src/backend/routes/neovim.py:176-180` |
+| [`ShowErrorMessage`](#interface-ShowErrorMessage) | class | ×0 | ×0 | Neovim shows `text` as an error. | `src/backend/routes/neovim.py:169-173` |
 | [`ShowPassageMessage`](#interface-ShowPassageMessage) | class | ×0 | ×0 | Show a text of *path* like a visual selection without moving the cursor; without `first` and `last` it ends. | `src/backend/routes/neovim.py:131-138` |
 | [`WriteMessage`](#interface-WriteMessage) | class | ×0 | ×0 | Save the buffer of *path* like `:w` when it has unsaved edits, answered by `written`. | `src/backend/routes/neovim.py:105-109` |
-| [`disk_file`](#interface-disk_file) | function | ×0 | ×0 | The readable file of the document *path*, None for a logical key and a path outside the file roots. | `src/backend/routes/neovim.py:215-222` |
+| [`disk_file`](#interface-disk_file) | function | ×0 | ×0 | The readable file of the document *path*, None for a logical key and a path outside the file roots. | `src/backend/routes/neovim.py:207-214` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/neovim.py:39` |
-| [`neovim_session`](#interface-neovim_session) | function | ×0 | ×0 |  | `src/backend/routes/neovim.py:426-462` |
-| [`notebook_buffer`](#interface-notebook_buffer) | function | ×0 | ×0 | The resolved name for the notebook text *path*, None unless a readable notebook lies beside it. | `src/backend/routes/neovim.py:225-231` |
+| [`neovim_session`](#interface-neovim_session) | function | ×0 | ×0 |  | `src/backend/routes/neovim.py:417-453` |
+| [`notebook_buffer`](#interface-notebook_buffer) | function | ×0 | ×0 | The resolved name for the notebook text *path*, None unless a readable notebook lies beside it. | `src/backend/routes/neovim.py:217-223` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/neovim.py:41` |
-| [`working_directory`](#interface-working_directory) | function | ×0 | ×0 | The mounted root that holds the document *path*, else the home directory. | `src/backend/routes/neovim.py:207-212` |
+| [`working_directory`](#interface-working_directory) | function | ×0 | ×0 | The mounted root that holds the document *path*, else the home directory. | `src/backend/routes/neovim.py:199-204` |
 
 <a id="interface-BackgroundMessage"></a>
 
-**`BackgroundMessage`** · `src/backend/routes/neovim.py:171-173` · class · ×0 files · ×0 uses
+**`BackgroundMessage`** · `src/backend/routes/neovim.py:164-166` · class · ×0 files · ×0 uses
 
 ```python
 class BackgroundMessage(_Control)
@@ -97,7 +96,7 @@ An edit of *path* from `base`, its text with unsaved edits, to `content`: the bu
 
 <a id="interface-InsertFrameMessage"></a>
 
-**`InsertFrameMessage`** · `src/backend/routes/neovim.py:156-160` · class · ×0 files · ×0 uses
+**`InsertFrameMessage`** · `src/backend/routes/neovim.py:149-153` · class · ×0 files · ×0 uses
 
 ```python
 class InsertFrameMessage(_Control)
@@ -107,23 +106,13 @@ Put the beamer frame `text` after the frame around the cursor, else below the cu
 
 <a id="interface-InsertImageMessage"></a>
 
-**`InsertImageMessage`** · `src/backend/routes/neovim.py:163-168` · class · ×0 files · ×0 uses
+**`InsertImageMessage`** · `src/backend/routes/neovim.py:156-161` · class · ×0 files · ×0 uses
 
 ```python
 class InsertImageMessage(_Control)
 ```
 
 Put *path* in the cursor line's first `example-image` placeholder, else the lines of `reference` below the cursor.
-
-<a id="interface-InsertLinesMessage"></a>
-
-**`InsertLinesMessage`** · `src/backend/routes/neovim.py:149-153` · class · ×0 files · ×0 uses
-
-```python
-class InsertLinesMessage(_Control)
-```
-
-Put the lines of `text` below the cursor, which moves to the first one.
 
 <a id="interface-OpenFileMessage"></a>
 
@@ -183,7 +172,7 @@ class ResizeMessage(_Control)
 
 <a id="interface-SaveFailed"></a>
 
-**`SaveFailed`** · `src/backend/routes/neovim.py:234-235` · class · ×0 files · ×0 uses
+**`SaveFailed`** · `src/backend/routes/neovim.py:226-227` · class · ×0 files · ×0 uses
 
 ```python
 class SaveFailed(RuntimeError)
@@ -203,7 +192,7 @@ The file *path* changed on disk: its buffer takes `content`, merged into unsaved
 
 <a id="interface-ShowErrorMessage"></a>
 
-**`ShowErrorMessage`** · `src/backend/routes/neovim.py:176-180` · class · ×0 files · ×0 uses
+**`ShowErrorMessage`** · `src/backend/routes/neovim.py:169-173` · class · ×0 files · ×0 uses
 
 ```python
 class ShowErrorMessage(_Control)
@@ -233,7 +222,7 @@ Save the buffer of *path* like `:w` when it has unsaved edits, answered by `writ
 
 <a id="interface-disk_file"></a>
 
-**`disk_file`** · `src/backend/routes/neovim.py:215-222` · function · ×0 files · ×0 uses
+**`disk_file`** · `src/backend/routes/neovim.py:207-214` · function · ×0 files · ×0 uses
 
 ```python
 def disk_file(roots: FileRoots, path: str) -> Path | None
@@ -251,7 +240,7 @@ log
 
 <a id="interface-neovim_session"></a>
 
-**`neovim_session`** · `src/backend/routes/neovim.py:426-462` · function · ×0 files · ×0 uses
+**`neovim_session`** · `src/backend/routes/neovim.py:417-453` · function · ×0 files · ×0 uses
 
 ```python
 async def neovim_session(
@@ -263,7 +252,7 @@ async def neovim_session(
 
 <a id="interface-notebook_buffer"></a>
 
-**`notebook_buffer`** · `src/backend/routes/neovim.py:225-231` · function · ×0 files · ×0 uses
+**`notebook_buffer`** · `src/backend/routes/neovim.py:217-223` · function · ×0 files · ×0 uses
 
 ```python
 def notebook_buffer(roots: FileRoots, path: str) -> Path | None
@@ -281,7 +270,7 @@ router
 
 <a id="interface-working_directory"></a>
 
-**`working_directory`** · `src/backend/routes/neovim.py:207-212` · function · ×0 files · ×0 uses
+**`working_directory`** · `src/backend/routes/neovim.py:199-204` · function · ×0 files · ×0 uses
 
 ```python
 def working_directory(roots: FileRoots, path: str) -> Path

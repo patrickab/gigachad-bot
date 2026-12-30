@@ -1,129 +1,123 @@
-// The workbench of one Markdown file: Neovim, its rendered preview, which can be edited, and the chat.
+// The workbench of one Markdown file: its chat in the tab and the file as a tab of the right panel, edited there without Neovim.
 "use client"
 
-import { useCallback, useState } from "react"
-import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { useEffect, useState } from "react"
+import { FileText } from "lucide-react"
 import { useComments } from "@/components/content/passages/commentStore"
 import { CommentTray } from "@/components/content/passages/CommentTray"
 import { Passages, type ReadPassage } from "@/components/content/passages/Passages"
-import type { LineRange } from "@/components/content/passages/passage"
-import { rowAndColumn, sourcePlaceOf, type SourcePlace } from "@/components/content/passages/sourceLines"
+import { sourcePlaceOf } from "@/components/content/passages/sourceLines"
 import { useSendComments } from "@/components/content/passages/useSendComments"
 import { selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
-import { PictureHost } from "@/components/diagram/PictureHost"
-import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { followFileLink, isToolArtifact } from "@/features/editor/useEditorView"
-import { useSavesOnMove } from "@/features/editor/openDocuments"
-import { usePreviewEdits } from "@/features/editor/usePreviewEdits"
-import { writeRootFile } from "@/lib/client"
-import { dirName } from "@/lib/paths"
-import { cn, errorMessage } from "@/lib/utils"
-import { InsertIntoDocument } from "./InsertIntoDocument"
-import { FRAMED_PAGE, PREVIEW_PAGE } from "@/components/ui/pages"
-import { useWorkbenchNotice, type ReportNotice } from "./useWorkbenchNotice"
-import { Workbench, type WorkbenchPane, type WorkbenchProps } from "./Workbench"
-import { EditorNote } from "./WorkbenchFrame"
+import { useDetachDrag } from "@/components/ui/snap-view/detachDrag"
+import { floatOwnView, type SnapRect } from "@/components/ui/snap-view/openViews"
+import { OwnSnapContent, SnapSlot } from "@/components/ui/snap-view/SnapContent"
+import { useTabActive, useTabId } from "@/contexts/TabContext"
+import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
+import { PinnedPanel, usePanelTabShown, usePanelView, useRevealPanelTab } from "@/features/editor/FilePanel"
+import { MarkdownEditor, type MarkdownPageView } from "@/features/editor/MarkdownEditor"
+import { forkOf, ThreadAsk } from "@/features/pi/ThreadAsk"
+import { useEventListener } from "@/hooks/useEventListener"
+import { baseName, dirName } from "@/lib/paths"
+import { fileLead } from "@/lib/workbenchLead"
+import { isAltOnly } from "@/lib/utils"
+import { useWorkbenchSnap, workbenchView } from "./snapWorkbenchView"
+import { useWorkbenchChat, WorkbenchChat, type WorkbenchChatProps, type WorkbenchChatState } from "./WorkbenchChat"
 
-interface MarkdownWorkbenchProps extends Omit<WorkbenchProps, "renderPane" | "status" | "project" | "notices" | "onSaved" | "quoteLanguage"> {
-  /** The project the file belongs to, which may give it a display name. */
+const DOCUMENT_TAB = "document"
+
+// Lets the last lines scroll clear of the comments' bar
+const TRAY_ROOM_PX = 72
+
+const alreadyMounted = () => {}
+
+interface MarkdownWorkbenchProps extends WorkbenchChatProps {
+  /** Absolute disk path of the file. */
+  path: string
+  /** The project the file belongs to, whose saved visuals can be inserted. */
   projectSlug: string | null
-  /** A clicked `#file:<path>` link in the preview. */
+  /** A clicked `#file:<path>` link in the page. */
   onNavigate: (path: string) => void
 }
 
-const linesIn = (place: SourcePlace | null): LineRange | null => place && { start: place.start, end: place.end }
-
-// Lets the last lines scroll clear of the comments' bar
-const TRAY_ROOM_PX = 56
-
-/** The rendered Markdown, lined up with the editor. */
-function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, refresh, onNavigate, onNotice, showPassage, saveUnsaved, comments }: WorkbenchPane & {
-  path: string
-  onNavigate: (path: string) => void
-  onNotice: ReportNotice
-}) {
-  const { shownText, edit, settled } = usePreviewEdits({
-    text,
-    unsaved,
-    editUnsaved,
-    write: useCallback((next, base) => writeRootFile(path, next, base), [path]),
-    refresh: useCallback(() => refresh(path), [path, refresh]),
-    report: useCallback((notice) => onNotice("preview", notice), [onNotice]),
-  })
-  // An edit still on its way to Neovim would miss the workbench's own save. A refused one is reported already
-  useSavesOnMove(path, async () => {
-    if (!await settled()) return false
-    return saveUnsaved().then(() => true, (cause: unknown) => {
-      onNotice("preview", errorMessage(cause, "The edit was not saved, so the document stays open"))
-      return false
-    })
-  })
-  const hasComments = useComments(comments.recipient).length > 0
-  const [page, setPage] = useState<HTMLElement | null>(null)
-  const { isSending, send } = useSendComments(comments.recipient, {
-    prepare: saveUnsaved,
-    submit: comments.submit,
-    onError: (message) => onNotice("comments", message),
+/** The comments on the page's passages and the bar that sends them to the file's chat. */
+function PageComments({ path, chat, isShown, page, text, settle }: MarkdownPageView & { path: string; chat: WorkbenchChatState; isShown: boolean }) {
+  const [error, setError] = useState<string | null>(null)
+  const recipient = `document:${path}`
+  const { isSending, send } = useSendComments(recipient, {
+    // The comments count in lines of the stored file
+    prepare: async () => { if (!await settle()) throw new Error("the last edit could not be saved") },
+    submit: chat.submit,
+    onError: setError,
   })
   const placeOf = (range: Range) => {
-    const markdown = page?.querySelector<HTMLElement>("[data-markdown-root]")
-    return markdown && shownText !== null ? sourcePlaceOf(markdown, shownText, range) : null
+    const markdown = page.querySelector<HTMLElement>("[data-markdown-root]")
+    return markdown && sourcePlaceOf(markdown, text, range)
+  }
+  const linesAt = (range: Range) => {
+    const place = placeOf(range)
+    return place && { start: place.start, end: place.end }
   }
   const read = (range: Range): ReadPassage | null => {
     const place = placeOf(range)
     const selection = window.getSelection()
-    const text = place && shownText !== null ? shownText.slice(place.from, place.to) : selection && page && selectionToMarkdown(selection, page)
-    return text ? { text, lines: linesIn(place), document: { key: path, name: path, isReadable: true } } : null
+    const passage = place ? text.slice(place.from, place.to) : selection && selectionToMarkdown(selection, page)
+    return passage ? { text: passage, lines: linesAt(range), document: { key: path, name: path, isReadable: true } } : null
   }
-  const point = (range: Range | null) => {
-    const place = range && placeOf(range)
-    showPassage(place && shownText !== null ? { first: rowAndColumn(shownText, place.from), last: rowAndColumn(shownText, place.to) } : null)
-  }
-  if (loadError) return <EditorNote className="h-full">{loadError}</EditorNote>
-  if (shownText === null) return <LoadingPlaceholder size="fill" />
-  const artifact = isToolArtifact(path, shownText)
-  return (
-    <div className="relative h-full">
-    <div className="h-full overflow-y-auto" onClick={(event) => followFileLink(event, onNavigate)}>
-      <div style={{ paddingTop: layout.top, paddingBottom: layout.bottom + (hasComments ? TRAY_ROOM_PX : 0) }}>
-        <PictureHost
-          ref={setPage}
-          isFilled={artifact}
-          className={cn("mx-auto", PREVIEW_PAGE, layout.isFramed && FRAMED_PAGE)}
-          style={{ width: layout.width, minHeight: layout.height, height: artifact ? layout.height : undefined }}
-        >
-          {artifact ? <LaTeXMarkdown content={shownText} /> : <LaTeXMarkdown outline content={shownText} imageDirectory={dirName(path)} onContentChange={edit} savesWhileTyping />}
-        </PictureHost>
-      </div>
+  return <>
+    <Passages
+      root={page}
+      recipient={recipient}
+      documentKey={path}
+      read={read}
+      linesAt={linesAt}
+      isShown={isShown}
+      renderAsk={(ask) => <ThreadAsk {...ask} open={forkOf(chat.threadId)} />}
+    />
+    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex flex-col items-center gap-1 px-3">
+      {error && <p role="alert" className="text-[11px] text-danger">{error}</p>}
+      <CommentTray recipient={recipient} onSend={send} isSending={isSending} className="w-full max-w-sm" />
     </div>
-    {page && !artifact && (
-      <Passages
-        root={page}
-        recipient={comments.recipient}
-        documentKey={path}
-        read={read}
-        linesAt={(range) => linesIn(placeOf(range))}
-        onPoint={point}
-        renderAsk={comments.renderAsk}
-      />
-    )}
-    <div className="pointer-events-none absolute inset-x-0 bottom-3 z-10 flex justify-center px-3">
-      <CommentTray recipient={comments.recipient} onSend={send} isSending={isSending} className="w-full max-w-sm" />
-    </div>
-    </div>
-  )
+  </>
 }
 
-export function MarkdownWorkbench({ projectSlug, onNavigate, ...props }: MarkdownWorkbenchProps) {
-  const notices = useWorkbenchNotice()
+export function MarkdownWorkbench({ path, projectSlug, onNavigate, ...chatProps }: MarkdownWorkbenchProps) {
+  useTabWorkingDirectory(dirName(path))
+  const chat = useWorkbenchChat(path, (cwd) => fileLead(path, cwd), chatProps)
+  const { id, isFramed } = useWorkbenchSnap()
+  const tabId = useTabId()
+  const isInFront = usePanelTabShown(DOCUMENT_TAB)
+  const hasComments = useComments(`document:${path}`).length > 0
+  const float = (rect?: SnapRect) => tabId === null ? null : floatOwnView(workbenchView.kind, tabId, { path, projectSlug }, rect)
+  const drag = useDetachDrag({ subject: path }, async (rect) => float(rect))
+
+  const document = usePanelView(DOCUMENT_TAB, alreadyMounted)
+  // The user opened the file, so it may take the room it needs
+  const reveal = useRevealPanelTab()
+  useEffect(() => { if (!isFramed) reveal(DOCUMENT_TAB, "user") }, [isFramed, reveal])
+  useEventListener("window", "keydown", (event) => {
+    if (!isAltOnly(event) || event.key !== "2") return
+    event.preventDefault()
+    document.toggle()
+  }, { active: useTabActive() && !isFramed })
+
   return (
-    <Workbench
-      {...props}
-      // Keyed by path: an edit not yet answered belongs to the file it was made in
-      renderPane={(pane) => <MarkdownPage key={props.path} path={props.path} onNavigate={onNavigate} onNotice={notices.report} {...pane} />}
-      notices={notices}
-      quoteLanguage="markdown"
-      editorActions={(editor) => <InsertIntoDocument path={props.path} projectSlug={projectSlug} editor={editor} onNotice={notices.report} />}
-    />
+    <div className="flex h-full">
+      <WorkbenchChat state={chat} place="center" modelProps={chatProps.modelProps} />
+      <OwnSnapContent id={id} isInFrame={isFramed}>
+        <MarkdownEditor
+          path={path}
+          projectSlug={projectSlug}
+          onNavigate={onNavigate}
+          bottomPadding={hasComments ? TRAY_ROOM_PX : 0}
+          renderOver={(view) => <PageComments path={path} chat={chat} isShown={isFramed || isInFront} {...view} />}
+        />
+      </OwnSnapContent>
+      {!isFramed && (
+        <PinnedPanel id={DOCUMENT_TAB} label={baseName(path)} icon={FileText} place="view" detach={{ label: "Float document", onClick: () => float(), onPress: drag }}>
+          <SnapSlot id={id} />
+        </PinnedPanel>
+      )}
+    </div>
   )
 }

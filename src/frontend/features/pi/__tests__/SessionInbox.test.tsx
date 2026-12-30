@@ -77,13 +77,14 @@ it("lists the sessions of the last hour and older ones waiting for the user, non
   expect(onOpenItem).toHaveBeenCalledWith({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "older", repo: "/git/proj" } })
 })
 
-it("opens the factory instead for the session already in front", async () => {
+it("opens the factory instead for the session already in front, and leaves it with the next press", async () => {
   api.threads = [thread("front", MINUTE)]
   const { onOpenItem } = await renderInbox(["front"])
   fireEvent.click(screen.getByText("front"))
   expect(onOpenItem).not.toHaveBeenCalled()
   expect(openViews.get().filter(({ dockedIn }) => dockedIn === SIDEBAR_DOCK).map(({ kind }) => kind)).toEqual(["factory"])
-  act(() => openViews.set([]))
+  fireEvent.click(screen.getByText("front"))
+  expect(openViews.get()).toEqual([])
 })
 
 it("keeps a pinned session past the hour, grouped as pinned, until it needs the user", async () => {

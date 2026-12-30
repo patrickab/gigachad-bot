@@ -146,13 +146,6 @@ class RenamedMessage(_Control):
     path: str
 
 
-class InsertLinesMessage(_Control):
-    """Put the lines of `text` below the cursor, which moves to the first one."""
-
-    type: Literal["insert_lines"]
-    text: str
-
-
 class InsertFrameMessage(_Control):
     """Put the beamer frame `text` after the frame around the cursor, else below the cursor."""
 
@@ -190,7 +183,6 @@ _CONTROL_MESSAGES: TypeAdapter[_Control] = TypeAdapter(
         | OpenFileMessage
         | ShowPassageMessage
         | RenamedMessage
-        | InsertLinesMessage
         | InsertFrameMessage
         | InsertImageMessage
         | BackgroundMessage
@@ -362,7 +354,6 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
         OpenFileMessage: open_file,
         RenamedMessage: rename,
         ShowPassageMessage: show_passage,
-        InsertLinesMessage: lambda message: _guarded("take the inserted lines", session.insert_lines(message.text)),
         InsertFrameMessage: lambda message: _guarded("take the inserted slide", session.insert_frame(message.text)),
         InsertImageMessage: lambda message: _guarded("take the image", session.insert_image(message.path, message.reference)),
         BackgroundMessage: lambda message: _guarded("take the theme", session.set_background(message.light)),

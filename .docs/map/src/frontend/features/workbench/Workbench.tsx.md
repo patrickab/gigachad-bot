@@ -58,48 +58,31 @@ Facts:
 - [`src/frontend/features/latex/LatexComments.tsx`](../latex/LatexComments.tsx.md)
 - [`src/frontend/features/latex/LatexWorkbench.tsx`](../latex/LatexWorkbench.tsx.md)
 - [`src/frontend/features/workbench/InsertIntoDocument.tsx`](InsertIntoDocument.tsx.md)
-- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](MarkdownWorkbench.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Workbench`](#interface-Workbench) | function | ×2 | ×2 | One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat, placed by `places`. The chat is… | `src/frontend/features/workbench/Workbench.tsx:102-180` |
-| [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:40-56` |
-| [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/Workbench.tsx:73-96` |
-| [`WorkbenchComments`](#interface-WorkbenchComments) | interface | ×1 | ×1 | The chat that takes the comments on the workbench's files. | `src/frontend/features/workbench/Workbench.tsx:59-64` |
+| [`Workbench`](#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat, placed by `places`. The chat is… | `src/frontend/features/workbench/Workbench.tsx:92-163` |
+| [`WorkbenchComments`](#interface-WorkbenchComments) | interface | ×1 | ×1 | The chat that takes the comments on the workbench's files. | `src/frontend/features/workbench/Workbench.tsx:50-55` |
 | [`WorkbenchEditorActions`](#interface-WorkbenchEditorActions) | interface | ×1 | ×1 | Refusals show in the workbench's notice. | `src/frontend/features/workbench/Workbench.tsx:32-38` |
+| [`WorkbenchPane`](#interface-WorkbenchPane) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:40-47` |
+| [`WorkbenchProps`](#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:64-86` |
 
 <a id="interface-Workbench"></a>
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:102-180` · function · ×2 files · ×2 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:92-163` · function · ×1 files · ×1 uses
 
 ```tsx
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, editorActions, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps)
+export function Workbench({ path, project, onPathChange, onClose, renderPane, status, editorActions, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps)
 ```
 
 One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat, placed by `places`.
 The chat is linked to the project folder, else to the file.
 
-<a id="interface-WorkbenchPane"></a>
-
-**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:40-56` · interface · ×2 files · ×2 uses
-
-```tsx
-export interface WorkbenchPane
-```
-
-<a id="interface-WorkbenchProps"></a>
-
-**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:73-96` · interface · ×2 files · ×2 uses
-
-```tsx
-export interface WorkbenchProps extends WorkbenchChatProps
-```
-
 <a id="interface-WorkbenchComments"></a>
 
-**`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:59-64` · interface · ×1 files · ×1 uses
+**`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:50-55` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchComments extends Pick<WorkbenchChatState, "submit">
@@ -116,3 +99,19 @@ export interface WorkbenchEditorActions
 ```
 
 Refusals show in the workbench's notice.
+
+<a id="interface-WorkbenchPane"></a>
+
+**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:40-47` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface WorkbenchPane
+```
+
+<a id="interface-WorkbenchProps"></a>
+
+**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:64-86` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface WorkbenchProps extends WorkbenchChatProps
+```

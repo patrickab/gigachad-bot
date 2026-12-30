@@ -98,11 +98,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppShell.tsx:61-311` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppShell.tsx:61-312` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:61-311` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:61-312` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

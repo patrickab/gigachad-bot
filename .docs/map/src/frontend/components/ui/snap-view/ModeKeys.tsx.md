@@ -18,7 +18,6 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/center.ts`](../center.ts.md)
 - [`src/frontend/components/ui/snap-view/SidebarView.tsx`](SidebarView.tsx.md)
 - [`src/frontend/components/ui/snap-view/content.ts`](content.ts.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](defineSnapView.ts.md)
@@ -37,12 +36,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModeKeys`](#interface-ModeKeys) | function | ×1 | ×1 | `repoInFront` names the checkout of the project in front when no session tells it. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:44-80` |
-| [`isInWindow`](#interface-isInWindow) | function | ×1 | ×1 | Whether `target` lies in a floating window, whose Escape is its own. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:18-22` |
+| [`ModeKeys`](#interface-ModeKeys) | function | ×1 | ×1 | `repoInFront` names the checkout of the project in front when no session tells it. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:37-73` |
+| [`isInWindow`](#interface-isInWindow) | function | ×1 | ×1 | Whether `target` lies in a floating window, whose Escape is its own. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:17-21` |
 
 <a id="interface-ModeKeys"></a>
 
-**`ModeKeys`** · `src/frontend/components/ui/snap-view/ModeKeys.tsx:44-80` · function · ×1 files · ×1 uses
+**`ModeKeys`** · `src/frontend/components/ui/snap-view/ModeKeys.tsx:37-73` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ModeKeys({ isEnabled, repoInFront }: { isEnabled: boolean; repoInFront: () => string | null })
@@ -52,7 +51,7 @@ export function ModeKeys({ isEnabled, repoInFront }: { isEnabled: boolean; repoI
 
 <a id="interface-isInWindow"></a>
 
-**`isInWindow`** · `src/frontend/components/ui/snap-view/ModeKeys.tsx:18-22` · function · ×1 files · ×1 uses
+**`isInWindow`** · `src/frontend/components/ui/snap-view/ModeKeys.tsx:17-21` · function · ×1 files · ×1 uses
 
 ```tsx
 export function isInWindow(target: EventTarget | null): boolean

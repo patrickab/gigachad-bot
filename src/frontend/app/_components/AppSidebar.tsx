@@ -2,7 +2,7 @@
 // Memoized here, not on Sidebar: React 19.2 keeps stale `useEffectEvent` closures in a memo component that context re-renders.
 "use client"
 
-import { memo, useCallback } from "react"
+import { memo, useCallback, useMemo } from "react"
 import { flushSync } from "react-dom"
 import { snapViewKind } from "@/components/ui/snap-view/defineSnapView"
 import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
@@ -16,6 +16,7 @@ import { SessionInbox } from "@/features/pi/SessionInbox"
 import { scheduleView } from "@/features/schedules/snapScheduleView"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"
+import { WORKBENCH_KINDS } from "@/lib/domain/workbench"
 import { useHostAccess, useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useStore } from "@/hooks/useStore"
@@ -40,9 +41,10 @@ interface AppSidebarProps {
 export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenStore, onOpenMachines, reveal }: AppSidebarProps) {
   const { tab, updateConfig } = useTab()
   const { searchEnabled } = useEnabledTools()
-  // The workbench needs Neovim for the source and host access for its Pi chats and the LaTeX build
   const neovimEnabled = useNeovimSetting().enabled
   const hostAccess = useHostAccess()
+  // Both need host access for their Pi chats, LaTeX also for its build. Its source opens in Neovim, Markdown's does not
+  const workbenches = useMemo(() => WORKBENCH_KINDS.filter((kind) => hostAccess && (kind === "markdown" || neovimEnabled)), [hostAccess, neovimEnabled])
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS
   const renderSettings = useCallback(() => (
     <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenSchedules={openSchedules} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} searchEnabled={searchEnabled} />
@@ -74,7 +76,7 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
       onProjectSelect={onOpenProject}
       onProjectRenamed={onProjectRenamed}
       onNewChat={onNewChat}
-      workbench={neovimEnabled && hostAccess}
+      workbenches={workbenches}
       onItemOpen={onOpenItem}
       renderSettings={renderSettings}
       activeQaIndex={activeQaIndex}

@@ -5,12 +5,6 @@ import { linesOf, type LineRange } from "./passage"
 
 export interface SourcePlace extends LineRange { from: number; to: number }
 
-/** A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column. */
-export function rowAndColumn(text: string, offset: number): [number, number] {
-  const lineStart = text.lastIndexOf("\n", offset - 1) + 1
-  return [text.slice(0, lineStart).split("\n").length - 1, new TextEncoder().encode(text.slice(lineStart, offset)).length]
-}
-
 const WORD_CHARACTER = /[\p{L}\p{N}]/u
 
 /** The letters and digits of `text`, all that rendering keeps of the source, and where each stands. */

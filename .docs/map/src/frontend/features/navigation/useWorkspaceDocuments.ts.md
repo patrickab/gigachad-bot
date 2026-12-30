@@ -44,6 +44,7 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/architecturePaths.ts`](../../lib/domain/architecturePaths.ts.md)
 - [`src/frontend/lib/domain/projects.ts`](../../lib/domain/projects.ts.md)
+- [`src/frontend/lib/domain/workbench.ts`](../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -56,22 +57,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkspaceDocuments`](#interface-useWorkspaceDocuments) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useWorkspaceDocuments.ts:42-149` |
-| [`isStoredProjectFile`](#interface-isStoredProjectFile) | constant | ×1 | ×2 | Whether `path` is a file stored in a project, neither a canvas nor a file on disk. | `src/frontend/features/navigation/useWorkspaceDocuments.ts:22` |
+| [`useWorkspaceDocuments`](#interface-useWorkspaceDocuments) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useWorkspaceDocuments.ts:43-151` |
+| [`isStoredProjectFile`](#interface-isStoredProjectFile) | constant | ×1 | ×2 | Whether `path` is a file stored in a project, neither a canvas nor a file on disk. | `src/frontend/features/navigation/useWorkspaceDocuments.ts:23` |
 
 <a id="interface-useWorkspaceDocuments"></a>
 
-**`useWorkspaceDocuments`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:42-149` · function · ×2 files · ×2 uses
+**`useWorkspaceDocuments`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:43-151` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkspaceDocuments({
-  projects, moveHistory, workbench, onItemOpen,
+  projects, moveHistory, workbenches, onItemOpen,
 }: WorkspaceDocumentsOptions)
 ```
 
 <a id="interface-isStoredProjectFile"></a>
 
-**`isStoredProjectFile`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:22` · constant · ×1 files · ×2 uses
+**`isStoredProjectFile`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:23` · constant · ×1 files · ×2 uses
 
 ```ts
 export const isStoredProjectFile

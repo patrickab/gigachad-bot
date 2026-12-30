@@ -1,5 +1,5 @@
 /** A saved plot or diagram goes into the document it was picked for, never into one opened while its image was drawn. */
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { InsertIntoDocument } from "../InsertIntoDocument"
 
@@ -55,14 +55,9 @@ async function pickDiagram(path: string) {
   await waitFor(() => expect(editor.send).toHaveBeenCalled())
 }
 
-it("inserts a diagram into LaTeX as an image and into Markdown as its text", async () => {
+it("inserts a diagram as an image", async () => {
   storeDiagramImage.mockResolvedValue(stored)
   await pickDiagram("/p/a.tex")
   expect(storeDiagramImage).toHaveBeenCalledWith("/p/a.tex", "Flow", FENCE)
   expect(editor.send).toHaveBeenCalledWith({ type: "insert_image", path: stored.placeholder_path, reference: stored.reference }, expect.any(String))
-  cleanup()
-  editor.send.mockClear()
-  await pickDiagram("/p/a.md")
-  expect(editor.send).toHaveBeenCalledWith({ type: "insert_lines", text: FENCE }, expect.any(String))
-  expect(storeDiagramImage).toHaveBeenCalledTimes(1)
 })

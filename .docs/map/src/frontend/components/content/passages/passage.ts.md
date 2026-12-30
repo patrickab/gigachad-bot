@@ -30,15 +30,14 @@ Facts:
 - [`src/frontend/features/conversation/composer/ChatInput.tsx`](../../../features/conversation/composer/ChatInput.tsx.md)
 - [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../../../features/conversation/composer/useComposerDraft.ts.md)
 - [`src/frontend/features/latex/LatexComments.tsx`](../../../features/latex/LatexComments.tsx.md)
-- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../../../features/workbench/MarkdownWorkbench.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LineRange`](#interface-LineRange) | interface | ×3 | ×4 | 1-based and inclusive. | `src/frontend/components/content/passages/passage.ts:22` |
 | [`PassageComment`](#interface-PassageComment) | interface | ×3 | ×17 |  | `src/frontend/components/content/passages/passage.ts:24-39` |
 | [`commentsMessage`](#interface-commentsMessage) | function | ×3 | ×3 | `comments` as one message to an agent: each document named once, then its comments in reading order. | `src/frontend/components/content/passages/passage.ts:151-159` |
+| [`LineRange`](#interface-LineRange) | interface | ×2 | ×3 | 1-based and inclusive. | `src/frontend/components/content/passages/passage.ts:22` |
 | [`PassageAnchor`](#interface-PassageAnchor) | interface | ×2 | ×2 |  | `src/frontend/components/content/passages/passage.ts:12-19` |
 | [`PassageDocument`](#interface-PassageDocument) | interface | ×2 | ×2 |  | `src/frontend/components/content/passages/passage.ts:3-10` |
 | [`linesOf`](#interface-linesOf) | function | ×2 | ×2 |  | `src/frontend/components/content/passages/passage.ts:115-119` |
@@ -47,16 +46,6 @@ Facts:
 | [`anchorOfLines`](#interface-anchorOfLines) | function | ×1 | ×1 | The whole lines `start` to `end` of `text`, null when it has none such or they are blank. | `src/frontend/components/content/passages/passage.ts:94-101` |
 | [`holdsWordsOf`](#interface-holdsWordsOf) | function | ×1 | ×1 | Whether `source` can be what `shown` was made from, judged by the words they share. False with too few words to tell by. | `src/frontend/components/content/passages/passage.ts:108-113` |
 | [`textHash`](#interface-textHash) | function | ×1 | ×1 | A short fingerprint that tells whether a text changed, no secure hash. | `src/frontend/components/content/passages/passage.ts:46-50` |
-
-<a id="interface-LineRange"></a>
-
-**`LineRange`** · `src/frontend/components/content/passages/passage.ts:22` · interface · ×3 files · ×4 uses
-
-```ts
-export interface LineRange
-```
-
-1-based and inclusive.
 
 <a id="interface-PassageComment"></a>
 
@@ -75,6 +64,16 @@ export function commentsMessage(comments: readonly PassageComment[]): string
 ```
 
 `comments` as one message to an agent: each document named once, then its comments in reading order.
+
+<a id="interface-LineRange"></a>
+
+**`LineRange`** · `src/frontend/components/content/passages/passage.ts:22` · interface · ×2 files · ×3 uses
+
+```ts
+export interface LineRange
+```
+
+1-based and inclusive.
 
 <a id="interface-PassageAnchor"></a>
 

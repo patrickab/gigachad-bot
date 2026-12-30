@@ -24,27 +24,26 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/content/markdown/selectionToMarkdown.ts`](../../components/content/markdown/selectionToMarkdown.ts.md)
 - [`src/frontend/components/content/passages/CommentTray.tsx`](../../components/content/passages/CommentTray.tsx.md)
 - [`src/frontend/components/content/passages/Passages.tsx`](../../components/content/passages/Passages.tsx.md)
 - [`src/frontend/components/content/passages/commentStore.ts`](../../components/content/passages/commentStore.ts.md)
-- [`src/frontend/components/content/passages/passage.ts`](../../components/content/passages/passage.ts.md)
 - [`src/frontend/components/content/passages/sourceLines.ts`](../../components/content/passages/sourceLines.ts.md)
 - [`src/frontend/components/content/passages/useSendComments.ts`](../../components/content/passages/useSendComments.ts.md)
-- [`src/frontend/components/diagram/PictureHost.tsx`](../../components/diagram/PictureHost.tsx.md)
-- [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
-- [`src/frontend/components/ui/pages.ts`](../../components/ui/pages.ts.md)
-- [`src/frontend/features/editor/openDocuments.ts`](../editor/openDocuments.ts.md)
-- [`src/frontend/features/editor/useEditorView.ts`](../editor/useEditorView.ts.md)
-- [`src/frontend/features/editor/usePreviewEdits.ts`](../editor/usePreviewEdits.ts.md)
-- [`src/frontend/features/workbench/InsertIntoDocument.tsx`](InsertIntoDocument.tsx.md)
-- [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
-- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
-- [`src/frontend/features/workbench/useWorkbenchNotice.ts`](useWorkbenchNotice.ts.md)
-- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../../components/ui/snap-view/SnapContent.tsx.md)
+- [`src/frontend/components/ui/snap-view/detachDrag.ts`](../../components/ui/snap-view/detachDrag.ts.md)
+- [`src/frontend/components/ui/snap-view/openViews.ts`](../../components/ui/snap-view/openViews.ts.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
+- [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
+- [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
+- [`src/frontend/features/editor/MarkdownEditor.tsx`](../editor/MarkdownEditor.tsx.md)
+- [`src/frontend/features/pi/ThreadAsk.tsx`](../pi/ThreadAsk.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchChat.tsx`](WorkbenchChat.tsx.md)
+- [`src/frontend/features/workbench/snapWorkbenchView.tsx`](snapWorkbenchView.tsx.md)
+- [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+- [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
 
 ## Imported by
 
@@ -54,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 |  | `src/frontend/features/workbench/MarkdownWorkbench.tsx:117-129` |
+| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 |  | `src/frontend/features/workbench/MarkdownWorkbench.tsx:84-123` |
 
 <a id="interface-MarkdownWorkbench"></a>
 
-**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:117-129` · function · ×0 files · ×0 uses
+**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:84-123` · function · ×0 files · ×0 uses
 
 ```tsx
-export function MarkdownWorkbench({ projectSlug, onNavigate, ...props }: MarkdownWorkbenchProps)
+export function MarkdownWorkbench({ path, projectSlug, onNavigate, ...chatProps }: MarkdownWorkbenchProps)
 ```

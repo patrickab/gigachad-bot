@@ -1,4 +1,4 @@
-// The desktop workbench for one file or LaTeX project: Neovim, the rendered pane the owner draws and the chat.
+// The desktop workbench of a LaTeX file or project: Neovim, the rendered pane the owner draws and the chat.
 "use client"
 
 import type { ReactNode } from "react"
@@ -39,15 +39,6 @@ export interface WorkbenchEditorActions {
 
 export interface WorkbenchPane {
   layout: PaneLayout
-  /** The text Neovim and the disk last agreed on. Null while loading or after a failed load. */
-  text: string | null
-  /** Neovim's text of the shown file while it has unsaved edits, null otherwise. Markdown files only. */
-  unsaved: string | null
-  /** Put the edit from `base` to `next` into Neovim's buffer, unsaved. False while Neovim takes none. */
-  editUnsaved: (next: string, base: string) => boolean
-  loadError: string | null
-  /** Read the file at `path` again into `text`. Never rejects. */
-  refresh: (path: string) => Promise<void>
   /** Null while Neovim is not enabled. */
   editor: WorkbenchEditorActions | null
   showPassage: WorkbenchEditor["showPassage"]
@@ -79,9 +70,8 @@ export interface WorkbenchProps extends WorkbenchChatProps {
   onPathChange: (path: string) => void
   /** `:q` in the document's window. In the tab it closes the editor only. */
   onClose: () => void
+  /** Without Neovim in view the pane ends the `open_file` measurement once it has drawn. */
   renderPane: (pane: WorkbenchPane) => ReactNode
-  /** The pane's content comes after the text, e.g. a built PDF: without Neovim in view the pane ends `open_file` itself. */
-  isPaneDrawnLater?: boolean
   /** What the document says of itself, e.g. its build. */
   status?: ReactNode
   /** Controls shown with the editor, given what they may do to Neovim. Only while Neovim is enabled. */
@@ -99,7 +89,7 @@ export interface WorkbenchProps extends WorkbenchChatProps {
  * One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat, placed by `places`.
  * The chat is linked to the project folder, else to the file.
  */
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, editorActions, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps) {
+export function Workbench({ path, project, onPathChange, onClose, renderPane, status, editorActions, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps) {
   const neovim = useNeovimSetting()
   useTabWorkingDirectory(project?.folder ?? dirName(path))
   const snap = useWorkbenchSnap()
@@ -130,10 +120,8 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
     return false
   }))
 
-  // A Neovim page in view marks itself once it has drawn
-  const isNeovimInView = neovim.enabled && (snap.isFramed ? framedView === "editor" : places.arrangement.isEditorOpen)
-  const isTextShown = content !== null && !isNeovimInView && !isPaneDrawnLater
-  useFileOpening(path, isTextShown, loadError !== null)
+  // Neovim and the pane each mark themselves once drawn
+  useFileOpening(path, false, loadError !== null)
 
   const actions: WorkbenchEditorActions | null = neovim.enabled ? {
     reveal: (target, line, column, { focus = false } = {}) => {
@@ -158,11 +146,6 @@ export function Workbench({ path, project, onPathChange, onClose, renderPane, st
         : <NeovimEditor terminal={editor.terminal} status={editor.status} onRestart={editor.restart} className={cn(EDITOR_PAGE, layout.isFramed && FRAMED_PAGE)} /> : null}
       renderPane={(layout) => renderPane({
         layout,
-        text: editor.shownText,
-        unsaved: editor.unsavedText,
-        editUnsaved: editor.editUnsaved,
-        loadError: loadError ? LOAD_MESSAGES[loadError] : null,
-        refresh: editor.refresh,
         editor: actions,
         showPassage: editor.showPassage,
         saveUnsaved: editor.saveUnsaved,

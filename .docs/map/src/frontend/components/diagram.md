@@ -66,7 +66,6 @@ Apart from these, `PictureFrame.tsx` frames a mermaid diagram or mind map that i
 - [`src/frontend/features/factory/panel/`](../features/factory/panel.md)
 - [`src/frontend/features/factory/panel/planGraph/`](../features/factory/panel/planGraph.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
-- [`src/frontend/features/workbench/`](../features/workbench.md)
 
 ## Interfaces
 

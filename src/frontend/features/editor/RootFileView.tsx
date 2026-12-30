@@ -22,9 +22,12 @@ import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSl
 import { NotebookDocument, useEditorPath } from "@/features/notebook/NotebookDocument"
 import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
 import { opensInWorkbench } from "@/lib/domain/workbench"
+import { onFileMove } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
-import { FilePanel, LOAD_MESSAGES, useOpenInWorkbench } from "./FilePanel"
+import { FilePanel, LOAD_MESSAGES, useOpenFile, useOpenInWorkbench } from "./FilePanel"
+import { MarkdownEditor } from "./MarkdownEditor"
 import { NeovimEditor } from "./NeovimEditor"
+import { saveOpenDocument, useSavesOnMove } from "./openDocuments"
 import { RawFileView } from "./RawFileView"
 import { fileView } from "./snapViews"
 import { useWorkbenchEditor } from "./useWorkbenchEditor"
@@ -42,17 +45,18 @@ function useFileLabel(path: string): string {
 export interface RootFileViewProps {
   path: string
   at: { line: number } | null
-  /** Neovim shows another of its buffers, or goes back to the shown one when a file did not open. */
+  /** The file was renamed, or Neovim shows another of its buffers, or goes back to the shown one when a file did not open. */
   onPathChange: (path: string) => void
   onClose: () => void
 }
 
-/** Show the file at `path` (absolute, inside a file root). Text opens in Neovim, or read-only where Neovim is off. */
+/** Show the file at `path` (absolute, inside a file root). Markdown opens as a page to edit, other text in Neovim, or read-only where Neovim is off. */
 export function RootFileView(props: RootFileViewProps) {
   const label = useFileLabel(props.path)
   const kind = kindOf(props.path)
   if (kind === "image" || kind === "pdf") return <FilePanel label={label} onClose={props.onClose} actions={<FloatFileButton path={props.path} onFloat={props.onClose} />}><RawFileView path={props.path} kind={kind} /></FilePanel>
   if (isNotebookPath(props.path)) return <NotebookFileView path={props.path} label={label} onClose={props.onClose} />
+  if (kind === "markdown") return <MarkdownFileView {...props} label={label} />
   return <TextFileView {...props} label={label} />
 }
 
@@ -104,6 +108,28 @@ function NotebookFileView({ path, label, onClose }: { path: string; label: strin
   )
 }
 
+function MarkdownFileView({ path, at, onPathChange, onClose, label }: RootFileViewProps & { label: string }) {
+  const openFile = useOpenFile()
+  const openInWorkbench = useOpenInWorkbench()
+  const followRename = useEffectEvent((from: string, to: string) => { if (from === path) onPathChange(to) })
+  useEffect(() => onFileMove(({ from, to }) => followRename(from, to)), [])
+  // The workbench reads the stored file
+  const moveToWorkbench = async () => {
+    if (!await saveOpenDocument(path)) return
+    onClose()
+    openInWorkbench?.(path)
+  }
+  return (
+    <FilePanel
+      label={label}
+      onClose={onClose}
+      actions={openInWorkbench && opensInWorkbench(path) && <IconButton icon={PanelsTopLeft} label="Open with its own chat" className="h-6 w-6" onClick={() => void moveToWorkbench()} />}
+    >
+      <MarkdownEditor path={path} projectSlug={null} onNavigate={openFile} at={at} />
+    </FilePanel>
+  )
+}
+
 function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewProps & { label: string }) {
   const neovim = useNeovimSetting()
   const [notice, setNotice] = useState<string | null>(null)
@@ -111,13 +137,18 @@ function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewPr
   const revealLine = useEffectEvent((line: number) => editor.reveal(path, line))
   const openInWorkbench = useOpenInWorkbench()
   // The workbench reads the stored file, and closing the panel ends the session with every file opened in it
-  const moveToWorkbench = async () => {
+  const saveAll = async () => {
     try {
       await editor.saveAll()
+      return true
     } catch (cause) {
       setNotice(errorMessage(cause, "Could not save the file"))
-      return
+      return false
     }
+  }
+  useSavesOnMove(path, saveAll)
+  const moveToWorkbench = async () => {
+    if (!await saveAll()) return
     onClose()
     openInWorkbench?.(path)
   }

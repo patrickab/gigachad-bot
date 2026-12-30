@@ -74,7 +74,6 @@ function ProjectWorkbench({ project, projectSlug, reload, choose, ...props }: Pr
     <Workbench
       {...props}
       project={{ folder: project.folder, root: project.root }}
-      isPaneDrawnLater
       notices={notices}
       renderPane={({ layout, editor, saveUnsaved, showPassage, comments }) => project.root === null && project.candidates.length > 0 ? (
         <LatexRootPicker folder={project.folder} candidates={project.candidates} onChoose={choose} />

@@ -17,7 +17,7 @@ export const workbenchView = defineSnapView({
   hasControls: true,
   // Its tab keeps the path current
   showsFile: false,
-  tabItem: ({ path, projectSlug }) => fileItem(path, projectSlug, true),
+  tabItem: ({ path, projectSlug }) => fileItem(path, projectSlug),
 })
 
 export interface WorkbenchSnap {

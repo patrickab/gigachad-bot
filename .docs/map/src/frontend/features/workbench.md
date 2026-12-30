@@ -49,7 +49,6 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 - [`src/frontend/components/content/markdown/`](../components/content/markdown.md)
 - [`src/frontend/components/content/passages/`](../components/content/passages.md)
 - [`src/frontend/components/content/pdf/`](../components/content/pdf.md)
-- [`src/frontend/components/diagram/`](../components/diagram.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/snap-view/`](../components/ui/snap-view.md)
 - [`src/frontend/components/ui/top-bar/`](../components/ui/top-bar.md)
@@ -75,15 +74,15 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 | --- | --- | --- | --- | --- | --- |
 | [`ReportNotice`](workbench/useWorkbenchNotice.ts.md#interface-ReportNotice) | type | ×3 | ×5 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:7` |
 | [`workbenchView`](workbench/snapWorkbenchView.tsx.md#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:12-21` |
-| [`InsertIntoDocument`](workbench/InsertIntoDocument.tsx.md#interface-InsertIntoDocument) | function | ×1 | ×1 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:16-48` |
+| [`InsertIntoDocument`](workbench/InsertIntoDocument.tsx.md#interface-InsertIntoDocument) | function | ×1 | ×1 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:15-46` |
 | [`LazyFileChat`](workbench/LazyWorkbench.ts.md#interface-LazyFileChat) | constant | ×1 | ×2 |  | `src/frontend/features/workbench/LazyWorkbench.ts:16-19` |
 | [`LazyMarkdownWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
 | [`LazyNotebookWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyNotebookWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:11-14` |
-| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat, placed by `places`. The chat is… | `src/frontend/features/workbench/Workbench.tsx:102-180` |
-| [`WorkbenchComments`](workbench/Workbench.tsx.md#interface-WorkbenchComments) | interface | ×1 | ×1 | The chat that takes the comments on the workbench's files. | `src/frontend/features/workbench/Workbench.tsx:59-64` |
-| [`WorkbenchPane`](workbench/Workbench.tsx.md#interface-WorkbenchPane) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:40-56` |
+| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat, placed by `places`. The chat is… | `src/frontend/features/workbench/Workbench.tsx:92-163` |
+| [`WorkbenchComments`](workbench/Workbench.tsx.md#interface-WorkbenchComments) | interface | ×1 | ×1 | The chat that takes the comments on the workbench's files. | `src/frontend/features/workbench/Workbench.tsx:50-55` |
+| [`WorkbenchPane`](workbench/Workbench.tsx.md#interface-WorkbenchPane) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:40-47` |
 | [`WorkbenchPlaces`](workbench/arrangement.ts.md#interface-WorkbenchPlaces) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/arrangement.ts:106-110` |
-| [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:73-96` |
+| [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:64-86` |
 | [`centered`](workbench/arrangement.ts.md#interface-centered) | function | ×1 | ×1 | `view` in the center, and beside it what there is room for. | `src/frontend/features/workbench/arrangement.ts:54-58` |
 | [`usePreparedWorkbench`](workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | A stored document moves to disk, its new path goes to `onMoved`. Other paths of the same `sessionKey`, a rename or a… | `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` |
 | [`useWorkbenchNotice`](workbench/useWorkbenchNotice.ts.md#interface-useWorkbenchNotice) | function | ×1 | ×1 | The latest notice wins. Reporting null clears it only when it came from the same source. | `src/frontend/features/workbench/useWorkbenchNotice.ts:15-21` |
@@ -103,7 +102,7 @@ Report what went wrong in `source`, null once its next attempt worked.
 export const workbenchView
 ```
 
-**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:16-48` · function · ×1 files · ×1 uses
+**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:15-46` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InsertIntoDocument({ path, projectSlug, editor, onNotice }: {
@@ -133,16 +132,16 @@ export const LazyMarkdownWorkbench
 export const LazyNotebookWorkbench
 ```
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:102-180` · function · ×1 files · ×1 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:92-163` · function · ×1 files · ×1 uses
 
 ```tsx
-export function Workbench({ path, project, onPathChange, onClose, renderPane, status, editorActions, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps)
+export function Workbench({ path, project, onPathChange, onClose, renderPane, status, editorActions, notices, onSaved, quoteLanguage, onForwardSearch, originThread, ...chatProps }: WorkbenchProps)
 ```
 
 One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat, placed by `places`.
 The chat is linked to the project folder, else to the file.
 
-**`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:59-64` · interface · ×1 files · ×1 uses
+**`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:50-55` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchComments extends Pick<WorkbenchChatState, "submit">
@@ -150,7 +149,7 @@ export interface WorkbenchComments extends Pick<WorkbenchChatState, "submit">
 
 The chat that takes the comments on the workbench's files.
 
-**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:40-56` · interface · ×1 files · ×1 uses
+**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:40-47` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchPane
@@ -162,7 +161,7 @@ export interface WorkbenchPane
 export interface WorkbenchPlaces
 ```
 
-**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:73-96` · interface · ×1 files · ×1 uses
+**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:64-86` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchProps extends WorkbenchChatProps

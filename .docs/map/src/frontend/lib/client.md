@@ -150,6 +150,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`factoryRead`](client/state/factoryReads.ts.md#interface-factoryRead) | function | ×6 | ×6 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:178-185` |
 | [`fetchBytes`](client/http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`, absolute (also `blob:` and `data:`) or a backend path from `/api` on. Rejects with `ApiError`… | `src/frontend/lib/client/http/bytes.ts:6-8` |
 | [`fetchBytes`](client/http/bytes.ts.md#interface-fetchBytes) | re-export | ×6 | ×6 | from src/frontend/lib/client/http/bytes.ts | `src/frontend/lib/client/index.ts:5` |
+| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | re-export | ×6 | ×7 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:23` |
+| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | function | ×6 | ×7 | Call `listener` for every file moved on any device. Returns the unsubscribe. | `src/frontend/lib/client/state/fileEvents.ts:23-32` |
 | [`projectsResource`](client/state/resources.ts.md#interface-projectsResource) | re-export | ×6 | ×9 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
 | [`projectsResource`](client/state/resources.ts.md#interface-projectsResource) | constant | ×6 | ×9 |  | `src/frontend/lib/client/state/resources.ts:122` |
 | [`ChatListing`](client/api/chat.ts.md#interface-ChatListing) | type | ×5 | ×16 | A chat of the user, project chats included. | `src/frontend/lib/client/api/chat.ts:93` |
@@ -159,8 +161,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`canvasEndpoint`](client/api/canvases.ts.md#interface-canvasEndpoint) | function | ×5 | ×5 |  | `src/frontend/lib/client/api/canvases.ts:15-17` |
 | [`canvasEndpoint`](client/api/canvases.ts.md#interface-canvasEndpoint) | re-export | ×5 | ×5 | from src/frontend/lib/client/api/canvases.ts | `src/frontend/lib/client/index.ts:9` |
 | [`configureClient`](client/setup.ts.md#interface-configureClient) | function | ×5 | ×6 |  | `src/frontend/lib/client/setup.ts:41-43` |
-| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | re-export | ×5 | ×6 | from src/frontend/lib/client/state/fileEvents.ts | `src/frontend/lib/client/index.ts:23` |
-| [`onFileMove`](client/state/fileEvents.ts.md#interface-onFileMove) | function | ×5 | ×6 | Call `listener` for every file moved on any device. Returns the unsubscribe. | `src/frontend/lib/client/state/fileEvents.ts:23-32` |
 | [`threadWorkspaceResource`](client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | re-export | ×5 | ×10 | from src/frontend/lib/client/state/threadWorkspace.ts | `src/frontend/lib/client/index.ts:31` |
 | [`threadWorkspaceResource`](client/state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×5 | ×10 | The workspace and preview of each thread, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:12-15` |
 | [`ConnectionState`](client/streams/connection.ts.md#interface-ConnectionState) | re-export | ×4 | ×6 | from src/frontend/lib/client/streams/connection.ts | `src/frontend/lib/client/index.ts:13` |
@@ -1147,6 +1147,18 @@ The bytes behind `url`, absolute (also `blob:` and `data:`) or a backend path fr
 
 Defined in [`src/frontend/lib/client/http/bytes.ts`](client/http/bytes.ts.md#interface-fetchBytes)
 
+**`onFileMove`** · `src/frontend/lib/client/index.ts:23` · re-export · ×6 files · ×7 uses
+
+Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-onFileMove)
+
+**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:23-32` · function · ×6 files · ×7 uses
+
+```ts
+export function onFileMove(listener: FileMoveListener): () => void
+```
+
+Call `listener` for every file moved on any device. Returns the unsubscribe.
+
 **`projectsResource`** · `src/frontend/lib/client/index.ts:26` · re-export · ×6 files · ×9 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](client/state/resources.ts.md#interface-projectsResource)
@@ -1196,18 +1208,6 @@ Defined in [`src/frontend/lib/client/api/canvases.ts`](client/api/canvases.ts.md
 ```ts
 export function configureClient(platform: ClientPlatform): void
 ```
-
-**`onFileMove`** · `src/frontend/lib/client/index.ts:23` · re-export · ×5 files · ×6 uses
-
-Defined in [`src/frontend/lib/client/state/fileEvents.ts`](client/state/fileEvents.ts.md#interface-onFileMove)
-
-**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:23-32` · function · ×5 files · ×6 uses
-
-```ts
-export function onFileMove(listener: FileMoveListener): () => void
-```
-
-Call `listener` for every file moved on any device. Returns the unsubscribe.
 
 **`threadWorkspaceResource`** · `src/frontend/lib/client/index.ts:31` · re-export · ×5 files · ×10 uses
 

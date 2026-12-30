@@ -394,10 +394,6 @@ class NeovimSession:
             del self._documents[old_path]
             self._documents[path] = document
 
-    async def insert_lines(self, text: str) -> None:
-        """Insert *text* as lines below the cursor of the shown document and move to the first."""
-        await self._lua("return _G.gigachad_insert_lines(...)", text)
-
     async def insert_frame(self, text: str) -> None:
         """Insert the beamer frame *text* after the frame around the cursor and move there."""
         for _ in range(_INSERT_ATTEMPTS):

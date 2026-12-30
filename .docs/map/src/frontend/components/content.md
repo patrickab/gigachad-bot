@@ -139,19 +139,19 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | A chat whose whole history and `systemPrompt` go with every turn; nothing is stored. | `src/frontend/components/content/AssistantChat.tsx:70-96` |
 | [`useComments`](content/passages/commentStore.ts.md#interface-useComments) | function | ×2 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:124-126` |
 | [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question; when it fails, `text` keeps what arrived. | `src/frontend/components/content/AssistantChat.tsx:99-116` |
+| [`withBlockBelow`](content/markdown/insertBlock.ts.md#interface-withBlockBelow) | function | ×2 | ×2 | `source` with `block` below the line of `cursor`, or at the end without one and while it is in the YAML header, which… | `src/frontend/components/content/markdown/insertBlock.ts:6-11` |
 | [`DIAGRAM_EXTENSION`](content/visualFiles.ts.md#interface-DIAGRAM_EXTENSION) | constant | ×1 | ×1 |  | `src/frontend/components/content/visualFiles.ts:4` |
 | [`LazyPdfPages`](content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:12-15` |
-| [`LineRange`](content/passages/passage.ts.md#interface-LineRange) | interface | ×1 | ×1 | 1-based and inclusive. | `src/frontend/components/content/passages/passage.ts:22` |
 | [`Outline`](content/markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:28-55` |
 | [`PAGE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 | Px between two pages. | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PDF_OPTIONS`](content/pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×1 | ×1 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:9` |
 | [`PassageActions`](content/passages/PassageActions.tsx.md#interface-PassageActions) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/PassageActions.tsx:20-34` |
 | [`PdfViewer`](content/PdfViewer.tsx.md#interface-PdfViewer) | function | ×1 | ×2 | Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same. | `src/frontend/components/content/PdfViewer.tsx:47-419` |
 | [`SendStopButton`](content/AssistantChat.tsx.md#interface-SendStopButton) | function | ×1 | ×1 |  | `src/frontend/components/content/AssistantChat.tsx:118-136` |
-| [`SourcePlace`](content/passages/sourceLines.ts.md#interface-SourcePlace) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/sourceLines.ts:6` |
 | [`Visual`](content/VisualActions.tsx.md#interface-Visual) | interface | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:20-27` |
 | [`VisualActions`](content/VisualActions.tsx.md#interface-VisualActions) | function | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:44-59` |
 | [`anchorOfLines`](content/passages/passage.ts.md#interface-anchorOfLines) | function | ×1 | ×1 | The whole lines `start` to `end` of `text`, null when it has none such or they are blank. | `src/frontend/components/content/passages/passage.ts:94-101` |
+| [`blocksShownBy`](content/markdown/sourceBlocks.ts.md#interface-blocksShownBy) | function | ×1 | ×1 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` |
 | [`clearComments`](content/passages/commentStore.ts.md#interface-clearComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:78-80` |
 | [`followAnchorLink`](content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it, false when it names nothing there. | `src/frontend/components/content/markdown/anchors.ts:53-61` |
 | [`formulaSource`](content/markdown/katex.ts.md#interface-formulaSource) | function | ×1 | ×1 | The formula as it is written in markdown, shown until KaTeX is loaded. | `src/frontend/components/content/markdown/katex.ts:37-40` |
@@ -164,10 +164,9 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`pdfSpotsOf`](content/pdf/pdfPassages.ts.md#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, none when it lies outside the pages. | `src/frontend/components/content/pdf/pdfPassages.ts:52-60` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:35-37` |
 | [`relocateComments`](content/passages/commentStore.ts.md#interface-relocateComments) | function | ×1 | ×2 | Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path. | `src/frontend/components/content/passages/commentStore.ts:105-117` |
-| [`rowAndColumn`](content/passages/sourceLines.ts.md#interface-rowAndColumn) | function | ×1 | ×2 | A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column. | `src/frontend/components/content/passages/sourceLines.ts:9-12` |
 | [`selectionToMarkdown`](content/markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×1 | ×1 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:136-145` |
 | [`singleDollarEnd`](content/markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:50-59` |
-| [`sourcePlaceOf`](content/passages/sourceLines.ts.md#interface-sourcePlaceOf) | function | ×1 | ×1 | Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. A passage not found… | `src/frontend/components/content/passages/sourceLines.ts:38-56` |
+| [`sourcePlaceOf`](content/passages/sourceLines.ts.md#interface-sourcePlaceOf) | function | ×1 | ×1 | Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. A passage not found… | `src/frontend/components/content/passages/sourceLines.ts:32-50` |
 | [`takeComments`](content/passages/commentStore.ts.md#interface-takeComments) | function | ×1 | ×1 | Takes every comment of `recipient`; `restore` puts them back before those written since. | `src/frontend/components/content/passages/commentStore.ts:65-69` |
 | [`updateComment`](content/passages/commentStore.ts.md#interface-updateComment) | function | ×1 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:50-52` |
 | [`useIsVisualOutput`](content/VisualActions.tsx.md#interface-useIsVisualOutput) | constant | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:36` |
@@ -492,6 +491,14 @@ export function useOneShotStream(model: string)
 
 One streamed reply to a single question; when it fails, `text` keeps what arrived.
 
+**`withBlockBelow`** · `src/frontend/components/content/markdown/insertBlock.ts:6-11` · function · ×2 files · ×2 uses
+
+```ts
+export function withBlockBelow(source: string, cursor: number | null, block: string): string
+```
+
+`source` with `block` below the line of `cursor`, or at the end without one and while it is in the YAML header, which must stay first.
+
 **`DIAGRAM_EXTENSION`** · `src/frontend/components/content/visualFiles.ts:4` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -503,14 +510,6 @@ export const DIAGRAM_EXTENSION
 ```tsx
 export const LazyPdfPages
 ```
-
-**`LineRange`** · `src/frontend/components/content/passages/passage.ts:22` · interface · ×1 files · ×1 uses
-
-```ts
-export interface LineRange
-```
-
-1-based and inclusive.
 
 **`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:28-55` · function · ×1 files · ×1 uses
 
@@ -599,12 +598,6 @@ export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabe
 })
 ```
 
-**`SourcePlace`** · `src/frontend/components/content/passages/sourceLines.ts:6` · interface · ×1 files · ×1 uses
-
-```ts
-export interface SourcePlace extends LineRange
-```
-
 **`Visual`** · `src/frontend/components/content/VisualActions.tsx:20-27` · interface · ×1 files · ×1 uses
 
 ```tsx
@@ -624,6 +617,14 @@ export function anchorOfLines(text: string, { start, end }: LineRange): PassageA
 ```
 
 The whole lines `start` to `end` of `text`, null when it has none such or they are blank.
+
+**`blocksShownBy`** · `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` · function · ×1 files · ×1 uses
+
+```ts
+export function blocksShownBy(elements: readonly Element[], source: string): readonly SourceBlock[] | null
+```
+
+The blocks of `source`, or null when they are not one to one what `elements` show.
 
 **`clearComments`** · `src/frontend/components/content/passages/commentStore.ts:78-80` · function · ×1 files · ×1 uses
 
@@ -711,14 +712,6 @@ export function relocateComments(relocated: (path: string) => string)
 
 Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path.
 
-**`rowAndColumn`** · `src/frontend/components/content/passages/sourceLines.ts:9-12` · function · ×1 files · ×2 uses
-
-```ts
-export function rowAndColumn(text: string, offset: number): [number, number]
-```
-
-A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column.
-
 **`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:136-145` · function · ×1 files · ×1 uses
 
 ```ts
@@ -738,7 +731,7 @@ Index of the closing `$` of the math opened at `open`, or -1 when it is a litera
 Pandoc's rule: no space after the opening and before the closing `$`. Stricter than pandoc, no letter, digit or `_`
 follows the closing one, so `"$HOME" "$PATH"` stays text.
 
-**`sourcePlaceOf`** · `src/frontend/components/content/passages/sourceLines.ts:38-56` · function · ×1 files · ×1 uses
+**`sourcePlaceOf`** · `src/frontend/components/content/passages/sourceLines.ts:32-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function sourcePlaceOf(markdownRoot: HTMLElement, source: string, range: Range): SourcePlace | null

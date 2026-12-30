@@ -36,6 +36,7 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
+- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
@@ -44,16 +45,16 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×2 | ×2 | The chat in its place: the tab's main view or the left sidebar. | `src/frontend/features/workbench/WorkbenchChat.tsx:149-153` |
-| [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:20-28` |
-| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×2 | ×2 | The chat linked to `key`, a new thread gets `lead(cwd)`. | `src/frontend/features/workbench/WorkbenchChat.tsx:109-144` |
+| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×3 | ×3 | The chat in its place: the tab's main view or the left sidebar. | `src/frontend/features/workbench/WorkbenchChat.tsx:149-153` |
+| [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×3 | ×3 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:20-28` |
+| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×3 | ×3 | The chat linked to `key`, a new thread gets `lead(cwd)`. | `src/frontend/features/workbench/WorkbenchChat.tsx:109-144` |
+| [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:38-51` |
 | [`ChatPlace`](#interface-ChatPlace) | type | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:146` |
 | [`ShownThread`](#interface-ShownThread) | interface | ×1 | ×2 | A thread as a workbench shows it, and the lines its next message starts with. | `src/frontend/features/workbench/WorkbenchChat.tsx:31-36` |
-| [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:38-51` |
 
 <a id="interface-WorkbenchChat"></a>
 
-**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:149-153` · function · ×2 files · ×2 uses
+**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:149-153` · function · ×3 files · ×3 uses
 
 ```tsx
 export function WorkbenchChat({ state, place, modelProps }: Pick<WorkbenchChatProps, "modelProps"> & { state: WorkbenchChatState; place: ChatPlace })
@@ -63,7 +64,7 @@ The chat in its place: the tab's main view or the left sidebar.
 
 <a id="interface-WorkbenchChatProps"></a>
 
-**`WorkbenchChatProps`** · `src/frontend/features/workbench/WorkbenchChat.tsx:20-28` · interface · ×2 files · ×2 uses
+**`WorkbenchChatProps`** · `src/frontend/features/workbench/WorkbenchChat.tsx:20-28` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface WorkbenchChatProps
@@ -71,13 +72,21 @@ export interface WorkbenchChatProps
 
 <a id="interface-useWorkbenchChat"></a>
 
-**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:109-144` · function · ×2 files · ×2 uses
+**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:109-144` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, originThread: openedFrom, places }: WorkbenchChatProps): WorkbenchChatState
 ```
 
 The chat linked to `key`, a new thread gets `lead(cwd)`.
+
+<a id="interface-WorkbenchChatState"></a>
+
+**`WorkbenchChatState`** · `src/frontend/features/workbench/WorkbenchChat.tsx:38-51` · interface · ×2 files · ×2 uses
+
+```tsx
+export interface WorkbenchChatState
+```
 
 <a id="interface-ChatPlace"></a>
 
@@ -96,11 +105,3 @@ export interface ShownThread
 ```
 
 A thread as a workbench shows it, and the lines its next message starts with.
-
-<a id="interface-WorkbenchChatState"></a>
-
-**`WorkbenchChatState`** · `src/frontend/features/workbench/WorkbenchChat.tsx:38-51` · interface · ×1 files · ×1 uses
-
-```tsx
-export interface WorkbenchChatState
-```

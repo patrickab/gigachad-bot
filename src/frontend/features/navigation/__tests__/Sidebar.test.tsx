@@ -2,6 +2,7 @@
 import { beforeEach, describe, it, expect, vi } from "vitest"
 import { createRef, type ReactElement } from "react"
 import { act, render as testingRender, fireEvent, waitFor, within, type RenderResult } from "@testing-library/react"
+import { WORKBENCH_KINDS } from "@/lib/domain/workbench"
 import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { threadSummary } from "@/__tests__/threadFixtures"
@@ -632,7 +633,7 @@ describe("Project navigation", () => {
 
   it("shows why the LaTeX templates could not be loaded where they would be listed", async () => {
     api.loadTemplateSets.mockRejectedValue(new Error("backend is away"))
-    const view = render(<Sidebar workbench />)
+    const view = render(<Sidebar workbenches={WORKBENCH_KINDS} />)
     const project = openedProject(view)
     await waitFor(() => expect(api.loadTemplateSets).toHaveBeenCalled())
 
@@ -645,7 +646,7 @@ describe("Project navigation", () => {
 
   it("creates a blank LaTeX file and a LaTeX file from a template on disk and a Markdown file in the project, all opening in the workbench", async () => {
     const onItemOpen = vi.fn()
-    const view = render(<Sidebar workbench onItemOpen={onItemOpen} />)
+    const view = render(<Sidebar workbenches={WORKBENCH_KINDS} onItemOpen={onItemOpen} />)
     const project = openedProject(view)
     await waitFor(() => expect(api.loadTemplateSets).toHaveBeenCalled())
 

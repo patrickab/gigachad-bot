@@ -62,27 +62,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useIsToolShown`](#interface-useIsToolShown) | function | ×5 | ×5 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:95-100` |
-| [`toggleMode`](#interface-toggleMode) | function | ×4 | ×4 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes. | `src/frontend/components/ui/snap-view/sidebarTools.ts:204-210` |
-| [`isSidebarTool`](#interface-isSidebarTool) | function | ×3 | ×3 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:86-88` |
-| [`openSidebarTool`](#interface-openSidebarTool) | function | ×3 | ×3 | Show the tool at `path`: in its window when it has one, else as the mode of the tab in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:218-223` |
-| [`closePagesOverCompanion`](#interface-closePagesOverCompanion) | function | ×2 | ×2 | Close what was opened from the mode over its companion. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:173-183` |
-| [`enterMode`](#interface-enterMode) | function | ×2 | ×2 | Open the tool in the sidebar as the mode of the tab in front, in place of the mode before. | `src/frontend/components/ui/snap-view/sidebarTools.ts:146-161` |
-| [`leaveMode`](#interface-leaveMode) | function | ×2 | ×2 | Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:186-195` |
-| [`returnToDefaultView`](#interface-returnToDefaultView) | function | ×2 | ×2 | After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the… | `src/frontend/components/ui/snap-view/sidebarTools.ts:198-201` |
-| [`useModeRepo`](#interface-useModeRepo) | function | ×2 | ×2 | The checkout the mode `kind` was opened for in the tab in front, null when it follows the session. | `src/frontend/components/ui/snap-view/sidebarTools.ts:76-79` |
-| [`useShownModeKind`](#interface-useShownModeKind) | function | ×2 | ×2 | The mode in the sidebar, null without one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:82-84` |
-| [`dockInSidebar`](#interface-dockInSidebar) | function | ×1 | ×1 | Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool and floats again for… | `src/frontend/components/ui/snap-view/sidebarTools.ts:125-130` |
-| [`isModeOpen`](#interface-isModeOpen) | constant | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:170` |
-| [`lastModeRepo`](#interface-lastModeRepo) | constant | ×1 | ×1 | The checkout a mode was last opened for, null before the first. | `src/frontend/components/ui/snap-view/sidebarTools.ts:73` |
-| [`showCompanion`](#interface-showCompanion) | function | ×1 | ×1 | Show the mode's companion beside the tab in front, which has one of its own. | `src/frontend/components/ui/snap-view/sidebarTools.ts:164-168` |
-| [`useIsInSidebar`](#interface-useIsInSidebar) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:90-92` |
-| [`firstToolRect`](#interface-firstToolRect) | function | ×0 | ×0 | Where the tool's window lies before the user placed it, undefined for a kind that is no tool. | `src/frontend/components/ui/snap-view/sidebarTools.ts:108-113` |
-| [`lastToolPath`](#interface-lastToolPath) | function | ×0 | ×0 | Where the tool was left, "" at first. | `src/frontend/components/ui/snap-view/sidebarTools.ts:103-105` |
+| [`useIsToolShown`](#interface-useIsToolShown) | function | ×5 | ×5 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:101-106` |
+| [`toggleMode`](#interface-toggleMode) | function | ×4 | ×4 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes. | `src/frontend/components/ui/snap-view/sidebarTools.ts:221-227` |
+| [`isSidebarTool`](#interface-isSidebarTool) | function | ×3 | ×3 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:92-94` |
+| [`openSidebarTool`](#interface-openSidebarTool) | function | ×3 | ×3 | Show the tool at `path`: in its window when it has one, else as the mode of the tab in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:235-240` |
+| [`enterMode`](#interface-enterMode) | function | ×2 | ×2 | Open the tool in the sidebar as the mode of the tab in front, in place of the mode before. | `src/frontend/components/ui/snap-view/sidebarTools.ts:152-167` |
+| [`returnToDefaultView`](#interface-returnToDefaultView) | function | ×2 | ×2 | After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the… | `src/frontend/components/ui/snap-view/sidebarTools.ts:215-218` |
+| [`stepOutOfMode`](#interface-stepOutOfMode) | function | ×2 | ×2 | Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether… | `src/frontend/components/ui/snap-view/sidebarTools.ts:210-212` |
+| [`useModeRepo`](#interface-useModeRepo) | function | ×2 | ×2 | The checkout the mode `kind` was opened for in the tab in front, null when it follows the session. | `src/frontend/components/ui/snap-view/sidebarTools.ts:82-85` |
+| [`useShownModeKind`](#interface-useShownModeKind) | function | ×2 | ×2 | The mode in the sidebar, null without one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:88-90` |
+| [`closePagesOverCompanion`](#interface-closePagesOverCompanion) | function | ×1 | ×1 | Close what was opened from the mode over its companion. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:179-189` |
+| [`dockInSidebar`](#interface-dockInSidebar) | function | ×1 | ×1 | Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool and floats again for… | `src/frontend/components/ui/snap-view/sidebarTools.ts:131-136` |
+| [`isModeOpen`](#interface-isModeOpen) | constant | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:176` |
+| [`lastModeRepo`](#interface-lastModeRepo) | constant | ×1 | ×1 | The checkout a mode was last opened for, null before the first. | `src/frontend/components/ui/snap-view/sidebarTools.ts:79` |
+| [`leaveMode`](#interface-leaveMode) | function | ×1 | ×1 | Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:192-201` |
+| [`modeRepo`](#interface-modeRepo) | function | ×1 | ×1 | `useModeRepo` outside of rendering. | `src/frontend/components/ui/snap-view/sidebarTools.ts:73-76` |
+| [`showCompanion`](#interface-showCompanion) | function | ×1 | ×1 | Show the mode's companion beside the tab in front, which has one of its own. | `src/frontend/components/ui/snap-view/sidebarTools.ts:170-174` |
+| [`useIsInSidebar`](#interface-useIsInSidebar) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:96-98` |
+| [`firstToolRect`](#interface-firstToolRect) | function | ×0 | ×0 | Where the tool's window lies before the user placed it, undefined for a kind that is no tool. | `src/frontend/components/ui/snap-view/sidebarTools.ts:114-119` |
+| [`lastToolPath`](#interface-lastToolPath) | function | ×0 | ×0 | Where the tool was left, "" at first. | `src/frontend/components/ui/snap-view/sidebarTools.ts:109-111` |
 
 <a id="interface-useIsToolShown"></a>
 
-**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:95-100` · function · ×5 files · ×5 uses
+**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:101-106` · function · ×5 files · ×5 uses
 
 ```ts
 export function useIsToolShown(id: string): boolean
@@ -92,7 +94,7 @@ Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab 
 
 <a id="interface-toggleMode"></a>
 
-**`toggleMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:204-210` · function · ×4 files · ×4 uses
+**`toggleMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:221-227` · function · ×4 files · ×4 uses
 
 ```ts
 export function toggleMode(tool: SnapViewKind, { repo = null, isOfRepo = false }: { repo?: string | null; isOfRepo?: boolean } = {})
@@ -102,7 +104,7 @@ Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the s
 
 <a id="interface-isSidebarTool"></a>
 
-**`isSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:86-88` · function · ×3 files · ×3 uses
+**`isSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:92-94` · function · ×3 files · ×3 uses
 
 ```ts
 export function isSidebarTool(view: OpenView): boolean
@@ -110,7 +112,7 @@ export function isSidebarTool(view: OpenView): boolean
 
 <a id="interface-openSidebarTool"></a>
 
-**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:218-223` · function · ×3 files · ×3 uses
+**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:235-240` · function · ×3 files · ×3 uses
 
 ```ts
 export function openSidebarTool(tool: SnapViewKind, path: string)
@@ -118,19 +120,9 @@ export function openSidebarTool(tool: SnapViewKind, path: string)
 
 Show the tool at `path`: in its window when it has one, else as the mode of the tab in front.
 
-<a id="interface-closePagesOverCompanion"></a>
-
-**`closePagesOverCompanion`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:173-183` · function · ×2 files · ×2 uses
-
-```ts
-export function closePagesOverCompanion(): boolean
-```
-
-Close what was opened from the mode over its companion. Tells whether there was anything.
-
 <a id="interface-enterMode"></a>
 
-**`enterMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:146-161` · function · ×2 files · ×2 uses
+**`enterMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:152-167` · function · ×2 files · ×2 uses
 
 ```ts
 export function enterMode(tool: SnapViewKind, { path = lastToolPath(tool), repo = null, withCompanion = false }: Entering = {})
@@ -138,19 +130,9 @@ export function enterMode(tool: SnapViewKind, { path = lastToolPath(tool), repo 
 
 Open the tool in the sidebar as the mode of the tab in front, in place of the mode before.
 
-<a id="interface-leaveMode"></a>
-
-**`leaveMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:186-195` · function · ×2 files · ×2 uses
-
-```ts
-export function leaveMode(): boolean
-```
-
-Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one.
-
 <a id="interface-returnToDefaultView"></a>
 
-**`returnToDefaultView`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:198-201` · function · ×2 files · ×2 uses
+**`returnToDefaultView`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:215-218` · function · ×2 files · ×2 uses
 
 ```ts
 export function returnToDefaultView()
@@ -158,9 +140,19 @@ export function returnToDefaultView()
 
 After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the sidebar nothing happens.
 
+<a id="interface-stepOutOfMode"></a>
+
+**`stepOutOfMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:210-212` · function · ×2 files · ×2 uses
+
+```ts
+export function stepOutOfMode(): boolean
+```
+
+Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether there was one.
+
 <a id="interface-useModeRepo"></a>
 
-**`useModeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:76-79` · function · ×2 files · ×2 uses
+**`useModeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:82-85` · function · ×2 files · ×2 uses
 
 ```ts
 export function useModeRepo(kind: string): string | null
@@ -170,7 +162,7 @@ The checkout the mode `kind` was opened for in the tab in front, null when it fo
 
 <a id="interface-useShownModeKind"></a>
 
-**`useShownModeKind`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:82-84` · function · ×2 files · ×2 uses
+**`useShownModeKind`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:88-90` · function · ×2 files · ×2 uses
 
 ```ts
 export function useShownModeKind(): string | null
@@ -178,9 +170,19 @@ export function useShownModeKind(): string | null
 
 The mode in the sidebar, null without one.
 
+<a id="interface-closePagesOverCompanion"></a>
+
+**`closePagesOverCompanion`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:179-189` · function · ×1 files · ×1 uses
+
+```ts
+export function closePagesOverCompanion(): boolean
+```
+
+Close what was opened from the mode over its companion. Tells whether there was anything.
+
 <a id="interface-dockInSidebar"></a>
 
-**`dockInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:125-130` · function · ×1 files · ×1 uses
+**`dockInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:131-136` · function · ×1 files · ×1 uses
 
 ```ts
 export function dockInSidebar(id: string)
@@ -190,7 +192,7 @@ Show the open view in the left sidebar. A tool there closes; any other view is c
 
 <a id="interface-isModeOpen"></a>
 
-**`isModeOpen`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:170` · constant · ×1 files · ×1 uses
+**`isModeOpen`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:176` · constant · ×1 files · ×1 uses
 
 ```ts
 export const isModeOpen
@@ -198,7 +200,7 @@ export const isModeOpen
 
 <a id="interface-lastModeRepo"></a>
 
-**`lastModeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:73` · constant · ×1 files · ×1 uses
+**`lastModeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:79` · constant · ×1 files · ×1 uses
 
 ```ts
 export const lastModeRepo
@@ -206,9 +208,29 @@ export const lastModeRepo
 
 The checkout a mode was last opened for, null before the first.
 
+<a id="interface-leaveMode"></a>
+
+**`leaveMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:192-201` · function · ×1 files · ×1 uses
+
+```ts
+export function leaveMode(): boolean
+```
+
+Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one.
+
+<a id="interface-modeRepo"></a>
+
+**`modeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:73-76` · function · ×1 files · ×1 uses
+
+```ts
+export function modeRepo(kind: string): string | null
+```
+
+`useModeRepo` outside of rendering.
+
 <a id="interface-showCompanion"></a>
 
-**`showCompanion`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:164-168` · function · ×1 files · ×1 uses
+**`showCompanion`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:170-174` · function · ×1 files · ×1 uses
 
 ```ts
 export function showCompanion(tool: SnapViewKind)
@@ -218,7 +240,7 @@ Show the mode's companion beside the tab in front, which has one of its own.
 
 <a id="interface-useIsInSidebar"></a>
 
-**`useIsInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:90-92` · function · ×1 files · ×1 uses
+**`useIsInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:96-98` · function · ×1 files · ×1 uses
 
 ```ts
 export function useIsInSidebar(id: string): boolean
@@ -226,7 +248,7 @@ export function useIsInSidebar(id: string): boolean
 
 <a id="interface-firstToolRect"></a>
 
-**`firstToolRect`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:108-113` · function · ×0 files · ×0 uses
+**`firstToolRect`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:114-119` · function · ×0 files · ×0 uses
 
 ```ts
 export function firstToolRect({ sidebarTool }: SnapViewKind): SnapRect | undefined
@@ -236,7 +258,7 @@ Where the tool's window lies before the user placed it, undefined for a kind tha
 
 <a id="interface-lastToolPath"></a>
 
-**`lastToolPath`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:103-105` · function · ×0 files · ×0 uses
+**`lastToolPath`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:109-111` · function · ×0 files · ×0 uses
 
 ```ts
 export function lastToolPath({ kind }: SnapViewKind): string

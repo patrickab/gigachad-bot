@@ -30,24 +30,22 @@ Facts:
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
 - [`src/frontend/features/workbench/useWorkbenchNotice.ts`](useWorkbenchNotice.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](../../lib/domain/latex.ts.md)
-- [`src/frontend/lib/domain/workbench.ts`](../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
 - [`src/frontend/features/latex/LatexWorkbench.tsx`](../latex/LatexWorkbench.tsx.md)
-- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](MarkdownWorkbench.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsertIntoDocument`](#interface-InsertIntoDocument) | function | ×2 | ×2 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:16-48` |
+| [`InsertIntoDocument`](#interface-InsertIntoDocument) | function | ×1 | ×1 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:15-46` |
 
 <a id="interface-InsertIntoDocument"></a>
 
-**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:16-48` · function · ×2 files · ×2 uses
+**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:15-46` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InsertIntoDocument({ path, projectSlug, editor, onNotice }: {

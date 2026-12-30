@@ -147,7 +147,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×40 | ×75 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
+| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×41 | ×76 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×37 | ×63 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×36 | ×38 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×32 | ×36 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
@@ -163,7 +163,10 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×8 | ×8 | `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:47-49` |
 | [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the page, the app tab and the view itself… | `src/frontend/hooks/useFactoryRead.ts:25-43` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×6 | ×7 | Throws `message` when used outside the provider. | `src/frontend/hooks/useRequiredContext.ts:7-11` |
+| [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×6 | ×6 | Load, edit and save one file the backend serves, and follow the changes others make to it. | `src/frontend/hooks/useRootFileDocument.ts:138-283` |
+| [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×5 | ×6 |  | `src/frontend/hooks/useRootFileDocument.ts:9` |
 | [`OutgoingText`](hooks/useOutgoing.ts.md#interface-OutgoingText) | interface | ×5 | ×6 |  | `src/frontend/hooks/useOutgoing.ts:12-15` |
+| [`useFileOpening`](hooks/useFileOpening.ts.md#interface-useFileOpening) | function | ×5 | ×6 |  | `src/frontend/hooks/useFileOpening.ts:7-12` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes: absolute paths on disk or… | `src/frontend/hooks/useFollowFiles.ts:14-33` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×5 | ×5 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`usePaletteKey`](hooks/usePaletteKey.ts.md#interface-usePaletteKey) | function | ×5 | ×6 | A key that changes with the custom theme, once its colors rest rather than on every step of a slider. | `src/frontend/hooks/usePaletteKey.ts:13-15` |
@@ -171,17 +174,14 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`usePreviewModels`](hooks/usePreviewModels.ts.md#interface-usePreviewModels) | function | ×5 | ×5 | Outside a preview, shows and picks models unchanged. | `src/frontend/hooks/usePreviewModels.ts:21-37` |
 | [`useRefreshed`](hooks/useRefreshed.ts.md#interface-useRefreshed) | function | ×5 | ×8 | Polls `read` while `active`. A failure keeps the earlier value of the same `key`; `error` is null once a read succeeds. | `src/frontend/hooks/useRefreshed.ts:20-31` |
 | [`useResetOnOpen`](hooks/useResetOnChange.ts.md#interface-useResetOnOpen) | function | ×5 | ×5 |  | `src/frontend/hooks/useResetOnChange.ts:15-17` |
-| [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, and follow the changes others make to it. | `src/frontend/hooks/useRootFileDocument.ts:138-283` |
-| [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:9` |
 | [`RUNNING_FALLBACK_MS`](hooks/useFactoryNotices.ts.md#interface-RUNNING_FALLBACK_MS) | constant | ×4 | ×4 | The slow repeat of views of running work: a killed runner writes nothing, so no notice tells that its work stopped. | `src/frontend/hooks/useFactoryNotices.ts:10` |
+| [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×4 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:17` |
+| [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×4 | ×4 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:38-40` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×4 | ×4 | Hits of `query` (used as given), asked once typing pauses `SEARCH_DELAY_MS`; a blank query asks nothing. `hits` is null… | `src/frontend/hooks/useDebouncedSearch.ts:13-27` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×4 | ×4 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:7-14` |
-| [`useFileOpening`](hooks/useFileOpening.ts.md#interface-useFileOpening) | function | ×4 | ×5 |  | `src/frontend/hooks/useFileOpening.ts:7-12` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a press outside `ref` while `active`. | `src/frontend/hooks/useOutsidePress.ts:8-16` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×4 | ×5 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×4 | ×4 |  | `src/frontend/hooks/useTwoFingerGesture.ts:19-87` |
-| [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×3 | ×3 |  | `src/frontend/hooks/useRootFileDocument.ts:17` |
-| [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:38-40` |
 | [`useDocumentChat`](hooks/useDocumentChat.ts.md#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path`: the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:77-161` |
 | [`useFactoryNotices`](hooks/useFactoryNotices.ts.md#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each… | `src/frontend/hooks/useFactoryNotices.ts:28-69` |
 | [`useIsHydrated`](hooks/useIsHydrated.ts.md#interface-useIsHydrated) | function | ×3 | ×3 | False while hydrating: a portal rendered then makes React discard the prerendered page and draw it anew. | `src/frontend/hooks/useIsHydrated.ts:9-11` |
@@ -221,7 +221,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×1 | ×1 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:34-78` |
 | [`writeStoredString`](hooks/useStoredString.ts.md#interface-writeStoredString) | function | ×1 | ×1 | Null removes the key. Readers in this tab see the change. | `src/frontend/hooks/useStoredString.ts:20-24` |
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:9` · function · ×40 files · ×75 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:9` · function · ×41 files · ×76 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void
@@ -364,10 +364,34 @@ export function useRequiredContext<T>(context: Context<T | null>, message: strin
 
 Throws `message` when used outside the provider.
 
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:138-283` · function · ×6 files · ×6 uses
+
+```ts
+export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, followsRename = false, readBackAfterSave = false, onFollowed }: RootFileDocumentOptions<T>)
+```
+
+Load, edit and save one file the backend serves, and follow the changes others make to it.
+
+- `value` is null until the file was read. An unsaved edit is never replaced by a read
+- While `loadError` is set, and before the first read, every save rejects and writes nothing. `reload` and the next change of the file try again
+- Another `path` loads that file. An unsaved edit stays with its own file and is back when its path is
+
+**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:9` · type · ×5 files · ×6 uses
+
+```ts
+export type FileLoadFailure
+```
+
 **`OutgoingText`** · `src/frontend/hooks/useOutgoing.ts:12-15` · interface · ×5 files · ×6 uses
 
 ```ts
 export interface OutgoingText
+```
+
+**`useFileOpening`** · `src/frontend/hooks/useFileOpening.ts:7-12` · function · ×5 files · ×6 uses
+
+```ts
+export function useFileOpening(path: string, isShown: boolean, hasFailed: boolean): void
 ```
 
 **`useFollowFiles`** · `src/frontend/hooks/useFollowFiles.ts:14-33` · function · ×5 files · ×5 uses
@@ -427,24 +451,6 @@ Polls `read` while `active`. A failure keeps the earlier value of the same `key`
 export function useResetOnOpen(open: boolean, reset: () => void): void
 ```
 
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:138-283` · function · ×5 files · ×5 uses
-
-```ts
-export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, followsRename = false, readBackAfterSave = false, onFollowed }: RootFileDocumentOptions<T>)
-```
-
-Load, edit and save one file the backend serves, and follow the changes others make to it.
-
-- `value` is null until the file was read. An unsaved edit is never replaced by a read
-- While `loadError` is set, and before the first read, every save rejects and writes nothing. `reload` and the next change of the file try again
-- Another `path` loads that file. An unsaved edit stays with its own file and is back when its path is
-
-**`FileLoadFailure`** · `src/frontend/hooks/useRootFileDocument.ts:9` · type · ×4 files · ×5 uses
-
-```ts
-export type FileLoadFailure
-```
-
 **`RUNNING_FALLBACK_MS`** · `src/frontend/hooks/useFactoryNotices.ts:10` · constant · ×4 files · ×4 uses
 
 ```ts
@@ -452,6 +458,20 @@ export const RUNNING_FALLBACK_MS
 ```
 
 The slow repeat of views of running work: a killed runner writes nothing, so no notice tells that its work stopped.
+
+**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:17` · constant · ×4 files · ×4 uses
+
+```ts
+export const TEXT_CODEC: DocumentCodec<string>
+```
+
+**`isRefusedOverStored`** · `src/frontend/hooks/useRootFileDocument.ts:38-40` · function · ×4 files · ×4 uses
+
+```ts
+export function isRefusedOverStored(error: unknown): boolean
+```
+
+Whether a write failed because the store holds text it cannot merge with the written one.
 
 **`useDebouncedSearch`** · `src/frontend/hooks/useDebouncedSearch.ts:13-27` · function · ×4 files · ×4 uses
 
@@ -469,12 +489,6 @@ export function useDebouncedValue<T>(value: T, delayMs: number): T
 ```
 
 `value` once it has stayed unchanged for `delayMs`.
-
-**`useFileOpening`** · `src/frontend/hooks/useFileOpening.ts:7-12` · function · ×4 files · ×5 uses
-
-```ts
-export function useFileOpening(path: string, isShown: boolean, hasFailed: boolean): void
-```
 
 **`useOutsidePress`** · `src/frontend/hooks/useOutsidePress.ts:8-16` · function · ×4 files · ×4 uses
 
@@ -504,20 +518,6 @@ JSON value under `key` in `localStorage`, kept in sync across components and tab
 ```ts
 export function useTwoFingerGesture<S>(ref: RefObject<HTMLElement | null>, options: TwoFingerOptions<S>)
 ```
-
-**`TEXT_CODEC`** · `src/frontend/hooks/useRootFileDocument.ts:17` · constant · ×3 files · ×3 uses
-
-```ts
-export const TEXT_CODEC: DocumentCodec<string>
-```
-
-**`isRefusedOverStored`** · `src/frontend/hooks/useRootFileDocument.ts:38-40` · function · ×3 files · ×3 uses
-
-```ts
-export function isRefusedOverStored(error: unknown): boolean
-```
-
-Whether a write failed because the store holds text it cannot merge with the written one.
 
 **`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:77-161` · function · ×3 files · ×3 uses
 

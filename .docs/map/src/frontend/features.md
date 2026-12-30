@@ -102,7 +102,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`AlertNote`](features/mobile/ui.tsx.md#interface-AlertNote) | function | ×7 | ×14 | Why a screen has nothing to show: a failed load, or a link that names nothing. | `src/frontend/features/mobile/ui.tsx:241-243` |
 | [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to scroll to a pair; a new `seq` asks again. With a `hit` it scrolls to the match and… | `src/frontend/features/chat/ChatContainer.tsx:39-44` |
 | [`SESSIONS_HREF`](features/mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:6` |
-| [`saveOpenDocument`](features/editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×3 | ×3 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
+| [`saveOpenDocument`](features/editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×3 | ×4 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
 | [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×3 | ×3 |  | `src/frontend/features/navigation/SidebarContext.tsx:141-143` |
 | [`AgentWindowContext`](features/factory/panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/agentWindow.ts:12` |
 | [`CANVASES_HREF`](features/mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:7` |
@@ -124,7 +124,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`AttachMenuItem`](features/conversation/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:97-101` |
 | [`BranchProvider`](features/navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 |  | `src/frontend/features/navigation/BranchContext.tsx:40-100` |
 | [`BrowserOnly`](features/mobile/ui.tsx.md#interface-BrowserOnly) | function | ×1 | ×2 | Renders `children` in the browser only: phone screens read device storage and abilities in their first render. | `src/frontend/features/mobile/ui.tsx:49-51` |
-| [`CHAT_PANEL_WIDTH_PX`](features/editor/FilePanel.tsx.md#interface-CHAT_PANEL_WIDTH_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/FilePanel.tsx:33` |
+| [`CHAT_PANEL_WIDTH_PX`](features/editor/FilePanel.tsx.md#interface-CHAT_PANEL_WIDTH_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/FilePanel.tsx:34` |
 | [`CanvasCaptureContext`](features/editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the… | `src/frontend/features/editor/canvas/LazyCanvas.ts:8` |
 | [`CanvasList`](features/mobile/canvas/CanvasList.tsx.md#interface-CanvasList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:26-39` |
 | [`CanvasViewer`](features/mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:40-63` |
@@ -140,9 +140,9 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`DocumentPicker`](features/editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 |  | `src/frontend/features/editor/DocumentPicker.tsx:21-70` |
 | [`DocumentScreen`](features/mobile/workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | `listedPath` is a stored key or a disk path. | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:36-105` |
 | [`FactoryHome`](features/mobile/factory/FactoryHome.tsx.md#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:52-61` |
-| [`FilePanelProvider`](features/editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a… | `src/frontend/features/editor/FilePanel.tsx:210-385` |
-| [`FilePanelSlot`](features/editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself. It must directly follow the tab's main surface, whose width it shares. | `src/frontend/features/editor/FilePanel.tsx:396-474` |
-| [`FilePanelToggle`](features/editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Opens the collapsed or empty file panel; not there while the panel shows, which has its own toggle. | `src/frontend/features/editor/FilePanel.tsx:477-481` |
+| [`FilePanelProvider`](features/editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a… | `src/frontend/features/editor/FilePanel.tsx:210-398` |
+| [`FilePanelSlot`](features/editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself. It must directly follow the tab's main surface, whose width it shares. | `src/frontend/features/editor/FilePanel.tsx:409-487` |
+| [`FilePanelToggle`](features/editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Opens the collapsed or empty file panel; not there while the panel shows, which has its own toggle. | `src/frontend/features/editor/FilePanel.tsx:490-494` |
 | [`FileViewer`](features/editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | ArrowRight opens the highlighted folder, ArrowLeft goes up. | `src/frontend/features/editor/FileViewer.tsx:104-192` |
 | [`FilesHome`](features/mobile/files/FileBrowser.tsx.md#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:101-119` |
 | [`FolderScreen`](features/mobile/files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:136-144` |
@@ -194,8 +194,8 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | The floating login shells of all tabs, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
 | [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). | `src/frontend/features/navigation/Sidebar.tsx:33-62` |
 | [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:91-139` |
-| [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:179-457` |
-| [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:41-55` |
+| [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:187-492` |
+| [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:44-58` |
 | [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:103-188` |
 | [`TabStripContext`](features/navigation/tabs.ts.md#interface-TabStripContext) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/tabs.ts:213` |
 | [`TaskScreen`](features/mobile/factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:44-96` |
@@ -233,7 +233,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`storeOldScratch`](features/editor/canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses… | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
 | [`tabDraftKey`](features/conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×1 | ×1 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
 | [`tabShowingItem`](features/navigation/tabs.ts.md#interface-tabShowingItem) | function | ×1 | ×2 | The tab that holds the same file, plugin, view or Pi thread as `item`, the active one first. Undefined for items that… | `src/frontend/features/navigation/tabs.ts:99-107` |
-| [`useBarePanel`](features/editor/FilePanel.tsx.md#interface-useBarePanel) | function | ×1 | ×2 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:156-164` |
+| [`useBarePanel`](features/editor/FilePanel.tsx.md#interface-useBarePanel) | function | ×1 | ×2 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:157-165` |
 | [`useBranchActions`](features/navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:106-108` |
 | [`useCanvasDocument`](features/mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | The document is null until loaded; mount once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:21-62` |
 | [`useChatConfig`](features/chat/useChatConfig.ts.md#interface-useChatConfig) | function | ×1 | ×1 |  | `src/frontend/features/chat/useChatConfig.ts:21-25` |
@@ -283,7 +283,7 @@ With a `hit` it scrolls to the match and paints the query's matches until a reve
 export const SESSIONS_HREF
 ```
 
-**`saveOpenDocument`** · `src/frontend/features/editor/openDocuments.ts:21-24` · function · ×3 files · ×3 uses
+**`saveOpenDocument`** · `src/frontend/features/editor/openDocuments.ts:21-24` · function · ×3 files · ×4 uses
 
 ```ts
 export async function saveOpenDocument(path: string): Promise<boolean>
@@ -437,7 +437,7 @@ export function BrowserOnly({ children }: { children: ReactNode })
 
 Renders `children` in the browser only: phone screens read device storage and abilities in their first render.
 
-**`CHAT_PANEL_WIDTH_PX`** · `src/frontend/features/editor/FilePanel.tsx:33` · constant · ×1 files · ×1 uses
+**`CHAT_PANEL_WIDTH_PX`** · `src/frontend/features/editor/FilePanel.tsx:34` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const CHAT_PANEL_WIDTH_PX
@@ -575,7 +575,7 @@ export function DocumentScreen({ listedPath }: { listedPath: string })
 export function FactoryHome()
 ```
 
-**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:210-385` · function · ×1 files · ×2 uses
+**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:210-398` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWorkbench?: (path: string) => void; children: ReactNode })
@@ -583,7 +583,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
 
 Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a tab of its own.
 
-**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:396-474` · function · ×1 files · ×1 uses
+**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:409-487` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelSlot()
@@ -591,7 +591,7 @@ export function FilePanelSlot()
 
 The panel itself. It must directly follow the tab's main surface, whose width it shares.
 
-**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:477-481` · function · ×1 files · ×1 uses
+**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:490-494` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelToggle()
@@ -977,13 +977,13 @@ export function SidebarProvider({ children }: { children: ReactNode })
 
 While a view has taken the sidebar over, collapsing concerns that view and is not remembered.
 
-**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:179-457` · function · ×1 files · ×2 uses
+**`TabManager`** · `src/frontend/features/navigation/TabManager.tsx:187-492` · function · ×1 files · ×2 uses
 
 ```tsx
-export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, onTabsRestored, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps)
+export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, onTabsRestored, defaultConfig = DEFAULT_TAB_CONFIG, saveMarkdown, ref }: TabManagerProps)
 ```
 
-**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:41-55` · interface · ×1 files · ×1 uses
+**`TabManagerHandle`** · `src/frontend/features/navigation/TabManager.tsx:44-58` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface TabManagerHandle
@@ -1257,7 +1257,7 @@ export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: strin
 
 The tab that holds the same file, plugin, view or Pi thread as `item`, the active one first. Undefined for items that may open twice.
 
-**`useBarePanel`** · `src/frontend/features/editor/FilePanel.tsx:156-164` · function · ×1 files · ×2 uses
+**`useBarePanel`** · `src/frontend/features/editor/FilePanel.tsx:157-165` · function · ×1 files · ×2 uses
 
 ```tsx
 export function useBarePanel(isOpenFromStart: boolean): [isOpen: boolean, setOpenByUser: (isOpen: boolean) => void]

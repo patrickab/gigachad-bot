@@ -17,6 +17,7 @@ Provides:
 - [`src/frontend/app/m/canvas/page.tsx`](../../app/m/canvas/page.tsx.md)
 - [`src/frontend/app/share/page.tsx`](../../app/share/page.tsx.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../../features/chat/ChatContainer.tsx.md)
+- [`src/frontend/features/editor/MarkdownEditor.tsx`](../../features/editor/MarkdownEditor.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../../features/editor/canvas/FileCanvasEditor.tsx.md)
@@ -44,7 +45,6 @@ Provides:
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../../features/pi/findings/FindingsOverview.tsx.md)
 - [`src/frontend/features/plugins/PluginTab.tsx`](../../features/plugins/PluginTab.tsx.md)
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../../features/projects/ProjectDashboard.tsx.md)
-- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../../features/workbench/MarkdownWorkbench.tsx.md)
 
 ## Interfaces
 

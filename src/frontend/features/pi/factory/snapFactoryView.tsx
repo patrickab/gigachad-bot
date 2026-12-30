@@ -5,8 +5,8 @@ import dynamic from "next/dynamic"
 import { BookOpen, ChartNoAxesColumn, Factory, Workflow } from "lucide-react"
 import { useIsContentShown } from "@/components/ui/snap-view/content"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
-import { navigateView } from "@/components/ui/snap-view/openViews"
-import { closePagesOverCompanion, enterMode, openSidebarTool, useIsInSidebar, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
+import { navigateView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
+import { closePagesOverCompanion, enterMode, modeRepo, openSidebarTool, stepOutOfMode, useIsInSidebar, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
 import type { DocumentTab, DocumentView } from "@/features/factory/panel/brainstormDocument"
 import { frontThread } from "../frontThread"
 import { sessionWorkView } from "../session-page/snapSessionLog"
@@ -78,4 +78,13 @@ export const factoryView = defineSnapView({
 export function showFactoryOfSession() {
   enterMode(factoryView, { path: "", repo: null, withCompanion: true })
   closePagesOverCompanion()
+}
+
+/** A press on the session in front, which belongs to the checkout `project`: show its factory, also over that of another project, or step out of it as Escape does. */
+export function toggleFactoryOfSession(project: string) {
+  const isFactoryOpen = openViews.get().some(({ kind, dockedIn }) => kind === factoryView.kind && dockedIn === SIDEBAR_DOCK)
+  const repo = modeRepo(factoryView.kind)
+  const isOfSession = repo === null || repo === project
+  if (isFactoryOpen && isOfSession) stepOutOfMode()
+  else showFactoryOfSession()
 }

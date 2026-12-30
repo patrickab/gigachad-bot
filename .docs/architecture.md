@@ -466,16 +466,17 @@ npm install https://github.com/patrickab/jupyter-ui/releases/download/v$V-gc.$N/
 
 ```text
 open a file -> POST /api/workbench/prepare -> path on disk + kind (notebooks skip this)
-  -> WorkbenchFrame: Neovim | rendered view | chat (POST /api/workbench/chat: a thread of role workbench-<kind> and its working folder)
-any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
+  -> LaTeX: WorkbenchFrame with Neovim | PDF | chat. Markdown: MarkdownWorkbench with chat | MarkdownEditor in the right panel (chat: POST /api/workbench/chat: a thread of role workbench-<kind> and its working folder)
+any writer -> WS /api/files/watch -> every open view follows -> Neovim or the next save merges
 ```
 
 - Agents edit files on disk, so a stored Markdown or LaTeX document moves to disk on its first open and stays there. Stored PDFs and canvases stay stored. Notes are never moved and never open in the workbench.
 - Prompts are `templates/workbench/<kind>.md`, carried by the role. The backend never renders them.
 - Chats are linked to a file, a LaTeX project folder or a canvas in `workbench/chats.json`, owned by `lib/content/workbench_links.py`; renames rewrite it in SQL (`lib/content/project_rename.py`). After a move the next message tells the agent the new path.
 - A document attached to a chat that began elsewhere keeps that chat's role and folder; its next message names the document's path once (`moved` in the link), also when typed in the chat's own tab (`owedLeads`).
-- `features/workbench/arrangement.ts` holds the rules of what lies where. `WorkbenchFrame` mounts Neovim and the rendered file once and moves their elements: the rendered file between center and left sidebar (`SidebarTakeover`), Neovim in and out of the right panel (`FilePanel`), so no move restarts Neovim or redraws a build.
-- A rename keeps the workbench and its Neovim session mounted, so unsaved text survives.
+- `features/editor/MarkdownEditor.tsx` is the one editor of Markdown files on disk, in the workbench and for files opened from a chat. It never starts Neovim. Stored documents and notes outside the workbench keep `TextDocumentEditor`.
+- `features/workbench/arrangement.ts` holds the rules of what lies where. `WorkbenchFrame` mounts Neovim and the rendered file (LaTeX, notebooks) once and moves their elements: the rendered file between center and left sidebar (`SidebarTakeover`), Neovim in and out of the right panel (`FilePanel`), so no move restarts Neovim or redraws a build.
+- A rename keeps the workbench mounted with its Neovim session or Markdown editor, so unsaved text survives and is stored at the new path.
 - The document can leave the tab for a window, the side panel or the sidebar while the chat fills the tab. The tab goes on rendering it, so Neovim and a build are not restarted (`components/ui/snap-view/README.md`). Notebooks stay in their tab.
 - `lib/host_files/file_watch.py` watches a file through its parent folder: a watch on the file itself misses saves that replace it by rename. Each folder's watch runs on while the followed set changes; a path that joins one is reported once, since a write before it would go unseen.
 - Users who share a project slug share its workbench folder.

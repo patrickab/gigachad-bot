@@ -44,6 +44,7 @@ Facts:
 - [`src/frontend/features/editor/DocumentPicker.tsx`](../features/editor/DocumentPicker.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](../features/editor/FileViewer.tsx.md)
+- [`src/frontend/features/editor/MarkdownEditor.tsx`](../features/editor/MarkdownEditor.tsx.md)
 - [`src/frontend/features/editor/RawFileView.tsx`](../features/editor/RawFileView.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
@@ -126,9 +127,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×52 | ×82 |  | `src/frontend/lib/paths.ts:3-6` |
+| [`baseName`](#interface-baseName) | function | ×53 | ×83 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`isInside`](#interface-isInside) | function | ×17 | ×27 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
-| [`dirName`](#interface-dirName) | function | ×15 | ×22 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
+| [`dirName`](#interface-dirName) | function | ×16 | ×23 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
 | [`kindOf`](#interface-kindOf) | function | ×13 | ×17 |  | `src/frontend/lib/paths.ts:50-56` |
 | [`shortPath`](#interface-shortPath) | function | ×12 | ×20 |  | `src/frontend/lib/paths.ts:14-16` |
 | [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | Unchanged when `path` is not below `base`. | `src/frontend/lib/paths.ts:81-84` |
@@ -137,7 +138,7 @@ Facts:
 | [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. | `src/frontend/lib/paths.ts:44-48` |
 | [`trimSlash`](#interface-trimSlash) | function | ×7 | ×13 | Drops trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:70-72` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order: "file2" before "file10". | `src/frontend/lib/paths.ts:67` |
-| [`isNotebookPath`](#interface-isNotebookPath) | function | ×3 | ×3 | Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. | `src/frontend/lib/paths.ts:59-61` |
+| [`isNotebookPath`](#interface-isNotebookPath) | function | ×4 | ×4 | Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. | `src/frontend/lib/paths.ts:59-61` |
 | [`sessionKey`](#interface-sessionKey) | function | ×3 | ×3 | The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. | `src/frontend/lib/paths.ts:34-37` |
 | [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×4 | E.g. `~/git/.../feat`; paths with fewer than three directories stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`isPreview`](#interface-isPreview) | constant | ×2 | ×2 | Only a factory preview is served under a base path. | `src/frontend/lib/paths.ts:26` |
@@ -146,7 +147,7 @@ Facts:
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×52 files · ×82 uses
+**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×53 files · ×83 uses
 
 ```ts
 export function baseName(path: string): string
@@ -164,7 +165,7 @@ Whether `path` is `root` or below it.
 
 <a id="interface-dirName"></a>
 
-**`dirName`** · `src/frontend/lib/paths.ts:9-12` · function · ×15 files · ×22 uses
+**`dirName`** · `src/frontend/lib/paths.ts:9-12` · function · ×16 files · ×23 uses
 
 ```ts
 export function dirName(path: string): string
@@ -250,7 +251,7 @@ Natural, case-insensitive order: "file2" before "file10".
 
 <a id="interface-isNotebookPath"></a>
 
-**`isNotebookPath`** · `src/frontend/lib/paths.ts:59-61` · function · ×3 files · ×3 uses
+**`isNotebookPath`** · `src/frontend/lib/paths.ts:59-61` · function · ×4 files · ×4 uses
 
 ```ts
 export function isNotebookPath(path: string): boolean

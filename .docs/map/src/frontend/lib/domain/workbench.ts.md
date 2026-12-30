@@ -30,25 +30,29 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/AppShell.tsx`](../../app/_components/AppShell.tsx.md)
+- [`src/frontend/app/_components/AppSidebar.tsx`](../../app/_components/AppSidebar.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../../features/mobile/files/FileBrowser.tsx.md)
 - [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../../features/mobile/workbench/DocumentScreen.tsx.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
+- [`src/frontend/features/navigation/SidebarBody.tsx`](../../features/navigation/SidebarBody.tsx.md)
+- [`src/frontend/features/navigation/TabManager.tsx`](../../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/itemKinds.ts`](../../features/navigation/itemKinds.ts.md)
 - [`src/frontend/features/navigation/tabs.ts`](../../features/navigation/tabs.ts.md)
-- [`src/frontend/features/workbench/InsertIntoDocument.tsx`](../../features/workbench/InsertIntoDocument.tsx.md)
+- [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`workbenchKindOf`](#interface-workbenchKindOf) | function | ×7 | ×9 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
-| [`opensInWorkbench`](#interface-opensInWorkbench) | function | ×4 | ×5 | Takes a storage key or disk path. Notes (`note/&lt;name>`) stay in the document editor. | `src/frontend/lib/domain/workbench.ts:18-20` |
-| [`relocatedProjectPath`](#interface-relocatedProjectPath) | function | ×1 | ×1 | `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path… | `src/frontend/lib/domain/workbench.ts:40-45` |
-| [`relocatedWorkbenchPath`](#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. Only a path below… | `src/frontend/lib/domain/workbench.ts:26-37` |
-| [`WorkbenchKind`](#interface-WorkbenchKind) | type | ×0 | ×0 |  | `src/frontend/lib/domain/workbench.ts:4` |
+| [`opensInWorkbench`](#interface-opensInWorkbench) | function | ×4 | ×6 | Takes a storage key or disk path and the kinds that can open. Notes (`note/&lt;name>`) stay in the document editor. | `src/frontend/lib/domain/workbench.ts:18-21` |
+| [`WorkbenchKind`](#interface-WorkbenchKind) | type | ×3 | ×3 |  | `src/frontend/lib/domain/workbench.ts:4` |
+| [`WORKBENCH_KINDS`](#interface-WORKBENCH_KINDS) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/workbench.ts:6` |
+| [`relocatedProjectPath`](#interface-relocatedProjectPath) | function | ×1 | ×1 | `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path… | `src/frontend/lib/domain/workbench.ts:41-46` |
+| [`relocatedWorkbenchPath`](#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. Only a path below… | `src/frontend/lib/domain/workbench.ts:27-38` |
 
 <a id="interface-workbenchKindOf"></a>
 
@@ -60,17 +64,33 @@ export function workbenchKindOf(path: string): WorkbenchKind | null
 
 <a id="interface-opensInWorkbench"></a>
 
-**`opensInWorkbench`** · `src/frontend/lib/domain/workbench.ts:18-20` · function · ×4 files · ×5 uses
+**`opensInWorkbench`** · `src/frontend/lib/domain/workbench.ts:18-21` · function · ×4 files · ×6 uses
 
 ```ts
-export function opensInWorkbench(path: string): boolean
+export function opensInWorkbench(path: string, available: readonly WorkbenchKind[] = WORKBENCH_KINDS): boolean
 ```
 
-Takes a storage key or disk path. Notes (`note/<name>`) stay in the document editor.
+Takes a storage key or disk path and the kinds that can open. Notes (`note/<name>`) stay in the document editor.
+
+<a id="interface-WorkbenchKind"></a>
+
+**`WorkbenchKind`** · `src/frontend/lib/domain/workbench.ts:4` · type · ×3 files · ×3 uses
+
+```ts
+export type WorkbenchKind
+```
+
+<a id="interface-WORKBENCH_KINDS"></a>
+
+**`WORKBENCH_KINDS`** · `src/frontend/lib/domain/workbench.ts:6` · constant · ×2 files · ×2 uses
+
+```ts
+export const WORKBENCH_KINDS: readonly WorkbenchKind[]
+```
 
 <a id="interface-relocatedProjectPath"></a>
 
-**`relocatedProjectPath`** · `src/frontend/lib/domain/workbench.ts:40-45` · function · ×1 files · ×1 uses
+**`relocatedProjectPath`** · `src/frontend/lib/domain/workbench.ts:41-46` · function · ×1 files · ×1 uses
 
 ```ts
 export function relocatedProjectPath(path: string, oldSlug: string, newSlug: string): string
@@ -80,7 +100,7 @@ export function relocatedProjectPath(path: string, oldSlug: string, newSlug: str
 
 <a id="interface-relocatedWorkbenchPath"></a>
 
-**`relocatedWorkbenchPath`** · `src/frontend/lib/domain/workbench.ts:26-37` · function · ×1 files · ×1 uses
+**`relocatedWorkbenchPath`** · `src/frontend/lib/domain/workbench.ts:27-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function relocatedWorkbenchPath(path: string, oldSlug: string, newSlug: string): string
@@ -88,11 +108,3 @@ export function relocatedWorkbenchPath(path: string, oldSlug: string, newSlug: s
 
 Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. Only a path below
 `workbench/<kind>/<slug>/` changes, so a root or file merely named like these folders stays.
-
-<a id="interface-WorkbenchKind"></a>
-
-**`WorkbenchKind`** · `src/frontend/lib/domain/workbench.ts:4` · type · ×0 files · ×0 uses
-
-```ts
-export type WorkbenchKind
-```

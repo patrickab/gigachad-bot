@@ -113,20 +113,18 @@ function WorkbenchItemBody({ item, onItemChange, onItemMoved, places, onClose, m
   if (!ready) return <div className={BARRIER_PAD}><LoadingPlaceholder /></div>
   // A rename or a switch of LaTeX buffer changes the path, the editor stays mounted
   const sessionKey = item.sessionKey ?? item.path
-  const props = {
+  const chatProps = {
     path: item.path,
     chatSessionId: item.chat?.sessionId,
     originThread: item.fromThread,
     onChatSessionChange: (sessionId: string) => onItemChange({ ...item, chat: { sessionId } }),
-    onPathChange: (path: string) => onItemChange({ ...item, path, sessionKey }),
     places,
-    onClose,
     modelProps,
   }
-  const navigate = (path: string) => onItemChange(fileItem(path, item.projectSlug, true))
+  const navigate = (path: string) => onItemChange(fileItem(path, item.projectSlug))
   return workbenchKindOf(item.path) === "latex"
-    ? <LazyLatexWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
-    : <LazyMarkdownWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} onNavigate={navigate} />
+    ? <LazyLatexWorkbench key={sessionKey} {...chatProps} onPathChange={(path) => onItemChange({ ...item, path, sessionKey })} onClose={onClose} projectSlug={item.projectSlug} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
+    : <LazyMarkdownWorkbench key={sessionKey} {...chatProps} projectSlug={item.projectSlug} onNavigate={navigate} />
 }
 
 /** A key that does something on its own: no lone modifier, no Space outside a text field (the canvas's pan, the tab picker). */

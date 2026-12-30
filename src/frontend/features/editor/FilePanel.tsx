@@ -17,10 +17,11 @@ import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTabActive } from "@/contexts/TabContext"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useStore } from "@/hooks/useStore"
-import { kindOf } from "@/lib/paths"
+import { isNotebookPath, kindOf } from "@/lib/paths"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { cn } from "@/lib/utils"
 import type { FileLoadFailure } from "@/hooks/useRootFileDocument"
+import { saveOpenDocument } from "./openDocuments"
 
 // Loaded with the first file the panel shows: Neovim, the notebook and the file viewers stay out of the start page's bundle.
 const LazyRootFileView = dynamic(
@@ -76,10 +77,10 @@ interface Launcher {
 type PanelTab = string
 const OWNER_TAB: PanelTab = "owner"
 
-/** An opened file. Those with the same `sessionKey` are buffers of one Neovim session. */
+/** An opened file. It keeps its `sessionKey` when renamed, and text files opened after each other share one: they are buffers of one Neovim session. */
 interface ShownFile {
   path: string
-  sessionKey: string
+  sessionKey: number
 }
 
 /** How the panel stands: what a tab that comes to the front covers. */
@@ -200,10 +201,9 @@ function shownTabOf(front: PanelStand["front"], pinnedTabs: readonly PinnedTab[]
   return ownerId !== null ? OWNER_TAB : pinnedTabs[0]?.id ?? OWNER_TAB
 }
 
-/** Image and PDF show as such, every other file as text. */
+/** Image, PDF, Markdown and notebook have viewers of their own, every other file opens as text. */
 function isTextPath(path: string): boolean {
-  const kind = kindOf(path)
-  return kind !== "image" && kind !== "pdf"
+  return kindOf(path) === "text" && !isNotebookPath(path)
 }
 
 /** Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a tab of its own. */
@@ -335,21 +335,34 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     return () => setLaunchers(others)
   }, [])
   // A ref, so that `openFile` keeps its identity across the files it opens
-  const filePathRef = useRef<string | null>(null)
-  useLayoutEffect(() => { filePathRef.current = file?.path ?? null }, [file])
-  // Reopening the shown file claims nothing, so expand and show it here too
-  const openFile = useCallback((path: string, line?: number) => {
+  const fileRef = useRef<ShownFile | null>(null)
+  useLayoutEffect(() => { fileRef.current = file }, [file])
+  const lastSessionKey = useRef(0)
+  const lastOpening = useRef(0)
+  const showFile = useCallback((path: string, sessionKey: number, line?: number) => {
     // The file the panel already holds is not drawn again, so nothing would end its interaction
-    if (path !== filePathRef.current) startInteraction("open_file", { key: path })
-    setFile((shown) => {
-      const joinsSession = shown !== null && isNeovimEnabled && isTextPath(shown.path) && isTextPath(path)
-      return { path, sessionKey: joinsSession ? shown.sessionKey : path }
-    })
+    if (path !== fileRef.current?.path) startInteraction("open_file", { key: path })
+    setFile({ path, sessionKey })
     setFileLine(line !== undefined && Number.isInteger(line) && line > 0 ? { line } : null)
     setCollapsed(false)
     setUserOpened(true)
+    // Reopening the shown file claims nothing, so show it here too
     setFront(null)
-  }, [isNeovimEnabled])
+  }, [])
+  // The shown file stays when its unsaved text could not be stored: closing it would drop that
+  const openFile = useCallback((path: string, line?: number) => {
+    const opening = ++lastOpening.current
+    const shown = fileRef.current
+    const joinsSession = shown !== null && isNeovimEnabled && isTextPath(shown.path) && isTextPath(path)
+    if (shown !== null && (shown.path === path || joinsSession)) return showFile(path, shown.sessionKey, line)
+    const showNew = () => showFile(path, ++lastSessionKey.current, line)
+    if (shown === null) return showNew()
+    void saveOpenDocument(shown.path).then((isSaved) => {
+      if (opening !== lastOpening.current) return
+      if (isSaved) showNew()
+      else revealOwner()
+    })
+  }, [isNeovimEnabled, showFile, revealOwner])
 
   const shownTab = shownTabOf(front, pinnedTabs, ownerId)
   const hasContent = ownerId !== null || pinnedTabs.length > 0
@@ -358,7 +371,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   const isExpanded = shown && !collapsed
   const toggleExpanded = useCallback(() => {
     // A file still loading in the panel would otherwise record the time it is shut
-    if (isExpanded && filePathRef.current !== null) cancelInteraction("open_file")
+    if (isExpanded && fileRef.current !== null) cancelInteraction("open_file")
     // Shut while empty it is not collapsed: what appears next, e.g. the agent's browser, still opens it
     setCollapsed(isExpanded && hasContent)
     // Put away by the user it holds nothing back, and a tab still to come covers what is there then

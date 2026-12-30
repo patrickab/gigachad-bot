@@ -45,14 +45,17 @@ Facts:
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](FilePanel.tsx.md)
+- [`src/frontend/features/editor/MarkdownEditor.tsx`](MarkdownEditor.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/RawFileView.tsx`](RawFileView.tsx.md)
+- [`src/frontend/features/editor/openDocuments.ts`](openDocuments.ts.md)
 - [`src/frontend/features/editor/snapViews.tsx`](snapViews.tsx.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](useWorkbenchEditor.ts.md)
 - [`src/frontend/features/notebook/NotebookDocument.tsx`](../notebook/NotebookDocument.tsx.md)
 - [`src/frontend/features/notebook/notebookTextStore.ts`](../notebook/notebookTextStore.ts.md)
 - [`src/frontend/hooks/useFileOpening.ts`](../../hooks/useFileOpening.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/fileContent.ts`](../../lib/domain/fileContent.ts.md)
 - [`src/frontend/lib/domain/workbench.ts`](../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
@@ -70,13 +73,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | A read-only look at the file at `path`, following its changes. `onShown` is called once the content shows, or the file… | `src/frontend/features/editor/RootFileView.tsx:66-69` |
-| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show the file at `path` (absolute, inside a file root). Text opens in Neovim, or read-only where Neovim is off. | `src/frontend/features/editor/RootFileView.tsx:51-57` |
-| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:42-48` |
+| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | A read-only look at the file at `path`, following its changes. `onShown` is called once the content shows, or the file… | `src/frontend/features/editor/RootFileView.tsx:70-73` |
+| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show the file at `path` (absolute, inside a file root). Markdown opens as a page to edit, other text in Neovim, or… | `src/frontend/features/editor/RootFileView.tsx:54-61` |
+| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:45-51` |
 
 <a id="interface-FilePreview"></a>
 
-**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:66-69` · function · ×0 files · ×0 uses
+**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:70-73` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FilePreview({ path, title, onShown }: { path: string; title: string; onShown?: () => void })
@@ -86,17 +89,17 @@ A read-only look at the file at `path`, following its changes. `onShown` is call
 
 <a id="interface-RootFileView"></a>
 
-**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:51-57` · function · ×0 files · ×0 uses
+**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:54-61` · function · ×0 files · ×0 uses
 
 ```tsx
 export function RootFileView(props: RootFileViewProps)
 ```
 
-Show the file at `path` (absolute, inside a file root). Text opens in Neovim, or read-only where Neovim is off.
+Show the file at `path` (absolute, inside a file root). Markdown opens as a page to edit, other text in Neovim, or read-only where Neovim is off.
 
 <a id="interface-RootFileViewProps"></a>
 
-**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:42-48` · interface · ×0 files · ×0 uses
+**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:45-51` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface RootFileViewProps

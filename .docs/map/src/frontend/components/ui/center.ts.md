@@ -15,7 +15,6 @@ The room of the center between the two sidebars: it is wide enough to work in, o
 - [`src/frontend/app/_components/AppChrome.tsx`](../../app/_components/AppChrome.tsx.md)
 - [`src/frontend/components/ui/CoverCenterButton.tsx`](CoverCenterButton.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](SidePanel.tsx.md)
-- [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](snap-view/ModeKeys.tsx.md)
 - [`src/frontend/components/ui/snap-view/sidebarTools.ts`](snap-view/sidebarTools.ts.md)
 - [`src/frontend/components/ui/top-bar/TopBar.tsx`](top-bar/TopBar.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)

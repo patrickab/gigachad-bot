@@ -34,17 +34,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NeovimCommand`](#interface-NeovimCommand) | type | ×5 | ×9 | What the app asks of a session. `open_file`, `renamed` and `set_content` wait while it is being opened, the others need… | `src/frontend/features/editor/neovimProtocol.ts:4-24` |
-| [`NeovimEvent`](#interface-NeovimEvent) | type | ×2 | ×2 | What a session reports to the app. | `src/frontend/features/editor/neovimProtocol.ts:39-49` |
-| [`NeovimEventHandlers`](#interface-NeovimEventHandlers) | type | ×1 | ×1 | One handler per event type, each optional. | `src/frontend/features/editor/neovimProtocol.ts:63` |
-| [`NeovimReport`](#interface-NeovimReport) | type | ×1 | ×3 | Every frame of a session. `save` and `clipboard_read` are answered under their `id`. | `src/frontend/features/editor/neovimProtocol.ts:52-60` |
-| [`NeovimSessionFrame`](#interface-NeovimSessionFrame) | type | ×1 | ×2 | Frames that keep the terminal itself running. | `src/frontend/features/editor/neovimProtocol.ts:29-36` |
-| [`WAITS_FOR_OPEN`](#interface-WAITS_FOR_OPEN) | constant | ×1 | ×1 |  | `src/frontend/features/editor/neovimProtocol.ts:26` |
-| [`dispatchNeovimEvent`](#interface-dispatchNeovimEvent) | function | ×1 | ×1 |  | `src/frontend/features/editor/neovimProtocol.ts:65-68` |
+| [`NeovimCommand`](#interface-NeovimCommand) | type | ×5 | ×9 | What the app asks of a session. `open_file`, `renamed` and `set_content` wait while it is being opened, the others need… | `src/frontend/features/editor/neovimProtocol.ts:4-22` |
+| [`NeovimEvent`](#interface-NeovimEvent) | type | ×2 | ×2 | What a session reports to the app. | `src/frontend/features/editor/neovimProtocol.ts:37-47` |
+| [`NeovimEventHandlers`](#interface-NeovimEventHandlers) | type | ×1 | ×1 | One handler per event type, each optional. | `src/frontend/features/editor/neovimProtocol.ts:61` |
+| [`NeovimReport`](#interface-NeovimReport) | type | ×1 | ×3 | Every frame of a session. `save` and `clipboard_read` are answered under their `id`. | `src/frontend/features/editor/neovimProtocol.ts:50-58` |
+| [`NeovimSessionFrame`](#interface-NeovimSessionFrame) | type | ×1 | ×2 | Frames that keep the terminal itself running. | `src/frontend/features/editor/neovimProtocol.ts:27-34` |
+| [`WAITS_FOR_OPEN`](#interface-WAITS_FOR_OPEN) | constant | ×1 | ×1 |  | `src/frontend/features/editor/neovimProtocol.ts:24` |
+| [`dispatchNeovimEvent`](#interface-dispatchNeovimEvent) | function | ×1 | ×1 |  | `src/frontend/features/editor/neovimProtocol.ts:63-66` |
 
 <a id="interface-NeovimCommand"></a>
 
-**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-24` · type · ×5 files · ×9 uses
+**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-22` · type · ×5 files · ×9 uses
 
 ```ts
 export type NeovimCommand
@@ -54,7 +54,7 @@ What the app asks of a session. `open_file`, `renamed` and `set_content` wait wh
 
 <a id="interface-NeovimEvent"></a>
 
-**`NeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:39-49` · type · ×2 files · ×2 uses
+**`NeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:37-47` · type · ×2 files · ×2 uses
 
 ```ts
 export type NeovimEvent
@@ -64,7 +64,7 @@ What a session reports to the app.
 
 <a id="interface-NeovimEventHandlers"></a>
 
-**`NeovimEventHandlers`** · `src/frontend/features/editor/neovimProtocol.ts:63` · type · ×1 files · ×1 uses
+**`NeovimEventHandlers`** · `src/frontend/features/editor/neovimProtocol.ts:61` · type · ×1 files · ×1 uses
 
 ```ts
 export type NeovimEventHandlers
@@ -74,7 +74,7 @@ One handler per event type, each optional.
 
 <a id="interface-NeovimReport"></a>
 
-**`NeovimReport`** · `src/frontend/features/editor/neovimProtocol.ts:52-60` · type · ×1 files · ×3 uses
+**`NeovimReport`** · `src/frontend/features/editor/neovimProtocol.ts:50-58` · type · ×1 files · ×3 uses
 
 ```ts
 export type NeovimReport
@@ -84,7 +84,7 @@ Every frame of a session. `save` and `clipboard_read` are answered under their `
 
 <a id="interface-NeovimSessionFrame"></a>
 
-**`NeovimSessionFrame`** · `src/frontend/features/editor/neovimProtocol.ts:29-36` · type · ×1 files · ×2 uses
+**`NeovimSessionFrame`** · `src/frontend/features/editor/neovimProtocol.ts:27-34` · type · ×1 files · ×2 uses
 
 ```ts
 export type NeovimSessionFrame
@@ -94,7 +94,7 @@ Frames that keep the terminal itself running.
 
 <a id="interface-WAITS_FOR_OPEN"></a>
 
-**`WAITS_FOR_OPEN`** · `src/frontend/features/editor/neovimProtocol.ts:26` · constant · ×1 files · ×1 uses
+**`WAITS_FOR_OPEN`** · `src/frontend/features/editor/neovimProtocol.ts:24` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAITS_FOR_OPEN: ReadonlySet<NeovimCommand["type"]>
@@ -102,7 +102,7 @@ export const WAITS_FOR_OPEN: ReadonlySet<NeovimCommand["type"]>
 
 <a id="interface-dispatchNeovimEvent"></a>
 
-**`dispatchNeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:65-68` · function · ×1 files · ×1 uses
+**`dispatchNeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:63-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function dispatchNeovimEvent(handlers: NeovimEventHandlers, event: NeovimEvent): void

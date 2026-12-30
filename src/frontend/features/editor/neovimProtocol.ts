@@ -14,8 +14,6 @@ export type NeovimCommand =
   | { type: "show_passage"; path: string; first?: [number, number]; last?: [number, number] }
   /** The file of buffer `from` was renamed to `path`, the buffer keeps its text and unsaved edits. */
   | { type: "renamed"; from: string; path: string }
-  /** Insert lines below the cursor of the shown buffer. */
-  | { type: "insert_lines"; text: string }
   /** Insert a Beamer frame after the frame enclosing the cursor, else below the cursor. */
   | { type: "insert_frame"; text: string }
   /** `path` fills the cursor line's first `example-image` placeholder, else the lines of `reference` go below the cursor. */

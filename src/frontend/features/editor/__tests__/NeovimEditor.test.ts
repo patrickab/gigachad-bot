@@ -63,7 +63,7 @@ describe("useNeovimTerminal frames", () => {
 
     expect(result.current.send({ type: "open_file", path: "/p/chapter.tex" })).toBe(true)
     expect(result.current.send({ type: "renamed", from: "/p/main.tex", path: "/p/paper.tex" })).toBe(true)
-    expect(result.current.send({ type: "insert_lines", text: "x" })).toBe(false)
+    expect(result.current.send({ type: "insert_frame", text: "x" })).toBe(false)
     socket.open()
 
     expect(socket.frames.map((frame) => frame.type)).toEqual(["open", "open_file", "renamed"])

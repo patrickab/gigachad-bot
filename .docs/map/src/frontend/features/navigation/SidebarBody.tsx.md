@@ -55,6 +55,7 @@ Facts:
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/workbench.ts`](../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
@@ -65,12 +66,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidebarBody`](#interface-SidebarBody) | function | ×1 | ×2 |  | `src/frontend/features/navigation/SidebarBody.tsx:56-156` |
-| [`SidebarBodyProps`](#interface-SidebarBodyProps) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarBody.tsx:44-54` |
+| [`SidebarBody`](#interface-SidebarBody) | function | ×1 | ×2 |  | `src/frontend/features/navigation/SidebarBody.tsx:57-157` |
+| [`SidebarBodyProps`](#interface-SidebarBodyProps) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarBody.tsx:45-55` |
 
 <a id="interface-SidebarBody"></a>
 
-**`SidebarBody`** · `src/frontend/features/navigation/SidebarBody.tsx:56-156` · function · ×1 files · ×2 uses
+**`SidebarBody`** · `src/frontend/features/navigation/SidebarBody.tsx:57-157` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void })
@@ -78,7 +79,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
 
 <a id="interface-SidebarBodyProps"></a>
 
-**`SidebarBodyProps`** · `src/frontend/features/navigation/SidebarBody.tsx:44-54` · interface · ×1 files · ×1 uses
+**`SidebarBodyProps`** · `src/frontend/features/navigation/SidebarBody.tsx:45-55` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface SidebarBodyProps

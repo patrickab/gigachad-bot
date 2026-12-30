@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 import { offsetsOf, rangeAt, shownText, wholeWords } from "../shownText"
-import { rowAndColumn, sourcePlaceOf } from "../sourceLines"
+import { sourcePlaceOf } from "../sourceLines"
 
 function rendered(html: string): HTMLElement {
   const root = document.createElement("div")
@@ -49,11 +49,6 @@ it("answers the whole block where the text is not in the source, null where the 
   const root = rendered(HTML)
   expect(sourcePlaceOf(root, SOURCE, rangeOver(root, "𝑥"))).toMatchObject({ start: 9, end: 11 })
   expect(sourcePlaceOf(root, "only one block", rangeOver(root, "Title"))).toBeNull()
-})
-
-it("counts rows from 0 and columns in bytes, as Neovim does", () => {
-  expect(rowAndColumn("ab\näö x", "ab\näö ".length)).toEqual([1, 5])
-  expect(rowAndColumn("ab", 0)).toEqual([0, 0])
 })
 
 it("takes the words a selection begins and ends in whole, and no neighbour at a word's edge", () => {

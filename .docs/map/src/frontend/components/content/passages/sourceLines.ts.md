@@ -30,31 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SourcePlace`](#interface-SourcePlace) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/sourceLines.ts:6` |
-| [`rowAndColumn`](#interface-rowAndColumn) | function | ×1 | ×2 | A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column. | `src/frontend/components/content/passages/sourceLines.ts:9-12` |
-| [`sourcePlaceOf`](#interface-sourcePlaceOf) | function | ×1 | ×1 | Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. A passage not found… | `src/frontend/components/content/passages/sourceLines.ts:38-56` |
-
-<a id="interface-SourcePlace"></a>
-
-**`SourcePlace`** · `src/frontend/components/content/passages/sourceLines.ts:6` · interface · ×1 files · ×1 uses
-
-```ts
-export interface SourcePlace extends LineRange
-```
-
-<a id="interface-rowAndColumn"></a>
-
-**`rowAndColumn`** · `src/frontend/components/content/passages/sourceLines.ts:9-12` · function · ×1 files · ×2 uses
-
-```ts
-export function rowAndColumn(text: string, offset: number): [number, number]
-```
-
-A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column.
+| [`sourcePlaceOf`](#interface-sourcePlaceOf) | function | ×1 | ×1 | Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. A passage not found… | `src/frontend/components/content/passages/sourceLines.ts:32-50` |
+| [`SourcePlace`](#interface-SourcePlace) | interface | ×0 | ×0 |  | `src/frontend/components/content/passages/sourceLines.ts:6` |
 
 <a id="interface-sourcePlaceOf"></a>
 
-**`sourcePlaceOf`** · `src/frontend/components/content/passages/sourceLines.ts:38-56` · function · ×1 files · ×1 uses
+**`sourcePlaceOf`** · `src/frontend/components/content/passages/sourceLines.ts:32-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function sourcePlaceOf(markdownRoot: HTMLElement, source: string, range: Range): SourcePlace | null
@@ -62,3 +43,11 @@ export function sourcePlaceOf(markdownRoot: HTMLElement, source: string, range: 
 
 Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it.
 A passage not found inside its blocks (a formula, an entity) gets the place of the whole blocks.
+
+<a id="interface-SourcePlace"></a>
+
+**`SourcePlace`** · `src/frontend/components/content/passages/sourceLines.ts:6` · interface · ×0 files · ×0 uses
+
+```ts
+export interface SourcePlace extends LineRange
+```

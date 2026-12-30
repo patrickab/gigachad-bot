@@ -8,7 +8,7 @@ import { InlineText } from "@/components/ui/InlineText"
 import { ListRow } from "@/components/ui/ListRow"
 import { piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { heldSupervisedWork } from "@/features/threads/useSupervisedWork"
-import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
+import { piSessionFolder, piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { useWatchedThreadWorkspace } from "@/features/threads/threadWorkspace"
 import { TimeLeft, timeLeftMs } from "@/features/threads/WorkspaceProgress"
@@ -20,7 +20,7 @@ import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { shortPath } from "@/lib/paths"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
-import { showFactoryOfSession } from "./factory/snapFactoryView"
+import { toggleFactoryOfSession } from "./factory/snapFactoryView"
 import { showSessionLog } from "./session-page/snapSessionLog"
 import { INBOX_GROUPS, inboxGroup, isInboxDue, needOf, useInboxSessions, workspaceStanding, type InboxGroup } from "./inboxGroups"
 import { PiStatusDot } from "./usePiSidebar"
@@ -118,7 +118,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
         <Collapse open={isOpen}><ul>
           {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} need={needOf(statusOf(row), group)} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
             project={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
-            onOpen={() => piThreadOf(tab) === row.key ? showFactoryOfSession() : onOpenItem?.(threadItem(row.thread, null))} isRenaming={renaming?.key === row.key}
+            onOpen={() => piThreadOf(tab) === row.key ? toggleFactoryOfSession(piSessionFolder(row, repositories)) : onOpenItem?.(threadItem(row.thread, null))} isRenaming={renaming?.key === row.key}
             onStartRename={() => setRenaming({ key: row.key, group })} onRename={(title) => rename(row, title)}
             onEndRename={() => setRenaming((current) => current?.key === row.key ? null : current)} onArchive={() => void archive(row)} />)}
         </ul></Collapse>

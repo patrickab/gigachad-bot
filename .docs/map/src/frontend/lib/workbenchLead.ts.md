@@ -41,6 +41,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../features/workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../features/workbench/FileChat.tsx.md)
+- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../features/workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](../features/workbench/WorkbenchChat.tsx.md)
@@ -50,7 +51,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fileLead`](#interface-fileLead) | function | ×4 | ×4 |  | `src/frontend/lib/workbenchLead.ts:16-18` |
+| [`fileLead`](#interface-fileLead) | function | ×5 | ×5 |  | `src/frontend/lib/workbenchLead.ts:16-18` |
 | [`owedLeads`](#interface-owedLeads) | constant | ×2 | ×5 |  | `src/frontend/lib/workbenchLead.ts:14` |
 | [`projectLead`](#interface-projectLead) | function | ×2 | ×2 |  | `src/frontend/lib/workbenchLead.ts:20-23` |
 | [`withLead`](#interface-withLead) | function | ×2 | ×2 | `text` led by `lead`; a command (`/name`) or skill call (`$name`) goes without, as it must stay first. | `src/frontend/lib/workbenchLead.ts:59-62` |
@@ -65,7 +66,7 @@ Facts:
 
 <a id="interface-fileLead"></a>
 
-**`fileLead`** · `src/frontend/lib/workbenchLead.ts:16-18` · function · ×4 files · ×4 uses
+**`fileLead`** · `src/frontend/lib/workbenchLead.ts:16-18` · function · ×5 files · ×5 uses
 
 ```ts
 export function fileLead(path: string, cwd: string): string

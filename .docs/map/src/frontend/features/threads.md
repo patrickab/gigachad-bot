@@ -83,10 +83,10 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×11 | ×12 | The checkout a session ran in, itself or in one of its worktrees; the deepest one, so `~` never shadows `~/git/x`. | `src/frontend/features/threads/sessionCheckouts.ts:24-33` |
 | [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×7 | ×8 | The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed. | `src/frontend/features/threads/threadWorkspace.ts:12-16` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×6 | ×6 | The status of every row by its key, kept current while the page is visible. | `src/frontend/features/threads/threadSessions.ts:123-128` |
+| [`piSessionFolder`](threads/sessionCheckouts.ts.md#interface-piSessionFolder) | function | ×4 | ×5 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/threads/sessionCheckouts.ts:50-53` |
 | [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×4 | ×4 | The dot of a session at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:76-95` |
 | [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×4 | ×5 | Every harness with the state of the read; `isSettled` once it answered or failed. | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×4 | ×4 |  | `src/frontend/features/threads/useThread.ts:106-109` |
-| [`piSessionFolder`](threads/sessionCheckouts.ts.md#interface-piSessionFolder) | function | ×3 | ×4 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/threads/sessionCheckouts.ts:50-53` |
 | [`useBriefings`](threads/threadWorkspace.ts.md#interface-useBriefings) | function | ×3 | ×3 | The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until… | `src/frontend/features/threads/threadWorkspace.ts:43-46` |
 | [`DecisionCard`](threads/DecisionCard.tsx.md#interface-DecisionCard) | function | ×2 | ×2 |  | `src/frontend/features/threads/DecisionCard.tsx:21-43` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×2 |  | `src/frontend/features/threads/renderers.ts:6` |
@@ -198,6 +198,14 @@ export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<str
 
 The status of every row by its key, kept current while the page is visible.
 
+**`piSessionFolder`** · `src/frontend/features/threads/sessionCheckouts.ts:50-53` · function · ×4 files · ×5 uses
+
+```ts
+export function piSessionFolder(session: { cwd: string }, repositories: readonly PiRepository[]): string
+```
+
+The folder a session is shown under: the main checkout for one in a worktree, else its cwd.
+
 **`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:76-95` · function · ×4 files · ×4 uses
 
 ```ts
@@ -223,14 +231,6 @@ Every harness with the state of the read; `isSettled` once it answered or failed
 ```ts
 export function useThreadActions(threadId: string): ThreadActions
 ```
-
-**`piSessionFolder`** · `src/frontend/features/threads/sessionCheckouts.ts:50-53` · function · ×3 files · ×4 uses
-
-```ts
-export function piSessionFolder(session: { cwd: string }, repositories: readonly PiRepository[]): string
-```
-
-The folder a session is shown under: the main checkout for one in a worktree, else its cwd.
 
 **`useBriefings`** · `src/frontend/features/threads/threadWorkspace.ts:43-46` · function · ×3 files · ×3 uses
 

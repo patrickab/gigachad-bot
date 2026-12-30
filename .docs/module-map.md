@@ -1323,6 +1323,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── components.tsx            Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams.
 │   │   │   │   │   ├── formulas.tsx              Draws math formulas in rendered markdown with KaTeX and reuses each drawing when the text is parsed again.
 │   │   │   │   │   ├── hast.ts                   Describes the parsed markdown tree for the app's own rendering steps, and reads the plain text of a part of it.
+│   │   │   │   │   ├── insertBlock.ts            Where a block that is inserted into a Markdown source goes.
 │   │   │   │   │   ├── katex.ts                  Loads the KaTeX formula renderer only when the first formula appears.
 │   │   │   │   │   ├── literalTags.ts            Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting.
 │   │   │   │   │   ├── loadRenderer.ts           Loads the markdown renderer on demand and names the properties it takes.
@@ -1557,6 +1558,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── InsertVisual.tsx              Picker that inserts a saved plot or diagram into the text being edited.
 │   │   │   │   ├── LazyDocumentEditor.ts         Loads the document editor on demand, so its viewers and editors stay out of the start page's bundle.
 │   │   │   │   ├── LazyOCRPanel.ts               Loads the OCR panel on demand, since it opens only after an OCR drawing.
+│   │   │   │   ├── MarkdownEditor.tsx            The editor of a Markdown file in the file panel: its rendered page, edited block by block, or its source text.
 │   │   │   │   ├── NeovimEditor.tsx              Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view.
 │   │   │   │   ├── OCRPanel.tsx                  Full-pane panel that turns an image into LaTeX: streamed text to edit, rendered preview and an AI edit chat.
 │   │   │   │   ├── RawFileView.tsx               Read-only view of an image or PDF file on disk that refreshes when the file changes.
@@ -1661,6 +1663,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── terminalSlot.ts               Places a running terminal in the page: attaches, focuses, resizes and recolours it, shared by Neovim and shell.
 │   │   │   │   ├── terminalTheme.ts              Derives terminal colours and fonts from the app theme, for the Neovim and shell terminals.
 │   │   │   │   ├── useEditorView.ts              Decides whether a text document opens as source or rendered, and follows file links in a rendered preview.
+│   │   │   │   ├── useMarkdownDocument.ts        One Markdown file on disk, edited in its rendered page or as text. Both save by themselves, and changes made elsewhere…
 │   │   │   │   ├── useOcrStream.ts               Streams the LaTeX a model reads from an image into editable text.
 │   │   │   │   ├── usePreviewEdits.ts            Stores edits made in the rendered Markdown preview beside Neovim, and says what the preview shows meanwhile.
 │   │   │   │   └── useWorkbenchEditor.ts         Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file.

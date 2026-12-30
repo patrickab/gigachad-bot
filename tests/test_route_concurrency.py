@@ -177,8 +177,8 @@ class RecordingNeovim:
     async def rename(self, *_args: Any) -> None:
         self.calls.put("rename")
 
-    async def insert_lines(self, _text: str) -> None:
-        self.calls.put("insert_lines")
+    async def insert_frame(self, _text: str) -> None:
+        self.calls.put("insert_frame")
 
     async def close(self) -> None:
         self.calls.put("close")
@@ -239,11 +239,11 @@ def test_a_neovim_message_waiting_for_the_file_roots_stays_ahead_of_the_next_one
     with _neovim_socket(monkeypatch, roots) as (client, socket):
         socket.send_json({"path": "a.md", "filename": "a.md", "content": "", "rows": 24, "cols": 80})
         socket.send_json(frame)
-        socket.send_json({"type": "insert_lines", "text": "after"})
+        socket.send_json({"type": "insert_frame", "text": "after"})
 
         _assert_answers_while_blocked(client, roots)
         calls = [RecordingNeovim.calls.get(timeout=_BLOCK_SECONDS) for _ in range(3)]
-    assert calls == ["spawn", call, "insert_lines"]
+    assert calls == ["spawn", call, "insert_frame"]
 
 
 async def test_a_blocked_extraction_store_does_not_stall_the_loop(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -5,11 +5,10 @@ import { useRef } from "react"
 import { keyScopeOf } from "@/contexts/KeyScope"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isAltOnly, isEditableTarget, isKeyOwnedByTarget } from "@/lib/utils"
-import { uncoverCenter } from "../center"
 import { frontTab, stepOutOfTab } from "./content"
 import { sidebarToolKinds } from "./defineSnapView"
-import { closeView, openViews } from "./openViews"
-import { closePagesOverCompanion, leaveMode, toggleMode, useShownModeKind } from "./sidebarTools"
+import { openViews } from "./openViews"
+import { stepOutOfMode, toggleMode, useShownModeKind } from "./sidebarTools"
 import { NAVIGATOR_ATTRIBUTE } from "./SidebarView"
 
 const ENTRY_SELECTOR = "button, a[href], [role=button], [role=treeitem]"
@@ -19,12 +18,6 @@ export function isInWindow(target: EventTarget | null): boolean {
   const box = keyScopeOf(target)
   const name = box instanceof HTMLElement ? box.dataset.keyScope : undefined
   return box !== null && (openViews.get().find((view) => view.id === name)?.dockedIn ?? null) === null
-}
-
-function closeStage(): boolean {
-  const stage = openViews.get().find((view) => view.isStage && view.dockedIn === frontTab.get())
-  if (stage) closeView(stage.id)
-  return stage !== undefined
 }
 
 function leaveTabItem(): boolean {
@@ -66,7 +59,7 @@ export function ModeKeys({ isEnabled, repoInFront }: { isEnabled: boolean; repoI
   // Heard last: a menu, dialog, field or running turn that takes Escape comes first
   useEventListener("window", "keydown", (event) => {
     if (event.defaultPrevented || event.isComposing || isKeyOwnedByTarget(event)) return
-    if (event.key === "Escape" && !isInWindow(event.target) && (uncoverCenter() || closeStage() || closePagesOverCompanion() || leaveMode() || leaveTabItem())) {
+    if (event.key === "Escape" && !isInWindow(event.target) && (stepOutOfMode() || leaveTabItem())) {
       event.preventDefault()
       return returnFocus()
     }

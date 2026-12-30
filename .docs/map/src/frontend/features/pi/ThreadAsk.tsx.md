@@ -36,18 +36,19 @@ Facts:
 - [`src/frontend/features/factory/TaskView.tsx`](../factory/TaskView.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)
+- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../workbench/Workbench.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadAsk`](#interface-ThreadAsk) | function | ×4 | ×4 | Every question goes to the one thread `open` makes, which is deleted once the card closes. | `src/frontend/features/pi/ThreadAsk.tsx:22-88` |
-| [`forkOf`](#interface-forkOf) | constant | ×3 | ×3 | An `open` for `ThreadAsk` that forks the chat `threadId` names. | `src/frontend/features/pi/ThreadAsk.tsx:19` |
+| [`ThreadAsk`](#interface-ThreadAsk) | function | ×5 | ×5 | Every question goes to the one thread `open` makes, which is deleted once the card closes. | `src/frontend/features/pi/ThreadAsk.tsx:22-88` |
+| [`forkOf`](#interface-forkOf) | constant | ×4 | ×4 | An `open` for `ThreadAsk` that forks the chat `threadId` names. | `src/frontend/features/pi/ThreadAsk.tsx:19` |
 
 <a id="interface-ThreadAsk"></a>
 
-**`ThreadAsk`** · `src/frontend/features/pi/ThreadAsk.tsx:22-88` · function · ×4 files · ×4 uses
+**`ThreadAsk`** · `src/frontend/features/pi/ThreadAsk.tsx:22-88` · function · ×5 files · ×5 uses
 
 ```tsx
 export function ThreadAsk({ passage, isHidden, onClose, open }: AskProps & { open: () => Promise<ThreadSummary> })
@@ -57,7 +58,7 @@ Every question goes to the one thread `open` makes, which is deleted once the ca
 
 <a id="interface-forkOf"></a>
 
-**`forkOf`** · `src/frontend/features/pi/ThreadAsk.tsx:19` · constant · ×3 files · ×3 uses
+**`forkOf`** · `src/frontend/features/pi/ThreadAsk.tsx:19` · constant · ×4 files · ×4 uses
 
 ```tsx
 export const forkOf

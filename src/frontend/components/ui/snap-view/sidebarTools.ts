@@ -8,7 +8,7 @@ import { sessionKey } from "@/lib/paths"
 import { DEVICE_SETTINGS, readDeviceSetting, useDeviceSetting, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 import { createStore } from "@/lib/store"
 import { sidebarTakeover, uncoverSidebar } from "../SidebarTakeover"
-import { rightPanel } from "../center"
+import { rightPanel, uncoverCenter } from "../center"
 import { frontTab, stepOutOfTab, useIsContentShown } from "./content"
 import { snapViewKind, type SnapViewKind } from "./defineSnapView"
 import { closeModeViews, closeView, dockView, navigateView, openView, openViews, placeView, showOwnBeside, SIDEBAR_DOCK, type OpenView, type SnapRect } from "./openViews"
@@ -67,6 +67,12 @@ function dockedTool(): OpenView | undefined {
 function shownMode(tabId: string): Mode | null {
   const mode = modes.get()[tabId]
   return mode && dockedTool()?.kind === mode.kind ? mode : null
+}
+
+/** `useModeRepo` outside of rendering. */
+export function modeRepo(kind: string): string | null {
+  const mode = modes.get()[shownTabId()]
+  return mode?.kind === kind ? mode.repo : null
 }
 
 /** The checkout a mode was last opened for, null before the first. */
@@ -192,6 +198,17 @@ export function leaveMode(): boolean {
   if (mode?.wasTakenOver) sidebarTakeover.get()?.show({ isOpen: true, isCovering: true })
   else if (!stepOutOfTab.get()) returnToDefaultView()
   return true
+}
+
+function closeStage(): boolean {
+  const stage = openViews.get().find((view) => view.isStage && view.dockedIn === frontTab.get())
+  if (stage) closeView(stage.id)
+  return stage !== undefined
+}
+
+/** Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether there was one. */
+export function stepOutOfMode(): boolean {
+  return uncoverCenter() || closeStage() || closePagesOverCompanion() || leaveMode()
 }
 
 /** After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the sidebar nothing happens. */

@@ -787,11 +787,9 @@ async def test_paste_asks_the_browser_for_the_shown_file_and_pastes_its_answer(n
 async def test_edit_frames_reach_the_shown_file_and_frames_that_fit_no_message_are_ignored(neovim_home, tmp_path, monkeypatch):
     file = _notes(tmp_path)
     async with _browsing(monkeypatch, file) as browser:
-        browser.send({"type": "insert_lines", "text": 5})
+        browser.send({"type": "insert_frame", "text": 5})
         browser.send({"type": "insert_image", "path": "imgs/cat.png"})
         browser.send({"type": "teleport"})
-        browser.send({"type": "insert_lines", "text": "kept"})
-        await browser.shows("kept")
         browser.send({"type": "insert_image", "path": "imgs/cat.png", "reference": "\\roundimage{imgs/cat.png}"})
         await browser.shows("imgs/cat.png")
         browser.send({"type": "insert_frame", "text": "\n".join(NEW_FRAME)})
@@ -799,7 +797,7 @@ async def test_edit_frames_reach_the_shown_file_and_frames_that_fit_no_message_a
         browser.type(b":w\r")
 
         save = await browser.next_frame("save")
-        assert save["content"] == "abc\nkept\n\\roundimage{imgs/cat.png}\n\n" + "\n".join(NEW_FRAME) + "\n"
+        assert save["content"] == "abc\n\\roundimage{imgs/cat.png}\n\n" + "\n".join(NEW_FRAME) + "\n"
         browser.send({"type": "saved", "id": save["id"], "content": save["content"]})
 
 

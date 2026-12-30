@@ -11,6 +11,7 @@ import {
   moveDocumentToFolder, promoteToTexProject, writeBinaryDocument, notesResource, projectDocumentsResource,
   refreshProjectDocuments, templateSetsResource,
 } from "@/lib/client"
+import type { WorkbenchKind } from "@/lib/domain/workbench"
 import { isArchitecturePath } from "@/lib/domain/architecturePaths"
 import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
 import { platform } from "@/lib/platform"
@@ -34,31 +35,32 @@ const markdownName = (name: string) => (/\.[^./]+$/.test(name) ? name : `${name}
 interface WorkspaceDocumentsOptions {
   projects: ProjectListItem[]
   moveHistory: (path: string, scope: string) => Promise<void>
-  /** Whether files of the workbench's kinds open in it. */
-  workbench: boolean
+  /** The kinds of files that open in a workbench. */
+  workbenches: readonly WorkbenchKind[]
   onItemOpen: (item: WorkspaceItem) => void
 }
 
 export function useWorkspaceDocuments({
-  projects, moveHistory, workbench, onItemOpen,
+  projects, moveHistory, workbenches, onItemOpen,
 }: WorkspaceDocumentsOptions) {
+  const hasLatex = workbenches.includes("latex")
   const { schedule } = useUndoDelete()
   const documents = useResourceFamily("Sidebar project documents", projectDocumentsResource, projects.map((project) => project.slug))
   const notes = useResource("Sidebar notes", notesResource) ?? NO_NOTES
   const [fileError, setFileError] = useState("")
 
-  const { value: templateSets, error: templatesError } = useQuietResourceState(templateSetsResource, workbench)
+  const { value: templateSets, error: templatesError } = useQuietResourceState(templateSetsResource, hasLatex)
   const templateNames = useMemo(() => new Map((templateSets ?? []).map((set) => [set.label, set.name])), [templateSets])
-  /** File type and LaTeX template of a new file. Undefined without the workbench, where every new file is Markdown. */
+  /** File type and LaTeX template of a new file. Undefined without the LaTeX workbench, where every new file is Markdown. */
   const newFileChoice = useMemo((): FileTreeCreateChoice | undefined => {
-    if (!workbench) return undefined
+    if (!hasLatex) return undefined
     const templates = {
       label: "Template", options: [BLANK_TEMPLATE, ...templateNames.keys()], initial: BLANK_TEMPLATE, floating: true,
       error: templatesError === null ? undefined : `Could not load the templates: ${templatesError}`,
     }
     const hasTemplateStep = templateNames.size > 0 || templatesError !== null
     return { label: "File type", options: FILE_KINDS, initial: "Markdown", floating: true, then: hasTemplateStep ? { LaTeX: templates } : undefined }
-  }, [workbench, templateNames, templatesError])
+  }, [hasLatex, templateNames, templatesError])
 
   /** Rejects when the name is taken. */
   const createAndOpen = async (scope: string, name: string, open: (path: string) => void) => {
@@ -67,16 +69,16 @@ export function useWorkspaceDocuments({
     open(path)
   }
 
-  const selectDocument = (path: string, scope: string) => onItemOpen(fileItem(path, scope || null, workbench))
+  const selectDocument = (path: string, scope: string) => onItemOpen(fileItem(path, scope || null, workbenches))
 
   /**
    * Create a file in project `scope` and open it.
    *
    * - LaTeX: a folder with `main.tex` from the template set labelled `template`, a plain `.tex` for `BLANK_TEMPLATE` or none
-   * - Every other `kind`, and all without the workbench: Markdown
+   * - Every other `kind`, and all without the LaTeX workbench: Markdown
    */
   const createFile = async (scope: string, name: string, kind: string, template?: string) => {
-    if (workbench && kind === "LaTeX") {
+    if (hasLatex && kind === "LaTeX") {
       const path = await createWorkbenchDocument(scope, latexName(name), template && templateNames.get(template))
       await refreshProjectDocuments(scope)
       selectDocument(path, scope)

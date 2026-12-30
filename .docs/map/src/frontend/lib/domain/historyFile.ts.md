@@ -32,12 +32,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseHistoryFile`](#interface-parseHistoryFile) | function | ×6 | ×8 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
+| [`parseHistoryFile`](#interface-parseHistoryFile) | function | ×6 | ×9 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
 | [`buildHistoryFile`](#interface-buildHistoryFile) | function | ×2 | ×2 |  | `src/frontend/lib/domain/historyFile.ts:12-14` |
 
 <a id="interface-parseHistoryFile"></a>
 
-**`parseHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:4-10` · function · ×6 files · ×8 uses
+**`parseHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:4-10` · function · ×6 files · ×9 uses
 
 ```ts
 export function parseHistoryFile(historyFile: string): { slug: string | null; filename: string }

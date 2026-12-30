@@ -12,7 +12,6 @@ Provides:
 ## Imported by
 
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../features/editor/pdf/PdfAssistant.tsx.md)
-- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../../features/workbench/MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](../../features/workbench/NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](../../features/workbench/Workbench.tsx.md)
 
@@ -20,20 +19,10 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FRAMED_PAGE`](#interface-FRAMED_PAGE) | constant | ×3 | ×4 | A page that fills a window or panel, whose frame is its card. | `src/frontend/components/ui/pages.ts:13` |
 | [`EDITOR_PAGE`](#interface-EDITOR_PAGE) | constant | ×2 | ×2 | Neovim's page, like the PDF's (`.pdf-page`). | `src/frontend/components/ui/pages.ts:4` |
-| [`PREVIEW_PAGE`](#interface-PREVIEW_PAGE) | constant | ×2 | ×2 | The rendered Markdown's page. | `src/frontend/components/ui/pages.ts:7` |
+| [`FRAMED_PAGE`](#interface-FRAMED_PAGE) | constant | ×2 | ×3 | A page that fills a window or panel, whose frame is its card. | `src/frontend/components/ui/pages.ts:13` |
 | [`NOTEBOOK_PAGE`](#interface-NOTEBOOK_PAGE) | constant | ×1 | ×1 | The notebook's page: Neovim's, its cells scroll inside it. | `src/frontend/components/ui/pages.ts:10` |
-
-<a id="interface-FRAMED_PAGE"></a>
-
-**`FRAMED_PAGE`** · `src/frontend/components/ui/pages.ts:13` · constant · ×3 files · ×4 uses
-
-```ts
-export const FRAMED_PAGE
-```
-
-A page that fills a window or panel, whose frame is its card.
+| [`PREVIEW_PAGE`](#interface-PREVIEW_PAGE) | constant | ×1 | ×1 | The rendered Markdown's page. | `src/frontend/components/ui/pages.ts:7` |
 
 <a id="interface-EDITOR_PAGE"></a>
 
@@ -45,15 +34,15 @@ export const EDITOR_PAGE
 
 Neovim's page, like the PDF's (`.pdf-page`).
 
-<a id="interface-PREVIEW_PAGE"></a>
+<a id="interface-FRAMED_PAGE"></a>
 
-**`PREVIEW_PAGE`** · `src/frontend/components/ui/pages.ts:7` · constant · ×2 files · ×2 uses
+**`FRAMED_PAGE`** · `src/frontend/components/ui/pages.ts:13` · constant · ×2 files · ×3 uses
 
 ```ts
-export const PREVIEW_PAGE
+export const FRAMED_PAGE
 ```
 
-The rendered Markdown's page.
+A page that fills a window or panel, whose frame is its card.
 
 <a id="interface-NOTEBOOK_PAGE"></a>
 
@@ -64,3 +53,13 @@ export const NOTEBOOK_PAGE
 ```
 
 The notebook's page: Neovim's, its cells scroll inside it.
+
+<a id="interface-PREVIEW_PAGE"></a>
+
+**`PREVIEW_PAGE`** · `src/frontend/components/ui/pages.ts:7` · constant · ×1 files · ×1 uses
+
+```ts
+export const PREVIEW_PAGE
+```
+
+The rendered Markdown's page.

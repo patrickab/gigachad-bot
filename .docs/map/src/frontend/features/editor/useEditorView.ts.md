@@ -26,9 +26,9 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/EditorViewSwitch.tsx`](EditorViewSwitch.tsx.md)
+- [`src/frontend/features/editor/MarkdownEditor.tsx`](MarkdownEditor.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](canvas/attachments/CanvasDocumentAttachment.tsx.md)
-- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../workbench/MarkdownWorkbench.tsx.md)
 
 ## Interfaces
 

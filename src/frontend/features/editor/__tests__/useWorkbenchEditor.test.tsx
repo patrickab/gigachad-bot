@@ -166,7 +166,7 @@ describe("useWorkbenchEditor", () => {
 
     api.loadFileViewerText.mockResolvedValueOnce("agent edit")
     await act(async () => follow.changed?.(MAIN))
-    expect(result.current.shownText).toBe("agent edit")
+    expect(result.current.synced.current.get(MAIN)).toBe("agent edit")
 
     act(() => result.current.restart())
     expect(session().document?.content).toBe("agent edit")
@@ -199,7 +199,7 @@ describe("useWorkbenchEditor", () => {
     act(() => result.current.restart())
     await act(() => vi.advanceTimersByTimeAsync(2000))
     expect(api.loadFileViewerText).toHaveBeenCalledExactlyOnceWith(CHAPTER)
-    expect(result.current.shownText).toBe(textOf(CHAPTER))
+    expect(result.current.synced.current.get(CHAPTER)).toBe(textOf(CHAPTER))
   })
 
   it("keeps a file open in Neovim, whose text may be unsaved, when a jump to its line fails", async () => {

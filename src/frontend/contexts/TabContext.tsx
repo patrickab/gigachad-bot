@@ -6,7 +6,7 @@ import type { TabConfig } from "@/contexts/SettingsContext"
 import type { PiView } from "@/lib/domain/types"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
-import { opensInWorkbench } from "@/lib/domain/workbench"
+import { opensInWorkbench, WORKBENCH_KINDS, type WorkbenchKind } from "@/lib/domain/workbench"
 
 export type AppSurface = "chat" | "canvas" | "document" | "pi" | "workbench" | "factory" | "plugin" | "view"
 
@@ -70,8 +70,9 @@ export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, pro
   return piItem(summary.cwd, summary.threadId, projectSlug)
 }
 
-export function fileItem(path: string, projectSlug: string | null, isWorkbenchAvailable: boolean): WorkspaceItem {
-  return { kind: isWorkbenchAvailable && opensInWorkbench(path) ? "workbench" : "document", path, projectSlug }
+/** `workbenches` are the kinds that can open here. */
+export function fileItem(path: string, projectSlug: string | null, workbenches: readonly WorkbenchKind[] = WORKBENCH_KINDS): WorkspaceItem {
+  return { kind: opensInWorkbench(path, workbenches) ? "workbench" : "document", path, projectSlug }
 }
 
 export interface Tab {

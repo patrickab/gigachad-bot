@@ -42,12 +42,13 @@ Facts:
 - [`src/frontend/components/content/markdown/BlockLayer.tsx`](BlockLayer.tsx.md)
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/passages/sourceLines.ts`](../passages/sourceLines.ts.md)
+- [`src/frontend/features/editor/MarkdownEditor.tsx`](../../../features/editor/MarkdownEditor.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`blocksShownBy`](#interface-blocksShownBy) | function | ×2 | ×2 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` |
+| [`blocksShownBy`](#interface-blocksShownBy) | function | ×3 | ×3 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` |
 | [`SourceBlock`](#interface-SourceBlock) | interface | ×1 | ×1 |  | `src/frontend/components/content/markdown/sourceBlocks.ts:9` |
 | [`sourceBlocks`](#interface-sourceBlocks) | function | ×1 | ×1 | The blocks of `source` that render an element, in order. An HTML element spread over blank lines (`&lt;details>`) is one… | `src/frontend/components/content/markdown/sourceBlocks.ts:32-35` |
 | [`withBlock`](#interface-withBlock) | function | ×1 | ×1 | `source` with `block` replaced by `text`; an emptied block goes with the blank lines after it. | `src/frontend/components/content/markdown/sourceBlocks.ts:89-93` |
@@ -55,7 +56,7 @@ Facts:
 
 <a id="interface-blocksShownBy"></a>
 
-**`blocksShownBy`** · `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` · function · ×2 files · ×2 uses
+**`blocksShownBy`** · `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` · function · ×3 files · ×3 uses
 
 ```ts
 export function blocksShownBy(elements: readonly Element[], source: string): readonly SourceBlock[] | null

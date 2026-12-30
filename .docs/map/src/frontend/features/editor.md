@@ -46,6 +46,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`InsertVisual.tsx`](editor/InsertVisual.tsx.md)                   | Picker that inserts a saved plot or diagram into the text being edited. |
 | [`LazyDocumentEditor.ts`](editor/LazyDocumentEditor.ts.md)         | Loads the document editor on demand, so its viewers and editors stay out of the start page's bundle. |
 | [`LazyOCRPanel.ts`](editor/LazyOCRPanel.ts.md)                     | Loads the OCR panel on demand, since it opens only after an OCR drawing. |
+| [`MarkdownEditor.tsx`](editor/MarkdownEditor.tsx.md)               | The editor of a Markdown file in the file panel: its rendered page, edited block by block, or its source text. |
 | [`NeovimEditor.tsx`](editor/NeovimEditor.tsx.md)                   | Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view. |
 | [`OCRPanel.tsx`](editor/OCRPanel.tsx.md)                           | Full-pane panel that turns an image into LaTeX: streamed text to edit, rendered preview and an AI edit chat. |
 | [`RawFileView.tsx`](editor/RawFileView.tsx.md)                     | Read-only view of an image or PDF file on disk that refreshes when the file changes. |
@@ -61,6 +62,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`terminalSlot.ts`](editor/terminalSlot.ts.md)                     | Places a running terminal in the page: attaches, focuses, resizes and recolours it, shared by Neovim and shell. |
 | [`terminalTheme.ts`](editor/terminalTheme.ts.md)                   | Derives terminal colours and fonts from the app theme, for the Neovim and shell terminals. |
 | [`useEditorView.ts`](editor/useEditorView.ts.md)                   | Decides whether a text document opens as source or rendered, and follows file links in a rendered preview. |
+| [`useMarkdownDocument.ts`](editor/useMarkdownDocument.ts.md)       | One Markdown file on disk, edited in its rendered page or as text. Both save by themselves, and changes made elsewhere… |
 | [`useOcrStream.ts`](editor/useOcrStream.ts.md)                     | Streams the LaTeX a model reads from an image into editable text. |
 | [`usePreviewEdits.ts`](editor/usePreviewEdits.ts.md)               | Stores edits made in the rendered Markdown preview beside Neovim, and says what the preview shows meanwhile. |
 | [`useWorkbenchEditor.ts`](editor/useWorkbenchEditor.ts.md)         | Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file. |
@@ -68,6 +70,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 ## Imports from
 
 - [`src/frontend/components/content/`](../components/content.md)
+- [`src/frontend/components/content/markdown/`](../components/content/markdown.md)
 - [`src/frontend/components/content/passages/`](../components/content/passages.md)
 - [`src/frontend/components/content/pdf/`](../components/content/pdf.md)
 - [`src/frontend/components/diagram/`](../components/diagram.md)
@@ -103,38 +106,38 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×6 | ×12 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:550-582` |
-| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×5 | ×12 | Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the tab has a close button. | `src/frontend/features/editor/FilePanel.tsx:590-628` |
-| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:141-143` |
+| [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×6 | ×12 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:563-595` |
+| [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×6 | ×14 | Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the tab has a close button. | `src/frontend/features/editor/FilePanel.tsx:603-641` |
+| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:142-144` |
+| [`usePanelView`](editor/FilePanel.tsx.md#interface-usePanelView) | function | ×4 | ×5 | Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without… | `src/frontend/features/editor/FilePanel.tsx:179-190` |
+| [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×4 | ×4 | Show a pinned tab by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:152-154` |
 | [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 |  | `src/frontend/features/editor/diff/branchPatch.ts:6-16` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:157-170` |
-| [`saveOpenDocument`](editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×3 | ×3 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
+| [`saveOpenDocument`](editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×3 | ×4 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
 | [`useBranchDiff`](editor/diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:20-54` |
 | [`useBranchReview`](editor/diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:57-62` |
-| [`usePanelView`](editor/FilePanel.tsx.md#interface-usePanelView) | function | ×3 | ×4 | Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without… | `src/frontend/features/editor/FilePanel.tsx:178-189` |
-| [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×3 | ×3 | Show a pinned tab by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:151-153` |
+| [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page. | `src/frontend/features/editor/FilePanel.tsx:193-196` |
 | [`useReviewNotes`](editor/diff/review.ts.md#interface-useReviewNotes) | function | ×3 | ×3 | The pending notes of `root`, kept across reloads. | `src/frontend/features/editor/diff/review.ts:119-130` |
-| [`useSavesOnMove`](editor/openDocuments.ts.md#interface-useSavesOnMove) | function | ×3 | ×3 | Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why. | `src/frontend/features/editor/openDocuments.ts:7-18` |
 | [`InsertVisual`](editor/InsertVisual.tsx.md#interface-InsertVisual) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:33-80` |
-| [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×2 | ×2 | What the app asks of a session. `open_file`, `renamed` and `set_content` wait while it is being opened, the others need… | `src/frontend/features/editor/neovimProtocol.ts:4-24` |
-| [`PanelLauncher`](editor/FilePanel.tsx.md#interface-PanelLauncher) | function | ×2 | ×2 | Keep the tab of pinned panel `id` in the row while mounted, whether or not that panel is there. `onOpen` runs on every… | `src/frontend/features/editor/FilePanel.tsx:631-637` |
+| [`NeovimCommand`](editor/neovimProtocol.ts.md#interface-NeovimCommand) | type | ×2 | ×2 | What the app asks of a session. `open_file`, `renamed` and `set_content` wait while it is being opened, the others need… | `src/frontend/features/editor/neovimProtocol.ts:4-22` |
+| [`PanelLauncher`](editor/FilePanel.tsx.md#interface-PanelLauncher) | function | ×2 | ×2 | Keep the tab of pinned panel `id` in the row while mounted, whether or not that panel is there. `onOpen` runs on every… | `src/frontend/features/editor/FilePanel.tsx:644-650` |
 | [`canvasView`](editor/snapViews.tsx.md#interface-canvasView) | constant | ×2 | ×5 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
 | [`loadDiagram`](editor/InsertVisual.tsx.md#interface-loadDiagram) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:29-31` |
-| [`useBarePanel`](editor/FilePanel.tsx.md#interface-useBarePanel) | function | ×2 | ×3 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:156-164` |
+| [`useBarePanel`](editor/FilePanel.tsx.md#interface-useBarePanel) | function | ×2 | ×3 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:157-165` |
 | [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:55-148` |
-| [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×2 | ×2 | Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page. | `src/frontend/features/editor/FilePanel.tsx:192-195` |
-| [`CHAT_PANEL_WIDTH_PX`](editor/FilePanel.tsx.md#interface-CHAT_PANEL_WIDTH_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/FilePanel.tsx:33` |
+| [`useSavesOnMove`](editor/openDocuments.ts.md#interface-useSavesOnMove) | function | ×2 | ×2 | Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why. | `src/frontend/features/editor/openDocuments.ts:7-18` |
+| [`CHAT_PANEL_WIDTH_PX`](editor/FilePanel.tsx.md#interface-CHAT_PANEL_WIDTH_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/FilePanel.tsx:34` |
 | [`CanvasCaptureContext`](editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the… | `src/frontend/features/editor/canvas/LazyCanvas.ts:8` |
-| [`ConsoleEditor`](editor/ConsoleEditor.tsx.md#interface-ConsoleEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/ConsoleEditor.tsx:35-130` |
+| [`ConsoleEditor`](editor/ConsoleEditor.tsx.md#interface-ConsoleEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/ConsoleEditor.tsx:72-168` |
 | [`DiffSurface`](editor/diff/DiffSurface.tsx.md#interface-DiffSurface) | function | ×1 | ×1 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:102-219` |
 | [`DockedViews`](editor/DockedViews.tsx.md#interface-DockedViews) | function | ×1 | ×1 |  | `src/frontend/features/editor/DockedViews.tsx:29-37` |
 | [`DocumentPicker`](editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 |  | `src/frontend/features/editor/DocumentPicker.tsx:21-70` |
 | [`Draft`](editor/diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | `noteId` is null for a new note. | `src/frontend/features/editor/diff/useReviewSession.ts:12` |
-| [`FilePanelProvider`](editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a… | `src/frontend/features/editor/FilePanel.tsx:210-385` |
-| [`FilePanelSlot`](editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself. It must directly follow the tab's main surface, whose width it shares. | `src/frontend/features/editor/FilePanel.tsx:396-474` |
-| [`FilePanelToggle`](editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Opens the collapsed or empty file panel; not there while the panel shows, which has its own toggle. | `src/frontend/features/editor/FilePanel.tsx:477-481` |
+| [`FilePanelProvider`](editor/FilePanel.tsx.md#interface-FilePanelProvider) | function | ×1 | ×2 | Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a… | `src/frontend/features/editor/FilePanel.tsx:210-398` |
+| [`FilePanelSlot`](editor/FilePanel.tsx.md#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself. It must directly follow the tab's main surface, whose width it shares. | `src/frontend/features/editor/FilePanel.tsx:409-487` |
+| [`FilePanelToggle`](editor/FilePanel.tsx.md#interface-FilePanelToggle) | function | ×1 | ×1 | Opens the collapsed or empty file panel; not there while the panel shows, which has its own toggle. | `src/frontend/features/editor/FilePanel.tsx:490-494` |
 | [`FileViewer`](editor/FileViewer.tsx.md#interface-FileViewer) | function | ×1 | ×1 | ArrowRight opens the highlighted folder, ArrowLeft goes up. | `src/frontend/features/editor/FileViewer.tsx:104-192` |
-| [`LOAD_MESSAGES`](editor/FilePanel.tsx.md#interface-LOAD_MESSAGES) | constant | ×1 | ×2 |  | `src/frontend/features/editor/FilePanel.tsx:639-644` |
+| [`LOAD_MESSAGES`](editor/FilePanel.tsx.md#interface-LOAD_MESSAGES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/FilePanel.tsx:652-657` |
 | [`LazyAnnotatedPdfViewer`](editor/pdf/LazyAnnotatedPdfViewer.ts.md#interface-LazyAnnotatedPdfViewer) | constant | ×1 | ×1 |  | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` |
 | [`LazyArchitectureWindow`](editor/architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×1 | ×1 |  | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
 | [`LazyBranchDiff`](editor/diff/LazyDiffViewer.ts.md#interface-LazyBranchDiff) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:11-14` |
@@ -143,31 +146,30 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`LazyOCRPanel`](editor/LazyOCRPanel.ts.md#interface-LazyOCRPanel) | constant | ×1 | ×1 |  | `src/frontend/features/editor/LazyOCRPanel.ts:6-9` |
 | [`LazyPdfAssistant`](editor/pdf/LazyPdfAssistant.ts.md#interface-LazyPdfAssistant) | constant | ×1 | ×2 |  | `src/frontend/features/editor/pdf/LazyPdfAssistant.ts:6-9` |
 | [`LazySharedCanvas`](editor/canvas/LazyCanvas.ts.md#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
+| [`MarkdownEditor`](editor/MarkdownEditor.tsx.md#interface-MarkdownEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/MarkdownEditor.tsx:53-149` |
+| [`MarkdownPageView`](editor/MarkdownEditor.tsx.md#interface-MarkdownPageView) | interface | ×1 | ×1 | What an owner lays over the rendered page, e.g. comments. | `src/frontend/features/editor/MarkdownEditor.tsx:24-29` |
 | [`NO_NOTES`](editor/diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:21` |
 | [`NeovimSelection`](editor/NeovimEditor.tsx.md#interface-NeovimSelection) | type | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:33` |
 | [`NeovimStopped`](editor/NeovimEditor.tsx.md#interface-NeovimStopped) | function | ×1 | ×1 | Fills its positioned parent with one button and why Neovim is not running. | `src/frontend/features/editor/NeovimEditor.tsx:173-182` |
-| [`PanelOpener`](editor/FilePanel.tsx.md#interface-PanelOpener) | type | ×1 | ×1 | Who opens something in the panel. What the user opens comes to the front; what the app opens does too, except over a… | `src/frontend/features/editor/FilePanel.tsx:44` |
+| [`PanelOpener`](editor/FilePanel.tsx.md#interface-PanelOpener) | type | ×1 | ×1 | Who opens something in the panel. What the user opens comes to the front; what the app opens does too, except over a… | `src/frontend/features/editor/FilePanel.tsx:45` |
 | [`ReviewActions`](editor/diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:14-19` |
 | [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:22-25` |
 | [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | The floating login shells of all tabs, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
-| [`WorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:36-65` |
+| [`WorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:36-57` |
 | [`anchorAt`](editor/diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/review.ts:31-42` |
 | [`diagramView`](editor/snapViews.tsx.md#interface-diagramView) | constant | ×1 | ×1 |  | `src/frontend/features/editor/snapViews.tsx:50-57` |
 | [`documentView`](editor/snapViews.tsx.md#interface-documentView) | constant | ×1 | ×1 | A document as its tab shows it: Markdown and text to edit, PDFs with their ink, images. | `src/frontend/features/editor/snapViews.tsx:62-73` |
 | [`fileView`](editor/snapViews.tsx.md#interface-fileView) | constant | ×1 | ×1 | A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown. | `src/frontend/features/editor/snapViews.tsx:76-82` |
-| [`followFileLink`](editor/useEditorView.ts.md#interface-followFileLink) | function | ×1 | ×1 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:17-22` |
-| [`isToolArtifact`](editor/useEditorView.ts.md#interface-isToolArtifact) | function | ×1 | ×1 | Whether the document is a plot, mind map or diagram a tool made, which opens rendered. | `src/frontend/features/editor/useEditorView.ts:11-14` |
 | [`locateNote`](editor/diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | The index of the note's line in `lines`, null when it is gone or ambiguous. | `src/frontend/features/editor/diff/review.ts:45-79` |
 | [`openAgentTerminal`](editor/ShellTerminal.tsx.md#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:20-22` |
 | [`storeDiagramImage`](editor/clipboardPaste.ts.md#interface-storeDiagramImage) | function | ×1 | ×1 | Store the diagram *fence* as a PDF next to the LaTeX file at *path*, named after *name*. | `src/frontend/features/editor/clipboardPaste.ts:26-28` |
 | [`storeOldScratch`](editor/canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses… | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
 | [`storePlotImage`](editor/clipboardPaste.ts.md#interface-storePlotImage) | function | ×1 | ×1 | Store the saved plot *plot* as a still image next to the document at *path*. | `src/frontend/features/editor/clipboardPaste.ts:21-23` |
 | [`useDocumentTitle`](editor/snapViews.tsx.md#interface-useDocumentTitle) | function | ×1 | ×1 | Name of a document as the sidebar shows it. | `src/frontend/features/editor/snapViews.tsx:22-25` |
-| [`usePreviewEdits`](editor/usePreviewEdits.ts.md#interface-usePreviewEdits) | function | ×1 | ×1 | The text a preview shows and its `edit` handler, which changes with the callbacks passed in. | `src/frontend/features/editor/usePreviewEdits.ts:41-103` |
 | [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | `send` clears the notes it sent to `review`; without `review` it copies them and keeps them. | `src/frontend/features/editor/diff/useReviewSession.ts:24-75` |
-| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:75-255` |
+| [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:67-243` |
 
-**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:550-582` · function · ×6 files · ×12 uses
+**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:563-595` · function · ×6 files · ×12 uses
 
 ```tsx
 export function FilePanel({ label, onClose, actions, width, bare = false, children }: {
@@ -184,7 +186,7 @@ Show `children` as the owner of the tab's file panel, closing the previous owner
 
 `bare` is for owners with their own reopen control, which hold their state in `useBarePanel`: the header has no label, and its toggle closes them.
 
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:590-628` · function · ×5 files · ×12 uses
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:603-641` · function · ×6 files · ×14 uses
 
 ```tsx
 export function PinnedPanel({ id, label, icon, place, isActive = false, onClose, isHeld = false, detach, revealKey = null, children }: {
@@ -206,13 +208,29 @@ Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the t
 - A new non-null `revealKey` reveals it as opened by the app, see `PanelOpener`. For the user: `usePanelView` or `useRevealPanelTab`
 - `isHeld`: the app opens nothing over it once it was revealed, picked or pressed
 
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:141-143` · function · ×4 files · ×4 uses
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:142-144` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useOpenFile(): (path: string, line?: number) => void
 ```
 
 Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
+
+**`usePanelView`** · `src/frontend/features/editor/FilePanel.tsx:179-190` · function · ×4 files · ×5 uses
+
+```tsx
+export function usePanelView(id: string, show: () => void, unmount?: () => void): PanelView
+```
+
+Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without `unmount` closing only hides the tab, for one whose content goes on.
+
+**`useRevealPanelTab`** · `src/frontend/features/editor/FilePanel.tsx:152-154` · function · ×4 files · ×4 uses
+
+```tsx
+export function useRevealPanelTab(): (id: string, openedBy: PanelOpener) => void
+```
+
+Show a pinned tab by its id, expanding the panel; one not pinned yet shows once it is.
 
 **`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:6-16` · interface · ×3 files · ×5 uses
 
@@ -233,7 +251,7 @@ export function NeovimEditor({ terminal, status, onRestart, className }: {
 
 Show `terminal` here. Keys stop at this element, so app shortcuts never steal them.
 
-**`saveOpenDocument`** · `src/frontend/features/editor/openDocuments.ts:21-24` · function · ×3 files · ×3 uses
+**`saveOpenDocument`** · `src/frontend/features/editor/openDocuments.ts:21-24` · function · ×3 files · ×4 uses
 
 ```ts
 export async function saveOpenDocument(path: string): Promise<boolean>
@@ -260,21 +278,13 @@ export function useBranchReview(storedNotes: StoredReviewNotes, files: BranchDif
 
 The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`.
 
-**`usePanelView`** · `src/frontend/features/editor/FilePanel.tsx:178-189` · function · ×3 files · ×4 uses
+**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:193-196` · function · ×3 files · ×3 uses
 
 ```tsx
-export function usePanelView(id: string, show: () => void, unmount?: () => void): PanelView
+export function usePanelTabShown(id: string): boolean
 ```
 
-Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without `unmount` closing only hides the tab, for one whose content goes on.
-
-**`useRevealPanelTab`** · `src/frontend/features/editor/FilePanel.tsx:151-153` · function · ×3 files · ×3 uses
-
-```tsx
-export function useRevealPanelTab(): (id: string, openedBy: PanelOpener) => void
-```
-
-Show a pinned tab by its id, expanding the panel; one not pinned yet shows once it is.
+Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page.
 
 **`useReviewNotes`** · `src/frontend/features/editor/diff/review.ts:119-130` · function · ×3 files · ×3 uses
 
@@ -284,21 +294,13 @@ export function useReviewNotes(root: string): StoredReviewNotes
 
 The pending notes of `root`, kept across reloads.
 
-**`useSavesOnMove`** · `src/frontend/features/editor/openDocuments.ts:7-18` · function · ×3 files · ×3 uses
-
-```ts
-export function useSavesOnMove(path: string, save: () => Promise<boolean>)
-```
-
-Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why.
-
 **`InsertVisual`** · `src/frontend/features/editor/InsertVisual.tsx:33-80` · function · ×2 files · ×2 uses
 
 ```tsx
 export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: InsertVisualProps)
 ```
 
-**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-24` · type · ×2 files · ×2 uses
+**`NeovimCommand`** · `src/frontend/features/editor/neovimProtocol.ts:4-22` · type · ×2 files · ×2 uses
 
 ```ts
 export type NeovimCommand
@@ -306,7 +308,7 @@ export type NeovimCommand
 
 What the app asks of a session. `open_file`, `renamed` and `set_content` wait while it is being opened, the others need it open.
 
-**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:631-637` · function · ×2 files · ×2 uses
+**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:644-650` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PanelLauncher({ id, label, icon, place, onOpen }: Launcher)
@@ -326,7 +328,7 @@ export const canvasView
 export async function loadDiagram(path: string): Promise<string>
 ```
 
-**`useBarePanel`** · `src/frontend/features/editor/FilePanel.tsx:156-164` · function · ×2 files · ×3 uses
+**`useBarePanel`** · `src/frontend/features/editor/FilePanel.tsx:157-165` · function · ×2 files · ×3 uses
 
 ```tsx
 export function useBarePanel(isOpenFromStart: boolean): [isOpen: boolean, setOpenByUser: (isOpen: boolean) => void]
@@ -349,15 +351,15 @@ Run one backend Neovim session for `document`, its first buffer.
 - `unsaved` holds the text of each Markdown buffer with unsaved edits, by path
 - `saveUnsaved(path)` saves that buffer like `:w` and rejects with the reason when the text was not stored. Without a session there is nothing to save
 
-**`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:192-195` · function · ×2 files · ×2 uses
+**`useSavesOnMove`** · `src/frontend/features/editor/openDocuments.ts:7-18` · function · ×2 files · ×2 uses
 
-```tsx
-export function usePanelTabShown(id: string): boolean
+```ts
+export function useSavesOnMove(path: string, save: () => Promise<boolean>)
 ```
 
-Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page.
+Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why.
 
-**`CHAT_PANEL_WIDTH_PX`** · `src/frontend/features/editor/FilePanel.tsx:33` · constant · ×1 files · ×1 uses
+**`CHAT_PANEL_WIDTH_PX`** · `src/frontend/features/editor/FilePanel.tsx:34` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const CHAT_PANEL_WIDTH_PX
@@ -371,7 +373,7 @@ export const CanvasCaptureContext
 
 Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the canvas bundle.
 
-**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:35-130` · function · ×1 files · ×1 uses
+**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:72-168` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ConsoleEditor({
@@ -438,7 +440,7 @@ export type Draft
 
 `noteId` is null for a new note.
 
-**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:210-385` · function · ×1 files · ×2 uses
+**`FilePanelProvider`** · `src/frontend/features/editor/FilePanel.tsx:210-398` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWorkbench?: (path: string) => void; children: ReactNode })
@@ -446,7 +448,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
 
 Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a tab of its own.
 
-**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:396-474` · function · ×1 files · ×1 uses
+**`FilePanelSlot`** · `src/frontend/features/editor/FilePanel.tsx:409-487` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelSlot()
@@ -454,7 +456,7 @@ export function FilePanelSlot()
 
 The panel itself. It must directly follow the tab's main surface, whose width it shares.
 
-**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:477-481` · function · ×1 files · ×1 uses
+**`FilePanelToggle`** · `src/frontend/features/editor/FilePanel.tsx:490-494` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilePanelToggle()
@@ -482,7 +484,7 @@ export function FileViewer({
 
 ArrowRight opens the highlighted folder, ArrowLeft goes up.
 
-**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:639-644` · constant · ×1 files · ×2 uses
+**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:652-657` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const LOAD_MESSAGES: Record<FileLoadFailure, string>
@@ -536,6 +538,20 @@ export const LazyPdfAssistant
 export const LazySharedCanvas
 ```
 
+**`MarkdownEditor`** · `src/frontend/features/editor/MarkdownEditor.tsx:53-149` · function · ×1 files · ×1 uses
+
+```tsx
+export function MarkdownEditor({ path, projectSlug, onNavigate, at = null, bottomPadding = 0, renderOver }: MarkdownEditorProps)
+```
+
+**`MarkdownPageView`** · `src/frontend/features/editor/MarkdownEditor.tsx:24-29` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface MarkdownPageView
+```
+
+What an owner lays over the rendered page, e.g. comments.
+
 **`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:21` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -556,7 +572,7 @@ export function NeovimStopped({ message, action, onAction }: { message?: string;
 
 Fills its positioned parent with one button and why Neovim is not running.
 
-**`PanelOpener`** · `src/frontend/features/editor/FilePanel.tsx:44` · type · ×1 files · ×1 uses
+**`PanelOpener`** · `src/frontend/features/editor/FilePanel.tsx:45` · type · ×1 files · ×1 uses
 
 ```tsx
 export type PanelOpener
@@ -589,7 +605,7 @@ The floating login shells of all tabs, for logins with host access.
 - `exit` or closing the tab ends the shell
 - `openAgentTerminal` replaces it with the thread's running processes
 
-**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:36-65` · interface · ×1 files · ×2 uses
+**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:36-57` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface WorkbenchEditor
@@ -622,22 +638,6 @@ export const fileView
 ```
 
 A file on disk to look at, never to edit: images, plots, PDFs, rendered Markdown.
-
-**`followFileLink`** · `src/frontend/features/editor/useEditorView.ts:17-22` · function · ×1 files · ×1 uses
-
-```ts
-export function followFileLink(event: MouseEvent, onNavigate: ((path: string) => void) | undefined): void
-```
-
-A click on a rendered `#file:<path>` link hands `<path>` to `onNavigate` instead of changing the URL hash.
-
-**`isToolArtifact`** · `src/frontend/features/editor/useEditorView.ts:11-14` · function · ×1 files · ×1 uses
-
-```ts
-export function isToolArtifact(path: string, content: string): boolean
-```
-
-Whether the document is a plot, mind map or diagram a tool made, which opens rendered.
 
 **`locateNote`** · `src/frontend/features/editor/diff/review.ts:45-79` · function · ×1 files · ×1 uses
 
@@ -687,18 +687,6 @@ export function useDocumentTitle({ path, projectSlug, title }: SnapParams): stri
 
 Name of a document as the sidebar shows it.
 
-**`usePreviewEdits`** · `src/frontend/features/editor/usePreviewEdits.ts:41-103` · function · ×1 files · ×1 uses
-
-```ts
-export function usePreviewEdits({ text: storedText, unsaved, editUnsaved, write, refresh, report }: PreviewEditsOptions)
-```
-
-The text a preview shows and its `edit` handler, which changes with the callbacks passed in.
-
-- An edit is stored at once, merged with changes made elsewhere meanwhile. Made in or beside Neovim's unsaved edits it goes to Neovim too, and those stay unsaved
-- The preview shows the latest edit until the file has it. An edit that could not be saved is reported and disappears
-- `settled` waits for the edits made so far, false when the last one was not saved
-
 **`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:24-75` · function · ×1 files · ×1 uses
 
 ```ts
@@ -707,7 +695,7 @@ export function useReviewSession({ notes, update: updateNotes }: StoredReviewNot
 
 `send` clears the notes it sent to `review`; without `review` it copies them and keeps them.
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:75-255` · function · ×1 files · ×1 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:67-243` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor

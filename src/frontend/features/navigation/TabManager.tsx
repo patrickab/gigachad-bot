@@ -13,6 +13,7 @@ import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useStore } from "@/hooks/useStore"
 import { announceFileClosed, liveThread, onFileRemoval } from "@/lib/client"
+import { workbenchKindOf } from "@/lib/domain/workbench"
 import { sessionKey } from "@/lib/paths"
 import { parseFactoryPath } from "@/features/factory/items"
 import { MAIN_OPENED_EVENT } from "@/lib/findInPage"
@@ -35,6 +36,8 @@ interface TabManagerProps {
   /** Called once at startup, when `ref` holds the tabs of the last page load, also when none were stored. */
   onTabsRestored?: () => void
   defaultConfig?: TabConfig
+  /** Store the unsaved text of the Markdown file at `path` before its tab shows something else. False keeps the file in its tab. */
+  saveMarkdown?: (path: string) => Promise<boolean>
   ref?: React.Ref<TabManagerHandle>
 }
 
@@ -55,6 +58,11 @@ export interface TabManagerHandle {
 }
 
 const INITIAL_TAB: Tab = nextTab()
+
+/** The Markdown file whose editor `tab` holds, also behind its chat. */
+function markdownHeldBy({ workspaceItem }: Tab): string | null {
+  return workspaceItem?.kind === "workbench" && workbenchKindOf(workspaceItem.path) === "markdown" ? workspaceItem.path : null
+}
 
 const SAVED_TABS_KEY = sessionKey("gigachad:tabs")
 
@@ -176,7 +184,7 @@ function ActiveTabScope({ tab, updateTab, replaceItem, children }: {
   return <ChromeTabContext.Provider value={value}>{children}</ChromeTabContext.Provider>
 }
 
-export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, onTabsRestored, defaultConfig = DEFAULT_TAB_CONFIG, ref }: TabManagerProps) {
+export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCloseTab, onActiveTabChange, onTabsRestored, defaultConfig = DEFAULT_TAB_CONFIG, saveMarkdown, ref }: TabManagerProps) {
   const [openTabs] = useState(() => createStore<OpenTabs>({ tabs: [INITIAL_TAB], activeId: INITIAL_TAB.id }))
   const open = useStore(openTabs)
   const { tabs, activeId } = open
@@ -255,27 +263,52 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     updateTab(id, () => showingItem(item))
   }, [openTabs, recordOpening, updateTab])
 
+  /** Counts what the user picked to show: a later pick cancels a replacement that still waits. */
+  const lastPick = useRef(0)
+  /** Run `replace`, which ends what `tab` holds, once its Markdown text is stored. Text that cannot be stored keeps its tab, `openBeside` then runs instead. */
+  const replaceOnceSaved = useCallback((tab: Tab, replace: () => void, openBeside: () => void) => {
+    const pick = lastPick.current
+    const markdown = markdownHeldBy(tab)
+    if (markdown === null || !saveMarkdown) return replace()
+    const { activeId } = openTabs.get()
+    void saveMarkdown(markdown).then((isSaved) => {
+      const current = openTabs.get()
+      const latest = current.tabs.find(({ id }) => id === tab.id)
+      const hasUserMovedOn = pick !== lastPick.current || current.activeId !== activeId
+      if (hasUserMovedOn || !latest || markdownHeldBy(latest) !== markdown) return
+      if (isSaved) replace()
+      else openBeside()
+    })
+  }, [openTabs, saveMarkdown])
+
   useImperativeHandle(ref, () => ({
     switchToTab,
     getTabs: () => openTabs.get().tabs,
     openTab: (tab: Tab) => addInFront({ ...tab, chatProjectSlug: tab.projectSlug }),
     showChat: (historyFile, tabId = openTabs.get().activeId) => {
+      lastPick.current += 1
       if (busyTabs.split(" ").includes(tabId)) {
         openInNewTab({ historyFile, projectSlug: parseHistoryFile(historyFile).slug })
         return
       }
-      const currentFront = frontTab(openTabs.get())
-      if (currentFront.id === tabId) recordOpening({ ...currentFront, historyFile, itemHidden: true })
-      updateTab(tabId, (tab) => ({
-        projectSlug: parseHistoryFile(historyFile).slug,
-        openedFrom: undefined,
-        ...(tab.historyFile !== historyFile ? {
-          historyFile, chatId: crypto.randomUUID(), title: null, workspaceItem: null, itemHidden: false,
-          config: { ...tab.config, tools: null },
-        } : { itemHidden: true }),
-      }))
+      const show = () => {
+        const currentFront = frontTab(openTabs.get())
+        if (currentFront.id === tabId) recordOpening({ ...currentFront, historyFile, itemHidden: true })
+        updateTab(tabId, (tab) => ({
+          projectSlug: parseHistoryFile(historyFile).slug,
+          openedFrom: undefined,
+          ...(tab.historyFile !== historyFile ? {
+            historyFile, chatId: crypto.randomUUID(), title: null, workspaceItem: null, itemHidden: false,
+            config: { ...tab.config, tools: null },
+          } : { itemHidden: true }),
+        }))
+      }
+      const target = openTabs.get().tabs.find(({ id }) => id === tabId)
+      if (!target || target.historyFile === historyFile) show()
+      else replaceOnceSaved(target, show, () => openInNewTab({ historyFile, projectSlug: parseHistoryFile(historyFile).slug }))
     },
     showItem: (item) => {
+      lastPick.current += 1
       const current = openTabs.get()
       const currentFront = frontTab(current)
       const holder = tabShowingItem(current.tabs, item, current.activeId)
@@ -307,9 +340,11 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
       }
       const held = currentFront.workspaceItem
       const isSameArchitecture = item.kind === "architecture" && held?.kind === "architecture" && held.projectSlug === item.projectSlug
-      recordOpening({ ...currentFront, ...showingItem(item) })
-      // The held item of the same architecture names the system it shows
-      updateTab(current.activeId, () => ({ ...showingItem(item), workspaceItem: isSameArchitecture ? held : item }))
+      replaceOnceSaved(currentFront, () => {
+        recordOpening({ ...currentFront, ...showingItem(item) })
+        // The held item of the same architecture names the system it shows
+        updateTab(current.activeId, () => ({ ...showingItem(item), workspaceItem: isSameArchitecture ? held : item }))
+      }, () => openInNewTab({ ...showingItem(item), chatProjectSlug: item.projectSlug }))
     },
     attachDocument: (tabId) => {
       const currentFront = frontTab(openTabs.get())
@@ -328,7 +363,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     }),
     relocateProject: (oldSlug, newSlug) => changeTabs((tab) => relocatedTab(tab, oldSlug, newSlug)),
     relocateDocument: (oldPath, newPath) => changeTabs((tab) => renamedTab(tab, oldPath, newPath)),
-  }), [openTabs, changeTabs, updateTab, bringToFront, switchToTab, addInFront, openInNewTab, recordOpening, busyTabs])
+  }), [openTabs, changeTabs, updateTab, bringToFront, switchToTab, addInFront, openInNewTab, recordOpening, replaceOnceSaved, busyTabs])
 
   useEffect(() => {
     onTabsChangeRef.current?.(tabs)

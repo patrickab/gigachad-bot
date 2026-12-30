@@ -1,7 +1,7 @@
 // A plain browser code editor with syntax highlighting and line numbers.
 "use client"
 
-import { useCallback, useLayoutEffect, useRef, type CSSProperties } from "react"
+import { Component, useCallback, useLayoutEffect, useRef, type CSSProperties, type RefObject } from "react"
 import { cn, isModKey } from "@/lib/utils"
 import { handleListKey, useHighlightedHtml } from "@gigachad/chat-ui"
 
@@ -17,6 +17,43 @@ export interface InlineEditRequest {
   start: number
   end: number
   scrollTop: number
+}
+
+/** Where `offset` of `before` lies in `after`, which replaced one stretch of it. */
+function movedOffset(offset: number, before: string, after: string): number {
+  const shorter = Math.min(before.length, after.length)
+  let prefix = 0
+  while (prefix < shorter && before[prefix] === after[prefix]) prefix++
+  if (offset <= prefix) return offset
+  let suffix = 0
+  while (suffix < shorter - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++
+  if (offset >= before.length - suffix) return offset + after.length - before.length
+  return Math.min(offset, after.length - suffix)
+}
+
+interface CaretKeeperProps { textarea: RefObject<HTMLTextAreaElement | null>; value: string }
+interface CaretSnapshot { text: string; start: number; end: number; scrollTop: number }
+
+/** Keeps selection and scroll where they are when a text from outside replaces the shown one: the browser moves the caret to the end. A class, as only it can read the textarea before React writes to it. */
+class CaretKeeper extends Component<CaretKeeperProps> {
+  getSnapshotBeforeUpdate(): CaretSnapshot | null {
+    const textarea = this.props.textarea.current
+    // What the user typed stands in the textarea already
+    if (!textarea || textarea.value === this.props.value) return null
+    return { text: textarea.value, start: textarea.selectionStart, end: textarea.selectionEnd, scrollTop: textarea.scrollTop }
+  }
+
+  componentDidUpdate(_props: CaretKeeperProps, _state: unknown, before: CaretSnapshot | null) {
+    const textarea = this.props.textarea.current
+    if (!before || !textarea) return
+    const { value } = this.props
+    textarea.setSelectionRange(movedOffset(before.start, before.text, value), movedOffset(before.end, before.text, value))
+    textarea.scrollTop = before.scrollTop
+  }
+
+  render() {
+    return null
+  }
 }
 
 interface ConsoleEditorProps {
@@ -100,6 +137,7 @@ export function ConsoleEditor({
           </div>
         )}
       </div>
+      <CaretKeeper textarea={textareaRef} value={value} />
       <textarea
         ref={textareaRef}
         aria-label={label}

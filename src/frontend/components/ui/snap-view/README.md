@@ -65,7 +65,7 @@ The app's pattern for anything one browses: a tool of the sidebar lists the entr
 
 ## Content that must keep living in its tab
 
-The workbench's document holds unsaved Neovim text, which ends with its component. So its tab renders it wherever it shows (`features/workbench/snapWorkbenchView.tsx`):
+The workbench's document holds unsaved text and, for LaTeX, a Neovim session, which end with its component. So its tab renders it wherever it shows (`features/workbench/snapWorkbenchView.tsx`):
 
 - The kind has no `render`. The tab renders `OwnSnapContent` with a `SnapSlot` for the time no frame shows it, and opens it with `floatOwnView`
 - Closing its window only puts it away (`PUT_AWAY`); `returnView` gives it back to the tab. It ends with the tab

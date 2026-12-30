@@ -24,7 +24,7 @@ export function useProjectThread(modeKind: string): FrontThread | null {
       appendComposerDraft(piDraftKey(newThreadSessionKey(repo)), text)
       openItem(newPiItem(repo, null), true)
     },
-    openFile: (path) => openItem(fileItem(path, null, true), true),
+    openFile: (path) => openItem(fileItem(path, null), true),
   }, [repo, openItem])
   const isOfProject = inFront !== null && (repo === null || piSessionFolder({ cwd: inFront.repo }, repositories) === repo)
   return isOfProject ? inFront : unstarted

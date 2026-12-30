@@ -42,16 +42,8 @@ export interface WorkbenchEditor {
   content: string | null
   /** Why the first file could not load. */
   loadError: FileLoadFailure | null
-  /** The shown file's text on disk as last read or saved, null while unknown. */
-  shownText: string | null
-  /** The shown file's text while it has unsaved edits. Markdown files only. */
-  unsavedText: string | null
-  /** Put the edit from `base` to `next` into the shown file's buffer, unsaved. False while the session is not open. */
-  editUnsaved: (next: string, base: string) => boolean
   /** Every file open in Neovim and its text on disk as last read or saved. */
   synced: RefObject<ReadonlyMap<string, string>>
-  /** Read the open file at `path` again and hand a change to Neovim. Never rejects. */
-  refresh: (path: string) => Promise<void>
   /** False when Neovim did not take `command`, `onNotice` then gets `refusal`. */
   send: (command: NeovimCommand, refusal: string) => boolean
   /** Show the text between two places of the shown file (0-based row and byte column) like a visual selection, null ends it. The cursor stays. */
@@ -241,14 +233,10 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     restart: () => startOver(editor.restart),
     content: startText ?? null,
     loadError,
-    shownText: synced.get(path) ?? null,
-    unsavedText: editor.unsaved.get(path) ?? null,
-    editUnsaved: useCallback((next, base) => sendCommand({ type: "edit_content", content: next, base, path }), [sendCommand, path]),
     showPassage: useCallback((passage) => { sendCommand({ type: "show_passage", path, ...passage }) }, [sendCommand, path]),
     saveUnsaved: useCallback(() => saveBuffer(path), [saveBuffer, path]),
     saveAll: useCallback(async () => { await Promise.all([...new Set([...syncedRef.current.keys(), path])].map(saveBuffer)) }, [saveBuffer, path]),
     synced: syncedRef,
-    refresh: pull,
     send,
     reveal,
   }

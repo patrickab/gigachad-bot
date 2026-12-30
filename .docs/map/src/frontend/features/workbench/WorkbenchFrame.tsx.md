@@ -49,7 +49,6 @@ Facts:
 
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](FileChat.tsx.md)
-- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](MarkdownWorkbench.tsx.md)
 - [`src/frontend/features/workbench/NotebookWorkbench.tsx`](NotebookWorkbench.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](WorkbenchChat.tsx.md)
@@ -58,14 +57,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EditorNote`](#interface-EditorNote) | function | ×6 | ×14 | A quiet centered note filling a page or chat. A parent that is no flex column needs `h-full`. | `src/frontend/features/workbench/WorkbenchFrame.tsx:246-248` |
+| [`EditorNote`](#interface-EditorNote) | function | ×5 | ×12 | A quiet centered note filling a page or chat. A parent that is no flex column needs `h-full`. | `src/frontend/features/workbench/WorkbenchFrame.tsx:246-248` |
 | [`WorkbenchFrame`](#interface-WorkbenchFrame) | function | ×2 | ×2 | The parts of a workbench where `places` puts them. The document's halves stay mounted wherever they go, also out of… | `src/frontend/features/workbench/WorkbenchFrame.tsx:78-219` |
 | [`WorkbenchNotice`](#interface-WorkbenchNotice) | function | ×2 | ×4 |  | `src/frontend/features/workbench/WorkbenchFrame.tsx:250-252` |
 | [`PanePage`](#interface-PanePage) | function | ×1 | ×2 | A page sized by `layout` and centered in its pane. | `src/frontend/features/workbench/WorkbenchFrame.tsx:235-243` |
 
 <a id="interface-EditorNote"></a>
 
-**`EditorNote`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:246-248` · function · ×6 files · ×14 uses
+**`EditorNote`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:246-248` · function · ×5 files · ×12 uses
 
 ```tsx
 export function EditorNote({ children, className, role }: { children: ReactNode; className?: string; role?: "status" })

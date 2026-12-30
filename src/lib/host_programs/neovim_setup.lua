@@ -243,15 +243,6 @@ local function display(id)
   watch_text(buffer)
 end
 
-function _G.gigachad_insert_lines(text)
-  local window = work_window()
-  local lines = vim.split(text, "\n", { plain = true })
-  if #lines > 1 and lines[#lines] == "" then table.remove(lines) end
-  local row = vim.api.nvim_win_get_cursor(window)[1]
-  vim.api.nvim_buf_set_lines(vim.api.nvim_win_get_buf(window), row, row, false, lines)
-  vim.api.nvim_win_set_cursor(window, { row + 1, 0 })
-end
-
 function _G.gigachad_cursor_state()
   local window = work_window()
   local buffer = vim.api.nvim_win_get_buf(window)

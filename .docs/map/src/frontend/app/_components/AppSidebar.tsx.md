@@ -47,6 +47,7 @@ Facts:
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/workbench.ts`](../../lib/domain/workbench.ts.md)
 
 ## Imported by
 
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | Takes only stable callbacks and stores the chat stream never touches, so streamed tokens do not re-render navigation | `src/frontend/app/_components/AppSidebar.tsx:40-83` |
+| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | Takes only stable callbacks and stores the chat stream never touches, so streamed tokens do not re-render navigation | `src/frontend/app/_components/AppSidebar.tsx:41-85` |
 
 <a id="interface-AppSidebar"></a>
 
-**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:40-83` · constant · ×1 files · ×1 uses
+**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:41-85` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const AppSidebar

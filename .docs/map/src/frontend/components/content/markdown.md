@@ -40,6 +40,7 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | [`components.tsx`](markdown/components.tsx.md)                 | Maps markdown elements to the HTML and components that draw them, including which code blocks become diagrams. |
 | [`formulas.tsx`](markdown/formulas.tsx.md)                     | Draws math formulas in rendered markdown with KaTeX and reuses each drawing when the text is parsed again. |
 | [`hast.ts`](markdown/hast.ts.md)                               | Describes the parsed markdown tree for the app's own rendering steps, and reads the plain text of a part of it. |
+| [`insertBlock.ts`](markdown/insertBlock.ts.md)                 | Where a block that is inserted into a Markdown source goes. |
 | [`katex.ts`](markdown/katex.ts.md)                             | Loads the KaTeX formula renderer only when the first formula appears. |
 | [`literalTags.ts`](markdown/literalTags.ts.md)                 | Makes unknown or unclosed HTML tags in markdown show as text instead of vanishing or breaking the formatting. |
 | [`loadRenderer.ts`](markdown/loadRenderer.ts.md)               | Loads the markdown renderer on demand and names the properties it takes. |
@@ -69,12 +70,14 @@ Editing changes the markdown source, not the rendered text, and only where the h
 - [`src/frontend/components/ui/composerEditor/`](../ui/composerEditor.md)
 - [`src/frontend/features/chat/`](../../features/chat.md)
 - [`src/frontend/features/chat/messages/`](../../features/chat/messages.md)
+- [`src/frontend/features/editor/`](../../features/editor.md)
 - [`src/frontend/features/mobile/canvas/`](../../features/mobile/canvas.md)
 - [`src/frontend/features/mobile/factory/`](../../features/mobile/factory.md)
 - [`src/frontend/features/mobile/files/`](../../features/mobile/files.md)
 - [`src/frontend/features/mobile/thread/`](../../features/mobile/thread.md)
 - [`src/frontend/features/pi/`](../../features/pi.md)
 - [`src/frontend/features/workbench/`](../../features/workbench.md)
+- [`src/frontend/features/zettelkasten/`](../../features/zettelkasten.md)
 
 ## Interfaces
 
@@ -82,10 +85,11 @@ Editing changes the markdown source, not the rendered text, and only where the h
 | --- | --- | --- | --- | --- | --- |
 | [`FileLinks`](markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×10 | ×16 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:5-9` |
 | [`loadMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-loadMarkdownRenderer) | function | ×4 | ×4 | Load the renderer unless it is there; a load that failed is tried again by the next call. | `src/frontend/components/content/markdown/loadRenderer.ts:50-53` |
+| [`blocksShownBy`](markdown/sourceBlocks.ts.md#interface-blocksShownBy) | function | ×2 | ×2 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` |
 | [`selectionToMarkdown`](markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×2 | ×2 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:136-145` |
+| [`withBlockBelow`](markdown/insertBlock.ts.md#interface-withBlockBelow) | function | ×2 | ×2 | `source` with `block` below the line of `cursor`, or at the end without one and while it is in the YAML header, which… | `src/frontend/components/content/markdown/insertBlock.ts:6-11` |
 | [`MarkdownProps`](markdown/loadRenderer.ts.md#interface-MarkdownProps) | interface | ×1 | ×1 |  | `src/frontend/components/content/markdown/loadRenderer.ts:11-30` |
 | [`Outline`](markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:28-55` |
-| [`blocksShownBy`](markdown/sourceBlocks.ts.md#interface-blocksShownBy) | function | ×1 | ×1 | The blocks of `source`, or null when they are not one to one what `elements` show. | `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` |
 | [`currentMarkdownRenderer`](markdown/loadRenderer.ts.md#interface-currentMarkdownRenderer) | constant | ×1 | ×2 |  | `src/frontend/components/content/markdown/loadRenderer.ts:60` |
 | [`followAnchorLink`](markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it, false when it names nothing there. | `src/frontend/components/content/markdown/anchors.ts:53-61` |
 | [`formulaSource`](markdown/katex.ts.md#interface-formulaSource) | function | ×1 | ×1 | The formula as it is written in markdown, shown until KaTeX is loaded. | `src/frontend/components/content/markdown/katex.ts:37-40` |
@@ -111,6 +115,14 @@ export function loadMarkdownRenderer(): void
 
 Load the renderer unless it is there; a load that failed is tried again by the next call.
 
+**`blocksShownBy`** · `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` · function · ×2 files · ×2 uses
+
+```ts
+export function blocksShownBy(elements: readonly Element[], source: string): readonly SourceBlock[] | null
+```
+
+The blocks of `source`, or null when they are not one to one what `elements` show.
+
 **`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:136-145` · function · ×2 files · ×2 uses
 
 ```ts
@@ -118,6 +130,14 @@ export function selectionToMarkdown(selection: Selection, root: HTMLElement): st
 ```
 
 Markdown for the current selection inside `root`, or null when nothing is selected.
+
+**`withBlockBelow`** · `src/frontend/components/content/markdown/insertBlock.ts:6-11` · function · ×2 files · ×2 uses
+
+```ts
+export function withBlockBelow(source: string, cursor: number | null, block: string): string
+```
+
+`source` with `block` below the line of `cursor`, or at the end without one and while it is in the YAML header, which must stay first.
 
 **`MarkdownProps`** · `src/frontend/components/content/markdown/loadRenderer.ts:11-30` · interface · ×1 files · ×1 uses
 
@@ -130,14 +150,6 @@ export interface MarkdownProps
 ```tsx
 export function Outline({ root }: { root: RefObject<HTMLDivElement | null> })
 ```
-
-**`blocksShownBy`** · `src/frontend/components/content/markdown/sourceBlocks.ts:54-59` · function · ×1 files · ×1 uses
-
-```ts
-export function blocksShownBy(elements: readonly Element[], source: string): readonly SourceBlock[] | null
-```
-
-The blocks of `source`, or null when they are not one to one what `elements` show.
 
 **`currentMarkdownRenderer`** · `src/frontend/components/content/markdown/loadRenderer.ts:60` · constant · ×1 files · ×2 uses
 

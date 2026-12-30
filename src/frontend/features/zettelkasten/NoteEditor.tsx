@@ -3,6 +3,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { withBlockBelow } from "@/components/content/markdown/insertBlock"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { ConsoleEditor } from "@/features/editor/ConsoleEditor"
 import { InsertVisual, loadDiagram } from "@/features/editor/InsertVisual"
@@ -20,8 +21,6 @@ export const hasDraft = (name: string): boolean => drafts.has(name)
 export const dropDraft = (name: string): void => void drafts.delete(name)
 
 const BUTTON_CLASS = "rounded-md px-2.5 py-1 text-xs text-ink-muted hover:bg-hover hover:text-ink disabled:opacity-50"
-
-const NOTE_HEADER = /^---\r?\n[\s\S]*?\n---[ \t]*(?:\r?\n|$)/
 
 export function NoteEditor({ name, library, onDone }: { name: string; library: ZettelkastenLibrary; onDone: () => void }) {
   const [draft, setDraft] = useState(() => drafts.get(name))
@@ -60,14 +59,9 @@ export function NoteEditor({ name, library, onDone }: { name: string; library: Z
     drafts.set(name, next)
     setDraft(next)
   }
-  /** Puts `block` below the cursor's line, or at the note's end while the cursor is in the header, where it starts. */
   const insertBelowCursor = (block: string) => {
     const { text } = drafts.get(name) ?? draft ?? { text: "" }
-    const cursor = textRef.current?.querySelector("textarea")?.selectionStart ?? 0
-    const headerEnd = NOTE_HEADER.exec(text)?.[0].length ?? 0
-    const lineEnd = cursor < headerEnd ? -1 : text.indexOf("\n", cursor)
-    if (lineEnd === -1) write(`${text.trimEnd()}\n\n${block}\n`)
-    else write(`${text.slice(0, lineEnd)}\n\n${block}\n${text.slice(lineEnd)}`)
+    write(withBlockBelow(text, textRef.current?.querySelector("textarea")?.selectionStart ?? 0, block))
   }
   // Not into a closed editor: that would bring back its dropped draft
   const insertLoaded = async (load: () => Promise<string>) => {

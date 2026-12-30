@@ -82,8 +82,8 @@ it("opens an .ipynb link in the notebook view and other files in the editor", as
   expect(await screen.findByText("notebook view /repo/x.ipynb")).toBeInTheDocument()
 
   fireEvent.click(screen.getByRole("button", { name: "open python" }))
+  expect(await screen.findByText(/editor \/repo\/x\.py/)).toBeInTheDocument()
   expect(screen.queryByText(/notebook view/)).toBeNull()
-  expect(screen.getByText(/editor \/repo\/x\.py/)).toBeInTheDocument()
 })
 
 /** A held tab in front, and a chat and a preview that the user or the app opens. */

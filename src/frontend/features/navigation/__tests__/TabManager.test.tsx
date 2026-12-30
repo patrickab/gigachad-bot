@@ -370,6 +370,54 @@ describe("a workbench whose document left the tab", () => {
   })
 })
 
+describe("a Markdown workbench whose tab is to show something else", () => {
+  const note: WorkspaceItem = { kind: "workbench", path: "/repo/note.md", projectSlug: null }
+  const other: WorkspaceItem = { ...note, path: "/repo/other.md" }
+
+  /** The note's tab in front, whose save answers `isStored`. */
+  function mountNote(isStored: boolean) {
+    const save = vi.fn(async (_path: string) => isStored)
+    const manager = createRef<TabManagerHandle>()
+    render(<TabManager ref={manager} saveMarkdown={save}>{null}</TabManager>)
+    act(() => manager.current!.showItem(note))
+    return { save, shownPaths: () => manager.current!.getTabs().map(({ workspaceItem }) => workspaceItem?.path ?? null), manager }
+  }
+
+  it("is replaced once its text is stored", async () => {
+    const { manager, save, shownPaths } = mountNote(true)
+    await act(async () => manager.current!.showItem(other))
+    expect(save.mock.calls).toEqual([[note.path]])
+    expect(shownPaths()).toEqual([other.path])
+  })
+
+  it("stays when its text cannot be stored, the other file or chat opens in a new tab", async () => {
+    const { manager, shownPaths } = mountNote(false)
+    const noteTab = manager.current!.getTabs()[0].id
+    await act(async () => manager.current!.showItem(other))
+    expect(shownPaths()).toEqual([note.path, other.path])
+    await act(async () => manager.current!.showChat("chat.json", noteTab))
+    expect(shownPaths()).toEqual([note.path, other.path, null])
+  })
+
+  it("shows the file picked last", async () => {
+    const { manager, shownPaths } = mountNote(true)
+    await act(async () => {
+      manager.current!.showItem(other)
+      manager.current!.showItem(doc)
+    })
+    expect(shownPaths()).toEqual([doc.path])
+  })
+
+  it("stays when the user picks it again before its text is stored", async () => {
+    const { manager, shownPaths } = mountNote(true)
+    await act(async () => {
+      manager.current!.showItem(other)
+      manager.current!.showItem(note)
+    })
+    expect(shownPaths()).toEqual([note.path])
+  })
+})
+
 describe("the find bar's return to the main area", () => {
   it("follows what the user opens, not a first save, a rename or a new thread's id", () => {
     const opened = vi.fn()

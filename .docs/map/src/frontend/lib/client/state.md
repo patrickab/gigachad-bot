@@ -75,8 +75,8 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`refresh`](state/resource.ts.md#interface-refresh) | function | ×7 | ×7 | Invalidate `resource` and wait for the re-read of a subscribed value. A failed read keeps the value and rejects nothing. | `src/frontend/lib/client/state/resource.ts:208-212` |
 | [`SessionStatus`](state/sessionRows.ts.md#interface-SessionStatus) | interface | ×6 | ×17 | What a row's dot shows. | `src/frontend/lib/client/state/sessionRows.ts:48-65` |
 | [`factoryRead`](state/factoryReads.ts.md#interface-factoryRead) | function | ×6 | ×6 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:178-185` |
+| [`onFileMove`](state/fileEvents.ts.md#interface-onFileMove) | function | ×6 | ×7 | Call `listener` for every file moved on any device. Returns the unsubscribe. | `src/frontend/lib/client/state/fileEvents.ts:23-32` |
 | [`projectsResource`](state/resources.ts.md#interface-projectsResource) | constant | ×6 | ×9 |  | `src/frontend/lib/client/state/resources.ts:122` |
-| [`onFileMove`](state/fileEvents.ts.md#interface-onFileMove) | function | ×5 | ×6 | Call `listener` for every file moved on any device. Returns the unsubscribe. | `src/frontend/lib/client/state/fileEvents.ts:23-32` |
 | [`threadWorkspaceResource`](state/threadWorkspace.ts.md#interface-threadWorkspaceResource) | constant | ×5 | ×10 | The workspace and preview of each thread, by its id. | `src/frontend/lib/client/state/threadWorkspace.ts:12-15` |
 | [`announceFileChange`](state/fileEvents.ts.md#interface-announceFileChange) | function | ×4 | ×5 | Tell every `onFileChange` listener that the file at `path` changed on disk or by this device, whose own change events… | `src/frontend/lib/client/state/fileEvents.ts:35-37` |
 | [`modelsResource`](state/resources.ts.md#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:71` |
@@ -232,19 +232,19 @@ export function factoryRead<A extends FactoryReadAction>({ action, params, topic
 
 The shared read of a view's declaration: equal action and params give the same one.
 
-**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:122` · constant · ×6 files · ×9 uses
-
-```ts
-export const projectsResource
-```
-
-**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:23-32` · function · ×5 files · ×6 uses
+**`onFileMove`** · `src/frontend/lib/client/state/fileEvents.ts:23-32` · function · ×6 files · ×7 uses
 
 ```ts
 export function onFileMove(listener: FileMoveListener): () => void
 ```
 
 Call `listener` for every file moved on any device. Returns the unsubscribe.
+
+**`projectsResource`** · `src/frontend/lib/client/state/resources.ts:122` · constant · ×6 files · ×9 uses
+
+```ts
+export const projectsResource
+```
 
 **`threadWorkspaceResource`** · `src/frontend/lib/client/state/threadWorkspace.ts:12-15` · constant · ×5 files · ×10 uses
 

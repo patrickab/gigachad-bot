@@ -1,4 +1,4 @@
-// Edits made in a rendered Markdown preview beside Neovim, written straight to the file.
+// Edits made in a rendered Markdown preview, also beside Neovim, written straight to the file.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
@@ -9,9 +9,9 @@ interface PreviewEditsOptions {
   /** The file's text as last read. */
   text: string | null
   /** Neovim's text while it has unsaved edits. */
-  unsaved: string | null
+  unsaved?: string | null
   /** Hand the edit from `base` to `next` to Neovim, false when it takes none. */
-  editUnsaved: (next: string, base: string) => boolean
+  editUnsaved?: (next: string, base: string) => boolean
   /** Store `next`, made from `base`, answering the stored text when it was merged. Rejects with an `ApiError` of status 409 when the file changed in the same lines. */
   write: (next: string, base: string) => Promise<string | void>
   /** Bring `text` to what the file holds now, where possible. Never rejects. */
@@ -19,6 +19,8 @@ interface PreviewEditsOptions {
   /** Why the latest edit was not saved, null once one was. */
   report: (notice: string | null) => void
 }
+
+const hasNoNeovim = () => false
 
 const isRefused = (cause: unknown) => cause instanceof ApiError && cause.status === 409
 
@@ -38,7 +40,7 @@ interface OwnText { text: string; over: string; isStored: boolean }
  * - The preview shows the latest edit until the file has it. An edit that could not be saved is reported and disappears
  * - `settled` waits for the edits made so far, false when the last one was not saved
  */
-export function usePreviewEdits({ text: storedText, unsaved, editUnsaved, write, refresh, report }: PreviewEditsOptions) {
+export function usePreviewEdits({ text: storedText, unsaved = null, editUnsaved = hasNoNeovim, write, refresh, report }: PreviewEditsOptions) {
   const text = unsaved ?? storedText
   const [own, setOwn] = useState<OwnText | null>(null)
   const hasFileMovedOn = own !== null && own.isStored && text !== own.over

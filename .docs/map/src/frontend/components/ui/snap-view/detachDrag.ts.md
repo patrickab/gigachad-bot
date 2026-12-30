@@ -35,18 +35,19 @@ Facts:
 - [`src/frontend/components/ui/snap-view/Stage.tsx`](Stage.tsx.md)
 - [`src/frontend/features/editor/DockedViews.tsx`](../../../features/editor/DockedViews.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../../../features/pi/ThreadWidgets.tsx.md)
+- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../../../features/workbench/MarkdownWorkbench.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDetachDrag`](#interface-useDetachDrag) | function | ×5 | ×7 | The press handler of a handle that takes a view out of its place. Once it popped free, `onDetach` opens its window at… | `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` |
+| [`useDetachDrag`](#interface-useDetachDrag) | function | ×6 | ×8 | The press handler of a handle that takes a view out of its place. Once it popped free, `onDetach` opens its window at… | `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` |
 | [`freeDrag`](#interface-freeDrag) | constant | ×1 | ×3 |  | `src/frontend/components/ui/snap-view/detachDrag.ts:26` |
 | [`FreeDrag`](#interface-FreeDrag) | interface | ×0 | ×0 | A view that popped free and is still held; the window that opens for it carries the drag on. | `src/frontend/components/ui/snap-view/detachDrag.ts:16-24` |
 
 <a id="interface-useDetachDrag"></a>
 
-**`useDetachDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` · function · ×5 files · ×7 uses
+**`useDetachDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` · function · ×6 files · ×8 uses
 
 ```ts
 export function useDetachDrag({ subject, id }: { subject: string; id?: string }, onDetach: (rect: SnapRect) => string | null | Promise<string | null>): (event: ReactPointerEvent<HTMLElement>) => void

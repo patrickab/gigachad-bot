@@ -30,6 +30,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/markdown/insertBlock.ts`](../../components/content/markdown/insertBlock.ts.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/editor/ConsoleEditor.tsx`](../editor/ConsoleEditor.tsx.md)
 - [`src/frontend/features/editor/InsertVisual.tsx`](../editor/InsertVisual.tsx.md)
@@ -46,13 +47,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NoteEditor`](#interface-NoteEditor) | function | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:26-123` |
-| [`dropDraft`](#interface-dropDraft) | constant | ×1 | ×1 | A deleted note's draft must go, else it opens in a later note of the same name | `src/frontend/features/zettelkasten/NoteEditor.tsx:20` |
-| [`hasDraft`](#interface-hasDraft) | constant | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:17` |
+| [`NoteEditor`](#interface-NoteEditor) | function | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:25-117` |
+| [`dropDraft`](#interface-dropDraft) | constant | ×1 | ×1 | A deleted note's draft must go, else it opens in a later note of the same name | `src/frontend/features/zettelkasten/NoteEditor.tsx:21` |
+| [`hasDraft`](#interface-hasDraft) | constant | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteEditor.tsx:18` |
 
 <a id="interface-NoteEditor"></a>
 
-**`NoteEditor`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:26-123` · function · ×1 files · ×1 uses
+**`NoteEditor`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:25-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NoteEditor({ name, library, onDone }: { name: string; library: ZettelkastenLibrary; onDone: () => void })
@@ -60,7 +61,7 @@ export function NoteEditor({ name, library, onDone }: { name: string; library: Z
 
 <a id="interface-dropDraft"></a>
 
-**`dropDraft`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:20` · constant · ×1 files · ×1 uses
+**`dropDraft`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:21` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const dropDraft
@@ -70,7 +71,7 @@ A deleted note's draft must go, else it opens in a later note of the same name
 
 <a id="interface-hasDraft"></a>
 
-**`hasDraft`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:17` · constant · ×1 files · ×1 uses
+**`hasDraft`** · `src/frontend/features/zettelkasten/NoteEditor.tsx:18` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const hasDraft

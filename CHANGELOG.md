@@ -2,6 +2,23 @@
 
 # 2026-12-30
 
+## feat(workbench): edit Markdown in one tab beside its chat
+
+*Interactive session*
+
+- **Markdown files open as one tab** in the right sidebar, with the chat beside them and no terminal. Click a block to edit it, edits save by themselves
+- **Plain source:** the `<>` button in the same tab switches between the page and its Markdown text. If an agent changed the same lines, only `Ctrl+S` replaces its text
+- **Markdown opened from a chat** uses the same editor, also when Neovim is turned off
+- **Switching files** saves the open one first, unsaved Neovim edits in the file panel included. Markdown text that cannot be saved keeps its tab
+- **Factory view:** pressing the open session again now closes it, one step at a time like `Esc`
+
+<details><summary>What changed</summary>
+
+- LaTeX files keep their Neovim and PDF workbench
+- The Neovim command for inserting lines, used only for Markdown, is gone
+
+</details>
+
 ## feat(pi): brief on each session and show its factory beside the chat
 
 *Interactive session*

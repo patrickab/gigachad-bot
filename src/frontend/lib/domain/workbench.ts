@@ -3,7 +3,7 @@ import { extOf } from "@/lib/paths"
 
 export type WorkbenchKind = "latex" | "markdown"
 
-const WORKBENCH_KINDS: readonly string[] = ["latex", "markdown"] satisfies WorkbenchKind[]
+export const WORKBENCH_KINDS: readonly WorkbenchKind[] = ["latex", "markdown"]
 
 const LATEX_EXTENSIONS: readonly string[] = ["tex", "bib", "sty", "cls"]
 
@@ -14,9 +14,10 @@ export function workbenchKindOf(path: string): WorkbenchKind | null {
   return null
 }
 
-/** Takes a storage key or disk path. Notes (`note/<name>`) stay in the document editor. */
-export function opensInWorkbench(path: string): boolean {
-  return workbenchKindOf(path) !== null && !path.startsWith("note/")
+/** Takes a storage key or disk path and the kinds that can open. Notes (`note/<name>`) stay in the document editor. */
+export function opensInWorkbench(path: string, available: readonly WorkbenchKind[] = WORKBENCH_KINDS): boolean {
+  const kind = workbenchKindOf(path)
+  return kind !== null && available.includes(kind) && !path.startsWith("note/")
 }
 
 /**
@@ -30,7 +31,7 @@ export function relocatedWorkbenchPath(path: string, oldSlug: string, newSlug: s
     && index < segments.length - 1
     && segment === oldSlug
     && segments[index - 2] === "workbench"
-    && WORKBENCH_KINDS.includes(segments[index - 1]))
+    && WORKBENCH_KINDS.some((kind) => kind === segments[index - 1]))
   if (slugAt < 0) return path
   segments[slugAt] = newSlug
   return segments.join("/")

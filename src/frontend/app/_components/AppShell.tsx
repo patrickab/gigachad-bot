@@ -182,7 +182,7 @@ export function AppShell() {
 
   const openInWorkbench = useCallback((path: string) => {
     const threadId = activeTabRef.current && piThreadOf(activeTabRef.current)
-    tabManagerRef.current?.showItem({ ...fileItem(path, null, true), ...(threadId && { fromThread: threadId }) })
+    tabManagerRef.current?.showItem({ ...fileItem(path, null), ...(threadId && { fromThread: threadId }) })
   }, [])
 
   const openViewAsTab = useCallback(async (view: OpenView) => {
@@ -275,6 +275,7 @@ export function AppShell() {
       <BranchProvider onFileClick={handleOpenChat} onHistoriesMoved={handleHistoriesMoved}>
         <SidebarProvider>
           <TabManager
+            saveMarkdown={saveOpenDocument}
             ref={tabManagerRef}
             onTabsChange={handleTabsChange}
             onCloseTab={closeViewsOfTab}

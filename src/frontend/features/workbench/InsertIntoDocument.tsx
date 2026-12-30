@@ -1,11 +1,10 @@
-// The workbench's "Insert" control: a saved plot or diagram goes below Neovim's cursor, or into the image placeholder of its line.
+// The LaTeX workbench's "Insert" control: a saved plot or diagram goes below Neovim's cursor, or into the image placeholder of its line.
 "use client"
 
 import { useEffect, useRef } from "react"
 import { storeDiagramImage, storePlotImage } from "@/features/editor/clipboardPaste"
 import { InsertVisual, loadDiagram } from "@/features/editor/InsertVisual"
 import { visualTitle } from "@/components/content/visualFiles"
-import { workbenchKindOf } from "@/lib/domain/workbench"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import type { StoredImage } from "@/lib/domain/latex"
@@ -40,8 +39,7 @@ export function InsertIntoDocument({ path, projectSlug, editor, onNotice }: {
     onPlot={async (plot) => insertImage(await storePlotImage(path, plot))}
     onDiagram={async (diagram) => {
       const fence = await loadDiagram(diagram)
-      if (workbenchKindOf(path) === "markdown") insert({ type: "insert_lines", text: fence })
-      else insertImage(await storeDiagramImage(path, visualTitle(baseName(diagram)), fence))
+      insertImage(await storeDiagramImage(path, visualTitle(baseName(diagram)), fence))
     }}
     onError={(cause) => onNotice("insert", errorMessage(cause, "Could not insert"))}
   />

@@ -8,6 +8,7 @@ import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { FileTree } from "@/components/ui/file-tree/FileTree"
 import { useFileTree, usePathTree } from "@/components/ui/file-tree/useFileTree"
+import type { WorkbenchKind } from "@/lib/domain/workbench"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useShowsSessions } from "@/contexts/useShowsSessions"
 import { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
@@ -45,8 +46,8 @@ export interface SidebarBodyProps {
   onProjectSelect: (slug: string) => void
   onProjectRenamed: (oldSlug: string, newSlug: string) => void
   onNewChat: (slug: string | null) => void
-  /** Whether files of the workbench's kinds (`.tex .bib .sty .cls`, `.md`) open in it. */
-  workbench: boolean
+  /** The kinds of files that open in a workbench. */
+  workbenches: readonly WorkbenchKind[]
   onItemOpen: (item: WorkspaceItem, inNewTab?: boolean) => void
   renderSettings: () => React.ReactNode
   /** The question of the tab's chat that was revealed last, marked in its branch rows. */
@@ -90,7 +91,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const plugins = useQuietResource(pluginsResource, code.hostAccess) ?? NO_PLUGINS
   // No change event reports the plugin folders that agents write
   usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess })
-  const selectFile = (path: string) => props.onItemOpen(fileItem(path, owningProject(path, documents.documents, projects), props.workbench))
+  const selectFile = (path: string) => props.onItemOpen(fileItem(path, owningProject(path, documents.documents, projects), props.workbenches))
   const folderRows = {
     renameOf,
     renameFile,

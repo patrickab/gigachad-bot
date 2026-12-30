@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createRef, type RefObject } from "react"
 import { act, cleanup, fireEvent, render, waitFor, within, type RenderResult } from "@testing-library/react"
+import { WORKBENCH_KINDS } from "@/lib/domain/workbench"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { nextTab } from "@/features/navigation/tabs"
@@ -77,7 +78,7 @@ async function renderWorkspace(openTabs = true) {
   const view = render(
     <UndoDeleteProvider>
       <TabManager ref={manager} chrome={(stack) => <>
-        <Sidebar workbench onItemOpen={(item) => manager.current!.showItem(item)} />
+        <Sidebar workbenches={WORKBENCH_KINDS} onItemOpen={(item) => manager.current!.showItem(item)} />
         {stack}
         <TabPicker />
       </>}>{null}</TabManager>
