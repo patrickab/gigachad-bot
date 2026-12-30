@@ -73,6 +73,16 @@ function directoryView(detail: MapDetail): DirectoryMapView {
   return { ...view, full, testDirectories: [{ path: "app/test", id: "9f0" }], interfaces: interfaceRows };
 }
 
+test("a carried overview names its earlier path at reduced and full", () => {
+  for (const detail of ["reduced", "full"] as const) {
+    const view = directoryView(detail);
+    const carried: Overview = { ...staleOverview, carriedFrom: "former" };
+    const text = renderMapViews([detail === "full" ? { ...view, full: { ...view.full!, overview: carried } } : { ...view, overview: carried }]);
+    expect(text).toContain("Carried from `former`");
+    expect(renderMapViews([view])).not.toContain("Carried from");
+  }
+});
+
 test("an index without files holds one line per directory", () => {
   const directoriesOnly = { directories: index.directories.map(({ files: _files, ...directory }) => directory) };
   expect(renderRepositoryIndex(directoriesOnly).trimEnd().split("\n")).toHaveLength(3);

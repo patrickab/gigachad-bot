@@ -1,7 +1,7 @@
 /** Reads a repository's whole map at once, files and directories, or the cheaper part of its directories alone. */
 import { folderIdsOf } from "../folder-ids.ts";
 import { readTree, readTreeAt, type ModuleTree } from "../module-map/tree.ts";
-import { overviewVersions, type StoredOverview } from "../pages/overviews.ts";
+import { overviewVersionsInTree, type StoredOverview } from "../pages/overviews.ts";
 import { directoriesFrom, directoryContentsOf, overviewsForTree, overviewWithReasons } from "../pages/page.ts";
 import { ROOT_DIRECTORY } from "../paths.ts";
 import { resolveStore } from "../store.ts";
@@ -23,7 +23,7 @@ export async function readRepository(repositoryDir: string, options: TreeReadOpt
   const directoryPaths = directoriesFrom(tree, ROOT_DIRECTORY);
   const [{ views, headers, interfaces, diagnostics }, versionsByDirectory] = await Promise.all([
     readFileViewsWithHeaders(repositoryDir, { ...options, tree }),
-    overviewVersions(store, directoryPaths),
+    overviewVersionsInTree(repositoryDir, store, tree, directoryPaths, options.commit),
   ]);
   const directories = directoryViewsOf(tree, directoryPaths, headers, versionsByDirectory);
   return { files: views, directories, interfaces, diagnostics };
@@ -36,7 +36,7 @@ export async function readDirectories(repositoryDir: string, options: TreeReadOp
   const directoryPaths = directoriesFrom(tree, ROOT_DIRECTORY);
   const [headers, versionsByDirectory] = await Promise.all([
     readHeaders(repositoryDir, { ...options, tree }),
-    overviewVersions(store, directoryPaths),
+    overviewVersionsInTree(repositoryDir, store, tree, directoryPaths, options.commit),
   ]);
   return { directories: directoryViewsOf(tree, directoryPaths, headers, versionsByDirectory), headers };
 }

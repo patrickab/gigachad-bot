@@ -81,8 +81,7 @@ const DIRECTORY_STATE_REASONS: Readonly<Record<FileState, string>> = {
 function fileHeadHtml(path: string, status: FileStatus, carriedFrom: string | undefined, context: PageContext): string {
   const directory = parentDirectoryOf(path);
   const changedImports = status.state === "check" ? `<ul class="path-list">${status.changedImports.map((id) => pathRowHtml(id, directory, context)).join("")}</ul>` : "";
-  const carried =
-    carriedFrom === undefined ? "" : `<p class="page-pending">The note follows this file from ${escapeHtml(carriedFrom)}.</p>`;
+  const carried = carriedHtml("The note follows this file", carriedFrom);
   return (
     titleHtml("File", path) + placeHtml(path, context) + stateLineHtml(status.state, FILE_STATE_REASONS[status.state]) + changedImports + carried
   );
@@ -90,7 +89,13 @@ function fileHeadHtml(path: string, status: FileStatus, carriedFrom: string | un
 
 function directoryHeadHtml(path: string, state: FileState, overview: Overview | null, context: PageContext): string {
   const staleReasons = overview === null || overview.stale.length === 0 ? "" : staleReasonsHtml(overview.stale, path, context);
-  return titleHtml("Directory", directoryId(path)) + placeHtml(path, context) + stateLineHtml(state, DIRECTORY_STATE_REASONS[state]) + staleReasons;
+  const carried = carriedHtml("The overview follows this directory", overview?.carriedFrom);
+  return titleHtml("Directory", directoryId(path)) + placeHtml(path, context) + stateLineHtml(state, DIRECTORY_STATE_REASONS[state]) + staleReasons + carried;
+}
+
+/** Says from which earlier path a text is shown; nothing for a text of the path itself. */
+function carriedHtml(claim: string, carriedFrom: string | undefined): string {
+  return carriedFrom === undefined ? "" : `<p class="page-pending">${claim} from ${escapeHtml(carriedFrom)}.</p>`;
 }
 
 function placeHtml(path: string, context: PageContext): string {

@@ -152,6 +152,7 @@ const DIRECTORY_MARKUP = {
   file: "<i>file</i>",
   fileSummary: "<i>file-summary</i>",
   entry: "<i>entry</i>",
+  carriedFrom: "<i>carried-from</i>",
   importsFrom: "<i>imports-from</i>",
   importedBy: "<i>imported-by</i>",
   interfaceName: "<i>interface-name</i>",
@@ -172,6 +173,7 @@ test("pageHtml of a directory shows every section, escapes every single-line str
       { kind: "file_added", path: `${directory}/${DIRECTORY_MARKUP.staleFile}` },
       { kind: "child_removed", path: `${directory}/${DIRECTORY_MARKUP.staleChild}` },
     ],
+    carriedFrom: DIRECTORY_MARKUP.carriedFrom,
   };
   const page: DirectoryPage = {
     kind: "directory",

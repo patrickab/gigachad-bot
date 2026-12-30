@@ -158,11 +158,13 @@ function listSection(heading: string, items: string[]): string[] {
 
 function overviewLines(overview: Overview | null): string[] {
   if (overview === null) return ["No overview."];
-  const { version, author, time, stale, parts } = overview;
+  const { version, author, time, stale, parts, carriedFrom } = overview;
   const versionLine = `Version \`${version}\` by ${author.role} ${author.id} at ${time}`;
+  const carriedLines = carriedFrom === undefined ? [] : [`Carried from \`${carriedFrom}\`: the directory was renamed; a confirm stores the overview under its new path`];
   const staleLines = stale.length === 0 ? [] : ["Stale, written for other code (an earlier state or another branch). This tree differs from it in:", ...stale.map((reason) => `- ${staleItem(reason)}`)];
   return [
     versionLine,
+    ...carriedLines,
     ...staleLines,
     ...(parts.description === "" ? [] : ["", parts.description]),
     ...listSection("Boundaries", parts.boundaries),

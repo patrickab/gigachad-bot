@@ -1,8 +1,8 @@
-/** Tests of where the files of vanished directories lie now, on the history of temporary repositories. */
+/** Tests of where the files of vanished directories lie now and which directory was renamed to which, on the history of temporary repositories. */
 import { afterEach, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { readFolderMoves } from "./folder-moves.ts";
+import { readFolderMoves, readFormerDirectories } from "./folder-moves.ts";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, git, writeRepositoryFile } from "./module-map/test-support.ts";
 
 afterEach(cleanUpTestWorld);
@@ -18,6 +18,70 @@ function move(root: string, from: string, to: string): void {
   git(root, "mv", from, to);
   commitAll(root, `move ${from} to ${to}`);
 }
+
+const formerDirectoryCases: { name: string; files: string[]; change: (root: string) => void; formers: [string, string[]][] }[] = [
+  {
+    name: "renamed as a whole after single files had left it",
+    files: ["old/a.ts", "old/sub/b.ts", "old/left.ts", "other/kept.ts"],
+    change: (root) => {
+      move(root, "old/left.ts", "other/left.ts");
+      move(root, "old", "new");
+    },
+    formers: [["new", ["old"]], ["new/sub", ["old/sub"]]],
+  },
+  {
+    name: "renamed twice",
+    files: ["first/a.ts", "kept.ts"],
+    change: (root) => {
+      move(root, "first", "second");
+      move(root, "second", "third");
+    },
+    formers: [["third", ["second", "first"]]],
+  },
+  {
+    name: "split by its last commit",
+    files: ["old/a.ts", "old/b.ts", "x/kept.ts", "y/kept.ts"],
+    change: (root) => {
+      git(root, "mv", "old/a.ts", "x/a.ts");
+      move(root, "old/b.ts", "y/b.ts");
+    },
+    formers: [],
+  },
+  {
+    name: "deleted by its last commit",
+    files: ["old/a.ts", "old/b.ts", "x/kept.ts"],
+    change: (root) => {
+      move(root, "old/a.ts", "x/a.ts");
+      rmSync(join(root, "old/b.ts"));
+      commitAll(root, "delete the rest");
+    },
+    formers: [],
+  },
+  {
+    name: "renamed to the same folder as another one",
+    files: ["one/a.ts", "two/b.ts", "kept.ts"],
+    change: (root) => {
+      move(root, "one", "joint");
+      move(root, "two/b.ts", "joint/b.ts");
+    },
+    formers: [],
+  },
+];
+
+test.each(formerDirectoryCases)("what a folder of the tree was before, for one $name", async ({ files, change, formers }) => {
+  const root = createRepositoryWith(...files);
+  change(root);
+
+  expect(await readFormerDirectories(root, "HEAD")).toEqual(new Map(formers));
+});
+
+test("what a folder was before follows HEAD to a new commit", async () => {
+  const root = createRepositoryWith("old/a.ts", "kept.ts");
+  expect(await readFormerDirectories(root, "HEAD")).toEqual(new Map());
+
+  move(root, "old", "new");
+  expect(await readFormerDirectories(root, "HEAD")).toEqual(new Map([["new", ["old"]]]));
+});
 
 test("a renamed folder leads to its new path, its subfolders to theirs", async () => {
   const root = createRepositoryWith("old/a.ts", "old/sub/b.ts", "kept.ts");

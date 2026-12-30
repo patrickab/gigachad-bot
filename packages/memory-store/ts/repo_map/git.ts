@@ -207,8 +207,13 @@ export async function removedPathsByCommit(repositoryDir: string, commit: string
   return commits;
 }
 
-export async function headCommit(repositoryDir: string): Promise<string> {
-  const output = await runGit(repositoryDir, ["rev-parse", "--verify", "HEAD"]);
+export function headCommit(repositoryDir: string): Promise<string> {
+  return commitHashOf(repositoryDir, "HEAD");
+}
+
+/** The full hash of the commit `commit` names. */
+export async function commitHashOf(repositoryDir: string, commit: string): Promise<string> {
+  const output = await runGit(repositoryDir, ["rev-parse", "--verify", "--end-of-options", `${commit}^{commit}`]);
   return output.trim();
 }
 

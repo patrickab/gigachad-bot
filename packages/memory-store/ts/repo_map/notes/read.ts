@@ -7,6 +7,7 @@ import { recordFileRead } from "../file-reads.ts";
 import { fileBytesAt, repositoryRoot } from "../git.ts";
 import { fileHead, HEADER_READ_BYTES, headerComment, headerLine } from "../module-map/module-lines.ts";
 import { readTree, readTreeAt, type ModuleTree } from "../module-map/tree.ts";
+import { compareCodeUnits } from "../paths.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
 import { analyseFiles, configPathsFor, languageOf, type FileAnalysis } from "../analysis/index.ts";
@@ -21,7 +22,7 @@ import type {
   NotesReadOptions,
   SnapshotDiagnostics,
 } from "./types.ts";
-import { notesForContents, orphanNotes, versionsOfNotes, type NoteBaseline, type StoredNote } from "./versions.ts";
+import { isSameText, notesForContents, orphanNotes, versionsOfNotes, type NoteBaseline, type StoredNote } from "./versions.ts";
 
 /** `tree`: the module tree of the read's tree, when the caller already holds it. */
 export type TreeReadOptions = NotesReadOptions & { tree?: ModuleTree };
@@ -181,7 +182,12 @@ export async function carriedNotes(
   return carriedNotesByHash(await orphanNotes(store, files), contentHashes);
 }
 
-/** For each path the one orphan note whose latest version is of its content; content that several orphans share carries none. */
+/**
+ * For each path the orphan note whose latest version is of its content.
+ *
+ * Several with the same text are one note, confirmed at each path its file moved through: the newest counts. With
+ * different texts they are notes of different files, and none is carried.
+ */
 function carriedNotesByHash(orphans: readonly StoredNote[], contentHashes: ReadonlyMap<string, ContentHash>): Map<string, StoredNote> {
   const orphansByContent = new Map<ContentHash, StoredNote[]>();
   for (const orphan of orphans) {
@@ -191,7 +197,8 @@ function carriedNotesByHash(orphans: readonly StoredNote[], contentHashes: Reado
   const carried = new Map<string, StoredNote>();
   for (const [path, hash] of contentHashes) {
     const candidates = orphansByContent.get(hash) ?? [];
-    if (candidates.length === 1) carried.set(path, candidates[0]!);
+    const [newest, ...others] = candidates.toSorted((first, second) => compareCodeUnits(second.note.time, first.note.time));
+    if (newest !== undefined && others.every(({ note }) => isSameText(note, newest.note))) carried.set(path, newest);
   }
   return carried;
 }
