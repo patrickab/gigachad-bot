@@ -5,10 +5,9 @@
 import { readFileUsages, renderFileUsages, repoStoreName, type FileInterface, type FileUsage } from "memory-store/repo-map";
 import type { MapContext } from "./context-map.ts";
 import type { MapUseTarget } from "./map-use.ts";
-import { git, type TaskDiff } from "../base/git.ts";
+import { git, patchSections, type TaskDiff } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText } from "../base/util.ts";
-import { sections } from "../task/diff-pages.ts";
 
 const HEADING = "## Users and tests of changed exports";
 const EXPLANATION =
@@ -53,7 +52,7 @@ async function changedOldLines(dir: string, base: string, paths: readonly string
     "--literal-pathspecs", "-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff", "--no-renames", "--unified=0", "--inter-hunk-context=0",
     "--src-prefix=a/", "--dst-prefix=b/", base, "HEAD", "--", ...paths,
   ]);
-  return new Map(sections(patch).map(({ path, text }) => [path, [...text.matchAll(HUNK_OLD_SIDE)].map(oldLinesOf)]));
+  return new Map(patchSections(patch).map(({ path, text }) => [path, [...text.matchAll(HUNK_OLD_SIDE)].map(oldLinesOf)]));
 }
 
 function oldLinesOf([, start, count = "1"]: RegExpMatchArray): OldLines {

@@ -9,7 +9,7 @@
  * - A scout starts no scout: its id is in `AGENT_VALUE.scoutId`, where the command line puts it for a scout on Pi (`cli.ts`)
  */
 import { bool, opt, str } from "harness-bridge/schema";
-import { action, namespace, primaryOf, repoPath, type ActionContext } from "./action.ts";
+import { action, namespace, newPathRows, primaryOf, repoPath, type ActionContext } from "./action.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
 import { notice, scoutCard, scoutEndTitle } from "../views/cards.ts";
@@ -35,8 +35,7 @@ function startTitle({ scout, timedOut, joined }: { scout: ScoutView; timedOut: b
 function startCard(result: { scout: ScoutView; timedOut: boolean; joined: boolean; newPaths: string[] }): FactoryCard {
   const card = scoutCard(result.scout, startTitle(result));
   if (result.newPaths.length === 0) return card;
-  const newPathsRow = { label: "new paths", text: `${result.newPaths.join(", ")}: do not exist yet, counted as new` };
-  return { ...card, rows: [...(card.rows ?? []), newPathsRow] };
+  return { ...card, rows: [...(card.rows ?? []), ...newPathRows(result.newPaths)] };
 }
 
 const sectionNames = (sections: readonly { name: string }[]) => new Set(sections.map(({ name }) => name));

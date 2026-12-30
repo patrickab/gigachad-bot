@@ -181,9 +181,9 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
     if (review !== undefined && review !== (task.review ?? false)) event.review = review;
     return Object.keys(event).length > 2 ? event : null;
   });
-  // A new `after` may let it start now.
   const { declaration } = await readWave(waveId);
   const newPaths = await newPathsOf(declaration.repo, `refs/heads/${declaration.branch}`, taskPaths([{ files, reads }]));
+  // A new `after` may let it start now.
   if (appended !== null) await wakeWave(waveId, env);
   return { wave: (await lookWave(waveId)).view, key, changed: appended !== null, told: false, newPaths, ...(changedRequest === undefined ? {} : { request: changedRequest }) };
 }

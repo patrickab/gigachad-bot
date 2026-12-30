@@ -14,6 +14,9 @@ export function requireReads(reads: Reads, where: string): void {
   }
 }
 
+/** How cards and answers name the paths `newPathsOf` found. */
+export const newPathsText = (newPaths: readonly string[]): string => `${newPaths.join(", ")}: do not exist yet, counted as new`;
+
 /** Those of `paths` that `commit` of `repo` holds neither as file nor as folder, each once, as given. Also right for paths the map leaves out. */
 export async function newPathsOf(repo: string, commit: string, paths: readonly string[]): Promise<string[]> {
   if (paths.length === 0) return [];

@@ -13,6 +13,7 @@ import { reads } from "agent-definitions/contracts";
 import { arr, bool, obj, oneOf, opt, type Properties, type StaticObject, str } from "harness-bridge/schema";
 import { TASK_ROLES } from "../answers.ts";
 import type { CardRow, FactoryCard } from "../base/card.ts";
+import { newPathsText } from "../agents/reads.ts";
 import type { ActionName } from "./namespaces.ts";
 import type { Cause } from "../notify/decisions.ts";
 import { primaryCheckout } from "../base/git.ts";
@@ -178,7 +179,7 @@ export const TAG_FILTER = str({ description: "Only the tasks whose tag is this o
 
 /** The card row naming the paths a call gave that do not exist; none when all exist. */
 export const newPathRows = (newPaths: readonly string[]): CardRow[] =>
-  newPaths.length === 0 ? [] : [{ label: "new paths", text: `${newPaths.join(", ")}: do not exist yet, counted as new` }];
+  newPaths.length === 0 ? [] : [{ label: "new paths", text: newPathsText(newPaths) }];
 
 // ---- param helpers ----
 

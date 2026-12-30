@@ -16,6 +16,7 @@ import { obj } from "harness-bridge/schema";
 import { present, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
+import { newPathsText } from "../agents/reads.ts";
 import { FactoryError, isRecord, short } from "../base/util.ts";
 import { CALL_PARAMS, describeSubagentsOrFault, SPAWN_SUBAGENT_TOOL_NAME, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
 import { callFactoryToolChild, factoryCall, factoryView } from "./factory-call.ts";
@@ -137,7 +138,7 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
     // The notifier may have claimed it before this call waited for it: then it was delivered there.
     else if (isNoticeDueTo(caller, view) && !(await claimReport(view.id, caller))) {
       // The text is not the card's, so it names the new paths itself.
-      const newPathsNote = newPaths.length === 0 ? "" : `\nnew paths: ${newPaths.join(", ")}: do not exist yet, counted as new`;
+      const newPathsNote = newPaths.length === 0 ? "" : `\nnew paths: ${newPathsText(newPaths)}`;
       return { text: `scout ${short(view.id)} ${view.state}: its report arrived as a factory report${newPathsNote}`, result: answer(view, false) };
     }
     const result = answer(view, false);
