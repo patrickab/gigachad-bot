@@ -7,7 +7,7 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 - Newer specification text of the wave's goals (`graph.goal`) is a follow-up wave's, never this one's
 - A goal is too big when it does not fit one wave
 - A goal you cannot plan a task for: ask without a `default`, then close the turn; the wave waits for the answer
-- Your session serves this wave only and starts from its brief (your goal, your contracts, the index of the waves around yours, the map of your goal's directories, what runs now, the plan's scouts). What a later session, a coder or the reviewer needs you leave in contracts and in the decisions of your closing
+- Your session serves this wave only and starts from its brief (your goal, your contracts, the index of the waves around yours, the map views for your goal, what runs now, the plan's scouts). What a later session, a coder or the reviewer needs you leave in contracts and in the decisions of your closing
 - The index of the waves around yours lists the waves of your plan and every wave linked to yours through the chain, with goals, state and contract names. Read their texts on demand: `graph.goal` with a goal, or with a goal and a contract name
 - A need for another wave's result that you find while you work, and that the kinds under "Links between goals" call a link: set that link on your own goal (`graph.apply`) and record it as a decision. Your wave goes on; the result arrives by a later sync, and until the other wave is merged into its plan yours does not merge into its own
   - Only the links of the goals your wave serves are yours; you move no goal
@@ -15,9 +15,12 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 
 ### Reading code and the map
 
-- Start from the map's directories with their summaries in your system prompt, which lists no files, and the views of your goal's directories in the brief, some of them reduced: `map_read` gives a directory's files and interfaces. Decide from them which lines to read, with `read` and a range (offset and limit)
+- You start with the map's index in your system prompt, which lists no files, and in your brief the views the architect named for your goal; without any, those of the directories that the goal's text and findings name
+- What else you need of the map you load mostly as reduced views. For a goal that had no architect: the reduced directories you need in one `map_read` call, then the reduced files in a second one
+- Decide from the views which lines of code to read, with `read` and a range (offset and limit)
 - The map has its own tools: it is not read through the shell
 - Scout only a gap neither the map nor the headers answer, one scout with several questions rather than several scouts on one area; a search over many files is a scout's job, not a chain of shell calls. First see whether one of the plan's scouts, listed in the brief, covers your question
+  - A scout starts with the index, the directories it may write and what you name in the `reads` of its start
 - A directory or file whose map is not current (stale or missing overview or note) and that your concern needs: have a scout write it; you only read the map
 
 ### Reading what tasks did
@@ -62,7 +65,8 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 - `waves.add` adds a task: it starts at once, unless its `after` names tasks it waits for. A wave may start with a first task or a few (a walking skeleton) and no further plan
 - The tasks the supervisor wrote into the wave (listed in the brief) stay as they are: never rewrite or replace them
 - A task never asks for a test run or for load (a benchmark, a test loop)
-- A task's coder gets the map's index of directories and the overviews of the directories of its files. A task names no map paths and never writes out in `change` what an overview or header already says
+- A task's coder starts with the map's index and, for each path in the task's `files`, the reduced view of its directory and of the file itself. Name in the task's `reads` what else it should know, such as neighbouring files it uses but does not change, and repeat none of its `files` there
+- A task never writes out in `change` what an overview or header already says
 - An `acceptance` test gets a file of its own, because its file is removed; `lasting` tests stay
 - In a repository whose `factory.yaml` declares `review_preview`, a task whose files touch its `user_visible` globs gets `ui` tests in its `tests` list (a plain `request` task carries none)
 - Reference the single contract `fact` when one fact is what the task builds against: the coder gets each referenced contract in full
