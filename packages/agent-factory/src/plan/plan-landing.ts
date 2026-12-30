@@ -27,6 +27,8 @@
  * - The target gets one commit per merged wave with a goal that this landing covers first; the changes of the others are
  *   in the goal commit before them (`goalShares`). `LandingIntent.goalCommits` says which commit holds which waves
  * - The landing records one changelog entry per merged wave it covers first (`CentralLanding.changelog`), naming that commit
+ * - Each goal commit and the topmost one gets its record of who made it (`recordLandedCommits`, contract landed-commits);
+ *   a failed write is told in the landing note
  * - A module map that could not be rendered into the landing commit is told in the landing note
  * - The central branch's proof and the central worktree's merge gates see the plan store's cross-repository
  *   dependencies (`storeDependencies`, linked by `linkDependencies`; contract dependency-checkouts)
@@ -41,6 +43,7 @@ import { dirname, join } from "node:path";
 import { moveBranch } from "merge-queue";
 import { card, type FactoryCard } from "../base/card.ts";
 import { linkDependencies } from "../base/dependency-checkouts.ts";
+import { recordLandedCommits, type LandedCommit } from "../base/landed-commits.ts";
 import { loadTaskFiles, pathsMatching, type FactoryConfig } from "../base/config.ts";
 import { CONFIG_PATH, git, isAncestor, mergedTreeWithConfigOf, mergeTrees } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
@@ -58,6 +61,8 @@ import { configConflictText, ProtectedConflictError } from "../wave/wave-fixes.t
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
+import { orchestratorHome } from "../wave/orchestrator-session.ts";
+import { waveTaskViews } from "../wave/wave-views.ts";
 import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-store.ts";
 import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent, type LandingIntent } from "./plan-state.ts";
@@ -180,6 +185,48 @@ function landingGoals(shares: readonly WaveFile[][]): LandingGoal[] {
   });
 }
 
+const idsOf = (waves: readonly WaveFile[]): string[] => waves.map((wave) => wave.declaration.id);
+
+const goalsOf = (waves: readonly WaveFile[]): string[] => [...new Set(waves.flatMap((wave) => wave.fold.specifications ?? []))];
+
+/** The session of the orchestrator of the first of `waves` that launched one. */
+function orchestratorOf(waves: readonly WaveFile[]): string | null {
+  const orchestrated = waves.find((wave) => wave.events.some((event) => event.kind === "orchestrator_launch"));
+  return orchestrated === undefined ? null : orchestratorHome(orchestrated.declaration.id).sessionId;
+}
+
+/** The coders of the wave's merged tasks. */
+async function codersOf({ fold }: WaveFile): Promise<LandedCommit["coders"]> {
+  const { states } = await waveTaskViews(fold);
+  const merged = fold.tasks.filter((task) => states.get(task.key) === "done");
+  // A task that is done has started, which gave it its session.
+  return merged.map((task) => ({ task: task.id, session: task.sessionId! }));
+}
+
+/** The commits the wave's merge brought to the plan's branch, oldest first, without merges. */
+async function originalsOf(repo: string, { fold }: WaveFile): Promise<string[]> {
+  if (fold.merge === null) return [];
+  const log = await git(runCommand, repo, ["rev-list", "--reverse", "--topo-order", "--no-merges", `${fold.merge.from}..${fold.merge.to}`]);
+  return log.split("\n").filter((commit) => commit !== "");
+}
+
+/** The records of a landing's goal commits and of its topmost commit, of kind `plan` (contract landed-commits). */
+async function landedCommitRecords(plan: PlanState, waves: readonly WaveFile[], { commit, newlyCovered, goalCommits = [] }: LandingIntent): Promise<Omit<LandedCommit, "at">[]> {
+  const covered = waves.filter((wave) => wave.fold.stage === "merged" && newlyCovered.includes(wave.declaration.id));
+  // The factory's git shows the branch that landed as the commit's last parent, so this range holds the waves' merges.
+  const landedWaves = await inMergeOrder(plan.repo, { onto: `${commit}^1`, tip: commit }, covered);
+  const landing = { repo: await primaryRepo(plan.repo), target: plan.target, plan: plan.plan };
+  const goalRecords = goalCommits.map(async (goal): Promise<Omit<LandedCommit, "at">> => {
+    const share = goal.waves.map((id) => landedWaves.find((wave) => wave.declaration.id === id)!);
+    const inOrder = landedWaves.filter((wave) => share.includes(wave));
+    const coders = (await Promise.all(share.map(codersOf))).flat();
+    const originals = (await Promise.all(inOrder.map((wave) => originalsOf(plan.repo, wave)))).flat();
+    return { ...landing, commit: goal.commit, kind: "goal", waves: goal.waves, goals: goalsOf(share), orchestrator: orchestratorOf(share), coders, originals };
+  });
+  const planRecord: Omit<LandedCommit, "at"> = { ...landing, commit, kind: "plan", waves: idsOf(landedWaves), goals: goalsOf(landedWaves), orchestrator: null, coders: [], originals: [] };
+  return [...(await Promise.all(goalRecords)), planRecord];
+}
+
 /** How many fix waves a plan's landing stops declare, those for conflicts with the target not counted; past it a stop fails the landing. */
 export const PLAN_FIX_WAVES = 3;
 
@@ -299,7 +346,6 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   const shares = goalShares(landedWaves);
   const changelog = shares.length === 0 ? landedWaves.map(waveLanding) : landedWaves.map((wave) => ({ ...waveLanding(wave), goal: shares.findIndex((share) => share.includes(wave)) }));
   const clean: CleanLanding = { message: landingMessage(plan, landedWaves), goals: landingGoals(shares) };
-  const idsOf = (waves: readonly WaveFile[]): string[] => waves.map((wave) => wave.declaration.id);
   let goalCommits: NonNullable<LandingIntent["goalCommits"]> = [];
   const intentFor = (commit: string): LandingIntent => ({ commit, wavesReadAt, newlyCovered: idsOf(newlyCovered), goalCommits, renderError });
   const beforeMove = (move: MergeIntentData) => {
@@ -327,11 +373,18 @@ async function finishLanding(plan: PlanState, waves: WaveFile[], landing: Landin
   const { commit, wavesReadAt } = landing;
   const isRecorded = plan.landed?.commit === commit && plan.landed.wavesReadAt === wavesReadAt;
   if (!isRecorded) await appendPlanEvent(plan.plan, { kind: "landed", target, commit, wavesReadAt });
+  // Before the follow-up, whose failure would end the landing without them.
+  const recordFailure = await landedCommitRecords(plan, waves, landing)
+    .then(recordLandedCommits)
+    .then(
+      () => "",
+      (error: unknown) => `; recording who made its commits failed: ${errorText(error)}`,
+    );
   try {
     const push = await followLanding(planCentral(plan), commit, { config, env: env ?? process.env, plan: plan.plan, origin }).catch((error: unknown) => {
       throw new FactoryError("failed", `plans.finish: ${errorText(error)}`);
     });
-    await reportLanding(plan, waves, landing, caller);
+    await reportLanding(plan, waves, landing, recordFailure, caller);
     return { plan: plan.plan, branch, target, commit, alreadyLanded: false, push: push?.line ?? null };
   } finally {
     await clearLandingIntent(plan.plan);
@@ -533,7 +586,7 @@ async function appendOwnerNotesOnce(store: string, covered: readonly WaveFile[],
  * appended to the plan's owner notes, the plan's card reaches the supervisor as a note on its last ended wave unless an
  * interrupted call noted it already, then the approval runs again.
  */
-async function reportLanding(plan: PlanState, waves: WaveFile[], landed: LandingIntent, { env, origin, writePlanReport, planCard }: LandingCaller): Promise<void> {
+async function reportLanding(plan: PlanState, waves: WaveFile[], landed: LandingIntent, recordFailure: string, { env, origin, writePlanReport, planCard }: LandingCaller): Promise<void> {
   const wave = lastEndedWave(waves);
   const landing = `plan ${plan.plan} landed on ${plan.target} at ${landed.commit}`;
   // The plan landed already: a report or owner notes that cannot be written are told in the note, they do not fail the landing.
@@ -550,7 +603,7 @@ async function reportLanding(plan: PlanState, waves: WaveFile[], landed: Landing
     const scope = { waves: covered.map((candidate) => candidate.declaration.id), ownerNotes: ownerNotes.appended };
     const landingCard = await planCard(plan.plan, scope).catch((error: unknown) => card("plan", "quiet", landing, { text: `summary failed: ${errorText(error)}` }));
     const renderFailure = landed.renderError === null ? "" : `; ${landed.renderError}`;
-    await noteToSupervisor(wave.declaration.id, `${landing}${renderFailure}${reportFailure}${ownerNotes.failure}`, null, "plan", landingCard);
+    await noteToSupervisor(wave.declaration.id, `${landing}${renderFailure}${recordFailure}${reportFailure}${ownerNotes.failure}`, null, "plan", landingCard);
   }
   try {
     await startApprovedPlan(plan.brainstormRepo, planNameOf(plan.plan), { origin, env });

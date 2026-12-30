@@ -1,12 +1,16 @@
 /**
- * A plan's landing by `plans.finish` (`plan-landing.ts`): what refuses it, what stops it, its fix waves, and how one whose
- * process was killed is finished, over real git repos.
+ * A plan's landing by `plans.finish` (`plan-landing.ts`): what refuses it, what stops it, its fix waves, what it records of
+ * its commits, and how one whose process was killed is finished, over real git repos.
  */
 import { describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expectError, factoryGit, git, until } from "../base/base-test-kit.ts";
-import { approvedPlanStore, caseDir, recordById, stateEntry, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, caseDir, fakeRecord, recordById, stateEntry, TASK_ENTRY, useCoreFixture } from "../task/core-test-kit.ts";
+import { factoryHome } from "../base/home.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
+import { orchestratorHome } from "../wave/orchestrator-session.ts";
+import { writeStartedTask } from "../wave/wave-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { DEFAULT_PROTECTED, parseFactoryConfig } from "../base/config.ts";
 import { runCommand } from "../base/run.ts";
@@ -413,6 +417,57 @@ describe("plans.finish on a landing stop", () => {
     for (const { to } of [ahead, one, between, two]) expect(await holds(plan, plan.target, to)).toBe(true);
   });
 
+  /** Declares the task `key` in the wave and starts it, its session resting in `state`; answers it as a coder of a landed commit. */
+  async function startedTask(plan: PlanState, wave: string, key: string, state: "done" | "cancelled") {
+    const task = { ...fakeRecord(crypto.randomUUID(), plan.repo), wave, plan: plan.plan };
+    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key, title: `feat: ${key}`, request: "r", after: [], id: task.id }] });
+    await writeStartedTask(task, key, [{ type: "session", version: 3, id: task.sessionId, cwd: plan.repo }, TASK_ENTRY, stateEntry(state)]);
+    return { task: task.id, session: task.sessionId };
+  }
+
+  test("each commit of a landing leads to its waves, goals, orchestrator, coders and original commits", async () => {
+    const repo = await registeredRepo();
+    const { plan } = await approvedPlanStore(repo);
+    /** A merged wave with one merged task and its one original commit. */
+    const workedWave = async (name: string, goal?: string) => {
+      const wave = await mergedWave(plan, name, { goal });
+      const coder = await startedTask(plan, wave.id, name, "done");
+      return { ...wave, coder, original: headOf(plan, `${wave.to}^2`) };
+    };
+    const ahead = await workedWave("ahead");
+    const one = await workedWave("one", "specification-1");
+    await startedTask(plan, one.id, "dropped", "cancelled");
+    const between = await workedWave("between");
+    await appendWaveEvent(between.id, { kind: "orchestrator_launch", agent: { tier: "big", model: "test/orchestrator", thinking: null } });
+    const two = await workedWave("two", "specification-2");
+    const before = headOf(plan, plan.target);
+
+    const { commit: landed } = await finish(plan);
+
+    const [, goalTwo, goalOne] = git(plan.repo, "rev-list", "--topo-order", `${before}..${plan.target}`).split("\n");
+    const of = (waves: (typeof one)[]) => ({ waves: waves.map(({ id }) => id), coders: waves.map(({ coder }) => coder), originals: waves.map(({ original }) => original) });
+    const common = { repo, target: plan.target, plan: plan.plan };
+    expect(await readLandedCommit(repo, goalOne)).toMatchObject({
+      ...common,
+      ...of([one, ahead, between]),
+      kind: "goal",
+      goals: ["specification-1"],
+      orchestrator: orchestratorHome(between.id).sessionId,
+      originals: [ahead.original, one.original, between.original],
+    });
+    expect(await readLandedCommit(repo, goalTwo)).toMatchObject({ ...common, ...of([two]), kind: "goal", goals: ["specification-2"], orchestrator: null });
+    expect(await readLandedCommit(repo, landed)).toMatchObject({
+      ...common,
+      kind: "plan",
+      waves: [ahead, one, between, two].map(({ id }) => id),
+      goals: ["specification-1", "specification-2"],
+      orchestrator: null,
+      coders: [],
+      originals: [],
+    });
+    for (const { original } of [ahead, one, between, two]) expect(await holds(plan, plan.target, original)).toBe(true);
+  });
+
   test("a landing that had to wait, one asked again and one after further waves make no goal commit twice", async () => {
     const { plan } = await approvedPlanStore(await registeredRepo());
     commit(plan.worktree, "a.txt", "planned\n");
@@ -547,6 +602,8 @@ describe("plans.finish on a landing stop", () => {
     expect(git(upstream, "rev-parse", plan.target)).not.toBe(headOf(plan, plan.target));
 
     const intent = await readLandingIntent(plan.plan);
+    // As if the process had died before it recorded who made the commits.
+    rmSync(join(factoryHome(), "landed-commits.jsonl"), { force: true });
     for (let attempt = 1; attempt <= 2; attempt++) await finish(plan);
 
     const landed = headOf(plan, plan.target);
@@ -554,6 +611,9 @@ describe("plans.finish on a landing stop", () => {
     expect(landedTip).toBe(tip);
     expect(titlesSince(plan, beforeLanding)).toEqual([`Merge plan ${plan.branch}`, "feat: w1"]);
     expect(intent).toMatchObject({ commit: landed, goalCommits: [{ commit: goalCommit, waves: [wave] }] });
+    // Only a commit recorded once is found.
+    expect(await readLandedCommit(repo, goalCommit)).toMatchObject({ kind: "goal", waves: [wave], goals: ["specification-1"] });
+    expect(await readLandedCommit(repo, landed)).toMatchObject({ kind: "plan", waves: [wave], goals: ["specification-1"] });
     expect(git(upstream, "rev-parse", plan.target)).toBe(landed);
     await until(() => existsSync(hookRuns));
     expect(readFileSync(hookRuns, "utf8")).toBe(`${landed}\n`);
