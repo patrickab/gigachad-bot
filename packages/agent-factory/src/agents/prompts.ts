@@ -63,7 +63,7 @@ export const PROMPT_ORCHESTRATOR = `${protocolText("orchestrator")}
 - ${PROMPT_CODER_TIERS}`;
 
 /** The line every role's map parts carry. */
-export const MAP_READ_LINE = "\`map_read\` gives more of the map, by directory or by file, at three detail levels: summary, description and full; one directory in \`directories\` with \`files: true\` lists every file below it.";
+export const MAP_READ_LINE = "\`map_read\` gives more of the map, by directory or by file, at three detail levels: short (one line, for a directory also one per own file), reduced (all written text) and full (also imports and interfaces); one directory in \`directories\` with \`files: true\` lists every file below it.";
 
 /** The line every coder's first message ends with. */
 export const CODER_REQUEST_LINE = "This request names what to read; read no other documentation. Ignore diagnostics about lines you did not change.";

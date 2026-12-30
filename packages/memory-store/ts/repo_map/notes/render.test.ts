@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { noteLines, renderNote, stateMarker } from "./render.ts";
+import { noteLines, renderNote, renderWrittenNote, stateMarker } from "./render.ts";
 import type { FileNote, NoteRead } from "./types.ts";
 
 function fullNote(fields: Partial<FileNote> = {}): FileNote {
@@ -32,12 +32,10 @@ function read(fields: Partial<NoteRead> = {}): NoteRead {
   };
 }
 
-test("a read with a full note shows every part, its metadata, imports and importers", () => {
+test("a read shows every part of its note but summary and entry, which its heading shows, its metadata, imports and importers", () => {
   const text = renderNote(read());
   const note = fullNote();
   const parts = [
-    "ts/git.ts",
-    note.summary,
     "Starts every git process.",
     "Nothing else does.",
     ...note.consumes,
@@ -55,7 +53,14 @@ test("a read with a full note shows every part, its metadata, imports and import
     "ts/index.ts",
   ];
   for (const part of parts) expect(text).toContain(part);
-  expect(text.endsWith("\n")).toBe(true);
+  expect(text).not.toContain(note.summary);
+});
+
+test("the written note is the state and the whole note, without content hash, imports and importers", () => {
+  const text = renderWrittenNote(read({ status: { state: "stale" }, carriedFrom: "ts/old-git.ts" }));
+  const note = fullNote();
+  for (const part of ["stale", note.version, "Nothing else does.", ...note.consumes, ...note.facts, "ts/old-git.ts"]) expect(text).toContain(part);
+  for (const absent of ["ab12cd34", "ts/types.ts", "ts/cli.ts"]) expect(text).not.toContain(absent);
 });
 
 test("a check state names its changed imports and a stale state differs from current", () => {
@@ -79,9 +84,9 @@ test("empty optional lists leave no heading behind", () => {
   }
 });
 
-test("a file without note says none exists and shows its header summary", () => {
+test("a file without note says none exists", () => {
   const text = renderNote(read({ note: null, summary: "The header's first line." }));
-  expect(text).toContain("The header's first line.");
+  expect(text).toContain("None written yet.");
   for (const absent of ["v-9c1e", "task-42", fullNote().summary]) expect(text).not.toContain(absent);
 });
 
@@ -112,7 +117,6 @@ test("a carried note names its earlier path; a read without carriedFrom renders 
 test("a note with an entry shows its entry line; a note without entry renders as before", () => {
   const withEntry = fullNote({ entry: "Backend app" });
   expect(noteLines(withEntry).join("\n")).toContain("Backend app");
-  expect(renderNote(read({ note: withEntry }))).toContain("Backend app");
   const withoutEntryLine = noteLines(withEntry).filter((line) => !line.includes("Backend app"));
   expect(noteLines(fullNote())).toEqual(withoutEntryLine);
 });

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { DirectoryMapView, FileInterface, FileMapView, FileNote, Overview } from "../../index.ts";
-import type { MapNode } from "../types.ts";
+import type { FileInterface, FileNote, Overview } from "../../index.ts";
+import type { DirectoryPage, MapNode, NodePage } from "../types.ts";
 import { directoryNode, fileNode, note } from "./test-fixtures.ts";
 import { type PageContext, pageHtml, pendingPageHtml } from "./wiki-lib.ts";
 
@@ -95,13 +95,12 @@ test("pageHtml of a file shows every section, escapes every single-line string a
     useCount: 4,
     useCountByImporter: { [FILE_MARKUP.importer]: 4 },
   });
-  const page: FileMapView = {
+  const page: NodePage = {
     kind: "file",
     path: FILE_MARKUP.path,
     status,
     summary: FILE_MARKUP.summary,
     entry: FILE_MARKUP.entry,
-    description,
     full: {
       path: FILE_MARKUP.path,
       status,
@@ -132,9 +131,9 @@ test("pageHtml of a file shows every section, escapes every single-line string a
 
 test("pageHtml of a file without note shows its header comment's line, and of an unexplored file that it has neither", () => {
   const full = { path: "a.ts", status: { state: "current" as const }, summary: "Header line.", note: null, imports: [], importedBy: [], contentHash: null };
-  const withHeader: FileMapView = { kind: "file", path: "a.ts", status: full.status, summary: full.summary, full, interfaces: [] };
+  const withHeader: NodePage = { kind: "file", path: "a.ts", status: full.status, summary: full.summary, full, interfaces: [] };
   const unexploredFull = { ...full, status: { state: "unexplored" as const }, summary: null };
-  const unexplored: FileMapView = { ...withHeader, status: unexploredFull.status, summary: null, full: unexploredFull };
+  const unexplored: NodePage = { ...withHeader, status: unexploredFull.status, summary: null, full: unexploredFull };
   const context = everyNodeContext(fakeMarkdownRenderer().render);
 
   expect(pageHtml(withHeader, context)).toContain("Header line.");
@@ -174,12 +173,11 @@ test("pageHtml of a directory shows every section, escapes every single-line str
       { kind: "child_removed", path: `${directory}/${DIRECTORY_MARKUP.staleChild}` },
     ],
   };
-  const page: DirectoryMapView = {
+  const page: DirectoryPage = {
     kind: "directory",
     path: directory,
     state: "stale",
     summary: null,
-    description: text,
     full: {
       overview,
       subdirectories: [{ path: `${directory}/${DIRECTORY_MARKUP.subdirectory}`, state: "current", summary: DIRECTORY_MARKUP.subdirectorySummary }],
@@ -221,7 +219,7 @@ test("a path becomes a link exactly when the graph holds its node, directory ids
       { kind: "child_added", path: "src/lib" },
     ],
   };
-  const page: DirectoryMapView = {
+  const page: DirectoryPage = {
     kind: "directory",
     path: "src",
     state: "stale",
@@ -245,7 +243,7 @@ test("a path becomes a link exactly when the graph holds its node, directory ids
 
 test("state markers show for stale, check and unexplored entries, not for current ones", () => {
   const states = ["stale", "check", "unexplored", "current"] as const;
-  const page: DirectoryMapView = {
+  const page: DirectoryPage = {
     kind: "directory",
     path: "",
     state: "unexplored",

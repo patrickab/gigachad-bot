@@ -1,7 +1,7 @@
 /**
  * The map tools of every agent over the `repo-map` package: `map_read` and `map_write`.
  * - `map_read`: without a path the repository index (`files: true` adds each directory's files); a list of `directories`
- *   or of `files` answers their views at the context's commit (default detail: full for one path, description for several);
+ *   or of `files` answers their views at the context's commit (default detail: full for one path, reduced for several);
  *   one directory with `files` true or false answers the index of its subtree, with or without files;
  *   a test file or test directory has a view of its own, also for one directory with `files`; an unknown path is
  *   answered as unknown in its entry and fails nothing else; a long answer comes in parts (`diff-pages.ts`)
@@ -94,7 +94,7 @@ const lines = (description: string) => arr(str(), { description: `${description}
 /** The most notes one `map_write` batch takes. */
 const MAX_BATCH_NOTES = 150;
 
-const MAP_DETAILS = ["summary", "description", "full"] as const satisfies readonly MapDetail[];
+const MAP_DETAILS = ["short", "reduced", "full"] as const satisfies readonly MapDetail[];
 /** `usage` is a detail of the tool alone, never a default. */
 const READ_DETAILS = [...MAP_DETAILS, "usage"] as const;
 const READ_PARAMS = obj({
@@ -104,7 +104,7 @@ const READ_PARAMS = obj({
       description: `A list of files (${FILE_HINT}): their views, a file's full view holds the content hash a note write passes back; \`true\` without \`directories\`: the index with each directory's files; \`true\` or \`false\` with one directory: the index of everything below it, with or without files`,
     }),
   ),
-  detail: opt(oneOf(READ_DETAILS, { description: "Views: summary, description or full; default full for one path, description for several" })),
+  detail: opt(oneOf(READ_DETAILS, { description: "Views: short (one line, for a directory also one per own file), reduced (all written text) or full (also imports and interfaces); default full for one path, reduced for several" })),
   part: opt(int({ minimum: 1, description: "Which part of a long answer; default 1" })),
 });
 type ReadParams = Static<typeof READ_PARAMS>;
@@ -207,18 +207,19 @@ async function readMap(params: ReadParams, location: MapLocation, reader: MapUse
     const subtree = subtreeIndexOf(index, directory);
     if (!("kind" in subtree)) {
       const start = subtree.directories.find(({ path }) => path === directory);
-      const shown: MapUseTarget = { target: "directory", path: directory, level: "summary", state: mapTextState(start?.state ?? "unexplored") };
+      const shown: MapUseTarget = { target: "directory", path: directory, level: "short", state: mapTextState(start?.state ?? "unexplored") };
       return answer(renderRepositoryIndex(subtree), files === true ? [shown] : []);
     }
     // A directory the index lacks may hold tests, which have a view of their own
-    const testDetail = files ? "full" : "description";
-    const entries = await readMapViews(cwd, { directories: [directory], detail: testDetail }, { store, commit });
+    const testDetail = files ? "full" : "reduced";
+    const entries = await readMapViews(cwd, [{ kind: "directory", path: directory, detail: testDetail }], { store, commit });
     return answer(renderMapViews(entries), shownTargets(entries, testDetail));
   }
   const paths = directories?.map(directoryPath) ?? fileList!;
-  const viewDetail = detail ?? (paths.length === 1 ? "full" : "description");
-  const request: MapViewRequest = directories !== undefined ? { directories: paths, detail: viewDetail } : { files: paths, detail: viewDetail };
-  const entries = await readMapViews(cwd, request, { store, commit });
+  const viewDetail = detail ?? (paths.length === 1 ? "full" : "reduced");
+  const kind = directories !== undefined ? "directory" : "file";
+  const requests = paths.map((path): MapViewRequest => ({ kind, path, detail: viewDetail }));
+  const entries = await readMapViews(cwd, requests, { store, commit });
   return answer(renderMapViews(entries), shownTargets(entries, viewDetail));
 }
 
@@ -340,7 +341,8 @@ const MAP_READ: MapToolDefinition<ReadParams> = {
   description: `Read the repository's map.
 - Without params: the repository index, every directory with its summary; \`files: true\` adds each directory's files
 - One directory in \`directories\` with \`files\` true or false: everything nested below it, as an index of directories with or without their files
-- \`directories\` or \`files\` (a list, never both): their views at \`detail\` summary, description or full; default full for one path, description for several
+- \`directories\` or \`files\` (a list, never both): their views at \`detail\` short, reduced or full; default full for one path, reduced for several
+  - short: one line, for a directory also one per own file; reduced: all written text; full: also imports and interfaces
   - A directory's full view: its overview with version and stale reasons, its own files with their states, direct subdirectories, entry points and imports
   - A file's full view: its note with the content hash a note write passes back
   - An unknown path is answered as unknown in its entry

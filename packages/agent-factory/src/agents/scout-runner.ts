@@ -39,7 +39,7 @@ const mapEntryName = (path: string) => path || "(the root)";
 
 /**
  * The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the directories it may write (the index of
- * directories and their description views at its declaration's commit, an overview it may write whole), concern, numbered questions and the report
+ * directories and their reduced views at its declaration's commit, an overview it may write whole), concern, numbered questions and the report
  * budget of its length; and the map views it delivered.
  */
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: MapUseTarget[] }> {

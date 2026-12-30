@@ -62,7 +62,7 @@ test("map_read answers the index, with files on request, which alone is recorded
   expect(index).toContain("SRC-SUMMARY");
   expect(index).not.toContain("a.ts");
   expect((await tools.read({ files: true })).content[0].text).toContain("a.ts");
-  expect(await readsOf(PLAN)).toEqual([["directory", "", "summary", "none"]]);
+  expect(await readsOf(PLAN)).toEqual([["directory", "", "short", "none"]]);
 });
 
 test("each folder, file, usage and index read is recorded once with its level and the reader's session and run, an unknown path is not", async () => {
@@ -83,10 +83,10 @@ test("each folder, file, usage and index read is recorded once with its level an
 
   expect(await readsOf(PLAN)).toEqual([
     ["directory", "src", "full", "current"],
-    ["file", "src/a.ts", "description", "current"],
-    ["file", "test/d.test.ts", "description", null],
+    ["file", "src/a.ts", "reduced", "current"],
+    ["file", "test/d.test.ts", "reduced", null],
     ["file", "src/a.ts", "usage", null],
-    ["directory", "src", "summary", "current"],
+    ["directory", "src", "short", "current"],
     ["directory", "test", "full", null],
   ]);
   const reads = (await readMapUse(PLAN)).filter((use) => use.kind === "read");
@@ -188,19 +188,19 @@ test("a structured overview is written, read in full, confirmed, and refused on 
   expect(writes).toEqual(["replace", "confirm", "refused"]);
 });
 
-test("a directories list logs one read per found directory and answers an unknown one as unknown; several default to description", async () => {
+test("a directories list logs one read per found directory and answers an unknown one as unknown; several default to reduced", async () => {
   const repo = repoWithSource();
   const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
-  const written = await tools.write({ directory: "src", ...SRC_OVERVIEW });
+  await tools.write({ directory: "src", ...SRC_OVERVIEW });
 
   const views = (await tools.read({ directories: ["src", "missing", ""] })).content[0].text;
   expect(views).toContain("SRC-DESCRIPTION");
   expect(views).toContain("unknown");
-  expect(views).not.toContain(written.details!.version!);
+  expect(views).not.toContain("A-HEADER");
 
   expect(await readsOf(PLAN)).toEqual([
-    ["directory", "src", "description", "current"],
-    ["directory", "", "description", "none"],
+    ["directory", "src", "reduced", "current"],
+    ["directory", "", "reduced", "none"],
   ]);
 });
 

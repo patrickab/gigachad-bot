@@ -43,7 +43,7 @@ async function mapRepo(): Promise<string> {
   return repo;
 }
 
-test("taskMap: the index of directories only and the description views of the task's directories, a new folder's file maps to its parent, none = the root", async () => {
+test("taskMap: the index of directories only and the reduced views of the task's directories, a new folder's file maps to its parent, none = the root", async () => {
   const repo = await mapRepo();
 
   const filesTask = await taskMap(repo, ["src/pi/b.ts", "src/a.ts"]);
@@ -51,20 +51,21 @@ test("taskMap: the index of directories only and the description views of the ta
   expect(filesTask.inputs.mapIndex).not.toContain("b.ts");
   expect(filesTask.inputs.mapViews).toContain("PI-OVERVIEW");
   expect(filesTask.inputs.mapViews).toContain("SRC-OVERVIEW");
-  expect(filesTask.inputs.mapViews).not.toContain("ROOT-OVERVIEW");
+  expect(filesTask.inputs.mapViews).toContain("What src/pi/ is for.");
+  for (const absent of ["ROOT-OVERVIEW", "b.ts", "Imports from"]) expect(filesTask.inputs.mapViews).not.toContain(absent);
   expect(filesTask.delivered).toEqual([
-    { target: "directory", path: "src/pi", level: "description", state: "current" },
-    { target: "directory", path: "src", level: "description", state: "stale" },
+    { target: "directory", path: "src/pi", level: "reduced", state: "current" },
+    { target: "directory", path: "src", level: "reduced", state: "stale" },
   ]);
 
   const newFolderTask = await taskMap(repo, ["src/fresh/x.ts", "lib/"]);
   expect(newFolderTask.delivered).toEqual([
-    { target: "directory", path: "src", level: "description", state: "stale" },
-    { target: "directory", path: "lib", level: "description", state: "none" },
+    { target: "directory", path: "src", level: "reduced", state: "stale" },
+    { target: "directory", path: "lib", level: "reduced", state: "none" },
   ]);
 
   const rootTask = await taskMap(repo, []);
-  expect(rootTask.delivered).toEqual([{ target: "directory", path: "", level: "description", state: "current" }]);
+  expect(rootTask.delivered).toEqual([{ target: "directory", path: "", level: "reduced", state: "current" }]);
   expect(rootTask.inputs.mapViews).toContain("ROOT-OVERVIEW");
 });
 
@@ -157,7 +158,7 @@ test("goalMap of a goal with findings cuts the views at the first that passes th
   expect(await deliveredDirectories(repo, `Findings 1 2 3 4 5 6 7 of ${log}`)).toEqual(long.slice(0, 5));
 });
 
-test("goalMap of a goal without findings: full views of the directories named outside Constraints, short ones of those only Constraints names", async () => {
+test("goalMap of a goal without findings: full views of the directories named outside Constraints, reduced ones of those only Constraints names", async () => {
   const repo = await mapRepo();
   const goal = "## Constraints\nKeep lib/ as it is.\n## Work\nChange src/pi/.";
 
@@ -165,7 +166,7 @@ test("goalMap of a goal without findings: full views of the directories named ou
 
   expect(map.delivered.map(({ path, level }) => [path, level])).toEqual([
     ["src/pi", "full"],
-    ["lib", "description"],
+    ["lib", "reduced"],
   ]);
   expect(map.inputs.mapViews).toContain("b.ts");
   expect(map.inputs.mapViews).not.toContain("c.ts");

@@ -215,9 +215,9 @@ test("plans.report and run/report.md answer the plan's map use: log counts, cite
 
   const page = (kind: "delivered" | "read", path: string, state: "current" | "stale" | "none"): MapUse => ({ kind, role: "coder", session: "s", run: "t", target: "directory", path, level: "full", state });
   // Named in the decision with a slash after it, as a directory is: a file view must not count as a cited page either.
-  const fileViews = (["delivered", "read"] as const).map((kind): MapUse => ({ kind, role: "coder", session: "s", run: "t", target: "file", path: "docs/guide", level: "description", state: "current" }));
+  const fileViews = (["delivered", "read"] as const).map((kind): MapUse => ({ kind, role: "coder", session: "s", run: "t", target: "file", path: "docs/guide", level: "reduced", state: "current" }));
   // A test directory has no page and no state: read or named in the decision, it counts for nothing.
-  const testDirectoryRead: MapUse = { kind: "read", role: "coder", session: "s", run: "t", target: "directory", path: "docs/guide", level: "description", state: null };
+  const testDirectoryRead: MapUse = { kind: "read", role: "coder", session: "s", run: "t", target: "directory", path: "docs/guide", level: "reduced", state: null };
   await recordMapUse(store, [...fileViews, testDirectoryRead]);
   expect("map" in ((await callAction("plans.report", { plan: store })) as object)).toBe(false);
 

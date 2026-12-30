@@ -59,7 +59,7 @@ export async function readNotes(repositoryDir: string, paths: readonly string[],
 export async function readNotesWithInterfaces(
   repositoryDir: string,
   paths: readonly string[],
-  options: NotesReadOptions = {},
+  options: TreeReadOptions = {},
 ): Promise<{ notes: Map<string, NoteRead>; interfaces: FileInterface[] }> {
   const { analyses, notes } = await notesRead(repositoryDir, paths, options);
   const interfaces = interfaceRows(analyses, new Set(notes.keys()));
@@ -70,7 +70,7 @@ export async function readNotesWithInterfaces(
 async function notesRead(
   repositoryDir: string,
   paths: readonly string[],
-  options: NotesReadOptions,
+  options: TreeReadOptions,
 ): Promise<{ analyses: Map<string, FileAnalysis>; notes: Map<string, NoteRead> }> {
   const read = await openTreeRead(repositoryDir, options);
   const treePaths = new Set(paths.filter((path) => read.files.has(path)));
@@ -82,8 +82,19 @@ async function notesRead(
   return { analyses, notes };
 }
 
+/** The content hash of each of `paths`, null for one that has no content or is no file of the read's tree. */
+export async function readContentHashes(
+  repositoryDir: string,
+  paths: readonly string[],
+  options: TreeReadOptions = {},
+): Promise<Map<string, ContentHash | null>> {
+  const read = await openTreeRead(repositoryDir, options);
+  const contentHashes = await read.contentHashes(paths);
+  return new Map(paths.map((path) => [path, contentHashes.get(path) ?? null] as const));
+}
+
 /** The entries of those `paths` that are files of the read's tree, sorted by path, each once. */
-export async function noteStates(repositoryDir: string, paths: readonly string[], options: NotesReadOptions = {}): Promise<FileEntry[]> {
+export async function noteStates(repositoryDir: string, paths: readonly string[], options: TreeReadOptions = {}): Promise<FileEntry[]> {
   const read = await openTreeRead(repositoryDir, options);
   const store = await resolveStore(repositoryDir, options);
   const treePaths = [...new Set(paths)].filter((path) => read.files.has(path)).sort();

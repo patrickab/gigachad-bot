@@ -3,11 +3,11 @@
  * they deliver for the map-use log (`deliveredUses`, `map-use.ts`; the index counts as no delivery):
  * - `goalMap` (orchestrator, architect, planner): the index of directories only, and views chosen by the goal; its
  *   `full` views hold the interface lists unless the caller leaves them out, as the orchestrator does:
- *   - findings named by number with file evidence: `description` views, within a token budget, of the directories named
+ *   - findings named by number with file evidence: `reduced` views, within a token budget, of the directories named
  *     outside the Constraints sections, then of the evidence
- *   - else `full` views of the directories named outside Constraints, `description` views of those only named there
+ *   - else `full` views of the directories named outside Constraints, `reduced` views of those only named there
  * - `goalNamesMapDirectory`: whether a goal names any directory, Constraints included; the orchestrator's model tier depends on it
- * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `description` views of the task's
+ * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `reduced` views of the task's
  *   directories, and the repository owner's writer instructions for file notes (only the scout's context takes them);
  *   an overview a scout may write is shown whole, with the version a write names
  * - A map or instructions that cannot be read never fail a launch: the part names the error
@@ -79,9 +79,9 @@ function nearestMapDirectory(directory: DirectoryPath, mapDirectories: ReadonlyS
   return candidate;
 }
 
-/** The `description` views of `directories`, each a directory of `read`. */
-function descriptionViewsOf(read: Pick<DirectoriesRead, "directories">, directories: readonly DirectoryPath[]): DirectoryMapView[] {
-  return directories.map((directory) => directoryMapViewOf(read, directory, "description") as DirectoryMapView);
+/** The `reduced` views of `directories`, each a directory of `read`. */
+function reducedViewsOf(read: Pick<DirectoriesRead, "directories">, directories: readonly DirectoryPath[]): DirectoryMapView[] {
+  return directories.map((directory) => directoryMapViewOf(read, directory, "reduced") as DirectoryMapView);
 }
 
 /** The `full` views of `directories`, each a directory of `snapshot`. */
@@ -93,7 +93,7 @@ const withoutInterfaceLists = (views: readonly DirectoryMapView[]): DirectoryMap
 
 /** What a launch context delivers with `view`; one shown without its interface lists counts as full. */
 function deliveredView({ path, state, full }: DirectoryMapView): MapUseTarget {
-  return { target: "directory", path, level: full === undefined ? "description" : "full", state: mapTextState(state) };
+  return { target: "directory", path, level: full === undefined ? "reduced" : "full", state: mapTextState(state) };
 }
 
 /** The index and the views rendered, with what the views deliver. */
@@ -129,7 +129,7 @@ async function writerInstructionsInput(dir: string): Promise<string | undefined>
 
 /**
  * The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories
- * and the `description` views of the task's directories; and the writer instructions.
+ * and the `reduced` views of the task's directories; and the writer instructions.
  * - A path's directory: itself when it ends in `/` or is a directory, else its dirname; then its nearest ancestor that
  *   is a directory of the map, so a folder the task creates counts as its existing parent
  * - `writableDirectories` (a scout's): their overviews are shown whole, with version and stale reasons
@@ -155,7 +155,7 @@ async function taskDirectoriesMap(
       return nearestMapDirectory(isDirectory ? trimmed : parentOf(trimmed), mapDirectories);
     };
     const taskDirectories = paths.length === 0 ? [ROOT_DIRECTORY] : [...new Set(paths.map(taskDirectory))];
-    const views = descriptionViewsOf(read, taskDirectories);
+    const views = reducedViewsOf(read, taskDirectories);
     return mapContext(repositoryIndexOf(read, { files: false }), views, renderTaskViews(read, views, writableDirectories));
   } catch (error) {
     return unreadableMap(error);
@@ -188,7 +188,7 @@ export async function agentMapView(dir: string, role: MapViewRole): Promise<MapA
     } else {
       const read = await readDirectories(dir, options);
       index = repositoryIndexOf(read, { files: false });
-      views = descriptionViewsOf(read, directoryPathsOf(read));
+      views = reducedViewsOf(read, directoryPathsOf(read));
     }
   } catch (error) {
     const note = `No map: it could not be read (${errorText(error)}).`;
@@ -269,10 +269,10 @@ function goalViews(snapshot: RepositorySnapshot, goal: string, findings: readonl
   const evidenced = evidenceDirectories(snapshot, findings);
   if (evidenced.length > 0) {
     const directories = [...new Set([...namedOutsideConstraints, ...evidenced])];
-    return viewsWithinBudget(descriptionViewsOf(snapshot, directories), FINDING_VIEWS_MAX_TOKENS);
+    return viewsWithinBudget(reducedViewsOf(snapshot, directories), FINDING_VIEWS_MAX_TOKENS);
   }
   const namedOnlyInConstraints = goalDirectories(snapshot, goal).filter((directory) => !namedOutsideConstraints.includes(directory));
-  return [...fullViewsOf(snapshot, namedOutsideConstraints), ...descriptionViewsOf(snapshot, namedOnlyInConstraints)];
+  return [...fullViewsOf(snapshot, namedOutsideConstraints), ...reducedViewsOf(snapshot, namedOnlyInConstraints)];
 }
 
 /**

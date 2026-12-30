@@ -6,19 +6,19 @@ import { createHash, randomUUID } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { listRepositories, readRepository } from "../index.ts";
-import type { DirectoryView, FileView, KnownRepository, MapViewEntry, MapViewRequest, Overview, RepositorySnapshot, StoreOptions } from "../index.ts";
+import type { DirectoryPath, DirectoryView, FileView, KnownRepository, MapViewRequest, Overview, RepositorySnapshot, StoreOptions } from "../index.ts";
 import { createSnapshotKeeper } from "../notes/kept-snapshot.ts";
 import { contentHashOnDisk } from "../notes/read.ts";
-import { directoryMapViewOf, directoryStateOf, fullFileMapViewOf, interfacesOfFile } from "../views/views.ts";
+import { directoryMapViewOf, directoryStateOf, fullFileViewOf, interfacesOfFile } from "../views/views.ts";
 import { compareCodeUnits, parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import { directoryId, ROOT_ID, type RepositorySummary, summarizeGraph } from "./client-lib.ts";
-import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchIndex } from "./types.ts";
+import type { DirectoryNode, DirectoryPage, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchIndex } from "./types.ts";
 
 /** The full view of what a node id names: an id ending with "/" is a directory, any other a file. */
 export function viewRequestOf(nodeId: string): MapViewRequest {
-  if (nodeId === ROOT_ID) return { directories: [ROOT_DIRECTORY], detail: "full" };
-  if (nodeId.endsWith("/")) return { directories: [nodeId.slice(0, -1)], detail: "full" };
-  return { files: [nodeId], detail: "full" };
+  if (nodeId === ROOT_ID) return { kind: "directory", path: ROOT_DIRECTORY, detail: "full" };
+  if (nodeId.endsWith("/")) return { kind: "directory", path: nodeId.slice(0, -1), detail: "full" };
+  return { kind: "file", path: nodeId, detail: "full" };
 }
 
 /** An overview's text after its summary. */
@@ -96,14 +96,8 @@ export class NodeNotFoundError extends Error {
   }
 }
 
-function unknownEntry(path: string): MapViewEntry {
-  return { kind: "unknown", path };
-}
-
-/** Throws NodeNotFoundError for an entry that is no node of the map: unknown or a test. */
-function pageOf(entry: MapViewEntry, nodeId: string): NodePage {
-  if (entry.kind !== "file" && entry.kind !== "directory") throw new NodeNotFoundError(`"${nodeId}" names no node of the map`);
-  return entry;
+function nodeNotFound(nodeId: string): NodeNotFoundError {
+  return new NodeNotFoundError(`"${nodeId}" names no node of the map`);
 }
 
 /** Everything a static copy holds of one repository, from one read of its map. */
@@ -219,11 +213,21 @@ export function createRepositoryReader(root?: string): RepositoryReader {
 }
 
 async function snapshotPageOf(snapshot: RepositorySnapshot, checkoutDir: string, nodeId: string): Promise<NodePage> {
-  const request = viewRequestOf(nodeId);
-  if ("directories" in request) return pageOf(directoryMapViewOf(snapshot, request.directories[0]!, "full"), nodeId);
-  const path = request.files[0]!;
+  const { kind, path } = viewRequestOf(nodeId);
+  if (kind === "directory") return directoryPageOf(snapshot, path, nodeId);
   const file = snapshot.files.find((candidate) => candidate.path === path);
-  if (file === undefined) return pageOf(unknownEntry(path), nodeId);
+  if (file === undefined) throw nodeNotFound(nodeId);
   const noteRead = { ...file, contentHash: await contentHashOnDisk(checkoutDir, path) };
-  return fullFileMapViewOf(noteRead, snapshot.interfaces);
+  return fullFileViewOf(noteRead, snapshot.interfaces);
+}
+
+/** The full view of a directory without the folder IDs in it, which are never stored and a static copy would keep. */
+function directoryPageOf(snapshot: RepositorySnapshot, directory: DirectoryPath, nodeId: string): DirectoryPage {
+  const view = directoryMapViewOf(snapshot, directory, "full");
+  if (view.kind !== "directory" || view.full === undefined) throw nodeNotFound(nodeId);
+  const { id: _id, full, ...page } = view;
+  const subdirectories = full.subdirectories.map(({ id: _childId, ...child }) => child);
+  const importsFrom = full.importsFrom.map(({ path }) => path);
+  const importedBy = full.importedBy.map(({ path }) => path);
+  return { ...page, full: { ...full, subdirectories, importsFrom, importedBy } };
 }

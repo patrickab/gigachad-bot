@@ -1,16 +1,15 @@
 import { expect, test } from "bun:test";
-import { renderNote } from "../notes/render.ts";
 import type { FileInterface, NoteRead } from "../notes/types.ts";
 import type { Overview } from "../types.ts";
 import type { FileUsage } from "../usage.ts";
 import { renderFileUsages, renderMapViews, renderRepositoryIndex } from "./render.ts";
-import type { DirectoryMapView, FileMapView, MapViewEntry, RepositoryIndex } from "./types.ts";
+import type { DirectoryMapView, FileMapView, IndexFile, MapDetail, MapViewEntry, RepositoryIndex } from "./types.ts";
 
 const index: RepositoryIndex = {
   directories: [
-    { path: "", state: "current", summary: "The root.", files: [{ path: "README.md", status: { state: "current" }, summary: "Readme." }] },
-    { path: "app", state: "stale", summary: "The app.", files: [{ path: "app/main.ts", status: { state: "unexplored" }, summary: null }] },
-    { path: "lib", state: "unexplored", summary: null, files: [] },
+    { path: "", id: "e3b", state: "current", summary: "The root.", files: [{ path: "README.md", status: { state: "current" }, summary: "Readme." }] },
+    { path: "app", id: "a17", state: "stale", summary: "The app.", files: [{ path: "app/main.ts", status: { state: "unexplored" }, summary: null }] },
+    { path: "lib", id: "39e", state: "unexplored", summary: null, files: [] },
   ],
 };
 
@@ -22,16 +21,16 @@ const noteRead: NoteRead = {
     summary: "The app.",
     entry: "Backend app",
     description: "Starts the server.",
-    consumes: [],
-    provides: [],
-    invariants: [],
-    state: [],
-    facts: [],
+    consumes: ["the database"],
+    provides: ["the routes"],
+    invariants: ["one server per port"],
+    state: ["the open sockets"],
+    facts: ["starts twice in tests"],
     version: "nv-1",
     author: { role: "coder", id: "c-1" },
     time: "2025-01-02T03:04:05.000Z",
   },
-  imports: [],
+  imports: ["core/db.ts"],
   importedBy: ["lib/util.ts"],
   contentHash: "ab12cd34",
 };
@@ -45,9 +44,33 @@ const staleOverview: Overview = {
   stale: [{ kind: "file_added", path: "app/new.ts" }],
 };
 
-function fileView(detail: "summary" | "description"): FileMapView {
-  const view: FileMapView = { kind: "file", path: "app/main.ts", status: { state: "current" }, summary: "The app." };
-  return detail === "summary" ? view : { ...view, description: "Starts the server." };
+function fileView(detail: MapDetail): FileMapView {
+  const view: FileMapView = { kind: "file", path: "app/main.ts", directoryId: "a17", status: { state: "current" }, summary: "The app.", entry: "Backend app" };
+  if (detail === "short") return view;
+  return detail === "reduced" ? { ...view, note: noteRead.note } : { ...view, full: noteRead, interfaces: interfaceRows };
+}
+
+const ownFiles: IndexFile[] = [
+  { path: "app/extra.ts", status: { state: "unexplored" }, summary: null },
+  { path: "app/main.ts", status: { state: "stale" }, summary: "The app.", entry: "Backend app" },
+];
+const ownFileLines = ["- app/extra.ts — ?", "- app/main.ts — ! The app. (entry: Backend app)"];
+
+function directoryView(detail: MapDetail): DirectoryMapView {
+  const view: DirectoryMapView = { kind: "directory", path: "app", id: "a17", state: "stale", summary: "The app." };
+  if (detail === "short") return { ...view, files: ownFiles };
+  const parts = { ...staleOverview.parts, boundaries: ["Not the database."], whereToChange: [{ change: "Routes", paths: ["app/routes.ts"] }] };
+  const overview: Overview = { ...staleOverview, parts };
+  if (detail === "reduced") return { ...view, overview };
+  const full = {
+    overview,
+    subdirectories: [{ path: "app/core", id: "0c1", state: "unexplored" as const, summary: null }],
+    files: ownFiles,
+    entryPoints: ["app/main.ts"],
+    importsFrom: [{ path: "core", id: "d1e" }],
+    importedBy: [{ path: "", id: "e3b" }],
+  };
+  return { ...view, full, testDirectories: [{ path: "app/test", id: "9f0" }], interfaces: interfaceRows };
 }
 
 test("an index without files holds one line per directory", () => {
@@ -58,15 +81,17 @@ test("an index without files holds one line per directory", () => {
 test("the index renders as nested bullets under the root title, unexplored marked ? and stale !, a bare name where marker and summary are empty", () => {
   const nestedIndex: RepositoryIndex = {
     directories: [
-      { path: "", state: "current", summary: "The root.", files: [{ path: "README.md", status: { state: "current" }, summary: "Readme." }] },
+      { path: "", id: "e3b", state: "current", summary: "The root.", files: [{ path: "README.md", status: { state: "current" }, summary: "Readme." }] },
       {
         path: "app",
+        id: "a17",
         state: "stale",
         summary: "The app.",
         files: [{ path: "app/main.ts", status: { state: "unexplored" }, summary: null, entry: "Backend app" }],
       },
       {
         path: "app/core",
+        id: "0c1",
         state: "current",
         summary: null,
         files: [
@@ -74,27 +99,27 @@ test("the index renders as nested bullets under the root title, unexplored marke
           { path: "app/core/cli.ts", status: { state: "current" }, summary: null, entry: "Command line" },
         ],
       },
-      { path: "lib", state: "unexplored", summary: null, files: [] },
+      { path: "lib", id: "39e", state: "unexplored", summary: null, files: [] },
     ],
   };
   expect(renderRepositoryIndex(nestedIndex)).toBe(
     [
-      "- (repository root) — The root.",
+      "- (repository root) [e3b] — The root.",
       "  - README.md — Readme.",
-      "  - app/ — ! The app.",
+      "  - app/ [a17] — ! The app.",
       "    - main.ts — ? (entry: Backend app)",
-      "    - core/",
+      "    - core/ [0c1]",
       "      - util.ts",
       "      - cli.ts (entry: Command line)",
-      "  - lib/ — ?",
+      "  - lib/ [39e] — ?",
       "",
     ].join("\n"),
   );
 });
 
 test("a mixed list renders every entry in order and an unknown one as a single line naming its path", () => {
-  const directory: DirectoryMapView = { kind: "directory", path: "lib", state: "unexplored", summary: null };
-  const entries: MapViewEntry[] = [fileView("summary"), { kind: "unknown", path: "nowhere/x.ts" }, directory];
+  const directory: DirectoryMapView = { kind: "directory", path: "lib", id: "39e", state: "unexplored", summary: null };
+  const entries: MapViewEntry[] = [fileView("short"), { kind: "unknown", path: "nowhere/x.ts" }, directory];
   const text = renderMapViews(entries);
   const unknownLines = text.split("\n").filter((line) => line.includes("nowhere/x.ts"));
   expect(unknownLines).toHaveLength(1);
@@ -104,63 +129,86 @@ test("a mixed list renders every entry in order and an unknown one as a single l
   expect(positions[0]).toBeGreaterThanOrEqual(0);
 });
 
-test("a summary view shows no description and a description view shows it", () => {
-  expect(renderMapViews([fileView("summary")])).not.toContain("Starts the server.");
-  expect(renderMapViews([fileView("description")])).toContain("Starts the server.");
-  const directory: DirectoryMapView = { kind: "directory", path: "app", state: "stale", summary: "The app." };
-  expect(renderMapViews([directory])).not.toContain("Runs the server.");
-  expect(renderMapViews([{ ...directory, description: "Runs the server." }])).toContain("Runs the server.");
+const linesOf = (view: MapViewEntry): string[] => renderMapViews([view]).trimEnd().split("\n");
+
+const NOTE_ITEMS = ["the database", "the routes", "one server per port", "the open sockets", "starts twice in tests"];
+
+test("a short view is one line, for a directory followed by one per own file", () => {
+  expect(linesOf(fileView("short"))).toEqual(["# app/main.ts [a17] — The app. (entry: Backend app)"]);
+  expect(linesOf(directoryView("short"))).toEqual(["# app/ [a17] — ! The app.", ...ownFileLines]);
 });
 
-test("a full file view is what renderNote gives for its read", () => {
-  const view: FileMapView = { ...fileView("description"), full: noteRead };
-  expect(renderMapViews([view])).toBe(renderNote(noteRead));
+test("a reduced file view shows the state with its reason and every part of the note, no import and no interface", () => {
+  const text = renderMapViews([fileView("reduced")]);
+  expect(text).toStartWith("# app/main.ts [a17] — The app. (entry: Backend app)\nStatus: current — the note matches the file\n");
+  for (const part of ["nv-1", "Starts the server.", ...NOTE_ITEMS]) expect(text).toContain(part);
+  for (const absent of ["core/db.ts", "lib/util.ts", "ab12cd34", "Interfaces"]) expect(text).not.toContain(absent);
 });
 
-test("a full directory view renders its where-to-change rows and no empty line for a missing description", () => {
-  const parts = { summary: "The app.", description: "", boundaries: [], whereToChange: [{ change: "Routes", paths: ["app/routes.ts"] }] };
-  const overview: Overview = { ...staleOverview, stale: [], parts };
-  const view: DirectoryMapView = {
-    kind: "directory",
-    path: "app",
-    state: "current",
-    summary: "The app.",
-    full: { overview, subdirectories: [], files: [], entryPoints: [], importsFrom: [], importedBy: [] },
-  };
-  const text = renderMapViews([view]);
-  expect(text).toContain("Where to change");
-  expect(text).toContain("- Routes: `app/routes.ts`");
+test("a full file view adds content hash, imports, importers and interfaces", () => {
+  const text = renderMapViews([fileView("full")]);
+  for (const part of ["nv-1", "Starts the server.", ...NOTE_ITEMS, "core/db.ts", "lib/util.ts", "ab12cd34", ...rowLines]) expect(text).toContain(part);
+});
+
+test("a reduced directory view shows the whole overview, no file, no import and no interface", () => {
+  const text = renderMapViews([directoryView("reduced")]);
+  for (const part of ["# app/ [a17] — ! The app.", "ov-7", "app/new.ts", "Runs the server.", "- Not the database.", "- Routes: `app/routes.ts`"]) {
+    expect(text).toContain(part);
+  }
+  for (const absent of ["app/main.ts", "app/extra.ts", "core/", "Imports from", "Imported by", "Interfaces"]) expect(text).not.toContain(absent);
+});
+
+test("a full directory view adds subdirectories, files, test directories, entry points, imports and interfaces, each directory with its ID", () => {
+  const lines = linesOf(directoryView("full"));
+  const reducedLines = linesOf(directoryView("reduced"));
+  expect(lines.slice(0, reducedLines.length)).toEqual(reducedLines);
+  const added = ["- app/core/ [0c1] — ?", ...ownFileLines, "- app/test/ [9f0]", "- app/main.ts", "Imports from:", "- core/ [d1e]", "Imported by:", "- (repository root) [e3b]"];
+  for (const line of [...added, ...rowLines]) expect(lines).toContain(line);
+});
+
+test("a missing or stale text is marked at every level", () => {
+  for (const detail of ["short", "reduced", "full"] as const) {
+    const staleFull = { ...noteRead, status: { state: "stale" } } as const;
+    const missingFull = { ...noteRead, status: { state: "unexplored" }, summary: null, note: null } as const;
+    const view = fileView(detail);
+    const staleFile: FileMapView = { ...view, status: staleFull.status, ...(detail === "full" && { full: staleFull }) };
+    const { entry: _entry, ...unwritten } = view;
+    const missingFile: FileMapView = {
+      ...unwritten,
+      status: missingFull.status,
+      summary: null,
+      ...(detail === "reduced" && { note: null }),
+      ...(detail === "full" && { full: missingFull }),
+    };
+    expect(linesOf(staleFile)[0]).toBe("# app/main.ts [a17] — ! The app. (entry: Backend app)");
+    expect(linesOf(missingFile)[0]).toBe("# app/main.ts [a17] — ?");
+
+    const directory = directoryView(detail);
+    const missingDirectory: DirectoryMapView = {
+      ...directory,
+      state: "unexplored",
+      summary: null,
+      ...(detail === "reduced" && { overview: null }),
+      ...(detail === "full" && { full: { ...directory.full!, overview: null } }),
+    };
+    expect(linesOf(directory)[0]).toBe("# app/ [a17] — ! The app.");
+    expect(linesOf(missingDirectory)[0]).toBe("# app/ [a17] — ?");
+    expect(linesOf(missingDirectory).includes("No overview.")).toBe(detail !== "short");
+  }
+});
+
+test("a reduced directory view with some files set ends in their lines, in the form of the short view", () => {
+  const [, secondFile] = ownFiles;
+  const reduced = directoryView("reduced");
+  const lines = linesOf({ ...reduced, files: [secondFile!] });
+  expect(lines).toEqual([...linesOf(reduced), "", "Files:", ownFileLines[1]!]);
+});
+
+test("an overview without description leaves no empty line for it", () => {
+  const overview: Overview = { ...staleOverview, stale: [], parts: { ...staleOverview.parts, description: "", boundaries: ["B"] } };
+  const text = renderMapViews([{ ...directoryView("reduced"), overview }]);
   expect(text).not.toMatch(/\n\n\n/);
   expect(text.endsWith("\n\n")).toBe(false);
-});
-
-test("a full directory view holds the interface lines and none of the import information", () => {
-  const view: DirectoryMapView = {
-    kind: "directory",
-    path: "lib",
-    state: "current",
-    summary: "The lib.",
-    full: { overview: { ...staleOverview, stale: [] }, subdirectories: [], files: [], entryPoints: [], importsFrom: ["core"], importedBy: ["app"] },
-    interfaces: interfaceRows,
-  };
-  const text = renderMapViews([view]);
-  expect(text).toContain("lib/a.ts:12  add");
-  expect(text).not.toMatch(/imports from|imported by|core\/|app\/|×\d+ (files|uses)/i);
-});
-
-test("a full directory view shows the overview's version and its stale reasons", () => {
-  const view: DirectoryMapView = {
-    kind: "directory",
-    path: "app",
-    state: "stale",
-    summary: "The app.",
-    description: "Runs the server.",
-    full: { overview: staleOverview, subdirectories: [], files: [], entryPoints: ["app/main.ts"], importsFrom: ["lib"], importedBy: [] },
-  };
-  const text = renderMapViews([view]);
-  expect(text).toContain("ov-7");
-  expect(text).toContain("app/new.ts");
-  expect(text).toContain("Runs the server.");
 });
 
 const interfaceRows: FileInterface[] = [
@@ -176,21 +224,20 @@ const rowLines = [
 ];
 
 test("a view with interfaces ends in one line per row, in order, the path alone for a null line", () => {
-  const fileText = renderMapViews([{ ...fileView("description"), full: noteRead, interfaces: interfaceRows }]);
-  const directory: DirectoryMapView = { kind: "directory", path: "lib", state: "unexplored", summary: null, interfaces: interfaceRows };
+  const fileText = renderMapViews([fileView("full")]);
+  const directory: DirectoryMapView = { kind: "directory", path: "lib", id: "39e", state: "unexplored", summary: null, interfaces: interfaceRows };
   const directoryText = renderMapViews([directory]);
 
   for (const text of [fileText, directoryText]) {
     const lines = text.trimEnd().split("\n");
     expect(lines.slice(-rowLines.length)).toEqual(rowLines);
   }
-  expect(fileText.startsWith(renderNote(noteRead).trimEnd())).toBe(true);
 });
 
 test("a row's location is <path>:<start>-<end> for a multi-line definition, <path>:<line> for one line, <path> without a line", () => {
   const rowsWithLines = (line: number | null, endLine: number | null) => interfaceRows.slice(0, 1).map((row) => ({ ...row, line, endLine }));
   const locationOf = (line: number | null, endLine: number | null) => {
-    const directory: DirectoryMapView = { kind: "directory", path: "lib", state: "unexplored", summary: null, interfaces: rowsWithLines(line, endLine) };
+    const directory: DirectoryMapView = { kind: "directory", path: "lib", id: "39e", state: "unexplored", summary: null, interfaces: rowsWithLines(line, endLine) };
     return renderMapViews([directory]).trimEnd().split("\n").at(-1)!.split(" ")[0];
   };
   expect(locationOf(12, 15)).toBe("lib/a.ts:12-15");
@@ -246,11 +293,6 @@ test("a path without a usage is said to be no source file of the tree", () => {
   expect(renderFileUsages(["nowhere/x.ts"], new Map())).toContain("# nowhere/x.ts\nNot a source file of the tree.");
 });
 
-test("a view with absent or empty interfaces renders exactly its former text", () => {
-  const directory: DirectoryMapView = { kind: "directory", path: "lib", state: "unexplored", summary: null };
-  const views: MapViewEntry[] = [fileView("summary"), fileView("description"), { ...fileView("description"), full: noteRead }, directory];
-  for (const view of views) {
-    expect(renderMapViews([{ ...view, interfaces: [] } as MapViewEntry])).toBe(renderMapViews([view]));
-  }
-  expect(renderMapViews([{ ...fileView("description"), full: noteRead, interfaces: [] }])).toBe(renderNote(noteRead));
+test("a view with empty interfaces has no heading for them", () => {
+  for (const view of [fileView("full"), directoryView("full")]) expect(renderMapViews([{ ...view, interfaces: [] }])).not.toContain("Interfaces");
 });
