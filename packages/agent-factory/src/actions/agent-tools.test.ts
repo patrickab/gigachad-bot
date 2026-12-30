@@ -10,6 +10,8 @@ import { readScout, scoutDirs } from "../agents/scouts.ts";
 import { approvedPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import type { PlanState } from "../answers.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
+import { memoryStoreRoot } from "../base/store.ts";
+import { readMapUse } from "../agents/map-use.ts";
 import { decisionsOfFact, readContract, stampOf } from "../wave/contracts.ts";
 import { pendingNotices } from "../notify/notify.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
@@ -65,6 +67,19 @@ describe("role tools", () => {
     const repo = makeRepo();
     const answer = await call({ FACTORY_AGENT_ROLE: "reviewer", ...values }, "map_read", {}, repo);
     expect(answer).toMatchObject({ isError: false, text: expect.stringContaining(basename(repo)) });
+  });
+
+  test.each([
+    ["a wave's reviewer", reviewerValues("wave-1", "task-1", "repo/plan"), "wave-1", "repo/plan"],
+    ["a workspace's reviewer", { FACTORY_REVIEW_WORKSPACE: "workspace-1" }, "workspace-1", null],
+  ])("map_read of %s is logged under its factory session, not the engine thread's", async (_reviewer, values, run, plan) => {
+    if (plan !== null) mkdirSync(join(memoryStoreRoot(), plan), { recursive: true });
+    const repo = makeRepo();
+    writeThread("reviewer-session", { session: { dir: caseDir, id: "task-1" } });
+
+    await call({ FACTORY_AGENT_ROLE: "reviewer", ...values }, "map_read", { directories: [""], detail: "short" }, repo);
+
+    expect(await readMapUse(plan)).toMatchObject([{ kind: "read", session: "task-1", run }]);
   });
 
   test("map_read refuses a role without the tool", async () => {

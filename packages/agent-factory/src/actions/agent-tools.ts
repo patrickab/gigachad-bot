@@ -3,6 +3,7 @@
  * (`agents/tool-server-runner.ts`) serves it and `agent-call.ts` runs one of its tools for a thread.
  * - A tool reads its agent values (`agent-values.ts`) from the thread record at each call; `cwd` and `sessionId` come
  *   from the call, never from the model. A tool several roles share tells them apart by `AGENT_VALUE.agentRole`
+ * - The map tools log the thread record's factory session, not the call's engine id
  * - A throw inside a tool is an `isError` result naming the tool
  * - `report_finding` is listed with the categories of the thread's record, which its calls are checked against
  *   (`plan/report-finding.ts`)
@@ -159,12 +160,18 @@ async function mapReadContext(call: AgentToolCall): Promise<MapToolContext> {
   throw new FactoryError("refused", "map_read runs only in a coder, a scout, a reviewer, an orchestrator or an architect");
 }
 
+/** The call with the agent's factory session for the engine's thread id; a thread of an older release records none. */
+async function inFactorySession(call: AgentToolCall): Promise<AgentToolCall> {
+  const record = await readThreadRecord(call.sessionId);
+  return { ...call, sessionId: record?.session?.id ?? call.sessionId };
+}
+
 function mapTool<Params extends Record<string, unknown>>(name: string, { run, ...definition }: MapTool<Params, MapToolContext>, context: (call: AgentToolCall) => Promise<MapToolContext>): AgentTool {
   return {
     name,
     ...definition,
     async execute(params: Params, call) {
-      const result = await run(params, await context(call));
+      const result = await run(params, await context(await inFactorySession(call)));
       return { text: result.content.map((part) => part.text).join("\n"), isError: result.isError === true };
     },
   };
