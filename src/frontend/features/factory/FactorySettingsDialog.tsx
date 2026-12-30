@@ -22,7 +22,7 @@ import { PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/ui/contro
 const TIER_MODEL_LABELS: Record<FactoryTier, string> = { cheap: "Cheap model", mini: "Mini model", small: "Small model", big: "Big model", huge: "Huge model" }
 
 const ROLE_LABELS: Record<keyof FactoryRoles, string> = {
-  coder: "Coder tiers, default last", reviewer: "Reviewer", orchestrator: "Orchestrator", scout: "Scout", architect: "Architect", explainer: "Explainer",
+  coder: "Coder tiers, default last", reviewer: "Reviewer", orchestrator: "Orchestrator", scout: "Scout", architect: "Architect",
 }
 const ROLES = Object.keys(ROLE_LABELS) as (keyof FactoryRoles)[]
 

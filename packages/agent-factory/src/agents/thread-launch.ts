@@ -142,7 +142,8 @@ export async function startThread(engine: Engine, start: ThreadStart): Promise<R
 /** One try of `startThread`; a failed one leaves no tool grant behind. */
 async function tryStartThread(engine: Engine, start: ThreadStart, record: ThreadRecord): Promise<RoleRun<unknown>> {
   const { roleFile } = start;
-  const tools = await recordingToolServer({ role: roleFile.name, tools: roleFile.serverTools[TOOL_SERVER_NAME] ?? [] }, record);
+  const grantedTools = roleFile.serverTools[TOOL_SERVER_NAME] ?? [];
+  const tools = await recordingToolServer({ role: roleFile.name, tools: grantedTools }, record);
   let run: RoleRun<unknown>;
   try {
     run = await runRole(engine, roleFile, {
@@ -152,7 +153,7 @@ async function tryStartThread(engine: Engine, start: ThreadStart, record: Thread
       title: start.title,
       visibility: "hidden",
       toolServers: [tools.server],
-      adaptAgent: await threadAgent(start.agentRole, start.systemPrompt),
+      adaptAgent: await threadAgent(start.agentRole, start.systemPrompt, grantedTools),
       hooks: start.hooks,
     });
   } catch (error) {

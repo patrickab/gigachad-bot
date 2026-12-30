@@ -73,9 +73,9 @@ export function rangedReadDecision(call: ToolCallRequest): ToolDecision {
   return ranged === null ? { allow: true } : { allow: true, input: ranged as Json };
 }
 
-/** The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty one. */
-export function loadThreadRole(role: AgentRole): Role {
-  const tools = threadServerTools(role);
+/** The role a thread of `role` starts from: its definition with the role's server tools less `withheldTools`; throws `PlaceError` for a faulty one. */
+export function loadThreadRole(role: AgentRole, withheldTools?: readonly string[]): Role {
+  const tools = threadServerTools(role, withheldTools);
   // A named server is granted even without a tool: a role without one names no server
   const serverTools: Role["serverTools"] = tools.length === 0 ? {} : { [TOOL_SERVER_NAME]: tools };
   // No defaults: `startThread` gives every thread the harness and model of its launch
@@ -102,9 +102,8 @@ function nearestLevel(chosen: ThinkingLevel, offered: readonly ThinkingLevel[]):
   return [...atLeastChosen, ...belowChosen].find((level) => offered.includes(level));
 }
 
-/** Makes a thread's definition that of the factory's `role` with `systemPrompt`. */
-export async function threadAgent(role: AgentRole, systemPrompt: string): Promise<(agent: AgentDefinition) => AgentDefinition> {
-  const serverTools = threadServerTools(role);
+/** Makes a thread's definition that of the factory's `role` with `systemPrompt` and the granted `serverTools`. */
+export async function threadAgent(role: AgentRole, systemPrompt: string, serverTools: readonly string[] = threadServerTools(role)): Promise<(agent: AgentDefinition) => AgentDefinition> {
   const extras = await piExtras(hasReadOnlyShell(role) ? [THREAD_SHELL_EXTENSION] : []);
   holdFactoryCpuWeight();
   return (agent) => ({ ...agent, systemPrompt, extras, toolLimit: toolLimit(role, serverTools) });
@@ -129,9 +128,9 @@ async function piExtras(leadingExtensions: readonly string[]): Promise<PiExtras>
 }
 
 function toolLimit(role: AgentRole, serverTools: readonly string[]): AgentDefinition["toolLimit"] {
-  const { factoryTools, otherTools } = ROLES[role].tools;
+  const { otherTools } = ROLES[role].tools;
   const { readingTools, hiddenTools } = agentConfig();
   if (otherTools === "every-loaded") return { except: [...hiddenTools, ...PRUNING_TOOLS] };
   const threadName = (tool: string) => (serverTools.includes(tool) ? `mcp__${TOOL_SERVER_NAME}__${tool}` : tool);
-  return { only: visibleTools(role, [...factoryTools, ...otherTools, ...readingTools]).map(threadName) };
+  return { only: visibleTools(role, [...serverTools, ...otherTools, ...readingTools]).map(threadName) };
 }

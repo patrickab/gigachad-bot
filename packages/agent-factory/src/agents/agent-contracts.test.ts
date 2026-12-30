@@ -3,11 +3,11 @@ import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AGENT_CONTRACTS, checkWritten, PLANNER_DONE, readStored, SUBMIT_VERDICT, type AgentContract, type SubmitVerdict } from "agent-definitions/contracts";
+import { AGENT_CONTRACTS, checkWritten, readStored, RULE_ON_FINDINGS, SUBMIT_VERDICT, type AgentContract, type SubmitVerdict } from "agent-definitions/contracts";
 import { nullable, obj, str, type Schema } from "harness-bridge/schema";
 
 const CONTRACTS_DIR = dirname(fileURLToPath(import.meta.resolve("agent-definitions/contracts")));
-const DONE = { summary: "one link less", proposals: [], goal_conflicts: [{ goals: ["a"], conflict: "they differ" }] };
+const RULED = { rulings: [{ finding: "f-1", must_fix: true, reason: "it fails" }] };
 
 type SchemaNode = { type?: string; description?: string; additionalProperties?: unknown; properties?: Record<string, SchemaNode>; items?: SchemaNode; anyOf?: SchemaNode[] };
 
@@ -34,11 +34,11 @@ test("every contract is keyed by its name, is a closed object throughout and des
 });
 
 test.each([
-  { at: "the top", value: { ...DONE, extra: 1 }, place: "extra" },
-  { at: "a list's object", value: { ...DONE, goal_conflicts: [{ ...DONE.goal_conflicts[0], extra: 1 }] }, place: "goal_conflicts.0.extra" },
+  { at: "the top", value: { ...RULED, extra: 1 }, place: "extra" },
+  { at: "a list's object", value: { rulings: [{ ...RULED.rulings[0], extra: 1 }] }, place: "rulings.0.extra" },
 ])("an unknown field at $at is refused by its place when written and dropped when stored", ({ value, place }) => {
-  expect(checkWritten(PLANNER_DONE, value)).toEqual({ ok: false, fault: expect.stringContaining(place) });
-  expect(readStored(PLANNER_DONE, value)).toEqual(DONE);
+  expect(checkWritten(RULE_ON_FINDINGS, value)).toEqual({ ok: false, fault: expect.stringContaining(place) });
+  expect(readStored(RULE_ON_FINDINGS, value)).toEqual(RULED);
 });
 
 test("an unknown field of an object that may be null is dropped when stored", () => {
@@ -53,7 +53,7 @@ test("a stored verdict is read as the reviewer wrote it", () => {
 });
 
 test("a stored value that does not fit the contract throws", () => {
-  expect(() => readStored(PLANNER_DONE, { summary: "s" })).toThrow("proposals");
+  expect(() => readStored(RULE_ON_FINDINGS, {})).toThrow("rulings");
 });
 
 test("the contracts import harness-bridge/schema and their own files alone", () => {

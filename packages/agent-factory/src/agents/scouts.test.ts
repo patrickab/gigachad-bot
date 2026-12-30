@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { callAction, type TaskView } from "../core.ts";
 import { commitSettings, git, until } from "../base/base-test-kit.ts";
 import { fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
-import { cancelScout, cancelScouts, planScouts, readScout, recordScoutState, scoutDir, scoutDirs, scoutLockPath, scoutTier, scoutView, sendScout, writeScoutDeclaration, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
+import { cancelScout, cancelScouts, planScouts, readScout, recordScoutState, scoutDir, scoutDirs, scoutLockPath, scoutView, sendScout, writeScoutDeclaration, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
 import type { AgentLaunch, Tier } from "../answers.ts";
 import { snapshotCommit } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -21,7 +21,7 @@ import { createWave } from "../wave/wave-store.ts";
 import { declaration as waveDeclaration } from "../wave/wave-test-kit.ts";
 import { recordAgentLaunch, type AgentCaller } from "./agent-runs.ts";
 import { reportScout, startIdleScouts } from "./scout-test-kit.ts";
-import type { SubagentTaskParams, SubagentType } from "./subagents.ts";
+import type { SubagentTaskParams } from "./subagents.ts";
 import { signalRunner } from "../base/spawn.ts";
 import { writeTask } from "../task/tasks.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
@@ -118,17 +118,17 @@ describe("scouts.start", () => {
   });
 
   test.each<[string, object, string, string[]]>([
-    ["an unknown type", { type: "painter", task: "a" }, "invalid", ["type", "scout", "explainer"]],
+    ["an unknown type", { type: "painter", task: "a" }, "invalid", ["type", "scout"]],
     ["no type", { task: "a" }, "invalid", ["type"]],
     ["an empty task", { type: "scout", task: " " }, "invalid", ["task"]],
     ["no task", { type: "scout" }, "invalid", ["task"]],
-    ["a parameter of another type", { type: "explainer", task: "a", params: { length: "brief" } }, "invalid", ["params.length", "questions, wait, repo"]],
-    ["a parameter of no type", { type: "scout", task: "a", params: { depth: 1 } }, "invalid", ["params.depth", "questions, length, writes, wait, repo"]],
+    ["a type that no longer runs", { type: "explainer", task: "a" }, "invalid", ["type", "scout"]],
+    ["an unknown parameter", { type: "scout", task: "a", params: { depth: 1 } }, "invalid", ["params.depth", "questions, length, form, writes, wait, repo"]],
+    ["a blank form", { type: "scout", task: "a", params: { form: "  \n " } }, "invalid", ["params.form"]],
     ["an unknown length", { type: "scout", task: "a", params: { length: "huge" } }, "invalid", ["params.length", "brief", "normal", "full"]],
     ["questions that are no list", { type: "scout", task: "a", params: { questions: "why?" } }, "invalid", ["params.questions", "array"]],
     ["params that are no object", { type: "scout", task: "a", params: "brief" }, "invalid", ["params", "object"]],
-    ["an unknown tier", { type: "scout", task: "a", tier: "big" }, "invalid", ["tier", "mini", "small"]],
-    ["a tier for an explainer", { type: "explainer", task: "a", tier: "mini" }, "refused", ["tier"]],
+    ["an unknown tier", { type: "scout", task: "a", tier: "huge" }, "invalid", ["tier", "mini", "small", "big"]],
     ["the parameters of older releases", { concern: "a", writes: ["src"] }, "invalid", ["concern", "type, task, tier, params"]],
   ])("%s is refused, the message naming what is wrong and what is accepted", async (_name, call, code, named) => {
     const error = await start(call, makeRepo(), "session-1").then(() => null, (caught: FactoryError) => caught);
@@ -137,50 +137,23 @@ describe("scouts.start", () => {
     expect(await scoutDirs()).toEqual([]);
   });
 
-  test("a tier given by a factory agent is refused, the message naming it", async () => {
-    const repo = makeRepo();
-    const lease = await leaseSlot(repo, { kind: "wave", id: ID_1 });
-    try {
-      await expect(start({ type: "scout", task: "a", tier: "mini" }, lease.slot.dir)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("tier") });
-    } finally {
-      await lease.release();
-    }
-  });
-
-  test("only the supervisor picks a scout's tier, mini or small; a factory agent's scout runs on the scout role's", () => {
-    const cases: [AgentCaller["kind"], unknown, Tier | undefined | null][] = [
-      ["session", undefined, undefined],
-      ["session", "mini", "mini"],
-      ["session", "small", "small"],
-      ["session", "big", null],
-      ["task", undefined, undefined],
-      ["task", "mini", null],
-      ["wave", "mini", null],
-      ["plan", "small", null],
-    ];
-    for (const [caller, tier, picked] of cases) {
-      if (picked === null) expect(() => scoutTier(caller, tier, "scout")).toThrow(FactoryError);
-      else expect(scoutTier(caller, tier, "scout")).toBe(picked);
-    }
-  });
-
-  test("an explainer runs on the repository's tier for that role, big by default, and joins no plain scout", async () => {
+  test.each<AgentCaller["kind"]>(["session", "task", "wave", "plan"])("a %s picks mini, small or big for its scout, which runs on the scout role's tier without a pick", async (kind) => {
     useIdleScouts();
     const repo = makeRepo();
     await callAction("repos.add", { repo });
-    commitSettings(repo, { models: { big: "a/b", huge: "c/d" } });
-    const startAs = (task: string, extra: Record<string, unknown>) => start({ type: "scout", task, ...extra }, repo, "session-1");
+    commitSettings(repo, { roles: { scout: "huge" } });
+    await writeTask(fakeRecord(ID_2, repo));
+    const ownerIds: Record<string, string> = { task: ID_2, wave: ID_1, plan: PLAN };
+    const lease = kind === "session" ? null : await leaseSlot(repo, { kind, id: ownerIds[kind]! } as SlotOwner);
+    try {
+      const started = async (tier?: Tier) => (await start({ type: "scout", task: `on ${tier}`, tier }, lease?.slot.dir ?? repo, "session-1")).scout;
+      const scoutsByPick = [await started("mini"), await started("small"), await started("big"), await started()];
 
-    const plain = await startAs("one concern", {});
-    const explainer = await startAs("one concern", { type: "explainer" });
-    expect(explainer.joined).toBe(false);
-    expect(explainer.scout.id).not.toBe(plain.scout.id);
-    expect(explainer.scout).toMatchObject({ role: "explainer", agent: { tier: "big", model: "a/b" } });
-    expect((await startAs("one concern", { type: "explainer" })).joined).toBe(true);
-    await expect(startAs("other", { type: "explainer", tier: "mini" })).rejects.toMatchObject({ code: "refused" });
-
-    commitSettings(repo, { models: { huge: "c/d" }, roles: { explainer: "huge" } });
-    expect((await startAs("another concern", { type: "explainer" })).scout.agent).toMatchObject({ tier: "huge", model: "c/d" });
+      expect(scoutsByPick.map(({ agent }) => agent.tier)).toEqual(["mini", "small", "big", "huge"]);
+      expect(new Set(scoutsByPick.map(({ caller }) => caller.kind))).toEqual(new Set([kind]));
+    } finally {
+      await lease?.release();
+    }
   });
 
   test("an unknown answer is refused and starts nothing; a running scout is joined only with the same answer", async () => {
@@ -191,11 +164,23 @@ describe("scouts.start", () => {
     await expect(startWith("no_such_contract")).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining("no_such_contract") });
     expect(await scoutDirs()).toEqual([]);
 
-    const named = await startWith("planner_done");
-    expect((await startWith("planner_done")).joined).toBe(true);
+    const named = await startWith("code_findings");
+    expect((await startWith("code_findings")).joined).toBe(true);
     const others = [await startWith("architect_done"), await startWith()];
     expect(others.map(({ joined }) => joined)).toEqual([false, false]);
     expect(new Set([named, ...others].map(({ scout }) => scout.id)).size).toBe(3);
+  });
+
+  test("a running scout is joined only with the same report form", async () => {
+    useIdleScouts();
+    const repo = makeRepo();
+    const startWith = (form?: string) => start({ type: "scout", task: "one concern", params: { form } }, repo, "session-1");
+
+    const formed = await startWith("one word");
+    expect((await startWith("one word")).joined).toBe(true);
+    const others = [await startWith("a list"), await startWith()];
+    expect(others.map(({ joined }) => joined)).toEqual([false, false]);
+    expect(new Set([formed, ...others].map(({ scout }) => scout.id)).size).toBe(3);
   });
 
   test("a scout sees its caller's folder as it is and changes nothing but the overviews of its writes", async () => {
@@ -450,6 +435,7 @@ describe("scout records", () => {
   test.each([
     ["nulls", declaration({})],
     ["set values", declaration({ caller: { kind: "plan", id: "repo/one" }, plan: "repo/one", agent: { tier: "big", model: "p/m", thinking: null }, params: { questions: ["why?", "how?"], writes: ["src", "src/pi"], length: "full" } })],
+    ["a report form", declaration({ params: { questions: [], writes: [], length: "normal", form: "one word:\nyes or no" } })],
   ])("a declaration with %s reads back the same, queued", async (_name, written) => {
     const dir = scoutDir(written.caller, written.id);
     await writeScoutDeclaration(dir, written);
@@ -489,7 +475,7 @@ describe("scout records", () => {
     expect((await readScout(dir)).declaration.answerContract).toBeNull();
   });
 
-  test.each<[SubagentType, SubagentTaskParams]>([
+  test.each<[ScoutDeclaration["role"], SubagentTaskParams]>([
     ["scout", { questions: ["why?", "how?"], writes: ["src"], length: "brief" }],
     ["explainer", { questions: ["why?"] }],
     ["scout", {}],

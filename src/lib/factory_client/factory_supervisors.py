@@ -23,7 +23,7 @@ def supervisor_session_ids() -> set[str]:
 
 
 def sessions_with_subagents() -> set[str]:
-    """The sessions a scout or explainer works for now, not counting those that work for waves, tasks and plans."""
+    """The sessions a scout works for now, not counting those that work for waves, tasks and plans."""
     locks = (factory_home() / "scouts").glob("session-*/*/lock")
     return {unquote(lock.parts[-3].removeprefix("session-")) for lock in locks if _is_held(lock)}
 

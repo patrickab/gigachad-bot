@@ -64,15 +64,8 @@ async function knownBrainstorms(): Promise<Brainstorm[]> {
 }
 
 const repositorySeat = (repo: string, address: Address): Seat => ({
-  pool: { name: poolName({ kind: "repository", repo }), purpose: `The supervisors of the live plans of ${repo} and its planner settle what concerns several plans` },
+  pool: { name: poolName({ kind: "repository", repo }), purpose: `The supervisors of the live plans of ${repo} settle what concerns several plans` },
   address,
-});
-
-const plannerMember = (repo: string): PoolMember => ({
-  address: postAddress({ role: "planner", repo }),
-  name: "planner",
-  role: "Sets the links between the goals of the open plans. Write to it when a link or a move of a goal it made is wrong, or to wish for one. It reads its messages at its next run; a message starts none, so never wait for its answer",
-  isAboveViewer: false,
 });
 
 function planSupervisorMember(session: string, plans: readonly Item[]): PoolMember {
@@ -91,7 +84,6 @@ const repositoryKind: PoolKind = {
 
   async seatsOf(session) {
     const holder = await seatHolder(session);
-    if (holder?.role === "planner") return [repositorySeat(holder.repo, postAddress(holder))];
     if (holder?.role !== "supervisor") return [];
     const seats = (await knownBrainstorms()).map(async (brainstorm) => {
       const live = await livePlans(brainstorm, await supervisedPlans(brainstorm, session));
@@ -106,8 +98,7 @@ const repositoryKind: PoolKind = {
     if (brainstorm === null) return [];
     const live = await livePlans(brainstorm, await brainstorm.logs.plan.state());
     const plansBySession = Map.groupBy(live, supervisorOf);
-    const supervisors = [...plansBySession].flatMap(([session, plans]) => (session === undefined ? [] : [planSupervisorMember(session, plans)]));
-    return [plannerMember(brainstorm.repo), ...supervisors];
+    return [...plansBySession].flatMap(([session, plans]) => (session === undefined ? [] : [planSupervisorMember(session, plans)]));
   },
 
   async standing(pool, address) {
@@ -115,7 +106,6 @@ const repositoryKind: PoolKind = {
     const post = parsePost(address);
     const brainstorm = ref?.kind === "repository" ? findBrainstorm(ref.repo) : null;
     if (brainstorm === null || post === null) return UNKNOWN;
-    if (post.role === "planner") return post.repo === brainstorm.repo ? MEMBER : UNKNOWN;
     if (post.role !== "supervisor" || !("session" in post)) return UNKNOWN;
 
     const { session } = post;

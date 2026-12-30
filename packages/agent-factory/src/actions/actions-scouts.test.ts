@@ -74,6 +74,16 @@ test("a wait that timed out leaves the notice due", async () => {
   expect(await isNoticeDue(id)).toBe(true);
 });
 
+test("the notice of a report in a form of its caller's carries it whole, also a line like a later section", async () => {
+  const { scout } = await callAction("scouts.start", { type: "scout", task: "how a works", params: { form: "a list" } }, { cwd: repo, origin: STARTER });
+  const formed = "RESULT\nthe answer\nFILES\n- a.txt";
+  await reportScout(await scoutDirOf(scout.id), formed);
+
+  const { notices } = await callAction("notices.pending", { origin: STARTER });
+
+  expect(notices.find((notice) => notice.key === scoutNoticeKey(scout.id))!.text).toContain(formed);
+});
+
 test.each([
   ["cancelled", { origin: STARTER, signal: AbortSignal.abort() }],
   ["asked by another session", { origin: "other-session" }],

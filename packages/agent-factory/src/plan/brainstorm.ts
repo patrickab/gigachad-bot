@@ -162,7 +162,7 @@ const planRecord = formattedRecord("plan", {
     plan_name: line({ describe: "the plan's name" }),
     after: lines({ describe: "links to other plans that old records hold; they link nothing", editable: false }),
     approved: choice(["yes", "no"], { describe: "yes once the user approved the plan" }),
-    architect: choice(["yes", "no"], { describe: "yes: the architect writes the contracts between the specifications before their waves start", initial: "no" }),
+    architect: choice(["yes", "no"], { describe: "yes: an architect writes the contracts between the plan's goals and links goals of all open plans. Say yes for several goals, shared interfaces or overlap with another open plan; no for one clear goal (a tiny change needs no plan: tasks.start). The owner's word wins. Give why, yes or no, as this write's reason", initial: "no" }),
     factory_plans: lines({ describe: "factory plan stores the approval created for this plan; only the approval writes it", editable: false }),
     stopped_plans: lines({ describe: "factory plan stores of the plan when it was stopped, which its next approval takes up again", editable: false }),
     target: line({ describe: "the branch the plan's work in this repository starts from and lands on; stored with the approval, empty before", editable: false }),

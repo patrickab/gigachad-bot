@@ -476,7 +476,19 @@ export const ANSWER_SAMPLES: {
               "origin": "0197c0de-5555-7666-8777-888899990000",
               "state": "done",
               "error": null,
-              "specifications": []
+              "specifications": [],
+              "proposals": [
+                "Split specification-2 of plan views"
+              ],
+              "goalConflicts": [
+                {
+                  "goals": [
+                    "specification-1",
+                    "specification-2"
+                  ],
+                  "conflict": "Both own the parser"
+                }
+              ]
             }
           ]
         },

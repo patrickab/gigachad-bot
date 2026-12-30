@@ -48,7 +48,7 @@ export type GraphGoal = {
   repo: string | null;
   /** Its current wave; null before one is declared. */
   wave: { id: string; tag: string; stage: WaveStage } | null;
-  /** The wave has started: the goal cannot be moved and the planner leaves it as it is. */
+  /** The wave has started: the goal cannot be moved, and another plan's architect may not change its links. */
   isStarted: boolean;
   /** Stored order. A link to a goal of a landed plan is left out. */
   links: { to: string; reason: string | null }[];

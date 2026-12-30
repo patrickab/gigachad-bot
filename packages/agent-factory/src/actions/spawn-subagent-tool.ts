@@ -1,6 +1,6 @@
 /**
  * The `spawn_subagent` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. It
- * takes the call of the action, `{type, task, tier?, params?}`; a factory agent gives no `tier` and none of `CALL_PARAMS`.
+ * takes the call of the action, `{type, task, tier?, params?}`; a factory agent gives none of `CALL_PARAMS`.
  * - A coder's report is owed to it: `held` (its `agent_before_settle`) waits until every owed scout ended, so the
  *   coder's turn does not end before its scouts reported. A supervisor's report is a factory notice
  * - One report per scout: a waited call (`notices.claim`) and the notifier (`notices.pending`) claim the same key in
@@ -165,12 +165,10 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
   };
 }
 
-const { tier: _tier, ...FACTORY_AGENT_PARAMS } = SUBAGENT_START_PARAMS;
-
-/** The tool of a factory agent: it always waits, and the subagent explores the agent's own folder on its type's tier. */
+/** The tool of a factory agent: it always waits, and the subagent explores the agent's own folder. */
 export const FACTORY_AGENT_SPAWN_TOOL = {
   name: SPAWN_SUBAGENT_TOOL_NAME,
-  parameters: obj(FACTORY_AGENT_PARAMS),
+  parameters: obj(SUBAGENT_START_PARAMS),
 };
 
 /** Names a faulty definition instead of failing: a thread lists its tools as a whole. */
@@ -184,9 +182,9 @@ const LATE_REPORT = "its report did not arrive in time: go on without it";
 export async function spawnForFactoryAgent(tracker: ScoutTracker, params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer> {
   const call = isRecord(params) ? params : {};
   const callParams = Object.keys(paramsOf(call) ?? {}).filter((name) => Object.hasOwn(CALL_PARAMS, name));
-  const refused = [...(Object.hasOwn(call, "tier") ? ["tier"] : []), ...callParams.map((name) => `params.${name}`)];
-  if (refused.length > 0) {
-    throw new FactoryError("invalid", `give no ${refused.join(", ")}: a factory agent waits for the report of a subagent that runs in its own folder on the tier of its type`);
+  if (callParams.length > 0) {
+    const refused = callParams.map((name) => `params.${name}`).join(", ");
+    throw new FactoryError("invalid", `give no ${refused}: a factory agent waits for the report of a subagent that runs in its own folder`);
   }
   const answer = await tracker.callAs(withWait(call, true), signal, caller);
   const { scout, timedOut, joined } = answer.result;
