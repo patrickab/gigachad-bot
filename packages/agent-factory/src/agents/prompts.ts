@@ -39,7 +39,6 @@ export const PROMPT_CODER = protocolText("coder");
 export const PROMPT_FAST_LANE = protocolText("fast-lane");
 export const PROMPT_REVIEWER = protocolText("reviewer");
 export const PROMPT_ARCHITECT = protocolText("architect");
-export const PROMPT_PLANNER = protocolText("planner");
 export const PROMPT_COMMITTER = protocolText("committer");
 export const PROMPT_SCOUT = protocolText("scout");
 export const PROMPT_EXPLAINER = protocolText("explainer");

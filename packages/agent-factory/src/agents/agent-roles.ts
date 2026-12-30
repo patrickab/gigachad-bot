@@ -34,7 +34,6 @@ import {
   PROMPT_MAP,
   PROMPT_NO_FULL_SUITES,
   PROMPT_ORCHESTRATOR,
-  PROMPT_PLANNER,
   PROMPT_READ_ONLY_SHELL,
   PROMPT_REVIEWER,
   PROMPT_SCOUT,
@@ -131,13 +130,6 @@ const ARCHITECT_TOOLS = {
   factoryTools: ["factory", "map_read", "contract_write", "report_finding", "intercom", "architect_done"],
   get otherTools(): string[] {
     return agentDefinition("architect").layers.tools;
-  },
-} satisfies RoleTools;
-const PLANNER_TOOLS = {
-  actions: [...TASK_READS, "waves.list", "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "map_read", "intercom", "planner_done"],
-  get otherTools(): string[] {
-    return agentDefinition("planner").layers.tools;
   },
 } satisfies RoleTools;
 const REVIEWER_TOOLS = {
@@ -273,22 +265,6 @@ export const ROLES = {
     tools: ARCHITECT_TOOLS,
     planValue: AGENT_VALUE.architectPlan,
   },
-  planner: {
-    system: [PROMPT_PLANNER, ...READ_ONLY_SHELL, PROMPT_GOAL_LINKS, PROMPT_HAND_OVER, REPOSITORY_RULES],
-    firstMessages: {
-      planner: [
-        MAP_INDEX,
-        MAP_READ_LINE,
-        { input: "openGraph", heading: "## The graph of open plans" },
-        { input: "goalTexts", heading: "## The goals of the asked plans" },
-        { input: "messages", heading: "## The messages to you" },
-        { input: "header" },
-        { input: "request", heading: "## The request" },
-        { input: "instruction" },
-      ],
-    },
-    tools: PLANNER_TOOLS,
-  },
   committer: {
     system: [PROMPT_COMMITTER, PROMPT_HAND_OVER],
     firstMessages: { committer: [{ input: "diff", heading: "## The change" }, { input: "instruction" }] },
@@ -298,6 +274,8 @@ export const ROLES = {
 
 export type AgentRole = keyof typeof ROLES;
 export const AGENT_ROLES = Object.keys(ROLES) as AgentRole[];
+/** The roles that no longer run, for readers of stored records alone: those keep the names as they were written. */
+export const FORMER_AGENT_ROLES = ["planner"] as const;
 
 /** One launch context: a role, or a role's message kind where its first message differs. */
 export type ContextRole = { [Role in AgentRole]: keyof (typeof ROLES)[Role]["firstMessages"] & string }[AgentRole];
@@ -333,8 +311,6 @@ export const SUPERVISOR_TOOLS = {
     "graph.get",
     "graph.goal",
     "graph.apply",
-    "planner.start",
-    "planner.get",
     "contracts.apply",
     "decisions.list",
     "decisions.record",

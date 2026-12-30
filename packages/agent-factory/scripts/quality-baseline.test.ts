@@ -83,12 +83,12 @@ test("counts an answer asked for again, a refused one and a malformed review for
 });
 
 test("counts a turn with a recorded fact once, as the fact says", async () => {
-  const session = await storeAgent("planner", [{ time: at(1), result: ANSWERED }, { time: at(10), result: ANSWERED }]);
-  await recordRunFact({ fact: "hand_over", at: at(2), agent: "planner:p", role: "planner", wave: null, plan: null, session, path: "tool", expect: "required", outcome: "accepted", wasMissing: true, malformed: 0, refused: 0 });
+  const session = await storeAgent("architect", [{ time: at(1), result: ANSWERED }, { time: at(10), result: ANSWERED }]);
+  await recordRunFact({ fact: "hand_over", at: at(2), agent: "architect:p", role: "architect", wave: null, plan: null, session, path: "tool", expect: "required", outcome: "accepted", wasMissing: true, malformed: 0, refused: 0 });
 
   const { handOvers } = await qualityBaseline(WINDOW, engine);
 
-  expect(handOvers.planner).toEqual({
+  expect(handOvers.architect).toEqual({
     tool: { ...NO_MISTAKES, expected: 1, accepted: 1, missing: 1 },
     text: { ...NO_MISTAKES, expected: 1, accepted: 1 },
     recorded: 1,

@@ -1,5 +1,8 @@
-/** What the architect ends its turn with: its decisions and, per specification of the plan, the contracts it provides and consumes. */
-import { arr, obj, str, type Static } from "harness-bridge/schema";
+/**
+ * What the architect ends its turn with: its decisions, per specification of the plan the contracts it provides and
+ * consumes, and what it leaves to others: proposals and goals that contradict each other.
+ */
+import { arr, obj, opt, str, type Static } from "harness-bridge/schema";
 import type { AgentContract } from "./contract.ts";
 import { decision } from "./shapes.ts";
 
@@ -8,13 +11,21 @@ const CONTRACT_NAMES = arr(str(), { description: "Names of contracts the plan's 
 const ARCHITECT_DONE_SCHEMA = obj({
   decisions: arr(decision, {
     minItems: 1,
-    description:
-      "Your decisions, each with the reason a later reader needs not to undo it. Among them each link you set or removed, " +
-      "and each link a goal of another plan needs or should drop, which is not yours to change",
+    description: "Your decisions, each with the reason a later reader needs not to undo it. Among them each link you set or removed, also those of other plans' goals",
   }),
   specifications: arr(obj({ specification: str({ description: "The specification's id (`specification-<n>`)" }), provides: CONTRACT_NAMES, consumes: CONTRACT_NAMES }), {
     description: "Every specification of the plan, with the names of the contracts it provides and consumes",
   }),
+  proposals: opt(arr(str(), { description: "What you may not do yourself, such as the split or the move of a goal or a change of a started goal's links, one sentence each" })),
+  goal_conflicts: opt(
+    arr(
+      obj({
+        goals: arr(str(), { description: "The ids of the specifications; each one must be a specification of the repository's brainstorm" }),
+        conflict: str({ description: "What contradicts, for the owner who settles it" }),
+      }),
+      { description: "Goals that contradict each other, also of other plans, which only the owner can settle: one entry per pair" },
+    ),
+  ),
 });
 
 export type ArchitectDone = Static<typeof ARCHITECT_DONE_SCHEMA>;

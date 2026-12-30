@@ -49,8 +49,6 @@ export type ContextInput =
   | "planContracts"
   | "openGraph"
   | "surroundings"
-  | "goalTexts"
-  | "messages"
   | "followUps"
   | "handoff"
   | "gates"

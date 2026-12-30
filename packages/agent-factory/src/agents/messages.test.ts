@@ -25,7 +25,6 @@ describe("pool names", () => {
 
 describe("post addresses", () => {
   test.each<[string, PostRef]>([
-    [`post:planner/${ENCODED_REPO}`, { role: "planner", repo: REPO }],
     ["post:orchestrator/w1", { role: "orchestrator", wave: "w1" }],
     ["post:coder/w1/api", { role: "coder", wave: "w1", key: "api" }],
     ["post:coder/t1", { role: "coder", task: "t1" }],
@@ -36,6 +35,10 @@ describe("post addresses", () => {
   ])("%s", (address, post) => {
     expect(postAddress(post)).toBe(address as ReturnType<typeof postAddress>);
     expect(parsePost(address)).toEqual(post);
+  });
+
+  test("the address of the former planner in a stored message still parses", () => {
+    expect(parsePost(`post:planner/${ENCODED_REPO}`)).toEqual({ role: "planner", repo: REPO });
   });
 
   test.each([

@@ -257,7 +257,7 @@ export interface WaveFinding {
 }
 export type ScoutState = "queued" | "running" | "done" | "failed" | "cancelled";
 export const FINAL_SCOUT_STATES: readonly ScoutState[] = ["done", "failed", "cancelled"];
-/** Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for a planner, its repository's primary checkout (null for a caller without one: the CLI). */
+/** Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for `planner`, a former role in stored records only, its repository's primary checkout (null for a caller without one: the CLI). */
 export type AgentCaller = { kind: "task" | "wave" | "plan" | "session" | "workspace" | "planner"; id: string | null };
 /** A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. */
 export interface ScoutView {
@@ -668,8 +668,20 @@ export interface ArchitectView {
   /** Oldest first. */
   turns: ArchitectTurnView[];
 }
-/** `specifications`: a done turn's contracts per specification, else empty. */
-export type ArchitectTurnView = { id: string; at: string; origin: string | null; state: "running" | "done" | "failed" | "interrupted"; error: string | null; specifications: SpecificationContracts[] };
+/**
+ * What a done turn handed over, else empty lists: `specifications`: the contracts per specification; `proposals`: what the
+ * architect may not do itself; `goalConflicts`: goals that contradict each other, by their ids, for the owner.
+ */
+export type ArchitectTurnView = {
+  id: string;
+  at: string;
+  origin: string | null;
+  state: "running" | "done" | "failed" | "interrupted";
+  error: string | null;
+  specifications: SpecificationContracts[];
+  proposals: string[];
+  goalConflicts: { goals: string[]; conflict: string }[];
+};
 /** One brainstorm specification of the plan, as stored on its record; ids `specification-<n>`. */
 export interface PlanSpecification {
   id: string;

@@ -16,7 +16,6 @@ const TODAYS_TOOLS: Record<string, string[]> = {
   scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding", "submit_report"],
   orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "intercom", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
   architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "intercom", "architect_done"],
-  planner: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "intercom", "planner_done"],
   committer: ["read", "grep", "find", "ls", "commit_message"],
   explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read", "submit_report"],
 };
@@ -70,14 +69,9 @@ test.each([
   expect(first.includes("OWNER-RULES")).toBe(isGiven);
 });
 
-test.each(["planner.start", "planner.get"])("%s is the supervisor's action alone", (action) => {
-  const rolesWith = [...AGENT_ROLES, "supervisor" as const].filter((role) => (roleTools(role).actions as readonly string[]).includes(action));
-  expect(rolesWith).toEqual(["supervisor"]);
-});
-
 test("every role that decides or changes something is granted intercom", () => {
   const rolesWith = (tool: string) => [...AGENT_ROLES, "supervisor" as const].filter((role) => roleTools(role).factoryTools.includes(tool));
-  expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["coder", "documenter", "reviewer", "orchestrator", "architect", "planner", "supervisor"]);
+  expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["coder", "documenter", "reviewer", "orchestrator", "architect", "supervisor"]);
 });
 
 test("only orchestrator and supervisor list spawn_subagent", () => {
