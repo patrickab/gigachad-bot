@@ -611,7 +611,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
       const run = await runRecorded(fold, turn, turn.kind === "changelog" ? { ...launch, skipsResetWait: true } : launch);
       // The index in the system prompt delivers no directory; only an orchestrating turn's brief holds the goal's views.
       const briefViews = turn.kind === "orchestrate" ? map.delivered : [];
-      await recordMapUse(fold.plan, deliveredUses(briefViews, "orchestrator", sessionId));
+      await recordMapUse(fold.plan, deliveredUses(briefViews, { role: "orchestrator", session: sessionId, run: fold.id }));
       return run;
     });
     if (run === null || run.end.kind === "cancelled" || deps.cancelled()) return null;

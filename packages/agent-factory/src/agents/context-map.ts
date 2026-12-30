@@ -39,14 +39,12 @@ import {
 } from "memory-store/repo-map";
 import type { MapAgentView, MapPartKind, MapViewPart, MapViewRole } from "../answers.ts";
 import { estimatedTokens } from "./agent-contexts.ts";
-import type { AgentRole } from "./agent-roles.ts";
 import type { ContextInput } from "./context-launcher.ts";
-import { directoryOverviewState, type MapUse, type OverviewState } from "./map-use.ts";
+import { mapTextState, type MapUse, type MapUser, type MapUseTarget } from "./map-use.ts";
 import { errorText } from "../base/util.ts";
 
-export type DeliveredOverview = { directory: string; overview: OverviewState };
-/** The map parts of a launch context and the overviews they hold. */
-export type MapContext = { inputs: Partial<Record<ContextInput, string>>; delivered: DeliveredOverview[] };
+/** The map parts of a launch context and the views they hold. */
+export type MapContext = { inputs: Partial<Record<ContextInput, string>>; delivered: MapUseTarget[] };
 
 const ROOT_DIRECTORY: DirectoryPath = "";
 /** The most the views of a goal with findings take together. */
@@ -59,8 +57,8 @@ const CONSTRAINTS_HEADING = /^#{1,6}[ \t]+Constraints[ \t]*$/im;
 const FINDING_LOG = /[\w.-]+\/explorations\/[\w.-]*[\w-]/;
 
 /** The `delivered` lines of a launch context's map, for `recordMapUse`. */
-export function deliveredUses(delivered: readonly DeliveredOverview[], role: AgentRole, session: string): MapUse[] {
-  return delivered.map((overview) => ({ kind: "delivered", role, session, ...overview }));
+export function deliveredUses(delivered: readonly MapUseTarget[], user: MapUser): MapUse[] {
+  return delivered.map((view) => ({ kind: "delivered", ...user, ...view }));
 }
 
 type MapReadOptions = StoreOptions & { commit: string };
@@ -93,12 +91,16 @@ function fullViewsOf(snapshot: RepositorySnapshot, directories: readonly Directo
 
 const withoutInterfaceLists = (views: readonly DirectoryMapView[]): DirectoryMapView[] => views.map((view) => ({ ...view, interfaces: undefined }));
 
-/** The index and the views rendered, with the overviews the views deliver. */
+/** What a launch context delivers with `view`; one shown without its interface lists counts as full. */
+function deliveredView({ path, state, full }: DirectoryMapView): MapUseTarget {
+  return { target: "directory", path, level: full === undefined ? "description" : "full", state: mapTextState(state) };
+}
+
+/** The index and the views rendered, with what the views deliver. */
 function mapContext(index: RepositoryIndex, views: DirectoryMapView[], mapViews = renderMapViews(views)): MapContext {
   const mapIndex = renderRepositoryIndex(index);
   if (views.length === 0) return { inputs: { mapIndex }, delivered: [] };
-  const delivered = views.map((view) => ({ directory: view.path, overview: directoryOverviewState(view.state) }));
-  return { inputs: { mapIndex, mapViews }, delivered };
+  return { inputs: { mapIndex, mapViews }, delivered: views.map(deliveredView) };
 }
 
 /** The `views` rendered; a directory of `writableDirectories` that has an overview shows it as a refused write does. */

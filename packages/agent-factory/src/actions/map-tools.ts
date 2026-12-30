@@ -6,15 +6,15 @@
  *   a test file or test directory has a view of its own, also for one directory with `files`; an unknown path is
  *   answered as unknown in its entry and fails nothing else; a long answer comes in parts (`diff-pages.ts`)
  * - `detail: "usage"`, for a list of `files` only: who uses each export and which tests load the file, at the commit
- * - A supervisor session gets `map_read` only (`SUPERVISOR_MAP_READ`): its cwd's checkout at HEAD, nothing logged
+ * - A supervisor session gets `map_read` only (`SUPERVISOR_MAP_READ`): its cwd's checkout at HEAD
  * - `map_write`: a structured overview (or its confirm), a file note, a batch of notes or a confirm of notes; notes are
  *   checked against the working tree of `cwd`
  * - A batch checks its notes against one read of the working tree: a refused entry never blocks the others, a failed
  *   read refuses them all
  * - The store, the commit and the author come from the caller's context, never from the model; the rules are the package's
  *   (`NOTE_READER_GUIDANCE`, `NOTE_WRITER_GUIDANCE`, `OVERVIEW_WRITER_GUIDANCE` embedded unchanged)
- * - Map-use log (`map-use.ts`): one `read` line per found directory of a directories read (index and file reads log
- *   nothing) and a line per write, also a refused one
+ * - Map-use log (`map-use.ts`): one `read` line per directory or file found, with the level shown (`usage` included), one
+ *   for an index with files, none for an index of directories alone; and a line per write, also a refused one
  * - A task's context (`taskMapContext`) reads and checks at a snapshot of its worktree: a coder never commits, and an
  *   overview written against the snapshot is current once the same content merges
  * - A scout's accepted writes (`scoutDir` in the context) are appended to its written log
@@ -43,10 +43,11 @@ import {
   writeOverview,
   type Author,
   type MapDetail,
+  type MapViewEntry,
   type MapViewRequest,
   type WriteResult,
 } from "memory-store/repo-map";
-import { directoryOverviewState, recordMapUse, type MapUse, type NoteOutcome } from "../agents/map-use.ts";
+import { mapTextState, recordMapUse, type MapUse, type MapUser, type MapUseTarget, type NoteOutcome } from "../agents/map-use.ts";
 import type { AgentRole } from "../agents/agent-roles.ts";
 import { directoryPath, writtenLog } from "../agents/scouts.ts";
 import { snapshotCommit } from "../base/git.ts";
@@ -165,16 +166,37 @@ function writeModeOf(params: WriteParams): WriteMode | undefined {
   return (Object.keys(WRITE_MODES) as WriteMode[]).find((mode) => isModeOf(WRITE_MODES[mode]));
 }
 
-/** `map_read` at `location`; a directories read is logged for `reader`, nothing for null. */
-async function readMap(params: ReadParams, location: MapLocation, reader: MapAgent | null): Promise<MapToolResult> {
+/** The directories and files among `entries`, shown at `level`; a test path has no state, as the map keeps no text of it. */
+function shownTargets(entries: readonly MapViewEntry[], level: MapDetail): MapUseTarget[] {
+  return entries.flatMap((entry): MapUseTarget[] => {
+    const { path } = entry;
+    switch (entry.kind) {
+      case "directory": return [{ target: "directory", path, level, state: mapTextState(entry.state) }];
+      case "file": return [{ target: "file", path, level, state: mapTextState(entry.status.state) }];
+      case "test-directory": return [{ target: "directory", path, level, state: null }];
+      case "test-file": return [{ target: "file", path, level, state: null }];
+      case "unknown": return [];
+    }
+  });
+}
+
+/** `map_read` at `location`, logged for `reader` in the log of `plan`. */
+async function readMap(params: ReadParams, location: MapLocation, reader: MapUser, plan: string | null): Promise<MapToolResult> {
   const { store, cwd, commit } = location;
   const { directories, files, detail, part = 1 } = params;
+  const answer = async (text: string, shown: readonly MapUseTarget[]): Promise<MapToolResult> => {
+    const page = textPage(text, part);
+    // Further parts belong to the read the first part logged
+    if (part === 1) await recordMapUse(plan, shown.map((target) => ({ kind: "read", ...reader, ...target })));
+    return toolText(page);
+  };
   const fileList = Array.isArray(files) ? files : undefined;
   if (directories !== undefined && fileList !== undefined) return toolError("map_read: give `directories` or `files`, not both");
   if (detail === "usage") {
     if (fileList === undefined) return toolError("map_read: `detail` usage needs a list of `files`, only a file has exports with users");
     const usages = await readFileUsages(cwd, fileList, { store, commit });
-    return toolText(textPage(renderFileUsages(fileList, usages), part));
+    const shown = [...usages.keys()].map((path): MapUseTarget => ({ target: "file", path, level: "usage", state: null }));
+    return answer(renderFileUsages(fileList, usages), shown);
   }
   const isIndexRead = fileList === undefined && (directories === undefined || files !== undefined);
   if (isIndexRead) {
@@ -183,26 +205,21 @@ async function readMap(params: ReadParams, location: MapLocation, reader: MapAge
     const index = await readRepositoryIndex(cwd, { store, commit, files: files === true });
     const directory = directoryPath(directories?.[0] ?? "");
     const subtree = subtreeIndexOf(index, directory);
-    if (!("kind" in subtree)) return toolText(textPage(renderRepositoryIndex(subtree), part));
+    if (!("kind" in subtree)) {
+      const start = subtree.directories.find(({ path }) => path === directory);
+      const shown: MapUseTarget = { target: "directory", path: directory, level: "summary", state: mapTextState(start?.state ?? "unexplored") };
+      return answer(renderRepositoryIndex(subtree), files === true ? [shown] : []);
+    }
     // A directory the index lacks may hold tests, which have a view of their own
-    const request: MapViewRequest = { directories: [directory], detail: files ? "full" : "description" };
-    const entries = await readMapViews(cwd, request, { store, commit });
-    return toolText(textPage(renderMapViews(entries), part));
+    const testDetail = files ? "full" : "description";
+    const entries = await readMapViews(cwd, { directories: [directory], detail: testDetail }, { store, commit });
+    return answer(renderMapViews(entries), shownTargets(entries, testDetail));
   }
   const paths = directories?.map(directoryPath) ?? fileList!;
   const viewDetail = detail ?? (paths.length === 1 ? "full" : "description");
   const request: MapViewRequest = directories !== undefined ? { directories: paths, detail: viewDetail } : { files: paths, detail: viewDetail };
   const entries = await readMapViews(cwd, request, { store, commit });
-  const text = textPage(renderMapViews(entries), part);
-  // Further parts belong to the read the first part logged
-  if (reader !== null && part === 1) {
-    const { role, session, plan } = reader;
-    const reads = entries.flatMap((entry) =>
-      entry.kind === "directory" ? [{ kind: "read" as const, role, session, directory: entry.path, overview: directoryOverviewState(entry.state) }] : [],
-    );
-    await recordMapUse(plan, reads);
-  }
-  return toolText(text);
+  return answer(renderMapViews(entries), shownTargets(entries, viewDetail));
 }
 
 async function writeMap(params: WriteParams, context: MapToolContext): Promise<MapToolResult> {
@@ -337,7 +354,7 @@ ${NOTE_READER_GUIDANCE}`,
 
 /** The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too. */
 export const MAP_TOOL_SPECS = {
-  map_read: { ...MAP_READ, run: (params, context) => readMap(params, context, context) } satisfies MapTool<ReadParams, MapToolContext>,
+  map_read: { ...MAP_READ, run: (params, context) => readMap(params, context, { role: context.role, session: context.session, run: context.author.id }, context.plan) } satisfies MapTool<ReadParams, MapToolContext>,
   map_write: {
     label: "Map write",
     description: `Write the repository's map, in exactly one mode; a refused call writes nothing.
@@ -359,5 +376,8 @@ ${NOTE_WRITER_GUIDANCE}`,
   } satisfies MapTool<WriteParams, MapToolContext>,
 };
 
-/** A supervisor session's read-only `map_read`: no plan, so nothing is logged. */
-export const SUPERVISOR_MAP_READ: MapTool<ReadParams, MapLocation> = { ...MAP_READ, run: (params, location) => readMap(params, location, null) };
+/** The read-only `map_read` of the supervisor session `session`, which works for no plan or run. */
+export const SUPERVISOR_MAP_READ: MapTool<ReadParams, MapLocation & { session: string }> = {
+  ...MAP_READ,
+  run: (params, location) => readMap(params, location, { role: "supervisor", session: location.session, run: "" }, null),
+};

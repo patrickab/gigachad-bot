@@ -21,7 +21,8 @@
 import type { Finding } from "agent-definitions/contracts";
 import type { WorkspaceReviewDone } from "../answers.ts";
 import { compose } from "../agents/context-launcher.ts";
-import { taskMap } from "../agents/context-map.ts";
+import { deliveredUses, taskMap } from "../agents/context-map.ts";
+import { recordMapUse } from "../agents/map-use.ts";
 import { composedPrompt, withRoleSlot } from "../agents/role-child.ts";
 import { loadTaskFiles, loadSettings } from "../base/config.ts";
 import { treeDiff, git } from "../base/git.ts";
@@ -114,6 +115,7 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
   const slotRequest = { repo, commit: snapshot, owner: { kind: "workspace" as const, id: record.id }, child: false, cancelled: isStopping };
   return withRoleSlot(slotRequest, async (slot, folder) => {
     const map = await taskMap(folder, diff.paths);
+    await recordMapUse(null, deliveredUses(map.delivered, { role: "reviewer", session: session.id, run: record.id }));
     const instruction = [
       `Review the workspace "${record.title}": an outside agent's work that lands on ${record.target}.`,
       `Its worktree is ${folder}: read its files there by absolute path. read_diff shows its whole change against its base, open work included; it is the only diff you get.`,

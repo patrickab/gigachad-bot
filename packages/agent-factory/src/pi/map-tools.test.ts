@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { headCommit, readDirectories, readNote } from "memory-store/repo-map";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { git } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { snapshotCommit } from "../base/git.ts";
@@ -11,7 +11,7 @@ import { readMapUse } from "../agents/map-use.ts";
 import { runCommand } from "../base/run.ts";
 import { writtenLog } from "../agents/scouts.ts";
 import { mapToolContext, type MapAgent, type MapToolContext } from "../actions/map-tools.ts";
-import { registerMapTools } from "./map-tools.ts";
+import { registerMapTools, registerSupervisorMapRead } from "./map-tools.ts";
 
 useCoreFixture();
 
@@ -20,7 +20,7 @@ const storeRoot = () => join(caseDir, "stores");
 const CODER: MapAgent = { role: "coder", author: { role: "coder", id: "task-1" }, plan: PLAN, session: "session-1" };
 
 type Result = { isError?: boolean; content: { text: string }[]; details?: { version?: string } };
-type Tool = { execute: (id: string, params: unknown) => Promise<Result> };
+type Tool = { execute: (id: string, params: unknown, signal?: undefined, onUpdate?: undefined, ctx?: ExtensionContext) => Promise<Result> };
 
 /** `map_read` and `map_write` over `context`. */
 function mapTools(context: MapToolContext): { read: (params: unknown) => Promise<Result>; write: (params: unknown) => Promise<Result> } {
@@ -41,6 +41,10 @@ function repoWithSource(): string {
   return repo;
 }
 
+/** The recorded reads of `plan`: what each showed. */
+const readsOf = async (plan: string | null) =>
+  (await readMapUse(plan)).flatMap((use) => (use.kind === "read" ? [[use.target, use.path, use.level, use.state]] : []));
+
 /** The overview `directory` shows in the commit at HEAD; null without one. */
 async function overviewAtHead(repo: string, directory: string) {
   const { directories } = await readDirectories(repo, { store: "repo", commit: await headCommit(repo) });
@@ -49,7 +53,7 @@ async function overviewAtHead(repo: string, directory: string) {
 
 const SRC_OVERVIEW = { summary: "SRC-SUMMARY", description: "SRC-DESCRIPTION" };
 
-test("map_read answers the index, with files on request", async () => {
+test("map_read answers the index, with files on request, which alone is recorded", async () => {
   const repo = repoWithSource();
   const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
   await tools.write({ directory: "src", ...SRC_OVERVIEW });
@@ -58,7 +62,48 @@ test("map_read answers the index, with files on request", async () => {
   expect(index).toContain("SRC-SUMMARY");
   expect(index).not.toContain("a.ts");
   expect((await tools.read({ files: true })).content[0].text).toContain("a.ts");
-  expect((await readMapUse(PLAN)).filter((use) => use.kind === "read")).toEqual([]);
+  expect(await readsOf(PLAN)).toEqual([["directory", "", "summary", "none"]]);
+});
+
+test("each folder, file, usage and index read is recorded once with its level and the reader's session and run, an unknown path is not", async () => {
+  const repo = repoWithSource();
+  mkdirSync(join(repo, "test"));
+  writeFileSync(join(repo, "test/d.test.ts"), "/** D-HEADER */\n");
+  git(repo, "add", "-A");
+  git(repo, "commit", "--quiet", "-m", "test");
+  const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
+  await tools.write({ directory: "src", ...SRC_OVERVIEW });
+
+  await tools.read({ directories: ["src"] });
+  await tools.read({ files: ["src/a.ts", "src/missing.ts", "test/d.test.ts"] });
+  await tools.read({ files: ["src/a.ts", "src/missing.ts"], detail: "usage" });
+  await tools.read({ directories: ["src"], files: true });
+  await tools.read({ directories: ["src"], files: false });
+  await tools.read({ directories: ["test"], files: true });
+
+  expect(await readsOf(PLAN)).toEqual([
+    ["directory", "src", "full", "current"],
+    ["file", "src/a.ts", "description", "current"],
+    ["file", "test/d.test.ts", "description", null],
+    ["file", "src/a.ts", "usage", null],
+    ["directory", "src", "summary", "current"],
+    ["directory", "test", "full", null],
+  ]);
+  const reads = (await readMapUse(PLAN)).filter((use) => use.kind === "read");
+  for (const read of reads) expect(read).toMatchObject({ role: "coder", session: "session-1", run: "task-1" });
+});
+
+test("a supervisor's read is recorded with its session, outside every plan", async () => {
+  const repo = repoWithSource();
+  let tool: Tool | undefined;
+  registerSupervisorMapRead({ registerTool: (registered: Tool) => void (tool = registered) } as unknown as ExtensionAPI);
+  const ctx = { cwd: repo, sessionManager: { getSessionId: () => "supervisor-1" } } as unknown as ExtensionContext;
+
+  expect((await tool!.execute("call", { files: ["src/a.ts"] }, undefined, undefined, ctx)).isError).toBeUndefined();
+
+  const [read, ...others] = await readMapUse(null);
+  expect(read).toMatchObject({ kind: "read", role: "supervisor", session: "supervisor-1", run: "", target: "file", path: "src/a.ts", level: "full" });
+  expect(others).toEqual([]);
 });
 
 test("map_read with detail usage answers users and tests of the files at the context's commit, and only for files", async () => {
@@ -153,10 +198,9 @@ test("a directories list logs one read per found directory and answers an unknow
   expect(views).toContain("unknown");
   expect(views).not.toContain(written.details!.version!);
 
-  const reads = (await readMapUse(PLAN)).flatMap((use) => (use.kind === "read" ? [[use.directory, use.overview]] : []));
-  expect(reads).toEqual([
-    ["src", "current"],
-    ["", "none"],
+  expect(await readsOf(PLAN)).toEqual([
+    ["directory", "src", "description", "current"],
+    ["directory", "", "description", "none"],
   ]);
 });
 

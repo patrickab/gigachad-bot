@@ -283,6 +283,7 @@ A task whose thread is gone, or that ran before threads existed, goes on in a ne
 | `<home>/core-budget/` | the core budget's bookings, held and waiting, and the recorded sizes of commands |
 | `<home>/gate-progress/<id>.json` | how far the gates of a running landing (workspace id) or full run (proof id) are; removed at its end, what a killed run left after a week |
 | `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events, orchestrator turns, hand-overs; `machine/` the machine facts (below) |
+| `<home>/map-use/<UTC day>.jsonl` | which agent was given, read or wrote which part of the repository map, for work without a plan store; a plan's lies in its store as `run/map-use.jsonl` (`src/agents/map-use.ts`) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |

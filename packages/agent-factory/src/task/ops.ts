@@ -340,7 +340,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
           return [];
         });
         const uses = confirmed.map((path) => ({ kind: "note" as const, role: author.role, session: deps.sessionId(), author: author.id, path, outcome: "confirm" as const }));
-        await recordMapUse(record.plan, uses).catch((error: unknown) => console.error(`factory: the map use of the confirmed notes was not recorded: ${errorText(error)}`));
+        await recordMapUse(record.plan, uses);
       }
       if (session.snapshot?.mapReturned) return [];
       const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
@@ -602,7 +602,9 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
       const addedParts = [...rolePart, ...firstMessage.parts];
       await recordContext(deps.contextSession(), { type: "parts", parts: addedParts });
       await recordRunFact({ fact: "launch_parts", session: deps.sessionId(), at: new Date().toISOString(), parts: factParts(addedParts) });
-      await recordMapUse(payload.plan ?? null, deliveredUses(firstMessage.delivered, payload.role ?? "coder", deps.sessionId()));
+      const taskId = (await deps.taskRecord().catch(() => undefined))?.id ?? "";
+      const coderInRun = { role: payload.role ?? "coder", session: deps.sessionId(), run: taskId };
+      await recordMapUse(payload.plan ?? null, deliveredUses(firstMessage.delivered, coderInRun));
       deps.sendUserMessage(firstMessage.text);
       return { ok: true };
     } finally {
