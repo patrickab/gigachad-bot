@@ -122,7 +122,7 @@ Stages: `queued` → `orchestrating` → `building` → `reviewing` → `merging
   - Its branch is cut from its plan's branch, and the upstreams' branches are merged in before its first task starts
   - No task starts on a commit that is not known to pass the full checks: one that no wave or plan landing produced is tested first (a **gate proof**; gates are the checks in `factory.yaml`). The orchestrator may plan meanwhile. If the proof fails, the wave is `blocked` (`gates`) until the branch is proven again: by `waves.retry`, or by the factory itself once the tip of the plan's branch or of the repository's target passed a proof after the block. A plan's fix waves ([conflict](#conflicts), [landing stop](#landing)) start without a proof, which the branch they repair could not pass
   - A commit is **known red** when a gate failed its latest ended proof and no proof of it passed or runs. A wave that starts on one is `blocked` (`gates`) at once, also before its orchestrator plans. Automatic starts, automatic retries and `plans.finish` use that record; `gates.prove` and `waves.retry` prove the commit again. A failed environment says nothing about a commit, so a wave's start proves it again by itself
-  - A wave's merge commit needs no proof, until a gate fails on it
+  - The commit a wave landed needs no proof, until a gate fails on it
 - **Orchestrator**: the agent that cuts the goal into tasks and settles their interfaces. Its brief lists the waves of the plan and those linked to it, so that it builds on what they agree. A wave declared with ready tasks and no goal has none
 - **Review**: one look at the wave as a whole
   - It covers the wave's own change, not what the plan or an upstream brought in, but how the wave resolved conflicts with that
@@ -131,7 +131,10 @@ Stages: `queued` → `orchestrating` → `building` → `reviewing` → `merging
   - Once the fix tasks are used up the wave is `blocked`, reason `rejected`. Its orchestrator rules first, at most twice per wave, counted together with failed suites; then, or without an orchestrator, the supervisor adds a task or cancels
   - When a wave needs no final review, what else it checks and who fixes medium findings: [runbook, "Review"](../../../.docs/agent-factory.md#review)
 - **Full suite** (`merge_gates`): after the approval, never before a review. At the merge it runs again only if the plan's branch moved. If it fails, the wave is `blocked`, reason `gates`: its orchestrator rules, or it is tried again once the target passes
-- **Merge**: a merge commit that keeps the wave's commits, also when the wave changed nothing, since dependents wait for it. The commits are never rewritten, because dependents hold them: when they arrive a second time through the target, git knows them and nothing conflicts
+- **Merge**, also when the wave changed nothing, since dependents wait for it
+  - A wave of a plan: a merge commit on the plan's branch that keeps the wave's commits
+  - A wave without a plan: one commit on the target ([what a landing leaves](central-worktree.md#what-a-landing-leaves-on-a-target))
+  - The wave's commits are never rewritten, because dependents hold them: when the change arrives a second time through the target, the factory's git knows them as merged and nothing conflicts
 - A wave never waits silently: its view names what it waits for, and whatever needs the supervisor is told as a notice
 
 ## Keeping branches up to date
@@ -150,7 +153,7 @@ A task never merges the target itself, so its diff shows only its own work.
   - One branch that fails or conflicts keeps no other waiting. A lost run is made up for: a wave looks at its upstreams itself before a task starts, before its review and before its merge
 - **What is merged**: of the repository's target only a tip that passed the full checks; the branches of plans and upstream waves as they are, since waiting for their checks would undo the early start. A review, a merge and a landing bring the target in as it is, as the full checks follow
 - **Upstreams of other plans** arrive like those of the own plan. An open upstream hands in its branch, a merged one its own last commit, never the rest of its plan
-  - Work that an older release copied or squashed instead of merging comes through the target only
+  - Work that an older release copied or squashed instead of merging comes through the target only. A landing's [clean history](central-worktree.md#what-a-landing-leaves-on-a-target) is no such case: the factory's git takes the landed commits for merged
 - **When**: a plan until it landed; a wave while it builds, also after a rejection. During a review the branch stands still, so that the reviewer judges a fixed state
 - **Who hears of it**: a wave's orchestrator, when the change touches files of its unfinished tasks. Coders get the new code between two steps of their work, never while a tool runs
   - It is woken only when a conflict is predicted, or when the wave stands still for any cause, for example a stopped task or tasks that can never start: then once per standstill, with the reason; any other sync comes with its next turn and holds nothing back
@@ -192,7 +195,7 @@ A plan lands by itself, as a whole, once
 1. every wave of it is merged or cancelled, and every goal, in every repository, has a merged wave
 2. its links allow it ([table](#what-a-link-holds-back))
 
-The factory then merges the target into the plan's branch, proves the result with the full checks, and lands it as one merge commit. With several repositories, the one others build on lands first, and a failure stops those after it.
+The factory then merges the target into the plan's branch, proves the result with the full checks, and lands it: one commit per wave with a goal, below a merge commit ([what a landing leaves](central-worktree.md#what-a-landing-leaves-on-a-target)). With several repositories, the one others build on lands first, and a failure stops those after it.
 
 | The landing meets | What happens |
 |---|---|
@@ -406,8 +409,8 @@ flowchart LR
 | 6 | All tasks of *report builder* are done, but *index* is still in its second review. *report builder* waits, reading `building` | Its review needs *index* merged |
 | 7 | *index* merges into `search`. *report builder* gets its last commit, is reviewed on its own change only, and merges into `reports` | The link is fulfilled for the merge. The commits of *index* are now part of the branch `reports` too |
 | 8 | All waves of *reports* are merged, yet the plan does not land. It reads `waiting` and names the wave of *index* | `master` does not hold the merge of *index*. Landing now would put a part of `search` there |
-| 9 | *search page* merges, and `search` lands on `master` | All its goals are merged, and no link leads out of the plan |
-| 10 | The factory wakes *reports*: `master` is merged in without a conflict on *index*, the result is tested, `reports` lands | `master` now holds *index*, as the same commits that `reports` already has |
+| 9 | *search page* merges, and `search` lands on `master`: a commit for *index*, one for *search page*, and the plan's merge commit above them | All its goals are merged, and no link leads out of the plan |
+| 10 | The factory wakes *reports*: `master` is merged in without a conflict on *index*, the result is tested, `reports` lands | For the factory's git, `master` now holds the very commits of *index* that `reports` already has |
 
 What the owner can learn from it:
 

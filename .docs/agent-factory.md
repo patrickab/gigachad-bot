@@ -11,7 +11,10 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map:
 - **A task** is one request carried out by a coder agent in its own git worktree: code, check, merge. One task
   is one commit.
 - **A wave** is a set of tasks declared together. They build on one central branch, are reviewed once as a whole (a task declared with `review: true` also on its own, before it merges), and merge
-  into the target branch as a whole, as one merge commit that keeps their commits.
+  into the target branch as a whole. Waves of a plan merge into the plan's branch, which lands the same way.
+- **The target's history is clean**: a plan leaves one commit per wave with a goal below a merge commit, a wave without a
+  plan one commit. The factory's git still sees the original commits as merged; to merge such a target by hand, see
+  [what a landing leaves](../packages/agent-factory/.docs/central-worktree.md#what-a-landing-leaves-on-a-target).
 - **A central branch** collects work and lands on its target as a whole: a plan, a wave and a session's workspace each have
   one. Its checkout is a **central worktree** (a wave has none), a coder's own copy a **task worktree**. How they relate
   and differ: [central branches](../packages/agent-factory/.docs/central-worktree.md).
@@ -117,7 +120,7 @@ flowchart LR
   A -- yes --> RV[review<br/>with the target merged in]
   RV -- approved --> MG[merge_gates]
   MG -- fail --> X[wave blocked: gates]
-  MG -- pass --> L[merge commit on the target]
+  MG -- pass --> L["wave of a plan: merge commit on the plan's branch<br/>wave without a plan: one commit on the target"]
 ```
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
@@ -411,7 +414,8 @@ Where each step of a landing lives (modules under `packages/agent-factory/src`):
 | Step | Owner |
 |---|---|
 | Preparing the branch: committing, bringing the target in, saving a dead task's work | `task/prepare-branch.ts` |
-| The landing commit: a squashed commit (task, chat) or a merge commit (wave, plan), module map, changelog | `task/landing-commit.ts` |
+| The landing commits: one commit (task, chat, wave without a plan), goal commits and a merge commit (plan), a merge commit (wave of a plan); replace ref, module map, changelog | `task/landing-commit.ts` |
+| Record of who made each landed commit (`<factory home>/landed-commits.jsonl`) | `base/landed-commits.ts` |
 | Handing the landing to the queue (`mergeTask`, the only caller of the package's `merge`) | `task/merge.ts` |
 | Order per target, retries, batches, when checks run, the move under the merge lock | `packages/merge-queue` |
 | `hooks.after_merge` in the main checkout, and which changed files need them | `task/after-merge.ts` |
