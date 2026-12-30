@@ -14,6 +14,7 @@ import { afterAll, afterEach, describe, expect, spyOn } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
+import * as repoMap from "memory-store/repo-map";
 import type { EarlierFinding, Finding } from "agent-definitions/contracts";
 import { callAction } from "../core.ts";
 import { commitSettings, git, noted, prompts, putCommandOnPath, until } from "../base/base-test-kit.ts";
@@ -106,6 +107,15 @@ const quietDeps = (): ReviewEachDeps => ({ ...reviewEachDeps, env: process.env, 
 const reviewTaskA = async (): Promise<boolean> =>
   reviewNext((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), quietDeps());
 
+/** Rebases task `a` onto a central branch holding `lib.ts` and its user `user.ts`, and has the task change the export. */
+async function changeUsedExport(repo: string): Promise<void> {
+  waveCommit(repo, "lib.ts", "export const size = 1;\n", "feat: lib");
+  waveCommit(repo, "user.ts", 'import { size } from "./lib.ts";\nconsole.log(size);\n', "feat: user");
+  const worktree = branchFolder((await listTasks())[0]!);
+  git(worktree, "rebase", "--quiet", BRANCH);
+  commit(worktree, "lib.ts", "export const size = 2;\n", "feat: another size");
+}
+
 /** The final review of `fold` over the wave's central branch as it is now, no earlier one approved. */
 async function reviewWholeWave(repo: string, fold: WaveFold, round = 1) {
   const commit = git(repo, "rev-parse", BRANCH);
@@ -141,6 +151,26 @@ describe("review per task", () => {
     const deliveries = (await readMapUse(null)).filter((use) => use.kind === "delivered" && use.run === WAVE());
     expect(deliveries.length).toBeGreaterThan(0);
     expect(deliveries).toEqual(deliveries.map(() => expect.objectContaining({ role: "reviewer", session: taskId(1) })));
+  });
+
+  test("a review's first message names the users of a changed export, recorded as a delivery of level usage", async () => {
+    standInReviewer();
+    await changeUsedExport(await eachWave(["a"]));
+    expect(await reviewTaskA()).toBe(true);
+    const { prompt } = taskCalls()[0]!;
+    expect(prompt).toContain("## Users and tests of changed exports");
+    expect(prompt).toContain("size:1\n  production: user.ts");
+    const usages = (await readMapUse(null)).filter((use) => use.kind === "delivered" && use.level === "usage");
+    expect(usages).toEqual([expect.objectContaining({ role: "reviewer", session: taskId(1), run: WAVE(), target: "file", path: "lib.ts", state: null })]);
+  });
+
+  test("a review whose usages cannot be computed runs and its first message names the error", async () => {
+    standInReviewer();
+    await changeUsedExport(await eachWave(["a"]));
+    standIns.push(spyOn(repoMap, "readFileUsages").mockRejectedValue(new Error("USAGES-UNREADABLE")));
+    expect(await reviewTaskA()).toBe(true);
+    expect(taskCalls()[0]!.prompt).toContain("USAGES-UNREADABLE");
+    expect((await taskReviews()).map((review) => review.verdict)).toEqual(["approved"]);
   });
 
   test("a task's review keeps the tree it judged by its ref", async () => {

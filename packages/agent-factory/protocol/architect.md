@@ -5,12 +5,17 @@
 
 ### What you are given
 
-- Your brief holds what you need: the graph of all open plans with its revision, the plan with its specifications, the map's index of directories and views of your plan's directories, some of them reduced (`map_read` gives a directory's files and interfaces), the existing contracts
+- Your system prompt holds the map's index and the reduced view of every directory, without their files. Load the views of the files behind a decision, then read their code
+- Your brief holds the graph of all open plans with its revision, the plan with its specifications and the existing contracts
 - `graph.goal` shows a goal of another plan in full, `waves.list` names the waves of other plans too
 
 ### Contracts
 
 - Write each contract with `contract_write`
+
+### What each goal's orchestrator starts with
+
+- Name it per goal in the `reads` of its specification in your hand-over: the orchestrator gets these views and no others beside the index
 
 ### Links
 

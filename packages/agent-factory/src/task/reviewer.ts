@@ -13,7 +13,7 @@
 import { isRejecting, SUBMIT_VERDICT, type EarlierFinding, type Finding, type FindingToSettle, type SubmitVerdict } from "agent-definitions/contracts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { git, type TaskDiff } from "../base/git.ts";
+import { git, patchSections, type TaskDiff } from "../base/git.ts";
 import type { Exec } from "../base/run.ts";
 import { isAssistantEnd } from "../base/pi-events.ts";
 import { checkOf, type HandOverId } from "../agents/hand-over.ts";
@@ -22,7 +22,7 @@ import { UI_CHECK_RESULTS, type AgentLaunch, type UiCheck, type Usage } from "..
 import type { GateData, ReviewStatus } from "../answers.ts";
 import { addUsage, FactoryError, NO_USAGE, piUsage } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
-import { diffPage, sections } from "./diff-pages.ts";
+import { diffPage } from "./diff-pages.ts";
 import { acceptedFindingId, findingIdFaults, findingsToSettle, KEPT_SEVERITY } from "./findings.ts";
 
 const PATHS_MAX = 500;
@@ -49,7 +49,7 @@ function lineCount(text: string): number {
 function cutMarker(patch: string, maxChars: number): string {
   const leftOut: string[] = [];
   let sectionStart = 0;
-  for (const section of sections(patch)) {
+  for (const section of patchSections(patch)) {
     const sectionEnd = sectionStart + section.text.length;
     const totalLines = lineCount(section.text);
     if (sectionStart >= maxChars) {

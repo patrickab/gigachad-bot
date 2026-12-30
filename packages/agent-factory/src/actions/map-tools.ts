@@ -51,7 +51,7 @@ import {
   type MapViewRequest,
   type WriteResult,
 } from "memory-store/repo-map";
-import { mapTextState, recordMapUse, type MapUse, type MapUser, type MapUseTarget, type NoteOutcome } from "../agents/map-use.ts";
+import { mapTextState, recordMapUse, shownTargets, type MapUse, type MapUser, type MapUseTarget, type NoteOutcome } from "../agents/map-use.ts";
 import type { AgentRole } from "../agents/agent-roles.ts";
 import { directoryPath, writtenLog } from "../agents/scouts.ts";
 import { snapshotCommit } from "../base/git.ts";
@@ -206,18 +206,6 @@ function unresolvedBlock(unresolved: UnresolvedAddress): AnswerBlock {
       const place = to.length === 0 ? "with all its files" : `its files are now in ${directoryList(to)}`;
       return { name, text: `# ${name} — moved: ${directoryList([from])} is gone from the tree, ${place}\n` };
     }
-  }
-}
-
-/** The directory or file `entry` shows at `level`, none for an unknown one; a test path has no state, as the map keeps no text of it. */
-function shownTargets(entry: MapViewEntry, level: MapDetail): MapUseTarget[] {
-  const { path } = entry;
-  switch (entry.kind) {
-    case "directory": return [{ target: "directory", path, level, state: mapTextState(entry.state) }];
-    case "file": return [{ target: "file", path, level, state: mapTextState(entry.status.state) }];
-    case "test-directory": return [{ target: "directory", path, level, state: null }];
-    case "test-file": return [{ target: "file", path, level, state: null }];
-    case "unknown": return [];
   }
 }
 

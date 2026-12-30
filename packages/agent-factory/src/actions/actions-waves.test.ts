@@ -124,6 +124,22 @@ describe("waves", () => {
     expect(wave.target).toBe(name);
   });
 
+  test("waves.add keeps a task's reads and names the paths of files and reads that the wave's branch lacks", async () => {
+    stubWaveRunners();
+    const repo = await registeredRepo();
+    const { id } = await startWave(repo, [spec("a")]);
+    const reads = [{ path: "factory.yaml" }, { path: "docs/", full: true }];
+    const params = { id, tasks: [{ ...spec("b"), files: ["a.txt", "src/new.ts"], reads }] };
+
+    const answer = (await callAction("waves.add", params)) as { newPaths: string[] };
+
+    expect(answer.newPaths).toEqual(["src/new.ts", "docs/"]);
+    expect(actionView("waves.add", params, answer).text).toContain("new paths: src/new.ts, docs/: do not exist yet, counted as new");
+    expect((await getWave(id)).tasks[1]).toMatchObject({ reads });
+    const repeated = { ...spec("c"), reads: [{ path: "a.txt" }, { path: "a.txt", full: true }] };
+    await expectError(callAction("waves.add", { id, tasks: [repeated] }), "invalid");
+  });
+
   test("a wave takes tasks or a goal with a plan; with a goal it orchestrates, and an orchestrator that ends without orchestration_done blocks it", async () => {
     const repo = await registeredRepo();
     const { plan: store } = await startPlanStore(repo);

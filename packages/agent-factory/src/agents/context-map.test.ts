@@ -4,8 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addFindings, startExploration } from "memory-store/exploration";
-import { repoStoreName, writeOverview } from "memory-store/repo-map";
-import { agentMapView, goalMap, goalNamesMapDirectory, taskMap } from "./context-map.ts";
+import { readNote, repoStoreName, writeNote, writeOverview } from "memory-store/repo-map";
+import { agentMapView, goalMap, goalNamesMapDirectory, taskMap, wholeMap } from "./context-map.ts";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 
@@ -43,33 +43,122 @@ async function mapRepo(): Promise<string> {
   return repo;
 }
 
-test("taskMap: the index of directories only and the reduced views of the task's directories, a new folder's file maps to its parent, none = the root", async () => {
+const reducedDirectory = (path: string, state: "current" | "stale" | "none") => ({ target: "directory" as const, path, level: "reduced" as const, state });
+const reducedFile = (path: string) => ({ target: "file" as const, path, level: "reduced" as const, state: "current" as const });
+
+async function writeFileNote(repo: string, file: string, description: string): Promise<void> {
+  const store = await repoStoreName(repo);
+  const { contentHash } = await readNote(repo, file, { store });
+  await writeNote({ store, repositoryDir: repo, path: file, contentHash: contentHash!, author: AUTHOR, summary: `${file} in one line`, description, consumes: [], provides: [] });
+}
+
+test("taskMap: the index and, per file of the task, its directory and its own view; a new folder's file has its nearest directory alone, nothing named the index alone", async () => {
   const repo = await mapRepo();
 
   const filesTask = await taskMap(repo, ["src/pi/b.ts", "src/a.ts"]);
   expect(filesTask.inputs.mapIndex).toContain("pi/");
   expect(filesTask.inputs.mapIndex).not.toContain("b.ts");
-  expect(filesTask.inputs.mapViews).toContain("PI-OVERVIEW");
-  expect(filesTask.inputs.mapViews).toContain("SRC-OVERVIEW");
-  expect(filesTask.inputs.mapViews).toContain("What src/pi/ is for.");
-  for (const absent of ["ROOT-OVERVIEW", "b.ts", "Imports from"]) expect(filesTask.inputs.mapViews).not.toContain(absent);
-  expect(filesTask.delivered).toEqual([
-    { target: "directory", path: "src/pi", level: "reduced", state: "current" },
-    { target: "directory", path: "src", level: "reduced", state: "stale" },
-  ]);
+  for (const shown of ["PI-OVERVIEW", "SRC-OVERVIEW", "What src/pi/ is for."]) expect(filesTask.inputs.mapViews).toContain(shown);
+  for (const absent of ["ROOT-OVERVIEW", "Imports"]) expect(filesTask.inputs.mapViews).not.toContain(absent);
+  expect(filesTask.delivered).toEqual([reducedDirectory("src/pi", "current"), reducedFile("src/pi/b.ts"), reducedDirectory("src", "stale"), reducedFile("src/a.ts")]);
 
-  const newFolderTask = await taskMap(repo, ["src/fresh/x.ts", "lib/"]);
-  expect(newFolderTask.delivered).toEqual([
-    { target: "directory", path: "src", level: "reduced", state: "stale" },
-    { target: "directory", path: "lib", level: "reduced", state: "none" },
-  ]);
+  const newFolderTask = await taskMap(repo, ["src/fresh/x.ts", "lib"]);
+  expect(newFolderTask.delivered).toEqual([reducedDirectory("src", "stale"), reducedDirectory("lib", "none")]);
+  expect(newFolderTask.inputs.mapViews).not.toContain("does not exist");
 
-  const rootTask = await taskMap(repo, []);
-  expect(rootTask.delivered).toEqual([{ target: "directory", path: "", level: "reduced", state: "current" }]);
-  expect(rootTask.inputs.mapViews).toContain("ROOT-OVERVIEW");
+  const nothingNamed = await taskMap(repo, []);
+  expect(nothingNamed).toMatchObject({ delivered: [], inputs: { mapIndex: filesTask.inputs.mapIndex! } });
+  expect(nothingNamed.inputs.mapViews).toBeUndefined();
 });
 
-test("goalMap, the map of orchestrator and architect: the index of directories only and the full views of the directories the goal names, in order, each once", async () => {
+test("a named folder shows its text and one line for each own file without a view of its own; a named file its note alone", async () => {
+  const repo = await mapRepo();
+  await writeFileNote(repo, "src/a.ts", "A-NOTE");
+  await writeFileNote(repo, "src/extra.ts", "EXTRA-NOTE");
+
+  const folderAndFile = (await taskMap(repo, [], { reads: [{ path: "src/" }, { path: "src/a.ts" }] })).inputs.mapViews!;
+  for (const shown of ["What src/ is for.", "- src/extra.ts — src/extra.ts in one line", "A-NOTE"]) expect(folderAndFile).toContain(shown);
+  for (const absent of ["- src/a.ts", "EXTRA-NOTE", "b.ts"]) expect(folderAndFile).not.toContain(absent);
+
+  const fileAlone = await taskMap(repo, [], { reads: [{ path: "src/a.ts" }] });
+  expect(fileAlone.inputs.mapViews).toContain("A-NOTE");
+  expect(fileAlone.inputs.mapViews).not.toContain("SRC-OVERVIEW");
+  expect(fileAlone.delivered).toEqual([reducedFile("src/a.ts")]);
+});
+
+test("above the ceiling, views are shortened to lines, reduced files before full ones, and the brief says how many", async () => {
+  const repo = await mapRepo();
+  commitFiles(repo, { "lib/d.ts": "/** D-HEADER */\n" });
+  // About 80,000 tokens per note: two of them are above the ceiling of 150,000
+  for (const file of ["src/a.ts", "lib/c.ts", "lib/d.ts"]) await writeFileNote(repo, file, "word ".repeat(64_000));
+
+  const map = await taskMap(repo, ["src/a.ts"], { reads: [{ path: "lib/d.ts" }, { path: "lib/c.ts", full: true }] });
+
+  const { mapIndex, mapViews } = map.inputs;
+  expect((mapIndex!.length + mapViews!.length) / 4).toBeLessThanOrEqual(150_000);
+  for (const line of ["- src/a.ts — src/a.ts in one line", "lib/d.ts [", "shortened to keep it within its ceiling: 2."]) expect(mapViews).toContain(line);
+  expect(map.delivered.map(({ path, level }) => [path, level])).toEqual([
+    ["src", "reduced"],
+    ["lib/c.ts", "full"],
+  ]);
+});
+
+test("reads with full: true alone brings interfaces, also for a path the task's files name", async () => {
+  const repo = await mapRepo();
+  const signature = "sharedHelper(count: number): string";
+  commitFiles(repo, {
+    "src/pi/b.ts": `/** B-HEADER */\nexport function ${signature} {\n  return String(count);\n}\n`,
+    "lib/c.ts": '/** C-HEADER */\nimport { sharedHelper } from "../src/pi/b.ts";\nsharedHelper(1);\n',
+  });
+  const files = ["src/pi/b.ts"];
+
+  const reduced = await taskMap(repo, files, { reads: [{ path: "src/pi/" }, { path: "lib/c.ts", full: false }] });
+  expect(reduced.inputs.mapViews).toContain("PI-OVERVIEW");
+  expect(reduced.inputs.mapViews).not.toContain(signature);
+
+  for (const path of ["src/pi/", "src/pi/b.ts"]) {
+    const full = await taskMap(repo, files, { reads: [{ path, full: true }] });
+    expect(full.inputs.mapViews).toContain(signature);
+    expect(full.delivered.map((view) => [view.path, view.level])).toEqual([
+      ["src/pi", path === "src/pi/" ? "full" : "reduced"],
+      ["src/pi/b.ts", path === "src/pi/b.ts" ? "full" : "reduced"],
+    ]);
+  }
+});
+
+test("a path of reads the commit lacks is said not to exist and delivers nothing; the views are those of the commit", async () => {
+  const repo = await mapRepo();
+  const commit = git(repo, "rev-parse", "HEAD");
+  commitFiles(repo, { "src/later.ts": "/** LATER */\n" });
+  const reads = [{ path: "src/later.ts" }, { path: "fresh/" }, { path: "./" }];
+
+  const map = await taskMap(repo, [], { reads, commit });
+
+  expect(map.delivered).toEqual([reducedDirectory("", "current")]);
+  for (const path of ["src/later.ts", "fresh/"]) expect(map.inputs.mapViews).toContain(`\`${path}\` does not exist yet`);
+  expect((await taskMap(repo, [], { reads })).delivered.map(({ path }) => path)).toEqual(["src/later.ts", ""]);
+});
+
+test("goalMap of a goal with reads takes exactly these instead of the folders its text names", async () => {
+  const repo = await mapRepo();
+
+  const map = await goalMap(repo, "Change src/pi/.", { reads: [{ path: "lib/" }, { path: "src/a.ts" }] });
+
+  expect(map.delivered).toEqual([reducedDirectory("lib", "none"), reducedFile("src/a.ts")]);
+  expect(map.inputs.mapViews).not.toContain("PI-OVERVIEW");
+});
+
+test("wholeMap: the reduced view of every directory, without a line for a file", async () => {
+  const repo = await mapRepo();
+
+  const map = await wholeMap(repo);
+
+  expect(map.delivered).toEqual([reducedDirectory("", "current"), reducedDirectory("lib", "none"), reducedDirectory("src", "stale"), reducedDirectory("src/pi", "current")]);
+  for (const overview of ["ROOT-OVERVIEW", "SRC-OVERVIEW", "PI-OVERVIEW"]) expect(map.inputs.mapViews).toContain(overview);
+  for (const file of ["b.ts", "c.ts"]) expect(map.inputs.mapViews).not.toContain(file);
+});
+
+test("goalMap without reads: the views of the directories the goal names, in order, each once", async () => {
   const repo = await mapRepo();
   const goal = `Change src/pi/b.ts and lib/, see ./src. and src/pi: not ${join(repo, "lib")}, /etc/passwd, and/or ~/src/x.`;
 
@@ -77,15 +166,10 @@ test("goalMap, the map of orchestrator and architect: the index of directories o
 
   expect(map.inputs.mapIndex).toContain("pi/");
   expect(map.inputs.mapIndex).not.toContain("b.ts");
-  expect(map.inputs.mapIndex).not.toContain("c.ts");
-  expect(map.delivered).toEqual([
-    { target: "directory", path: "src/pi", level: "full", state: "current" },
-    { target: "directory", path: "lib", level: "full", state: "none" },
-    { target: "directory", path: "src", level: "full", state: "stale" },
-  ]);
+  expect(map.delivered).toEqual([reducedDirectory("src/pi", "current"), reducedDirectory("lib", "none"), reducedDirectory("src", "stale")]);
   const views = map.inputs.mapViews ?? "";
   expect(views.indexOf("PI-OVERVIEW")).toBeLessThan(views.indexOf("SRC-OVERVIEW"));
-  expect(views).toContain("a.ts");
+  expect(views).toContain("- src/a.ts");
 });
 
 /** A log of `repo` holding one finding per file of `evidenceFiles`, `finding-1` first. */
@@ -125,7 +209,6 @@ test("goalMap of a goal that names findings: the directories named outside Const
   }
   const map = await goalMap(repo, `finding-2 of ${log}`);
   expect(map.inputs.mapViews).toContain("PI-OVERVIEW");
-  expect(map.inputs.mapViews).not.toContain("b.ts");
 });
 
 test("goalMap takes neither a range of findings nor a numbered list below a heading for finding numbers", async () => {
@@ -158,18 +241,13 @@ test("goalMap of a goal with findings cuts the views at the first that passes th
   expect(await deliveredDirectories(repo, `Findings 1 2 3 4 5 6 7 of ${log}`)).toEqual(long.slice(0, 5));
 });
 
-test("goalMap of a goal without findings: full views of the directories named outside Constraints, reduced ones of those only Constraints names", async () => {
+test("goalMap of a goal without findings: the directories named outside Constraints before those only Constraints names", async () => {
   const repo = await mapRepo();
   const goal = "## Constraints\nKeep lib/ as it is.\n## Work\nChange src/pi/.";
 
   const map = await goalMap(repo, goal);
 
-  expect(map.delivered.map(({ path, level }) => [path, level])).toEqual([
-    ["src/pi", "full"],
-    ["lib", "reduced"],
-  ]);
-  expect(map.inputs.mapViews).toContain("b.ts");
-  expect(map.inputs.mapViews).not.toContain("c.ts");
+  expect(map.delivered).toEqual([reducedDirectory("src/pi", "current"), reducedDirectory("lib", "none")]);
 });
 
 test("goalMap with a finding log that cannot be read keeps the index and the views of the directories the goal names", async () => {
@@ -248,21 +326,4 @@ test("agentMapView of a directory without a map answers no parts and a note", as
 
   expect(view).toMatchObject({ parts: [], alwaysTokens: 0, onDemandTokens: 0, totalTokens: 0 });
   expect(view.note).toBeDefined();
-});
-
-test("goalMap's directory views list the interfaces of a named directory for the architect, not for the orchestrator", async () => {
-  const repo = await mapRepo();
-  const signature = "sharedHelper(count: number): string";
-  commitFiles(repo, {
-    "src/pi/b.ts": `/** B-HEADER */\nexport function ${signature} {\n  return String(count);\n}\n`,
-    "lib/c.ts": '/** C-HEADER */\nimport { sharedHelper } from "../src/pi/b.ts";\nsharedHelper(1);\n',
-  });
-
-  const architectViews = (await goalMap(repo, "Change src/pi/")).inputs.mapViews;
-  const orchestratorViews = (await goalMap(repo, "Change src/pi/", undefined, { includesInterfaces: false })).inputs.mapViews;
-
-  expect(architectViews).toContain(signature);
-  expect(orchestratorViews).toContain("PI-OVERVIEW");
-  expect(orchestratorViews).toContain("b.ts");
-  expect(orchestratorViews).not.toContain(signature);
 });

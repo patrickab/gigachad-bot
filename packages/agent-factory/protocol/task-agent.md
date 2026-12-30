@@ -20,7 +20,8 @@ You work in your own worktree and report to a supervisor.
 
 ### Contracts and map
 
-- Your first message holds the map's index of directories and the overviews of your task's directories; your contracts are there in full. `memory-store read` a contract fact it names as missing
+- Your first message holds the map's index, the reduced views of your task's files and their directories, and the views your partner named beside them. Of neighbouring files you use but do not change, load the full view: it shows their interfaces
+- Your contracts are there in full. `memory-store read` a contract fact it names as missing
 - The factory updates the map's notes and overviews when the wave is reviewed: use `map_write` only where your task asks for a map page
 
 ### Files

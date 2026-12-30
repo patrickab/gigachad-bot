@@ -40,6 +40,16 @@ export type FindingRuling = {
   reason: string;
 };
 
+export type ReadEntry = {
+  /** Full repository-relative path: a folder ends in `/`, the root is `./` */
+  path: string;
+  /** true: the full view with interfaces; default: the reduced view */
+  full?: boolean;
+};
+
+/** What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new */
+export type Reads = ReadEntry[];
+
 export type WorkspaceState = "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
 
 export type WorkspaceActionName = "workspaces.sync" | "workspaces.land" | "workspaces.review" | "workspaces.commitMessage" | "workspaces.changelog" | "workspaces.rename" | "workspaces.release";

@@ -11,7 +11,8 @@ import { installStandInRunners } from "./stand-in-runners-test-kit.ts";
 import { readAgentRecords } from "../agents/agent-runs.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
-import { listTasks, writeTask } from "../task/tasks.ts";
+import { listTasks, taskStart, writeTask } from "../task/tasks.ts";
+import { START_PREFIX } from "../task/state.ts";
 import { appendWaveEvent, createWave, lockWave, readWave, waveLockPath } from "./wave-store.ts";
 import type { WaveEvent } from "./wave-record.ts";
 import { declaration } from "./wave-test-kit.ts";
@@ -43,6 +44,18 @@ describe("waves", () => {
     expect(taskOf(await getWave(id), "a")).toMatchObject({ taskId: taskId(1), sessionId: orphan.sessionId });
     expect((await listTasks()).map((record) => record.id)).toEqual([taskId(1), taskId(2)]);
     expect(startRunner).not.toHaveBeenCalled();
+    startRunner.mockRestore();
+  });
+
+  test("a wave task's `reads` are in the launch of its coder", async () => {
+    const repo = makeRepo();
+    const reads = [{ path: "a.txt", full: true }];
+    const id = await declareTaskWave(repo, 3, [{ ...taskEntry("a"), reads }]);
+    const startRunner = stubTaskRunners();
+    await startWaveTasks(id);
+    const [record] = await listTasks();
+    const start = await taskStart(record!);
+    expect(JSON.parse(start.slice(START_PREFIX.length))).toMatchObject({ reads });
     startRunner.mockRestore();
   });
 

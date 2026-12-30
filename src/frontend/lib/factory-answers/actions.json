@@ -657,8 +657,8 @@
     "mutates": false
   },
   "tasks.update": {
-    "summary": "Change a task of a wave: a pending one's title, after, files, model, review or body, a started one's body",
-    "help": "- Name the task by `id` (waves.get shows it) or by `wave` and `key`, exactly one way\n- Give at least one of title, after, files, model, review or a body field; each given field replaces that field whole\n- Body: `request` for a text task; `change`, `contracts`, `tests` for a structured one; a field of the other kind is invalid\n- `after`: keys of the same wave; a cycle is invalid. `model`: a tier, checked against the wave's overrides\n- `files`: the repository paths the task changes (a directory ends in /), as in waves.add\n- An `after` or `files` that leaves two open tasks sharing a file without an order is refused\n- Pending task: one `update` event, the wave runner poked (a new `after` may let it start)\n- Started task: only body fields, while its wave is orchestrating or building and the task is not done, cancelled or merging; its coder is sent the changed parts of its text, old and new. The orchestrator is not told\n- Answers `{wave, key, changed, told, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed\n- Refused: the wave is merged or cancelled; the task was dropped; title, after, files, model or review of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
+    "summary": "Change a task of a wave: a pending one's title, after, files, reads, model, review or body, a started one's body",
+    "help": "- Name the task by `id` (waves.get shows it) or by `wave` and `key`, exactly one way\n- Give at least one of title, after, files, reads, model, review or a body field; each given field replaces that field whole\n- Body: `request` for a text task; `change`, `contracts`, `tests` for a structured one; a field of the other kind is invalid\n- `after`: keys of the same wave; a cycle is invalid. `model`: a tier, checked against the wave's overrides\n- `files`: the repository paths the task changes (a directory ends in /); `reads`: what else its coder should know, never the same path in both; both as in waves.add\n- An `after` or `files` that leaves two open tasks sharing a file without an order is refused\n- Pending task: one `update` event, the wave runner poked (a new `after` may let it start)\n- Started task: only body fields, while its wave is orchestrating or building and the task is not done, cancelled or merging; its coder is sent the changed parts of its text, old and new. The orchestrator is not told\n- Answers `{wave, key, changed, told, newPaths, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed; `newPaths` names the given paths in files and reads that the wave's central branch lacks, never refused\n- Refused: the wave is merged or cancelled; the task was dropped; title, after, files, reads, model or review of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
     "params": {
       "type": "object",
       "properties": {
@@ -748,7 +748,28 @@
           "items": {
             "type": "string"
           },
-          "description": "Repository paths the task changes; a directory ends in /"
+          "description": "Repository paths the task changes; a directory ends in /. What else its coder should know goes in reads, never the same path in both"
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Full repository-relative path: a folder ends in `/`, the root is `./`"
+              },
+              "full": {
+                "type": "boolean",
+                "description": "true: the full view with interfaces; default: the reduced view"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "description": "What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new"
         },
         "model": {
           "enum": [
@@ -770,7 +791,7 @@
   },
   "waves.start": {
     "summary": "Declare a wave: tasks, a goal its orchestrator works out, or both, on one new central branch off the target, reviewed and merged once",
-    "help": "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed with graph.apply, never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: specifications whose goals link to a goal of another repository that has not merged: the wave takes its commit when declared\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
+    "help": "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed with graph.apply, never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave, newPaths}`: the wave's view, stage queued or started; newPaths names the given tasks' paths in files and reads that the wave's base lacks, never refused\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: specifications whose goals link to a goal of another repository that has not merged: the wave takes its commit when declared\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
     "params": {
       "type": "object",
       "properties": {
@@ -830,7 +851,28 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Repository paths it changes, a directory ending in /. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+                "description": "Repository paths it changes, a directory ending in /; what else its coder should know goes in reads, never the same path in both. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+              },
+              "reads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Full repository-relative path: a folder ends in `/`, the root is `./`"
+                    },
+                    "full": {
+                      "type": "boolean",
+                      "description": "true: the full view with interfaces; default: the reduced view"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new"
               },
               "review": {
                 "type": "boolean",
@@ -1044,7 +1086,7 @@
   },
   "waves.add": {
     "summary": "Add tasks to a wave",
-    "help": "- after may name the wave's existing keys\n- A blocked or reviewing wave builds again\n- Pending tasks that can never start (a task they wait for was cancelled or removed) are dropped: they count as cancelled\n- Answers `{wave}`\n- Refused: a merged or cancelled wave; invalid tasks or a missing model; overlapping files as for waves.start",
+    "help": "- after may name the wave's existing keys\n- A blocked or reviewing wave builds again\n- Pending tasks that can never start (a task they wait for was cancelled or removed) are dropped: they count as cancelled\n- Answers `{wave, newPaths}`: newPaths names the added tasks' paths in files and reads that the wave's central branch lacks, never refused\n- Refused: a merged or cancelled wave; invalid tasks or a missing model; overlapping files as for waves.start",
     "params": {
       "type": "object",
       "properties": {
@@ -1092,7 +1134,28 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Repository paths it changes, a directory ending in /. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+                "description": "Repository paths it changes, a directory ending in /; what else its coder should know goes in reads, never the same path in both. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+              },
+              "reads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Full repository-relative path: a folder ends in `/`, the root is `./`"
+                    },
+                    "full": {
+                      "type": "boolean",
+                      "description": "true: the full view with interfaces; default: the reduced view"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new"
               },
               "review": {
                 "type": "boolean",
@@ -1946,7 +2009,7 @@
   },
   "map.agentView": {
     "summary": "What an agent of a role sees of a repository's map: its parts with token estimates",
-    "help": "- `role`: orchestrator (default) or coder (also documenter, reviewer, scout)\n- Parts `{name, path, kind, chars, tokens, text}`, rendered as the launch context renders them; tokens are characters / 4\n  - kind always: in every launch; the index of directories (a scout's launch adds the writer instructions, which no view holds)\n  - kind on-demand: one per directory (`path`, \"\" the root): its full view for the orchestrator (a goal without findings names it; other views of a goal are reduced), its reduced view for the coder (the task's directory)\n- Answers `{repo, role, parts, alwaysTokens, onDemandTokens, totalTokens, note?}`; a map that cannot be read answers no parts and a `note`",
+    "help": "- `role`: orchestrator (default) or coder (also documenter, reviewer, scout)\n- Parts `{name, path, kind, chars, tokens, text}`, rendered as the launch context renders them; tokens are characters / 4\n  - kind always: in every launch; the index of directories (a scout's launch adds the writer instructions, which no view holds)\n  - kind on-demand: one per directory (`path`, \"\" the root): its reduced view and a line for each of its files, as a launch holds it that names the directory alone\n- Answers `{repo, role, parts, alwaysTokens, onDemandTokens, totalTokens, note?}`; a map that cannot be read answers no parts and a `note`",
     "params": {
       "type": "object",
       "properties": {
@@ -2324,7 +2387,7 @@
   },
   "scouts.start": {
     "summary": "Send a read-only agent (a scout) that does one task and returns one report",
-    "help": "Types:\n- scout: Explores code read-only and reports the answer to one concern of its caller. Use it to find out how something works or where it is before deciding. It answers from the map, explores where that is not current, writes notes of the files it reads and, without `params.form`, reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).\n`params`, all optional:\n- questions (string[]): Questions the report answers\n- length (brief | normal | full): How long the report may be: brief, normal (default) or full (complete, untruncated)\n- form (string): The form you want the report in, not blank: the report is then exactly that, without the usual sections\n- writes (string[]): Directories whose overview the scout may write (repository-relative, \".\" the root); default none\n- wait (boolean): true: answer with the report (15 minutes at the latest); default: answer at once\n- repo (string): The directory it explores. Default: the current directory\nRules:\n- It runs in the caller's working directory (or `params.repo`) on the `tier` you give, else on that of its type's role: small by default\n- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest; a report in its `params.form` it carries whole\n- At most four scouts of one caller run at once; more queue\n- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked\n- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one; refused when a scout starts a scout, or when the directory has no commit",
+    "help": "Types:\n- scout: Explores code read-only and reports the answer to one concern of its caller. Use it to find out how something works or where it is before deciding. It answers from the map, explores where that is not current, writes notes of the files it reads and, without `params.form`, reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).\n`params`, all optional:\n- questions (string[]): Questions the report answers\n- length (brief | normal | full): How long the report may be: brief, normal (default) or full (complete, untruncated)\n- form (string): The form you want the report in, not blank: the report is then exactly that, without the usual sections\n- writes (string[]): Directories whose overview the scout may write (repository-relative, \".\" the root); default none\n- reads ({path: string, full?: boolean}[]): What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new\n- wait (boolean): true: answer with the report (15 minutes at the latest); default: answer at once\n- repo (string): The directory it explores. Default: the current directory\nRules:\n- It runs in the caller's working directory (or `params.repo`) on the `tier` you give, else on that of its type's role: small by default\n- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest; a report in its `params.form` it carries whole\n- At most four scouts of one caller run at once; more queue\n- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked\n- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same\n- Answers `{scout, timedOut, joined, newPaths}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`; `newPaths`: those of `params.reads` that do not exist, which count as new\n- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one, a blank or repeated path in `params.reads`; refused when a scout starts a scout, or when the directory has no commit",
     "params": {
       "type": "object",
       "properties": {

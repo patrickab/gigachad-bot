@@ -9,9 +9,11 @@
  * - A scout starts no scout: its id is in `AGENT_VALUE.scoutId`, where the command line puts it for a scout on Pi (`cli.ts`)
  */
 import { bool, opt, str } from "harness-bridge/schema";
-import { action, namespace, primaryOf, repoPath, type ActionContext } from "./action.ts";
+import { action, namespace, newPathRows, primaryOf, repoPath, type ActionContext } from "./action.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
+import type { FactoryCard } from "../base/card.ts";
 import { notice, scoutCard, scoutEndTitle } from "../views/cards.ts";
+import { requireReads } from "../agents/reads.ts";
 import { claimNotices } from "../notify/notified.ts";
 import { scoutNoticeKey, type Notice } from "../notify/notify.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_HEAD_COUNT, SCOUT_REPORT_SECTIONS } from "../agents/prompts.ts";
@@ -27,6 +29,13 @@ function startTitle({ scout, timedOut, joined }: { scout: ScoutView; timedOut: b
   if (!joined) return outcome;
   const starter = scout.caller.id === null ? scout.caller.kind : `${scout.caller.kind} ${short(scout.caller.id)}`;
   return `joined scout ${id}: it runs already, started by ${starter}; your questions are not asked, it answers its own below${scout.report !== null || timedOut ? ` (${outcome})` : ""}`;
+}
+
+/** The scout's card; a start also names the paths of its `reads` that do not exist. */
+function startCard(result: { scout: ScoutView; timedOut: boolean; joined: boolean; newPaths: string[] }): FactoryCard {
+  const card = scoutCard(result.scout, startTitle(result));
+  if (result.newPaths.length === 0) return card;
+  return { ...card, rows: [...(card.rows ?? []), ...newPathRows(result.newPaths)] };
 }
 
 const sectionNames = (sections: readonly { name: string }[]) => new Set(sections.map(({ name }) => name));
@@ -78,8 +87,8 @@ export const SCOUTS = namespace({
         "- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked",
         "- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done",
         "- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same",
-        "- Answers `{scout, timedOut, joined}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`",
-        "- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one; refused when a scout starts a scout, or when the directory has no commit",
+        "- Answers `{scout, timedOut, joined, newPaths}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`; `newPaths`: those of `params.reads` that do not exist, which count as new",
+        "- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one, a blank or repeated path in `params.reads`; refused when a scout starts a scout, or when the directory has no commit",
       ].join("\n"),
       params: {
         ...SUBAGENT_START_PARAMS,
@@ -91,17 +100,20 @@ export const SCOUTS = namespace({
         if (process.env[AGENT_VALUE.scoutId] !== undefined) throw new FactoryError("refused", "a scout starts no scout");
         const task = nonEmpty(call.task)?.trim();
         if (task === undefined) throw new FactoryError("invalid", "scouts.start: task must be a text that is not empty");
-        const { wait, repo: givenRepo, ...params } = subagentParams(type, call.params);
+        const { wait, repo: givenRepo, reads = [], ...otherParams } = subagentParams(type, call.params);
+        requireReads(reads, "params.reads");
+        const params = reads.length === 0 ? otherParams : { ...otherParams, reads };
         const dir = realPath(givenRepo === undefined ? (cwd ?? process.cwd()) : repoPath(givenRepo, cwd));
         const { caller, plan, waveOverrides } = await scoutCallerOf(dir, origin);
         const repo = await primaryOf(dir, undefined);
         const sent = await sendScout({ type, task, params, answer, caller, plan, repo, waveOverrides, dir, tier }, env);
-        if (wait !== true) return { scout: await scoutView(sent.dir), timedOut: false, joined: sent.joined };
+        const { joined, newPaths } = sent;
+        if (wait !== true) return { scout: await scoutView(sent.dir), timedOut: false, joined, newPaths };
         const waited = await waitForScout(sent.dir, signal);
         await claimWaitedNotice(waited.scout, context);
-        return { ...waited, joined: sent.joined };
+        return { ...waited, joined, newPaths };
       },
-      view: (result) => scoutCard(result.scout, startTitle(result)),
+      view: startCard,
     }),
     "scouts.get": action({
       summary: "One scout with its state and report",

@@ -9,7 +9,7 @@
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
-import type { EarlierFinding, Finding, FindingRuling, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
+import type { EarlierFinding, Finding, FindingRuling, Reads, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
 
 export type * from "./generated-answers.ts";
 
@@ -465,6 +465,8 @@ export interface WaveDeclaration {
   thinking?: ThinkingLevel;
   /** The ids of the plan's specifications the wave serves; absent: none. */
   specifications?: string[];
+  /** What its orchestrator starts with for the goal; absent: none given. */
+  reads?: Reads;
   branch: string;
   target: string;
   base: string;
@@ -641,7 +643,7 @@ export interface PlanState {
   landingFailure: { reason: string; at: string } | null;
   minorsWaves: string[];
 }
-export type SpecificationContracts = { specification: string; provides: string[]; consumes: string[] };
+export type SpecificationContracts = { specification: string; provides: string[]; consumes: string[]; reads?: Reads };
 /**
  * A plan's own agents as clients see them: its architect and its scouts (caller kind `plan`), rows above the waves.
  * `usage`: `runsUsage` of its agents, cost in dollars; null: none known.

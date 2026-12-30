@@ -75,6 +75,7 @@ flowchart TB
 | **After a landing**: push and deploy | A landed plan goes live by itself | `push` and `hooks.after_land` of [`factory.yaml`](#factoryyaml) |
 | **Core budget** | Checks and tests of many agents share one machine | [below](#core-budget) |
 | **Findings** | Problems agents notice on the way are checked and explained | [below](#explaining-findings) |
+| **Initial context** | Which parts of the map each role starts with and how a handover names them (`reads`). Read before changing what a brief holds | [.docs/initial_context.md](.docs/initial_context.md) |
 | **Agents as threads** | What the factory's agents start with, and how a coder is steered | [below](#agents-are-engine-threads) |
 | **Views** | What people and agents see of all this | [`VIEWS.md`](VIEWS.md) |
 

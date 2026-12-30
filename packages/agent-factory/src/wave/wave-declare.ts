@@ -1,5 +1,6 @@
 /**
- * Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params.
+ * Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params; both answer
+ * the given tasks' paths in `files` and `reads` that the wave's code does not hold yet (`newPaths`).
  * - `declareWave` declares a wave in full or not at all: a step that fails leaves no branch, no record, no task. What
  *   the undo cannot remove is named in the thrown error
  * - A plan's wave that gets a gate proof starts on its central branch synced with the plan's target
@@ -19,6 +20,7 @@
  *   declared without them gets its plan store's (`storeDependencies`)
  */
 import { realpath, rm } from "node:fs/promises";
+import type { Reads } from "agent-definitions/contracts";
 import { cleanUpCentral, forkCentral, proveCentral, type LandedCommits } from "../central-worktree/central.ts";
 import { waveContracts } from "./contracts.ts";
 import { cancelTask, findTask } from "./wave-task-steps.ts";
@@ -35,7 +37,8 @@ import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { attemptUndo, FactoryError, ifMissing, isRecord, nonEmpty, oneLine, short, withLeftovers } from "../base/util.ts";
 import { waveCentral, waveClosed, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, findWave, listWaves, readWave, removeWave, planNameOf, pokeWaveRunner, stopWaveRunners, storeDependencies, waveDir, waveRecords } from "./wave-store.ts";
-import { checkTaskGraph, isOpenTask, unreachableKeys, validateTaskSpecs, checkFileOverlaps, type TaskStates } from "./wave-tasks.ts";
+import { checkTaskGraph, isOpenTask, unreachableKeys, validateTaskSpecs, checkFileOverlaps, taskPaths, type TaskStates } from "./wave-tasks.ts";
+import { newPathsOf } from "../agents/reads.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import type { PlanConflict } from "./wave-fixes.ts";
 import { isWaveMerge, redBaseBlock } from "./wave-proof-gate.ts";
@@ -113,6 +116,8 @@ export interface WaveInput {
   tasks?: unknown[];
   goal?: string;
   specifications?: string[];
+  /** Of the wave's goal, for its orchestrator. */
+  reads?: Reads;
   thinking?: ThinkingLevel;
   plan?: string;
   after?: string[];
@@ -209,6 +214,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     ...(request === undefined ? {} : { request }),
     ...(goal === undefined ? {} : { goal }),
     ...(isServingGoals ? { specifications } : {}),
+    ...(params.reads?.length ? { reads: params.reads } : {}),
     // DECISION GATE: Wave thinking level: the caller of waves.start (supervisor); stored on the declaration, absent = DEFAULT_THINKING
     ...(params.thinking === undefined ? {} : { thinking: params.thinking }),
     branch,
@@ -238,10 +244,10 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     }
   });
   await recordWaveFact(declaration);
-  return { wave: (await lookWave(declaration.id)).view };
+  return { wave: (await lookWave(declaration.id)).view, newPaths: await newPathsOf(repo, base, taskPaths(specs)) };
 }
 
-/** Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view. */
+/** Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view and `newPaths`. */
 export async function addWaveTasks(waveId: string, tasks: unknown[], env: RunnerEnv | undefined) {
   const file = await findWave(waveId);
   const { id } = file.declaration;
@@ -250,7 +256,8 @@ export async function addWaveTasks(waveId: string, tasks: unknown[], env: Runner
   const { states } = await waveTaskViews(current);
   // The models list is read before the log lock; the specs are checked again under it. `waves.start` checked the
   // default coder tier; only a task naming its tier can bring a model the wave has not checked.
-  const tieredSpecs = validateTaskSpecs(tasks, current.tasks).filter((spec) => spec.model !== undefined);
+  const specs = validateTaskSpecs(tasks, current.tasks);
+  const tieredSpecs = specs.filter((spec) => spec.model !== undefined);
   if (tieredSpecs.length > 0) await requireModels(coderModels(resolveSettings([file.declaration.overrides]), tieredSpecs));
   let replaced: string[] = [];
   // Checked and appended under the log lock: a runner's stage change after it loses, never the added tasks.
@@ -286,8 +293,10 @@ export async function addWaveTasks(waveId: string, tasks: unknown[], env: Runner
     if ((await taskView(record)).state === "cancelled") continue;
     await cancelTask(record, env);
   }
+  // Before the poke: the runner may move the branch.
+  const newPaths = await newPathsOf(file.declaration.repo, `refs/heads/${file.declaration.branch}`, taskPaths(specs));
   await pokeWaveRunner(id, env);
-  return { wave: (await lookWave(id)).view };
+  return { wave: (await lookWave(id)).view, newPaths };
 }
 
 /** Records the declared wave's `wave` run fact. */

@@ -61,7 +61,7 @@ import { localBranchExists, type RunnerEnv } from "../task/launch.ts";
 import { waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { appendWaveEvents, listWaves, liveWaveRunners, noteToSupervisor, pokeWave, readWave } from "../wave/wave-store.ts";
 import { cancelWave } from "../wave/wave-cancel.ts";
-import { declareWave, waveCentralBranchName } from "../wave/wave-declare.ts";
+import { declareWave, waveCentralBranchName, type WaveInput } from "../wave/wave-declare.ts";
 import type { WaveUpstream } from "../wave/wave-links.ts";
 import { takesGoal, updateWave } from "../wave/wave-update.ts";
 import { goalLinksOf, pathBetween } from "../wave-graph/goal-links.ts";
@@ -318,10 +318,12 @@ async function architectedStores(planName: string, specifications: ApprovedSpeci
   return contracts;
 }
 
-/** The architect's provides and consumes of a specification, deduped; empty when it named none. */
-function specificationContracts(architected: SpecificationContracts[], id: string): string[] {
+/** What the architect's entry of a specification gives its wave: `provides` and `consumes` as contracts, and `reads`. */
+function architectedWaveFields(architected: SpecificationContracts[], id: string): Pick<WaveInput, "contracts" | "reads"> {
   const entry = architected.find((candidate) => candidate.specification === id);
-  return entry === undefined ? [] : [...new Set([...entry.provides, ...entry.consumes])];
+  if (entry === undefined) return {};
+  const contracts = [...new Set([...entry.provides, ...entry.consumes])];
+  return { ...(contracts.length > 0 ? { contracts } : {}), ...(entry.reads?.length ? { reads: entry.reads } : {}) };
 }
 
 /** Tells the supervisor on the new wave `waveId` which specifications with a wave of the same repository `specification` has no builds-on path to or from. */
@@ -402,8 +404,8 @@ async function declareWaves(brainstorm: Brainstorm, planName: string, approved: 
     const dependencies = await waveDependencies(store, [ownUpstreams]);
     const goal = await waveGoal(specification, goalTitles, ownUpstreams, dependencies);
     // DECISION GATE: Wave thinking level of an approved specification: high, since its orchestrator designs a whole specification
-    const contracts = specificationContracts(storeContracts, specification.id);
-    const params = { repo: specification.repo, tag, title: specification.title, plan: store, specifications: [specification.id], goal, dependencies, thinking: "high" as const, ...(contracts.length > 0 ? { contracts } : {}) };
+    const architectedFields = architectedWaveFields(storeContracts, specification.id);
+    const params = { repo: specification.repo, tag, title: specification.title, plan: store, specifications: [specification.id], goal, dependencies, thinking: "high" as const, ...architectedFields };
     await removeWavelessBranch(store, tag);
     const planSteps = wavePlanSteps(() => requireGoalUnchanged(brainstorm, planName, specification));
     const started = await declareWave(params, { cwd: undefined, env: context.env, origin: context.origin }, planSteps).catch((error: unknown) => {
