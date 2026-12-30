@@ -15,7 +15,7 @@ export const MAP = namespace({
         "- `role`: orchestrator (default) or coder (also documenter, reviewer, scout)",
         "- Parts `{name, path, kind, chars, tokens, text}`, rendered as the launch context renders them; tokens are characters / 4",
         "  - kind always: in every launch; the index of directories (a scout's launch adds the writer instructions, which no view holds)",
-        "  - kind on-demand: one per directory (`path`, \"\" the root): its full view for the orchestrator (a goal without findings names it; other views of a goal are reduced), its reduced view for the coder (the task's directory)",
+        "  - kind on-demand: one per directory (`path`, \"\" the root): its reduced view and a line for each of its files, as a launch holds it that names the directory alone",
         "- Answers `{repo, role, parts, alwaysTokens, onDemandTokens, totalTokens, note?}`; a map that cannot be read answers no parts and a `note`",
       ].join("\n"),
       params: { repo: REPO, role: opt(oneOf(MAP_VIEW_ROLES, { description: "Whose view: orchestrator (default) or coder" })) },

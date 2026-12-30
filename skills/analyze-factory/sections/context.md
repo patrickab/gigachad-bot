@@ -64,7 +64,7 @@ factory plans.report '{"plan":"gigachad-bot/factory-lean"}' --json | jq -c '{cos
 **Misleads**
 - `uncached` in the text is nearly 0 and leaves out **cache writes**, which cost more than plain input. Use the cache writes of the second command
 - The launch context covers all time, also launches before a prompt changed. For now, filter `agents` by `startedAt`
-- `onDemandTokens` of the map view is every directory together. No agent loads that
+- `onDemandTokens` of the map view is every directory together, with a line per file. The architect alone holds them all, without those lines
 - The launch figures are characters, the map view's are tokens (characters / 4)
 - The map-use log counts views, not their size. `unknown` is a line of an older release: it holds no run, and by role it is comparable with no level
 

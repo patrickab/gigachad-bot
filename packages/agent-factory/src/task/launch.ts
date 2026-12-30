@@ -115,11 +115,11 @@ export async function createWorktree(exec: Exec, repo: string, name: string, bas
 }
 
 /**
- * The coder's first message (`context-launcher.ts`): the map of the task's files, its contracts, the request under
+ * The coder's first message (`context-launcher.ts`): the map of the task's files and `reads`, its contracts, the request under
  * `## Your task`, and the map views it delivered. Built in the coder's session, so the map never goes into the task record.
  */
 export async function coderFirstMessage(payload: StartPayload, cwd: string): Promise<{ text: string; parts: ContextPartRecord[]; delivered: MapUseTarget[] }> {
-  const map = await taskMap(cwd, payload.files ?? []);
+  const map = await taskMap(cwd, payload.files ?? [], { reads: payload.reads });
   const composed = await compose(payload.role ?? "coder", { root: cwd, lane: payload.settings.lane, ...map.inputs, contracts: payload.prefix, request: payload.request });
   return { text: composed.first, parts: composed.parts.filter((part) => !part.stable), delivered: map.delivered };
 }
