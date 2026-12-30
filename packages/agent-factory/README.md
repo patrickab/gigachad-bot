@@ -88,8 +88,9 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 | **round** | A coder turn; in a wave, then gates and, with `review: true`, the reviewer; a failed round returns to the coder, up to `maxRounds` (`conflict` rounds have their own limit); a changed code file without a header comment returns it once per task (the `map` round, not counted), stale notes and overviews never do; `outputStopTokens` blocks it |
 | **disputed finding** | A rejecting finding whoever fixes rejected and the reviewer keeps open: the wave's orchestrator rules on it once, before the verdict takes effect. Waived it is closed for good, and a review left without a rejecting finding counts as an approval, its recorded verdict unchanged; upheld it goes back with the ruling's reason. Without an orchestrator or a ruling the rejection stands |
 | **gates** | The `factory.yaml` commands a landing must pass |
-| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built, reviewed and landed by the runner as one merge commit; after an approval its review judges only what changed since; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
+| **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built, reviewed and landed by the runner: in a plan as a merge commit on the plan's branch, without one as one commit on the target; after an approval its review judges only what changed since; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
+| **landed history** | What a landing leaves on a target: a clean history, which the factory's git alone connects to the original commits through replace refs under `refs/factory/landed/` ([What a landing leaves](.docs/central-worktree.md#what-a-landing-leaves-on-a-target)) |
 | **link** | Goal A needs the result of goal B: A's wave is the dependent, B's the upstream. Goals of one brainstorm, of the same or another plan; an optional reason is for people and decides nothing ([Links](.docs/planning.md#links)) |
 | **pool message** | A message, question or answer between coders, orchestrators and supervisors; it binds nobody ([Messages](.docs/planning.md#messages)) |
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
@@ -115,7 +116,8 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 
 - Nothing lands on a target but a commit that holds the target's tip and passed the gates on exactly that tree; only `workspaces.land` with `skipGates` lands ungated. A target only fast-forwards
   - A task and a chat land as one commit, rebased onto that tip
-  - A wave and a plan land as a merge commit of the target's former tip (first parent) and the branch's last commit: their commits are never rewritten, and the target's first-parent history shows one entry per landing
+  - A plan lands as one commit per merged wave with a goal and above them a merge commit of the target's former tip (first parent) and the last of them; without such a wave, and for a wave without a plan, as one commit. A wave of a plan lands on the plan's branch as a merge commit
+  - The commits of a wave's and a plan's branch are never rewritten: the factory's git takes them for merged on the target ([landed history](.docs/central-worktree.md#what-a-landing-leaves-on-a-target)). The target's first-parent history shows one entry per landing
 - Whoever approves a change did not write it; a reviewer never edits
 - A wave never waits silently: a resting stage says why
 - Every notice is delivered once per key, across restarts; it starts the supervisor's turn only if a plan is done, something failed, an agent asks or a pool message arrives
@@ -262,6 +264,7 @@ A task whose thread is gone, or that ran before threads existed, goes on in a ne
 | `<home>/tasks/index/records.jsonl` | cache of the origin, wave, repository and tag of each task record; a supervisor's look, `waves.list {origin}` and `tasks.list` and `tasks.wait` with a tag or repo choose the records they read by it and add the missing ones. Lines of removed tasks stay and are ignored |
 | `<home>/waves/` | per wave a link to its home, lock, log; `<id>.changed`: empty marker, rewritten after each event of its log |
 | `<home>/waves/index/origins.jsonl` | cache of the session that declared each wave; a session's lookup of its waves adds the missing ones by itself. Lines of removed waves stay and are ignored |
+| `<home>/landed-commits.jsonl` | one line per commit landed on a target, of all repositories: plan, waves, goals, orchestrator, coders and original commits (`src/base/landed-commits.ts`); append only, no cache |
 | `<home>/waves/index/ended.jsonl` | cache of the repository, plan and merge commit of each ended wave, by which a commit is recognised as a wave's merge or a plan's landing; the lookup (`waveMerges`) adds the missing ones. Lines of removed waves stay and are ignored |
 | `<home>/cache/brainstorm-waves/<wave id>.json` | cache of what `brainstorm.get` takes from an ended wave, computed again when the wave's log changes or a task of it is removed; safe to delete |
 | `<home>/cache/sessions/` | cache of what views show of each session (state, usage, last message), read again when the session's file, threads or activity marker changed; safe to delete |
@@ -283,8 +286,9 @@ A task whose thread is gone, or that ran before threads existed, goes on in a ne
 | `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events, orchestrator turns, hand-overs; `machine/` the machine facts (below) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
-| `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
-| repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.pid` (the `after_merge` hooks; `factory-after-merge.owed` until they passed), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch; `batch.json` in it: what its last batch passed or failed); refs `refs/factory/...`, among them `reviewed/<tree>`, every tree a reviewer judged, never deleted |
+| `<root>/<repo>/<plan>/run/landing.json` | only while a plan's landing is unfinished: the commit the target moves to and its goal commits (`goalCommits`: which holds which waves), by which a later call finishes it |
+| `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/`; `landing-commit`, the commit its last try to land was about to move the target to, by which a new runner recognizes a landing a dead one made |
+| repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.pid` (the `after_merge` hooks; `factory-after-merge.owed` until they passed), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch; `batch.json` in it: what its last batch passed or failed); refs `refs/factory/...`, never pushed by a landing, among them `reviewed/<tree>`, every tree a reviewer judged, never deleted; `landed/<landed commit>`, the replace refs of the [landed history](.docs/central-worktree.md#what-a-landing-leaves-on-a-target); `waves/<tag>-<id>`, a landed wave's own commits |
 | `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, plans' central worktrees |
 
 **Machine facts** (`<home>/run-facts/machine/`, written and read only by `src/base/run-facts.ts`):

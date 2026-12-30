@@ -19,7 +19,8 @@
  *   it), without one whoever is asked for the message writes it, for `changelog: true` even when the message was agreed
  * - Uncommitted changes to protected paths refuse the landing by name (`failed`): the merge's commit would leave them out.
  *   Committed ones land. What is edited while it lands stays on the branch
- * - A landed `lastLand.detail` names a branch that stays and what failed after the landing (push, hook): it stands
+ * - A landed `lastLand.detail` names a branch that stays and what failed after the landing (record, push, hook): it stands
+ * - A landed commit goes into the record of landed commits (`base/landed-commits.ts`) with the `thread` as its coder
  * - A refusal leaves the work's files as they were but for the gates' repairs (committed onto the branch) and
  *   the state `open` (`conflict` while the sync's markers stay: the sync's own marker check, before anything is
  *   committed); `lastLand` names the reason, its `detail` the way out
@@ -46,6 +47,7 @@ import { readJob, startJob, type JobKind } from "../base/job.ts";
 import { procAlive } from "../base/lock.ts";
 import { isSandboxCall, runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
+import { recordLandedCommits } from "../base/landed-commits.ts";
 import { resolveSettings } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
@@ -311,14 +313,27 @@ async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff:
 
 /** What follows the landing (`followLanding`), then `landed` and the release. */
 async function finishLanding(record: WorkspaceRecord, commit: string, config: FactoryConfig, env: RunnerEnv): Promise<void> {
-  const failure = await followUpFailure(record, commit, config, env);
+  const failures = [await recordFailure(record, commit), await followUpFailure(record, commit, config, env)].filter((failure) => failure !== null);
   // After the hook is declared: a look of the thread's Pi from now on counts it as open work and keeps a record.
   if (record.thread !== undefined) {
     await leaveDeliveryRecord(record.thread).catch((error: unknown) => {
       console.error(`workspace ${short(record.id)}: no delivery record for the thread ${record.thread}: ${errorText(error)}`);
     });
   }
-  await releaseLanded(record.id, commit, failure);
+  await releaseLanded(record.id, commit, failures.length === 0 ? null : failures.join("; "));
+}
+
+/** Records who made the landed `commit`; why that failed, else null. It does not throw: the landing stands. */
+async function recordFailure({ id, repo, target, thread }: WorkspaceRecord, commit: string): Promise<string | null> {
+  const coders = thread === undefined ? [] : [{ task: null, session: thread }];
+  try {
+    await recordLandedCommits([{ commit, repo, target, kind: "workspace", plan: null, waves: [], goals: [], orchestrator: null, coders, originals: [] }]);
+    return null;
+  } catch (error) {
+    const failure = `who made the landed commit ${commit} is not recorded: ${errorText(error)}`;
+    console.error(`workspace ${short(id)}: ${failure}`);
+    return failure;
+  }
 }
 
 /** Runs what follows the landing; what of it failed, else null. It does not throw: the landing stands. */

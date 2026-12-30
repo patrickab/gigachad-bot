@@ -19,10 +19,11 @@ import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, openOrchestratorQuestion } from "./wave-questions.ts";
-import { awaitsStandstillTurn, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type FoldedWave, type JudgedReview, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { awaitsStandstillTurn, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type FoldedWave, type JudgedReview, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { isWaveId, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
 import { openConflict, readyForReview, stackOf, standstillOf, startsTasks, unreachableKeys, waveTaskState, type StandstillJudgement, type TaskStates } from "./wave-tasks.ts";
+import type { LandedCommit } from "../base/landed-commits.ts";
 import { lockHeld } from "../base/lock.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionIds, agentSessions, readAgentRecords, type AgentRecord } from "../agents/agent-runs.ts";
@@ -31,7 +32,7 @@ import { isWaitingForCores } from "../pool/core-budget.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { namedUpstreams, removalBlockers, wavesLinkedTo, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { queueStalled, waveWaitDetail } from "./wave-queue.ts";
-import { readWaveOrchestrator, turnsTime, type WaveOrchestrator } from "./orchestrator-session.ts";
+import { orchestratorHome, readWaveOrchestrator, turnsTime, type WaveOrchestrator } from "./orchestrator-session.ts";
 
 /**
  * What the task's view reads of its wave (`TaskWave`): null outside one, `removed` when its wave is gone. `known`: the
@@ -313,6 +314,18 @@ function orchestratorRow(fold: WaveFold, orchestrator: WaveOrchestrator, session
   const started = turns[0]?.began ?? summary.started ?? fold.createdAt;
   const caller = { ...wavePlace(fold, null), started, time: turnsTime(turns), agent, tag: fold.tag, status, active: subject !== null, name: "orchestrator", description };
   return agentRow(`orchestrator:${fold.id}`, caller, { ...sessionPart(summary), sessionIds });
+}
+
+/** Who made the wave's change (contract landed-commits): its orchestrator's session, and the coders of its merged tasks. */
+export async function waveAuthors({ fold, events }: WaveFile): Promise<Pick<LandedCommit, "orchestrator" | "coders">> {
+  const hadOrchestrator = events.some((event) => event.kind === "orchestrator_launch");
+  const { states } = await waveTaskViews(fold);
+  const merged = fold.tasks.filter((task) => states.get(task.key) === "done");
+  return {
+    orchestrator: hadOrchestrator ? orchestratorHome(fold.id).sessionId : null,
+    // A task that is done has started, which gave it its session.
+    coders: merged.map((task) => ({ task: task.id, session: task.sessionId! })),
+  };
 }
 
 /** A session of the wave's reviewer and its summary, read once for the look. */

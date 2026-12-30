@@ -98,6 +98,11 @@ export interface LandingIntent {
   wavesReadAt: string;
   /** The ids of the waves the landing covers first. */
   newlyCovered: string[];
+  /**
+   * The goal commits below `commit`, oldest first, each with the ids of the waves whose change it holds: the goal's own
+   * first, then those without a goal. Absent in an intent of an earlier release.
+   */
+  goalCommits?: { commit: string; waves: string[] }[];
   /** Why the module map or changelog was not rendered into the commit. */
   renderError: string | null;
   /** The owner notes file's `fileStamp` right before the landing appended to it; absent until then. */

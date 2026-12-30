@@ -17,7 +17,7 @@ test("a command (a gate, a hook) never inherits the runner's task-session and lo
   process.env.FACTORY_TASK_LOCK = "/tmp/x.lock";
   const result = await runCommand(["sh", "-c", 'echo "${FACTORY_TASK_SESSION-unset} ${FACTORY_TASK_LOCK-unset} $GIT_EDITOR $EXTRA"'], { cwd: "/", env: { EXTRA: "e" }, maxStdoutChars: 1000 });
   expect(result.stdout.trim()).toBe("unset unset true e");
-  expect(commandEnv({ FACTORY_TASK_SESSION: "1", PATH: "/bin" })).toEqual({ PATH: "/bin", GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" });
+  expect(commandEnv({ FACTORY_TASK_SESSION: "1", PATH: "/bin" })).toEqual({ PATH: "/bin", GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true", GIT_REPLACE_REF_BASE: "refs/factory/landed/" });
 });
 
 test("a command started inside a booked command sees the booking, so it does not wait for its parent's cores", async () => {

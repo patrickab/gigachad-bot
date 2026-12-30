@@ -85,10 +85,11 @@ scenario(
     const initialCommit = c.git("rev-list", "--max-parents=0", "main");
     expect(c.git("rev-list", "--first-parent", "main").split("\n")).toEqual([second.landed!.commit, first.landed!.commit, initialCommit]);
 
-    // Each wave stands once in the target's history: the commit of its task and the merge into its plan.
+    // Each goal stands once in the target's plain history, below its plan's merge commit, and no other commit does.
     const titles = [UPSTREAM, SLOW, DEPENDENT].sort();
-    const waveTitlesOf = (filter: "--merges" | "--no-merges") => c.git("log", filter, "--format=%s", "--grep=^feat: ", "main").split("\n").sort();
-    expect([waveTitlesOf("--no-merges"), waveTitlesOf("--merges")]).toEqual([titles, titles]);
+    const titlesOf = (filter: "--merges" | "--no-merges") => c.git("log", filter, "--format=%s", `${initialCommit}..main`).split("\n");
+    expect(titlesOf("--no-merges").sort()).toEqual(titles);
+    expect(titlesOf("--merges")).toHaveLength(2);
     const dependentCommit = c.git("log", "--no-merges", "--format=%H", `--grep=^${DEPENDENT}$`, "main");
     expect(c.git("show", `${dependentCommit}^:shared.txt`)).toBe("one");
     expect(["shared.txt", "slow.txt"].map((path) => c.git("show", `main:${path}`))).toEqual(["one, extended", "slow"]);

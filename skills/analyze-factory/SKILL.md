@@ -1,6 +1,6 @@
 ---
 name: analyze-factory
-description: How to find where the agent factory wastes tokens, money and time, from the figures it already records (stored factory records, `factory insights`, plan reports, map views). Read it before you analyze, judge or try to lower the cost, context or run time of factory waves, tasks or agents, or judge the quality of reviews or of their translations for the user.
+description: How to find where the agent factory wastes tokens, money and time, from the figures it already records (stored factory records, `factory insights`, plan reports, map views). Read it before you analyze, judge or try to lower the cost, context or run time of factory waves, tasks or agents, or judge the quality of reviews or of their translations for the user. Read it also to find the goal, agents and recorded decisions behind a commit or a line of code.
 ---
 
 # Analyzing the agent factory
@@ -75,6 +75,37 @@ factory insights | sed '/^By role:/,$d'     # totals and what stands out
 - **Waves differ in their work.** Compare at least 30 waves a side and say what kind of tasks each side held. Split by model where both sides have it. After a model switch they do not: then model and time cannot be told apart, say so
 - **`master` is not what runs.** Run `factory release.status` inside the repository: it names the running release and since when. Every promotion resets that time, so for an older change take the first wave it launched: `factory insights '{"split":"<commit>"}'` prints it
 - **Costs are computed** from the prices per token the sessions recorded, not from a bill. Tokens of tool arguments and results are estimates (characters / 4)
+
+## From a commit or a line to its agents
+
+**Line to commit.** A target holds a clean history, so plain `git blame` names the goal's commit, or the one commit of a wave, task or chat. `export GIT_REPLACE_REF_BASE=refs/factory/landed/` adds the original commits to what git sees. After a plan with goal commits, `git blame` and `git log -- <file>` still stop at those: use the record's `originals`.
+
+**Commit to record.** One line per commit that landed (fields: `packages/agent-factory/src/base/landed-commits.ts`):
+
+```bash
+jq -c --arg c <hash> 'select(.commit | startswith($c))' ~/.pi/agent/factory/landed-commits.jsonl
+git log --no-walk --format='%h %s' -S'<text of the line>' <originals> -- <file>   # which original commit added it
+```
+
+The record of kind `plan` holds no agents: take the record of the goal commit.
+
+**Record to agents and decisions.** A wave's id, or its tag, answers `waves.get`. `.wave.tasks[].merged` is the original commit of a task. `<plan>` below is `<repository's dir name>/<plan name>`, the record's `plan`.
+
+| Wanted | Where |
+|---|---|
+| Goal's text | `factory graph.goal '{"goal":"<goals[]>"}'`, run in the repository |
+| Orchestrator's decisions, with reasons | `memory-store read <plan> run/contract/wave-<tag, "/" as "-">/decisions` |
+| Orchestrator's session | `jq -r '.[][]' ~/.pi/agent/factory/waves/<wave id>/orchestrator/thread.json`, then `find ~/.pi/agent/sessions -name '*_<that id>.jsonl'` |
+| Coder's hand-overs: decisions, deviations | `factory tasks.timeline '{"id":"<coders[].task>"}' --json \| jq -r '(.data//.).entries[] \| select(.kind=="coder").data.text'` |
+| Coder's session, `task` null (chat) | `find ~/.pi/agent -name '*<coders[].session>.jsonl'` |
+
+`tasks.get` shows the last hand-over only, which can be that of a late round such as a map update. A wave or task removed from the factory (`waves.remove`) answers nothing.
+
+**Commits without a record** landed before it existed. Many name their wave in the message:
+
+- `Wave: <tag>`: `factory waves.get '{"id":"<tag>"}'`, then the table above
+- `Commits: <ref>`: the original commits. `git blame <ref> -- <file>` works on it. They are `<base>..<ref>`, with `<base>` from `jq -r .state.declaration.base ~/.pi/agent/factory/waves/<wave id>/wave.fold`; `<commit>^..<ref>` can list thousands, as the refs may predate a rewrite of the history
+- Neither line: the way ends at the commit
 
 ## Report
 
