@@ -2,7 +2,7 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react"
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type MouseEvent, type PointerEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { BarChart3, RefreshCw } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
@@ -40,58 +40,77 @@ const isHigh = (percent: number) => percent >= HIGH_USAGE_PERCENT
 const windowLabel = (percent: number) => cn("tabular-nums", isHigh(Math.round(percent)) && "text-danger")
 
 const CARD_DELAY_MS = 300
-const CARD_GAP_PX = 6
+const CARD_GAP_PX = 8
+const CARD_MAX_WIDTH_PX = 256
 
-type CardPlace = { left: number; bottom: number; width: number }
+type Point = { x: number; y: number }
+
+/** Up and to the right of a point, moved left where the window ends. */
+const cardPlace = ({ x, y }: Point) => ({
+  left: Math.max(CARD_GAP_PX, Math.min(x + CARD_GAP_PX, window.innerWidth - CARD_MAX_WIDTH_PX - CARD_GAP_PX)),
+  bottom: window.innerHeight - y + CARD_GAP_PX,
+  maxWidth: CARD_MAX_WIDTH_PX,
+})
 
 const creditText = (credit: ApiCredit) => credit.is_exhausted
   ? "API credits used up or key refused"
   : `API: about $${credit.spent_usd.toFixed(2)} of $${credit.monthly_usd} spent`
 
-/** A provider's meters. Hovering or tapping them shows a card above the row with the reset times and API credits. */
-function Limits({ report, credits, rowRef }: { report: ProviderUsageReport; credits: readonly ApiCredit[]; rowRef: RefObject<HTMLDivElement | null> }) {
+/** A provider's meters. A mouse resting on a percentage, a tap or Enter shows a card with the reset times and API credits. */
+function Limits({ report, credits }: { report: ProviderUsageReport; credits: readonly ApiCredit[] }) {
   const metersRef = useRef<HTMLButtonElement>(null)
   const showTimer = useRef<number | undefined>(undefined)
-  const [place, setPlace] = useState<CardPlace | null>(null)
+  const cursor = useRef<Point>({ x: 0, y: 0 })
+  const [anchor, setAnchor] = useState<Point | null>(null)
   const cardId = useId()
   const resetting = report.windows.filter((window) => window.resets_in_minutes != null)
   const hasDetails = resetting.length + credits.length > 0
 
-  const show = () => {
-    const row = rowRef.current?.getBoundingClientRect()
-    if (row && hasDetails) setPlace({ left: row.left, bottom: window.innerHeight - row.top + CARD_GAP_PX, width: row.width })
-  }
   const hide = useCallback(() => {
     window.clearTimeout(showTimer.current)
-    setPlace(null)
+    setAnchor(null)
   }, [])
-  useOutsidePress(metersRef, hide, { active: place !== null })
-  useEscapeLayer(hide, place !== null)
+  useOutsidePress(metersRef, hide, { active: anchor !== null })
+  useEscapeLayer(hide, anchor !== null)
   useEffect(() => () => window.clearTimeout(showTimer.current), [])
+
+  const followCursor = (event: PointerEvent) => {
+    cursor.current = { x: event.clientX, y: event.clientY }
+    setAnchor((shown) => shown && cursor.current)
+  }
+  const percentageHover = {
+    onPointerEnter: (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return
+      followCursor(event)
+      showTimer.current = window.setTimeout(() => setAnchor(cursor.current), CARD_DELAY_MS)
+    },
+    onPointerMove: (event: PointerEvent) => { if (event.pointerType === "mouse") followCursor(event) },
+    onPointerLeave: (event: PointerEvent) => { if (event.pointerType === "mouse") hide() },
+  }
+  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
+    window.clearTimeout(showTimer.current)
+    const isFromKeyboard = event.detail === 0
+    const meters = event.currentTarget.getBoundingClientRect()
+    const pressed = isFromKeyboard ? { x: meters.right, y: meters.top } : { x: event.clientX, y: event.clientY }
+    setAnchor(anchor ? null : pressed)
+  }
 
   return <>
     <button
-      ref={metersRef} aria-expanded={place !== null} aria-describedby={place ? cardId : undefined}
-      onPointerEnter={(event) => { if (event.pointerType === "mouse") showTimer.current = window.setTimeout(show, CARD_DELAY_MS) }}
-      onPointerLeave={(event) => { if (event.pointerType === "mouse") hide() }}
-      onBlur={hide}
-      onClick={() => {
-        window.clearTimeout(showTimer.current)
-        if (place) hide()
-        else show()
-      }}
+      ref={metersRef} aria-expanded={anchor !== null} aria-describedby={anchor ? cardId : undefined}
+      onBlur={hide} onClick={toggle}
       className="mt-0.5 block w-full rounded text-left text-[10px] leading-[0.875rem] text-ink-faint"
     >
       {/* Fixed widths line up the limits of all providers */}
       {report.windows.map((window) => <span key={window.id} className="grid grid-cols-[1fr_1.75rem_1.5rem] items-center gap-x-2">
         <Meter percent={window.percent} />
         <span className="whitespace-nowrap text-right">{window.id}</span>
-        <span className={cn("text-right text-ink-subtle", windowLabel(window.percent))}>{Math.round(window.percent)}%</span>
+        <span {...percentageHover} className={cn("text-right text-ink-subtle", windowLabel(window.percent))}>{Math.round(window.percent)}%</span>
       </span>)}
     </button>
     {/* User-approved exception to the UI guide's "No hover tooltips": the reset times would crowd the meters */}
-    {place && hasDetails && createPortal(
-      <div id={cardId} role="tooltip" style={place} className={cn(surfaceClass, "motion-fade-in pointer-events-none fixed z-[80] space-y-0.5 px-3 py-2 text-[11px] text-ink-muted")}>
+    {anchor && hasDetails && createPortal(
+      <div id={cardId} role="tooltip" style={cardPlace(anchor)} className={cn(surfaceClass, "motion-fade-in pointer-events-none fixed w-max z-[80] space-y-0.5 px-3 py-2 text-[11px] text-ink-muted")}>
         {resetting.map((window) => <div key={window.id} className="flex justify-between gap-3">
           <span className="text-ink-faint">{window.id}</span>
           <span className="tabular-nums">resets in {formatReset(window.resets_in_minutes!)}</span>
@@ -107,13 +126,12 @@ function Limits({ report, credits, rowRef }: { report: ProviderUsageReport; cred
 
 /** One provider's name with a line per limit. `header` replaces the plain name. */
 function ProviderRow({ report, header, credits = [] }: { report: ProviderUsageReport; header?: ReactNode; credits?: readonly ApiCredit[] }) {
-  const rowRef = useRef<HTMLDivElement>(null)
-  return <div ref={rowRef} role="group" aria-label={report.provider} className="px-2 py-0.5 text-xs">
+  return <div role="group" aria-label={report.provider} className="px-2 py-0.5 text-xs">
     {header ?? <div className="flex items-center gap-2">
       <span className="min-w-0 truncate text-ink-muted">{report.provider}</span>
       {report.unavailable && <span className="ml-auto text-[11px] text-ink-faint">unavailable</span>}
     </div>}
-    {report.windows.length > 0 && <Limits report={report} credits={credits} rowRef={rowRef} />}
+    {report.windows.length > 0 && <Limits report={report} credits={credits} />}
   </div>
 }
 

@@ -106,26 +106,31 @@ describe("details card", () => {
   }
   const wait = (milliseconds: number) => act(() => { vi.advanceTimersByTime(milliseconds) })
 
-  it("opens under a resting mouse only, and closes when it leaves", async () => {
+  it("opens only under a mouse resting on a percentage, and closes when it leaves", async () => {
     const { view, meters } = await openMeters()
+    const percentage = within(meters).getAllByText(/%$/)[0]
     vi.useFakeTimers()
 
-    fireEvent.pointerEnter(meters, { pointerType: "touch" })
+    fireEvent.pointerEnter(meters, { pointerType: "mouse" })
     wait(1000)
     expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
 
-    fireEvent.pointerEnter(meters, { pointerType: "mouse" })
+    fireEvent.pointerEnter(percentage, { pointerType: "touch" })
+    wait(1000)
+    expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
+
+    fireEvent.pointerEnter(percentage, { pointerType: "mouse" })
     wait(100)
-    fireEvent.pointerLeave(meters, { pointerType: "mouse" })
+    fireEvent.pointerLeave(percentage, { pointerType: "mouse" })
     wait(1000)
     expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
 
-    fireEvent.pointerEnter(meters, { pointerType: "mouse" })
+    fireEvent.pointerEnter(percentage, { pointerType: "mouse" })
     wait(100)
     expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
     wait(1000)
     expect(view.getByRole("tooltip")).toHaveTextContent("resets in 30m")
-    fireEvent.pointerLeave(meters, { pointerType: "mouse" })
+    fireEvent.pointerLeave(percentage, { pointerType: "mouse" })
     expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
   })
 

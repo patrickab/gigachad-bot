@@ -59,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Shows what `ProviderUsagePoll` loads. | `src/frontend/features/navigation/ProviderUsage.tsx:158-202` |
-| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:150-155` |
+| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Shows what `ProviderUsagePoll` loads. | `src/frontend/features/navigation/ProviderUsage.tsx:176-220` |
+| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:168-173` |
 
 <a id="interface-ProviderUsage"></a>
 
-**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:158-202` · function · ×1 files · ×1 uses
+**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:176-220` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsage()
@@ -74,7 +74,7 @@ Shows what `ProviderUsagePoll` loads.
 
 <a id="interface-ProviderUsagePoll"></a>
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:150-155` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:168-173` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()

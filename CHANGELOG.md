@@ -2,6 +2,14 @@
 
 # 2026-12-31
 
+## feat(sidebar): show usage details at the cursor on a percentage
+
+*Interactive session*
+
+- The card with reset times and API credits in the sidebar's usage section now appears right next to the cursor
+- It opens only when you hover over a usage percentage, no longer over the bars
+- Tapping or clicking the meters still opens it
+
 ## feat(sidebar): show usage as names and bars, details on demand
 
 *Interactive session*
