@@ -39,6 +39,7 @@
  *   to the review's start, before the reviewer waits for its folder (that wait is the reviewer's own `slot_wait`)
  */
 import { join } from "node:path";
+import { withChangedExports } from "../agents/changed-exports.ts";
 import { compose, storyFormat, type ContextInputs } from "../agents/context-launcher.ts";
 import { deliveredUses, taskMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
@@ -191,6 +192,9 @@ export type WaveReviewerRun = ReviewerRun & {
 /** A final review's preview: the commit's declaration, the paths that make it due, this review's browser session and screenshot directory. */
 type ReviewPreviewInput = Pick<WavePreviewRequest, "declaration" | "changed" | "waveId" | "session" | "screenshots">;
 
+/** The session that reviews the task `taskId`, or with null the wave as a whole. */
+const reviewerSession = (fold: WaveFold, taskId: string | null): string => taskId ?? fold.id;
+
 /**
  * Runs the reviewer in the session of `taskId` (the task under review, its change from `base` on; null: the wave's fit
  * pass, in the session of the wave's id), in a reading folder at `commit`, on the prompt `prompt` builds for
@@ -199,7 +203,7 @@ type ReviewPreviewInput = Pick<WavePreviewRequest, "declaration" | "changed" | "
  */
 async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview: PreviewState | null) => Promise<ComposedPrompt>, review: { diff: TaskDiff; changed: readonly string[]; earlier: readonly FindingToSettle[]; diffName: string; commit: string; base: string }, taskId: string | null, deps: ReviewEachDeps, preview?: ReviewPreviewInput): Promise<(WaveReviewerRun & { preview: PreviewState | null }) | null> {
   const dir = waveReviewsDir(fold.id);
-  const sessionId = taskId ?? fold.id;
+  const sessionId = reviewerSession(fold, taskId);
   // The wave's base: the same role prompt at every review of the session.
   const { prompts } = await loadTaskFiles(deps.exec, fold.repo, fold.base);
   const values: Record<string, string> = { [AGENT_VALUE.reviewWave]: fold.id };
@@ -229,13 +233,14 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
 }
 
 /**
- * The wave reviewer's first message in `folder` (the reviewed tree): the map of the `reviewed` paths before `inputs`;
- * its delivered overviews are recorded in the wave's plan.
+ * The wave reviewer's first message in `folder` (the reviewed tree): the map of the `reviewed` paths and who uses the
+ * exports `diff`, the one behind `read_diff`, changed, before `inputs`;
+ * its delivered views are recorded for the reviewer's session: `taskId`'s, or with null the wave's.
  */
-async function reviewerPrompt(role: "reviewer" | "reviewer-fit", fold: WaveFold, folder: string, reviewed: readonly string[], inputs: Omit<ContextInputs, "root">): Promise<ComposedPrompt> {
-  const map = await taskMap(folder, reviewed);
+async function reviewerPrompt(role: "reviewer" | "reviewer-fit", fold: WaveFold, taskId: string | null, folder: string, reviewed: readonly string[], diff: TaskDiff, inputs: Omit<ContextInputs, "root">): Promise<ComposedPrompt> {
+  const map = await withChangedExports(await taskMap(folder, reviewed), folder, diff);
   const context = await compose(role, { root: folder, ...map.inputs, ...inputs });
-  await recordMapUse(fold.plan, deliveredUses(map.delivered, "reviewer", fold.id));
+  await recordMapUse(fold.plan, deliveredUses(map.delivered, { role: "reviewer", session: reviewerSession(fold, taskId), run: fold.id }));
   return composedPrompt(context);
 }
 
@@ -290,7 +295,7 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   const rulings = previous === undefined ? [] : rulingsOnStanding(fold, previous);
   const toSettle = [...withAnswers(openFindings(previous), findingAnswers, rulings), ...waivedFindings(reviews)];
   const history = reviews.map((review) => ({ label: `Round ${review.round}`, ...review }));
-  const prompt = async (folder: string) => reviewerPrompt("reviewer", fold, folder, changed, {
+  const prompt = async (folder: string) => reviewerPrompt("reviewer", fold, record.id, folder, changed, diff, {
     contracts: text(contracts.lines),
     request: taskMarkdown(spec),
     followUps: followUps.map((message, index) => `### Message ${index + 1}\n\n${message}`).join("\n\n"),
@@ -421,7 +426,7 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
     return [`${heading} (not reviewed)`, taskMarkdown(task), ...handoffLines].join("\n\n");
   };
   const report = reportInstruction(await storyFormat());
-  const prompt = async (folder: string, preview: PreviewState | null) => reviewerPrompt("reviewer-fit", fold, folder, shownDiff.paths, {
+  const prompt = async (folder: string, preview: PreviewState | null) => reviewerPrompt("reviewer-fit", fold, null, folder, shownDiff.paths, shownDiff, {
     contracts: text(contracts.lines),
     goal: fold.goal,
     request: fold.request,
@@ -447,11 +452,11 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
   return { ...run, uiChecks: recordedUiChecks(run.preview, uiChecks, run.uiChecks) };
 }
 
-/** The `fix:` task of the rejecting findings a fit pass leaves open, each whole and, when carried over or upheld by one of `rulings`, with why. */
+/** The fix task of the rejecting findings a fit pass leaves open, each whole and, when carried over or upheld by one of `rulings`, with why. */
 export function fitFix(review: Pick<WaveFinalReview, "round" | "findings" | "earlier" | "ruled">, rulings: readonly FindingRuling[]): { title: string; request: string } {
   const { round, earlier } = review;
   return {
-    title: `fix: findings of the wave's review round ${round}`,
+    title: `Fix the findings of review round ${round}`,
     request: ["The wave's final review found:", "", rejectingText(standingFindings(review), earlier, rulings), "", `On the wave's central branch, ${ANSWER_FINDINGS_ORDER}. The wave is reviewed again afterwards.`].join("\n"),
   };
 }

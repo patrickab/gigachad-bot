@@ -5,18 +5,19 @@ Builds the HTML of a file's or directory's page in the explorer: state, note or 
 The explorer's right panel shows the map's page of the selected node. This file turns that page into HTML, and also builds the short stand-in (kind, place, state, summary) shown from the graph node while the page loads or after its load failed. It has no access to the browser, so it is tested alone.
 
 Consumes:
-- A node's page read at detail full, or its graph node for the stand-in
+- A node's page read at detail full (without folder IDs), or its graph node for the stand-in
 - A markdown renderer from the caller that must return safe HTML
 - A lookup of graph nodes, which decides whether a path becomes a link
 
 Provides:
 - Links as buttons with `data-id`, which the panel turns into selections
 - A stand-in without note, overview or imports, since the graph holds none of their texts
+- A line on a page whose note or overview is carried from an earlier path
 
 Invariants:
 - Text reaches the HTML either escaped or through the caller's sanitising markdown renderer, never raw
 - Code spans of one-line strings become `<code>` only after escaping
-- A path in a list, the place line, a stale reason or an interface's location and importers is a link exactly when the graph holds its node, else plain text; the page title, the path a note was carried from and the path hint beside a directory page's interfaces are plain text
+- A path in a list, the place line, a stale reason or an interface's location and importers is a link exactly when the graph holds its node, else plain text; the page title, the path a note or overview was carried from and the path hint beside a directory page's interfaces are plain text
 
 Facts:
 - A page not read at detail full throws

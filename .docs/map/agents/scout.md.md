@@ -6,7 +6,10 @@ Consumes:
 - harness-bridge's agent file format
 
 Provides:
-- The agent's description, tools and general prompt; the report's sections come from the factory's protocol
+- The agent's description, tools and general prompt: result and answers come first, unless the brief names a form for the report
+
+Facts:
+- The report's sections are not set here; the factory's scout protocol names them
 
 ## Directory
 

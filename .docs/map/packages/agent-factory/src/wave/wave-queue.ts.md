@@ -32,7 +32,7 @@ Facts:
 - A queued wave nothing holds back, with its goals in its plan and no runner of it or of its upstreams alive, counts as stalled: a runner died before its poke
 - A queued wave whose goal left its plan or was purged stays queued without a note and is not stalled; its view's detail names the goal and `waves.cancel`
 - A tag resolves to the newest wave carrying it that is not cancelled
-- An upstream that landed squashed is never a source: its original commits would conflict with the copy on the target
+- A merged upstream whose merge does not hold its original commits for the factory's git (a copy an earlier release landed) is never a source: those commits would conflict with the copy on the target
 - Commits of any other wave of the repository and git's own conflict-free merges are no commits of the wave's own when its branch is cut anew, since a removed link is recorded nowhere; a wave whose refs are gone or whose log cannot be read does not count, and the cut is refused
 - A wait for the plan-records lock that the stopping runner aborts rejects with `busy` and leaves the wave queued
 
@@ -209,5 +209,5 @@ export async function waveSources(fold: WaveFold, upstreams?: readonly WaveUpstr
 
 The upstreams whose branches the wave's branch follows beside its target: every built one of its repository, of any plan,
 by its central branch while it is open and by the ref that keeps its last commit once it merged. `upstreams`: those of
-the caller's look, else they are read. One that is not built, cancelled or removed, that landed squashed or whose ref is
-gone is left out.
+the caller's look, else they are read. One that is not built, cancelled or removed, whose merge does not hold its commits
+(`isMergedWithHistory`) or whose ref is gone is left out.

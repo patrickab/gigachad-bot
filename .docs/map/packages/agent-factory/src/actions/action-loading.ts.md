@@ -28,7 +28,6 @@ Provides:
 - [`packages/agent-factory/src/actions/actions-insights.ts`](actions-insights.ts.md)
 - [`packages/agent-factory/src/actions/actions-map.ts`](actions-map.ts.md)
 - [`packages/agent-factory/src/actions/actions-notices.ts`](actions-notices.ts.md)
-- [`packages/agent-factory/src/actions/actions-planner.ts`](actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-plans.ts`](actions-plans.ts.md)
 - [`packages/agent-factory/src/actions/actions-release.ts`](actions-release.ts.md)
 - [`packages/agent-factory/src/actions/actions-reviews.ts`](actions-reviews.ts.md)
@@ -48,14 +47,14 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CallOptions`](#interface-CallOptions) | type | ×3 | ×7 | What a caller tells of the call's context: `sender` is the supervisor when left out, any other field undefined. | `packages/agent-factory/src/actions/action-loading.ts:55` |
-| [`callAction`](#interface-callAction) | function | ×2 | ×3 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/action-loading.ts:82-94` |
-| [`NAMESPACE_LOADERS`](#interface-NAMESPACE_LOADERS) | constant | ×1 | ×2 | `prefixes`: the first name segments of the namespace's actions. | `packages/agent-factory/src/actions/action-loading.ts:20-43` |
-| [`loadAction`](#interface-loadAction) | function | ×0 | ×0 | The action `name`, loading its namespace only; undefined for a name that is none. | `packages/agent-factory/src/actions/action-loading.ts:46-52` |
+| [`CallOptions`](#interface-CallOptions) | type | ×3 | ×7 | What a caller tells of the call's context: `sender` is the supervisor when left out, any other field undefined. | `packages/agent-factory/src/actions/action-loading.ts:54` |
+| [`callAction`](#interface-callAction) | function | ×2 | ×3 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/action-loading.ts:81-93` |
+| [`NAMESPACE_LOADERS`](#interface-NAMESPACE_LOADERS) | constant | ×1 | ×2 | `prefixes`: the first name segments of the namespace's actions. | `packages/agent-factory/src/actions/action-loading.ts:20-42` |
+| [`loadAction`](#interface-loadAction) | function | ×0 | ×0 | The action `name`, loading its namespace only; undefined for a name that is none. | `packages/agent-factory/src/actions/action-loading.ts:45-51` |
 
 <a id="interface-CallOptions"></a>
 
-**`CallOptions`** · `packages/agent-factory/src/actions/action-loading.ts:55` · type · ×3 files · ×7 uses
+**`CallOptions`** · `packages/agent-factory/src/actions/action-loading.ts:54` · type · ×3 files · ×7 uses
 
 ```ts
 export type CallOptions
@@ -65,7 +64,7 @@ What a caller tells of the call's context: `sender` is the supervisor when left 
 
 <a id="interface-callAction"></a>
 
-**`callAction`** · `packages/agent-factory/src/actions/action-loading.ts:82-94` · function · ×2 files · ×3 uses
+**`callAction`** · `packages/agent-factory/src/actions/action-loading.ts:81-93` · function · ×2 files · ×3 uses
 
 ```ts
 export async function callAction(name: string, params: unknown, options: CallOptions = {}): Promise<unknown>
@@ -75,7 +74,7 @@ Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, 
 
 <a id="interface-NAMESPACE_LOADERS"></a>
 
-**`NAMESPACE_LOADERS`** · `packages/agent-factory/src/actions/action-loading.ts:20-43` · constant · ×1 files · ×2 uses
+**`NAMESPACE_LOADERS`** · `packages/agent-factory/src/actions/action-loading.ts:20-42` · constant · ×1 files · ×2 uses
 
 ```ts
 export const NAMESPACE_LOADERS
@@ -85,7 +84,7 @@ export const NAMESPACE_LOADERS
 
 <a id="interface-loadAction"></a>
 
-**`loadAction`** · `packages/agent-factory/src/actions/action-loading.ts:46-52` · function · ×0 files · ×0 uses
+**`loadAction`** · `packages/agent-factory/src/actions/action-loading.ts:45-51` · function · ×0 files · ×0 uses
 
 ```ts
 export async function loadAction(name: string): Promise<AnyAction | undefined>

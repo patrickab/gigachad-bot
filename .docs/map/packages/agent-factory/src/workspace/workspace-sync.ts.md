@@ -13,6 +13,7 @@ Provides:
 - The sync's answer: number of merged commits, new base, conflict and reinstalled packages
 - The recorded conflict of the workspace, which decides between the states `open` and `conflict`
 - The hooks by which the run of a moved target finds and syncs resting workspaces
+- A catch-up for a workspace that came to rest behind its target
 
 Invariants:
 - No file changes under a running tool of a session that announces its turns: a sync from outside does nothing while any such session is in a turn, one at a step does nothing while another is. A sync the host asks for does not see an agent that announces none
@@ -24,6 +25,8 @@ State:
 - The record keeps the conflict's files, the commit it was found with, the files the agent was told and every file it held so far
 
 Facts:
+- The conflict text tells the agent to merge with git's replace refs set (`GIT_REPLACE_REF_BASE=refs/factory/landed/`): a plain `git merge` in its shell reports conflicts the factory's merge does not have
+- A target whose history was rewritten shares no commit with the branch, and syncing it is refused
 - A run whose start tip is not green still calls in without a commit: a conflict resolved meanwhile is cleared then
 - At a step nothing is synced while the index holds staged changes: the sync resets the index and the next step may commit them
 - Only a workspace whose sessions announce their turns is synced automatically

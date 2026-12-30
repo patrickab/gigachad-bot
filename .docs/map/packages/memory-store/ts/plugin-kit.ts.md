@@ -71,10 +71,10 @@ Facts:
 | [`Log`](log/records.ts.md#interface-Log) | re-export | ×7 | ×16 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`record`](log/records.ts.md#interface-record) | re-export | ×7 | ×8 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`AgentAnswer`](agent-answers.ts.md#interface-AgentAnswer) | re-export | ×6 | ×5 | from packages/memory-store/ts/agent-answers.ts | `packages/memory-store/ts/plugin-kit.ts:6` |
-| [`ifMissing`](util.ts.md#interface-ifMissing) | re-export | ×6 | ×9 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`line`](log/records.ts.md#interface-line) | re-export | ×6 | ×31 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`Action`](log/records.ts.md#interface-Action) | re-export | ×5 | ×7 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`Item`](log/records.ts.md#interface-Item) | re-export | ×5 | ×8 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
+| [`ifMissing`](util.ts.md#interface-ifMissing) | re-export | ×5 | ×9 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`text`](log/records.ts.md#interface-text) | re-export | ×5 | ×13 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | re-export | ×4 | ×4 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`json`](log/records.ts.md#interface-json) | re-export | ×4 | ×9 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
@@ -137,12 +137,6 @@ Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interfa
 
 Defined in [`packages/memory-store/ts/agent-answers.ts`](agent-answers.ts.md#interface-AgentAnswer)
 
-<a id="interface-ifMissing"></a>
-
-**`ifMissing`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×6 files · ×9 uses
-
-Defined in [`packages/memory-store/ts/util.ts`](util.ts.md#interface-ifMissing)
-
 <a id="interface-line"></a>
 
 **`line`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×6 files · ×31 uses
@@ -160,6 +154,12 @@ Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interfa
 **`Item`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×5 files · ×8 uses
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-Item)
+
+<a id="interface-ifMissing"></a>
+
+**`ifMissing`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×5 files · ×9 uses
+
+Defined in [`packages/memory-store/ts/util.ts`](util.ts.md#interface-ifMissing)
 
 <a id="interface-text"></a>
 

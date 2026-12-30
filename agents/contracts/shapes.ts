@@ -4,6 +4,17 @@ import { arr, bool, int, lit, nullable, obj, oneOf, opt, str, union, type Static
 /** A text that must not be blank. */
 export const filledText = (description: string) => str({ pattern: "\\S", description });
 
+export const readEntry = obj({
+  path: str({ description: "Full repository-relative path: a folder ends in `/`, the root is `./`" }),
+  full: opt(bool({ description: "true: the full view with interfaces; default: the reduced view" })),
+});
+
+export const reads = arr(readEntry, {
+  description:
+    "What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new",
+});
+export type Reads = Static<typeof reads>;
+
 /** How much a finding matters; no severity of a review. */
 export const IMPACTS = ["critical", "high", "medium"] as const;
 

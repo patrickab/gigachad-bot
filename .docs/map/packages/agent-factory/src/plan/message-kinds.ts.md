@@ -2,7 +2,7 @@
 
 Decides who can message whom across a repository's plans and between orchestrators and their supervisors.
 
-A message pool is a group of agents that can write to each other. This file defines the `repository` pool (supervisors of live plans and the planner), the `plan` pools (orchestrators of a plan's waves and of waves linked with them) and each orchestrator's pool with its supervisor, and collects them with the other pool kinds. Membership is computed from plans, goal links and waves at each call; nothing is stored.
+A message pool is a group of agents that can write to each other. This file defines the `repository` pool (supervisors of live plans), the `plan` pools (orchestrators of a plan's waves and of waves linked with them) and each orchestrator's pool with its supervisor, and collects them with the other pool kinds. Membership is computed from plans, goal links and waves at each call; nothing is stored.
 
 Consumes:
 - Who a session is, who supervises and which plans are live (`plan-supervisors.ts`)
@@ -21,7 +21,6 @@ Invariants:
 - An ended wave's own pool has no members, yet its supervisor stays reachable there so the wave's last message does not go back
 
 Facts:
-- The planner reads its messages at its next run; a message starts none
 - A removed wave has nothing left to record, and that case is ignored
 - A person's message to the orchestrator marks an open question from before the pools as answered
 - Brainstorms of open waves are searched too, since an older release may have left no other trace of one
@@ -56,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MESSAGE_KINDS`](#interface-MESSAGE_KINDS) | constant | ×3 | ×3 | Every kind of pool of the factory, in the order an agent's pools are listed. | `packages/agent-factory/src/plan/message-kinds.ts:305` |
+| [`MESSAGE_KINDS`](#interface-MESSAGE_KINDS) | constant | ×3 | ×3 | Every kind of pool of the factory, in the order an agent's pools are listed. | `packages/agent-factory/src/plan/message-kinds.ts:295` |
 | [`supervisorIn`](plan-supervisors.ts.md#interface-supervisorIn) | re-export | ×1 | ×1 | from packages/agent-factory/src/plan/plan-supervisors.ts | `packages/agent-factory/src/plan/message-kinds.ts:29` |
 
 <a id="interface-MESSAGE_KINDS"></a>
 
-**`MESSAGE_KINDS`** · `packages/agent-factory/src/plan/message-kinds.ts:305` · constant · ×3 files · ×3 uses
+**`MESSAGE_KINDS`** · `packages/agent-factory/src/plan/message-kinds.ts:295` · constant · ×3 files · ×3 uses
 
 ```ts
 export const MESSAGE_KINDS: readonly PoolKind[]

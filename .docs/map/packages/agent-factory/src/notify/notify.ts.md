@@ -65,7 +65,6 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](../actions/actions-brainstorm.ts.md)
 - [`packages/agent-factory/src/actions/actions-gates.ts`](../actions/actions-gates.ts.md)
 - [`packages/agent-factory/src/actions/actions-notices.ts`](../actions/actions-notices.ts.md)
-- [`packages/agent-factory/src/actions/actions-planner.ts`](../actions/actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
 - [`packages/agent-factory/src/actions/namespaces.ts`](../actions/namespaces.ts.md)
@@ -79,7 +78,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Notice`](#interface-Notice) | type | ×11 | ×19 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:42` |
+| [`Notice`](#interface-Notice) | type | ×10 | ×18 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:42` |
 | [`scoutNoticeKey`](#interface-scoutNoticeKey) | function | ×3 | ×4 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:360-362` |
 | [`LookedItems`](#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:52` |
 | [`NamespaceNotices`](#interface-NamespaceNotices) | type | ×1 | ×1 | The notices of the namespaces' items, in the namespaces' order: handed in by the actions tier, which owns the… | `packages/agent-factory/src/notify/notify.ts:55` |
@@ -105,7 +104,7 @@ Facts:
 
 <a id="interface-Notice"></a>
 
-**`Notice`** · `packages/agent-factory/src/notify/notify.ts:42` · type · ×11 files · ×19 uses
+**`Notice`** · `packages/agent-factory/src/notify/notify.ts:42` · type · ×10 files · ×18 uses
 
 ```ts
 export type Notice

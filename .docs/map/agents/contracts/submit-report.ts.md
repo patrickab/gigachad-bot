@@ -1,6 +1,6 @@
 # `agents/contracts/submit-report.ts`
 
-Defines how a scout or explainer agent hands over its report, as one text.
+Defines how a scout agent hands over its report, as one text.
 
 Consumes:
 - The hand-over contract type
@@ -9,7 +9,7 @@ Provides:
 - The `submit_report` hand-over
 
 Facts:
-- The schema accepts a blank report, although the description forbids it
+- The schema accepts a blank report; the factory's receiver check (`checkSubmitReport` in agent-factory) refuses one
 
 ## Directory
 

@@ -31,8 +31,11 @@ export type HandOverOutcome<T> =
   /** The limit is reached or the last call stayed refused. */
   | { kind: "refused"; reason: string };
 
-/** What only the receiver can check: throws a `FactoryError` with the text the agent reads. Only reads, and may run several times. */
-export type HandOverCheck<T> = (value: T, context: { values: Record<string, string>; given: Json | null }) => Awaitable<void>;
+/**
+ * What only the receiver can check: throws a `FactoryError` with the text the agent reads; a returned note is added to the
+ * text of the accepted call. Only reads, and may run several times.
+ */
+export type HandOverCheck<T> = (value: T, context: { values: Record<string, string>; given: Json | null }) => Awaitable<string | void>;
 
 /** `check` for any stored value: it gets the value of an older thread as the contract reads it now. */
 export function checkOf<T>(contract: AgentContract<T>, check: HandOverCheck<T>): HandOverCheck<unknown> {
@@ -129,13 +132,13 @@ export async function handOverRefusals(session: AgentSession): Promise<{ malform
 
 /**
  * Takes what the agent hands over: stores it when the opened turn expects `contract`, the value fits its schema and
- * `check` lets it pass. A refusal's text is for the agent; one of a call the turn does not expect counts nothing.
+ * `check` lets it pass. The text is for the agent; a refusal of a call the turn does not expect counts nothing.
  */
 export async function takeHandOver(
   session: AgentSession,
   contract: AgentContract<unknown>,
   value: unknown,
-  check: (value: unknown, given: Json | null) => Awaitable<void>,
+  check: (value: unknown, given: Json | null) => Awaitable<string | void>,
 ): Promise<{ isAccepted: boolean; text: string }> {
   const { name } = contract;
   const turn = await openedTurn(session);
@@ -143,10 +146,11 @@ export async function takeHandOver(
   if (turn.contract !== name) return { isAccepted: false, text: `this turn expects ${turn.contract}, not ${name}: call that instead` };
   if (isLimitReached(turn)) return { isAccepted: false, text: `${MAX_HAND_OVER_REFUSALS} calls of this turn were refused, no further one is taken: end the turn` };
 
-  const refusal = await refusalOf(contract, value, (written) => check(written, turn.given));
+  const { refusal, note } = await checkValue(contract, value, (written) => check(written, turn.given));
   if (refusal === null) {
     await append(session, { type: "accepted", turn: turn.id, id: randomUUID(), value });
-    return { isAccepted: true, text: "The hand-over is stored: you can end the turn." };
+    const stored = "The hand-over is stored: you can end the turn.";
+    return { isAccepted: true, text: note ? `${stored}\n${note}` : stored };
   }
   await append(session, { type: "refused", turn: turn.id, ...refusal });
   const callsLeft = MAX_HAND_OVER_REFUSALS - turn.refusals.length - 1;
@@ -154,15 +158,16 @@ export async function takeHandOver(
   return { isAccepted: false, text: `refused: ${refusal.reason}\n${wayOut}` };
 }
 
-/** Why `value` is refused, and by what; null when it passes. */
-async function refusalOf(contract: AgentContract<unknown>, value: unknown, check: (value: unknown) => Awaitable<void>): Promise<{ by: RefusedBy; reason: string } | null> {
+type CheckedValue = { refusal: { by: RefusedBy; reason: string } | null; note?: string | void };
+
+/** Why `value` is refused, and by what; no refusal when it passes, with the note of its check. */
+async function checkValue(contract: AgentContract<unknown>, value: unknown, check: (value: unknown) => Awaitable<string | void>): Promise<CheckedValue> {
   const written = checkWritten(contract, value);
-  if (!written.ok) return { by: "schema", reason: written.fault };
+  if (!written.ok) return { refusal: { by: "schema", reason: written.fault } };
   try {
-    await check(written.value);
-    return null;
+    return { refusal: null, note: await check(written.value) };
   } catch (error) {
     if (!(error instanceof FactoryError)) throw error;
-    return { by: "check", reason: error.message };
+    return { refusal: { by: "check", reason: error.message } };
   }
 }

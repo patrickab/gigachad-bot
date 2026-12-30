@@ -5,16 +5,17 @@ Binds agent threads to factory workspaces and decides where, and whether, turns,
 A workspace is a git worktree on a branch of its own that the agent factory opens for a thread. This file records which thread works in which one, moves a thread between that folder and the repository's main checkout, tells the agent and the user about it, and schedules reviews, merges and releases.
 
 Consumes:
-- The factory's workspace actions: open, read, sync, review, land, rename, release
+- The factory's workspace actions: open, read, sync, review, land, rename, changelog, release
 - The engine client to read, move, interrupt and inject into threads
 - The follow-up store for pending work and its locks, and the stored review rounds
 - Workspace previews, which give the agent an address of the worktree's app
 
 Provides:
 - Opening a workspace with its preview and context file; a failure after opening releases it again
+- The context file's order to the agent to store the message of the commit that lands its work, and to store it anew when the work changes
 - The place of a turn: the worktree, or the main checkout read-only while the merge runs and after the landing
 - Requesting, pausing, holding and starting reviews and merges, and releasing or parking workspaces
-- The notes an agent is told about its folder and about a conflict, each marked told so it is not repeated
+- The notes an agent is told about its folder and about a conflict, each marked told so it is not repeated; the conflict note's `git merge` command carries the factory's landed history
 - Which threads hold work their target branch lacks
 
 Invariants:
@@ -35,6 +36,7 @@ Facts:
 - The engine refuses a turn that names a deleted context file, so moving to the main checkout removes it
 - The agent gets `MAX_REVIEWS` (3) reviews until the user has a say again
 - `land` skips gates by default; the merge scheduled after an approved review runs them
+- Right before a landing starts the factory is told this thread as the one to ask for a commit message or changelog entry nobody stored; a failure of that call is only logged
 - A factory refusal escapes as `FactoryCallError` unless a function handles it, and callers check who owns the thread
 
 ## Directory

@@ -7,7 +7,7 @@
  * lean landing card (`views/plan-card.ts`) only counts and points here for.
  * - Every cost and count derives in `metrics.ts` over the agents' runs (a final wave's from its kept record): dollars,
  *   unrounded, null when unknown; text formats them with `dollars`
- * - The map section counts overview deliveries, reads and writes only; file note lines of the map-use log count nowhere
+ * - The map section counts deliveries, reads and writes of directories only; lines about files count nowhere
  * - Tool failures leave out probes (`isProbe` of `agents/session-figures.ts`), which are counted per role apart
  * - The supervisor's failures are those of the sessions that declared the plan or its waves: the factory home's log they
  *   come from holds those of every Pi session on the machine
@@ -44,7 +44,7 @@ import { readArchitectLog, type ArchitectEvent } from "../plan/architect.ts";
 import type { Spent } from "../task/state.ts";
 import { selectionText } from "../task/gates.ts";
 import { facts, memoryStoreRoot } from "../base/store.ts";
-import { AGENT_ROLES, type AgentRole } from "../agents/agent-roles.ts";
+import { AGENT_ROLES, FORMER_AGENT_ROLES, type RecordedAgentRole } from "../agents/agent-roles.ts";
 import { readToolFailures, type ToolFailure } from "../agents/tool-failures.ts";
 import { isProbe } from "../agents/session-figures.ts";
 import { tasksWithIds } from "../task/tasks.ts";
@@ -206,7 +206,7 @@ async function toolFailureSummary(plan: PlanState, waves: readonly WaveFigures[]
   const isOfPlanSupervisor = ({ role, agent, at }: ToolFailure) => role === SUPERVISOR_ROLE && declaringSessions.has(agent) && isInPlanWindow(at);
   const supervisorFailures = (await readToolFailures(null)).filter(isOfPlanSupervisor);
   const entries = [...agentFailures, ...supervisorFailures];
-  return [...AGENT_ROLES, SUPERVISOR_ROLE].flatMap((role) => {
+  return [...AGENT_ROLES, ...FORMER_AGENT_ROLES, SUPERVISOR_ROLE].flatMap((role) => {
     const ofRole = entries.filter((entry) => entry.role === role);
     const failures = ofRole.filter((entry) => !isProbe(entry.tool, entry.error));
     const probes = ofRole.length - failures.length;
@@ -234,11 +234,11 @@ function wholeSessionCache(runs: readonly AgentRun[]): Record<ModelRole, number 
   return Object.fromEntries(MODEL_ROLES.map((role) => [role, rate(role)])) as Record<ModelRole, number | null>;
 }
 
-export type ColdResumeSummary = { role: AgentRole; count: number; extraCost: number }[];
+export type ColdResumeSummary = { role: RecordedAgentRole; count: number; extraCost: number }[];
 
 /** Per role with at least one cold resume, their count and extra cost in dollars, unrounded. */
 function coldResumeSummary(items: readonly ColdResumeItem[]): ColdResumeSummary {
-  return AGENT_ROLES.flatMap((role) => {
+  return [...AGENT_ROLES, ...FORMER_AGENT_ROLES].flatMap((role) => {
     const ofRole = items.filter((item) => item.role === role);
     return ofRole.length === 0 ? [] : [{ role, count: ofRole.length, extraCost: ofRole.reduce((sum, item) => sum + item.extraCost, 0) }];
   });
@@ -268,19 +268,24 @@ function isNamedAt(text: string, path: string): boolean {
   return false;
 }
 
-/** The plan's map section from its map-use log and its waves' decisions; undefined without any map-use line. */
+/** Whether a map-use line counts for the map section: not a file view, nor a test directory, of which the map keeps no page. */
+function isMapPageLine(use: MapUseEntry): boolean {
+  return !("target" in use) || (use.target === "directory" && use.state !== null);
+}
+
+/** The plan's map section from its map-use log and its waves' decisions; undefined without any map-use line that counts (`isMapPageLine`). */
 async function mapReport(store: string, waves: readonly { wave: WaveFile; orchestratorReads: number | null }[]): Promise<MapReport | undefined> {
-  const uses = await readPlanMapUse(store);
+  const uses = (await readPlanMapUse(store)).filter(isMapPageLine);
   if (uses.length === 0) return undefined;
   const outcomes = uses.flatMap((use) => (use.kind === "write" ? [use.outcome] : []));
   const pageUses = uses.flatMap((use) => (use.kind === "delivered" || use.kind === "read" ? [use] : []));
-  const pagesDelivered = pageUses.filter((use) => use.kind === "delivered" && use.overview !== "none");
+  const pagesDelivered = pageUses.filter((use) => use.kind === "delivered" && use.state !== "none");
   const decisions = (await Promise.all(waves.map(({ wave }) => waveDecisions(store, wave)))).flat();
-  const pageDirectories = new Set(pageUses.map((use) => use.directory).filter((directory) => directory !== ""));
+  const pageDirectories = new Set(pageUses.map((use) => use.path).filter((directory) => directory !== ""));
   const isCited = (directory: string) => decisions.some((decision) => isNamedAt(decision, `${directory}/`));
   return {
     pagesDelivered: pagesDelivered.length,
-    pagesCurrent: pagesDelivered.filter((use) => use.overview === "current").length,
+    pagesCurrent: pagesDelivered.filter((use) => use.state === "current").length,
     confirms: outcomes.filter((outcome) => outcome === "confirm").length,
     replacements: outcomes.filter((outcome) => outcome === "replace").length,
     refusedWrites: outcomes.filter((outcome) => outcome === "refused").length,

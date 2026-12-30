@@ -115,8 +115,8 @@ function subdirectoryPage(context: MapContext, view: FullDirectoryView): string 
     linkSection("Parent", [pathLink(context, page, parentDirectoryOf(view.path))]),
     contentsSection(context, page, full),
     linkSection("Entry points", entryPointLines(context, page, full.files)),
-    linkSection("Imports from", full.importsFrom.map((path) => pathLink(context, page, path))),
-    linkSection("Imported by", full.importedBy.map((path) => pathLink(context, page, path))),
+    linkSection("Imports from", full.importsFrom.map(({ path }) => pathLink(context, page, path))),
+    linkSection("Imported by", full.importedBy.map(({ path }) => pathLink(context, page, path))),
     interfacesSection(context, page, view.interfaces ?? [], false),
   ]);
 }

@@ -6,15 +6,15 @@ The way a user gives the factory work from the board, outside any wave. After St
 
 Consumes:
 - The repository's resolved settings and the user's factory models list
-- The factory's own pattern for task titles, from the published answers module
+- The factory's own check of commit titles, from the published answers module
 - The shared launch list, which carries the start after the dialog is gone
 
 Provides:
 - Only a chosen big model that differs from the repository's settings is sent as an override
-- A typed title of the wrong form is explained under the field
+- A refused title is explained under the field: the required form, or for a title of that form its faults such as length or a factory ID
 
 Invariants:
-- Start stays off until the settings are loaded, while the factory models list is empty, until the trimmed title is a conventional commit subject, and while the request is blank
+- Start stays off until the settings are loaded, while the factory models list is empty, while the trimmed title has a commit title fault, and while the request is blank
 
 State:
 - The form is emptied on every opening, so a start the factory refuses loses the typed request from the form
@@ -53,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or… | `src/frontend/features/factory/NewTaskDialog.tsx:25-126` |
+| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or… | `src/frontend/features/factory/NewTaskDialog.tsx:25-129` |
 
 <a id="interface-NewTaskDialog"></a>
 
-**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:25-126` · function · ×1 files · ×1 uses
+**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:25-129` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewTaskDialog({ repo, open, onClose }: {

@@ -64,7 +64,6 @@ Facts:
 - [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
 - [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
 - [`packages/agent-factory/src/central-worktree/sync.ts`](../central-worktree/sync.ts.md)
-- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/land-hook.ts`](../task/land-hook.ts.md)
@@ -88,7 +87,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](#interface-RunnerEnv) | type | ×40 | ×113 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:23` |
+| [`RunnerEnv`](#interface-RunnerEnv) | type | ×39 | ×112 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:23` |
 | [`onPath`](#interface-onPath) | function | ×9 | ×10 | `Bun.which` reads the PATH the process started with unless it is given the current one. | `packages/agent-factory/src/base/spawn.ts:26-28` |
 | [`stopProcesses`](#interface-stopProcesses) | function | ×4 | ×4 | Ends the runners `find` lists: SIGTERM, SIGKILL after 10 s, an error after 10 s more. Each pass signals the ones it has… | `packages/agent-factory/src/base/spawn.ts:247-266` |
 | [`holdFactoryCpuWeight`](#interface-holdFactoryCpuWeight) | function | ×2 | ×2 | Makes `factory.slice` carry `RUNNER_CPU_WEIGHT` until logout; call it before placing a unit in one of its slices. | `packages/agent-factory/src/base/spawn.ts:87-90` |
@@ -99,7 +98,7 @@ Facts:
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:23` · type · ×40 files · ×113 uses
+**`RunnerEnv`** · `packages/agent-factory/src/base/spawn.ts:23` · type · ×39 files · ×112 uses
 
 ```ts
 export type RunnerEnv

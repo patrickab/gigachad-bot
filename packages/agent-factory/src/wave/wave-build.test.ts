@@ -6,11 +6,11 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn } from "bun:test";
 import { appendFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import type { WaveChangelog } from "agent-definitions/contracts";
+import type { LandingCommit, WaveChangelog } from "agent-definitions/contracts";
 import { NO_USAGE } from "../base/util.ts";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { git, noted, until } from "../base/base-test-kit.ts";
+import { factoryGit, git, noted, until } from "../base/base-test-kit.ts";
 import { pokeWave, wavePokePath, appendWaveEvent, appendWaveEvents, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
 import * as waveStore from "./wave-store.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
@@ -513,7 +513,8 @@ describe("a coder's messages to its orchestrator", () => {
     // Told already, so that no handoff wakes the orchestrator.
     await appendWaveEvent(WAVE(), { kind: "told", count: 0, handoffs: ["a", "b"] });
     await messageClient.postMessage({ kind: "message", ...coderToOrchestrator("b"), text: "LAST-WORD" });
-    await turnsSettled(1);
+    // The `told` above and the turn's own.
+    await turnsSettled(2);
     await lookTwice();
     expect(turnPrompts()).toHaveLength(1);
     expect(turnPrompts()[0]).toContain("LAST-WORD");
@@ -532,7 +533,8 @@ describe("a coder's messages to its orchestrator", () => {
       const judged = spyOn(messageClient, "pendingMessages").mockImplementation(async (post) => (await pendingMessages(post)).map((pending) => ({ ...pending, isLateReturn })));
       try {
         await messageClient.postMessage({ kind: "message", ...coderToOrchestrator("b"), text: "CAME-BACK" });
-        if (!isLateReturn) await turnsSettled(1);
+        // The `told` above and the turn's own.
+        if (!isLateReturn) await turnsSettled(2);
         await lookTwice();
         expect(turnPrompts()).toHaveLength(isLateReturn ? 0 : 1);
       } finally {
@@ -639,11 +641,13 @@ describe("a wave that comes after another and builds on its branch", () => {
     return { repo, upstream };
   }
 
-  /** The upstream lands as a wave does: a merge commit of its last commit, which its ref keeps; its branch is gone. */
+  /** The upstream lands as a wave does: one commit, which only the factory's git shows as the merge of its last one; its branch is gone. */
   async function landUpstream(repo: string, upstream: string): Promise<void> {
     const from = git(repo, "rev-parse", "main");
     git(repo, "update-ref", UPSTREAM_REF, UPSTREAM);
-    git(repo, "merge", "--quiet", "--no-ff", "-m", "feat: wave p0", UPSTREAM);
+    git(repo, "merge", "--quiet", "--squash", UPSTREAM);
+    git(repo, "commit", "--quiet", "--allow-empty", "-m", "feat: wave p0");
+    factoryGit(repo, "replace", "--graft", "HEAD", from, UPSTREAM);
     git(repo, "branch", "-D", UPSTREAM);
     await appendWaveEvents(upstream, [{ kind: "merge", from, to: git(repo, "rev-parse", "main"), ref: UPSTREAM_REF }, { kind: "stage", stage: "merged", reason: null }]);
   }
@@ -1074,38 +1078,48 @@ describe("the texts of a reviewed wave", () => {
     await appendWaveEvents(WAVE(), [closingEvent(true), { kind: "stage", stage: "merging", reason: null }]);
   }
 
-  test("are its summary alone where factory.yaml keeps no changelog", async () => {
+  const commitOf = (title: string) => ({ title, body: "The app lacked it. It has it now." });
+  const OLD_COMMIT = commitOf("feat: old");
+  const NEW_COMMIT = commitOf("feat: new");
+
+  test("are its commit message and summary where factory.yaml keeps no changelog", async () => {
     await mergingWave();
-    const asked = spyOn(threadTranscript, "askThreadFor").mockResolvedValue({ entry: "", summary: "# Story" });
+    const asked = spyOn(threadTranscript, "askThreadFor").mockResolvedValue({ entry: "", summary: "# Story", commit: NEW_COMMIT });
     await runWave(WAVE());
     expect((await getWave()).stage).toBe("merged");
-    expect(await changelogs()).toMatchObject([{ text: "", summary: "# Story" }]);
+    expect(await changelogs()).toMatchObject([{ text: "", summary: "# Story", commit: NEW_COMMIT }]);
     expect(asked).toHaveBeenCalledTimes(1);
   }, 30_000);
 
-  test("do not hold back the merge when the question fails", async () => {
+  test("hold back the merge when the question fails before the wave has a commit message", async () => {
     await mergingWave(KEEPS_CHANGELOG);
     spyOn(threadTranscript, "askThreadFor").mockRejectedValue(new Error("engine lost"));
     await runWave(WAVE());
-    expect((await getWave()).stage).toBe("merged");
+    expect((await getWave()).stage).toBe("blocked");
     const [written, ...others] = await changelogs();
     expect([written?.text, written?.summary, others]).toEqual(["", undefined, []]);
   }, 30_000);
 
   // Task a resolved a conflict, task b did the wave's own work.
-  const mergedAfter: [name: string, mergedLater: ("a" | "b")[], answer: WaveChangelog | Error, last: { text: string; summary?: string }][] = [
-    ["are asked for again once a task merged after them", ["b"], { entry: "- NEW", summary: "NEW-SUMMARY" }, { text: "- NEW", summary: "NEW-SUMMARY" }],
-    ["keep the entry written before, not the summary, when asking again fails", ["b"], new Error("engine lost"), { text: "- OLD" }],
-    ["stay when every task merged before them", [], { entry: "- NEW" }, { text: "- OLD", summary: "OLD-SUMMARY" }],
-    ["stay when only a conflict's task merged after them", ["a"], { entry: "- NEW" }, { text: "- OLD", summary: "OLD-SUMMARY" }],
+  type Texts = { text: string; summary?: string; commit?: LandingCommit };
+  const OLD: Texts = { text: "- OLD", summary: "OLD-SUMMARY", commit: OLD_COMMIT };
+  const { commit: _commit, ...OLD_WITHOUT_COMMIT } = OLD;
+  const NEW_ANSWER: WaveChangelog = { entry: "- NEW", summary: "NEW-SUMMARY", commit: NEW_COMMIT };
+  const NEW: Texts = { text: "- NEW", summary: "NEW-SUMMARY", commit: NEW_COMMIT };
+  const mergedAfter: [name: string, mergedLater: ("a" | "b")[], before: Texts, answer: WaveChangelog | Error, last: Texts, landed: string][] = [
+    ["are asked for again once a task merged after them", ["b"], OLD, NEW_ANSWER, NEW, "feat: new"],
+    ["keep the entry and commit message written before, not the summary, when asking again fails", ["b"], OLD, new Error("engine lost"), { text: "- OLD" }, "feat: old"],
+    ["are asked for again while no commit message is stored; a summary not given again stays", [], OLD_WITHOUT_COMMIT, { entry: "", commit: NEW_COMMIT }, { ...OLD, commit: NEW_COMMIT }, "feat: new"],
+    ["stay when every task merged before them", [], OLD, NEW_ANSWER, OLD, "feat: old"],
+    ["stay when only a conflict's task merged after them", ["a"], OLD, NEW_ANSWER, OLD, "feat: old"],
   ];
-  for (const [name, mergedLater, answer, last] of mergedAfter) {
+  for (const [name, mergedLater, before, answer, last, landed] of mergedAfter) {
     test(name, async () => {
       await mergingWave(KEEPS_CHANGELOG);
       const onto = git(join(caseDir, "repo"), "rev-parse", "main");
       await appendWaveEvents(WAVE(), [
         { kind: "conflict", phase: "sync", key: "a", head: onto, onto, files: ["a.txt"], from: { kind: "source", id: "upstream" } },
-        { kind: "changelog", text: "- OLD", summary: "OLD-SUMMARY" },
+        { kind: "changelog", ...before },
       ]);
       for (const key of mergedLater) {
         const merged = { type: "custom", customType: "factory-state", timestamp: new Date(Date.now() + 1000).toISOString(), data: { state: "done", round: 2, reason: "r" } };
@@ -1115,9 +1129,11 @@ describe("the texts of a reviewed wave", () => {
       if (answer instanceof Error) asked.mockRejectedValue(answer);
       else asked.mockResolvedValue(answer);
       await runWave(WAVE());
-      expect([(await getWave()).stage, asked.mock.calls.length]).toEqual(["merged", mergedLater.includes("b") ? 1 : 0]);
-      const { text, summary } = (await changelogs()).at(-1)!;
-      expect({ text, ...(summary === undefined ? {} : { summary }) }).toEqual(last);
+      const isAskedAgain = mergedLater.includes("b") || before.commit === undefined;
+      expect([(await getWave()).stage, asked.mock.calls.length]).toEqual(["merged", isAskedAgain ? 1 : 0]);
+      const { kind: _kind, at: _at, ...texts } = (await changelogs()).at(-1)!;
+      expect(texts).toEqual(last);
+      expect(git(join(caseDir, "repo"), "log", "-1", "--format=%s", "main")).toBe(landed);
     }, 30_000);
   }
 });

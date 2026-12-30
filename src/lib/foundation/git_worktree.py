@@ -26,6 +26,10 @@ WORKTREES_HOME = Path(os.environ.get("GIGACHAD_WORKTREES_DIR") or CLONES_HOME / 
 PREFERRED_BASE_BRANCH = "dev"
 _NETWORK_TIMEOUT_SECONDS = 120
 _CLONE_TIMEOUT_SECONDS = 600
+# Under these replace refs a landed commit also has the landed branch as a parent; `commandEnv` of the agent factory sets it.
+_LANDED_HISTORY_ENV = {"GIT_REPLACE_REF_BASE": "refs/factory/landed/"}
+# The merge to tell an agent to run: its shell lacks that variable, without which it reports conflicts the factory has not.
+LANDED_HISTORY_MERGE = " ".join(f"{name}={value}" for name, value in _LANDED_HISTORY_ENV.items()) + " git merge"
 
 _HOST = r"[A-Za-z0-9][A-Za-z0-9.-]*"
 _USER = r"(?:[\w.~-]+@)?"
@@ -169,8 +173,8 @@ def status(worktree: Path, base: str | None) -> WorktreeStatus:
 def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, str]]) -> set[str]:
     """Those of *branches* (each with its target branch) that hold work their target lacks, uncommitted files included.
 
-    Work that landed as one squashed commit counts as merged, a branch whose target is gone as unmerged. A branch that is
-    gone itself is left out.
+    Work that landed as one squashed commit or under a landed ref of the factory counts as merged, a branch whose target
+    is gone as unmerged. A branch that is gone itself is left out.
     """
     refs = _git(repository, "for-each-ref", "--format=%(refname:lstrip=2) %(objectname)", "refs/heads")
     tips = dict(line.rsplit(" ", 1) for line in refs.splitlines())
@@ -205,13 +209,17 @@ def _holds_more(repository: Path, target: str, tip: str) -> bool:
 @lru_cache(maxsize=1024)
 def _would_change(repository: Path, target: str, tip: str) -> bool:
     """Whether merging commit *tip* changes commit *target* or conflicts with it. Raises when git fails."""
-    if git_ok(repository, "merge-base", "--is-ancestor", tip, target):
+    ancestry = run_git(repository, "merge-base", "--is-ancestor", tip, target, check=False, env=_LANDED_HISTORY_ENV)
+    if ancestry.returncode == 0:
         return False
     # A conflict's file names are printed as they are, not always UTF-8.
-    merge = run_git(repository, "merge-tree", "--write-tree", target, tip, check=False, errors="replace")
+    merge = run_git(
+        repository, "merge-tree", "--write-tree", target, tip, check=False, errors="replace", env=_LANDED_HISTORY_ENV
+    )
     if merge.returncode == 1:  # a conflict; any other failure exits higher
         return True
     merge.check_returncode()
+    # A landed ref keeps the tree, so this needs no variable.
     return merge.stdout.strip() != _git(repository, "rev-parse", f"{target}^{{tree}}").strip()
 
 

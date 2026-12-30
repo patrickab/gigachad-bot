@@ -13,11 +13,12 @@ Provides:
 - The stages of a wave, its review and fix rounds, how branches sync and how conflicts become work
 - A plan's approval, landing, states, stop, delete and crash recovery
 - The effect of changing links, and which role may change what in the graph
+- When a plan gets an architect, what it may do and how other plans are told
 - The message pools between the factory's agents and what a message sets off
 - A worked example of two linked plans
 
 Facts:
-- A dependent wave starts once its upstream is built, but is reviewed and merged only once the upstream is merged
+- A dependent wave starts once an upstream of the same repository is built, but is reviewed and merged only once the upstream is merged
 - A plan lands as a whole, so one link across plans makes a whole plan wait for a whole other plan
 - No link holds back the start of a plan
 - Code of a removed link or cancelled upstream is not taken back out of a dependent's branch

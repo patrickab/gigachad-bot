@@ -29,7 +29,7 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/notify/planner-report.ts`](../notify/planner-report.ts.md)
+- [`packages/agent-factory/src/notify/architect-report.ts`](../notify/architect-report.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/graph.ts`](../plan/graph.ts.md)
 - [`packages/agent-factory/src/plan/link-changes.ts`](../plan/link-changes.ts.md)

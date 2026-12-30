@@ -32,8 +32,11 @@ Facts:
 - [`packages/memory-store/ts/repo_map/checks/records.ts`](checks/records.ts.md)
 - [`packages/memory-store/ts/repo_map/cli/populate.ts`](cli/populate.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/coupling.ts`](explore/coupling.ts.md)
+- [`packages/memory-store/ts/repo_map/folder-moves.ts`](folder-moves.ts.md)
+- [`packages/memory-store/ts/repo_map/map-addresses.ts`](map-addresses.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/tree.ts`](module-map/tree.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/interfaces.ts`](notes/interfaces.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/read.ts`](notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/overviews.ts`](pages/overviews.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](pages/page.ts.md)
@@ -56,15 +59,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ROOT_DIRECTORY`](#interface-ROOT_DIRECTORY) | constant | ×14 | ×30 |  | `packages/memory-store/ts/repo_map/paths.ts:7` |
-| [`compareCodeUnits`](#interface-compareCodeUnits) | function | ×10 | ×26 | Orders two strings by their code units: -1, 0 or 1. | `packages/memory-store/ts/repo_map/paths.ts:27-30` |
-| [`directoriesAbove`](#interface-directoriesAbove) | function | ×7 | ×8 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/paths.ts:21-24` |
-| [`parentDirectoryOf`](#interface-parentDirectoryOf) | function | ×7 | ×18 | `a/b.ts` -> `a`, `b.ts` -> `""`; for a path without a trailing slash. | `packages/memory-store/ts/repo_map/paths.ts:10-12` |
-| [`isBelow`](#interface-isBelow) | function | ×4 | ×11 | Whether `path` lies below `directory`: the root holds every path, no directory is below itself. | `packages/memory-store/ts/repo_map/paths.ts:15-18` |
+| [`ROOT_DIRECTORY`](#interface-ROOT_DIRECTORY) | constant | ×16 | ×35 |  | `packages/memory-store/ts/repo_map/paths.ts:7` |
+| [`compareCodeUnits`](#interface-compareCodeUnits) | function | ×13 | ×30 | Orders two strings by their code units: -1, 0 or 1. | `packages/memory-store/ts/repo_map/paths.ts:27-30` |
+| [`directoriesAbove`](#interface-directoriesAbove) | function | ×8 | ×9 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/paths.ts:21-24` |
+| [`parentDirectoryOf`](#interface-parentDirectoryOf) | function | ×8 | ×23 | `a/b.ts` -> `a`, `b.ts` -> `""`; for a path without a trailing slash. | `packages/memory-store/ts/repo_map/paths.ts:10-12` |
+| [`isBelow`](#interface-isBelow) | function | ×5 | ×13 | Whether `path` lies below `directory`: the root holds every path, no directory is below itself. | `packages/memory-store/ts/repo_map/paths.ts:15-18` |
 
 <a id="interface-ROOT_DIRECTORY"></a>
 
-**`ROOT_DIRECTORY`** · `packages/memory-store/ts/repo_map/paths.ts:7` · constant · ×14 files · ×30 uses
+**`ROOT_DIRECTORY`** · `packages/memory-store/ts/repo_map/paths.ts:7` · constant · ×16 files · ×35 uses
 
 ```ts
 export const ROOT_DIRECTORY: DirectoryPath
@@ -72,7 +75,7 @@ export const ROOT_DIRECTORY: DirectoryPath
 
 <a id="interface-compareCodeUnits"></a>
 
-**`compareCodeUnits`** · `packages/memory-store/ts/repo_map/paths.ts:27-30` · function · ×10 files · ×26 uses
+**`compareCodeUnits`** · `packages/memory-store/ts/repo_map/paths.ts:27-30` · function · ×13 files · ×30 uses
 
 ```ts
 export function compareCodeUnits(left: string, right: string): number
@@ -82,7 +85,7 @@ Orders two strings by their code units: -1, 0 or 1.
 
 <a id="interface-directoriesAbove"></a>
 
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/paths.ts:21-24` · function · ×7 files · ×8 uses
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/paths.ts:21-24` · function · ×8 files · ×9 uses
 
 ```ts
 export function directoriesAbove(path: string): string[]
@@ -92,7 +95,7 @@ export function directoriesAbove(path: string): string[]
 
 <a id="interface-parentDirectoryOf"></a>
 
-**`parentDirectoryOf`** · `packages/memory-store/ts/repo_map/paths.ts:10-12` · function · ×7 files · ×18 uses
+**`parentDirectoryOf`** · `packages/memory-store/ts/repo_map/paths.ts:10-12` · function · ×8 files · ×23 uses
 
 ```ts
 export function parentDirectoryOf(path: string): DirectoryPath
@@ -102,7 +105,7 @@ export function parentDirectoryOf(path: string): DirectoryPath
 
 <a id="interface-isBelow"></a>
 
-**`isBelow`** · `packages/memory-store/ts/repo_map/paths.ts:15-18` · function · ×4 files · ×11 uses
+**`isBelow`** · `packages/memory-store/ts/repo_map/paths.ts:15-18` · function · ×5 files · ×13 uses
 
 ```ts
 export function isBelow(directory: DirectoryPath, path: string): boolean

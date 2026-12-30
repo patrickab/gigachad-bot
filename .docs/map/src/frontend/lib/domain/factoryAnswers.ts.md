@@ -51,7 +51,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:892-897` |
+| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:894-899` |
 | [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/factoryAnswers.ts:18-22` |
 | [`FactoryInsights`](#interface-FactoryInsights) | type | ×2 | ×6 |  | `src/frontend/lib/domain/factoryAnswers.ts:17` |
 | [`FactoryAnswerAction`](#interface-FactoryAnswerAction) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:15-16` |
@@ -60,7 +60,7 @@ Facts:
 
 <a id="interface-parseFactoryAnswer"></a>
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:892-897` · function · ×6 files · ×6 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:894-899` · function · ×6 files · ×6 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>

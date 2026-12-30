@@ -50,12 +50,12 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | [`answer-samples.ts`](src/answer-samples.ts.md)                     | Generated sample answers of the factory's published read actions, type-checked against the answer contract. |
 | [`answer-schemas.ts`](src/answer-schemas.ts.md)                     | Schemas of those factory answers that Python code or generated types need, the source both are generated from |
 | [`answer-shapes.json`](src/answer-shapes.json.md)                   | Committed JSON shape of each versioned answer the factory publishes to clients, to notice breaking changes. |
-| [`answers.ts`](src/answers.ts.md)                                   | Defines the data types of the factory's published answers: tasks, waves, plans, brainstorms, scouts, releases and more |
+| [`answers.ts`](src/answers.ts.md)                                   | Defines the types of the factory's published answers, shared by the factory and outside clients such as the app. |
 | [`cli.ts`](src/cli.ts.md)                                           | The `factory` command: runs any factory action from the shell and answers as text or JSON. |
 | [`core.ts`](src/core.ts.md)                                         | The factory core as one module: the package's main export, for running factory actions from code in the same process. |
 | [`detail-text.ts`](src/detail-text.ts.md)                           | Writes the Markdown a person reads about a task's messages, a wave's orchestrator and reviews, and a plan's stage |
 | [`figures-export-sample.json`](src/figures-export-sample.json.md)   | Made-up example answer of the factory's figures export, for readers that are not TypeScript |
-| [`generated-answers.ts`](src/generated-answers.ts.md)               | Generated types of the published answers that have a schema: review findings, workspaces and the work graph |
+| [`generated-answers.ts`](src/generated-answers.ts.md)               | Generated types of the published factory answers that have a schema, and a limit clients check |
 | [`release.ts`](src/release.ts.md)                                   | Promotes, rolls back and reports releases: which built version of the factory this machine actually runs |
 | [`review-findings-sample.json`](src/review-findings-sample.json.md) | Made-up example answer of the factory's review findings export, for readers that are not TypeScript |
 | [`review-texts-sample.json`](src/review-texts-sample.json.md)       | Made-up example answer of the factory's review texts export, for readers that are not TypeScript |
@@ -81,27 +81,27 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`factoryHome`](src/base/home.ts.md#interface-factoryHome) | function | ×2 | ×2 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
-| [`AgentLaunch`](src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:41-47` |
+| [`AgentLaunch`](src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:42-48` |
 | [`AgentRecord`](src/agents/agent-runs.ts.md#interface-AgentRecord) | type | ×1 | ×5 | `handle`: `&lt;type>:&lt;id>` (`contexts.get`'s handle); `at`: the launch, ISO. | `packages/agent-factory/src/agents/agent-runs.ts:28` |
-| [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-roles.ts:299` |
+| [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-roles.ts:240` |
 | [`AgentSession`](src/agents/agent-contexts.ts.md#interface-AgentSession) | type | ×1 | ×2 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:34` |
-| [`AgentType`](src/answers.ts.md#interface-AgentType) | type | ×1 | ×6 |  | `packages/agent-factory/src/answers.ts:726` |
+| [`AgentType`](src/answers.ts.md#interface-AgentType) | type | ×1 | ×6 |  | `packages/agent-factory/src/answers.ts:785` |
 | [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:1019` |
-| [`EntryDraft`](src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:216` |
-| [`HandOverCounts`](src/answers.ts.md#interface-HandOverCounts) | type | ×1 | ×6 | The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. | `packages/agent-factory/src/answers.ts:907-919` |
+| [`EntryDraft`](src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:221` |
+| [`HandOverCounts`](src/answers.ts.md#interface-HandOverCounts) | type | ×1 | ×6 | The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. | `packages/agent-factory/src/answers.ts:966-978` |
 | [`HandOverFact`](src/base/run-facts.ts.md#interface-HandOverFact) | type | ×1 | ×6 | How one opened turn's hand-over ended (contract hand-over-build). | `packages/agent-factory/src/base/run-facts.ts:93-106` |
 | [`InsightWave`](src/stats/insights.ts.md#interface-InsightWave) | type | ×1 | ×3 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:40-60` |
 | [`JudgedReview`](src/wave/wave-record.ts.md#interface-JudgedReview) | type | ×1 | ×5 | A review as the fold holds it. `findings`: all open after it, those carried over from the review before included.… | `packages/agent-factory/src/wave/wave-record.ts:104` |
-| [`NewWaveEvent`](src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:279` |
-| [`PlanSpecification`](src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:674-685` |
+| [`NewWaveEvent`](src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:280` |
+| [`PlanSpecification`](src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:688-699` |
 | [`RunFacts`](src/base/run-facts.ts.md#interface-RunFacts) | type | ×1 | ×3 |  | `packages/agent-factory/src/base/run-facts.ts:117-134` |
-| [`State`](src/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:28` |
-| [`TASK_ROLES`](src/answers.ts.md#interface-TASK_ROLES) | constant | ×1 | ×1 | Which system prompt a task's agent starts with; absent: coder. | `packages/agent-factory/src/answers.ts:202` |
+| [`State`](src/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:29` |
+| [`TASK_ROLES`](src/answers.ts.md#interface-TASK_ROLES) | constant | ×1 | ×1 | Which system prompt a task's agent starts with; absent: coder. | `packages/agent-factory/src/answers.ts:201` |
 | [`TaskRecord`](src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:28-59` |
 | [`TimeWindow`](src/base/run-facts.ts.md#interface-TimeWindow) | type | ×1 | ×10 | ISO times; `from` belongs to it, `to` does not. | `packages/agent-factory/src/base/run-facts.ts:137` |
-| [`Usage`](src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:219` |
-| [`WaveFile`](src/wave/wave-record.ts.md#interface-WaveFile) | interface | ×1 | ×7 |  | `packages/agent-factory/src/wave/wave-record.ts:287-289` |
-| [`WaveReview`](src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:492-510` |
+| [`Usage`](src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:218` |
+| [`WaveFile`](src/wave/wave-record.ts.md#interface-WaveFile) | interface | ×1 | ×7 |  | `packages/agent-factory/src/wave/wave-record.ts:288-290` |
+| [`WaveReview`](src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:494-512` |
 | [`WaveTaskEntry`](src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:35` |
 | [`agentEngine`](src/base/engine.ts.md#interface-agentEngine) | function | ×1 | ×1 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:39-49` |
 | [`answerSamples`](src/views/view-fixtures.ts.md#interface-answerSamples) | function | ×1 | ×1 | One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and… | `packages/agent-factory/src/views/view-fixtures.ts:998-1014` |
@@ -119,9 +119,9 @@ A command enters through the shell (`cli.ts`), an import by a caller in the same
 | [`known`](src/agents/metrics.ts.md#interface-known) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/metrics.ts:183-185` |
 | [`listWaves`](src/wave/wave-store.ts.md#interface-listWaves) | function | ×1 | ×1 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:334-336` |
 | [`lockFile`](src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`openBrainstorm`](src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:483-488` |
+| [`openBrainstorm`](src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:500-505` |
 | [`readJsonl`](src/base/util.ts.md#interface-readJsonl) | function | ×1 | ×1 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:191-193` |
-| [`readRunFacts`](src/base/run-facts.ts.md#interface-readRunFacts) | function | ×1 | ×1 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:378-394` |
+| [`readRunFacts`](src/base/run-facts.ts.md#interface-readRunFacts) | function | ×1 | ×1 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:379-395` |
 | [`regeneratedShapes`](src/views/view-fixtures.ts.md#interface-regeneratedShapes) | function | ×1 | ×1 | The shape file after regenerating it from the samples' shapes (contract `answer-version`): | `packages/agent-factory/src/views/view-fixtures.ts:1050-1058` |
 | [`registerRepo`](src/base/home.ts.md#interface-registerRepo) | function | ×1 | ×1 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
 | [`repoDirName`](src/base/home.ts.md#interface-repoDirName) | function | ×1 | ×1 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:69-71` |
@@ -149,7 +149,7 @@ export function factoryHome(): string
 The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of
 its own whose `factory` links to the user's, and below that long path a socket exceeds the unix limit.
 
-**`AgentLaunch`** · `packages/agent-factory/src/answers.ts:41-47` · interface · ×1 files · ×2 uses
+**`AgentLaunch`** · `packages/agent-factory/src/answers.ts:42-48` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface AgentLaunch
@@ -165,7 +165,7 @@ export type AgentRecord
 
 `handle`: `<type>:<id>` (`contexts.get`'s handle); `at`: the launch, ISO.
 
-**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:299` · type · ×1 files · ×1 uses
+**`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:240` · type · ×1 files · ×1 uses
 
 ```ts
 export type AgentRole
@@ -179,7 +179,7 @@ export type AgentSession
 
 An agent's Pi session: its folder and session id.
 
-**`AgentType`** · `packages/agent-factory/src/answers.ts:726` · type · ×1 files · ×6 uses
+**`AgentType`** · `packages/agent-factory/src/answers.ts:785` · type · ×1 files · ×6 uses
 
 ```ts
 export type AgentType
@@ -193,13 +193,13 @@ export type AnswerShapes
 
 The shape file `answer-shapes.json`: one shape per action.
 
-**`EntryDraft`** · `packages/agent-factory/src/task/state.ts:216` · type · ×1 files · ×1 uses
+**`EntryDraft`** · `packages/agent-factory/src/task/state.ts:221` · type · ×1 files · ×1 uses
 
 ```ts
 export type EntryDraft
 ```
 
-**`HandOverCounts`** · `packages/agent-factory/src/answers.ts:907-919` · type · ×1 files · ×6 uses
+**`HandOverCounts`** · `packages/agent-factory/src/answers.ts:966-978` · type · ×1 files · ×6 uses
 
 ```ts
 export type HandOverCounts
@@ -234,7 +234,7 @@ A review as the fold holds it. `findings`: all open after it, those carried over
 Both absent when it was given none and in an event of an older release.
 `ruled`: the wave's orchestrator had its turn on the review's disputed findings (`finding_ruling`), `at` its end.
 
-**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:279` · type · ×1 files · ×3 uses
+**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:280` · type · ×1 files · ×3 uses
 
 ```ts
 export type NewWaveEvent
@@ -242,7 +242,7 @@ export type NewWaveEvent
 
 An event to append; `at` defaults to now.
 
-**`PlanSpecification`** · `packages/agent-factory/src/answers.ts:674-685` · interface · ×1 files · ×1 uses
+**`PlanSpecification`** · `packages/agent-factory/src/answers.ts:688-699` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PlanSpecification
@@ -256,7 +256,7 @@ One brainstorm specification of the plan, as stored on its record; ids `specific
 export type RunFacts
 ```
 
-**`State`** · `packages/agent-factory/src/answers.ts:28` · type · ×1 files · ×1 uses
+**`State`** · `packages/agent-factory/src/answers.ts:29` · type · ×1 files · ×1 uses
 
 ```ts
 export type State
@@ -266,7 +266,7 @@ export type State
 task of a wave passed its gates and waits for the wave's reviewer (`review-each.ts`), whose
 verdict comes as `/factory reviewed`.
 
-**`TASK_ROLES`** · `packages/agent-factory/src/answers.ts:202` · constant · ×1 files · ×1 uses
+**`TASK_ROLES`** · `packages/agent-factory/src/answers.ts:201` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TASK_ROLES
@@ -288,7 +288,7 @@ export type TimeWindow
 
 ISO times; `from` belongs to it, `to` does not.
 
-**`Usage`** · `packages/agent-factory/src/answers.ts:219` · type · ×1 files · ×2 uses
+**`Usage`** · `packages/agent-factory/src/answers.ts:218` · type · ×1 files · ×2 uses
 
 ```ts
 export type Usage
@@ -296,13 +296,13 @@ export type Usage
 
 Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:287-289` · interface · ×1 files · ×7 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:288-290` · interface · ×1 files · ×7 uses
 
 ```ts
 export interface WaveFile extends FoldedWave
 ```
 
-**`WaveReview`** · `packages/agent-factory/src/answers.ts:492-510` · type · ×1 files · ×1 uses
+**`WaveReview`** · `packages/agent-factory/src/answers.ts:494-512` · type · ×1 files · ×1 uses
 
 ```ts
 export type WaveReview
@@ -435,7 +435,7 @@ one that cannot be read throws `UnreadableWave`: a caller that decides what is f
 
 **`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
 
-**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:483-488` · function · ×1 files · ×1 uses
+**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:500-505` · function · ×1 files · ×1 uses
 
 ```ts
 export async function openBrainstorm(repo: string, origin?: string): Promise<Brainstorm>
@@ -451,7 +451,7 @@ export async function readJsonl<T = Record<string, unknown>>(path: string): Prom
 
 `jsonLines` of the file `path`; none when it does not exist.
 
-**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:378-394` · function · ×1 files · ×1 uses
+**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:379-395` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readRunFacts(scope: { wave: string } | "all", options: { samples?: TimeWindow } = {}): Promise<RunFacts>

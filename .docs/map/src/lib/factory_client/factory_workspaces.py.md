@@ -13,6 +13,8 @@ Consumes:
 Provides:
 - Workspaces, sync conflicts and gate progress as typed models in snake_case; an action answer of an unknown shape is an error
 - Hand-written flat models of a conflict, last landing and review, for the shapes the browser gets
+- Which failed landings the workspace's agent can fix: `gates`, `conflict` and `message`
+- The shell command with which an agent stores the commit message of its landing
 - Review findings as typed objects with an id, also those an older release recorded as lines, the severities most severe first and which of them reject
 - A review start that hands the factory's reviewer the findings of earlier reviews to settle
 - The git tree a done review judged (`reviewed_tree`), None from an older factory, and what the reviewer said of earlier findings (`earlier`); both are left out of serialization, so the browser does not get these fields
@@ -29,8 +31,8 @@ State:
 Facts:
 - The `earlier` parameter of a review start is sent only when there are findings, because an older release refuses the parameter
 - In an earlier finding sent to the factory, a null `unchanged` is left out, not sent as null
-- The older severity names (`blocker`, `major`, `minor`) are mapped to `critical`, `high`, `medium` in finding lines only: a finding object is validated as it is, so one with an older name, such as a round `workspace_reviews.py` stored, fails validation
-- `WorkspaceFinding.of_line` is the one reader of finding lines, for answers without `typedFindings` and for rounds stored as lines; a line of another form or with an unknown severity becomes a `medium` finding with the whole line as claim and an empty file
+- The older severity names (`blocker`, `major`, `minor`) are mapped to `critical`, `high`, `medium` in finding lines here: a finding object is validated as it is, so one with an older name fails validation
+- `WorkspaceFinding.of_line` is the reader of finding lines, for answers without `typedFindings` and for rounds stored as lines; a line of another form or with an unknown severity becomes a `medium` finding with the whole line as claim and an empty file
 - The id of a finding read from a line is a hash of a review key, its position and the line as recorded, so mapping an older severity name keeps it: the key is the brief for a factory answer and the round number for a stored round
 - A generated workspace holds the last landing and review as unions by outcome and state; the flat browser models are built from them with `of`
 - A gate progress file that is missing or of another shape reads as no progress, not as an error

@@ -8,9 +8,10 @@ import { supervisorBrainstormTool } from "./brainstorm-session.ts";
 import { ANSWER_VERSIONS, BRAINSTORM_RECORDS, type BrainstormSlimAnswer } from "../answers.ts";
 import { brainstormSession, brainstormStore, findBrainstorm, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
-import { caseTests, expectError, failure, git } from "../base/base-test-kit.ts";
-import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseSerial, caseTests, expectError, factoryGit, failure, git } from "../base/base-test-kit.ts";
+import { caseDir, makeRepo, PLAN_COMMIT, useCoreFixture } from "../task/core-test-kit.ts";
 import { commit } from "../wave/wave-test-kit.ts";
+import { appendArchitectEvent } from "../plan/architect.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
 import { startApprovedPlan } from "../plan/plan-approval.ts";
 import { readPlanState } from "../plan/plan-state.ts";
@@ -43,6 +44,24 @@ const call = async (repo: string, tool: string, args: Record<string, unknown>) =
   const { id, based_on_seq, ...data } = args;
   return ((await callAction("brainstorm.call", { repo, record, op, id, based_on_seq, data }, { origin: "view-session" })) as { item: Item | null }).item;
 };
+
+test("the notice of a done architect turn holds its proposals and needs an answer only with a goal conflict", async () => {
+  const conflict = { goals: ["specification-1", "specification-2"], conflict: "both own the parser" };
+  const noticeOf = async (handedOver: { proposals?: string[]; goal_conflicts?: (typeof conflict)[] }) => {
+    const [store, origin] = [`team/plan-${caseSerial()}-${crypto.randomUUID()}`, crypto.randomUUID()];
+    await appendArchitectEvent(store, { kind: "turn", id: "turn-1", origin });
+    await appendArchitectEvent(store, { kind: "end", id: "turn-1", state: "done", decisions: [], specifications: [], ...handedOver });
+    const { notices } = await callAction("notices.pending", { origin });
+    expect(notices).toHaveLength(1);
+    return notices[0]!;
+  };
+
+  expect((await noticeOf({})).needsAnswer).toBe(false);
+  expect(await noticeOf({ proposals: ["split alpha"] })).toMatchObject({ needsAnswer: false, brief: expect.stringContaining("split alpha") });
+  const withConflict = await noticeOf({ proposals: ["split alpha"], goal_conflicts: [conflict] });
+  expect(withConflict.needsAnswer).toBe(true);
+  for (const part of ["split alpha", "specification-1, specification-2", "both own the parser", "owner decides"]) expect(withConflict.brief).toContain(part);
+});
 
 test("brainstorm.call writes as the user and brainstorm.get answers every log in priority order", async () => {
   const repo = makeRepo();
@@ -342,7 +361,7 @@ test("a chain across two repositories (A: s1 and s3 on s2, B: s2 on s1) runs eve
   const s1 = await brainstorm.logs.specification.add(specification("p", "feat: s1"), "user");
   const s2 = await brainstorm.logs.specification.add(specification("p", "feat: s2", { after: [s1.id], repo: second }), "user");
   await brainstorm.logs.specification.add(specification("p", "feat: s3", { after: [s2.id] }), "user");
-  await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
+  await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes", ...PLAN_COMMIT }, "user");
   const [firstStore, secondStore] = [`${basename(first)}/p`, `${basename(second)}/p`];
   const tagsOf = async (repo: string, store: string) => (await planWaves(repo, store)).map((wave) => wave.tag);
   /** Commits `<name>.txt` in the central worktree of the store's plan, marks the specification's wave merged and runs the plan stage. */
@@ -383,7 +402,7 @@ async function crossRepoPlan(planName: string) {
   const brainstorm = await openBrainstorm(first);
   const a = await brainstorm.logs.specification.add(specification(planName, "feat: a"), "user");
   await brainstorm.logs.specification.add(specification(planName, "feat: b", { after: [a.id], repo: second }), "user");
-  await brainstorm.logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
+  await brainstorm.logs.plan.add({ plan_name: planName, approved: "yes", ...PLAN_COMMIT }, "user");
   await startApprovedPlan(first, planName, {});
   const firstStore = `${basename(first)}/${planName}`;
   const [waveA] = await planWaves(first, firstStore);
@@ -447,7 +466,7 @@ test("a dependent wave's slots see the built-on repository's merged commit read-
   await mergeAndLand(waveB.id, await commitOnPlanCentral(secondStore, "dependent"));
   expect([await isPlanLanded(firstStore), await isPlanLanded(secondStore)]).toEqual([true, true]);
   const [firstTarget, secondTarget] = [(await readPlanState(firstStore))!.landed!.target, (await readPlanState(secondStore))!.landed!.target];
-  expect(git(first, "merge-base", merged.to, firstTarget)).toBe(merged.to);
+  expect(factoryGit(first, "merge-base", merged.to, firstTarget)).toBe(merged.to);
   expect(git(second, "show", `${secondTarget}:dependent.txt`)).toBe("dependent");
 });
 

@@ -65,7 +65,7 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`InsightWave`](stats/insights.ts.md#interface-InsightWave) | type | ×2 | ×5 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:40-60` |
-| [`writePlanReport`](stats/plan-report.ts.md#interface-writePlanReport) | function | ×2 | ×2 | Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that… | `packages/agent-factory/src/stats/plan-report.ts:575-586` |
+| [`writePlanReport`](stats/plan-report.ts.md#interface-writePlanReport) | function | ×2 | ×2 | Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that… | `packages/agent-factory/src/stats/plan-report.ts:580-591` |
 | [`coldResumeText`](stats/plan-report.ts.md#interface-coldResumeText) | function | ×1 | ×1 | Each role's cold resumes and their extra cost. | `packages/agent-factory/src/stats/plan-report.ts:248-250` |
 | [`figuresExport`](stats/figures-export.ts.md#interface-figuresExport) | function | ×1 | ×1 | `from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it and `messageRows` since it, by… | `packages/agent-factory/src/stats/figures-export.ts:53-72` |
 | [`handOversOf`](stats/insights-hand-overs.ts.md#interface-handOversOf) | function | ×1 | ×1 | The counts of the scope's turns; a turn of an agent that works for no wave belongs to the scope of all waves alone. | `packages/agent-factory/src/stats/insights-hand-overs.ts:6-11` |
@@ -73,13 +73,13 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | [`insights`](stats/insights.ts.md#interface-insights) | function | ×1 | ×1 | The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when… | `packages/agent-factory/src/stats/insights.ts:122-138` |
 | [`insightsCard`](stats/insights-card.ts.md#interface-insightsCard) | function | ×1 | ×1 | The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a… | `packages/agent-factory/src/stats/insights-card.ts:68-111` |
 | [`insightsOf`](stats/insights.ts.md#interface-insightsOf) | function | ×1 | ×1 | The `Insights` of `input`'s waves. | `packages/agent-factory/src/stats/insights.ts:74-116` |
-| [`orchestratorClosing`](stats/plan-report.ts.md#interface-orchestratorClosing) | function | ×1 | ×1 | The wave's closing: its last `orchestrated` event restates it whole; a field it lacks is []. | `packages/agent-factory/src/stats/plan-report.ts:591-595` |
-| [`planReport`](stats/plan-report.ts.md#interface-planReport) | function | ×1 | ×1 | Read-only numbers of every wave and task of the plan, from what `waves.get` and `tasks.get` compute; writes nothing. | `packages/agent-factory/src/stats/plan-report.ts:361-402` |
+| [`orchestratorClosing`](stats/plan-report.ts.md#interface-orchestratorClosing) | function | ×1 | ×1 | The wave's closing: its last `orchestrated` event restates it whole; a field it lacks is []. | `packages/agent-factory/src/stats/plan-report.ts:596-600` |
+| [`planReport`](stats/plan-report.ts.md#interface-planReport) | function | ×1 | ×1 | Read-only numbers of every wave and task of the plan, from what `waves.get` and `tasks.get` compute; writes nothing. | `packages/agent-factory/src/stats/plan-report.ts:366-407` |
 | [`reviewFindingsExport`](stats/reviews-export.ts.md#interface-reviewFindingsExport) | function | ×1 | ×1 | `from`: ISO; the findings of the reviews `figures.export` answers for it, by default all. | `packages/agent-factory/src/stats/reviews-export.ts:24-36` |
 | [`reviewTextsExport`](stats/reviews-export.ts.md#interface-reviewTextsExport) | function | ×1 | ×1 | `ids`: of reviews as `figures.export` gives them; an unknown one and one of a review marked `unchanged` have no row. | `packages/agent-factory/src/stats/reviews-export.ts:86-98` |
 | [`roundsOf`](stats/insights-specs.ts.md#interface-roundsOf) | function | ×1 | ×1 | The task's rounds from its coder or documenter row; 0 without one. | `packages/agent-factory/src/stats/insights-specs.ts:43-47` |
 | [`toolFailureText`](stats/plan-report.ts.md#interface-toolFailureText) | function | ×1 | ×1 |  | `packages/agent-factory/src/stats/plan-report.ts:217-220` |
-| [`waveDecisions`](stats/plan-report.ts.md#interface-waveDecisions) | function | ×1 | ×1 | The decisions of the wave's own contract, every `decisions` fact of it. | `packages/agent-factory/src/stats/plan-report.ts:650-653` |
+| [`waveDecisions`](stats/plan-report.ts.md#interface-waveDecisions) | function | ×1 | ×1 | The decisions of the wave's own contract, every `decisions` fact of it. | `packages/agent-factory/src/stats/plan-report.ts:655-658` |
 | [`waveReport`](stats/plan-report.ts.md#interface-waveReport) | function | ×1 | ×1 | The numbers of `wave`, its agents' runs (a final wave's kept ones) and the look they come from; `all`: a listing's… | `packages/agent-factory/src/stats/plan-report.ts:133-181` |
 
 **`InsightWave`** · `packages/agent-factory/src/stats/insights.ts:40-60` · type · ×2 files · ×5 uses
@@ -90,7 +90,7 @@ export type InsightWave
 
 One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key.
 
-**`writePlanReport`** · `packages/agent-factory/src/stats/plan-report.ts:575-586` · function · ×2 files · ×2 uses
+**`writePlanReport`** · `packages/agent-factory/src/stats/plan-report.ts:580-591` · function · ×2 files · ×2 uses
 
 ```ts
 export async function writePlanReport(store: string): Promise<void>
@@ -155,7 +155,7 @@ export function insightsOf(input: InsightsInput): Insights
 
 The `Insights` of `input`'s waves.
 
-**`orchestratorClosing`** · `packages/agent-factory/src/stats/plan-report.ts:591-595` · function · ×1 files · ×1 uses
+**`orchestratorClosing`** · `packages/agent-factory/src/stats/plan-report.ts:596-600` · function · ×1 files · ×1 uses
 
 ```ts
 export function orchestratorClosing(wave: WaveFile): OrchestratorClosing
@@ -163,7 +163,7 @@ export function orchestratorClosing(wave: WaveFile): OrchestratorClosing
 
 The wave's closing: its last `orchestrated` event restates it whole; a field it lacks is [].
 
-**`planReport`** · `packages/agent-factory/src/stats/plan-report.ts:361-402` · function · ×1 files · ×1 uses
+**`planReport`** · `packages/agent-factory/src/stats/plan-report.ts:366-407` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planReport(store: string)
@@ -201,7 +201,7 @@ The task's rounds from its coder or documenter row; 0 without one.
 export function toolFailureText(summary: ToolFailureSummary): string
 ```
 
-**`waveDecisions`** · `packages/agent-factory/src/stats/plan-report.ts:650-653` · function · ×1 files · ×1 uses
+**`waveDecisions`** · `packages/agent-factory/src/stats/plan-report.ts:655-658` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waveDecisions(store: string, wave: WaveFile): Promise<string[]>

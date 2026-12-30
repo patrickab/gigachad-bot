@@ -8,13 +8,14 @@ Consumes:
 - The approved plan record and its specifications with their links (`goalLinksOf`), and how far each linked one is (`wave-links.ts`)
 - The refusals of a start, decided in `plan-startable.ts`, and the plan's standing (`plan-standing.ts`), which says whether a plan landed and whether a started one is still being built
 - The lock on plan records in `brainstorm.ts`, which writes of approvals and names also take
-- The architect's state and contracts per plan store
+- The architect's state, contracts and `reads` per plan store
 - The specifications each wave serves now, from its fold: `waves.update` may have changed the declared ones
 - The merged commits of waves in other repositories, and the dependencies of the waves a goal builds on in its own, which become the new wave's dependencies
 - repo-map's note states, measured once as input facts when a store is created
 
 Provides:
 - One plan store per repository and a wave for each specification no wave serves yet, declared at once and queued when it has a link; only an upstream in another repository must have merged first, also one reached only through goals of the same repository without a wave
+- A new wave gets the contracts and `reads` the architect named for its specification
 - The refusal of an edit to a specification whose wave is reviewing, merging or merged, and of moving one with a wave to another plan name; a cancelled wave refuses neither, and an edit of `after` alone passes until the plan has landed
 - The refusal to delete a started plan that neither landed nor was cancelled
 - The refusal of changes to another brainstorm session's records, except parking or unparking an idea or a plan and purging an idea
@@ -103,15 +104,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startApprovedPlan`](#interface-startApprovedPlan) | function | ×7 | ×8 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:456-459` |
-| [`approvalPlanName`](#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:553-556` |
+| [`startApprovedPlan`](#interface-startApprovedPlan) | function | ×7 | ×8 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:458-461` |
+| [`approvalPlanName`](#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:555-558` |
 | [`requireSpecificationEditable`](#interface-requireSpecificationEditable) | function | ×1 | ×1 | Throws `refused` when `changes` may not be written to the specification `id`: | `packages/agent-factory/src/plan/plan-approval.ts:221-241` |
-| [`stopPlan`](#interface-stopPlan) | function | ×1 | ×1 | Stops the started plan `planId`: its open waves are cancelled and it is an unapproved plan again (`plans.stop`). | `packages/agent-factory/src/plan/plan-approval.ts:623-649` |
-| [`performUserCall`](#interface-performUserCall) | function | ×0 | ×0 | `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification. | `packages/agent-factory/src/plan/plan-approval.ts:670-700` |
+| [`stopPlan`](#interface-stopPlan) | function | ×1 | ×1 | Stops the started plan `planId`: its open waves are cancelled and it is an unapproved plan again (`plans.stop`). | `packages/agent-factory/src/plan/plan-approval.ts:625-651` |
+| [`performUserCall`](#interface-performUserCall) | function | ×0 | ×0 | `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification. | `packages/agent-factory/src/plan/plan-approval.ts:672-702` |
 
 <a id="interface-startApprovedPlan"></a>
 
-**`startApprovedPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:456-459` · function · ×7 files · ×8 uses
+**`startApprovedPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:458-461` · function · ×7 files · ×8 uses
 
 ```ts
 export async function startApprovedPlan(brainstormRepo: string, planName: string, context: { origin?: string; env?: RunnerEnv }): Promise<PlanStart>
@@ -123,7 +124,7 @@ completes a start that was cut off.
 
 <a id="interface-approvalPlanName"></a>
 
-**`approvalPlanName`** · `packages/agent-factory/src/plan/plan-approval.ts:553-556` · function · ×1 files · ×1 uses
+**`approvalPlanName`** · `packages/agent-factory/src/plan/plan-approval.ts:555-558` · function · ×1 files · ×1 uses
 
 ```ts
 export function approvalPlanName(record: string, item: Item | null): string | undefined
@@ -146,7 +147,7 @@ Throws `refused` when `changes` may not be written to the specification `id`:
 
 <a id="interface-stopPlan"></a>
 
-**`stopPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:623-649` · function · ×1 files · ×1 uses
+**`stopPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:625-651` · function · ×1 files · ×1 uses
 
 ```ts
 export async function stopPlan(brainstorm: Brainstorm, planId: string, env: RunnerEnv | undefined): Promise<{ cancelled: string[] }>
@@ -159,7 +160,7 @@ Stops the started plan `planId`: its open waves are cancelled and it is an unapp
 
 <a id="interface-performUserCall"></a>
 
-**`performUserCall`** · `packages/agent-factory/src/plan/plan-approval.ts:670-700` · function · ×0 files · ×0 uses
+**`performUserCall`** · `packages/agent-factory/src/plan/plan-approval.ts:672-702` · function · ×0 files · ×0 uses
 
 ```ts
 export async function performUserCall(

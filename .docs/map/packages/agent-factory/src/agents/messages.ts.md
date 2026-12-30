@@ -37,13 +37,12 @@ Facts:
 - [`packages/agent-factory/src/actions/thread-supervisors.ts`](../actions/thread-supervisors.ts.md)
 - [`packages/agent-factory/src/agents/message-client.ts`](message-client.ts.md)
 - [`packages/agent-factory/src/agents/message-host.ts`](message-host.ts.md)
-- [`packages/agent-factory/src/notify/planner-report.ts`](../notify/planner-report.ts.md)
+- [`packages/agent-factory/src/notify/architect-report.ts`](../notify/architect-report.ts.md)
 - [`packages/agent-factory/src/notify/supervisor-inbox.ts`](../notify/supervisor-inbox.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/coder-kind.ts`](../plan/coder-kind.ts.md)
 - [`packages/agent-factory/src/plan/message-kinds.ts`](../plan/message-kinds.ts.md)
 - [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
-- [`packages/agent-factory/src/plan/planner-runner.ts`](../plan/planner-runner.ts.md)
 - [`packages/agent-factory/src/plan/run-kinds.ts`](../plan/run-kinds.ts.md)
 - [`packages/agent-factory/src/stats/message-rows.ts`](../stats/message-rows.ts.md)
 - [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
@@ -62,7 +61,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`postAddress`](#interface-postAddress) | function | ×12 | ×27 |  | `packages/agent-factory/src/agents/messages.ts:67-78` |
+| [`postAddress`](#interface-postAddress) | function | ×11 | ×24 |  | `packages/agent-factory/src/agents/messages.ts:67-78` |
 | [`parsePool`](#interface-parsePool) | function | ×7 | ×18 | null for a name of no known form. | `packages/agent-factory/src/agents/messages.ts:81-108` |
 | [`parsePost`](#interface-parsePost) | function | ×7 | ×14 | null for an address of no known form. | `packages/agent-factory/src/agents/messages.ts:111-131` |
 | [`poolName`](#interface-poolName) | function | ×7 | ×12 |  | `packages/agent-factory/src/agents/messages.ts:50-65` |
@@ -77,7 +76,7 @@ Facts:
 
 <a id="interface-postAddress"></a>
 
-**`postAddress`** · `packages/agent-factory/src/agents/messages.ts:67-78` · function · ×12 files · ×27 uses
+**`postAddress`** · `packages/agent-factory/src/agents/messages.ts:67-78` · function · ×11 files · ×24 uses
 
 ```ts
 export function postAddress(post: PostRef): PostAddress

@@ -43,8 +43,8 @@ A link says that one goal of a plan needs the result of another; each goal is bu
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`upstreamsHolding`](wave-graph/upstreams.ts.md#interface-upstreamsHolding) | function | ×11 | ×17 | The upstreams that still hold back `step`; empty: it may go on. | `packages/agent-factory/src/wave-graph/upstreams.ts:41-44` |
+| [`servesGoals`](wave-graph/upstreams.ts.md#interface-servesGoals) | constant | ×7 | ×14 | Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`. | `packages/agent-factory/src/wave-graph/upstreams.ts:32` |
 | [`goalLinksOf`](wave-graph/goal-links.ts.md#interface-goalLinksOf) | function | ×6 | ×11 | The links of a stored specification, in stored order, older records included. | `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` |
-| [`servesGoals`](wave-graph/upstreams.ts.md#interface-servesGoals) | constant | ×6 | ×13 | Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`. | `packages/agent-factory/src/wave-graph/upstreams.ts:32` |
 | [`currentWave`](wave-graph/upstreams.ts.md#interface-currentWave) | function | ×4 | ×5 | The current wave of a goal among `waves`, oldest first: the newest that serves it and is not cancelled, else the newest… | `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` |
 | [`upstreamText`](wave-graph/upstreams.ts.md#interface-upstreamText) | function | ×4 | ×4 | How a person reads the upstream: its wave's tag, or the goal without one, its plan, and why it cannot go on by itself. | `packages/agent-factory/src/wave-graph/upstreams.ts:61-70` |
 | [`unheld`](wave-graph/waiting.ts.md#interface-unheld) | constant | ×3 | ×12 | The judgement of a node that nothing holds back. | `packages/agent-factory/src/wave-graph/waiting.ts:25` |
@@ -91,6 +91,14 @@ export function upstreamsHolding<Wave extends UpstreamWave>(step: LinkStep, upst
 
 The upstreams that still hold back `step`; empty: it may go on.
 
+**`servesGoals`** · `packages/agent-factory/src/wave-graph/upstreams.ts:32` · constant · ×7 files · ×14 uses
+
+```ts
+export const servesGoals
+```
+
+Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`.
+
 **`goalLinksOf`** · `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` · function · ×6 files · ×11 uses
 
 ```ts
@@ -98,14 +106,6 @@ export function goalLinksOf(specification: Item, specifications: readonly Item[]
 ```
 
 The links of a stored specification, in stored order, older records included.
-
-**`servesGoals`** · `packages/agent-factory/src/wave-graph/upstreams.ts:32` · constant · ×6 files · ×13 uses
-
-```ts
-export const servesGoals
-```
-
-Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`.
 
 **`currentWave`** · `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` · function · ×4 files · ×5 uses
 

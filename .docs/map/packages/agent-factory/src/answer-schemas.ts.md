@@ -5,7 +5,7 @@ Schemas of those factory answers that Python code or generated types need, the s
 The backend is written in Python and clients must type-check the factory's answers without the factory's code, so these shapes are written once as schemas. A sync script generates the backend's Python models and `generated-answers.ts` from two name lists at the end of the file. It covers part of the answers only, among them workspaces, the work graph of a brainstorm and gate progress; `answers.ts` types the others by hand.
 
 Consumes:
-- The finding, earlier-finding, ruling and severity schemas of `agent-definitions/contracts`
+- The finding, earlier-finding, ruling, severity and `reads` schemas of `agent-definitions/contracts`
 - The schema builders of `harness-bridge/schema`
 - The list of workspace actions in `answers.ts`
 
@@ -58,7 +58,7 @@ Facts:
 | [`removedTaskSchema`](#interface-removedTaskSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:206` |
 | [`taskDiffBaseSchema`](#interface-taskDiffBaseSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:202-204` |
 | [`taskLocationSchema`](#interface-taskLocationSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:189-200` |
-| [`PUBLISHED_TYPES`](#interface-PUBLISHED_TYPES) | constant | ×0 | ×0 | The published answer types that have a schema, by type name. | `packages/agent-factory/src/answer-schemas.ts:318-343` |
+| [`PUBLISHED_TYPES`](#interface-PUBLISHED_TYPES) | constant | ×0 | ×0 | The published answer types that have a schema, by type name. | `packages/agent-factory/src/answer-schemas.ts:318-345` |
 | [`PYTHON_MODELS`](#interface-PYTHON_MODELS) | constant | ×0 | ×0 | What Python code reads, by class name. | `packages/agent-factory/src/answer-schemas.ts:286-315` |
 
 <a id="interface-workspaceTargetsSchema"></a>
@@ -145,7 +145,7 @@ export const taskLocationSchema
 
 <a id="interface-PUBLISHED_TYPES"></a>
 
-**`PUBLISHED_TYPES`** · `packages/agent-factory/src/answer-schemas.ts:318-343` · constant · ×0 files · ×0 uses
+**`PUBLISHED_TYPES`** · `packages/agent-factory/src/answer-schemas.ts:318-345` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PUBLISHED_TYPES: { readonly [typeName: string]: Schema }

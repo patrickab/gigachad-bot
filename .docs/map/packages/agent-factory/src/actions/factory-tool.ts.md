@@ -52,14 +52,13 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-test-kit.ts`](actions-test-kit.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](../plan/architect-runner.ts.md)
-- [`packages/agent-factory/src/plan/planner-runner.ts`](../plan/planner-runner.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`actionView`](#interface-actionView) | function | ×2 | ×2 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:157-172` |
-| [`callFactoryTool`](#interface-callFactoryTool) | function | ×2 | ×2 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:93-108` |
+| [`callFactoryTool`](#interface-callFactoryTool) | function | ×1 | ×1 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:93-108` |
 | [`ToolCallOptions`](#interface-ToolCallOptions) | type | ×0 | ×0 | `wave`: the orchestrator's own wave, required for its calls. | `packages/agent-factory/src/actions/factory-tool.ts:87` |
 | [`agentActions`](#interface-agentActions) | function | ×0 | ×0 | The actions `role` may call: its declared list. A declared name that is no action fails the type check here. | `packages/agent-factory/src/actions/factory-tool.ts:49-52` |
 | [`factoryToolDescription`](#interface-factoryToolDescription) | function | ×0 | ×0 | The opening sentence, the blurb of each namespace offering an action (namespaces' order), how answers work. | `packages/agent-factory/src/actions/factory-tool.ts:26-35` |
@@ -80,7 +79,7 @@ card is a decision, answering the notice key the cause names. A view that fails 
 
 <a id="interface-callFactoryTool"></a>
 
-**`callFactoryTool`** · `packages/agent-factory/src/actions/factory-tool.ts:93-108` · function · ×2 files · ×2 uses
+**`callFactoryTool`** · `packages/agent-factory/src/actions/factory-tool.ts:93-108` · function · ×1 files · ×1 uses
 
 ```ts
 export async function callFactoryTool(params: unknown, role: ToolRole, options: ToolCallOptions): Promise<{ text: string; result: unknown; card: FactoryCard }>

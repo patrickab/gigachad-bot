@@ -204,10 +204,10 @@ export async function treeWithPathsOf(exec: Exec, repo: string, tree: string, co
 }
 
 /**
- * The tree of `theirs` merged into the commit `ours` from `mergeBase`, without a conflict: `ours`' lines where both
+ * The tree of `theirs` merged into the commit `ours` from `mergeBase` (as in `mergeTrees`), without a conflict: `ours`' lines where both
  * conflict, and `ours`' whole file where one side deleted it, which preferring lines does not settle.
  */
-export async function mergePreferringOurs(exec: Exec, repo: string, mergeBase: string, ours: string, theirs: string): Promise<string> {
+export async function mergePreferringOurs(exec: Exec, repo: string, mergeBase: string | null, ours: string, theirs: string): Promise<string> {
   const { tree, conflicts } = await mergeTrees(exec, repo, mergeBase, ours, theirs, { prefersOurs: true });
   return conflicts.length === 0 ? tree : treeWithPathsOf(exec, repo, tree, ours, conflicts);
 }
@@ -457,6 +457,16 @@ export async function treeDiff(exec: Exec, root: string, base: string, tree: str
   const source = await patchOf([".", ...LOCKFILES.map((name) => `:(exclude,glob)**/${name}`)]);
   const locks = await patchOf(LOCKFILES.map((name) => `:(glob)**/${name}`));
   return { base, paths, patch: source + locks };
+}
+
+/** The file sections of a `git diff` patch with the path each names (`diff --git a/<path> b/<path>`), in order. */
+export function patchSections(patch: string): { path: string; text: string }[] {
+  const parts = patch.split(/^(?=diff --git )/m).filter((part) => part !== "");
+  return parts.map((text) => {
+    const [head = ""] = text.split("\n", 1);
+    const match = / b\/(.*)$/.exec(head);
+    return { path: match?.[1] ?? "", text };
+  });
 }
 
 /** The paths that differ between `base` and `tree`, in git's (byte-sorted) order. A rename lists both of its paths. */

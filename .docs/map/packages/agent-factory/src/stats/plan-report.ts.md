@@ -21,13 +21,14 @@ Provides:
 Invariants:
 - The figures that the action and the document share are collected in one function (`planFigures`); the action adds only what it alone answers
 - Costs stay unrounded dollars and null when unknown; only the text formats them
-- The machine section and the split of task times come from the statistics answer's core over the plan's own facts; the text derives CPU totals, the lowest available memory and the worst span from them, and times by state and from approval to merge are computed here
+- The machine section and the split of task times come from the statistics answer's core over the plan's own facts; times by state come from each wave's look, approval to merge is computed here
 - The document is written under a lock per plan store and rebuilt whole from state each time
 
 State:
 - `run/report.md` and the map report in the plan's store
 
 Facts:
+- The map section counts directory deliveries, reads and writes only, not file views or test directories; a plan with no such line has no map section
 - The time from approval to merge starts at the task's last review that counts as an approval, so a rejection whose rejecting findings were waived counts from the ruling; without one it starts at the task's last pass
 - Only writing the document scans for new cold resumes, before the figures are collected; the action shows what is already logged
 - The factory home's log holds the supervisor failures of every Pi session on the machine; a plan gets those of the sessions that declared it or a wave of it, between its first wave start and last wave end
@@ -93,15 +94,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writePlanReport`](#interface-writePlanReport) | function | ×2 | ×2 | Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that… | `packages/agent-factory/src/stats/plan-report.ts:575-586` |
+| [`writePlanReport`](#interface-writePlanReport) | function | ×2 | ×2 | Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that… | `packages/agent-factory/src/stats/plan-report.ts:580-591` |
 | [`coldResumeText`](#interface-coldResumeText) | function | ×1 | ×1 | Each role's cold resumes and their extra cost. | `packages/agent-factory/src/stats/plan-report.ts:248-250` |
-| [`orchestratorClosing`](#interface-orchestratorClosing) | function | ×1 | ×1 | The wave's closing: its last `orchestrated` event restates it whole; a field it lacks is []. | `packages/agent-factory/src/stats/plan-report.ts:591-595` |
-| [`planReport`](#interface-planReport) | function | ×1 | ×1 | Read-only numbers of every wave and task of the plan, from what `waves.get` and `tasks.get` compute; writes nothing. | `packages/agent-factory/src/stats/plan-report.ts:361-402` |
+| [`orchestratorClosing`](#interface-orchestratorClosing) | function | ×1 | ×1 | The wave's closing: its last `orchestrated` event restates it whole; a field it lacks is []. | `packages/agent-factory/src/stats/plan-report.ts:596-600` |
+| [`planReport`](#interface-planReport) | function | ×1 | ×1 | Read-only numbers of every wave and task of the plan, from what `waves.get` and `tasks.get` compute; writes nothing. | `packages/agent-factory/src/stats/plan-report.ts:366-407` |
 | [`toolFailureText`](#interface-toolFailureText) | function | ×1 | ×1 |  | `packages/agent-factory/src/stats/plan-report.ts:217-220` |
-| [`waveDecisions`](#interface-waveDecisions) | function | ×1 | ×1 | The decisions of the wave's own contract, every `decisions` fact of it. | `packages/agent-factory/src/stats/plan-report.ts:650-653` |
+| [`waveDecisions`](#interface-waveDecisions) | function | ×1 | ×1 | The decisions of the wave's own contract, every `decisions` fact of it. | `packages/agent-factory/src/stats/plan-report.ts:655-658` |
 | [`waveReport`](#interface-waveReport) | function | ×1 | ×1 | The numbers of `wave`, its agents' runs (a final wave's kept ones) and the look they come from; `all`: a listing's… | `packages/agent-factory/src/stats/plan-report.ts:133-181` |
 | [`ColdResumeSummary`](#interface-ColdResumeSummary) | type | ×0 | ×0 |  | `packages/agent-factory/src/stats/plan-report.ts:237` |
-| [`PlanMachine`](#interface-PlanMachine) | type | ×0 | ×0 | What the plan cost the machine within `from` and `to`, and where the time of its started tasks went. | `packages/agent-factory/src/stats/plan-report.ts:293` |
+| [`PlanMachine`](#interface-PlanMachine) | type | ×0 | ×0 | What the plan cost the machine within `from` and `to`, and where the time of its started tasks went. | `packages/agent-factory/src/stats/plan-report.ts:298` |
 | [`TaskReport`](#interface-TaskReport) | type | ×0 | ×0 |  | `packages/agent-factory/src/stats/plan-report.ts:56-72` |
 | [`ToolFailureSummary`](#interface-ToolFailureSummary) | type | ×0 | ×0 | `failures` (oldest first) and `count` leave out probes, `probes` counts them. | `packages/agent-factory/src/stats/plan-report.ts:189` |
 | [`WaveReport`](#interface-WaveReport) | type | ×0 | ×0 |  | `packages/agent-factory/src/stats/plan-report.ts:74-98` |
@@ -109,7 +110,7 @@ Facts:
 
 <a id="interface-writePlanReport"></a>
 
-**`writePlanReport`** · `packages/agent-factory/src/stats/plan-report.ts:575-586` · function · ×2 files · ×2 uses
+**`writePlanReport`** · `packages/agent-factory/src/stats/plan-report.ts:580-591` · function · ×2 files · ×2 uses
 
 ```ts
 export async function writePlanReport(store: string): Promise<void>
@@ -129,7 +130,7 @@ Each role's cold resumes and their extra cost.
 
 <a id="interface-orchestratorClosing"></a>
 
-**`orchestratorClosing`** · `packages/agent-factory/src/stats/plan-report.ts:591-595` · function · ×1 files · ×1 uses
+**`orchestratorClosing`** · `packages/agent-factory/src/stats/plan-report.ts:596-600` · function · ×1 files · ×1 uses
 
 ```ts
 export function orchestratorClosing(wave: WaveFile): OrchestratorClosing
@@ -139,7 +140,7 @@ The wave's closing: its last `orchestrated` event restates it whole; a field it 
 
 <a id="interface-planReport"></a>
 
-**`planReport`** · `packages/agent-factory/src/stats/plan-report.ts:361-402` · function · ×1 files · ×1 uses
+**`planReport`** · `packages/agent-factory/src/stats/plan-report.ts:366-407` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planReport(store: string)
@@ -157,7 +158,7 @@ export function toolFailureText(summary: ToolFailureSummary): string
 
 <a id="interface-waveDecisions"></a>
 
-**`waveDecisions`** · `packages/agent-factory/src/stats/plan-report.ts:650-653` · function · ×1 files · ×1 uses
+**`waveDecisions`** · `packages/agent-factory/src/stats/plan-report.ts:655-658` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waveDecisions(store: string, wave: WaveFile): Promise<string[]>
@@ -185,7 +186,7 @@ export type ColdResumeSummary
 
 <a id="interface-PlanMachine"></a>
 
-**`PlanMachine`** · `packages/agent-factory/src/stats/plan-report.ts:293` · type · ×0 files · ×0 uses
+**`PlanMachine`** · `packages/agent-factory/src/stats/plan-report.ts:298` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlanMachine

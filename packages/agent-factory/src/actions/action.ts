@@ -9,9 +9,10 @@
  * - A `repo` param is a path inside the repository, relative to the caller's `cwd`; `primaryOf` is its primary checkout
  */
 import { basename, isAbsolute, resolve } from "node:path";
+import { COMMIT_TITLE_RULE, reads } from "agent-definitions/contracts";
 import { arr, bool, obj, oneOf, opt, type Properties, type StaticObject, str } from "harness-bridge/schema";
 import { TASK_ROLES } from "../answers.ts";
-import type { FactoryCard } from "../base/card.ts";
+import type { CardRow, FactoryCard } from "../base/card.ts";
 import type { ActionName } from "./namespaces.ts";
 import type { Cause } from "../notify/decisions.ts";
 import { primaryCheckout } from "../base/git.ts";
@@ -118,8 +119,8 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   id: "The task, wave or scout the action names: its id or a unique prefix of it",
   tag: "A tag: segments of A-Z a-z 0-9 . _ @ + - joined by /. A tag holds the tags under it: a holds a/b, not ab. Sets a new task's or wave's tag, or filters by it",
   plan: "The plan's store: <repository's dir name>/<plan name>",
-  request: "The full, self-contained text for a task's agent, an extra instruction for a wave's reviewer, or what the planner should look at",
-  title: "A short title of the task or wave",
+  request: "The full, self-contained text for a task's agent, or an extra instruction for a wave's reviewer",
+  title: COMMIT_TITLE_RULE,
   text: "The text the action sends or writes",
   ids: "Ids the action works on",
   wave: "The wave id or a unique prefix of it",
@@ -130,7 +131,7 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   thinking: "The thinking level: low, medium or high",
   tier: "The agent's model tier: mini for plain lookups or local edits, small when it needs judgement, big or huge for hard work; allowed tiers depend on the action",
   force: "Also drop commits its target branch lacks and uncommitted changes",
-  tasks: "Wave tasks: key unique in the wave (A-Z a-z 0-9 . _ -), title, a body (request, or change with tests and contracts), after: keys it waits for, model, role, files",
+  tasks: "Wave tasks: key unique in the wave (A-Z a-z 0-9 . _ -), title, a body (request, or change with tests and contracts), after: keys it waits for, model, role, files, reads",
   goal: "waves.*: an orchestrated wave's requirements and constraints, whole: no steps, order or split; graph.goal: the id of a specification",
   specifications: "Ids of the plan's specifications a wave serves",
   contracts: "Contracts of the plan: names for a wave (run/contract/<name>/ or run/contract/<name>.md), {name, fact?} for a task, fact = the path of one fact inside it",
@@ -157,15 +158,16 @@ export const TASK_REVIEW = "true: the reviewer judges this task before it merges
 /** The fields of a wave task besides its body. */
 const WAVE_TASK_FIELDS = {
   key: str({ description: "Unique in the wave (A-Z a-z 0-9 . _ -)" }),
-  title: str({ description: "A conventional commit title" }),
+  title: str({ description: COMMIT_TITLE_RULE }),
   after: opt(arr(str(), { description: "Keys of the wave's tasks it waits for" })),
   model: opt(oneOf(WAVE_TIERS, { description: `The tier its coder runs on, one of the wave's roles.coder (default its last). ${PROMPT_CODER_TIERS}` })),
   role: opt(oneOf(TASK_ROLES, { description: "documenter for documentation, prompts, skills and pure writing; coder (default) for code" })),
   files: opt(
     arr(str(), {
-      description: "Repository paths it changes, a directory ending in /. Refused: overlapping files with a task of the wave where neither waits for the other (after)",
+      description: "Repository paths it changes, a directory ending in /; what else its coder should know goes in reads, never the same path in both. Refused: overlapping files with a task of the wave where neither waits for the other (after)",
     }),
   ),
+  reads: opt(reads),
   review: opt(bool({ description: TASK_REVIEW })),
   replaces: opt(str({ description: "waves.add only: the key of a task of the wave not done that this one takes the place of in every after; cancel that task next" })),
 };

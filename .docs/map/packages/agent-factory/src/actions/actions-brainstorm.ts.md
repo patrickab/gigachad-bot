@@ -7,14 +7,15 @@ User interfaces read and change the brainstorm through these actions in the user
 Consumes:
 - The brainstorm store of the repository's primary checkout
 - The calling session's id, which becomes the owner of an added record and decides the branch an approved plan lands on
-- Plan views, for the state of the latest architect turn
+- Plan views, for the state, proposals and goal conflicts of the latest architect turn
 
 Provides:
 - The brainstorm answer: every log, the graph of records, waves and tasks, and the work graph of what each plan, wave and task waits for
 - With `foldEnded` the same answer without what hangs under ended plans, and `brainstorm.details`, which answers those parts by plan id
 - User writes that also run the approval of a written plan or specification and act on changed links
+- Writing the message of a plan's landing commit (`commit_title` and `commit_body`), also once the plan started; a plan that waited for it then lands by itself
 - The opening of the brainstorm for a session, creating the store when missing
-- A quiet notice for a finished architect turn, one that needs an answer for any other ended one
+- The architect's notice: quiet for a done turn, with its proposals and goal conflicts, and needing an answer for a goal conflict or any other end
 
 Invariants:
 - `brainstorm.get`, `brainstorm.details` and `brainstorm.call` have no view, so no agent is offered them: the call writes under the user's name
@@ -53,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:50-188` |
+| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:63-203` |
 
 <a id="interface-BRAINSTORM"></a>
 
-**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:50-188` · constant · ×0 files · ×0 uses
+**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:63-203` · constant · ×0 files · ×0 uses
 
 ```ts
 export const BRAINSTORM

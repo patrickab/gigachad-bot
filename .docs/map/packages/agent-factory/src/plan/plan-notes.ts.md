@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - Writes a plan failure note unless a wave already carries it; writes nothing without an ended wave
 - The text of a store's failed landing and the check whether one was noted since a time
+- The text of a landing refused because the plan has no commit message, which names the record and the fields to write
 
 Invariants:
 - A note is recognised by its writer and the beginning of its text
@@ -42,15 +43,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`noteFailureOnce`](#interface-noteFailureOnce) | function | ×4 | ×4 | Tells the supervisor `beginning` followed by `rest` on the most recently ended of `waves`, as a failure of the plan,… | `packages/agent-factory/src/plan/plan-notes.ts:25-29` |
-| [`isLandingFailureNoted`](#interface-isLandingFailureNoted) | function | ×1 | ×1 | Whether one of the plan's `waves` carries a `landingFailureText` of any of its stores, written at `since` or later. | `packages/agent-factory/src/plan/plan-notes.ts:40-42` |
-| [`isNoted`](#interface-isNoted) | function | ×1 | ×1 | Whether one of `waves` carries the note, written at `since` or later. | `packages/agent-factory/src/plan/plan-notes.ts:17-19` |
+| [`noteFailureOnce`](#interface-noteFailureOnce) | function | ×4 | ×5 | Tells the supervisor `beginning` followed by `rest` on the most recently ended of `waves`, as a failure of the plan,… | `packages/agent-factory/src/plan/plan-notes.ts:25-29` |
+| [`isNoted`](#interface-isNoted) | function | ×2 | ×2 | Whether one of `waves` carries the note, written at `since` or later. | `packages/agent-factory/src/plan/plan-notes.ts:17-19` |
+| [`missingMessageText`](#interface-missingMessageText) | function | ×2 | ×2 | What a landing refused for want of the plan's commit message says, to its caller and once to the supervisor. | `packages/agent-factory/src/plan/plan-notes.ts:40-42` |
+| [`isLandingFailureNoted`](#interface-isLandingFailureNoted) | function | ×1 | ×1 | Whether one of the plan's `waves` carries a `landingFailureText` of any of its stores, written at `since` or later. | `packages/agent-factory/src/plan/plan-notes.ts:45-47` |
 | [`landingFailureText`](#interface-landingFailureText) | function | ×1 | ×2 | The note of a store's failed landing; the message of an error that is not the factory's own, e.g. git's, on one line. | `packages/agent-factory/src/plan/plan-notes.ts:34-37` |
 | [`NoteIdentity`](#interface-NoteIdentity) | type | ×0 | ×0 | What identifies a note: its writer and the beginning of its text. | `packages/agent-factory/src/plan/plan-notes.ts:14` |
 
 <a id="interface-noteFailureOnce"></a>
 
-**`noteFailureOnce`** · `packages/agent-factory/src/plan/plan-notes.ts:25-29` · function · ×4 files · ×4 uses
+**`noteFailureOnce`** · `packages/agent-factory/src/plan/plan-notes.ts:25-29` · function · ×4 files · ×5 uses
 
 ```ts
 export async function noteFailureOnce(waves: WaveFile[], beginning: string, rest = "", card?: FactoryCard): Promise<void>
@@ -59,25 +61,35 @@ export async function noteFailureOnce(waves: WaveFile[], beginning: string, rest
 Tells the supervisor `beginning` followed by `rest` on the most recently ended of `waves`, as a failure of the plan,
 unless one of them carries a note with that beginning; nothing without a wave.
 
-<a id="interface-isLandingFailureNoted"></a>
-
-**`isLandingFailureNoted`** · `packages/agent-factory/src/plan/plan-notes.ts:40-42` · function · ×1 files · ×1 uses
-
-```ts
-export function isLandingFailureNoted(planName: string, waves: readonly WaveFile[], since: string): boolean
-```
-
-Whether one of the plan's `waves` carries a `landingFailureText` of any of its stores, written at `since` or later.
-
 <a id="interface-isNoted"></a>
 
-**`isNoted`** · `packages/agent-factory/src/plan/plan-notes.ts:17-19` · function · ×1 files · ×1 uses
+**`isNoted`** · `packages/agent-factory/src/plan/plan-notes.ts:17-19` · function · ×2 files · ×2 uses
 
 ```ts
 export function isNoted(waves: readonly WaveFile[], { by, beginning }: NoteIdentity, since = ""): boolean
 ```
 
 Whether one of `waves` carries the note, written at `since` or later.
+
+<a id="interface-missingMessageText"></a>
+
+**`missingMessageText`** · `packages/agent-factory/src/plan/plan-notes.ts:40-42` · function · ×2 files · ×2 uses
+
+```ts
+export function missingMessageText(planName: string, planId: string): string
+```
+
+What a landing refused for want of the plan's commit message says, to its caller and once to the supervisor.
+
+<a id="interface-isLandingFailureNoted"></a>
+
+**`isLandingFailureNoted`** · `packages/agent-factory/src/plan/plan-notes.ts:45-47` · function · ×1 files · ×1 uses
+
+```ts
+export function isLandingFailureNoted(planName: string, waves: readonly WaveFile[], since: string): boolean
+```
+
+Whether one of the plan's `waves` carries a `landingFailureText` of any of its stores, written at `since` or later.
 
 <a id="interface-landingFailureText"></a>
 

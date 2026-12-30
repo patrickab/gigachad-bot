@@ -4,8 +4,9 @@
  *   exception per tool: an answer stays below `ANSWER_MAX_BYTES` and its last line names the call for the rest
  * - The parts together hold the whole patch: a file stays whole when it fits a part, else it is split at its hunks, a
  *   hunk at its lines, a line only when it alone is too long
- * - Read by `read_diff` (`reviewer.ts`), `tasks.diff`, and `tasks.get` and `map_read` (`textPage`)
+ * - Read by `read_diff` (`reviewer.ts`), `tasks.diff`, `tasks.get` (`textPage`) and `map_read` (`blocksPage`)
  */
+import { patchSections } from "../base/git.ts";
 import { FactoryError, plural } from "../base/util.ts";
 
 /** What one tool answer may hold, with room for the lines around it. */
@@ -16,18 +17,10 @@ const LIST_MAX_BYTES = 6_000;
 const NOT_IN_PATCH = "  not in the patch (renamed away or over its size limit)";
 /** Room for a part's own lines: its number, what it continues, the next call. */
 const FRAME_BYTES = 500;
+/** How many blocks the head of a long answer names. */
+const LARGEST_BLOCKS_NAMED = 5;
 
 const bytes = (text: string): number => Buffer.byteLength(text, "utf8");
-
-/** The file sections of a `git diff` patch with the path each names (`diff --git a/<path> b/<path>`), in order. */
-export function sections(patch: string): { path: string; text: string }[] {
-  const parts = patch.split(/^(?=diff --git )/m).filter((part) => part !== "");
-  return parts.map((text) => {
-    const [head = ""] = text.split("\n", 1);
-    const match = / b\/(.*)$/.exec(head);
-    return { path: match?.[1] ?? "", text };
-  });
-}
 
 /** Whether `path` is one of `paths` or lies in one of them. */
 function wanted(path: string, paths: readonly string[]): boolean {
@@ -95,7 +88,7 @@ function partsOf(patch: string, firstTaken: number): Part[] {
     part.files.push(path);
     left -= size;
   };
-  for (const { path, text } of sections(patch)) {
+  for (const { path, text } of patchSections(patch)) {
     const continued = `[${path}, continued]\n`;
     if (bytes(text) <= room) put(path, text);
     else split(text, room - bytes(continued)).forEach((piece, index) => put(path, index === 0 ? piece : continued + piece));
@@ -123,7 +116,7 @@ function fileList(paths: readonly string[], parts: readonly Part[], counts: Read
 
 /** `+3 -1` per path, counted from the patch's hunks. */
 function lineCounts(patch: string): Map<string, string> {
-  return new Map(sections(patch).map(({ path, text }) => {
+  return new Map(patchSections(patch).map(({ path, text }) => {
     const hunks = text.slice(Math.max(0, text.search(/^@@ /m))).split("\n");
     const count = (sign: string) => (text.search(/^@@ /m) === -1 ? 0 : hunks.filter((line) => line.startsWith(sign)).length);
     return [path, `+${count("+")} -${count("-")}`];
@@ -153,7 +146,7 @@ export function diffPage(diff: { paths: readonly string[]; patch: string }, { pa
     const changed = fileList(diff.paths, [], new Map()).trimEnd();
     return isNarrowed ? `None of ${paths.join(", ").slice(0, 1_000)} changed. ${changed}` : "Nothing changed.";
   }
-  const patch = isNarrowed ? sections(diff.patch).filter((section) => wanted(section.path, paths)).map((section) => section.text).join("") : diff.patch;
+  const patch = isNarrowed ? patchSections(diff.patch).filter((section) => wanted(section.path, paths)).map((section) => section.text).join("") : diff.patch;
   const counts = lineCounts(patch);
   // Its size depends on the part numbers, which depend on its size: reserve the widest it can get
   const reserved = Math.min(LIST_MAX_BYTES + 200, bytes(fileList(chosen, [], counts)) + chosen.length * NOT_IN_PATCH.length);
@@ -164,11 +157,41 @@ export function diffPage(diff: { paths: readonly string[]; patch: string }, { pa
   return part === parts.length ? head + shown.text : `${head}${shown.text.trimEnd()}\n\n${nextCall(part, parts.length)}`;
 }
 
-/** Part `part` (default 1) of `text`, cut at its lines; a text that fits is answered as it is. `invalid` for a part it does not have. `param`: the call's parameter for it. */
-export function textPage(text: string, part = 1, param = "part"): string {
-  const parts = bytes(text) <= ANSWER_MAX_BYTES ? [text] : split(text, ANSWER_MAX_BYTES - FRAME_BYTES);
+/** `text` in the parts one answer each may hold, with `reserved` bytes left free in each. */
+function textParts(text: string, reserved = 0): string[] {
+  return bytes(text) <= ANSWER_MAX_BYTES ? [text] : split(text, ANSWER_MAX_BYTES - FRAME_BYTES - reserved);
+}
+
+function framedPart(parts: readonly string[], part: number, param: string, firstHead = ""): string {
   const shown = parts[part - 1];
   if (shown === undefined) throw noSuchPart(part, "answer", parts.length);
-  const head = part === 1 ? "" : `Part ${part} of ${parts.length}\n\n`;
+  const head = part === 1 ? firstHead : `Part ${part} of ${parts.length}\n\n`;
   return part === parts.length ? head + shown : `${head}${shown.trimEnd()}\n\n${nextCall(part, parts.length, param)}`;
+}
+
+/** Part `part` (default 1) of `text`, cut at its lines; a text that fits is answered as it is. `invalid` for a part it does not have. `param`: the call's parameter for it. */
+export function textPage(text: string, part = 1, param = "part"): string {
+  return framedPart(textParts(text), part, param);
+}
+
+/** One of the texts an answer is made of, with the name its reader knows it by. */
+export type AnswerBlock = { name: string; text: string };
+
+const kilobytes = (text: string): string => `${Math.ceil(bytes(text) / 1_000)} KB`;
+
+/** The size of a long answer and, of several blocks, the largest ones with theirs. */
+function sizeHead(blocks: readonly AnswerBlock[], text: string, partCount: number): string {
+  const largestFirst = blocks.toSorted((first, second) => bytes(second.text) - bytes(first.text));
+  const largest = largestFirst.slice(0, LARGEST_BLOCKS_NAMED).map((block) => `${block.name} (${kilobytes(block.text)})`);
+  const largestText = blocks.length === 1 ? "" : ` Largest: ${largest.join(", ")}.`;
+  return `[The whole answer: ${kilobytes(text)} in ${plural(partCount, "part")}.${largestText}]\n\n`;
+}
+
+/** `textPage` of `blocks` one after the other; the first part of a long answer starts with its size and its largest blocks. */
+export function blocksPage(blocks: readonly AnswerBlock[], part = 1): string {
+  const text = blocks.map((block) => block.text).join("\n");
+  // The part count depends on the head's size: reserve a head with more digits than a count gets
+  const parts = textParts(text, bytes(sizeHead(blocks, text, 99_999)));
+  const firstHead = parts.length === 1 ? "" : sizeHead(blocks, text, parts.length);
+  return framedPart(parts, part, "part", firstHead);
 }

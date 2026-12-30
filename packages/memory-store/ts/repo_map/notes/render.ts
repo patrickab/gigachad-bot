@@ -1,8 +1,11 @@
 /** Renders file notes as compact markdown for agents and people. */
 
-import type { FileNote, FileStatus, NoteRead } from "./types.ts";
+import type { FileEntry, FileNote, FileStatus, NoteRead } from "./types.ts";
 
 const LIST_INDENT = "- ";
+
+/** What a file's entry says of its state and note. */
+type NoteState = Pick<FileEntry, "status" | "note" | "carriedFrom">;
 
 const STATE_MARKERS: Record<FileStatus["state"], string> = {
   unexplored: "?",
@@ -27,9 +30,13 @@ export function stateMarker(status: FileStatus): string {
 
 /** The whole text of a note as lines, without its version or the file's state. */
 export function noteLines(note: FileNote): string[] {
-  const lines = [note.summary];
-  if (note.entry !== undefined) lines.push(`Entry: ${note.entry}`);
-  if (note.description !== "") lines.push("", ...note.description.split("\n"));
+  const entryLines = note.entry === undefined ? [] : [`Entry: ${note.entry}`];
+  return [note.summary, ...entryLines, ...detailLines(note)];
+}
+
+/** The description and the lists of a note, each after an empty line. */
+function detailLines(note: FileNote): string[] {
+  const lines = note.description === "" ? [] : ["", ...note.description.split("\n")];
   for (const [heading, key] of NOTE_LISTS) {
     const items = note[key];
     if (items.length === 0) continue;
@@ -38,8 +45,7 @@ export function noteLines(note: FileNote): string[] {
   return lines;
 }
 
-function stateReason(read: NoteRead): string {
-  const { status, note } = read;
+function stateReason({ status, note }: NoteState): string {
   switch (status.state) {
     case "unexplored":
       return "no note and no header comment";
@@ -52,22 +58,21 @@ function stateReason(read: NoteRead): string {
   }
 }
 
-function renderStatusLines(read: NoteRead): string[] {
-  const marker = stateMarker(read.status);
-  const stateLabel = marker === "" ? read.status.state : `${marker} ${read.status.state}`;
-  const contentHash = read.contentHash === null ? "none, the file has no content" : `\`${read.contentHash}\``;
-  return [`Status: ${stateLabel} — ${stateReason(read)}`, `Content hash: ${contentHash}`];
+function statusLine(state: NoteState): string {
+  const marker = stateMarker(state.status);
+  const stateLabel = marker === "" ? state.status.state : `${marker} ${state.status.state}`;
+  return `Status: ${stateLabel} — ${stateReason(state)}`;
 }
 
-function renderNoteSection(read: NoteRead): string {
-  const { note, summary } = read;
-  if (note === null) {
-    const headerSummary = summary === null ? [] : [`Header summary: ${summary}`];
-    return ["## Note", "None written yet.", ...headerSummary].join("\n");
-  }
+function contentHashLine({ contentHash }: NoteRead): string {
+  return `Content hash: ${contentHash === null ? "none, the file has no content" : `\`${contentHash}\``}`;
+}
+
+function renderNoteSection({ note, carriedFrom }: NoteState): string {
+  if (note === null) return "## Note\nNone written yet.";
   const versionLine = `Version \`${note.version}\` by ${note.author.role} ${note.author.id} at ${note.time}`;
-  const carriedLines = read.carriedFrom === undefined ? [] : [`Carried from \`${read.carriedFrom}\`: the file moved; a confirm stores the note under its new path`];
-  return ["## Note", versionLine, ...carriedLines, "", ...noteLines(note)].join("\n");
+  const carriedLines = carriedFrom === undefined ? [] : [`Carried from \`${carriedFrom}\`: the file moved; a confirm stores the note under its new path`];
+  return ["## Note", versionLine, ...carriedLines, ...detailLines(note)].join("\n");
 }
 
 function renderPathList(heading: string, paths: string[]): string {
@@ -75,13 +80,18 @@ function renderPathList(heading: string, paths: string[]): string {
   return [`## ${heading}`, ...items].join("\n");
 }
 
-/** One file read whole as markdown: path, state with reason, content hash, note, imports and importers. */
+/** What is written about a file, for below a heading that shows path, summary and entry: state with reason, and note. */
+export function renderWrittenNote(state: NoteState): string {
+  return [statusLine(state), renderNoteSection(state)].join("\n\n");
+}
+
+/** `renderWrittenNote` with the content hash, the imports and the importers. */
 export function renderNote(read: NoteRead): string {
   const sections = [
-    [`# ${read.path}`, ...renderStatusLines(read)].join("\n"),
+    [statusLine(read), contentHashLine(read)].join("\n"),
     renderNoteSection(read),
     renderPathList("Imports", read.imports),
     renderPathList("Imported by", read.importedBy),
   ];
-  return `${sections.join("\n\n")}\n`;
+  return sections.join("\n\n");
 }

@@ -2,7 +2,7 @@
 
 Hands out bare work folders to agents that only read code, apart from the folders coders work in.
 
-Planners, orchestrators, architects, scouts, reviewers and committers need a repository at a fixed commit but no installed dependencies. A pool of their own keeps them from waiting for a coder's folder, and from taking one except to borrow it for one command or a review's preview. Leasing, queueing and eviction are those of the coders' pool, run over separate state.
+Orchestrators, architects, scouts and reviewers need a repository at a fixed commit but no installed dependencies. A pool of their own keeps them from waiting for a coder's folder, and from taking one except to borrow it for one command or a review's preview. Leasing, queueing and eviction are those of the coders' pool, run over separate state.
 
 Consumes:
 - The lease mechanics of `pi-slots.ts` for any folder pool

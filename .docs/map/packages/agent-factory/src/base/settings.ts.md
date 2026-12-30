@@ -26,7 +26,7 @@ State:
 Facts:
 - An `npm:` extension is passed as its installed folder, since Pi would otherwise install it again at every start; one not installed fails the launch
 - A key of `agents.yaml` that is no agent key fails the read with the file and the key named
-- The `mini` tier cannot be given to a role or a wave's task, only to a lone task or a supervisor's scout
+- The `mini` tier cannot be given to a role or a wave's task, only to a lone task or a scout whose caller asks for it
 - The default tier of a coder is the last one in its list
 
 ## Directory
@@ -55,8 +55,6 @@ Facts:
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-test-kit.ts`](../plan/plan-test-kit.ts.md)
-- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
-- [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
@@ -66,18 +64,17 @@ Facts:
 - [`packages/agent-factory/src/wave/wave-task-steps.ts`](../wave/wave-task-steps.ts.md)
 - [`packages/agent-factory/src/wave/wave-update.ts`](../wave/wave-update.ts.md)
 - [`packages/agent-factory/src/workspace/config-form.ts`](../workspace/config-form.ts.md)
-- [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolveSettings`](#interface-resolveSettings) | function | ×13 | ×15 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:237-248` |
-| [`roleTier`](#interface-roleTier) | function | ×8 | ×8 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:252-258` |
+| [`resolveSettings`](#interface-resolveSettings) | function | ×11 | ×13 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:237-248` |
+| [`roleTier`](#interface-roleTier) | function | ×6 | ×6 | The tier `role` runs on. `tier`: a task's `model`, one of `roles.coder` (refused otherwise), absent its last. | `packages/agent-factory/src/base/settings.ts:252-258` |
 | [`agentConfig`](#interface-agentConfig) | function | ×4 | ×4 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:145-151` |
 | [`loadDefaults`](#interface-loadDefaults) | function | ×3 | ×3 | The factory's default tiers and roles: every tier and role named. | `packages/agent-factory/src/base/settings.ts:100-110` |
-| [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×2 | ×2 | The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks, cheap no… | `packages/agent-factory/src/base/settings.ts:24` |
+| [`WAVE_TIERS`](#interface-WAVE_TIERS) | constant | ×2 | ×2 | The tiers a role and a wave's task may run on: mini serves only scouts whose caller asks for it and `tasks.start`… | `packages/agent-factory/src/base/settings.ts:24` |
 | [`agentConfigPath`](#interface-agentConfigPath) | function | ×2 | ×3 |  | `packages/agent-factory/src/base/settings.ts:140-142` |
 | [`roleModel`](#interface-roleModel) | function | ×2 | ×3 | The model `role` runs on: the model of its `roleTier`. | `packages/agent-factory/src/base/settings.ts:261-263` |
 | [`settingsSchema`](#interface-settingsSchema) | function | ×2 | ×2 | The settings `scope` takes, each optional, no other key: an action's param and the check of committed settings. | `packages/agent-factory/src/base/settings.ts:81-83` |
@@ -97,7 +94,7 @@ Facts:
 
 <a id="interface-resolveSettings"></a>
 
-**`resolveSettings`** · `packages/agent-factory/src/base/settings.ts:237-248` · function · ×13 files · ×15 uses
+**`resolveSettings`** · `packages/agent-factory/src/base/settings.ts:237-248` · function · ×11 files · ×13 uses
 
 ```ts
 export function resolveSettings(layers: readonly StoredSettings[]): ResolvedSettings
@@ -108,7 +105,7 @@ merge per name over `defaults.yaml`.
 
 <a id="interface-roleTier"></a>
 
-**`roleTier`** · `packages/agent-factory/src/base/settings.ts:252-258` · function · ×8 files · ×8 uses
+**`roleTier`** · `packages/agent-factory/src/base/settings.ts:252-258` · function · ×6 files · ×6 uses
 
 ```ts
 export function roleTier(settings: ModelSettings, role: ModelRole, tier?: Tier): Tier
@@ -144,7 +141,7 @@ The factory's default tiers and roles: every tier and role named.
 export const WAVE_TIERS: readonly Tier[]
 ```
 
-The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks, cheap no agent.
+The tiers a role and a wave's task may run on: mini serves only scouts whose caller asks for it and `tasks.start` tasks, cheap no agent.
 
 <a id="interface-agentConfigPath"></a>
 

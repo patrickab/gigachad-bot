@@ -70,7 +70,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`notice`](views/cards.ts.md#interface-notice) | function | ×7 | ×23 | The notice `key` to `origin` of the card `build` makes; one that cannot be built names the error and the subject of… | `packages/agent-factory/src/views/cards.ts:816-819` |
+| [`notice`](views/cards.ts.md#interface-notice) | function | ×6 | ×23 | The notice `key` to `origin` of the card `build` makes; one that cannot be built names the error and the subject of… | `packages/agent-factory/src/views/cards.ts:816-819` |
 | [`lineNotice`](views/cards.ts.md#interface-lineNotice) | function | ×4 | ×9 | `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`. | `packages/agent-factory/src/views/cards.ts:828-832` |
 | [`TreeInput`](views/view-rows.ts.md#interface-TreeInput) | type | ×3 | ×7 | What `factoryTree` and `agentTable` are built from: state files only. `ended`: the folds of the session's ended waves… | `packages/agent-factory/src/views/view-rows.ts:556-568` |
 | [`decision`](views/cards.ts.md#interface-decision) | function | ×3 | ×12 | A supervisor's action on a card's subject as a decision: no findings, `text` what was sent or changed, `rows` (given)… | `packages/agent-factory/src/views/cards.ts:623-626` |
@@ -135,7 +135,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`taskDetail`](views/task-detail.ts.md#interface-taskDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:23-29` |
 | [`taskNoticeCard`](views/cards.ts.md#interface-taskNoticeCard) | function | ×1 | ×1 | A task's notice: its card, a blocked one's failure cut to its first error lines and the file that holds it whole. | `packages/agent-factory/src/views/cards.ts:178-183` |
 | [`taskState`](views/cards.ts.md#interface-taskState) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:77-79` |
-| [`waveDetail`](views/wave-answers.ts.md#interface-waveDetail) | function | ×1 | ×1 | `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its… | `packages/agent-factory/src/views/wave-answers.ts:34-44` |
+| [`waveDetail`](views/wave-answers.ts.md#interface-waveDetail) | function | ×1 | ×1 | `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request, files and… | `packages/agent-factory/src/views/wave-answers.ts:34-44` |
 | [`waveFindings`](views/wave-answers.ts.md#interface-waveFindings) | function | ×1 | ×1 | The findings reported for a wave, out of the log of its repository. `repo` is the wave's primary checkout: its folder… | `packages/agent-factory/src/views/wave-answers.ts:26-31` |
 | [`waveNoticeCard`](views/cards.ts.md#interface-waveNoticeCard) | function | ×1 | ×3 | A wave as a notice shows it: one status row (its tasks by state), only the tasks named by `changed` (their keys;… | `packages/agent-factory/src/views/cards.ts:269-284` |
 | [`waveTableCard`](views/cards.ts.md#interface-waveTableCard) | function | ×1 | ×1 | A wave's table: one CSV line per agent, then the sums by role; the flow and the estimate note as rows. | `packages/agent-factory/src/views/cards.ts:577-602` |
@@ -144,7 +144,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`workspaceSyncCard`](views/cards.ts.md#interface-workspaceSyncCard) | function | ×1 | ×1 | A workspace's sync: what merged, the conflict it left, the packages reinstalled. | `packages/agent-factory/src/views/cards.ts:402-412` |
 | [`workspacesCard`](views/cards.ts.md#interface-workspacesCard) | function | ×1 | ×1 | The workspaces that hold a worktree, one row each. | `packages/agent-factory/src/views/cards.ts:395-399` |
 
-**`notice`** · `packages/agent-factory/src/views/cards.ts:816-819` · function · ×7 files · ×23 uses
+**`notice`** · `packages/agent-factory/src/views/cards.ts:816-819` · function · ×6 files · ×23 uses
 
 ```ts
 export function notice(key: string, origin: string, title: string, build: () => FactoryCard, options: BriefOptions = {}): Notice
@@ -669,7 +669,7 @@ export function taskState(task: Pick<TaskView, "interrupted" | "state">): string
 export async function waveDetail(id: string)
 ```
 
-`waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its agents and what their numbers could not know.
+`waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request, files and reads, its agents and what their numbers could not know.
 
 **`waveFindings`** · `packages/agent-factory/src/views/wave-answers.ts:26-31` · function · ×1 files · ×1 uses
 

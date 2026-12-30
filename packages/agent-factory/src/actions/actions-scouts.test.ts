@@ -3,9 +3,11 @@
  * the session that started the scout leaves no notice due, every other wait does.
  */
 import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { reportScout, startIdleScouts } from "../agents/scout-test-kit.ts";
-import { scoutDirOf, scoutDirs } from "../agents/scouts.ts";
+import { readScout, scoutDirOf, scoutDirs } from "../agents/scouts.ts";
 import { scoutNoticeKey } from "../notify/notify.ts";
 import { until } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
@@ -72,6 +74,34 @@ test("a wait that timed out leaves the notice due", async () => {
   await waitUntilTimeout(id);
   await report(id);
   expect(await isNoticeDue(id)).toBe(true);
+});
+
+test("scouts.start names the paths of params.reads its folder does not hold and stores reads as given", async () => {
+  writeFileSync(join(repo, "uncommitted.txt"), "new\n");
+  const reads = [{ path: "uncommitted.txt" }, { path: "mistyped.ts", full: true }];
+
+  const { scout, newPaths } = await callAction("scouts.start", { type: "scout", task: "how a works", params: { reads } }, { cwd: repo, origin: STARTER });
+
+  const { declaration } = await readScout(await scoutDirOf(scout.id));
+  expect([newPaths, declaration.params.reads]).toEqual([["mistyped.ts"], reads]);
+});
+
+test("scouts.start refuses a repeated path in params.reads", async () => {
+  const reads = [{ path: "a.txt" }, { path: "a.txt", full: true }];
+
+  const started = callAction("scouts.start", { type: "scout", task: "how a works", params: { reads } }, { cwd: repo, origin: STARTER });
+
+  await expect(started).rejects.toMatchObject({ code: "invalid" });
+});
+
+test("the notice of a report in a form of its caller's carries it whole, also a line like a later section", async () => {
+  const { scout } = await callAction("scouts.start", { type: "scout", task: "how a works", params: { form: "a list" } }, { cwd: repo, origin: STARTER });
+  const formed = "RESULT\nthe answer\nFILES\n- a.txt";
+  await reportScout(await scoutDirOf(scout.id), formed);
+
+  const { notices } = await callAction("notices.pending", { origin: STARTER });
+
+  expect(notices.find((notice) => notice.key === scoutNoticeKey(scout.id))!.text).toContain(formed);
 });
 
 test.each([

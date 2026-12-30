@@ -2,11 +2,11 @@
  * Builds the HTML of a node's page and of its stand-in while the page loads or after its load failed. Every string is
  * escaped, except markdown, which the caller's renderer must make safe.
  */
-import type { DirectoryFull, FileInterface, FileState, FileStatus, FileView, NoteRead, Overview, StaleReason } from "../../index.ts";
+import type { FileInterface, FileState, FileStatus, FileView, NoteRead, Overview, StaleReason } from "../../index.ts";
 import { NOTE_LISTS } from "../../notes/render.ts";
 import { isBelow, parentDirectoryOf, ROOT_DIRECTORY } from "../../paths.ts";
 import { STATE_LABELS, directoryId, escapeHtml } from "../client-lib.ts";
-import type { MapNode, NodePage } from "../types.ts";
+import type { DirectoryPage, DirectoryPageFull, MapNode, NodePage } from "../types.ts";
 
 /** Markdown to HTML that is safe to insert: the page passes marked followed by DOMPurify.sanitize. */
 export type MarkdownRenderer = (markdown: string) => string;
@@ -50,8 +50,8 @@ function filePageHtml(path: string, read: NoteRead | undefined, interfaces: File
   );
 }
 
-function directoryPageHtml(page: Extract<NodePage, { kind: "directory" }>, context: PageContext): string {
-  const full: DirectoryFull | undefined = page.full;
+function directoryPageHtml(page: DirectoryPage, context: PageContext): string {
+  const { full } = page;
   if (full === undefined) throw new Error(`The page of ${directoryId(page.path)} holds no full view: it was not read at detail full.`);
   return (
     directoryHeadHtml(page.path, page.state, full.overview, context) +
@@ -81,8 +81,7 @@ const DIRECTORY_STATE_REASONS: Readonly<Record<FileState, string>> = {
 function fileHeadHtml(path: string, status: FileStatus, carriedFrom: string | undefined, context: PageContext): string {
   const directory = parentDirectoryOf(path);
   const changedImports = status.state === "check" ? `<ul class="path-list">${status.changedImports.map((id) => pathRowHtml(id, directory, context)).join("")}</ul>` : "";
-  const carried =
-    carriedFrom === undefined ? "" : `<p class="page-pending">The note follows this file from ${escapeHtml(carriedFrom)}.</p>`;
+  const carried = carriedHtml("The note follows this file", carriedFrom);
   return (
     titleHtml("File", path) + placeHtml(path, context) + stateLineHtml(status.state, FILE_STATE_REASONS[status.state]) + changedImports + carried
   );
@@ -90,7 +89,13 @@ function fileHeadHtml(path: string, status: FileStatus, carriedFrom: string | un
 
 function directoryHeadHtml(path: string, state: FileState, overview: Overview | null, context: PageContext): string {
   const staleReasons = overview === null || overview.stale.length === 0 ? "" : staleReasonsHtml(overview.stale, path, context);
-  return titleHtml("Directory", directoryId(path)) + placeHtml(path, context) + stateLineHtml(state, DIRECTORY_STATE_REASONS[state]) + staleReasons;
+  const carried = carriedHtml("The overview follows this directory", overview?.carriedFrom);
+  return titleHtml("Directory", directoryId(path)) + placeHtml(path, context) + stateLineHtml(state, DIRECTORY_STATE_REASONS[state]) + staleReasons + carried;
+}
+
+/** Says from which earlier path a text is shown; nothing for a text of the path itself. */
+function carriedHtml(claim: string, carriedFrom: string | undefined): string {
+  return carriedFrom === undefined ? "" : `<p class="page-pending">${claim} from ${escapeHtml(carriedFrom)}.</p>`;
 }
 
 function placeHtml(path: string, context: PageContext): string {
@@ -142,7 +147,7 @@ function authorHtml(author: { role: string; id: string }, time: string): string 
   return `<div class="page-author">By ${escapeHtml(author.role)} ${escapeHtml(author.id)} · ${escapeHtml(time)}</div>`;
 }
 
-function childrenHtml(directory: string, full: DirectoryFull, context: PageContext): string {
+function childrenHtml(directory: string, full: DirectoryPageFull, context: PageContext): string {
   const subdirectoryRows = full.subdirectories.map((child) =>
     entryRowHtml(directoryId(child.path), child.state, child.summary, directory, context),
   );
@@ -150,7 +155,7 @@ function childrenHtml(directory: string, full: DirectoryFull, context: PageConte
   return listSection("Directories", subdirectoryRows) + listSection("Files", fileRows);
 }
 
-function entryPointsHtml(directory: string, full: DirectoryFull, context: PageContext): string {
+function entryPointsHtml(directory: string, full: DirectoryPageFull, context: PageContext): string {
   const entryByPath = new Map(full.files.map((file) => [file.path, file.entry ?? null]));
   const rows = full.entryPoints.map((path) => {
     const node = context.nodeById(path);

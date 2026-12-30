@@ -17,7 +17,7 @@ import { appendFile, mkdir, open, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import type { AgentCaller } from "../answers.ts";
-import type { AgentRole } from "./agent-roles.ts";
+import type { RecordedAgentRole } from "./agent-roles.ts";
 import type { AgentSession } from "./agent-contexts.ts";
 import { withLock } from "../base/lock.ts";
 import { factoryHome } from "../base/home.ts";
@@ -25,7 +25,7 @@ import { FactoryError, ifMissing, jsonLines, readJsonl, writeAtomic } from "../b
 
 export type { AgentCaller };
 /** `handle`: `<type>:<id>` (`contexts.get`'s handle); `at`: the launch, ISO. */
-export type AgentRecord = { handle: string; role: AgentRole; caller: AgentCaller; session: AgentSession; at: string };
+export type AgentRecord = { handle: string; role: RecordedAgentRole; caller: AgentCaller; session: AgentSession; at: string };
 
 /** The caller's file and directory name: `<kind>-<id URI-encoded>` (`none` for a caller without id). */
 export function callerKey(caller: AgentCaller): string {

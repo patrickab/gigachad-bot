@@ -12,7 +12,7 @@ Provides:
 - Every recorded launch of an agent across all its sessions, ordered by time
 
 Invariants:
-- The type in the handle must be a known model role, a task role or planner
+- The type in the handle must be a known model role, a task role or a former agent role, so stored records stay readable
 
 Facts:
 - An agent without a recorded context answers an empty list, not an error
@@ -26,6 +26,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/action.ts`](action.ts.md)
 - [`packages/agent-factory/src/agents/agent-contexts.ts`](../agents/agent-contexts.ts.md)
+- [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
 - [`packages/agent-factory/src/agents/agent-runs.ts`](../agents/agent-runs.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/card.ts`](../base/card.ts.md)
@@ -39,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CONTEXTS`](#interface-CONTEXTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-contexts.ts:34-56` |
+| [`CONTEXTS`](#interface-CONTEXTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-contexts.ts:35-57` |
 
 <a id="interface-CONTEXTS"></a>
 
-**`CONTEXTS`** · `packages/agent-factory/src/actions/actions-contexts.ts:34-56` · constant · ×0 files · ×0 uses
+**`CONTEXTS`** · `packages/agent-factory/src/actions/actions-contexts.ts:35-57` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CONTEXTS

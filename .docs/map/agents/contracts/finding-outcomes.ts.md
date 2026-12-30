@@ -1,6 +1,6 @@
 # `agents/contracts/finding-outcomes.ts`
 
-Defines how an explainer agent reports what became of each recorded finding it checked in the code.
+Defines how a scout that judges recorded findings reports what became of each one it checked in the code.
 
 A finding is a recorded problem of the code; the outcome says whether it is real, a duplicate or to be closed, and can explain it in plain words with possible solutions.
 

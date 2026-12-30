@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { appendArchitectEvent, architectDir } from "./architect.ts";
 import { callAction } from "../core.ts";
 import { caseSerial, caseTests } from "../base/base-test-kit.ts";
+import { planView } from "./plan-views.ts";
 import { makeRepo, useCoreFixture, type Listing } from "../task/core-test-kit.ts";
 import { sessionTree } from "../views/view-fixtures.ts";
 import { seedAgentRecord } from "../wave/wave-test-kit.ts";
@@ -12,6 +13,21 @@ import { seedAgentRecord } from "../wave/wave-test-kit.ts";
 useCoreFixture();
 
 const test = caseTests();
+
+test("a turn's view holds its proposals and goal conflicts, empty lists where its stored end lacks them", async () => {
+  const store = `team/plan-${caseSerial()}`;
+  const [olderTurn, turn] = [crypto.randomUUID(), crypto.randomUUID()];
+  const conflict = { goals: ["specification-1", "specification-2"], conflict: "both own the parser" };
+  await appendArchitectEvent(store, { kind: "turn", id: olderTurn, origin: null });
+  await appendArchitectEvent(store, { kind: "end", id: olderTurn, state: "done", decisions: [], specifications: [] });
+  await appendArchitectEvent(store, { kind: "turn", id: turn, origin: null });
+  await appendArchitectEvent(store, { kind: "end", id: turn, state: "done", decisions: [], specifications: [], proposals: ["split it"], goal_conflicts: [conflict] });
+
+  expect((await planView(store))!.architect!.turns).toMatchObject([
+    { id: olderTurn, proposals: [], goalConflicts: [] },
+    { id: turn, proposals: ["split it"], goalConflicts: [conflict] },
+  ]);
+});
 
 describe("waves", () => {
   test("waves.list {origin}: a plan's architect row before its first wave is declared, its usage from the turn session its agent record names", async () => {

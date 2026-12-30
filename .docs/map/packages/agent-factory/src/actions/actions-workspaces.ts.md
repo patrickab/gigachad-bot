@@ -9,10 +9,12 @@ Consumes:
 - The shared read of a workspace, which restarts an interrupted landing or review first
 - A registered repository
 - The shape of an earlier finding with its answer and ruling from `agents/contracts`, for the review's `earlier`
+- The commit title and body rules of `agents/contracts`, told to whoever stores a commit message
 
 Provides:
 - The workspace view after each operation
-- A way to go on with a released workspace's work: opening one from it
+- The branches a workspace can fork from and land on
+- A way to go on with an ended workspace's work: opening one from a released or landed one
 - A way to report a target branch moved outside the factory, so dependent worktrees are brought up to it
 - Storage of the landing's commit message and changelog entry, or of the thread that can write them
 
@@ -22,7 +24,8 @@ Invariants:
 Facts:
 - Reading one or listing restarts a landing or review interrupted by a restart, which is why both count as mutating
 - Which state accepts which action is decided in src/workspace/workspaces.ts, not here
-- Only a released workspace can be gone on with; the new one gets an id of its own and works on the released one's branch, or on a fresh branch from it while another worktree has it checked out; when that branch is gone, on a fresh one from its last commit if the target lacks it, else from the target
+- Without a stored commit message the landing asks the thread named through `workspaces.changelog`, and without a valid answer it is refused before anything is committed
+- A workspace opened from a released one works on its branch, or on a fresh branch from it while another worktree has it checked out; one opened from a landed one starts afresh from the target
 - Syncing belongs at the agent's turn boundary, never while its tool runs; it merges, so conflicts are left as markers in the files
 - The factory does not carry findings from one finished review into the next: the caller of a review passes the earlier ones each time
 - Landing on a branch other than the default neither pushes nor runs the after-landing commands, and records no changelog entry

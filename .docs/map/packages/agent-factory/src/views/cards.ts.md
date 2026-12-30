@@ -60,7 +60,6 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](../actions/actions-brainstorm.ts.md)
 - [`packages/agent-factory/src/actions/actions-contracts.ts`](../actions/actions-contracts.ts.md)
 - [`packages/agent-factory/src/actions/actions-gates.ts`](../actions/actions-gates.ts.md)
-- [`packages/agent-factory/src/actions/actions-planner.ts`](../actions/actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
 - [`packages/agent-factory/src/actions/actions-release.ts`](../actions/actions-release.ts.md)
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
@@ -81,7 +80,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`notice`](#interface-notice) | function | ×7 | ×23 | The notice `key` to `origin` of the card `build` makes; one that cannot be built names the error and the subject of… | `packages/agent-factory/src/views/cards.ts:816-819` |
+| [`notice`](#interface-notice) | function | ×6 | ×23 | The notice `key` to `origin` of the card `build` makes; one that cannot be built names the error and the subject of… | `packages/agent-factory/src/views/cards.ts:816-819` |
 | [`lineNotice`](#interface-lineNotice) | function | ×4 | ×9 | `notice`, its text one line (`cardLine`): for a notice that only informs, details stay with `waves.get`. | `packages/agent-factory/src/views/cards.ts:828-832` |
 | [`decision`](#interface-decision) | function | ×3 | ×12 | A supervisor's action on a card's subject as a decision: no findings, `text` what was sent or changed, `rows` (given)… | `packages/agent-factory/src/views/cards.ts:623-626` |
 | [`fenced`](#interface-fenced) | function | ×2 | ×4 | `text` as a fenced block (output, logs): code, never markdown. | `packages/agent-factory/src/views/cards.ts:45-48` |
@@ -119,7 +118,7 @@ Facts:
 
 <a id="interface-notice"></a>
 
-**`notice`** · `packages/agent-factory/src/views/cards.ts:816-819` · function · ×7 files · ×23 uses
+**`notice`** · `packages/agent-factory/src/views/cards.ts:816-819` · function · ×6 files · ×23 uses
 
 ```ts
 export function notice(key: string, origin: string, title: string, build: () => FactoryCard, options: BriefOptions = {}): Notice

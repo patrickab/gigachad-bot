@@ -1,6 +1,6 @@
 # `src/lib/factory_client/factory_supervisors.py`
 
-Finds which sessions started a factory wave or have a factory scout or explainer working for them
+Finds which sessions started a factory wave or have a factory scout working for them
 
 Consumes:
 - The first line of each wave log under the factory home
@@ -34,7 +34,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sessions_with_subagents`](#interface-sessions_with_subagents) | function | ×1 | ×1 | The sessions a scout or explainer works for now, not counting those that work for waves, tasks and plans. | `src/lib/factory_client/factory_supervisors.py:25-28` |
+| [`sessions_with_subagents`](#interface-sessions_with_subagents) | function | ×1 | ×1 | The sessions a scout works for now, not counting those that work for waves, tasks and plans. | `src/lib/factory_client/factory_supervisors.py:25-28` |
 | [`supervisor_session_ids`](#interface-supervisor_session_ids) | function | ×1 | ×1 |  | `src/lib/factory_client/factory_supervisors.py:19-22` |
 
 <a id="interface-sessions_with_subagents"></a>
@@ -45,7 +45,7 @@ Facts:
 def sessions_with_subagents() -> set[str]
 ```
 
-The sessions a scout or explainer works for now, not counting those that work for waves, tasks and plans.
+The sessions a scout works for now, not counting those that work for waves, tasks and plans.
 
 <a id="interface-supervisor_session_ids"></a>
 

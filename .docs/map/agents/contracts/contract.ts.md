@@ -33,7 +33,6 @@ Facts:
 - [`agents/contracts/index.ts`](index.ts.md)
 - [`agents/contracts/orchestration-done.ts`](orchestration-done.ts.md)
 - [`agents/contracts/page-verdicts.ts`](page-verdicts.ts.md)
-- [`agents/contracts/planner-done.ts`](planner-done.ts.md)
 - [`agents/contracts/rule-on-findings.ts`](rule-on-findings.ts.md)
 - [`agents/contracts/submit-report.ts`](submit-report.ts.md)
 - [`agents/contracts/submit-verdict.ts`](submit-verdict.ts.md)
@@ -44,13 +43,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentContract`](#interface-AgentContract) | interface | ×15 | ×15 |  | `agents/contracts/contract.ts:7-14` |
+| [`AgentContract`](#interface-AgentContract) | interface | ×14 | ×14 |  | `agents/contracts/contract.ts:7-14` |
 | [`checkWritten`](#interface-checkWritten) | function | ×1 | ×0 | Strict: unknown fields are refused. `fault` names each place (`goal_conflicts.0.goals`) and what is wrong there. | `agents/contracts/contract.ts:17-25` |
 | [`readStored`](#interface-readStored) | function | ×1 | ×0 | Tolerant: drops unknown fields. Throws when the rest does not fit the contract. | `agents/contracts/contract.ts:28-32` |
 
 <a id="interface-AgentContract"></a>
 
-**`AgentContract`** · `agents/contracts/contract.ts:7-14` · interface · ×15 files · ×15 uses
+**`AgentContract`** · `agents/contracts/contract.ts:7-14` · interface · ×14 files · ×14 uses
 
 ```ts
 export interface AgentContract<T>

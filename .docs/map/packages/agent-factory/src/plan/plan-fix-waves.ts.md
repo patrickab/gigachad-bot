@@ -50,7 +50,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`declareConflictWave`](#interface-declareConflictWave) | function | ×2 | ×2 | The open fix wave of the plan's conflicts with its target, declared for `conflict` when there is none. One conflict is… | `packages/agent-factory/src/plan/plan-fix-waves.ts:54-77` |
+| [`declareConflictWave`](#interface-declareConflictWave) | function | ×2 | ×2 | The open fix wave of the plan's conflicts with its target, declared for `conflict` when there is none. One conflict is… | `packages/agent-factory/src/plan/plan-fix-waves.ts:54-75` |
 | [`FixWave`](#interface-FixWave) | type | ×1 | ×4 |  | `packages/agent-factory/src/plan/plan-fix-waves.ts:24` |
 | [`fixWaveOrigin`](#interface-fixWaveOrigin) | function | ×1 | ×1 | The session a new fix wave of the plan reports to: the plan's supervisor, `caller` only when its record names none. | `packages/agent-factory/src/plan/plan-fix-waves.ts:43-45` |
 | [`fixWavesOf`](#interface-fixWavesOf) | function | ×1 | ×1 | The fix waves among `waves`, whatever they were declared for. | `packages/agent-factory/src/plan/plan-fix-waves.ts:27-29` |
@@ -58,7 +58,7 @@ Facts:
 
 <a id="interface-declareConflictWave"></a>
 
-**`declareConflictWave`** · `packages/agent-factory/src/plan/plan-fix-waves.ts:54-77` · function · ×2 files · ×2 uses
+**`declareConflictWave`** · `packages/agent-factory/src/plan/plan-fix-waves.ts:54-75` · function · ×2 files · ×2 uses
 
 ```ts
 export async function declareConflictWave(plan: PlanState, conflict: SyncConflict, { env, origin }: { env: RunnerEnv; origin: string | undefined }): Promise<FixWave | null>

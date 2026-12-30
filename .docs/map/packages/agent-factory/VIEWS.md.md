@@ -10,7 +10,7 @@ Consumes:
 Provides:
 - The card format a renderer in another repository builds against
 - The rules of the agent's text: only what the next decision needs, then the actions valid now
-- What the notices of waves, blocked tasks, pool messages, planner and architect runs show and which need an answer
+- What the notices of waves, blocked tasks, pool messages and architect turns show and which need an answer
 - The columns of the per-wave agents table that `waves.table` answers
 - The meaning of the cost and time figures in the header and in the agents section
 - The grouping and rows of the tree: work in progress, plans, history

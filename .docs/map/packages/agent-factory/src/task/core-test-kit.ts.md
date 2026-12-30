@@ -102,9 +102,10 @@ Facts:
 | [`ID_1`](#interface-ID_1) | constant | ×0 | ×0 | Fixed task ids of this run. | `packages/agent-factory/src/task/core-test-kit.ts:218` |
 | [`ID_2`](#interface-ID_2) | constant | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:219` |
 | [`Listing`](#interface-Listing) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/core-test-kit.ts:279` |
+| [`PLAN_COMMIT`](#interface-PLAN_COMMIT) | constant | ×0 | ×0 | The commit message a plan record needs for its plan to land. | `packages/agent-factory/src/task/core-test-kit.ts:290` |
 | [`SeededSpecification`](#interface-SeededSpecification) | type | ×0 | ×0 | The fields of a seeded specification record; the record's defaults for the others (`repo` "": the brainstorm's own). | `packages/agent-factory/src/task/core-test-kit.ts:287` |
 | [`TASK_AGENTS`](#interface-TASK_AGENTS) | constant | ×0 | ×0 | The launches of a test task's agents. | `packages/agent-factory/src/task/core-test-kit.ts:244` |
-| [`approvedPlanStore`](#interface-approvedPlanStore) | function | ×0 | ×0 | A plan store of `repo` with its plan record and `specifications` in `repo`'s brainstorm, as the approval leaves them;… | `packages/agent-factory/src/task/core-test-kit.ts:294-303` |
+| [`approvedPlanStore`](#interface-approvedPlanStore) | function | ×0 | ×0 | A plan store of `repo` with its plan record, which holds `PLAN_COMMIT`, and `specifications` in `repo`'s brainstorm, as… | `packages/agent-factory/src/task/core-test-kit.ts:297-306` |
 | [`folderStateDir`](#interface-folderStateDir) | function | ×0 | ×0 | The state folder of the pi-slot or reading folder `slot`, beside its `slot.json`. | `packages/agent-factory/src/task/core-test-kit.ts:108-112` |
 | [`handOverEntry`](#interface-handOverEntry) | constant | ×0 | ×0 | The log entry of a hand-over of the coder; `value` over one with nothing done and nothing open. | `packages/agent-factory/src/task/core-test-kit.ts:186-191` |
 | [`hangingThread`](#interface-hangingThread) | function | ×0 | ×0 | Gives `session` a thread on the configured engine whose turn ran one tool and then hangs; answers the time of its last… | `packages/agent-factory/src/task/core-test-kit.ts:115-127` |
@@ -292,6 +293,16 @@ export const ID_2
 export type Listing
 ```
 
+<a id="interface-PLAN_COMMIT"></a>
+
+**`PLAN_COMMIT`** · `packages/agent-factory/src/task/core-test-kit.ts:290` · constant · ×0 files · ×0 uses
+
+```ts
+export const PLAN_COMMIT
+```
+
+The commit message a plan record needs for its plan to land.
+
 <a id="interface-SeededSpecification"></a>
 
 **`SeededSpecification`** · `packages/agent-factory/src/task/core-test-kit.ts:287` · type · ×0 files · ×0 uses
@@ -314,13 +325,13 @@ The launches of a test task's agents.
 
 <a id="interface-approvedPlanStore"></a>
 
-**`approvedPlanStore`** · `packages/agent-factory/src/task/core-test-kit.ts:294-303` · function · ×0 files · ×0 uses
+**`approvedPlanStore`** · `packages/agent-factory/src/task/core-test-kit.ts:297-306` · function · ×0 files · ×0 uses
 
 ```ts
 export async function approvedPlanStore(repo: string, specifications: SeededSpecification[] = []): Promise<{ plan: PlanState; planId: string; specificationIds: string[] }>
 ```
 
-A plan store of `repo` with its plan record and `specifications` in `repo`'s brainstorm, as the approval leaves them;
+A plan store of `repo` with its plan record, which holds `PLAN_COMMIT`, and `specifications` in `repo`'s brainstorm, as the approval leaves them;
 `specificationIds` in the order given. Without specifications the record is unapproved: the approval refuses an
 approved plan without any, and a final wave runs the approval (`landFinishedPlan`), which would note that refusal.
 

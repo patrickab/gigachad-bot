@@ -135,7 +135,7 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
     /** A coder's tool call, as Pi runs it in this session. */
     tool: callTool,
     /** The coder reports its round's work. */
-    handOver: () => callTool("coder_done", { done: "done", open_points: [] }),
+    handOver: () => callTool("coder_done", { done: "done", changes: [], open_points: [] }),
     /** The names of the tools registered so far. */
     toolNames: () => [...tools.keys()],
     /** The exposure a tool was last registered with (`undefined` when the default). */
@@ -161,27 +161,27 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
   };
 }
 
-test("the commit_message a coder calls when asked is the commit message, once it keeps the rules, also when the new title cannot be written", async () => {
-  // A task of a wave that is gone: its title reaches the task record, the wave's log refuses it. Null last: the later
-  // tests of this file share the session id and read its record.
-  for (const wave of ["33000000-0000-4000-8000-0000000000aa", null]) {
-    const worktree = addTaskWorktree();
-    const pi = session(worktree);
-    await recordTask({ id: "43000000-0000-4000-8000-0000000000aa", title: "Add task file", wave });
-    await pi.command(`start ${JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { branch: "main", maxRounds: 3 }, agents: TASK_AGENTS })}`);
-    writeFileSync(join(worktree, "task.txt"), "done\n");
-    expect(await pi.boundary()).toBe(true);
-    expect(pi.of("factory-commit-ask")).toHaveLength(1);
-    const refused = await pi.tool("commit_message", { title: "Add the task file", body: "" });
-    expect([refused.isError, refused.content[0].text]).toEqual([true, expect.stringContaining("title:")]);
-    expect((await pi.tool("commit_message", { title: "feat: add the task file", body: "- adds task.txt" })).isError).toBeUndefined();
-    expect(await pi.boundary()).toBe(false);
-    expect(pi.of("factory-commit-message")).toEqual([{ title: "feat: add the task file", body: "- adds task.txt" }]);
-    if (wave === null) expect((await readTask("43000000-0000-4000-8000-0000000000aa")).title).toBe("feat: add the task file");
-    await pi.emit("session_shutdown");
-    git(repo, "worktree", "remove", "--force", worktree);
-    git(repo, "branch", "-D", "task");
-  }
+// A task of a wave that is gone: its title reaches the task record, the wave's log refuses it. Null last: the later
+// tests of this file share the session id and read its record.
+test.each(["33000000-0000-4000-8000-0000000000aa", null])("a task in plain words of the wave %p passes with the title and bullets its coder hands over", async (wave) => {
+  const worktree = addTaskWorktree();
+  const pi = session(worktree);
+  pi.sessionManager.getEntries = () => pi.entries.map((entry) => ({ type: "custom", ...entry }));
+  await recordTask({ id: "43000000-0000-4000-8000-0000000000aa", title: "Add task file", wave });
+  await pi.command(`start ${JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { branch: "main", maxRounds: 3 }, agents: TASK_AGENTS })}`);
+  await pi.emit("before_agent_start", { messageType: "user", systemPromptOptions: { sections: {} } });
+  writeFileSync(join(worktree, "task.txt"), "done\n");
+  const report = { done: "task.txt is there", changes: ["adds task.txt"], open_points: [] };
+  const refused = await pi.tool("coder_done", report);
+  expect([refused.isError, refused.content[0].text]).toEqual([true, expect.stringContaining("title:")]);
+  expect((await pi.tool("coder_done", { ...report, title: "feat: add the task file" })).isError).toBeUndefined();
+  expect(await pi.boundary()).toBe(false);
+  expect(pi.states().at(-1)).toEndWith("/passed");
+  if (wave !== null) return;
+  expect((await readTask("43000000-0000-4000-8000-0000000000aa")).title).toBe("feat: add the task file");
+  await pi.settled();
+  await pi.until("done/merged");
+  expect(git(repo, "log", "-1", "--format=%B", "main")).toBe("feat: add the task file\n\n- adds task.txt");
 });
 
 test("a message refused because the wave task is done becomes a note of its wave", async () => {
@@ -392,7 +392,7 @@ describe("how a run ends", () => {
     await beginRun();
     writeFileSync(join(worktree, "task.txt"), "done\n");
     rmSync(join(worktree, "required.txt"));
-    const report = { done: "task.txt is there", open_points: [] };
+    const report = { done: "task.txt is there", changes: ["task.txt is new"], open_points: [] };
     // It fits the schema: only the receiver's check refuses it.
     const refused = await pi.tool("coder_done", { ...report, findings: [{ finding: "never-given", answer: "fixed", reason: "r" }] });
     expect([refused.isError, refused.content[0].text]).toEqual([true, expect.stringContaining("never-given")]);

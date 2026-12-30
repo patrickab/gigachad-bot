@@ -3,10 +3,11 @@
 Defines the data shapes the map viewer's server, static copy and browser code exchange.
 
 Consumes:
-- The map's page views and repository shapes, embedded unchanged in node pages and the static document
+- The map's view, index and repository shapes, from which the node pages and the static document are built
 
 Provides:
 - The contract for the graph, node pages, search index, embedded static document and loaded assets
+- A node page is a full map view without folder IDs; a directory page also has no test directories, and its imports are plain directory paths
 
 Invariants:
 - Types only, and only type imports: the browser bundle imports this file
@@ -27,6 +28,7 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/views/types.ts`](../views/types.ts.md)
 
 ## Imported by
 
@@ -50,20 +52,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MapGraph`](#interface-MapGraph) | interface | ×9 | ×19 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:33-43` |
-| [`MapNode`](#interface-MapNode) | type | ×6 | ×12 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:24` |
-| [`FileNode`](#interface-FileNode) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:14-18` |
-| [`NodePage`](#interface-NodePage) | type | ×3 | ×10 | A node's map view at detail "full": `full` and `interfaces` are present. | `packages/memory-store/ts/repo_map/visualize/types.ts:46` |
-| [`ViewerAssets`](#interface-ViewerAssets) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:75-83` |
-| [`DirectoryNode`](#interface-DirectoryNode) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:20-22` |
-| [`MapEdge`](#interface-MapEdge) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:26-31` |
-| [`SearchEntry`](#interface-SearchEntry) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:48-54` |
-| [`SearchIndex`](#interface-SearchIndex) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:56-60` |
-| [`StaticDocument`](#interface-StaticDocument) | interface | ×2 | ×5 | What a static copy holds in place of the server's answers. | `packages/memory-store/ts/repo_map/visualize/types.ts:63-73` |
+| [`MapGraph`](#interface-MapGraph) | interface | ×9 | ×19 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:34-44` |
+| [`MapNode`](#interface-MapNode) | type | ×6 | ×12 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:25` |
+| [`FileNode`](#interface-FileNode) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:15-19` |
+| [`NodePage`](#interface-NodePage) | type | ×3 | ×8 | A node's map view at detail "full" without folder IDs: `full` and `interfaces` are present. | `packages/memory-store/ts/repo_map/visualize/types.ts:55` |
+| [`ViewerAssets`](#interface-ViewerAssets) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:84-92` |
+| [`DirectoryNode`](#interface-DirectoryNode) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:21-23` |
+| [`DirectoryPage`](#interface-DirectoryPage) | type | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:52` |
+| [`MapEdge`](#interface-MapEdge) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:27-32` |
+| [`SearchEntry`](#interface-SearchEntry) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:57-63` |
+| [`SearchIndex`](#interface-SearchIndex) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:65-69` |
+| [`StaticDocument`](#interface-StaticDocument) | interface | ×2 | ×5 | What a static copy holds in place of the server's answers. | `packages/memory-store/ts/repo_map/visualize/types.ts:72-82` |
+| [`DirectoryPageFull`](#interface-DirectoryPageFull) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:46-50` |
 
 <a id="interface-MapGraph"></a>
 
-**`MapGraph`** · `packages/memory-store/ts/repo_map/visualize/types.ts:33-43` · interface · ×9 files · ×19 uses
+**`MapGraph`** · `packages/memory-store/ts/repo_map/visualize/types.ts:34-44` · interface · ×9 files · ×19 uses
 
 ```ts
 export interface MapGraph
@@ -71,7 +75,7 @@ export interface MapGraph
 
 <a id="interface-MapNode"></a>
 
-**`MapNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:24` · type · ×6 files · ×12 uses
+**`MapNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:25` · type · ×6 files · ×12 uses
 
 ```ts
 export type MapNode
@@ -79,7 +83,7 @@ export type MapNode
 
 <a id="interface-FileNode"></a>
 
-**`FileNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:14-18` · interface · ×3 files · ×5 uses
+**`FileNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:15-19` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface FileNode extends NodeBase
@@ -87,17 +91,17 @@ export interface FileNode extends NodeBase
 
 <a id="interface-NodePage"></a>
 
-**`NodePage`** · `packages/memory-store/ts/repo_map/visualize/types.ts:46` · type · ×3 files · ×10 uses
+**`NodePage`** · `packages/memory-store/ts/repo_map/visualize/types.ts:55` · type · ×3 files · ×8 uses
 
 ```ts
 export type NodePage
 ```
 
-A node's map view at detail "full": `full` and `interfaces` are present.
+A node's map view at detail "full" without folder IDs: `full` and `interfaces` are present.
 
 <a id="interface-ViewerAssets"></a>
 
-**`ViewerAssets`** · `packages/memory-store/ts/repo_map/visualize/types.ts:75-83` · interface · ×3 files · ×5 uses
+**`ViewerAssets`** · `packages/memory-store/ts/repo_map/visualize/types.ts:84-92` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface ViewerAssets
@@ -105,15 +109,23 @@ export interface ViewerAssets
 
 <a id="interface-DirectoryNode"></a>
 
-**`DirectoryNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:20-22` · interface · ×2 files · ×2 uses
+**`DirectoryNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:21-23` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface DirectoryNode extends NodeBase
 ```
 
+<a id="interface-DirectoryPage"></a>
+
+**`DirectoryPage`** · `packages/memory-store/ts/repo_map/visualize/types.ts:52` · type · ×2 files · ×2 uses
+
+```ts
+export type DirectoryPage
+```
+
 <a id="interface-MapEdge"></a>
 
-**`MapEdge`** · `packages/memory-store/ts/repo_map/visualize/types.ts:26-31` · interface · ×2 files · ×5 uses
+**`MapEdge`** · `packages/memory-store/ts/repo_map/visualize/types.ts:27-32` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface MapEdge
@@ -121,7 +133,7 @@ export interface MapEdge
 
 <a id="interface-SearchEntry"></a>
 
-**`SearchEntry`** · `packages/memory-store/ts/repo_map/visualize/types.ts:48-54` · interface · ×2 files · ×4 uses
+**`SearchEntry`** · `packages/memory-store/ts/repo_map/visualize/types.ts:57-63` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface SearchEntry
@@ -129,7 +141,7 @@ export interface SearchEntry
 
 <a id="interface-SearchIndex"></a>
 
-**`SearchIndex`** · `packages/memory-store/ts/repo_map/visualize/types.ts:56-60` · interface · ×2 files · ×5 uses
+**`SearchIndex`** · `packages/memory-store/ts/repo_map/visualize/types.ts:65-69` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface SearchIndex
@@ -137,10 +149,18 @@ export interface SearchIndex
 
 <a id="interface-StaticDocument"></a>
 
-**`StaticDocument`** · `packages/memory-store/ts/repo_map/visualize/types.ts:63-73` · interface · ×2 files · ×5 uses
+**`StaticDocument`** · `packages/memory-store/ts/repo_map/visualize/types.ts:72-82` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface StaticDocument
 ```
 
 What a static copy holds in place of the server's answers.
+
+<a id="interface-DirectoryPageFull"></a>
+
+**`DirectoryPageFull`** · `packages/memory-store/ts/repo_map/visualize/types.ts:46-50` · interface · ×1 files · ×2 uses
+
+```ts
+export interface DirectoryPageFull extends Omit<DirectoryFull, "subdirectories" | "importsFrom" | "importedBy">
+```

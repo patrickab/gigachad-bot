@@ -6,11 +6,11 @@ Writes pass through here so that every overview is validated and stored with the
 
 Consumes:
 - The module tree and file headers of a commit, HEAD by default
-- The stored overview versions of the directory and of every directory below it
+- The stored overview versions of the directory and of every directory below it, a renamed directory's from its earlier path
 
 Provides:
 - The result of writing or confirming an overview; a refusal answers the version the writer's tree shows, with its stale reasons
-- The overview each directory shows in a tree (the closest stored version) and its stale reasons, used by the whole-map reads, so reads and writes follow one rule
+- The overview each directory shows in a tree (the closest stored version), its stale reasons and, for a renamed directory, the earlier path, used by the whole-map reads, so reads and writes follow one rule
 - The one author check for overview and note writes
 
 Invariants:
@@ -25,6 +25,7 @@ State:
 
 Facts:
 - A write opens the overview logs and reads the headers of the whole subtree, so a damaged overview log below a directory fails it
+- A carried overview is stored under the new path by a confirm, or a write, naming its version as base
 - Where-to-change rows are part of both the stored and the shown text
 - The parents' staleness compares that stored text, so changing only a where-to-change row makes the parent's overview stale
 - A description is limited to 4,000 characters and may be empty
@@ -60,21 +61,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeOverview`](#interface-writeOverview) | function | ×3 | ×2 | Store a new overview of a directory, written by a reader of the version `base`; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:260-267` |
-| [`changeRowLine`](#interface-changeRowLine) | function | ×2 | ×2 | One where-to-change row as readers see it: the change, then its paths. | `packages/memory-store/ts/repo_map/pages/page.ts:250-252` |
+| [`writeOverview`](#interface-writeOverview) | function | ×3 | ×2 | Store a new overview of a directory, written by a reader of the version `base`; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:255-262` |
+| [`changeRowLine`](#interface-changeRowLine) | function | ×2 | ×2 | One where-to-change row as readers see it: the change, then its paths. | `packages/memory-store/ts/repo_map/pages/page.ts:245-247` |
 | [`MAX_TEXT_CHARACTERS`](#interface-MAX_TEXT_CHARACTERS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/pages/page.ts:35` |
-| [`checkAuthor`](#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line. | `packages/memory-store/ts/repo_map/pages/page.ts:179-182` |
-| [`confirmOverview`](#interface-confirmOverview) | function | ×1 | ×0 | Store that the version `base` still holds: a new version with its text and parts, not stale; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:270-273` |
+| [`checkAuthor`](#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line. | `packages/memory-store/ts/repo_map/pages/page.ts:174-177` |
+| [`confirmOverview`](#interface-confirmOverview) | function | ×1 | ×0 | Store that the version `base` still holds: a new version with its text and parts, not stale; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:265-268` |
 | [`directoriesFrom`](#interface-directoriesFrom) | function | ×1 | ×2 | `directory` and every directory of `tree` below it, sorted. | `packages/memory-store/ts/repo_map/pages/page.ts:90-93` |
 | [`directoryContentsOf`](#interface-directoryContentsOf) | function | ×1 | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). | `packages/memory-store/ts/repo_map/pages/page.ts:96-104` |
-| [`isOneLine`](#interface-isOneLine) | function | ×1 | ×2 | Whether `value` holds text and, once trimmed, no line break. | `packages/memory-store/ts/repo_map/pages/page.ts:173-176` |
-| [`overviewWithReasons`](#interface-overviewWithReasons) | function | ×1 | ×1 | The overview of `directory` in `overviews` with its stale reasons for `contents`; null when it has none. | `packages/memory-store/ts/repo_map/pages/page.ts:163-170` |
+| [`isOneLine`](#interface-isOneLine) | function | ×1 | ×2 | Whether `value` holds text and, once trimmed, no line break. | `packages/memory-store/ts/repo_map/pages/page.ts:168-171` |
+| [`overviewWithReasons`](#interface-overviewWithReasons) | function | ×1 | ×1 | The overview of `directory` in `overviews` with its stale reasons for `contents`; null when it has none. | `packages/memory-store/ts/repo_map/pages/page.ts:158-165` |
 | [`overviewsForTree`](#interface-overviewsForTree) | function | ×1 | ×1 | The overview each directory of `versionsByDirectory` shows in `tree`; a directory missing there counts as having none,… | `packages/memory-store/ts/repo_map/pages/page.ts:129-143` |
 | [`DirectoryContents`](#interface-DirectoryContents) | interface | ×0 | ×0 | The own files of a directory with their headers, and its child directories. | `packages/memory-store/ts/repo_map/pages/page.ts:38-41` |
 
 <a id="interface-writeOverview"></a>
 
-**`writeOverview`** · `packages/memory-store/ts/repo_map/pages/page.ts:260-267` · function · ×3 files · ×2 uses
+**`writeOverview`** · `packages/memory-store/ts/repo_map/pages/page.ts:255-262` · function · ×3 files · ×2 uses
 
 ```ts
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult>
@@ -84,7 +85,7 @@ Store a new overview of a directory, written by a reader of the version `base`; 
 
 <a id="interface-changeRowLine"></a>
 
-**`changeRowLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:250-252` · function · ×2 files · ×2 uses
+**`changeRowLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:245-247` · function · ×2 files · ×2 uses
 
 ```ts
 export function changeRowLine({ change, paths }: ChangeRow): string
@@ -102,7 +103,7 @@ export const MAX_TEXT_CHARACTERS
 
 <a id="interface-checkAuthor"></a>
 
-**`checkAuthor`** · `packages/memory-store/ts/repo_map/pages/page.ts:179-182` · function · ×1 files · ×2 uses
+**`checkAuthor`** · `packages/memory-store/ts/repo_map/pages/page.ts:174-177` · function · ×1 files · ×2 uses
 
 ```ts
 export function checkAuthor(author: Author): void
@@ -112,7 +113,7 @@ Throws `invalid_author` unless role and id are each one non-empty line.
 
 <a id="interface-confirmOverview"></a>
 
-**`confirmOverview`** · `packages/memory-store/ts/repo_map/pages/page.ts:270-273` · function · ×1 files · ×0 uses
+**`confirmOverview`** · `packages/memory-store/ts/repo_map/pages/page.ts:265-268` · function · ×1 files · ×0 uses
 
 ```ts
 export async function confirmOverview(confirm: OverviewConfirm): Promise<WriteResult>
@@ -146,7 +147,7 @@ The contents of `directory` in `tree`, each own file with its header from `heade
 
 <a id="interface-isOneLine"></a>
 
-**`isOneLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:173-176` · function · ×1 files · ×2 uses
+**`isOneLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:168-171` · function · ×1 files · ×2 uses
 
 ```ts
 export function isOneLine(value: string): boolean
@@ -156,7 +157,7 @@ Whether `value` holds text and, once trimmed, no line break.
 
 <a id="interface-overviewWithReasons"></a>
 
-**`overviewWithReasons`** · `packages/memory-store/ts/repo_map/pages/page.ts:163-170` · function · ×1 files · ×1 uses
+**`overviewWithReasons`** · `packages/memory-store/ts/repo_map/pages/page.ts:158-165` · function · ×1 files · ×1 uses
 
 ```ts
 export function overviewWithReasons(

@@ -82,10 +82,10 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`GitError`](#interface-GitError) | class | ×14 | ×28 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
 | [`git_text`](#interface-git_text) | function | ×11 | ×24 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
-| [`run_git`](#interface-run_git) | function | ×6 | ×9 | Run git in *directory*, with *env* added to the inherited environment. | `src/lib/foundation/git.py:39-59` |
+| [`run_git`](#interface-run_git) | function | ×6 | ×10 | Run git in *directory*, with *env* added to the inherited environment. | `src/lib/foundation/git.py:39-59` |
 | [`main_checkout`](#interface-main_checkout) | function | ×4 | ×6 | The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree. | `src/lib/foundation/git.py:121-132` |
 | [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×4 | ×4 | `main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir. | `src/lib/foundation/git.py:139-164` |
-| [`git_ok`](#interface-git_ok) | function | ×3 | ×4 |  | `src/lib/foundation/git.py:113-118` |
+| [`git_ok`](#interface-git_ok) | function | ×3 | ×3 |  | `src/lib/foundation/git.py:113-118` |
 | [`repository_top`](#interface-repository_top) | function | ×2 | ×4 | The top of the work tree that holds *directory*, None outside one. | `src/lib/foundation/git.py:178-183` |
 | [`snapshot_tree`](#interface-snapshot_tree) | function | ×2 | ×2 | The git tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:82-97` |
 | [`DEFAULT_TIMEOUT_SECONDS`](#interface-DEFAULT_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/foundation/git.py:20` |
@@ -118,7 +118,7 @@ What git prints in *directory*, *errors* as in `run_git`. Any failure raises Git
 
 <a id="interface-run_git"></a>
 
-**`run_git`** · `src/lib/foundation/git.py:39-59` · function · ×6 files · ×9 uses
+**`run_git`** · `src/lib/foundation/git.py:39-59` · function · ×6 files · ×10 uses
 
 ```python
 def run_git(
@@ -163,7 +163,7 @@ A later change of `core.bare` or `core.worktree` goes unnoticed.
 
 <a id="interface-git_ok"></a>
 
-**`git_ok`** · `src/lib/foundation/git.py:113-118` · function · ×3 files · ×4 uses
+**`git_ok`** · `src/lib/foundation/git.py:113-118` · function · ×3 files · ×3 uses
 
 ```python
 def git_ok(directory: Path, *args: str) -> bool

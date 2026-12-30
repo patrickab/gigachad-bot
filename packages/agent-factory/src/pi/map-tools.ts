@@ -49,5 +49,5 @@ const registerRead = mapTool(SUPERVISOR_MAP_READ);
 
 /** A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD. */
 export function registerSupervisorMapRead(pi: ExtensionAPI): void {
-  registerRead(pi, "map_read", async (ctx) => mapLocation(ctx.cwd, await headCommit(ctx.cwd)));
+  registerRead(pi, "map_read", async (ctx) => ({ ...(await mapLocation(ctx.cwd, await headCommit(ctx.cwd))), session: ctx.sessionManager.getSessionId() }));
 }

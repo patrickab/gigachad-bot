@@ -1,8 +1,8 @@
 # `packages/memory-store/ts/repo_map/explore/explain-pass.ts`
 
-The exploring pass that has explainer agents judge each due finding against the source and rate or close it.
+The exploring pass that has explainers, big-tier scouts, judge each due finding against the source and rate or close it.
 
-An exploration is a recorded search for problems in a repository; other passes record findings, this one has a second kind of agent, the explainer, check those whose judgement is due.
+An exploration is a recorded search for problems in a repository. Other passes record findings; this one sends fresh scouts of the big model tier, here called explainers, to check those whose judgement is due.
 
 Consumes:
 - The exploration plugin, which decides what is due, words an explainer's request, reads its answer and applies it

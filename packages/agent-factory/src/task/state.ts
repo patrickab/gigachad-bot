@@ -9,8 +9,8 @@
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
  *   keep the full detail, and a shortened text names where to find it
  */
-import { isRejecting, type CoderDone, type EarlierFinding, type Finding, type FindingRuling } from "agent-definitions/contracts";
-import type { CommitMessage } from "./commitmsg.ts";
+import { isRejecting, type CoderDone, type EarlierFinding, type Finding, type FindingRuling, type Reads } from "agent-definitions/contracts";
+import { isCommitTitle, storedCommitMessage, type CommitMessage } from "./commitmsg.ts";
 import type { HandOverId } from "../agents/hand-over.ts";
 import type { DecisionAsk, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
@@ -67,6 +67,8 @@ export interface StartPayload extends Pick<TaskData, "request" | "title" | "sett
   prefix?: string;
   /** Only in the payload: the wave task's files, whose directories the coder's first message maps. */
   files?: string[];
+  /** Only in the payload: what the coder's first message holds beside its files. */
+  reads?: Reads;
   /** A conflict task's: the commit its merge brings into the target branch, as a further parent of its commit. */
   mergesIn?: string;
   /** Only in the payload: the memory-store plan the coder's map uses are recorded in; none for a standalone task. */
@@ -97,6 +99,8 @@ export type RecordedReview = Omit<ReviewData, "findings"> & { findings: readonly
 export interface MergeIntentData {
   commit: string;
   before: string;
+  /** Only of a `CleanLanding`: the commit of each of its goals below `commit`, in their order. */
+  goalCommits?: readonly string[];
 }
 
 /**
@@ -116,7 +120,7 @@ export function spentUntil(snapshot: Snapshot, interrupted: boolean, now: string
 }
 
 /** The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise it with every change of Snapshot or of the summary. */
-export const SNAPSHOT_VERSION = 20;
+export const SNAPSHOT_VERSION = 21;
 
 /** What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. */
 export interface Snapshot {
@@ -156,7 +160,7 @@ export interface Snapshot {
   mergedConfig?: boolean;
   /** What the last landing's push did (`factory-push`). */
   push?: string;
-  /** The coder's commit message for the next merge (`factory-commit-message`), null when the task title is used; a successful merge clears it. */
+  /** The message of the next merge's commit, from the coder's last hand-over with `changes`; null when the task title is used. A successful merge clears it. */
   commitMessage: CommitMessage | null;
   /** The coder's open question while the task is `waiting_answer`, else absent. */
   question?: string;
@@ -177,7 +181,7 @@ export interface Snapshot {
 }
 
 export const FEEDBACK_TYPE = "factory-feedback";
-/** The `custom_message` that asks the coder for the commit message once the last round passed. */
+/** The `custom_message` with which earlier releases asked the coder for the commit message. */
 export const COMMIT_ASK_TYPE = "factory-commit-ask";
 /** The prompt of `/factory retry`. */
 export const RETRY_PROMPT = "Continue the task. If a problem was reported above, fix it. Then stop.";
@@ -193,6 +197,7 @@ export interface EntryData {
   "factory-merge-intent": MergeIntentData;
   "factory-merge": MergeData;
   "factory-state": StateData;
+  /** The coder's answer to `COMMIT_ASK_TYPE`, in logs of earlier releases. */
   "factory-commit-message": CommitMessage;
   /** A hand-over of the coder, once per accepted id. */
   "factory-hand-over": { id: HandOverId; round: number; value: CoderDone };
@@ -223,15 +228,7 @@ export interface FeedbackDraft {
   details: { round: number; trigger: Trigger };
 }
 
-export interface CommitAskDraft {
-  type: "custom_message";
-  customType: typeof COMMIT_ASK_TYPE;
-  content: string;
-  display: true;
-  details: { round: number };
-}
-
-export type Draft = EntryDraft | FeedbackDraft | CommitAskDraft;
+export type Draft = EntryDraft | FeedbackDraft;
 
 const RUN_TRIGGERS: readonly RoundTrigger[] = ["start", "message", "retry"];
 
@@ -242,6 +239,15 @@ function failedGateText(gate: GateData): string | null {
   if (gate.exitCode === 0 && !gate.killed) return null;
   const tail = gate.outputTail.trimEnd();
   return `${gate.argv.join(" ")} (${gate.killed ? "killed" : `exit ${String(gate.exitCode)}`})${tail === "" ? "" : `\n${tail}`}`;
+}
+
+/** Whether the task's own title is its next commit's. A follow-up run on a merged task is a commit of its own: the title named the first one. */
+const isTaskTitleOfCommit = ({ task, mergedCommit }: Snapshot): boolean => mergedCommit === null && isCommitTitle(task.title);
+
+/** The title of the task's next commit as far as it is known; null: its coder has to give one. */
+export function commitTitle(snapshot: Snapshot): string | null {
+  const title = isTaskTitleOfCommit(snapshot) ? snapshot.task.title : snapshot.commitMessage?.title;
+  return title !== undefined && isCommitTitle(title) ? title : null;
 }
 
 const REDUCERS: { [K in EntryType]: Reducer<K> } = {
@@ -278,7 +284,7 @@ const REDUCERS: { [K in EntryType]: Reducer<K> } = {
       mergeIntent: null,
       failure: ok ? null : (snapshot.failure ?? error),
       mergedCommit: ok && commit ? commit : snapshot.mergedCommit,
-      // A message is the merge's own: a follow-up run on the done task gets asked for a new one.
+      // A message is the merge's own: a follow-up run on the done task gives a new one.
       commitMessage: ok ? null : snapshot.commitMessage,
       ...(ok ? { mergedFiles: files, mergedConfig: config } : {}),
     },
@@ -289,8 +295,14 @@ const REDUCERS: { [K in EntryType]: Reducer<K> } = {
   },
   "factory-commit-message": (snapshot, commitMessage) => snapshot && { ...snapshot, commitMessage },
   "factory-question": (snapshot, { text, ask, message }) => snapshot && { ...snapshot, question: text, ask, questionMessage: message },
-  // It changes nothing of the task's state: its readers take it from the entries.
-  "factory-hand-over": (snapshot) => snapshot,
+  // Its other fields are for readers of the entries.
+  "factory-hand-over": (snapshot, { value: { changes, title: givenTitle, changelog } }) => {
+    if (!snapshot || changes === undefined) return snapshot;
+    const { task, commitMessage } = snapshot;
+    const title = isTaskTitleOfCommit(snapshot) ? task.title : (givenTitle ?? commitMessage?.title);
+    // Without a title nothing changed so far: the task's own must not pass for one the coder gave (`commitTitle`).
+    return { ...snapshot, commitMessage: title === undefined ? null : storedCommitMessage(title, changes, changelog) };
+  },
   "factory-note": (snapshot, note) => snapshot && { ...snapshot, notes: [...(snapshot.notes ?? []), note] },
   // Its text is for `followUpMessages`, which reads the entries.
   "factory-message": (snapshot, { message }) =>
@@ -459,6 +471,6 @@ export const START_PREFIX = "/factory start ";
 export function parseStartPayload(text: string): StartPayload {
   const raw = JSON.parse(text) as Partial<StartPayload> | null;
   if (typeof raw?.request !== "string" || raw.request.trim() === "" || typeof raw.title !== "string" || raw.title.trim() === "" || !raw.settings || !raw.agents) throw new Error("the payload needs a request, a title, settings and agents");
-  const { request, title, settings, agents, prefix, files, mergesIn, plan, role } = raw;
-  return { request, title, settings, agents, ...(prefix?.trim() ? { prefix } : {}), ...(files?.length ? { files } : {}), ...(mergesIn ? { mergesIn } : {}), ...(plan ? { plan } : {}), ...(role ? { role } : {}) };
+  const { request, title, settings, agents, prefix, files, reads, mergesIn, plan, role } = raw;
+  return { request, title, settings, agents, ...(prefix?.trim() ? { prefix } : {}), ...(files?.length ? { files } : {}), ...(reads?.length ? { reads } : {}), ...(mergesIn ? { mergesIn } : {}), ...(plan ? { plan } : {}), ...(role ? { role } : {}) };
 }

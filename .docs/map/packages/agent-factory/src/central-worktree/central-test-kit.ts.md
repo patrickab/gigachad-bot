@@ -51,7 +51,6 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CHECKOUT_TASK`](#interface-CHECKOUT_TASK) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:146` |
-| [`COMMITS_REF`](#interface-COMMITS_REF) | constant | ×0 | ×0 | The ref a landing of `landingOf` keeps the branch's commits under. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:165` |
 | [`FORK_BRANCH`](#interface-FORK_BRANCH) | constant | ×0 | ×0 | The branch of the forks made by hand (`forkOf`); one of `makeCentral` has a name of its own. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:87` |
 | [`KINDS`](#interface-KINDS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:32` |
 | [`RecordedProofEnd`](#interface-RecordedProofEnd) | type | ×0 | ×0 | How a recorded proof ended: passed, failed by its gate or by its environment, or not at all (its runner is dead). | `packages/agent-factory/src/central-worktree/central-test-kit.ts:115` |
@@ -62,11 +61,12 @@ Facts:
 | [`forkOf`](#interface-forkOf) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:89-97` |
 | [`heldSlots`](#interface-heldSlots) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:104` |
 | [`isCheckedOut`](#interface-isCheckedOut) | constant | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/central-test-kit.ts:103` |
-| [`landingOf`](#interface-landingOf) | function | ×0 | ×0 | What a kind would supply to land `central` as `feat: landed`, under the factory.yaml of its target. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:184-196` |
+| [`landingOf`](#interface-landingOf) | function | ×0 | ×0 | What a kind would supply to land `central` as `feat: landed`, under the factory.yaml of its target. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:187-199` |
 | [`makeCentral`](#interface-makeCentral) | function | ×0 | ×0 | A new central branch at the tip of `target`, a branch of `repo` with a `factory.yaml`; its record is open. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:35-45` |
-| [`makeCentralWithWork`](#interface-makeCentralWithWork) | function | ×0 | ×0 | A central branch forked from `target` with two commits: `b.txt` and `c.txt`. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:168-173` |
+| [`makeCentralWithWork`](#interface-makeCentralWithWork) | function | ×0 | ×0 | A central branch forked from `target` with two commits: `b.txt` and `c.txt`. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:165-167` |
 | [`makeTaskCheckout`](#interface-makeTaskCheckout) | function | ×0 | ×0 | A repo on `main` holding `README.md` and `other.txt`, and a worktree on `CHECKOUT_TASK`'s branch off it. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:149-157` |
 | [`makeWaveOfPlan`](#interface-makeWaveOfPlan) | constant | ×0 | ×0 | A new wave of `plan` on its branch. A sync run finds a plan only through the waves that name it. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:59` |
+| [`makeWaveOfPlanWithWork`](#interface-makeWaveOfPlanWithWork) | constant | ×0 | ×0 | A wave of the new plan `plan` with the two commits of `makeCentralWithWork`. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:170` |
 | [`recordAsWaveMerge`](#interface-recordAsWaveMerge) | function | ×0 | ×0 | Records that a wave's merge produced `commitId`: a target's gate is green on it without a proof. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:135-142` |
 | [`recordProof`](#interface-recordProof) | function | ×0 | ×0 | Records a proof of `commitId` that ended as `end`, without running one; its id. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:120-130` |
 | [`recordedFork`](#interface-recordedFork) | constant | ×0 | ×0 | Makes `fork` with a record step that succeeds; answers the branch the step was given. | `packages/agent-factory/src/central-worktree/central-test-kit.ts:100` |
@@ -78,16 +78,6 @@ Facts:
 ```ts
 export const CHECKOUT_TASK
 ```
-
-<a id="interface-COMMITS_REF"></a>
-
-**`COMMITS_REF`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:165` · constant · ×0 files · ×0 uses
-
-```ts
-export const COMMITS_REF
-```
-
-The ref a landing of `landingOf` keeps the branch's commits under.
 
 <a id="interface-FORK_BRANCH"></a>
 
@@ -179,7 +169,7 @@ export const isCheckedOut
 
 <a id="interface-landingOf"></a>
 
-**`landingOf`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:184-196` · function · ×0 files · ×0 uses
+**`landingOf`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:187-199` · function · ×0 files · ×0 uses
 
 ```ts
 export async function landingOf(central: CentralBranch): Promise<CentralLanding>
@@ -199,7 +189,7 @@ A new central branch at the tip of `target`, a branch of `repo` with a `factory.
 
 <a id="interface-makeCentralWithWork"></a>
 
-**`makeCentralWithWork`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:168-173` · function · ×0 files · ×0 uses
+**`makeCentralWithWork`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:165-167` · function · ×0 files · ×0 uses
 
 ```ts
 export async function makeCentralWithWork(kind: CentralKind, repo: string, target = "main"): Promise<CentralBranch>
@@ -226,6 +216,16 @@ export const makeWaveOfPlan
 ```
 
 A new wave of `plan` on its branch. A sync run finds a plan only through the waves that name it.
+
+<a id="interface-makeWaveOfPlanWithWork"></a>
+
+**`makeWaveOfPlanWithWork`** · `packages/agent-factory/src/central-worktree/central-test-kit.ts:170` · constant · ×0 files · ×0 uses
+
+```ts
+export const makeWaveOfPlanWithWork
+```
+
+A wave of the new plan `plan` with the two commits of `makeCentralWithWork`.
 
 <a id="interface-recordAsWaveMerge"></a>
 

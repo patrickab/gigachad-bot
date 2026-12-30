@@ -74,6 +74,7 @@ const USAGE: Spec<Usage> = {
 const AGENT_LAUNCH: Spec<AgentLaunch> = { fields: { tier: "string", model: "string", thinking: { nullable: "string" } } }
 const UNKNOWN: Spec<Unknown> = { fields: { kind: "string", id: "string", why: "string" } }
 const STRINGS = { array: "string" } as const
+const READS = { array: { fields: { path: "string", full: { optional: "boolean" } } } } as const
 const FINDING_FIELDS = {
   file: "string", line: { nullable: "number" }, text: "string",
   id: { optional: "string" }, claim: { optional: "string" },
@@ -94,7 +95,7 @@ const WAVE: Spec<WaveView> = {
   fields: {
     id: "string", repo: "string", tag: "string", plan: { nullable: "string" }, title: "string",
     request: { optional: "string" }, goal: { optional: "string" }, thinking: { optional: "string" },
-    specifications: { optional: STRINGS }, branch: "string", target: "string", proof: { optional: "string" },
+    specifications: { optional: STRINGS }, reads: { optional: READS }, branch: "string", target: "string", proof: { optional: "string" },
     dependencies: { optional: { array: { fields: { repo: "string", commit: "string" } } } },
     origin: { nullable: "string" }, createdAt: "string", after: STRINGS, stackedOn: STRINGS, stage: "string", stages: STRINGS,
     reason: { nullable: "string" }, detail: { nullable: "string" }, running: "boolean", interrupted: "boolean",
@@ -201,8 +202,9 @@ const ARCHITECT: Spec<ArchitectView> = {
         fields: {
           id: "string", at: "string", origin: { nullable: "string" }, state: "string", error: { nullable: "string" },
           specifications: {
-            array: { fields: { specification: "string", provides: STRINGS, consumes: STRINGS } },
+            array: { fields: { specification: "string", provides: STRINGS, consumes: STRINGS, reads: { optional: READS } } },
           },
+          proposals: STRINGS, goalConflicts: { array: { fields: { goals: STRINGS, conflict: "string" } } },
         },
       },
     },

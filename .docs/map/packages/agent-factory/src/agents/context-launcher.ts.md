@@ -13,6 +13,7 @@ Consumes:
 
 Provides:
 - System prompt, first message and the record of each part, for any launch context
+- A part about a tool the launch withholds is left out
 - The kind of each part (map, contracts, system prompt, brief, other) for the run facts
 - The text of the user's story format for whoever asks an agent for a text in it, null when the file is missing
 
@@ -26,7 +27,7 @@ Facts:
 - A faulty role definition fails the compose of every launch outside the fast lane
 - A fixed text is identified by comparing its value with the prompts module's exports: a text that is no export throws
 - A role without a fast-lane prompt throws when composed for the fast lane
-- Bun's homedir() reads HOME once at startup, so a test of the story format needs a process of its own
+- Bun reads HOME once at startup, so a test of the story format needs a process of its own
 
 ## Directory
 
@@ -51,8 +52,6 @@ Facts:
 - [`packages/agent-factory/src/agents/scout-runner.ts`](scout-runner.ts.md)
 - [`packages/agent-factory/src/agents/thread-launch.ts`](thread-launch.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
-- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
-- [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/ops.ts`](../task/ops.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
@@ -64,16 +63,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`compose`](#interface-compose) | function | ×10 | ×10 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:150-161` |
-| [`ContextInput`](#interface-ContextInput) | type | ×2 | ×2 | The named inputs a launcher supplies. | `packages/agent-factory/src/agents/context-launcher.ts:34-65` |
-| [`factParts`](#interface-factParts) | function | ×2 | ×2 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:145-147` |
+| [`compose`](#interface-compose) | function | ×8 | ×8 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:154-165` |
+| [`ContextInput`](#interface-ContextInput) | type | ×2 | ×2 | The named inputs a launcher supplies. | `packages/agent-factory/src/agents/context-launcher.ts:34-62` |
+| [`factParts`](#interface-factParts) | function | ×2 | ×2 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:149-151` |
 | [`storyFormat`](#interface-storyFormat) | function | ×2 | ×2 | The text of `~/.agents/prompts/story-format.md`, null when the file is missing. | `packages/agent-factory/src/agents/context-launcher.ts:29-31` |
-| [`ContextInputs`](#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:72` |
-| [`ContextPart`](#interface-ContextPart) | type | ×1 | ×13 |  | `packages/agent-factory/src/agents/context-launcher.ts:67-70` |
+| [`ContextInputs`](#interface-ContextInputs) | type | ×1 | ×1 | `withheldTools`: the factory tools of the role's row this launch is not offered. | `packages/agent-factory/src/agents/context-launcher.ts:72` |
+| [`ContextPart`](#interface-ContextPart) | type | ×1 | ×14 | `neededTool`: the factory tool the part is about; the part is left out of a launch that withholds it. | `packages/agent-factory/src/agents/context-launcher.ts:65-69` |
 
 <a id="interface-compose"></a>
 
-**`compose`** · `packages/agent-factory/src/agents/context-launcher.ts:150-161` · function · ×10 files · ×10 uses
+**`compose`** · `packages/agent-factory/src/agents/context-launcher.ts:154-165` · function · ×8 files · ×8 uses
 
 ```ts
 export async function compose(role: ContextRole, inputs: ContextInputs): Promise<{ system: string; first: string; parts: ContextPartRecord[] }>
@@ -83,7 +82,7 @@ The `role`'s system prompt and first message from `inputs`, and their parts.
 
 <a id="interface-ContextInput"></a>
 
-**`ContextInput`** · `packages/agent-factory/src/agents/context-launcher.ts:34-65` · type · ×2 files · ×2 uses
+**`ContextInput`** · `packages/agent-factory/src/agents/context-launcher.ts:34-62` · type · ×2 files · ×2 uses
 
 ```ts
 export type ContextInput
@@ -93,7 +92,7 @@ The named inputs a launcher supplies.
 
 <a id="interface-factParts"></a>
 
-**`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:145-147` · function · ×2 files · ×2 uses
+**`factParts`** · `packages/agent-factory/src/agents/context-launcher.ts:149-151` · function · ×2 files · ×2 uses
 
 ```ts
 export function factParts(parts: readonly ContextPartRecord[]): PromptPart[]
@@ -119,10 +118,14 @@ The text of `~/.agents/prompts/story-format.md`, null when the file is missing.
 export type ContextInputs
 ```
 
+`withheldTools`: the factory tools of the role's row this launch is not offered.
+
 <a id="interface-ContextPart"></a>
 
-**`ContextPart`** · `packages/agent-factory/src/agents/context-launcher.ts:67-70` · type · ×1 files · ×13 uses
+**`ContextPart`** · `packages/agent-factory/src/agents/context-launcher.ts:65-69` · type · ×1 files · ×14 uses
 
 ```ts
 export type ContextPart
 ```
+
+`neededTool`: the factory tool the part is about; the part is left out of a launch that withholds it.

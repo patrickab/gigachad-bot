@@ -7,6 +7,8 @@
  *   builds-on order (`planStoresInLandingOrder`)
  * - While links of the plan's goals hold back one of its stores (`upstreamsHolding`, contract wave-links) none lands, and
  *   nothing is recorded or told: the start of the due plans, run after every landing and by the sweep, wakes the plan again
+ * - A landing refused because the plan has no commit message ends the sequence like a held back one: the landing told the
+ *   supervisor itself, and the write of the message wakes the plan again
  * - An interrupted landing (`unfinishedLanding`) is finished first, also of a store that counts as landed and while a
  *   later wave of the plan is open
  * - The plan's dependency checkouts are removed only once every store has landed (`isPlanLanded`), never from what
@@ -30,7 +32,7 @@ import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, readWave } from "../wave/wave-store.ts";
 import { targetMoved } from "../central-worktree/central.ts";
-import type { LandPlanStore, PlanLanding } from "./plan-landing.ts";
+import { MissingPlanMessageError, type LandPlanStore, type PlanLanding } from "./plan-landing.ts";
 import { landingFailureText, noteFailureOnce } from "./plan-notes.ts";
 
 /**
@@ -98,6 +100,7 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
     try {
       landing = await landPlanStore(store.plan, { origin, env: undefined });
     } catch (error) {
+      if (error instanceof MissingPlanMessageError) return false;
       await noteToSupervisor(fold.id, landingFailureText(store, error), null, "plan_failed");
       return false;
     }

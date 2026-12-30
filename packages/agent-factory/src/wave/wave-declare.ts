@@ -1,5 +1,6 @@
 /**
- * Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params.
+ * Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params; both answer
+ * the given tasks' paths in `files` and `reads` that the wave's code does not hold yet (`newPaths`).
  * - `declareWave` declares a wave in full or not at all: a step that fails leaves no branch, no record, no task. What
  *   the undo cannot remove is named in the thrown error
  * - A plan's wave that gets a gate proof starts on its central branch synced with the plan's target
@@ -19,6 +20,7 @@
  *   declared without them gets its plan store's (`storeDependencies`)
  */
 import { realpath, rm } from "node:fs/promises";
+import type { Reads } from "agent-definitions/contracts";
 import { cleanUpCentral, forkCentral, proveCentral, type LandedCommits } from "../central-worktree/central.ts";
 import { waveContracts } from "./contracts.ts";
 import { cancelTask, findTask } from "./wave-task-steps.ts";
@@ -31,11 +33,12 @@ import type { PlanState, StoredSettings, ThinkingLevel, WaveDeclaration, WaveDep
 import { loadSettings } from "../base/config.ts";
 import { registeredRepos } from "../base/home.ts";
 import { resolveSettings, roleModel, coderModels } from "../base/settings.ts";
-import { requireConventionalTitle } from "../task/commitmsg.ts";
+import { requireCommitTitle, requireConventionalTitle } from "../task/commitmsg.ts";
 import { attemptUndo, FactoryError, ifMissing, isRecord, nonEmpty, oneLine, short, withLeftovers } from "../base/util.ts";
 import { waveCentral, waveClosed, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, findWave, listWaves, readWave, removeWave, planNameOf, pokeWaveRunner, stopWaveRunners, storeDependencies, waveDir, waveRecords } from "./wave-store.ts";
-import { checkTaskGraph, isOpenTask, unreachableKeys, validateTaskSpecs, checkFileOverlaps, type TaskStates } from "./wave-tasks.ts";
+import { checkTaskGraph, isOpenTask, unreachableKeys, validateTaskSpecs, checkFileOverlaps, taskPaths, type TaskStates } from "./wave-tasks.ts";
+import { newPathsOf } from "../agents/reads.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import type { PlanConflict } from "./wave-fixes.ts";
 import { isWaveMerge, redBaseBlock } from "./wave-proof-gate.ts";
@@ -104,6 +107,15 @@ export function refuseNamedUpstreams(action: string, after: readonly string[] | 
   throw new FactoryError("refused", `${action}: the wave serves goals (${specifications.join(", ")}) and waits for what they link to: change their links with graph.apply, not after`);
 }
 
+/**
+ * Refuses a wave's title as `invalid`: without a goal it is the title of the wave's commit; with one it is only shown,
+ * as the orchestrator writes the commit's title, and needs the conventional form alone.
+ */
+export function requireWaveTitle(action: string, title: string, goal: string | undefined): void {
+  const requireTitle = goal === undefined ? requireCommitTitle : requireConventionalTitle;
+  requireTitle(`${action}: title`, title);
+}
+
 /** What a wave is declared from: `waves.start`'s params, checked by its schema, its tag checked and its repo the primary checkout. */
 export interface WaveInput {
   repo: string;
@@ -113,6 +125,8 @@ export interface WaveInput {
   tasks?: unknown[];
   goal?: string;
   specifications?: string[];
+  /** Of the wave's goal, for its orchestrator. */
+  reads?: Reads;
   thinking?: ThinkingLevel;
   plan?: string;
   after?: string[];
@@ -152,16 +166,17 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   const title = nonEmpty(params.title);
   const request = nonEmpty(params.request);
   if (title === undefined) throw new FactoryError("invalid", "waves.start needs a title that is not empty");
-  requireConventionalTitle("waves.start: title", title);
   if (params.plan !== undefined && nonEmpty(params.plan) === undefined) throw new FactoryError("invalid", "waves.start: plan must not be empty");
   const goal = nonEmpty(params.goal);
+  requireWaveTitle("waves.start", title, goal);
   if (goal === undefined && request === undefined) throw new FactoryError("invalid", "waves.start needs a goal or a request (an instruction for the wave's reviewer) that is not empty");
   if (goal === undefined && params.tasks === undefined) throw new FactoryError("invalid", "waves.start needs tasks, a goal (its orchestrator writes the tasks) or both");
   if (goal !== undefined && params.plan === undefined) throw new FactoryError("invalid", "waves.start: a wave with a goal needs a plan");
   const specifications = specificationIds("waves.start", params.specifications);
   refuseNamedUpstreams("waves.start", params.after, specifications);
   if (specifications !== undefined && params.plan === undefined) throw new FactoryError("invalid", "waves.start: specifications need a plan");
-  const specs = params.tasks === undefined ? [] : validateTaskSpecs(params.tasks);
+  const isFixWave = conflict !== undefined || params.repairsTarget === true;
+  const specs = params.tasks === undefined ? [] : validateTaskSpecs(params.tasks, [], isFixWave ? "factory" : "action");
   const isServingGoals = specifications !== undefined && specifications.length > 0;
   if (isServingGoals) await planSteps.requireSpecifications("waves.start", params.plan as string, specifications);
   const contracts = await waveContracts(params.plan, params.contracts);
@@ -189,7 +204,6 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   const after = resolveAfter(params.after, waves, { id: "", tag, plan: params.plan ?? null, target }, "waves.start");
   const hasLinkedGoals = plan !== null && specifications !== undefined && (await hasGoalUpstreams(plan.brainstormRepo, specifications));
   const isQueued = after.length > 0 || hasLinkedGoals;
-  const isFixWave = conflict !== undefined || params.repairsTarget === true;
   checkFileOverlaps(specs);
   // The tip proven below holds what landed on the plan's target meanwhile; a queued wave starts on the tip of its later start.
   if (plan !== null && !isQueued && !isFixWave) await planSteps.syncCentralBranch(plan);
@@ -209,6 +223,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     ...(request === undefined ? {} : { request }),
     ...(goal === undefined ? {} : { goal }),
     ...(isServingGoals ? { specifications } : {}),
+    ...(params.reads?.length ? { reads: params.reads } : {}),
     // DECISION GATE: Wave thinking level: the caller of waves.start (supervisor); stored on the declaration, absent = DEFAULT_THINKING
     ...(params.thinking === undefined ? {} : { thinking: params.thinking }),
     branch,
@@ -238,10 +253,10 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     }
   });
   await recordWaveFact(declaration);
-  return { wave: (await lookWave(declaration.id)).view };
+  return { wave: (await lookWave(declaration.id)).view, newPaths: await newPathsOf(repo, base, taskPaths(specs)) };
 }
 
-/** Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view. */
+/** Adds `tasks` (`waves.add`'s, unchecked specs) to the wave `waveId` names and pokes its runner; answers its view and `newPaths`. */
 export async function addWaveTasks(waveId: string, tasks: unknown[], env: RunnerEnv | undefined) {
   const file = await findWave(waveId);
   const { id } = file.declaration;
@@ -250,7 +265,8 @@ export async function addWaveTasks(waveId: string, tasks: unknown[], env: Runner
   const { states } = await waveTaskViews(current);
   // The models list is read before the log lock; the specs are checked again under it. `waves.start` checked the
   // default coder tier; only a task naming its tier can bring a model the wave has not checked.
-  const tieredSpecs = validateTaskSpecs(tasks, current.tasks).filter((spec) => spec.model !== undefined);
+  const specs = validateTaskSpecs(tasks, current.tasks);
+  const tieredSpecs = specs.filter((spec) => spec.model !== undefined);
   if (tieredSpecs.length > 0) await requireModels(coderModels(resolveSettings([file.declaration.overrides]), tieredSpecs));
   let replaced: string[] = [];
   // Checked and appended under the log lock: a runner's stage change after it loses, never the added tasks.
@@ -286,8 +302,10 @@ export async function addWaveTasks(waveId: string, tasks: unknown[], env: Runner
     if ((await taskView(record)).state === "cancelled") continue;
     await cancelTask(record, env);
   }
+  // Before the poke: the runner may move the branch.
+  const newPaths = await newPathsOf(file.declaration.repo, `refs/heads/${file.declaration.branch}`, taskPaths(specs));
   await pokeWaveRunner(id, env);
-  return { wave: (await lookWave(id)).view };
+  return { wave: (await lookWave(id)).view, newPaths };
 }
 
 /** Records the declared wave's `wave` run fact. */

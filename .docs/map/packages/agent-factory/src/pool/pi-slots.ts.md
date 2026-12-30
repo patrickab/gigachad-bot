@@ -63,7 +63,6 @@ Facts:
 - [`packages/agent-factory/src/central-worktree/fork.ts`](../central-worktree/fork.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](borrowed-folder.ts.md)
 - [`packages/agent-factory/src/pool/reading-folders.ts`](reading-folders.ts.md)
-- [`packages/agent-factory/src/task/commit-writer.ts`](../task/commit-writer.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](../task/merge.ts.md)
@@ -84,8 +83,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`lookPiSlots`](#interface-lookPiSlots) | function | ×8 | ×8 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:365-367` |
-| [`PiSlot`](#interface-PiSlot) | interface | ×7 | ×9 |  | `packages/agent-factory/src/pool/pi-slots.ts:44-48` |
 | [`SlotOwner`](#interface-SlotOwner) | interface | ×7 | ×10 |  | `packages/agent-factory/src/pool/pi-slots.ts:50-53` |
+| [`PiSlot`](#interface-PiSlot) | interface | ×6 | ×8 |  | `packages/agent-factory/src/pool/pi-slots.ts:44-48` |
 | [`SlotLease`](#interface-SlotLease) | interface | ×3 | ×4 |  | `packages/agent-factory/src/pool/pi-slots.ts:55-64` |
 | [`acquireSlot`](#interface-acquireSlot) | function | ×3 | ×3 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:177-179` |
 | [`pinnedSlot`](#interface-pinnedSlot) | function | ×2 | ×2 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:205-208` |
@@ -108,20 +107,20 @@ export async function lookPiSlots(): Promise<PiSlotsLook>
 
 The pool as it is, read without a lock.
 
-<a id="interface-PiSlot"></a>
-
-**`PiSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:44-48` · interface · ×7 files · ×9 uses
-
-```ts
-export interface PiSlot
-```
-
 <a id="interface-SlotOwner"></a>
 
 **`SlotOwner`** · `packages/agent-factory/src/pool/pi-slots.ts:50-53` · interface · ×7 files · ×10 uses
 
 ```ts
 export interface SlotOwner
+```
+
+<a id="interface-PiSlot"></a>
+
+**`PiSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:44-48` · interface · ×6 files · ×8 uses
+
+```ts
+export interface PiSlot
 ```
 
 <a id="interface-SlotLease"></a>

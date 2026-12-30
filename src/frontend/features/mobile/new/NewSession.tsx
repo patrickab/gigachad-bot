@@ -4,7 +4,7 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { COMMIT_TITLE_RE } from "agent-factory/answers"
+import { COMMIT_TITLE_RE, commitTitleFaults } from "agent-factory/answers"
 import { Bot, ChevronDown, Folder, GitBranch, Monitor, Shapes } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { withImages } from "@/features/factory/requestImages"
@@ -281,6 +281,8 @@ function NewTask({ repo, handedRepo }: RepoProps) {
     if (!COMMIT_TITLE_RE.test(title)) {
       throw new Error(`To start, write the first line as a commit subject: “feat: add dark mode” or “fix(chat): keep the draft”. The title would now be “${title}”`)
     }
+    const titleFaults = commitTitleFaults(title)
+    if (titleFaults.length > 0) throw new Error(`To start, change the first line: the title ${titleFaults.join("; it ")}`)
     if (!shown) throw new Error("Pick a repository first")
     if (!files.every(isImageFile)) throw new Error("A task takes images only")
     const paths = await oneByOne(files, async (file) => uploadFactoryImage(await scaledPhoto(file)))

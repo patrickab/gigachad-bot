@@ -4,7 +4,7 @@ The agent factory: runs coding agents in the background, checks their work and m
 
 People, supervising agents and apps such as gigachad hand it work and get back checked, merged changes. A task is one change an agent codes in its own git worktree, a wave is a group of tasks that lands together, and a plan is one or more waves. A repository declares its checks and settings for the factory in a `factory.yaml`.
 
-Work enters through the `factory` command, the library, a Pi extension or the factory's tool server for agent threads, all backed by `src/`, and goes on in background processes whose progress is recorded on disk. Each agent role has a definition in `agents/` at the repository's root (its general prompt and built-in tools); the factory adds its own rules to that prompt, texts in `protocol/`, and grants the factory tools of the role table. Some roles hand over by calling a tool made for that, such as the planner's `planner_done`. A task in the fast lane, as every task outside a wave is, gets a short system prompt without the definition's text. An agent's model comes from the strength tiers in `defaults.yaml`, unless the machine's own agent configuration, the repository's settings or the start of the task or wave says otherwise. A task or a workspace (a worktree an outside agent edits) lands on its target branch as one commit, a wave or a plan as a merge commit that keeps the commits of its central branch. The checks that `factory.yaml` makes blocking for that landing have to pass first, except for a workspace landed with `skipGates`. After the checks a rendered module map is added unless `render_map` is off, for a wave and a workspace only where the target is the default branch, and a changelog entry where `changelog` is on and the target is the default branch. Changed factory code or agent definitions take effect for users of the installed command only once a release is promoted.
+Work enters through the `factory` command, the library, a Pi extension or the factory's tool server for agent threads, all backed by `src/`, and goes on in background processes whose progress is recorded on disk. Each agent role has a definition in `agents/` at the repository's root (its general prompt and built-in tools); the factory adds its own rules to that prompt, texts in `protocol/`, and grants the factory tools of the role table. Some roles hand over by calling a tool made for that, such as the reviewer's `submit_verdict`. A task in the fast lane, as every task outside a wave is, gets a short system prompt without the definition's text. An agent's model comes from the strength tiers in `defaults.yaml`, unless the machine's own agent configuration, the repository's settings or the start of the task or wave says otherwise. A task or a workspace (a worktree an outside agent edits) lands on its target branch as one commit, and so does a wave without a plan; a plan's wave lands on the plan's branch as a merge commit, and a plan lands as one commit per goal under a merge commit. The target's history shows none of the work in between, while the factory's git still takes a landed branch for merged and records who made each landed commit. The checks that `factory.yaml` makes blocking for that landing have to pass first, except for a workspace landed with `skipGates`. After the checks a rendered module map is added unless `render_map` is off, for a wave and a workspace only where the target is the default branch, and a changelog entry where `changelog` is on and the target is the default branch. Changed factory code or agent definitions take effect for users of the installed command only once a release is promoted.
 
 ## Boundaries
 
@@ -29,7 +29,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`.docs/`](agent-factory/.docs.md)                | Hand-written explanations of the agent factory's large features: planning, and the branches where work collects. |
+| [`.docs/`](agent-factory/.docs.md)                | Hand-written explanations of the agent factory's large features: planning, central branches and what agents start with. |
 | [`protocol/`](agent-factory/protocol.md)          | The factory's own rules for its agents as prompt texts, one file per agent role or concern that roles share. |
 | [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: sample answers and generated models, tool sizes and measurements of its work. |
 | [`src/`](agent-factory/src.md)                    | Source of the agent factory, which has coding agents build changes in the background, checks them and merges them. |
@@ -60,14 +60,14 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentLaunch`](agent-factory/src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:41-47` |
-| [`EntryDraft`](agent-factory/src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:216` |
-| [`NewWaveEvent`](agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:279` |
-| [`PlanSpecification`](agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:674-685` |
-| [`State`](agent-factory/src/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:28` |
+| [`AgentLaunch`](agent-factory/src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:42-48` |
+| [`EntryDraft`](agent-factory/src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:221` |
+| [`NewWaveEvent`](agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:280` |
+| [`PlanSpecification`](agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:688-699` |
+| [`State`](agent-factory/src/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:29` |
 | [`TaskRecord`](agent-factory/src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:28-59` |
-| [`Usage`](agent-factory/src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:219` |
-| [`WaveReview`](agent-factory/src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:492-510` |
+| [`Usage`](agent-factory/src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:218` |
+| [`WaveReview`](agent-factory/src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:494-512` |
 | [`WaveTaskEntry`](agent-factory/src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:35` |
 | [`appendPlanEvent`](agent-factory/src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`appendWaveEvents`](agent-factory/src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:277-292` |
@@ -76,7 +76,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | [`factoryHome`](agent-factory/src/base/home.ts.md#interface-factoryHome) | function | ×1 | ×1 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`handLockFile`](agent-factory/src/base/lock.ts.md#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](agent-factory/src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`openBrainstorm`](agent-factory/src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:483-488` |
+| [`openBrainstorm`](agent-factory/src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:500-505` |
 | [`registerRepo`](agent-factory/src/base/home.ts.md#interface-registerRepo) | function | ×1 | ×1 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
 | [`repoDirName`](agent-factory/src/base/home.ts.md#interface-repoDirName) | function | ×1 | ×1 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:69-71` |
 | [`specificationMarkdown`](agent-factory/src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:124-128` |
@@ -84,7 +84,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | [`waveLockPath`](agent-factory/src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
 | [`writeTask`](agent-factory/src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:159-161` |
 
-**`AgentLaunch`** · `packages/agent-factory/src/answers.ts:41-47` · interface · ×1 files · ×2 uses
+**`AgentLaunch`** · `packages/agent-factory/src/answers.ts:42-48` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface AgentLaunch
@@ -92,13 +92,13 @@ export interface AgentLaunch
 
 One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed.
 
-**`EntryDraft`** · `packages/agent-factory/src/task/state.ts:216` · type · ×1 files · ×1 uses
+**`EntryDraft`** · `packages/agent-factory/src/task/state.ts:221` · type · ×1 files · ×1 uses
 
 ```ts
 export type EntryDraft
 ```
 
-**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:279` · type · ×1 files · ×3 uses
+**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:280` · type · ×1 files · ×3 uses
 
 ```ts
 export type NewWaveEvent
@@ -106,7 +106,7 @@ export type NewWaveEvent
 
 An event to append; `at` defaults to now.
 
-**`PlanSpecification`** · `packages/agent-factory/src/answers.ts:674-685` · interface · ×1 files · ×1 uses
+**`PlanSpecification`** · `packages/agent-factory/src/answers.ts:688-699` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PlanSpecification
@@ -114,7 +114,7 @@ export interface PlanSpecification
 
 One brainstorm specification of the plan, as stored on its record; ids `specification-<n>`.
 
-**`State`** · `packages/agent-factory/src/answers.ts:28` · type · ×1 files · ×1 uses
+**`State`** · `packages/agent-factory/src/answers.ts:29` · type · ×1 files · ×1 uses
 
 ```ts
 export type State
@@ -130,7 +130,7 @@ verdict comes as `/factory reviewed`.
 export interface TaskRecord
 ```
 
-**`Usage`** · `packages/agent-factory/src/answers.ts:219` · type · ×1 files · ×2 uses
+**`Usage`** · `packages/agent-factory/src/answers.ts:218` · type · ×1 files · ×2 uses
 
 ```ts
 export type Usage
@@ -138,7 +138,7 @@ export type Usage
 
 Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
-**`WaveReview`** · `packages/agent-factory/src/answers.ts:492-510` · type · ×1 files · ×1 uses
+**`WaveReview`** · `packages/agent-factory/src/answers.ts:494-512` · type · ×1 files · ×1 uses
 
 ```ts
 export type WaveReview
@@ -206,7 +206,7 @@ its own whose `factory` links to the user's, and below that long path a socket e
 
 **`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
 
-**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:483-488` · function · ×1 files · ×1 uses
+**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:500-505` · function · ×1 files · ×1 uses
 
 ```ts
 export async function openBrainstorm(repo: string, origin?: string): Promise<Brainstorm>

@@ -21,7 +21,7 @@ What the factory is and how it works: `README.md`. How plans, goals, links and w
 - Nothing lands on a target but a commit that holds the target's tip and passed the gates on exactly that tree: a
   task's one commit rebased onto it, a chat's one commit, a wave's or plan's merge commit (only `workspaces.land` with
   `skipGates` lands ungated). A target only fast-forwards. No feature weakens this, and none adds a second way in
-- Whoever approves a change did not write it: the reviewer judges and may start `fix:` tasks, it never edits
+- Whoever approves a change did not write it: the reviewer judges and may start fix tasks, it never edits
 - Delivery is exactly once per event, also across restarts
 - A step that changes a worktree is all or nothing: snapshot first, restore on any failure
 - Never merge text with git's `union` driver: it keeps both versions of changed lines
@@ -103,11 +103,10 @@ Where a model, tier or thinking level is chosen or whether a stage runs is decid
 - Wave models, rounds, review and thinking: `src/wave/wave-declare.ts` `declareWave`; default level: `src/wave/wave-record.ts` `DEFAULT_THINKING`
 - Orchestrator thinking and model: `src/wave/orchestrator.ts` `orchestratorAgent`
 - Architect model and thinking: `src/plan/architect.ts` `architectTurnResult`
-- Planner model and thinking (the `architect` role's tier, no setting of its own): `src/plan/planner.ts` `runPlannerAgent`
 - Reviewer and scout models: `src/wave/review-each.ts`, `src/agents/scouts.ts` `scoutAgent`
-- Committer (commit-message writer of a workspace's land): the `scout` role's tier, no setting of its own: `src/task/commit-writer.ts`; a workspace's reviewer runs on the `reviewer` tier: `src/workspace/workspace-review-runner.ts`
-- Scout tier: the supervisor's `mini` or `small`, refused for a factory agent's scout: `src/agents/scouts.ts` `scoutTier`
-- Types of `spawn_subagent` (scout, explainer) with their parameters and report: `src/agents/subagents.ts`; a new type is a new entry there, plus its role row, agent definition (`agents/<role>.md`) and protocol text
+- A workspace's reviewer runs on the `reviewer` tier: `src/workspace/workspace-review-runner.ts`
+- Scout tier: any caller's `mini`, `small` or `big`, without one the `scout` role's: `src/agents/scouts.ts`
+- Types of `spawn_subagent` (only `scout`) with their parameters and report: `src/agents/subagents.ts`; a new type is a new entry there, plus its role row, agent definition (`agents/<role>.md`) and protocol text
 - Whether the architect runs: `src/plan/architect.ts` `architectPending`, `startArchitect`; `src/plan/architect-runner.ts` its one turn
 - Thinking level of an approved specification's wave: `src/plan/plan-approval.ts` `startApprovedPlan`
 - Which wave stage runs: `src/wave/wave-runner.ts` `step`; orchestrator ruling: `src/wave/wave-record.ts` `awaitsWaveRuling`
@@ -167,18 +166,18 @@ a model or the network.
   | `src/central-worktree/` | What the central branches of plans, waves and workspaces share: fork and clean-up, sync with the target, gate proof, landing. Terms and the rules the kinds differ in: header and `RULES` of `central.ts` |
   | `src/wave-graph/` | Every rule of links between goals and their waves that works on values alone. Stored lines, faults, loops and order (`goal-links.ts`), a batch of changes (`goal-batch.ts`), a goal's current wave, what an upstream holds back and its name (`upstreams.ts`), who waits or is stuck behind what, and why (`waiting.ts`). No git, no store |
   | `src/wave/` | One wave: its record, store and fold, declaration, queue, the lookup of its upstreams (`wave-links.ts`), task start rules and task steps, what it hands to the shared sync, the runner and its build and review stages, orchestrator, contracts, the wave's own fix tasks, the wave's look |
-  | `src/plan/` | One plan: its store and state, approval, what refuses a start, its standing, the writes of links and what follows them, the work graph's nodes, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, planner, brainstorm, points, once-only notes, where an agent's findings come from (`report-finding.ts`) |
+  | `src/plan/` | One plan: its store and state, approval, what refuses a start, its standing, the writes of links and what follows them, the work graph's nodes, landing and its fix waves, what it hands to the shared sync, the wave runner's plan stage, architect, brainstorm, points, once-only notes, where an agent's findings come from (`report-finding.ts`) |
   | `src/workspace/` | The workspaces of outside agents: their records, when they sync and what their agents are told, land and review steps, the full run after a landing and its fix task, and the runners of the land, review and sync jobs |
   | `src/stats/` | What a run records for the retro: the plan report, cold resumes, tool failures |
   | `src/views/` | The view models every surface renders: cards, tree rows, widget, details, the agent's text, the answers built from waves and plans, the plan card |
-  | `src/notify/` | Notices, their exactly-once delivery record, decisions, the supervisors' waiting pool messages |
+  | `src/notify/` | Notices, their exactly-once delivery record, decisions, the supervisors' waiting pool messages, what an architect's turn tells other plans (`architect-report.ts`) |
   | `src/actions/` | The action registry (`ACTIONS`, `callAction`), one module per namespace, the `factory` tool, the threads' tool table, the notifier |
   | `src/pi/` | The Pi extension a user's own Pi loads: task pipeline hooks, tools, TUI. And the shell extension of reading threads |
   | `src/` | The outside contract and entry points only: `core.ts`, `cli.ts`, `answers.ts`, `answer-schemas.ts`, `generated-answers.ts`, `answer-samples.ts`, `detail-text.ts`, `release.ts` |
   | `src/scenarios/` | End-to-end scenario tests and their kit |
 
   A test file and a test kit live next to the module they test. A runner entry (`src/task/runner.ts`,
-  `src/wave/wave-runner.ts`, `src/agents/scout-runner.ts`, `src/agents/tool-server-runner.ts`, `src/plan/architect-runner.ts`, `src/plan/planner-runner.ts`,
+  `src/wave/wave-runner.ts`, `src/agents/scout-runner.ts`, `src/agents/tool-server-runner.ts`, `src/plan/architect-runner.ts`,
   `src/workspace/workspace-land-runner.ts`, `src/workspace/workspace-review-runner.ts`,
   `src/base/machine-sampler-runner.ts`) lives beside the module that spawns it: that module finds it through its own directory.
   Two are started by path from `src/central-worktree/`, which holds no entry since an entry knows all kinds:
@@ -211,7 +210,7 @@ a model or the network.
     first use: every session of the user pays for what the Pi extension loads at its start, and every CLI read starts a
     fresh process that pays for all it loads
   - Not checked: tests, test kits, `src/test-preload.ts`, `src/scenarios/`, `scripts/`
-- The graph of waves (the links between goals) is changed by supervisors, architects, orchestrators and the planner through one write, `applyGraph` (`src/plan/graph-apply.ts`), which also holds what each may change (table in `.docs/planning.md`, "Reading and changing the graph"). The caller comes from `src/actions/calling-agent.ts`; what agents are told about links has one home, `protocol/goal-links.md`
+- The graph of waves (the links between goals) is changed by supervisors, architects and orchestrators through one write, `applyGraph` (`src/plan/graph-apply.ts`), which also holds what each may change (table in `.docs/planning.md`, "Reading and changing the graph"). The caller comes from `src/actions/calling-agent.ts`; what agents are told about links has one home, `protocol/goal-links.md`
 - A role that only reads gets its folder through `withRoleSlot` (`src/agents/role-child.ts`): a bare reading folder, never a
   pi-slot. What needs installed packages there runs in `withBorrowedFolder` (`src/pool/borrowed-folder.ts`), for that call only
 - Wave code is split by concern; a change goes to the module of its concern (each module's header says which). The

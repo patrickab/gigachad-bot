@@ -1,14 +1,19 @@
 # `packages/agent-factory/src/agents/explainers.ts`
 
-Starts and reports the background job that lets explainer agents work through a repository's reported findings.
+Starts and reports the background job that has scouts work through a repository's reported findings.
+
+A finding is a problem an agent reported about a repository; this job has it checked in the code and explained. There is one job per repository, started only where there is work and none runs.
 
 Consumes:
-- The explainer queue, the findings log of the repository and the scout runner, which runs each agent as a scout of type explainer
-- The agent contract `finding_outcomes`, which each explainer is asked to answer by
+- The explainer queue, the findings log of the repository and the scout domain, which runs each agent as a scout on the tier big
+- The agent contract `finding_outcomes`, which each such scout is asked to answer by
 
 Provides:
-- The explainer's state and clean-up requests per repository
+- The job's state and clean-up requests per repository
 - The agent's answer to a run: the scout's report text and typed answer, or an error when it ended without a report
+
+Facts:
+- Asking for `finding_outcomes` also keeps the scout from writing the map or reporting findings (`scout-runner.ts`)
 
 ## Directory
 

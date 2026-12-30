@@ -13,8 +13,8 @@
  * - A queued wave whose goal left its plan (moved or purged) never starts: it is not stalled, nothing wakes it and its
  *   detail names the goal and `waves.cancel`
  * - An upstream that was cancelled or deleted holds the wave back like one not built: the wave keeps its work and waits
- * - No source: an upstream that landed squashed. Merging its original commits beside that copy would conflict; its work
- *   comes through the target
+ * - No source: an upstream whose merge does not hold its original commits for the factory's git (`isMergedWithHistory`), a
+ *   copy an earlier release landed. Merging them beside it would conflict; its work comes through the target
  * - `cutCentralBranch` moves only a central branch without work of the wave's own; `wave-proof-gate.ts` uses it to prove a
  *   wave's base again. Sources merged in are no such work: a wave whose upstreams changed then is cut anew
  */
@@ -166,8 +166,8 @@ async function otherWavesRefs({ id, repo }: WaveFold): Promise<string[]> {
 /**
  * The upstreams whose branches the wave's branch follows beside its target: every built one of its repository, of any plan,
  * by its central branch while it is open and by the ref that keeps its last commit once it merged. `upstreams`: those of
- * the caller's look, else they are read. One that is not built, cancelled or removed, that landed squashed or whose ref is
- * gone is left out.
+ * the caller's look, else they are read. One that is not built, cancelled or removed, whose merge does not hold its commits
+ * (`isMergedWithHistory`) or whose ref is gone is left out.
  */
 export async function waveSources(fold: WaveFold, upstreams?: readonly WaveUpstream[]): Promise<CentralSource[]> {
   const candidates = (upstreams ?? (await waveUpstreams(fold))).filter(({ isSameRepository }) => isSameRepository);

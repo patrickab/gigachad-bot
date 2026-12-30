@@ -65,7 +65,6 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
-- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots-folder.ts`](../pool/pi-slots-folder.ts.md)
 - [`packages/agent-factory/src/task/after-merge.ts`](../task/after-merge.ts.md)
@@ -98,7 +97,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`loadTaskFiles`](#interface-loadTaskFiles) | function | ×14 | ×21 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:365-375` |
 | [`FactoryConfig`](#interface-FactoryConfig) | interface | ×11 | ×26 |  | `packages/agent-factory/src/base/config.ts:35-83` |
-| [`loadSettings`](#interface-loadSettings) | function | ×9 | ×9 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/config.ts:412-414` |
+| [`loadSettings`](#interface-loadSettings) | function | ×7 | ×7 | `committedSettings` without its source: what every reader of a repo's settings resolves over. | `packages/agent-factory/src/base/config.ts:412-414` |
 | [`hookTimeoutMs`](#interface-hookTimeoutMs) | function | ×3 | ×5 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:103-105` |
 | [`parseFactoryYaml`](#interface-parseFactoryYaml) | function | ×3 | ×3 | `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. | `packages/agent-factory/src/base/config.ts:283-285` |
 | [`pathsMatching`](#interface-pathsMatching) | function | ×2 | ×2 | The paths of `paths` that one of `globs` matches. | `packages/agent-factory/src/base/config.ts:340-343` |
@@ -138,7 +137,7 @@ export interface FactoryConfig
 
 <a id="interface-loadSettings"></a>
 
-**`loadSettings`** · `packages/agent-factory/src/base/config.ts:412-414` · function · ×9 files · ×9 uses
+**`loadSettings`** · `packages/agent-factory/src/base/config.ts:412-414` · function · ×7 files · ×7 uses
 
 ```ts
 export async function loadSettings(repo: string): Promise<StoredSettings>

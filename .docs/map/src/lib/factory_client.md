@@ -28,7 +28,7 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`factory_cli.py`](factory_client/factory_cli.py.md)                       | Runs the agent factory's actions for the backend, one `factory` command process per call. |
 | [`factory_images.py`](factory_client/factory_images.py.md)                 | Stores images attached to a factory task or message where the coding agent can open them. |
 | [`factory_revert.py`](factory_client/factory_revert.py.md)                 | Reverts a merged factory task's commit in its repository, so deleting the task also removes its code. |
-| [`factory_supervisors.py`](factory_client/factory_supervisors.py.md)       | Finds which sessions started a factory wave or have a factory scout or explainer working for them |
+| [`factory_supervisors.py`](factory_client/factory_supervisors.py.md)       | Finds which sessions started a factory wave or have a factory scout working for them |
 | [`factory_task_code.py`](factory_client/factory_task_code.py.md)           | Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree. |
 | [`factory_workspaces.py`](factory_client/factory_workspaces.py.md)         | The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release |
 | [`generated_models.py`](factory_client/generated_models.py.md)             | Generated Python models of what the agent factory answers and its agents hand over. |
@@ -99,7 +99,7 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`factory_home`](factory_client/factory_changes.py.md#interface-factory_home) | function | ×1 | ×2 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
 | [`is_rejecting`](factory_client/factory_workspaces.py.md#interface-is_rejecting) | function | ×1 | ×1 | Whether a finding of *severity* rejects the work; only the lowest does not. | `src/lib/factory_client/factory_workspaces.py:70-72` |
 | [`require_diffable`](factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:109-118` |
-| [`sessions_with_subagents`](factory_client/factory_supervisors.py.md#interface-sessions_with_subagents) | function | ×1 | ×1 | The sessions a scout or explainer works for now, not counting those that work for waves, tasks and plans. | `src/lib/factory_client/factory_supervisors.py:25-28` |
+| [`sessions_with_subagents`](factory_client/factory_supervisors.py.md#interface-sessions_with_subagents) | function | ×1 | ×1 | The sessions a scout works for now, not counting those that work for waves, tasks and plans. | `src/lib/factory_client/factory_supervisors.py:25-28` |
 | [`supervisor_session_ids`](factory_client/factory_supervisors.py.md#interface-supervisor_session_ids) | function | ×1 | ×1 |  | `src/lib/factory_client/factory_supervisors.py:19-22` |
 | [`task_folder`](factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now: its worktree, or the repository's checkout once it merged. | `src/lib/factory_client/factory_task_code.py:77-84` |
 
@@ -441,7 +441,7 @@ Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a bra
 def sessions_with_subagents() -> set[str]
 ```
 
-The sessions a scout or explainer works for now, not counting those that work for waves, tasks and plans.
+The sessions a scout works for now, not counting those that work for waves, tasks and plans.
 
 **`supervisor_session_ids`** · `src/lib/factory_client/factory_supervisors.py:19-22` · function · ×1 files · ×1 uses
 

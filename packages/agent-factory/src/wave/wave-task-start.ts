@@ -85,7 +85,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     const hasContracts = contractNames.length > 0 || contractRefs.length > 0;
     const readContracts = async () => (hasContracts && declaration.plan ? await contractsForLaunch(declaration.plan, contractNames, contractRefs) : undefined);
     const sessionDir = join(waveDir(id), "sessions");
-    launches.push({ key, launch: async () => launchTask({ repo: declaration.repo, title: spec.title, request: taskMarkdown(spec), overrides, target: fold.branch, tier: spec.model, role: spec.role, id: spec.id, tag: declaration.tag, plan: declaration.plan, wave: id, sessionDir, origin: declaration.origin, env, signal, ...start, contracts: await readContracts(), ...(spec.files === undefined ? {} : { files: spec.files }) }) });
+    launches.push({ key, launch: async () => launchTask({ repo: declaration.repo, title: spec.title, request: taskMarkdown(spec), overrides, target: fold.branch, tier: spec.model, role: spec.role, id: spec.id, tag: declaration.tag, plan: declaration.plan, wave: id, sessionDir, origin: declaration.origin, env, signal, ...start, contracts: await readContracts(), ...(spec.files === undefined ? {} : { files: spec.files }), ...(spec.reads === undefined ? {} : { reads: spec.reads }) }) });
   }
   const settled = await Promise.allSettled(
     launches.map(async ({ key, launch }) => {

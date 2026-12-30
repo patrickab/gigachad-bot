@@ -58,8 +58,6 @@ export type FactoryActionName =
   | "notices.release"
   | "notices.delivered"
   | "notices.claim"
-  | "planner.start"
-  | "planner.get"
   | "plans.start"
   | "plans.stop"
   | "plans.finish"

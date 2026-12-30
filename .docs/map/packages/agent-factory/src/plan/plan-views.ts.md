@@ -49,8 +49,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`planView`](#interface-planView) | function | ×3 | ×3 | The plan's agents of `store`, null when it has neither an architect turn nor a scout. | `packages/agent-factory/src/plan/plan-views.ts:16-18` |
-| [`sessionPlanViews`](#interface-sessionPlanViews) | function | ×2 | ×2 | The plans whose architect had a turn of the Pi session `origin`, chosen by their logs: no other plan's sessions are… | `packages/agent-factory/src/plan/plan-views.ts:94-101` |
-| [`architectNoticePlans`](#interface-architectNoticePlans) | function | ×1 | ×1 | Those of `plans` whose architect's latest turn is of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:89-91` |
+| [`sessionPlanViews`](#interface-sessionPlanViews) | function | ×2 | ×2 | The plans whose architect had a turn of the Pi session `origin`, chosen by their logs: no other plan's sessions are… | `packages/agent-factory/src/plan/plan-views.ts:95-102` |
+| [`architectNoticePlans`](#interface-architectNoticePlans) | function | ×1 | ×1 | Those of `plans` whose architect's latest turn is of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:90-92` |
 | [`planLook`](#interface-planLook) | function | ×1 | ×1 | `planView` and the time of the last fact its records hold of each agent's run, by handle: the architect's last ended… | `packages/agent-factory/src/plan/plan-views.ts:24-37` |
 
 <a id="interface-planView"></a>
@@ -65,7 +65,7 @@ The plan's agents of `store`, null when it has neither an architect turn nor a s
 
 <a id="interface-sessionPlanViews"></a>
 
-**`sessionPlanViews`** · `packages/agent-factory/src/plan/plan-views.ts:94-101` · function · ×2 files · ×2 uses
+**`sessionPlanViews`** · `packages/agent-factory/src/plan/plan-views.ts:95-102` · function · ×2 files · ×2 uses
 
 ```ts
 export async function sessionPlanViews(origin: string): Promise<PlanView[]>
@@ -75,7 +75,7 @@ The plans whose architect had a turn of the Pi session `origin`, chosen by their
 
 <a id="interface-architectNoticePlans"></a>
 
-**`architectNoticePlans`** · `packages/agent-factory/src/plan/plan-views.ts:89-91` · function · ×1 files · ×1 uses
+**`architectNoticePlans`** · `packages/agent-factory/src/plan/plan-views.ts:90-92` · function · ×1 files · ×1 uses
 
 ```ts
 export function architectNoticePlans(plans: readonly PlanView[], origin: string): PlanView[]

@@ -2,14 +2,15 @@
 
 Runs the turns of a wave's orchestrator, the agent that turns the wave's goal into tasks and steers its coders.
 
-Each wave with a goal has one orchestrator session, resumed for every turn. The wave's runner calls it to plan the wave, to rule on a blocked task, a rejected wave, a failed full suite or a disputed review finding (one whoever fixed rejected and the reviewer kept open), to answer coders' questions, pass changes and messages on and get a wave that stands still going again, and to write the changelog entry and a summary for the user once the review passed. Every turn but the one on a disputed finding first tells the agent what happened since its last one; planning, block or wave ruling and relay turns can end with a closing, handed over by tool, that the plan report reads.
+Each wave with a goal has one orchestrator session, resumed for every turn. The wave's runner calls it to plan the wave, to rule on a blocked task, a rejected wave, a failed full suite or a disputed review finding (one whoever fixed rejected and the reviewer kept open), to answer coders' questions, pass changes and messages on and get a wave that stands still going again, and, once the review passed, to write the message of the wave's commit, its changelog entry and a summary for the user. Every turn but the one on a disputed finding first tells the agent what happened since its last one; planning, block or wave ruling and relay turns can end with a closing, handed over by tool, that the plan report reads.
 
 Consumes:
 - A reading folder (a bare pooled checkout, no pi-slot) at the wave branch's tip as the turn starts, with the wave's cross-repository dependencies linked
 - The plan's memory store: contracts and the list of scouts with their report paths; the index of the waves around this one is fetched by the runner and passed in
-- The repository map at the wave's base: its index goes into the system prompt, the views of the goal's directories (chosen by `goalMap`, some of them short, none with interface lists) into the brief
+- The repository map at the tip of the wave's branch: its index goes into the system prompt; the views of the wave's `reads`, else those its goal names (`goalMap`), into the brief
 - The wave's log, its sync records and its coders' sessions, for what the orchestrator was not told yet
 - The `orchestration_done`, `wave_changelog` and `rule_on_findings` contracts of `agent-definitions/contracts` and the closing's recorder of `orchestration-closing.ts`
+- The changelog format and the check of a commit message of `task/commitmsg.ts`
 - The settings stored with the wave when it was declared, for its tier and models: a later change of the repository's settings does not reach it
 - The output notice rule of `task/output-limits.ts`, applied to a thread between two steps
 - The recorded commands of the wave, read only while a task's session says it is running, for the tests its coder repeats slowly without a pass
@@ -21,15 +22,17 @@ Provides:
 - The turns for a ruling and for relaying messages, coders' questions among them, and changes
 - A turn on the disputed findings of a task or wave review alone, answering its rulings, none without an accepted hand-over
 - A relay turn given its wave's standstill reads why, on which tasks, what helps and which waves wait, and records that standstill as told
-- The changelog entry of a reviewed wave, empty when the orchestrator gave no usable one, and its Markdown summary for the user, absent when it gave none; the summary alone where the caller says the repository keeps no changelog
+- The texts of a reviewed wave: its commit message, absent when none valid was given; its changelog entry, empty when there is none usable or the repository keeps no changelog; its Markdown summary for the user, absent when none was given
+- The receiver's check of `wave_changelog`, which refuses a missing commit message or one no commit may carry
 - The list of untold items, which also tells the runner whether a relay turn has something to say
 - The pool messages no settled turn was given (`waitingPoolMessages`), which confirms on the way those a turn was given
-- One `orchestrator_turn` run fact per launched turn, the changelog question asked outside the conversation included: what woke it, its own usage, whether it changed or told something
+- One `orchestrator_turn` run fact per launched turn, and one for the changelog question asked outside the conversation when the session already has a thread: what woke it, its own usage, whether it changed or told something
+- The map views in a planning turn's brief are logged in the plan's map use under the orchestrator's session, with the wave's id as run
 
 Invariants:
 - One turn at a time per wave, guarded by the turn lock; views read that lock to know a turn runs
 - Items are marked told only after a turn ran to its end; a cut short or failed turn gives them again
-- The orchestrator's answer to a coder's question reaches the coder only through `factory_message`: neither the turn's closing text nor the factory answers for it
+- The orchestrator answers a coder's question with its message tool: neither the turn's closing text nor the factory answers for it
 - Every turn kind runs on the same tier and thinking level, since a changed level within a session loses its prompt cache
 - Each closing states its lists whole, because the plan report reads the last one; its decisions are only the changes to those in force, so a turn that can close is told their keys
 - The ids of a turn's pool messages are logged as told before they are confirmed: after a lost confirmation the log tells that they were handled
@@ -43,13 +46,14 @@ Facts:
 - A turn on disputed findings cannot close and is told nothing untold, so that still wakes the orchestrator afterwards; the pools are still read, since without them it could not hand over
 - Rulings accepted by a turn whose runner died before recording them are taken from the hand-over, without a new turn, when they name exactly the disputed findings
 - Only a planning turn reports the files it changed to its caller; ruling, relay and changelog turns drop that information
-- A goal that names no file or directory of the map runs on the huge tier instead of the wave's stored orchestrator tier, also where findings it names give it views
+- A goal that names no file or directory of the map (checked at the wave's base) runs on the huge tier instead of the wave's stored orchestrator tier, also where its `reads` or findings give it views
 - Planning turns and rulings on a block or the wave require a call of `orchestration_done`, a turn on disputed findings one of `rule_on_findings` and a changelog turn one of `wave_changelog`; on a relay turn the closing is optional, asked for only when the plan or its `plan_complete` changed
 - A closing is checked as it is handed over and recorded once the turn ended; a refused one goes back to the thread, and after the refusal limit the turn settles without a closing
 - A turn that lacks a required hand-over is asked for it once, then settles without it
 - A turn that is to hand over on a thread started without the contract's tool ends failed
-- Entry and summary are asked in one question outside the conversation, answered in the shape of `wave_changelog`, without the turn lock or a launch event, so later turns pay nothing for it; a normal turn runs only when that gives no answer and a changelog is kept, and it asks for the entry alone
-- A changelog turn does not wait for a rate limit to reset, so that a used-up limit holds up no merge
+- Commit message, entry and summary are asked in one question outside the conversation, answered in the shape of `wave_changelog`, without the turn lock or a launch event, so later turns pay nothing for it
+- A normal changelog turn runs when that question gave no commit message a commit may carry, also for a repository without a changelog; it asks for the message and, with a changelog, the entry, and keeps the question's summary: the summary never costs a turn
+- A changelog turn does not wait for a rate limit to reset: the wave goes on without the texts
 - A thread created without a step hook gets no output notice
 - A coder's handoff (its hand-over as text) is due for the next turn as soon as the coder handed over, while its checks and review still run, but need not start a turn at once, and starts none by itself when it leaves nothing open and the plan is complete; without a hand-over a task is told only once it is done, with its final message, and only a done task whose coder wrote nothing is told as having no handoff
 - The coder's report is told whole; of a done task whose coder wrote on after its hand-over, both that hand-over and the final message
@@ -60,7 +64,7 @@ Facts:
 - The brief holds no text of another wave's contracts or goal, unless this wave lists the contract itself: the agent reads them on demand
 - A relay turn of a wave not yet building logs no `orchestrated` event, though an accepted closing's decisions are stored: its orchestrating turn is still to come
 - A turn whose agent never started (engine unreachable, start refused) leaves no run fact, although its launch event is in the wave's log
-- Where a changelog is kept, a question that fails is followed by a changelog turn, so one entry can leave two run facts
+- A changelog question that gave no valid commit message is followed by a changelog turn, so one wave can leave two run facts
 - When the session cannot be read after a turn, its fact has unknown usage and calls; the turn itself goes on
 - The question outside the conversation holds the reports of the wave's final reviews and the untold handoffs but does not mark these told, as the session keeps nothing of it; the changelog turn that replaces it gets the handoffs like any turn
 
@@ -111,6 +115,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/hand-over-tool.ts`](../actions/hand-over-tool.ts.md)
 - [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/wave/orchestration-closing.ts`](orchestration-closing.ts.md)
@@ -129,7 +134,8 @@ Facts:
 | [`TurnDeps`](#interface-TurnDeps) | type | ×1 | ×4 |  | `packages/agent-factory/src/wave/orchestrator.ts:416` |
 | [`UntoldItems`](#interface-UntoldItems) | interface | ×1 | ×3 |  | `packages/agent-factory/src/wave/orchestrator.ts:340-346` |
 | [`WakeUp`](#interface-WakeUp) | type | ×1 | ×4 | Why a relay turn runs: `reason` is recorded, `because` is what the orchestrator reads. | `packages/agent-factory/src/wave/orchestrator.ts:140` |
-| [`WaveTexts`](#interface-WaveTexts) | type | ×1 | ×1 | What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` absent when it… | `packages/agent-factory/src/wave/orchestrator.ts:772` |
+| [`WaveTexts`](#interface-WaveTexts) | type | ×1 | ×1 | What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` and `commit`… | `packages/agent-factory/src/wave/orchestrator.ts:772` |
+| [`checkWaveChangelog`](#interface-checkWaveChangelog) | constant | ×1 | ×1 | The receiver's check of `wave_changelog`. | `packages/agent-factory/src/wave/orchestrator.ts:781` |
 | [`reachPools`](#interface-reachPools) | function | ×1 | ×1 | What `access` to the message pools answers; its failure is a `PoolsUnreachableError`. | `packages/agent-factory/src/wave/orchestrator.ts:370-376` |
 | [`relayChanges`](#interface-relayChanges) | function | ×1 | ×1 | The orchestrator's turn on the messages, contract changes, coders' handoffs, central branch syncs and repeated slow… | `packages/agent-factory/src/wave/orchestrator.ts:740-755` |
 | [`ruleOn`](#interface-ruleOn) | function | ×1 | ×1 | The orchestrator's ruling turn on the block of `task` (null: the wave's rejection or failed suites, by `fold.reason`),… | `packages/agent-factory/src/wave/orchestrator.ts:667-676` |
@@ -137,7 +143,7 @@ Facts:
 | [`runOrchestrator`](#interface-runOrchestrator) | function | ×1 | ×1 | One orchestrating turn of the wave's orchestrator for the wave `fold`; `surroundings`: the index of the waves around… | `packages/agent-factory/src/wave/orchestrator.ts:647-661` |
 | [`untoldItems`](#interface-untoldItems) | function | ×1 | ×1 | What the wave's log and its tasks hold that its orchestrator was not told yet; pool messages: `waitingPoolMessages`. | `packages/agent-factory/src/wave/orchestrator.ts:379-387` |
 | [`waitingPoolMessages`](#interface-waitingPoolMessages) | function | ×1 | ×1 | The pool messages no settled turn of the wave's orchestrator was given yet, oldest first; `events` its log. Confirms… | `packages/agent-factory/src/wave/orchestrator.ts:359-367` |
-| [`writeChangelog`](#interface-writeChangelog) | function | ×1 | ×1 | The changelog entry of the reviewed wave and its summary for the user, from what its orchestrator's session knows, the… | `packages/agent-factory/src/wave/orchestrator.ts:803-833` |
+| [`writeChangelog`](#interface-writeChangelog) | function | ×1 | ×1 | The commit message of the reviewed wave, its changelog entry and its summary for the user, from what its orchestrator's… | `packages/agent-factory/src/wave/orchestrator.ts:834-867` |
 | [`ORCHESTRATOR_TURN_LOCK`](orchestrator-session.ts.md#interface-ORCHESTRATOR_TURN_LOCK) | re-export | ×0 | ×0 | from packages/agent-factory/src/wave/orchestrator-session.ts | `packages/agent-factory/src/wave/orchestrator.ts:107` |
 | [`OrchestratorRun`](#interface-OrchestratorRun) | type | ×0 | ×0 | What an orchestrating turn produced: the last `orchestration_done` closing (null: it ended without one) and whether it… | `packages/agent-factory/src/wave/orchestrator.ts:126` |
 | [`betweenSteps`](#interface-betweenSteps) | function | ×0 | ×0 | Between two steps the turn reads its due output notice and what `takeMessages` answers. From the step that calls… | `packages/agent-factory/src/wave/orchestrator.ts:492-502` |
@@ -216,7 +222,17 @@ Why a relay turn runs: `reason` is recorded, `because` is what the orchestrator 
 export type WaveTexts
 ```
 
-What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` absent when it gave none.
+What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` and `commit` absent when it gave none.
+
+<a id="interface-checkWaveChangelog"></a>
+
+**`checkWaveChangelog`** · `packages/agent-factory/src/wave/orchestrator.ts:781` · constant · ×1 files · ×1 uses
+
+```ts
+export const checkWaveChangelog
+```
+
+The receiver's check of `wave_changelog`.
 
 <a id="interface-reachPools"></a>
 
@@ -297,15 +313,15 @@ those a turn was given.
 
 <a id="interface-writeChangelog"></a>
 
-**`writeChangelog`** · `packages/agent-factory/src/wave/orchestrator.ts:803-833` · function · ×1 files · ×1 uses
+**`writeChangelog`** · `packages/agent-factory/src/wave/orchestrator.ts:834-867` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeChangelog(fold: WaveFold & { plan: string }, deps: TurnDeps, keepsChangelog = true): Promise<WaveTexts | null>
 ```
 
-The changelog entry of the reviewed wave and its summary for the user, from what its orchestrator's session knows, the
-reports of its reviews and the handoffs it was not told yet; null when cut short. Without `keepsChangelog` the summary alone.
-It leaves nothing in the session, so its later turns pay nothing for it, unless the entry takes a turn: the summary never does.
+The commit message of the reviewed wave, its changelog entry and its summary for the user, from what its orchestrator's session knows, the
+reports of its reviews and the handoffs it was not told yet; null when cut short. Without `keepsChangelog` no entry.
+It leaves nothing in the session, so its later turns pay nothing for it, unless the commit message takes a turn, which hands over the entry too.
 
 <a id="interface-ORCHESTRATOR_TURN_LOCK"></a>
 

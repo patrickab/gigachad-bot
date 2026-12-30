@@ -3,13 +3,14 @@
  * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `scouts.get`, `release.status`, `release.promote`,
  * `figures.export`, `reviews.findings`, `reviews.texts` and the resolved settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
  * Their one home: the factory's modules import them from here.
+ * - Also the check of a commit title, so that a client's form refuses the titles the factory refuses
  * - A closed set: it imports only `generated-answers.ts`, the types that have a schema in `answer-schemas.ts`, so a client
  *   type-checks it without Bun, node or Pi types (`answers.test.ts`)
  * - Sample answers: `agent-factory/answer-samples`
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
-import type { EarlierFinding, Finding, FindingRuling, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
+import { COMMIT_TITLE_MAX_CHARS, type EarlierFinding, type Finding, type FindingRuling, type Reads, type Severity, type WorkGraph, type WorkNode, type WorkspaceView } from "./generated-answers.ts";
 
 export type * from "./generated-answers.ts";
 
@@ -196,15 +197,13 @@ export interface NoteData {
   /** `left` only: the id of the listed point the task does not fix. */
   point?: string;
 }
-/** A conventional commit subject: the form the title of a task or wave must have. */
-export const COMMIT_TITLE_RE = /^(feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert)(\([^)]+\))?!?: .+/;
 /** Which system prompt a task's agent starts with; absent: coder. */
 export const TASK_ROLES = ["coder", "documenter"] as const;
 export type TaskRole = (typeof TASK_ROLES)[number];
 /** The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's: gigachad runs small one-shot chores on it. */
 export const TIERS = ["cheap", "mini", "small", "big", "huge"] as const;
 export type Tier = (typeof TIERS)[number];
-export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect", "explainer"] as const;
+export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect"] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];
 export type TierModels = Record<Tier, string>;
 export type Roles = { coder: Tier[] } & Record<Exclude<ModelRole, "coder">, Tier>;
@@ -257,12 +256,13 @@ export interface WaveFinding {
 }
 export type ScoutState = "queued" | "running" | "done" | "failed" | "cancelled";
 export const FINAL_SCOUT_STATES: readonly ScoutState[] = ["done", "failed", "cancelled"];
-/** Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for a planner, its repository's primary checkout (null for a caller without one: the CLI). */
+/** Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for `planner`, a former role in stored records only, its repository's primary checkout (null for a caller without one: the CLI). */
 export type AgentCaller = { kind: "task" | "wave" | "plan" | "session" | "workspace" | "planner"; id: string | null };
 /** A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. */
 export interface ScoutView {
   id: string;
-  role: Extract<ModelRole, "scout" | "explainer">;
+  /** `explainer`: a former role, in stored records only. */
+  role: Extract<ModelRole, "scout"> | "explainer";
   caller: AgentCaller;
   /** The primary checkout of the folder it explores. */
   repo: string;
@@ -464,6 +464,8 @@ export interface WaveDeclaration {
   thinking?: ThinkingLevel;
   /** The ids of the plan's specifications the wave serves; absent: none. */
   specifications?: string[];
+  /** What its orchestrator starts with for the goal; absent: none given. */
+  reads?: Reads;
   branch: string;
   target: string;
   base: string;
@@ -513,9 +515,9 @@ export type WaveReview = {
  */
 export type WaveGate = { at: string; phase: "review" | "merge"; passed: boolean; wallMs: number; log: string | null; flaky?: string[] };
 /**
- * The commit range that reached the target: `to`, the wave's merge commit on the target, with `ref`, the ref that
- * keeps the wave's last commit, and `commits`, how many. A wave of an earlier release landed squashed (`to` is that one
- * commit) or, before that, without `ref` and `commits`.
+ * The commit range that reached the target: `to`, the wave's commit on the target (of a plan's wave a merge commit, else
+ * its one commit), with `ref`, the ref that keeps the wave's last commit, and `commits`, how many. A wave of an earlier
+ * release has `ref` and `commits` or not.
  */
 export type WaveMerge = { at: string; from: string; to: string; ref?: string; commits?: number; subjects?: string[] } & Pick<MergeData, "files" | "config">;
 /** One `update` event as `waves.get` shows it: the task's `key` (null: the wave's own) and the fields it changed. */
@@ -640,7 +642,7 @@ export interface PlanState {
   landingFailure: { reason: string; at: string } | null;
   minorsWaves: string[];
 }
-export type SpecificationContracts = { specification: string; provides: string[]; consumes: string[] };
+export type SpecificationContracts = { specification: string; provides: string[]; consumes: string[]; reads?: Reads };
 /**
  * A plan's own agents as clients see them: its architect and its scouts (caller kind `plan`), rows above the waves.
  * `usage`: `runsUsage` of its agents, cost in dollars; null: none known.
@@ -668,8 +670,20 @@ export interface ArchitectView {
   /** Oldest first. */
   turns: ArchitectTurnView[];
 }
-/** `specifications`: a done turn's contracts per specification, else empty. */
-export type ArchitectTurnView = { id: string; at: string; origin: string | null; state: "running" | "done" | "failed" | "interrupted"; error: string | null; specifications: SpecificationContracts[] };
+/**
+ * What a done turn handed over, else empty lists: `specifications`: the contracts per specification; `proposals`: what the
+ * architect may not do itself; `goalConflicts`: goals that contradict each other, by their ids, for the owner.
+ */
+export type ArchitectTurnView = {
+  id: string;
+  at: string;
+  origin: string | null;
+  state: "running" | "done" | "failed" | "interrupted";
+  error: string | null;
+  specifications: SpecificationContracts[];
+  proposals: string[];
+  goalConflicts: { goals: string[]; conflict: string }[];
+};
 /** One brainstorm specification of the plan, as stored on its record; ids `specification-<n>`. */
 export interface PlanSpecification {
   id: string;
@@ -696,6 +710,51 @@ export type PlanAnswer = { version: number; plan: string; standing: Pick<WorkNod
 
 export const BRAINSTORM_RECORDS = ["idea", "question", "decision", "plan", "specification", "point", "feedback"] as const;
 export type BrainstormRecordName = (typeof BRAINSTORM_RECORDS)[number];
+
+// Commit titles: here so that a client's form refuses exactly what the factory refuses
+
+/** A conventional commit subject: the form the title of a task or wave must have. */
+export const COMMIT_TITLE_RE = /^(feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert)(\([^)]+\))?!?: .+/;
+
+/** Control characters but the newline (tab included); a NUL cannot even pass as an argument. */
+export const CONTROL_CHAR_RE = /[\u0000-\u0009\u000b-\u001f\u007f]/;
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+/** A shortened ID: it holds a digit, so no word reads as one. */
+const ID_PREFIX = "(?=[a-f]*[0-9])[0-9a-f]{8}\\b";
+/** `<name>/<name>`; a file or a deeper path is none. */
+const TAG = "[\\w@+-]+/[\\w@+-]+(?![\\w@+/-]|\\.\\w)";
+const FACTORY_ID_PATTERNS = [
+  new RegExp(`\\b(?:${BRAINSTORM_RECORDS.join("|")})-\\d+\\b`, "i"),
+  new RegExp(`\\b${UUID}\\b`, "i"),
+  new RegExp(`\\b(?:wave|goal|plan|task|session)\\s+[\`"']?(?:${ID_PREFIX}|${TAG})`, "i"),
+  /\breview round \d+/i,
+];
+const TRAILER_RE = /^(?:Wave|Plan|Commits):/m;
+
+/** One fault per kind of factory ID or trailer `text` holds: a repository's history names none. */
+export function factoryIdFaults(text: string): string[] {
+  const ids = FACTORY_ID_PATTERNS.flatMap((pattern) => pattern.exec(text)?.[0] ?? []);
+  const faults = ids.map((id) => `holds ${JSON.stringify(id)}, an ID of the factory: say what changed in words a reader of the history knows`);
+  const trailer = TRAILER_RE.exec(text)?.[0];
+  if (trailer !== undefined) faults.push(`holds the trailer "${trailer}": leave the line out`);
+  return faults;
+}
+
+/** The faults of length and characters, which a title of any form has to be free of. */
+export function titleLimitFaults(title: string): string[] {
+  const faults: string[] = [];
+  if (title.length > COMMIT_TITLE_MAX_CHARS) faults.push(`has ${title.length} characters, at most ${COMMIT_TITLE_MAX_CHARS} are taken: shorten it`);
+  if (title.includes("\n") || CONTROL_CHAR_RE.test(title)) faults.push("holds a line break or another control character: write one plain line");
+  return faults;
+}
+
+/** Every fault of a commit title, [] for none. */
+export function commitTitleFaults(title: string): string[] {
+  const faults = [...titleLimitFaults(title), ...factoryIdFaults(title)];
+  if (!COMMIT_TITLE_RE.test(title)) faults.unshift(`${JSON.stringify(title)} is no conventional commit title: write it like "feat(scope): summary"`);
+  return faults;
+}
 export type BrainstormLog = { seq: number; items: BrainstormItem[] };
 export type BrainstormLook = { repo: string; store: string; logs: Record<BrainstormRecordName, BrainstormLog> };
 export type GraphNodeKind = BrainstormRecordName | "wave" | "task" | "agent";
@@ -723,7 +782,7 @@ export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
 
 // Views
 
-export type AgentType = ModelRole | TaskRole | "committer" | "planner";
+export type AgentType = ModelRole | TaskRole | "committer" | "planner" | "explainer";
 
 /** What opened a task's round. */
 export const ROUND_TRIGGERS = ["start", "gates", "review", "protected", "message", "retry", "conflict", "tests", "map"] as const;

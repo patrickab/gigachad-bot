@@ -2,7 +2,7 @@
 
 Applies a batch of changes to plan goals, links and moves between plans, completely or not at all.
 
-Supervisors, architects, orchestrators and the planner change how goals of open plans wait for each other through this one path behind `graph.apply`. It checks the batch against what others wrote meanwhile and against the author's rights, writes it, starts approved plans that gained a goal and answers with notes on the consequences.
+Supervisors, architects and orchestrators change how goals of open plans wait for each other through this one path behind `graph.apply`. It checks the batch against what others wrote meanwhile and against the author's rights, writes it, starts approved plans that gained a goal and answers with notes on the consequences.
 
 Consumes:
 - Batch rules and the record edits from `wave-graph/goal-batch.ts`
@@ -13,7 +13,7 @@ Consumes:
 Provides:
 - `applyGraph`: answers the new revision, the changed goals, the affected plans and notes (lost contracts, plans newly made to wait, changes by others, plans that did not start)
 - A refused batch names every fault; a stale one says to read `graph.get` again
-- Authors' limits: an architect links only goals of its plan, an orchestrator only goals of its wave, neither moves goals; the planner does not change links of a started goal
+- Authors' limits: an architect links goals of all open plans but not a started goal of another plan, an orchestrator only goals of its wave, and neither moves goals; a supervisor has no limit here
 
 Invariants:
 - Order of a write: plan-records lock, unstarted waves of moved goals held, then one append to the specification log in which all checks run before those waves are removed and the edits written
@@ -52,14 +52,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GraphApplied`](#interface-GraphApplied) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph-apply.ts:35-44` |
-| [`GraphAuthor`](#interface-GraphAuthor) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph-apply.ts:28-33` |
+| [`GraphApplied`](#interface-GraphApplied) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph-apply.ts:34-43` |
+| [`GraphAuthor`](#interface-GraphAuthor) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph-apply.ts:28-32` |
 | [`GraphChange`](../wave-graph/goal-batch.ts.md#interface-GraphChange) | re-export | ×1 | ×2 | from packages/agent-factory/src/wave-graph/goal-batch.ts | `packages/agent-factory/src/plan/graph-apply.ts:26` |
-| [`applyGraph`](#interface-applyGraph) | function | ×1 | ×1 | Writes the batch and lets the factory act on it; `context.env` is the environment of the runners that starts. | `packages/agent-factory/src/plan/graph-apply.ts:66-76` |
+| [`applyGraph`](#interface-applyGraph) | function | ×1 | ×1 | Writes the batch and lets the factory act on it; `context.env` is the environment of the runners that starts. | `packages/agent-factory/src/plan/graph-apply.ts:65-75` |
 
 <a id="interface-GraphApplied"></a>
 
-**`GraphApplied`** · `packages/agent-factory/src/plan/graph-apply.ts:35-44` · type · ×1 files · ×1 uses
+**`GraphApplied`** · `packages/agent-factory/src/plan/graph-apply.ts:34-43` · type · ×1 files · ×1 uses
 
 ```ts
 export type GraphApplied
@@ -67,7 +67,7 @@ export type GraphApplied
 
 <a id="interface-GraphAuthor"></a>
 
-**`GraphAuthor`** · `packages/agent-factory/src/plan/graph-apply.ts:28-33` · type · ×1 files · ×2 uses
+**`GraphAuthor`** · `packages/agent-factory/src/plan/graph-apply.ts:28-32` · type · ×1 files · ×2 uses
 
 ```ts
 export type GraphAuthor
@@ -81,7 +81,7 @@ Defined in [`packages/agent-factory/src/wave-graph/goal-batch.ts`](../wave-graph
 
 <a id="interface-applyGraph"></a>
 
-**`applyGraph`** · `packages/agent-factory/src/plan/graph-apply.ts:66-76` · function · ×1 files · ×1 uses
+**`applyGraph`** · `packages/agent-factory/src/plan/graph-apply.ts:65-75` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyGraph(repo: string, batch: GraphBatch, author: GraphAuthor, { env }: { env?: RunnerEnv }): Promise<GraphApplied>

@@ -62,11 +62,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`log`](#interface-log) | function | ×3 | ×42 |  | `packages/agent-factory/src/wave/wave-process.ts:38-40` |
-| [`runner`](#interface-runner) | constant | ×3 | ×25 |  | `packages/agent-factory/src/wave/wave-process.ts:28` |
+| [`runner`](#interface-runner) | constant | ×3 | ×28 |  | `packages/agent-factory/src/wave/wave-process.ts:28` |
 | [`stopping`](#interface-stopping) | constant | ×3 | ×9 |  | `packages/agent-factory/src/wave/wave-process.ts:30` |
 | [`Chooser`](#interface-Chooser) | type | ×2 | ×8 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:46` |
 | [`Next`](#interface-Next) | type | ×2 | ×7 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:26` |
-| [`choice`](#interface-choice) | function | ×2 | ×35 |  | `packages/agent-factory/src/wave/wave-process.ts:48-50` |
+| [`choice`](#interface-choice) | function | ×2 | ×37 |  | `packages/agent-factory/src/wave/wave-process.ts:48-50` |
 | [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×4 | Whether the background job `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:150-152` |
 | [`moveStage`](#interface-moveStage) | function | ×2 | ×8 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:63-83` |
 | [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×4 | Releases the held review folder, its HEAD detached so the central branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:123-127` |
@@ -93,7 +93,7 @@ export function log(id: string, text: string): void
 
 <a id="interface-runner"></a>
 
-**`runner`** · `packages/agent-factory/src/wave/wave-process.ts:28` · constant · ×3 files · ×25 uses
+**`runner`** · `packages/agent-factory/src/wave/wave-process.ts:28` · constant · ×3 files · ×28 uses
 
 ```ts
 export const runner
@@ -129,7 +129,7 @@ What one look at the wave asks for next: another look now, a wait for a poke, or
 
 <a id="interface-choice"></a>
 
-**`choice`** · `packages/agent-factory/src/wave/wave-process.ts:48-50` · function · ×2 files · ×35 uses
+**`choice`** · `packages/agent-factory/src/wave/wave-process.ts:48-50` · function · ×2 files · ×37 uses
 
 ```ts
 export function choice(to: WaveStage, reason: WaveReason | null, detail: string | null = null, events: NewWaveEvent[] = []): Chooser

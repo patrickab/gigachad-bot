@@ -58,6 +58,7 @@ Facts:
 - [`packages/agent-factory/scripts/quality-baseline.ts`](../../scripts/quality-baseline.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../actions/factory-tool.ts.md)
 - [`packages/agent-factory/src/agents/context-launcher.ts`](../agents/context-launcher.ts.md)
+- [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
 - [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
@@ -103,30 +104,32 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`recordRunFact`](#interface-recordRunFact) | function | ×16 | ×19 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:278-284` |
+| [`recordRunFact`](#interface-recordRunFact) | function | ×16 | ×19 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:279-285` |
 | [`RunFacts`](#interface-RunFacts) | type | ×15 | ×28 |  | `packages/agent-factory/src/base/run-facts.ts:117-134` |
 | [`LaunchFact`](#interface-LaunchFact) | type | ×6 | ×16 |  | `packages/agent-factory/src/base/run-facts.ts:38-47` |
 | [`GateFact`](#interface-GateFact) | type | ×5 | ×18 |  | `packages/agent-factory/src/base/run-facts.ts:61-73` |
 | [`RuntimeSpan`](#interface-RuntimeSpan) | type | ×5 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:55-59` |
 | [`appendToolFailure`](#interface-appendToolFailure) | function | ×5 | ×5 |  | `packages/agent-factory/src/base/run-facts.ts:188-192` |
-| [`readRunFacts`](#interface-readRunFacts) | function | ×5 | ×6 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:378-394` |
-| [`HandOverFact`](#interface-HandOverFact) | type | ×4 | ×15 | How one opened turn's hand-over ended (contract hand-over-build). | `packages/agent-factory/src/base/run-facts.ts:93-106` |
-| [`isTaskRole`](#interface-isTaskRole) | function | ×4 | ×5 | Whether an agent of `role` works on one task. | `packages/agent-factory/src/base/run-facts.ts:205-207` |
+| [`readRunFacts`](#interface-readRunFacts) | function | ×5 | ×6 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:379-395` |
+| [`HandOverFact`](#interface-HandOverFact) | type | ×4 | ×13 | How one opened turn's hand-over ended (contract hand-over-build). | `packages/agent-factory/src/base/run-facts.ts:93-106` |
+| [`isTaskRole`](#interface-isTaskRole) | function | ×4 | ×5 | Whether an agent of `role` works on one task. | `packages/agent-factory/src/base/run-facts.ts:206-208` |
 | [`TimeWindow`](#interface-TimeWindow) | type | ×3 | ×21 | ISO times; `from` belongs to it, `to` does not. | `packages/agent-factory/src/base/run-facts.ts:137` |
-| [`readCommands`](#interface-readCommands) | function | ×3 | ×3 | The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record. | `packages/agent-factory/src/base/run-facts.ts:360-362` |
+| [`readCommands`](#interface-readCommands) | function | ×3 | ×3 | The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record. | `packages/agent-factory/src/base/run-facts.ts:361-363` |
 | [`AgentReading`](#interface-AgentReading) | type | ×2 | ×2 | What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it.… | `packages/agent-factory/src/base/run-facts.ts:53` |
 | [`OrchestratorTurnFact`](#interface-OrchestratorTurnFact) | type | ×2 | ×4 | One launched turn of a wave's orchestrator, its changelog entry included. | `packages/agent-factory/src/base/run-facts.ts:78-90` |
 | [`PromptPart`](#interface-PromptPart) | type | ×2 | ×2 | A part of an agent's first context: what it is and its size. | `packages/agent-factory/src/base/run-facts.ts:35` |
+| [`logFailedWrite`](#interface-logFailedWrite) | function | ×2 | ×2 | Reports that `tool` could not write its `action` line; never throws. | `packages/agent-factory/src/base/run-facts.ts:195-201` |
 | [`machineFactsDir`](#interface-machineFactsDir) | constant | ×2 | ×6 |  | `packages/agent-factory/src/base/run-facts.ts:161` |
-| [`readRecentCommands`](#interface-readRecentCommands) | function | ×2 | ×2 | The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then. | `packages/agent-factory/src/base/run-facts.ts:352-357` |
-| [`readingsByLaunch`](#interface-readingsByLaunch) | function | ×2 | ×2 | Each launch's readings, oldest first: a reading belongs to the latest launch of its session at or before it. | `packages/agent-factory/src/base/run-facts.ts:223-228` |
+| [`readRecentCommands`](#interface-readRecentCommands) | function | ×2 | ×2 | The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then. | `packages/agent-factory/src/base/run-facts.ts:353-358` |
+| [`readingsByLaunch`](#interface-readingsByLaunch) | function | ×2 | ×2 | Each launch's readings, oldest first: a reading belongs to the latest launch of its session at or before it. | `packages/agent-factory/src/base/run-facts.ts:224-229` |
 | [`PlanSpecInputs`](#interface-PlanSpecInputs) | type | ×1 | ×2 |  | `packages/agent-factory/src/base/run-facts.ts:108-112` |
 | [`SpanKind`](#interface-SpanKind) | type | ×1 | ×1 | agent: launch to exit; slot_wait: before a launch; review_wait: a round before its reviewer; answer_wait: on a… | `packages/agent-factory/src/base/run-facts.ts:29` |
 | [`TokenPrices`](#interface-TokenPrices) | type | ×1 | ×1 |  | `packages/agent-factory/src/base/run-facts.ts:36` |
-| [`handleTask`](#interface-handleTask) | function | ×1 | ×1 | The task a coder's or documenter's handle (`&lt;role>:&lt;task id>`) names; null for any other agent. | `packages/agent-factory/src/base/run-facts.ts:210-212` |
-| [`launchedSubject`](#interface-launchedSubject) | function | ×1 | ×1 | Whom the last recorded launch of `session` works for, its task by id; null: no factory agent. | `packages/agent-factory/src/base/run-facts.ts:243-250` |
+| [`handleTask`](#interface-handleTask) | function | ×1 | ×1 | The task a coder's or documenter's handle (`&lt;role>:&lt;task id>`) names; null for any other agent. | `packages/agent-factory/src/base/run-facts.ts:211-213` |
+| [`launchedSubject`](#interface-launchedSubject) | function | ×1 | ×1 | Whom the last recorded launch of `session` works for, its task by id; null: no factory agent. | `packages/agent-factory/src/base/run-facts.ts:244-251` |
 | [`machineName`](#interface-machineName) | function | ×1 | ×1 | The name of this machine on every fact it writes. | `packages/agent-factory/src/base/run-facts.ts:170-172` |
 | [`toolFailureLog`](#interface-toolFailureLog) | function | ×1 | ×1 | The tool failures of the plan store `store`, or with null of the factory home. | `packages/agent-factory/src/base/run-facts.ts:184-186` |
+| [`utcDay`](#interface-utcDay) | constant | ×1 | ×1 |  | `packages/agent-factory/src/base/run-facts.ts:167` |
 | [`ContextChange`](#interface-ContextChange) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/run-facts.ts:115` |
 | [`ProviderEvent`](#interface-ProviderEvent) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/run-facts.ts:75` |
 | [`RunFactInput`](#interface-RunFactInput) | type | ×0 | ×0 | One fact to record; `fact` names its kind (the facts' own `kind` fields are taken), `machine` defaults to this one. | `packages/agent-factory/src/base/run-facts.ts:143-158` |
@@ -134,7 +137,7 @@ Facts:
 
 <a id="interface-recordRunFact"></a>
 
-**`recordRunFact`** · `packages/agent-factory/src/base/run-facts.ts:278-284` · function · ×16 files · ×19 uses
+**`recordRunFact`** · `packages/agent-factory/src/base/run-facts.ts:279-285` · function · ×16 files · ×19 uses
 
 ```ts
 export async function recordRunFact(input: RunFactInput): Promise<void>
@@ -184,7 +187,7 @@ export async function appendToolFailure(store: string | null, failure: { tool: s
 
 <a id="interface-readRunFacts"></a>
 
-**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:378-394` · function · ×5 files · ×6 uses
+**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:379-395` · function · ×5 files · ×6 uses
 
 ```ts
 export async function readRunFacts(scope: { wave: string } | "all", options: { samples?: TimeWindow } = {}): Promise<RunFacts>
@@ -196,7 +199,7 @@ An empty store answers empty lists; a record file that exists but cannot be read
 
 <a id="interface-HandOverFact"></a>
 
-**`HandOverFact`** · `packages/agent-factory/src/base/run-facts.ts:93-106` · type · ×4 files · ×15 uses
+**`HandOverFact`** · `packages/agent-factory/src/base/run-facts.ts:93-106` · type · ×4 files · ×13 uses
 
 ```ts
 export type HandOverFact
@@ -206,7 +209,7 @@ How one opened turn's hand-over ended (contract hand-over-build).
 
 <a id="interface-isTaskRole"></a>
 
-**`isTaskRole`** · `packages/agent-factory/src/base/run-facts.ts:205-207` · function · ×4 files · ×5 uses
+**`isTaskRole`** · `packages/agent-factory/src/base/run-facts.ts:206-208` · function · ×4 files · ×5 uses
 
 ```ts
 export function isTaskRole(role: string): boolean
@@ -226,7 +229,7 @@ ISO times; `from` belongs to it, `to` does not.
 
 <a id="interface-readCommands"></a>
 
-**`readCommands`** · `packages/agent-factory/src/base/run-facts.ts:360-362` · function · ×3 files · ×3 uses
+**`readCommands`** · `packages/agent-factory/src/base/run-facts.ts:361-363` · function · ×3 files · ×3 uses
 
 ```ts
 export async function readCommands(wave: string | null): Promise<CommandFact[]>
@@ -265,6 +268,16 @@ export type PromptPart
 
 A part of an agent's first context: what it is and its size.
 
+<a id="interface-logFailedWrite"></a>
+
+**`logFailedWrite`** · `packages/agent-factory/src/base/run-facts.ts:195-201` · function · ×2 files · ×2 uses
+
+```ts
+export async function logFailedWrite(tool: string, action: string, error: unknown): Promise<void>
+```
+
+Reports that `tool` could not write its `action` line; never throws.
+
 <a id="interface-machineFactsDir"></a>
 
 **`machineFactsDir`** · `packages/agent-factory/src/base/run-facts.ts:161` · constant · ×2 files · ×6 uses
@@ -275,7 +288,7 @@ export const machineFactsDir
 
 <a id="interface-readRecentCommands"></a>
 
-**`readRecentCommands`** · `packages/agent-factory/src/base/run-facts.ts:352-357` · function · ×2 files · ×2 uses
+**`readRecentCommands`** · `packages/agent-factory/src/base/run-facts.ts:353-358` · function · ×2 files · ×2 uses
 
 ```ts
 export async function readRecentCommands(sinceMs: number): Promise<CommandFact[]>
@@ -285,7 +298,7 @@ The commands of all scopes that ended since `sinceMs`, read only from the ends o
 
 <a id="interface-readingsByLaunch"></a>
 
-**`readingsByLaunch`** · `packages/agent-factory/src/base/run-facts.ts:223-228` · function · ×2 files · ×2 uses
+**`readingsByLaunch`** · `packages/agent-factory/src/base/run-facts.ts:224-229` · function · ×2 files · ×2 uses
 
 ```ts
 export function readingsByLaunch(launches: readonly LaunchFact[], readings: readonly AgentReading[]): Map<LaunchFact, AgentReading[]>
@@ -321,7 +334,7 @@ export type TokenPrices
 
 <a id="interface-handleTask"></a>
 
-**`handleTask`** · `packages/agent-factory/src/base/run-facts.ts:210-212` · function · ×1 files · ×1 uses
+**`handleTask`** · `packages/agent-factory/src/base/run-facts.ts:211-213` · function · ×1 files · ×1 uses
 
 ```ts
 export function handleTask({ agent, role }: Pick<LaunchFact, "agent" | "role">): string | null
@@ -331,7 +344,7 @@ The task a coder's or documenter's handle (`<role>:<task id>`) names; null for a
 
 <a id="interface-launchedSubject"></a>
 
-**`launchedSubject`** · `packages/agent-factory/src/base/run-facts.ts:243-250` · function · ×1 files · ×1 uses
+**`launchedSubject`** · `packages/agent-factory/src/base/run-facts.ts:244-251` · function · ×1 files · ×1 uses
 
 ```ts
 export async function launchedSubject(session: string): Promise<UsageSubject | null>
@@ -358,6 +371,14 @@ export function toolFailureLog(store: string | null)
 ```
 
 The tool failures of the plan store `store`, or with null of the factory home.
+
+<a id="interface-utcDay"></a>
+
+**`utcDay`** · `packages/agent-factory/src/base/run-facts.ts:167` · constant · ×1 files · ×1 uses
+
+```ts
+export const utcDay
+```
 
 <a id="interface-ContextChange"></a>
 

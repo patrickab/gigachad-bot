@@ -6,7 +6,7 @@ A scout is a read-only agent run through the factory command. The notes, overvie
 
 Consumes:
 - The factory command's --call interface: JSON params on stdin, one JSON answer on stdout
-- A factory whose `scouts.start` takes the name of an answer contract as `answer`
+- A factory whose `scouts.start` takes the name of an answer contract as `answer` and, for a scout that judges findings, `tier: big`
 - A pass: it prepares the request, with the contract of a typed answer where it wants one, and says which paths were missed
 
 Provides:
@@ -21,8 +21,7 @@ Invariants:
 - A request's task says nothing on the form of a typed answer: only the contract's name is sent with it
 
 Facts:
-- A scout is always started with a `brief` report
-- An explainer's start carries no writes or report length: its type params name the repository alone
+- A scout without a tier is started with a `brief` report and its writes; a `big` tier scout gets neither, only the repository, so the factory's default report length applies
 - The time limit is 60 minutes per scout; `scouts.get` with `wait` returns after at most 15 minutes, also for a running scout, so it is repeated until the scout ends
 - A wait answered not_found is final: the scout runs no more
 - The spawn passes env: process.env so that a PATH changed at run time finds the command
@@ -50,19 +49,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScoutPass`](#interface-ScoutPass) | interface | ×4 | ×4 | What a pass supplies to run its scouts. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:22-31` |
-| [`runScoutJobs`](#interface-runScoutJobs) | function | ×4 | ×4 | One scout per job; a job with missed paths whose scout has ended gets one retry for those paths. A failed scout does… | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:102-121` |
-| [`ScoutRequest`](#interface-ScoutRequest) | type | ×3 | ×3 | What one scout is asked for. `task` says nothing of the form of a typed answer, `answer` is that answer's contract. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:16-19` |
+| [`ScoutPass`](#interface-ScoutPass) | interface | ×4 | ×4 | What a pass supplies to run its scouts. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:23-32` |
+| [`runScoutJobs`](#interface-runScoutJobs) | function | ×4 | ×4 | One scout per job; a job with missed paths whose scout has ended gets one retry for those paths. A failed scout does… | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:104-123` |
+| [`ScoutRequest`](#interface-ScoutRequest) | type | ×3 | ×3 | What one scout is asked for. `task` says nothing of the form of a typed answer, `answer` is that answer's contract. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:16-20` |
 | [`MAX_CONCURRENT_SCOUTS`](#interface-MAX_CONCURRENT_SCOUTS) | constant | ×2 | ×2 | A scout queued inside the factory would use up its time limit before it ran | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:9` |
-| [`ScoutJob`](#interface-ScoutJob) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:33-38` |
-| [`awaitScout`](#interface-awaitScout) | function | ×2 | ×2 | Waits for a scout started earlier, at most SCOUT_TIME_LIMIT_MS from now. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:124-126` |
-| [`mapWithConcurrency`](#interface-mapWithConcurrency) | function | ×2 | ×2 | Results in item order. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:243-259` |
-| [`JobOutcome`](#interface-JobOutcome) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:40-45` |
+| [`ScoutJob`](#interface-ScoutJob) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:34-39` |
+| [`awaitScout`](#interface-awaitScout) | function | ×2 | ×2 | Waits for a scout started earlier, at most SCOUT_TIME_LIMIT_MS from now. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:126-128` |
+| [`mapWithConcurrency`](#interface-mapWithConcurrency) | function | ×2 | ×2 | Results in item order. | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:245-261` |
+| [`JobOutcome`](#interface-JobOutcome) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:41-46` |
 | [`SCOUT_TIME_LIMIT_MS`](#interface-SCOUT_TIME_LIMIT_MS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:10` |
 
 <a id="interface-ScoutPass"></a>
 
-**`ScoutPass`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:22-31` · interface · ×4 files · ×4 uses
+**`ScoutPass`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:23-32` · interface · ×4 files · ×4 uses
 
 ```ts
 export interface ScoutPass
@@ -72,7 +71,7 @@ What a pass supplies to run its scouts.
 
 <a id="interface-runScoutJobs"></a>
 
-**`runScoutJobs`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:102-121` · function · ×4 files · ×4 uses
+**`runScoutJobs`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:104-123` · function · ×4 files · ×4 uses
 
 ```ts
 export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<JobOutcome[]>
@@ -83,7 +82,7 @@ not stop the others. Outcomes in job order.
 
 <a id="interface-ScoutRequest"></a>
 
-**`ScoutRequest`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:16-19` · type · ×3 files · ×3 uses
+**`ScoutRequest`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:16-20` · type · ×3 files · ×3 uses
 
 ```ts
 export type ScoutRequest
@@ -103,7 +102,7 @@ A scout queued inside the factory would use up its time limit before it ran
 
 <a id="interface-ScoutJob"></a>
 
-**`ScoutJob`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:33-38` · interface · ×2 files · ×2 uses
+**`ScoutJob`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:34-39` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ScoutJob
@@ -111,7 +110,7 @@ export interface ScoutJob
 
 <a id="interface-awaitScout"></a>
 
-**`awaitScout`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:124-126` · function · ×2 files · ×2 uses
+**`awaitScout`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:126-128` · function · ×2 files · ×2 uses
 
 ```ts
 export function awaitScout(factoryCommand: string, scoutId: string): Promise<ScoutRun>
@@ -121,7 +120,7 @@ Waits for a scout started earlier, at most SCOUT_TIME_LIMIT_MS from now.
 
 <a id="interface-mapWithConcurrency"></a>
 
-**`mapWithConcurrency`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:243-259` · function · ×2 files · ×2 uses
+**`mapWithConcurrency`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:245-261` · function · ×2 files · ×2 uses
 
 ```ts
 export async function mapWithConcurrency<Item, Result>(
@@ -135,7 +134,7 @@ Results in item order.
 
 <a id="interface-JobOutcome"></a>
 
-**`JobOutcome`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:40-45` · interface · ×0 files · ×0 uses
+**`JobOutcome`** · `packages/memory-store/ts/repo_map/scouting/scout-rounds.ts:41-46` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface JobOutcome

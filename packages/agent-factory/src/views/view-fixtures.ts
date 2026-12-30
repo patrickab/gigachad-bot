@@ -280,7 +280,7 @@ export function waveLook(over: Partial<TreeWave> = {}): TreeWave {
 export function planView(over: Partial<PlanView> = {}): PlanView {
   const at = "2025-01-02T09:50:00.000Z";
   const usage = { input: 10, output: 10, cacheRead: 0, cacheWrite: 0, cost: 1.5 };
-  const architect: ArchitectView = { agent: { tier: "big", model: "test/big", thinking: null }, usage, context: 9000, firstTurn: null, time: 300_000, turns: [{ id: "turn-1", at, origin: SESSION, state: "done", error: null, specifications: [] }] };
+  const architect: ArchitectView = { agent: { tier: "big", model: "test/big", thinking: null }, usage, context: 9000, firstTurn: null, time: 300_000, turns: [{ id: "turn-1", at, origin: SESSION, state: "done", error: null, specifications: [], proposals: ["Split specification-2 of plan views"], goalConflicts: [{ goals: ["specification-1", "specification-2"], conflict: "Both own the parser" }] }] };
   return {
     plan: PLAN,
     architect,

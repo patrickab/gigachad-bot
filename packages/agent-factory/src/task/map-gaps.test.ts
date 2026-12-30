@@ -1,12 +1,12 @@
 /** The map gaps and stale notes of a change (`map-gaps.ts`), against a real git repo and memory-store under the case's root. */
 import { expect, test } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { confirmOverview, readDirectories, readNote, writeNote, writeOverview, type Author } from "memory-store/repo-map";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "./core-test-kit.ts";
 import { snapshotCommit } from "../base/git.ts";
-import { headerlessFiles, staleMapPages, staleNotes, type StaleMapPages } from "./map-gaps.ts";
+import { confirmCarriedOverviews, headerlessFiles, staleMapPages, staleNotes, type StaleMapPages } from "./map-gaps.ts";
 import { runCommand } from "../base/run.ts";
 
 useCoreFixture();
@@ -88,6 +88,24 @@ test.each(cases)("$name", async ({ rootOverview, committed, changed, confirm, ex
   const paths = Object.keys(changed);
   const headerless = await headerlessFiles(repo, paths, { commit });
   expect({ headerless, ...(await staleMapPages(repo, paths, { store: STORE, commit })) }).toEqual(expected);
+});
+
+/** `src` is renamed to `moved`, uncommitted; `added` are files written there afterwards. */
+const carriedCases: { name: string; added: Record<string, string>; paths: string[]; confirmed: string[]; carriedFrom: string | undefined }[] = [
+  { name: "a current carried overview is stored under the new path", added: {}, paths: ["moved/a.ts"], confirmed: ["moved"], carriedFrom: undefined },
+  { name: "a stale carried overview is not confirmed", added: { "moved/d.ts": "/** D. */\n" }, paths: ["moved/d.ts"], confirmed: [], carriedFrom: "src" },
+  { name: "a carried overview of a folder outside the changed paths is not confirmed", added: {}, paths: ["lib/c.ts"], confirmed: [], carriedFrom: "src" },
+];
+
+test.each(carriedCases)("$name", async ({ added, paths, confirmed, carriedFrom }) => {
+  const repo = await repoWithOverview();
+  renameSync(join(repo, "src"), join(repo, "moved"));
+  writeFiles(repo, added);
+  const commit = await snapshotCommit(runCommand, repo, "turn's snapshot");
+
+  expect(await confirmCarriedOverviews(repo, paths, { store: STORE, commit, author: CODER })).toEqual(confirmed);
+  const { directories } = await readDirectories(repo, { store: STORE, commit });
+  expect(directories.find((directory) => directory.path === "moved")?.overview?.carriedFrom).toBe(carriedFrom);
 });
 
 /** Each file noted by the coder at its committed content. */

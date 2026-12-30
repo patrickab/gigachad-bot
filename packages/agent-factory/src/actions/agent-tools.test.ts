@@ -10,6 +10,8 @@ import { readScout, scoutDirs } from "../agents/scouts.ts";
 import { approvedPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import type { PlanState } from "../answers.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
+import { memoryStoreRoot } from "../base/store.ts";
+import { readMapUse } from "../agents/map-use.ts";
 import { decisionsOfFact, readContract, stampOf } from "../wave/contracts.ts";
 import { pendingNotices } from "../notify/notify.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
@@ -58,10 +60,31 @@ async function heldWave(): Promise<{ id: string; release: () => Promise<void> }>
 }
 
 describe("role tools", () => {
-  test("map_read reads the map of the planner's folder, though no plan store is the planner's", async () => {
+  test.each([
+    ["a wave's reviewer", reviewerValues("wave-1", "task-1", null)],
+    ["a workspace's reviewer", { FACTORY_REVIEW_WORKSPACE: "workspace-1" }],
+  ])("map_read reads the map of the folder %s works in", async (_reviewer, values) => {
     const repo = makeRepo();
-    const answer = await call({ FACTORY_AGENT_ROLE: "planner", FACTORY_PLANNER_RUN: "run-1", FACTORY_PLANNER_REPO: repo }, "map_read", {}, repo);
+    const answer = await call({ FACTORY_AGENT_ROLE: "reviewer", ...values }, "map_read", {}, repo);
     expect(answer).toMatchObject({ isError: false, text: expect.stringContaining(basename(repo)) });
+  });
+
+  test.each([
+    ["a wave's reviewer", reviewerValues("wave-1", "task-1", "repo/plan"), "wave-1", "repo/plan"],
+    ["a workspace's reviewer", { FACTORY_REVIEW_WORKSPACE: "workspace-1" }, "workspace-1", null],
+  ])("map_read of %s is logged under its factory session, not the engine thread's", async (_reviewer, values, run, plan) => {
+    if (plan !== null) mkdirSync(join(memoryStoreRoot(), plan), { recursive: true });
+    const repo = makeRepo();
+    writeThread("reviewer-session", { session: { dir: caseDir, id: "task-1" } });
+
+    await call({ FACTORY_AGENT_ROLE: "reviewer", ...values }, "map_read", { directories: [""], detail: "short" }, repo);
+
+    expect(await readMapUse(plan)).toMatchObject([{ kind: "read", session: "task-1", run }]);
+  });
+
+  test("map_read refuses a role without the tool", async () => {
+    const answer = await call({ FACTORY_AGENT_ROLE: "committer" }, "map_read", {}, makeRepo());
+    expect(answer.isError).toBe(true);
   });
 
   type Orchestrator = {
@@ -82,7 +105,7 @@ describe("role tools", () => {
     try {
       const orchestrator: Orchestrator = {
         run: (name, params, cwd) => call(env, name, params, cwd),
-        check: async (params) => HAND_OVER_CHECKS.get("orchestration_done")!(params, { values: env, given: null }),
+        check: async (params) => void (await HAND_OVER_CHECKS.get("orchestration_done")!(params, { values: env, given: null })),
         close: (params) => recordOrchestration(params as OrchestrationDone, { wave: id, plan: store }),
       };
       await body(orchestrator, root, id);
@@ -229,26 +252,23 @@ describe("role tools", () => {
 });
 
 describe("spawn_subagent", () => {
-  test.each([
-    { type: "scout", params: { questions: ["why?"], length: "brief", writes: ["src"] } },
-    { type: "explainer", params: { questions: ["why?"] } },
-  ])("a factory agent's call sends a $type and waits for its report", async ({ type, params }) => {
+  test("a factory agent's call sends a scout on the tier it names and waits for its report", async () => {
+    const params = { questions: ["why?"], length: "brief", writes: ["src"] };
     const actionCall = spyOn(cliCalls, "factoryCall").mockImplementation(callInProcess);
     const undos = [startIdleScouts(), runToolCallsInProcess(), () => actionCall.mockRestore()];
     try {
-      const answer = call({}, "spawn_subagent", { type, task: "how a works", params }, makeRepo());
+      const answer = call({}, "spawn_subagent", { type: "scout", task: "how a works", tier: "big", params }, makeRepo());
       await until(async () => (await scoutDirs()).length > 0);
       const [dir] = await scoutDirs();
       await reportScout(dir, "RESULT\nthe answer");
       expect(await answer).toMatchObject({ isError: false, text: expect.stringContaining("the answer") });
-      expect((await readScout(dir)).declaration).toMatchObject({ role: type, concern: "how a works", params });
+      expect((await readScout(dir)).declaration).toMatchObject({ role: "scout", agent: { tier: "big" }, concern: "how a works", params });
     } finally {
       for (const undo of undos) undo();
     }
   });
 
   test.each([
-    { given: { tier: "mini" }, named: "tier" },
     { given: { params: { wait: true } }, named: "params.wait" },
     { given: { params: { repo: "/elsewhere" } }, named: "params.repo" },
   ])("a factory agent's call with $named is refused naming it", async ({ given, named }) => {

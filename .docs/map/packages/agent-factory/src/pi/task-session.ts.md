@@ -15,7 +15,7 @@ Consumes:
 
 Provides:
 - The hooks the extension runs while the session holds a task
-- The coder's tools: reporting a finding, `factory_message` to its partner, the map, and `coder_done` and `commit_message`, registered here because this Pi has no factory tool server
+- The coder's tools: reporting a finding, `factory_message` to its partner, the map, and `coder_done`, registered here because this Pi has no factory tool server
 - The task's change signal after every `factory-*` entry, once it can be read in the session file
 - A message refused because the wave's task is done is kept as a note of the wave to the supervisor, also one typed into the session
 - A round that pauses on the coder's open question without a default and resumes on its answer, from the pool or typed
@@ -28,13 +28,12 @@ Invariants:
 - The pool is used only while the task is held; its messages enter the session as entries at a step's or run's end, never through Pi's queue
 
 State:
-- In memory per session: the task's snapshot, the pending message route, the open commit message ask, the hand-over turn last opened, how the last round ended, the held lock with the pool's inbox and the messages not yet given; the session branch is the durable copy of the snapshot, the others are lost with the process
+- In memory per session: the task's snapshot, the pending message route, the hand-over turn last opened, how the last round ended, the held lock with the pool's inbox and the messages not yet given; the session branch is the durable copy of the snapshot, the others are lost with the process
 
 Facts:
 - Pi validates a hand-over call by its schema before it runs the tool, so such a refusal is counted against the turn's refusal limit at the step's end
-- A run that ends without its required hand-over is asked for it once before the round's steps, unless a message waits or files changed since the commit message was asked for
+- A run that ends without its required hand-over is asked for it once before the round's steps, unless a message waits
 - An error right after an accepted hand-over does not end the round as `agent_error`
-- A commit message ask an aborted run left open is dropped as a new round starts
 - An accepted `coder_done` a dead process did not log is logged once the task is held
 - The merge starts when the run has settled and is not awaited there: Pi holds back every prompt, a cancel included, until that handler returns
 - Pi ends a run early only when every call of an answer says so: after an ask beside other calls the next step's calls are refused while the question is open, and the run's end records the pause
@@ -43,7 +42,7 @@ Facts:
 - The system prompt names the session folder unresolved, never its slot: a slot path would make a resume in another slot rewrite the session file
 - A task found in a state that does not rest at session start was interrupted if the lock is free: it ends blocked, or merged when its merge had landed. With the lock held elsewhere nothing is written
 - The model is not set again when it is already current: the switch event could make an extension persist it into the worktree
-- The coder's turn end waits for its scouts' reports, which carry the run on, except after an error, an abort or an output stop and while a commit message is asked for
+- The coder's turn end waits for its scouts' reports, which carry the run on, except after an error, an abort or an output stop
 - Pi writes the entries a turn's end returns only after that handler, so their signal waits for the next `agent_start` or `agent_settled`
 - The task's record is read by the id in the Pi's assignment; only a user's own Pi, which has none, finds it by its session
 - When the session file holds more task states than this session read, another process worked the task: the lock is given back and the user is told to open the session again
@@ -100,13 +99,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskSession`](#interface-TaskSession) | interface | ×1 | ×3 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:173-190` |
-| [`createTaskSession`](#interface-createTaskSession) | function | ×0 | ×0 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:193-828` |
-| [`sessionWave`](#interface-sessionWave) | function | ×0 | ×0 | `taskRunWave` of the task in this Pi's session `sessionId`. | `packages/agent-factory/src/pi/task-session.ts:154-157` |
+| [`TaskSession`](#interface-TaskSession) | interface | ×1 | ×3 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:172-189` |
+| [`createTaskSession`](#interface-createTaskSession) | function | ×0 | ×0 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:192-816` |
+| [`sessionWave`](#interface-sessionWave) | function | ×0 | ×0 | `taskRunWave` of the task in this Pi's session `sessionId`. | `packages/agent-factory/src/pi/task-session.ts:153-156` |
 
 <a id="interface-TaskSession"></a>
 
-**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:173-190` · interface · ×1 files · ×3 uses
+**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:172-189` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface TaskSession
@@ -116,7 +115,7 @@ The task session's part of the extension: `pi/index.ts` runs its hooks while the
 
 <a id="interface-createTaskSession"></a>
 
-**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:193-828` · function · ×0 files · ×0 uses
+**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:192-816` · function · ×0 files · ×0 uses
 
 ```ts
 export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSession
@@ -126,7 +125,7 @@ The task session of `pi`; `onTask` is told each time `/factory start` leaves the
 
 <a id="interface-sessionWave"></a>
 
-**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:154-157` · function · ×0 files · ×0 uses
+**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:153-156` · function · ×0 files · ×0 uses
 
 ```ts
 export async function sessionWave(sessionId: string): ReturnType<typeof taskRunWave>

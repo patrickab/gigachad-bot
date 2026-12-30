@@ -32,6 +32,7 @@ import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 import * as architectModule from "./architect.ts";
 import { supervisorOf } from "./plan-supervisors.ts";
 import { createPlanStore, landingLockPath, specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
+import { PLAN_COMMIT } from "../task/core-test-kit.ts";
 import { FACTORY_YAML, recordPlanStores, registeredRepoOnMain, repoOnMain } from "./plan-test-kit.ts";
 
 const test = useWaveFixture();
@@ -56,7 +57,7 @@ async function plannedRepo(name: string): Promise<{ repo: string; brainstorm: Br
 /** An approved plan `planName` of one specification linked to the goals `after`; answers its record id. */
 async function approvedPlan({ logs }: Brainstorm, planName: string, after: string[] = []): Promise<string> {
   await logs.specification.add({ plan_name: planName, title: "feat: a", today: [], requirements: ["REQ a"], constraints: [], after }, "user");
-  return (await logs.plan.add({ plan_name: planName, approved: "yes" }, "user")).id;
+  return (await logs.plan.add({ plan_name: planName, approved: "yes", ...PLAN_COMMIT }, "user")).id;
 }
 
 const waveTags = async (repo: string) => (await listWaves({ repo })).map((wave) => wave.declaration.tag);
@@ -81,6 +82,29 @@ test("approval declares every goal's wave at once, those with links queued, but 
   const stages = (await listWaves({})).map(({ fold }) => [fold.specifications![0], fold.stage, fold.after]);
   expect(Object.fromEntries(stages.map(([id, stage]) => [id, stage]))).toEqual({ [free]: "orchestrating", [behindFree]: "queued", [behindPlanWithoutWave]: "queued", [inOther]: "orchestrating" });
   expect(stages.flatMap(([, , after]) => after)).toEqual([]);
+}, 30_000);
+
+test("the wave declared for a specification holds the reads of the architect's done turn, one without any has none", async () => {
+  const { repo, brainstorm } = await plannedRepo("architect-reads");
+  const goal = async () => (await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: a", requirements: ["REQ"] }, "user")).id;
+  const read = await goal();
+  const unread = await goal();
+  await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes", architect: "yes" }, "user");
+  spyOn(architectModule, "startArchitect").mockResolvedValue(true);
+  await startApprovedPlan(repo, "p", {});
+  const [store] = (await brainstorm.logs.plan.state())[0]!.factory_plans as string[];
+  const reads = [{ path: "src/" }, { path: "factory.yaml", full: true }];
+  const specifications = [
+    { specification: read, provides: [], consumes: [], reads },
+    { specification: unread, provides: [], consumes: [] },
+  ];
+  await architectModule.appendArchitectEvent(store!, { kind: "turn", id: "turn-1", origin: null });
+  await architectModule.appendArchitectEvent(store!, { kind: "end", id: "turn-1", state: "done", decisions: [], specifications });
+
+  await startApprovedPlan(repo, "p", {});
+
+  const declared = (await listWaves({ repo })).map(({ declaration }) => [declaration.specifications![0], declaration.reads]);
+  expect(Object.fromEntries(declared)).toEqual({ [read]: reads, [unread]: undefined });
 }, 30_000);
 
 test("a wave started on the commit another plan landed starts no gate proof", async () => {

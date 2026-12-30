@@ -1,5 +1,5 @@
 /**
- * The run of every read-only role child (reviewer, orchestrator, architect, planner, scout, committer): an agent that reads its folder,
+ * The run of every read-only role child (reviewer, orchestrator, architect, scout): an agent that reads its folder,
  * never changes it. A run is its events, how it ended and what it handed over by a contract; without one it answers in text.
  * - A run is a thread of the role's definition (`loadThreadRole`, `runRole`) in a reading folder (`withRoleSlot`), bare
  *   and at a detached checkout, never in a pi-slot. A folder it changed is put back and the run reports what it changed
@@ -42,7 +42,7 @@
  * - Events reach `onEvent` while the turn goes on, in Pi's shapes (`ThreadFollower`, `thread-transcript.ts`);
  *   nothing is written to a session file: views and cost readers read the thread (`agentSessionEntries`); a cancel
  *   interrupts the turn at once
- * - Scout, reviewer, architect, planner and committer calls (`ONE_RUN_ROLES`) each start a new thread, resumed only by their own rate-limit
+ * - Scout, reviewer and architect calls (`ONE_RUN_ROLES`) each start a new thread, resumed only by their own rate-limit
  *   reruns, and revoke it after: a reviewer's context never holds an earlier review's diff. The session keeps every
  *   thread listed, so each run stays readable
  */
@@ -84,10 +84,10 @@ const SYSTEM_PROMPT_FILE = "system-prompt.md";
 
 const RANGED_READ_HOOKS: RunHooks = { beforeTool: { alsoTools: ["read"], decide: rangedReadDecision } };
 
-type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "planner" | "scout" | "explainer" | "committer";
+type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "scout";
 
 /** Roles whose thread serves one run: revoked when it ends. The others keep theirs for their wave. */
-const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "explainer", "reviewer", "architect", "planner", "committer"]);
+const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "reviewer", "architect"]);
 
 /**
  * What a run hands over. `apply` takes an accepted value once per id and refuses by throwing a `FactoryError`, which the
@@ -106,6 +106,8 @@ export interface RoleLaunch {
   sessionId: string;
   /** The role whose tools and settings the child gets. */
   agentRole: AgentRole;
+  /** Factory tools of the role this run is not offered, nor told about in its system prompt; absent: it gets them all. */
+  withheldTools?: readonly string[];
   /** Its agent record's handle and caller (contract agent-records). */
   handle: string;
   caller: AgentCaller;
@@ -113,7 +115,7 @@ export interface RoleLaunch {
   agent: AgentLaunch;
   /** The repository's own prompt for the role, after the factory's. */
   rolePrompt: string | undefined;
-  /** The map part of the system prompt (`goalMap`'s index), used when its file is written; absent: no map. */
+  /** The map parts of the system prompt (`context-map.ts`), used when its file is written; absent: no map. */
   systemMap?: Partial<Record<ContextInput, string>>;
   prompt: string;
   /** The volatile parts composed for this run: of the prompt itself or of the brief it points to; absent: a plain prompt. */
@@ -150,7 +152,7 @@ export interface RoleRun {
 }
 
 /** What a plan agent's run handed over; throws why there is nothing. */
-export function handedOver<T>(role: "architect" | "planner", run: RoleRun | null, contract: AgentContract<T>): T {
+export function handedOver<T>(role: ReadOnlyRole, run: RoleRun | null, contract: AgentContract<T>): T {
   if (run === null) throw new FactoryError("failed", `the ${role} got no reading folder`);
   const { end, edited, handOver } = run;
   if (end.kind !== "settled") throw new FactoryError("failed", `the ${role}'s run ended ${end.kind}: ${end.error}`);
@@ -289,7 +291,7 @@ async function runRoleChildOnce(role: ReadOnlyRole, input: RoleLaunch, engine: E
   const isSessionStarted = (await sessionFile(session)) !== null || (await sessionThread(session)) !== null;
   const isFileMissing = await access(systemPromptFile).then(() => false, () => true);
   const isFileDue = !isSessionStarted || isFileMissing;
-  const context = await compose(role, { root: folder, rolePrompt: input.rolePrompt, ...(isFileDue ? input.systemMap : undefined) });
+  const context = await compose(role, { root: folder, rolePrompt: input.rolePrompt, withheldTools: input.withheldTools, ...(isFileDue ? input.systemMap : undefined) });
   if (isFileDue) await writeFile(systemPromptFile, context.system);
   const systemPrompt = await readFile(systemPromptFile, "utf8");
   const parts = launchParts(input, isFileDue, context.parts, systemPromptFile, systemPrompt);
@@ -386,7 +388,7 @@ async function runThread(
   course: HandOverCourse,
   isFolderChanged: () => Promise<boolean>,
 ): Promise<RunOutcome> {
-  const roleFile = loadThreadRole(role);
+  const roleFile = loadThreadRole(role, input.withheldTools);
   const failed = (error: Error): RunOutcome => ({ events, end: { kind: "failed", error: error.message }, ...NO_HAND_OVER });
   const workspace = await threadWorkspace(input);
   const record: ThreadRecord = { role: input.agentRole, systemPrompt: assignment.systemPrompt, values: { ...assignment.values, [AGENT_VALUE.agentRole]: input.agentRole }, startedAt: Date.now(), workspace, factoryRoot: ownFactoryRoot };
@@ -462,7 +464,7 @@ async function openOnce(engine: Engine, input: RoleLaunch, course: HandOverCours
 }
 
 /** Ends for good the thread of an earlier call, whose launcher may have died while it ran. */
-async function stopEarlierThread(engine: Engine, thread: SessionId): Promise<void> {
+export async function stopEarlierThread(engine: Engine, thread: SessionId): Promise<void> {
   // Revoked first: from here on it can call no tool.
   await revokeThread(thread);
   if (!(await isDeleted(engine, thread))) await endLeftRun(engine, thread);

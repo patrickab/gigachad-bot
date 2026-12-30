@@ -1,16 +1,17 @@
 # `packages/agent-factory/src/plan/link-changes.ts`
 
-Makes the factory act at once when links between goals, or a goal's plan, change.
+Makes the factory act at once when goal links, a goal's plan or a plan's missing commit message change.
 
-Without it, a freed or newly blocked wave would only be noticed at the next sweep of due plans. It wraps writes of the brainstorm, wakes the runners and due plans concerned, and tells writer and supervisor about code that still lands or a plan that can no longer land.
+Without it, a freed or newly blocked wave, or a landing that waited for its plan's commit message, would only be noticed at the next sweep of due plans. It wraps writes of the brainstorm, wakes the runners and due plans concerned, and tells writer and supervisor about code that still lands or a plan that can no longer land.
 
 Consumes:
-- The specification records before and after a write
+- The specification and plan records before and after a write
 - Waves of plan stores, plan states and git ancestry of merged commits
 - The due plans (`plan-due.ts`) and wave runners to wake
 
 Provides:
 - `withLinksChanged`: runs a write, then acts on the goals whose links or plan changed, also when the write throws after writing; returns notes for the writer
+- The same wrapper runs the due plans when a plan that had no commit message has one now
 - `linksChanged`: wakes the runners of the goals' open waves and the due plans; safe to repeat
 
 Invariants:
@@ -53,23 +54,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLinksChanged`](#interface-withLinksChanged) | function | ×2 | ×2 | Runs `write`, one write of the brainstorm, then `linksChanged` for the goals whose links or plan it changed, also when… | `packages/agent-factory/src/plan/link-changes.ts:45-58` |
-| [`linksChanged`](#interface-linksChanged) | function | ×0 | ×0 | Lets the factory act on changed links or plan names of these goals. Called after the write; safe to repeat. | `packages/agent-factory/src/plan/link-changes.ts:33-39` |
+| [`withLinksChanged`](#interface-withLinksChanged) | function | ×2 | ×2 | Runs `write`, one write of the brainstorm, then `linksChanged` for the goals whose links or plan it changed, and wakes… | `packages/agent-factory/src/plan/link-changes.ts:46-61` |
+| [`linksChanged`](#interface-linksChanged) | function | ×0 | ×0 | Lets the factory act on changed links or plan names of these goals. Called after the write; safe to repeat. | `packages/agent-factory/src/plan/link-changes.ts:34-40` |
 
 <a id="interface-withLinksChanged"></a>
 
-**`withLinksChanged`** · `packages/agent-factory/src/plan/link-changes.ts:45-58` · function · ×2 files · ×2 uses
+**`withLinksChanged`** · `packages/agent-factory/src/plan/link-changes.ts:46-61` · function · ×2 files · ×2 uses
 
 ```ts
 export async function withLinksChanged<Answer>(brainstorm: Brainstorm, context: LinkContext, write: () => Promise<Answer>): Promise<{ answer: Answer; notes: string[] }>
 ```
 
-Runs `write`, one write of the brainstorm, then `linksChanged` for the goals whose links or plan it changed, also when
-it throws after writing. `notes`: what the writer has to know of the links it removed.
+Runs `write`, one write of the brainstorm, then `linksChanged` for the goals whose links or plan it changed, and wakes
+a landing it gave a commit message, both also when it throws after writing. `notes`: what the writer has to know of the links it removed.
 
 <a id="interface-linksChanged"></a>
 
-**`linksChanged`** · `packages/agent-factory/src/plan/link-changes.ts:33-39` · function · ×0 files · ×0 uses
+**`linksChanged`** · `packages/agent-factory/src/plan/link-changes.ts:34-40` · function · ×0 files · ×0 uses
 
 ```ts
 export async function linksChanged(brainstormRepo: string, goalIds: readonly string[], { env }: LinkContext): Promise<void>

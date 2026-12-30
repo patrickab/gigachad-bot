@@ -41,7 +41,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×20 | ×112 |  | `packages/memory-store/ts/util.ts:10-17` |
 | [`isRecord`](#interface-isRecord) | function | ×17 | ×27 | Whether `value` is an object that is neither null nor an array. | `packages/memory-store/ts/util.ts:40-42` |
-| [`ifMissing`](#interface-ifMissing) | function | ×10 | ×18 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `packages/memory-store/ts/util.ts:25-30` |
+| [`ifMissing`](#interface-ifMissing) | function | ×9 | ×18 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `packages/memory-store/ts/util.ts:25-30` |
 | [`writeAtomic`](#interface-writeAtomic) | function | ×7 | ×8 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `packages/memory-store/ts/util.ts:57-68` |
 | [`isMissingFileError`](#interface-isMissingFileError) | function | ×5 | ×4 | Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). | `packages/memory-store/ts/util.ts:35-37` |
 | [`isBusy`](#interface-isBusy) | function | ×4 | ×4 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `packages/memory-store/ts/util.ts:20-22` |
@@ -68,7 +68,7 @@ Whether `value` is an object that is neither null nor an array.
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/memory-store/ts/util.ts:25-30` · function · ×10 files · ×18 uses
+**`ifMissing`** · `packages/memory-store/ts/util.ts:25-30` · function · ×9 files · ×18 uses
 
 ```ts
 export function ifMissing<T, M>(promise: Promise<T>, missing: M): Promise<T | M>

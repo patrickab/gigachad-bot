@@ -13,11 +13,11 @@ Provides:
 - The provider error log, oldest first, with counts per kind and per provider
 
 Invariants:
-- Failures and probes are null (unknown) when insights.ts passes no entries, the error log when no wave is covered; a plan whose log file does not exist gives an empty list, not null
+- Failures and probes are null (unknown) when insights.ts passes no entries, the error log when no scope wave is covered
 
 Facts:
 - One provider incident can record several events, so incidents are counted from `stop_reason` and `slow_response` only; summing the kinds overcounts
-- Entries of roles that are no agent type, such as the supervisor, are left out of the tool counts
+- Entries of roles that are no agent type, such as the supervisor, are left out of the tool counts; those of former agent roles still count
 - Over all waves every provider event is listed, those outside any wave included
 
 ## Directory
@@ -26,6 +26,7 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/agents/agent-roles.ts`](../agents/agent-roles.ts.md)
 - [`packages/agent-factory/src/agents/session-figures.ts`](../agents/session-figures.ts.md)
 - [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
@@ -40,13 +41,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`errorsOf`](#interface-errorsOf) | function | ×1 | ×1 | The scope's provider events, oldest first, with counts; null when no scope wave is covered. Scope all lists every event. | `packages/agent-factory/src/stats/insights-errors.ts:53-70` |
-| [`failuresOf`](#interface-failuresOf) | function | ×1 | ×1 | Failed calls per tool split by role, probes left out, most failures first; null: no log covers the scope. | `packages/agent-factory/src/stats/insights-errors.ts:40-44` |
-| [`probesOf`](#interface-probesOf) | function | ×1 | ×1 | Probes per tool split by role, most first; null: no log covers the scope. | `packages/agent-factory/src/stats/insights-errors.ts:47-50` |
+| [`errorsOf`](#interface-errorsOf) | function | ×1 | ×1 | The scope's provider events, oldest first, with counts; null when no scope wave is covered. Scope all lists every event. | `packages/agent-factory/src/stats/insights-errors.ts:54-71` |
+| [`failuresOf`](#interface-failuresOf) | function | ×1 | ×1 | Failed calls per tool split by role, probes left out, most failures first; null: no log covers the scope. | `packages/agent-factory/src/stats/insights-errors.ts:41-45` |
+| [`probesOf`](#interface-probesOf) | function | ×1 | ×1 | Probes per tool split by role, most first; null: no log covers the scope. | `packages/agent-factory/src/stats/insights-errors.ts:48-51` |
 
 <a id="interface-errorsOf"></a>
 
-**`errorsOf`** · `packages/agent-factory/src/stats/insights-errors.ts:53-70` · function · ×1 files · ×1 uses
+**`errorsOf`** · `packages/agent-factory/src/stats/insights-errors.ts:54-71` · function · ×1 files · ×1 uses
 
 ```ts
 export function errorsOf(waves: readonly InsightWave[], facts: RunFacts, scope: "all" | "wave"): ErrorLog | null
@@ -56,7 +57,7 @@ The scope's provider events, oldest first, with counts; null when no scope wave 
 
 <a id="interface-failuresOf"></a>
 
-**`failuresOf`** · `packages/agent-factory/src/stats/insights-errors.ts:40-44` · function · ×1 files · ×1 uses
+**`failuresOf`** · `packages/agent-factory/src/stats/insights-errors.ts:41-45` · function · ×1 files · ×1 uses
 
 ```ts
 export function failuresOf(entries: readonly ToolFailure[] | null): ToolFailures[] | null
@@ -66,7 +67,7 @@ Failed calls per tool split by role, probes left out, most failures first; null:
 
 <a id="interface-probesOf"></a>
 
-**`probesOf`** · `packages/agent-factory/src/stats/insights-errors.ts:47-50` · function · ×1 files · ×1 uses
+**`probesOf`** · `packages/agent-factory/src/stats/insights-errors.ts:48-51` · function · ×1 files · ×1 uses
 
 ```ts
 export function probesOf(entries: readonly ToolFailure[] | null): ToolProbes[] | null

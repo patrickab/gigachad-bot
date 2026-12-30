@@ -73,7 +73,6 @@ Facts:
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](../pi/supervisor-session.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
-- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
 - [`packages/agent-factory/src/plan/run-kinds.ts`](../plan/run-kinds.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
@@ -85,7 +84,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readThreadRecord`](#interface-readThreadRecord) | function | ×10 | ×14 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:155-157` |
+| [`readThreadRecord`](#interface-readThreadRecord) | function | ×10 | ×15 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:155-157` |
 | [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×6 | ×9 |  | `packages/agent-factory/src/agents/tool-server.ts:47` |
 | [`readSupervisorBinding`](#interface-readSupervisorBinding) | function | ×5 | ×8 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:165-167` |
 | [`ThreadRecord`](#interface-ThreadRecord) | type | ×4 | ×11 | The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).… | `packages/agent-factory/src/agents/tool-server.ts:97-107` |
@@ -95,7 +94,6 @@ Facts:
 | [`control`](#interface-control) | function | ×2 | ×3 | Sends one request to the running process, starting it when none listens; a refused request throws the refusal's code.… | `packages/agent-factory/src/agents/tool-server.ts:271-280` |
 | [`dropDeliveryRecord`](#interface-dropDeliveryRecord) | function | ×2 | ×5 | Ends the delivery to the session outside its own process. | `packages/agent-factory/src/agents/tool-server.ts:201-203` |
 | [`recordDelivery`](#interface-recordDelivery) | function | ×2 | ×3 | Records this process as the one delivering the session's notices, and starts the tool server that follows it when none… | `packages/agent-factory/src/agents/tool-server.ts:180-190` |
-| [`revokeThread`](#interface-revokeThread) | function | ×2 | ×3 | Drops the session's tokens and its thread record. | `packages/agent-factory/src/agents/tool-server.ts:225-228` |
 | [`supervisorBindingPath`](#interface-supervisorBindingPath) | function | ×2 | ×4 |  | `packages/agent-factory/src/agents/tool-server.ts:136-138` |
 | [`threadRecordPath`](#interface-threadRecordPath) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/tool-server.ts:128-130` |
 | [`ControlAnswer`](#interface-ControlAnswer) | type | ×1 | ×4 | `grant` and `mcpServer` answer `issue` only, `result` `messages` only; a refusal's `code` is `failed` unless given. | `packages/agent-factory/src/agents/tool-server.ts:71` |
@@ -112,6 +110,7 @@ Facts:
 | [`issueGrant`](#interface-issueGrant) | function | ×1 | ×1 | A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks. | `packages/agent-factory/src/agents/tool-server.ts:231-234` |
 | [`revokeGrant`](#interface-revokeGrant) | function | ×1 | ×1 | Drops the grant's token, bound or not; a gone one is no error. A restarted server no longer knows the id: a grant bound… | `packages/agent-factory/src/agents/tool-server.ts:248-250` |
 | [`revokeSession`](#interface-revokeSession) | function | ×1 | ×1 | Drops every token bound to the session, on both servers, and its supervisor binding. | `packages/agent-factory/src/agents/tool-server.ts:253-255` |
+| [`revokeThread`](#interface-revokeThread) | function | ×1 | ×2 | Drops the session's tokens and its thread record. | `packages/agent-factory/src/agents/tool-server.ts:225-228` |
 | [`supervisorBindingsDir`](#interface-supervisorBindingsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:132-134` |
 | [`toolServerFor`](#interface-toolServerFor) | function | ×1 | ×1 | The tool server for one role run: its one `issue` answers `grant`, obtained from the running process (started when… | `packages/agent-factory/src/agents/tool-server.ts:206-222` |
 | [`DeliveryRecord`](#interface-DeliveryRecord) | type | ×0 | ×0 | The process delivering the session's notices while it runs, a Pi or a landing runner: pid and start time (`procStart`);… | `packages/agent-factory/src/agents/tool-server.ts:84` |
@@ -120,7 +119,7 @@ Facts:
 
 <a id="interface-readThreadRecord"></a>
 
-**`readThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:155-157` · function · ×10 files · ×14 uses
+**`readThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:155-157` · function · ×10 files · ×15 uses
 
 ```ts
 export function readThreadRecord(session: string): Promise<ThreadRecord | null>
@@ -222,16 +221,6 @@ export async function recordDelivery(session: string): Promise<void>
 
 Records this process as the one delivering the session's notices, and starts the tool server that follows it when
 none runs. Called at every look: a server that cannot start is tried again only after `DELIVERY_START_INTERVAL_MS`.
-
-<a id="interface-revokeThread"></a>
-
-**`revokeThread`** · `packages/agent-factory/src/agents/tool-server.ts:225-228` · function · ×2 files · ×3 uses
-
-```ts
-export async function revokeThread(session: SessionId): Promise<void>
-```
-
-Drops the session's tokens and its thread record.
 
 <a id="interface-supervisorBindingPath"></a>
 
@@ -389,6 +378,16 @@ export async function revokeSession(session: string): Promise<void>
 ```
 
 Drops every token bound to the session, on both servers, and its supervisor binding.
+
+<a id="interface-revokeThread"></a>
+
+**`revokeThread`** · `packages/agent-factory/src/agents/tool-server.ts:225-228` · function · ×1 files · ×2 uses
+
+```ts
+export async function revokeThread(session: SessionId): Promise<void>
+```
+
+Drops the session's tokens and its thread record.
 
 <a id="interface-supervisorBindingsDir"></a>
 

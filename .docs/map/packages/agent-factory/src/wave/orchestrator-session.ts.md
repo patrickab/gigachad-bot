@@ -69,7 +69,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`orchestratorHome`](#interface-orchestratorHome) | function | ×4 | ×10 | The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's… | `packages/agent-factory/src/wave/orchestrator-session.ts:39-41` |
+| [`orchestratorHome`](#interface-orchestratorHome) | function | ×5 | ×11 | The session directory (brief, turn lock) and the session id of the orchestrator of wave `waveId`, beside the wave's… | `packages/agent-factory/src/wave/orchestrator-session.ts:39-41` |
 | [`WaveOrchestrator`](#interface-WaveOrchestrator) | type | ×3 | ×6 | A wave's orchestrator session as read once per look: its turns, its summary, its running turn's subject, the questions… | `packages/agent-factory/src/wave/orchestrator-session.ts:206` |
 | [`isWavesAddCall`](#interface-isWavesAddCall) | constant | ×3 | ×3 | An orchestrator's `factory` call adding tasks to its wave (`waves.add`). | `packages/agent-factory/src/wave/orchestrator-session.ts:46` |
 | [`isActingCall`](#interface-isActingCall) | function | ×2 | ×2 | Whether `call` changed or told something; a refused one did not. | `packages/agent-factory/src/wave/orchestrator-session.ts:54-59` |
@@ -81,7 +81,7 @@ Facts:
 
 <a id="interface-orchestratorHome"></a>
 
-**`orchestratorHome`** · `packages/agent-factory/src/wave/orchestrator-session.ts:39-41` · function · ×4 files · ×10 uses
+**`orchestratorHome`** · `packages/agent-factory/src/wave/orchestrator-session.ts:39-41` · function · ×5 files · ×11 uses
 
 ```ts
 export function orchestratorHome(waveId: string): { dir: string; sessionId: string }

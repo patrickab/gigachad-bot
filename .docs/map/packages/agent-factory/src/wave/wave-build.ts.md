@@ -17,7 +17,7 @@ Provides:
 - The orchestrator's turn on the disputed findings of a task's review or of the wave's, recorded as a `finding_ruling` event
 - The decision when queued handoffs, syncs, messages and contract changes are worth waking the orchestrator for: with a complete plan a handoff that leaves nothing open is not, nor is a sync without a predicted conflict
 - For a building wave that stands still: one relay turn of its orchestrator told why, then a logged `standstill` cause and a resting runner
-- The changelog entry and the user summary of a reviewed wave that has an orchestrator, recorded in its log before the merge; asked for again when a task other than a conflict's was done after they were recorded
+- The commit message, changelog entry and user summary of a reviewed wave that has an orchestrator, recorded in its log before the merge; asked for again when a task other than a conflict's was done after they were recorded, and while the last record holds no commit message
 - A note to the supervisor for each coder's question that a turn was given and nobody answered, once per question
 - What woke the orchestrator for each orchestrating or relay turn, as a value beside the sentence it reads; a ruling's is decided in orchestrator.ts
 
@@ -28,7 +28,7 @@ Invariants:
 - No turn is picked when the recorded stage differs from the look's stage: a turn that ended meanwhile may have moved the wave
 - A look at an orchestrating wave does not block it on a failed proof, a failed launch or a source's conflict in a protected file; that is left to its building stage
 - A ruling's closing is logged before the ruling event, so the plan report reads the closing as it stands after the ruling
-- Failing to write the changelog entry and summary does not stop the merge: an event with the entry written before (else empty) and no summary is recorded, so it is not tried again until a further task other than a conflict's is done; the merge waits while they are written
+- Failing to write these texts is logged and recorded, not thrown: the event keeps the entry written before (else empty), and the summary written before only while the wave's change is the same; the merge waits while they are written, and a wave that never got a commit message is held back by its merge
 - After the gate proof passed and before tasks start, each look merges what the branch lacks of the waves it comes after; a new conflict there becomes a task first, one in a protected file blocks a building wave at once
 - While a conflict's task is open no orchestrating turn is picked, and an orchestrating wave waits instead of resting; a message that wakes its orchestrator still gets a relay turn
 - A plain pool message makes no turn due and goes with the next, but one of a coder gets a turn before the wave goes to review or its runner rests; a question, an answer or the owner's message starts a turn, also of a wave resting on its orchestrator's question, which then goes on resting
@@ -95,7 +95,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:69-120` |
-| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone… | `packages/agent-factory/src/wave/wave-build.ts:574-591` |
+| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the commit message of its reviewed wave, its changelog entry (not where `factory.yaml` keeps… | `packages/agent-factory/src/wave/wave-build.ts:576-596` |
 | [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:544-549` |
 | [`ruleOnReview`](#interface-ruleOnReview) | function | ×1 | ×1 | The orchestrator's turn on the disputed findings of `review`, recorded once it ended, also without a ruling. A turn cut… | `packages/agent-factory/src/wave/wave-build.ts:552-557` |
 | [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:447-466` |
@@ -114,17 +114,19 @@ it to `building`); a standstill its orchestrator, if any, was told of makes the 
 
 <a id="interface-recordChangelog"></a>
 
-**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:574-591` · function · ×1 files · ×1 uses
+**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:576-596` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[]): Promise<void>
 ```
 
-Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone where
-`factory.yaml` keeps no changelog. Asked once, and again after a further task merged into the wave's branch, one that
-only resolved a conflict aside: the entry describes the wave's own change, and each turn costs the orchestrator's whole context.
-- A failure is logged and never holds back the merge: the entry is then the one written before, else `waveLanding`'s
-  fallback; the summary is absent
+Has the orchestrator write the commit message of its reviewed wave, its changelog entry (not where `factory.yaml` keeps
+no changelog) and its summary for the user. Asked once, again after a further task merged into the wave's branch, one that
+only resolved a conflict aside, and while its last answer holds no commit message: the texts describe the wave's own
+change, and each turn costs the orchestrator's whole context.
+- A failure is logged and only recorded: the entry is then the one written before, else `waveLanding`'s fallback; the
+  summary written before stays while the wave's change is the same. Only a wave that never got a commit message is held
+  back, by its merge (`waveCommitMessage`)
 - Nothing for a wave without an orchestrator
 
 <a id="interface-rule"></a>

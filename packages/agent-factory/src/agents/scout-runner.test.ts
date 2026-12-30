@@ -8,15 +8,17 @@ import { startIdleScouts } from "./scout-test-kit.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { callAction } from "../core.ts";
+import type { Json } from "harness-bridge";
 import { writeOverview } from "memory-store/repo-map";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { writeTask } from "../task/tasks.ts";
-import { SCOUT_REPORT_BUDGETS } from "./prompts.ts";
+import { PROMPT_SCOUT_NOTES, SCOUT_REPORT_BUDGETS } from "./prompts.ts";
 import { scoutBrief } from "./scout-runner.ts";
 import { cancelScout, readScout, scoutDirOf, scoutDirs, scoutSnapshotRef, startScout, waitForScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
-import { callServerTool, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt, loadedDefinition } from "../../../harness-bridge/test/support/fakePi.ts";
 import { connectEngine } from "../base/engine.ts";
 import { readAgentRecords, sessionThread } from "./agent-runs.ts";
+import { agentSessionEntries } from "./thread-transcript.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 // Registered before the fixture's hooks, so it runs while the case's agent dir is still set: every scout of the case ends.
@@ -107,9 +109,9 @@ test("a blank report is refused and the scout can hand over again", async () => 
 
 test("a scout with a named contract hands over its answer beside the report, after a call without a fitting one is refused", async () => {
   const repo = makeRepo();
-  const answer = { summary: "linked", proposals: ["one"], goal_conflicts: [] };
+  const answer = { workflows: [] };
   const submit = (args: Record<string, unknown>) => callServerTool("factory", "submit_report", { report: "RESULT\nshort", ...args });
-  const asked = { ...threadScout(repo, submit({}) + submit({ answer }) + submit({ answer: { summary: "no lists" } })), answerContract: "planner_done" };
+  const asked = { ...threadScout(repo, submit({}) + submit({ answer }) + submit({ answer: { summary: "no lists" } })), answerContract: "workflow_list" };
   const run = async (declaration: ScoutDeclaration) => {
     git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
     return (await waitForScout(await startScout(declaration))).scout;
@@ -120,6 +122,40 @@ test("a scout with a named contract hands over its answer beside the report, aft
 
   expect(named).toMatchObject({ state: "done", report: "RESULT\nshort\n", answer });
   expect(unnamed).toMatchObject({ state: "done", answer: null });
+});
+
+/** The tools and the system prompt that the thread of the scout run of `caller` was started with, as its turn's `loadedDefinition` told. */
+async function scoutThreadDefinition({ caller }: Pick<ScoutDeclaration, "caller">): Promise<{ tools: string[]; instructions: string }> {
+  const [record] = await readAgentRecords(caller);
+  type Answer = { role: string; content: { text?: string }[] };
+  const messages = (await agentSessionEntries(record!.session)).flatMap(({ message }) => (message === undefined ? [] : [message as Answer]));
+  const answerTexts = messages.filter(({ role }) => role === "assistant").flatMap(({ content }) => content.map(({ text }) => text ?? ""));
+  return JSON.parse(answerTexts.find((text) => text.startsWith('{"tools"'))!);
+}
+
+test.each<{ answerContract: string | null; extra: { answer?: Json }; isWriter: boolean }>([
+  { answerContract: "finding_outcomes", extra: { answer: { findings: [] } }, isWriter: false },
+  { answerContract: "workflow_list", extra: { answer: { workflows: [] } }, isWriter: true },
+  { answerContract: null, extra: {}, isWriter: true },
+])("a scout is offered map_write and report_finding and asked for notes unless its answer is finding_outcomes: %j", async ({ answerContract, extra, isWriter }) => {
+  const repo = makeRepo();
+  const storeDirectory = join(process.env.MEMORY_STORE_ROOT!, basename(repo));
+  mkdirSync(storeDirectory, { recursive: true });
+  writeFileSync(join(storeDirectory, "INSTRUCTIONS.md"), "OWNER-RULES\n");
+  const submit = callServerTool("factory", "submit_report", { report: "RESULT\nthe answer", ...extra });
+  const declaration = { ...threadScout(repo, loadedDefinition() + submit), answerContract };
+  git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
+
+  const dir = await startScout(declaration);
+  expect((await waitForScout(dir)).scout).toMatchObject({ state: "done" });
+
+  const { tools, instructions } = await scoutThreadDefinition(declaration);
+  const brief = readFileSync(join(dir, "prompt.md"), "utf8");
+  expect(tools).toEqual(expect.arrayContaining(["mcp__factory__map_read", "mcp__factory__submit_report"]));
+  for (const tool of ["map_write", "report_finding"]) expect(tools.includes(`mcp__factory__${tool}`)).toBe(isWriter);
+  expect(instructions.includes(PROMPT_SCOUT_NOTES)).toBe(isWriter);
+  expect(instructions.includes("map_write")).toBe(isWriter);
+  for (const text of ["You write the note", "OWNER-RULES"]) expect(brief.includes(text)).toBe(isWriter);
 });
 
 test("a scout is its caller's, found in a reading folder or a coder's pi-slot", async () => {
@@ -143,30 +179,28 @@ test("a scout is its caller's, found in a reading folder or a coder's pi-slot", 
   }
 });
 
-test.each([
-  { type: "scout", extra: { length: "brief", writes: ["src/"] }, isWriter: true },
-  { type: "explainer", extra: {}, isWriter: false },
-])("the brief of a $type sent into another repository holds its task and questions, and its writes and length where it takes them", async ({ type, extra, isWriter }) => {
+test("the brief of a scout sent into another repository holds its task, questions, writes and length", async () => {
   startRealScouts = startIdleScouts();
   const caller = makeRepo();
   const explored = makeRepo(true, "explored");
-  const params = { questions: ["who writes it?", "when?"], repo: explored, ...extra };
-  const { scout } = (await callAction("scouts.start", { type, task: "how a.txt is made", params }, { cwd: caller, origin: "session-1" })) as { scout: ScoutView };
+  const params = { questions: ["who writes it?", "when?"], repo: explored, length: "brief", writes: ["src/"] };
+  const { scout } = (await callAction("scouts.start", { type: "scout", task: "how a.txt is made", params }, { cwd: caller, origin: "session-1" })) as { scout: ScoutView };
 
   const { declaration } = await readScout(await scoutDirOf(scout.id));
-  expect(declaration).toMatchObject({ role: type, repo: explored, cwd: explored });
+  expect(declaration).toMatchObject({ role: "scout", repo: explored, cwd: explored });
   const { text } = await scoutBrief(declaration, explored);
   expect(text).toContain("how a.txt is made");
   expect(text).toContain("1. who writes it?\n2. when?");
-  expect(text.includes("only the overviews of: src.")).toBe(isWriter);
-  expect(text.includes(SCOUT_REPORT_BUDGETS.brief)).toBe(isWriter);
+  expect(text).toContain("only the overviews of: src.");
+  expect(text).toContain(SCOUT_REPORT_BUDGETS.brief);
 });
 
-test("the first message of a scout with writes holds the whole overview of a directory it may write", async () => {
+test("the first message of a scout holds the views of its reads beside each overview it may write, that one with the version a write names", async () => {
   const repo = makeRepo();
-  mkdirSync(join(repo, "src"));
+  for (const directory of ["src", "lib"]) mkdirSync(join(repo, directory));
   writeFileSync(join(repo, "src", "a.ts"), "/** A. */\n");
-  git(repo, "add", "src");
+  writeFileSync(join(repo, "lib", "read.ts"), "/** READ-HEADER */\n");
+  git(repo, "add", "src", "lib");
   git(repo, "commit", "-qm", "src");
   const parts = { summary: "Sources.", boundaries: ["BOUNDARY"], whereToChange: [{ change: "CHANGE", paths: ["src/a.ts"] }] };
   const written = await writeOverview({ store: basename(repo), repositoryDir: repo, directory: "src", base: null, author: { role: "scout", id: "earlier" }, parts });
@@ -174,13 +208,33 @@ test("the first message of a scout with writes holds the whole overview of a dir
   git(repo, "add", "src");
   git(repo, "commit", "-qm", "added");
 
-  const { text } = await scoutBrief({ ...declarationIn(repo), params: { questions: ["QUESTION"], writes: ["src"], length: "brief" } }, repo);
+  const params = { questions: ["QUESTION"], writes: ["src"], reads: [{ path: "lib/read.ts" }], length: "brief" as const };
+  const { text, delivered } = await scoutBrief({ ...declarationIn(repo), params }, repo);
 
   expect(written.ok).toBe(true);
-  for (const shown of [written.ok ? written.overview.version : "", "src/added.ts", "BOUNDARY", "CHANGE: `src/a.ts`"]) expect(text).toContain(shown);
+  for (const shown of [written.ok ? written.overview.version : "", "src/added.ts", "BOUNDARY", "CHANGE: `src/a.ts`", "READ-HEADER"]) expect(text).toContain(shown);
+  expect(delivered.map(({ target, path, level }) => [target, path, level])).toEqual([["directory", "src", "reduced"], ["file", "lib/read.ts", "reduced"]]);
 });
 
-test("a done scout's report ends with a MEMORY section of its written log", async () => {
+test.each([
+  { asked: {}, hasUsualSections: true },
+  { asked: { form: "One word: yes or no" }, hasUsualSections: false },
+])("the brief asks for the report in the caller's form, else in the usual sections: $asked", async ({ asked, hasUsualSections }) => {
+  const repo = makeRepo();
+  const params = { questions: ["QUESTION"], writes: [], length: "brief" as const, ...asked };
+
+  const { text } = await scoutBrief({ ...declarationIn(repo), params }, repo);
+
+  expect(text.includes(SCOUT_REPORT_BUDGETS.brief)).toBe(hasUsualSections);
+  expect(text.includes("RESULT")).toBe(hasUsualSections);
+  expect(text.includes("## Report form")).toBe(!hasUsualSections);
+  if (asked.form !== undefined) expect(text).toContain(asked.form);
+});
+
+test.each([
+  { asked: {}, ending: "MEMORY\n- (the root)\n- sub\n" },
+  { asked: { form: "Free text" }, ending: "RESULT\nthe answer\n" },
+])("a done scout that wrote notes ends its report with a MEMORY section only without a form: $asked", async ({ asked, ending }) => {
   const repo = makeRepo();
   mkdirSync(join(repo, "sub"));
   writeFileSync(join(repo, "sub", "b.txt"), "b\n");
@@ -191,11 +245,11 @@ test("a done scout's report ends with a MEMORY section of its written log", asyn
     { directory: "sub", summary: "SUB-OVERVIEW", description: "SUB-OVERVIEW" },
   ];
   const turn = writes.map((write) => callServerTool("factory", "map_write", write)).join("") + handsOff("RESULT\nthe answer");
-  const declaration = { ...threadScout(repo, turn), params: { writes: ["", "sub"] } };
+  const declaration = { ...threadScout(repo, turn), params: { writes: ["", "sub"], ...asked } };
   git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
   const dir = await startScout(declaration);
   expect((await waitForScout(dir)).scout).toMatchObject({ state: "done" });
 
   const report = readFileSync(join(dir, "report.md"), "utf8");
-  expect(report.trimEnd().endsWith("MEMORY\n- (the root)\n- sub")).toBe(true);
+  expect(report.endsWith(ending)).toBe(true);
 });

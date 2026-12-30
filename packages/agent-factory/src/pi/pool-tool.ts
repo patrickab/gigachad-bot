@@ -28,7 +28,7 @@ export interface PoolToolOptions {
 const callAsSession: NonNullable<PoolToolOptions["call"]> = (ctx, params, signal) => callPoolTool(ctx.sessionManager.getSessionId(), params, signal);
 
 export function registerPoolTool(pi: ExtensionAPI, options: PoolToolOptions = {}): void {
-  const { exposure = "direct", promptSnippet = "Message the orchestrators, supervisors and the planner of the factory's work", call = callAsSession } = options;
+  const { exposure = "direct", promptSnippet = "Message the orchestrators and supervisors of the factory's work", call = callAsSession } = options;
   const { name, description, inputSchema } = poolToolListing(PI_MESSAGE_TOOL_NAME);
   pi.registerTool({
     name,

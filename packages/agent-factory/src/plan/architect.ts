@@ -1,21 +1,30 @@
 /**
  * The architect of a plan store: a read-only child (`runRoleChild`, role `architect`) that reads the plan, the map,
- * the store's contracts and the graph of open plans, sets the links of its plan's goals (`graph.apply`), writes the
- * contracts between the specifications (`contract_write`) and ends with `architect_done`: its decisions and per
- * specification the contracts it provides and consumes.
+ * the store's contracts and the graph of open plans, sets links between goals of all open plans (`graph.apply`), writes
+ * the contracts between the specifications (`contract_write`) and ends with `architect_done`: its decisions, per
+ * specification the contracts it provides and consumes, the message of the commit that lands the plan, its proposals and
+ * the goals that contradict each other.
  * - Its run carries its turn's id (`architectRun`), which signs its changes of the graph; the waves are declared after
  *   the done turn, so those links hold from the start
  * - It hands them over with the tool `architect_done`, checked by `checkArchitectDone` (`architecture-result.ts`); a turn
  *   whose hand-over is missing or stays refused fails
+ * - The commit message it hands over is written into the plan record before its turn ends; no log of the architect holds it
+ * - However its agent ended, the turn's changes of other plans are reported (`reportChanges`) before its end is recorded:
+ *   a turn that reads done or failed has told them, or logged why not
+ * - Architects of different plans may run at once: the batches of `graph.apply` keep them apart
  * - Asked by the plan record's `architect: yes` (`architectPending`); `startArchitect` starts its detached runner
  *   (`architect-runner.ts`) as a job of `src/base/job.ts` (`architectJob`, id: the store, the origin a runner argument),
  *   which holds `<architectDir>/lock`; a job is ended when its latest turn has an `end`
  * - A turn whose runner died has no `end` (`cutOffTurns`): the due plans' sweep (`plan-due.ts`) starts the architect again
  *   until `MAX_CUT_OFF_TURNS` in a row were cut off, then the plan reads stuck (`plan-standing.ts`)
+ * - Such a runner leaves its agent's thread at work in the engine: the next turn revokes and interrupts it first, so that
+ *   a plan never has two architects changing the graph, and then reports the dead turn's changes of other plans, also
+ *   without a thread to end. It finds the thread by the turn's session, whose id is the turn's
  * - Its records live in `<factory home>/architects/<store URI-encoded>/`: `log.jsonl` (turns and their ends), one
  *   directory per turn (its fresh session and `brief.md`), `lock` and `runner.log`
  * - Every append to a log rewrites the empty marker `architects/<store URI-encoded>.changed`: the notifier watches
  *   `architectsDir()` alone, so one watch hears every store
+ * - The map (the index and every directory's reduced view) stands in its system prompt: the read tool would cut it in `brief.md`
  * - A turn runs in a reading folder at the tip of the plan's central branch (detached), released after the turn
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -26,14 +35,16 @@ import { planRecordOf } from "./plan-store.ts";
 import { readPlanState } from "./plan-state.ts";
 import { type Job, type JobKind, planJobRecords, startJob } from "../base/job.ts";
 import { compose } from "../agents/context-launcher.ts";
-import { deliveredUses, goalMap } from "../agents/context-map.ts";
+import { deliveredUses, wholeMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
-import { ARCHITECT_DONE, type ArchitectDone } from "agent-definitions/contracts";
+import { ARCHITECT_DONE, type ArchitectDone, type LandingCommit } from "agent-definitions/contracts";
 import { record } from "memory-store";
 import type { AgentLaunch, SpecificationContracts } from "../answers.ts";
-import { composedPrompt, handedOver, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
+import { sessionThread } from "../agents/agent-runs.ts";
+import { composedPrompt, handedOver, runRoleChild, stopEarlierThread, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
+import { agentEngine } from "../base/engine.ts";
 import { runCommand } from "../base/run.ts";
-import { isBusy } from "../base/util.ts";
+import { errorText, isBusy } from "../base/util.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -112,23 +123,54 @@ async function contractsSection(store: string): Promise<string[]> {
   return texts.flat();
 }
 
-/** The architect's brief in `worktree`; the overviews its map holds are recorded for the session `sessionId`. */
-async function architectBrief(input: ArchitectInput, worktree: string, sessionId: string): Promise<ComposedPrompt> {
-  const map = await goalMap(worktree, input.planDocument);
-  await recordMapUse(input.plan, deliveredUses(map.delivered, "architect", sessionId));
+/** The architect's brief in `worktree`. */
+async function architectBrief(input: ArchitectInput, worktree: string): Promise<ComposedPrompt> {
   const context = await compose("architect", {
     root: worktree,
-    ...map.inputs,
     planDocument: input.planDocument,
     planContracts: (await contractsSection(input.plan)).join("\n").trim(),
     openGraph: input.openGraph,
     header: `# Architecting the plan ${input.plan}\n\nThe code is in ${worktree} (the plan's central branch, read only).`,
-    instruction: `Set the links of this plan's goals and write the contracts between its specifications, then hand over with ${ARCHITECT_DONE.name}.`,
+    instruction: [
+      "Set the links between the goals of all open plans, as few as possible and within your rights, and write the contracts between this plan's specifications.",
+      `Then hand over with ${ARCHITECT_DONE.name}, with your proposals and the goals that contradict each other where there are any.`,
+    ].join(" "),
   });
   return composedPrompt(context);
 }
 
-type ArchitectInput = { plan: string; repo: string; branch: string; planDocument: string; openGraph: string; origin: string | null };
+type ArchitectInput = {
+  plan: string;
+  repo: string;
+  branch: string;
+  planDocument: string;
+  openGraph: string;
+  origin: string | null;
+  /** Tells the supervisors of other plans what the turn changed there. */
+  reportChanges: (turn: string) => Promise<void>;
+};
+
+/** Reports what the turn changed in other plans; a failure is logged and stops nothing. */
+async function reportTurn({ reportChanges }: ArchitectInput, turn: string, log: (text: string) => void): Promise<void> {
+  await reportChanges(turn).catch((error: unknown) => log(`architect turn ${turn}: the changed plans were not told: ${errorText(error)}`));
+}
+
+/** Ends the agent a dead runner left on the store's latest turn, then reports that turn. Only under the job's lock: a turn without an end is then dead. */
+async function closeLeftTurn(input: ArchitectInput, log: (text: string) => void): Promise<void> {
+  const events = await readArchitectLog(input.plan);
+  const turn = latestTurn(events);
+  if (turn === undefined || architectJob.ended(events)) return;
+  const thread = await sessionThread({ dir: join(architectDir(input.plan), turn.id), id: turn.id });
+  if (thread !== null) await stopEarlierThread(await agentEngine(console.error), thread);
+  // Only now: the left agent can write no further change.
+  await reportTurn(input, turn.id, log);
+}
+
+/** Writes the message of the commit that lands the plan into its record; one handed over earlier or by a supervisor is replaced. */
+async function storeLandingCommit(store: string, { title, body }: LandingCommit): Promise<void> {
+  const { brainstorm, record } = await planRecordOf((await readPlanState(store))!);
+  await brainstorm.logs.plan.edit(record.id, { commit_title: title, commit_body: body }, "architect", record.seq);
+}
 
 /** One turn: its directory, reading folder and child; the done call's details, throws why there are none. */
 async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void): Promise<ArchitectDone> {
@@ -143,26 +185,32 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
   const slotRequest = { repo: input.repo, commit: tip, owner: { kind: "plan" as const, id: input.plan }, child: false, cancelled: () => false };
   const run = await withRoleSlot(slotRequest, async (slot) => {
     const briefFile = join(dir, "brief.md");
-    const sessionId = crypto.randomUUID();
-    const brief = await architectBrief(input, slot.dir, sessionId);
+    const brief = await architectBrief(input, slot.dir);
     await writeFile(briefFile, brief.text);
+    const map = await wholeMap(slot.dir);
+    await recordMapUse(input.plan, deliveredUses(map.delivered, { role: "architect", session: turn, run: input.plan }));
     const prompt = `The plan needs your architecture: its brief is in ${briefFile}, read it with the read tool.`;
-    const launch = { slot, dir, sessionId, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, handOver: { contract: ARCHITECT_DONE, expect: "required" as const } };
+    const launch = { slot, systemMap: map.inputs, dir, sessionId: turn, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, handOver: { contract: ARCHITECT_DONE, expect: "required" as const } };
     await appendArchitectEvent(input.plan, { kind: "launch", id: turn, agent });
     return await runRoleChild("architect", launch);
   });
-  return handedOver("architect", run, ARCHITECT_DONE);
+  const done = handedOver("architect", run, ARCHITECT_DONE);
+  // The check of the hand-over demands it; the schema leaves it optional for stored records.
+  await storeLandingCommit(input.plan, done.commit!);
+  return done;
 }
 
 /** Runs one architect turn between its `turn` and `end` events; answers why it failed, null when done. */
 export async function runArchitect(input: ArchitectInput, log: (text: string) => void): Promise<string | null> {
+  await closeLeftTurn(input, log);
   const id = crypto.randomUUID();
   await appendArchitectEvent(input.plan, { kind: "turn", id, origin: input.origin });
   const result = await architectTurnResult(input, id, log).catch((error: unknown) => (error instanceof Error ? error.message : String(error)));
+  await reportTurn(input, id, log);
   if (typeof result === "string") {
     await appendArchitectEvent(input.plan, { kind: "end", id, state: "failed", error: result });
     return result;
   }
-  await appendArchitectEvent(input.plan, { kind: "end", id, state: "done", decisions: result.decisions, specifications: result.specifications });
+  await appendArchitectEvent(input.plan, { kind: "end", id, state: "done", ...result });
   return null;
 }

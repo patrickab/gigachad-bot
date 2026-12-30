@@ -99,7 +99,7 @@ export interface ColdResume
 **`coldResumes`** · `packages/agent-factory/src/stats/cold-resumes.ts:74-106` · function · ×0 files · ×0 uses
 
 ```ts
-export function coldResumes(entries: readonly Entry[], role: AgentRole, waveEvents: readonly WaveEvent[]): ColdResume[]
+export function coldResumes(entries: readonly Entry[], role: RecordedAgentRole, waveEvents: readonly WaveEvent[]): ColdResume[]
 ```
 
 The cold resumes among the requests of one session file's entries, in file order; `waveEvents`: the log of the session's wave (none outside one).

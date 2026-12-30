@@ -11,7 +11,7 @@ Consumes:
 - The log of reported findings of the wave's repository (memory-store exploration)
 
 Provides:
-- The answers of `waves.get` and `waves.list`
+- The answers of `waves.get` and `waves.list`; `waves.get` gives each task's request, and its files and `reads` where it has them
 - A wave's reported findings, also to the plan report
 - The filters of a listing: repository, tag, origin session, plan, one id, open only, all, brief, parts
 - With `parts` only the parts named, each as in the full answer; three short parts (wave rows, active agents, cost) come only by name
@@ -60,7 +60,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`listWaveAnswer`](#interface-listWaveAnswer) | function | ×1 | ×1 | `waves.list`'s answer: the full one, or with `listing.parts` only the parts it names, any other absent. | `packages/agent-factory/src/views/wave-answers.ts:68` |
-| [`waveDetail`](#interface-waveDetail) | function | ×1 | ×1 | `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its… | `packages/agent-factory/src/views/wave-answers.ts:34-44` |
+| [`waveDetail`](#interface-waveDetail) | function | ×1 | ×1 | `waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request, files and… | `packages/agent-factory/src/views/wave-answers.ts:34-44` |
 | [`waveFindings`](#interface-waveFindings) | function | ×1 | ×1 | The findings reported for a wave, out of the log of its repository. `repo` is the wave's primary checkout: its folder… | `packages/agent-factory/src/views/wave-answers.ts:26-31` |
 | [`WaveListing`](#interface-WaveListing) | interface | ×0 | ×0 | What `waves.list` narrows its listing by; `repo` a primary checkout. | `packages/agent-factory/src/views/wave-answers.ts:47-59` |
 
@@ -82,7 +82,7 @@ export function listWaveAnswer(listing: Omit<WaveListing, "parts">): Promise<Wav
 export async function waveDetail(id: string)
 ```
 
-`waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request and files, its agents and what their numbers could not know.
+`waves.get`'s answer: the wave's view with its contracts, findings, task reviews and each task's request, files and reads, its agents and what their numbers could not know.
 
 <a id="interface-waveFindings"></a>
 

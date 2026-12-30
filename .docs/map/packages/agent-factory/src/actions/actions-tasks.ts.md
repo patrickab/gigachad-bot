@@ -13,6 +13,7 @@ Provides:
 - The `tasks.*` operations of the command line and the agents
 - The task listing, whole or with `rows` cut to the fields a list shows
 - Reads of a task in pieces that fit one tool answer: one part (brief, messages, checks, files) or one page of its patch
+- A change of a wave's task, `files` and `reads` included for a pending one, with the given paths that the wave's central branch lacks
 - One blocking wait over tasks, waves, proofs and workspaces that names those needing attention
 
 Invariants:
@@ -39,6 +40,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/action.ts`](action.ts.md)
+- [`packages/agent-factory/src/agents/reads.ts`](../agents/reads.ts.md)
 - [`packages/agent-factory/src/answer-schemas.ts`](../answer-schemas.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/card.ts`](../base/card.ts.md)
@@ -74,11 +76,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TASKS`](#interface-TASKS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-tasks.ts:145-475` |
+| [`TASKS`](#interface-TASKS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-tasks.ts:147-481` |
 
 <a id="interface-TASKS"></a>
 
-**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:145-475` · constant · ×0 files · ×0 uses
+**`TASKS`** · `packages/agent-factory/src/actions/actions-tasks.ts:147-481` · constant · ×0 files · ×0 uses
 
 ```ts
 export const TASKS

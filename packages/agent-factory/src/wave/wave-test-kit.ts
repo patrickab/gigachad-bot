@@ -11,24 +11,26 @@
  *   readers find it by
  * - `addGoal` and `goalWave` write a goal and a wave serving it by hand, for waves linked across plans; they need a home
  *   and no fixture of this file
+ * - `forgetLanding` leaves a landed wave as a runner does that died right after the target moved
  * - `beforePlanRecordsLock` puts a change of the brainstorm between a caller's first look and the lock it decides under
  */
 import { randomBytes } from "node:crypto";
 import { afterAll, afterEach, expect, spyOn } from "bun:test";
 import { Log } from "memory-store";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { callAction } from "../core.ts";
 import { stopRunners } from "../task/launch.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { caseDigits, caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, removeHome, restoreEnv, until } from "../base/base-test-kit.ts";
+import { caseDigits, caseSerial, caseTests, copyRepoTemplate, factoryGit, git, GIT_ENV, removeHome, restoreEnv, until } from "../base/base-test-kit.ts";
 import { runnerHolding, TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
 import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { WaveEvent, WaveFold } from "./wave-record.ts";
 import { lockWave, stopWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, liveWaveRunners, pokeWave, readWave, wavePath, wavePokePath } from "./wave-store.ts";
 import { unlockFile } from "../base/lock.ts";
+import { factoryHome } from "../base/home.ts";
 import { NO_USAGE } from "../base/util.ts";
 import type { State, Usage, WaveDeclaration, WaveView } from "../answers.ts";
 import { recordAgentLaunch, type AgentCaller } from "../agents/agent-runs.ts";
@@ -138,15 +140,24 @@ export async function waveRepo(config = 'gates:\n  - ["true"]\n', state = "done"
 }
 
 /**
- * Asserts the wave `WAVE()` landed on `main` as one first-parent entry on `below` (main's first-parent log under it,
- * newest first): the wave's title, the tree and commit of its ref, `subjects` (oldest first) its task commits under the ref.
+ * Asserts the wave `WAVE()`, of no plan, landed on `main` as one commit on `below` (main's log under it, newest
+ * first): the wave's title, the tree of its ref, whose commit only the factory's git shows as merged, `subjects` (oldest first) its task commits under the ref.
  */
 export function expectLandedAsOne(repo: string, below: string, subjects = ["feat: add b", "feat: add c"]): void {
   const ref = waveCommitsRef({ id: WAVE(), tag: TAG });
-  expect(git(repo, "log", "--first-parent", "--format=%s", "main")).toBe(`feat: Wave one\n${below}`);
-  expect(git(repo, "rev-parse", "main^2")).toBe(git(repo, "rev-parse", ref));
+  expect(git(repo, "log", "--format=%s", "main")).toBe(`feat: Wave one\n${below}`);
+  expect(factoryGit(repo, "rev-parse", "main^2")).toBe(git(repo, "rev-parse", ref));
   expect(git(repo, "rev-parse", "main^{tree}")).toBe(git(repo, "rev-parse", `${ref}^{tree}`));
   expect(git(repo, "log", "--reverse", "--no-merges", "--format=%s", `main^..${ref}`)).toBe(subjects.join("\n"));
+}
+
+/** Cuts the log of the wave `WAVE()` back to before its `merge` event and drops the record of landed commits: as if its runner died after the target moved. */
+export function forgetLanding(): void {
+  const lines = readFileSync(wavePath(WAVE()), "utf8").split("\n").filter(Boolean);
+  const mergeIndex = lines.findIndex((line) => (JSON.parse(line) as { data?: { kind?: string } }).data?.kind === "merge");
+  expect(mergeIndex).toBeGreaterThan(0);
+  writeFileSync(wavePath(WAVE()), `${lines.slice(0, mergeIndex).join("\n")}\n`);
+  rmSync(join(factoryHome(), "landed-commits.jsonl"), { force: true });
 }
 
 /** A folder with the task's branch checked out, for a test that works on the branch by hand; remove it after. */

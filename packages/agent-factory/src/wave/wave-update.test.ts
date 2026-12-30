@@ -3,7 +3,7 @@ import { describe, expect, setSystemTime, test } from "bun:test";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { launchSpec, taskRunWave } from "./wave-update.ts";
-import { expectError, RUN, until } from "../base/base-test-kit.ts";
+import { expectError, git, RUN, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, fakeRecord, makeRepo, messagesTaken, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { readTask, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { FactoryErrorCode } from "../base/util.ts";
@@ -16,6 +16,8 @@ import type { WaveDeclaration, WaveReason, WaveStage, WaveView } from "../answer
 const agents = useInProcessAgents();
 useCoreFixture();
 
+/** Of conventional form, but too long for a commit. */
+const LONG_TITLE = `feat: ${"a".repeat(72)}`;
 const spec = (key: string, after: string[] = []) => ({ key, title: `feat: Task ${key}`, request: `do ${key}`, after, id: crypto.randomUUID() });
 const taskOf = (wave: WaveView, key: string) => wave.tasks.find((task) => task.key === key);
 type Updated = { wave: WaveView; key: string; changed: boolean; told: boolean; request?: string };
@@ -31,6 +33,7 @@ const events = async (id: string) => (await readWave(id)).events;
 async function writtenWave(n: number, tasks: WaveTaskEntry[], started: string[] = [], declared: Partial<WaveDeclaration> = {}): Promise<{ id: string; ids: Map<string, string> }> {
   const repo = makeRepo(true, `repo-${n}`);
   const id = `50000000-${RUN}-4000-8000-00000000000${n}`;
+  git(repo, "branch", `main-plan-w${n}`);
   await createWave(declaration(id, { repo, tag: `plan/w${n}`, plan: null, request: "review it", branch: `main-plan-w${n}`, origin: null, ...declared }));
   const ids = new Map(tasks.map((task, index) => [task.key, `7${n}${index}00000-${RUN}-4000-8000-000000000000`]));
   await appendWaveEvent(id, { kind: "tasks", tasks: tasks.map((task) => ({ ...task, id: ids.get(task.key) as string })) });
@@ -91,6 +94,7 @@ describe("tasks.update", () => {
       expect(changed.changed).toBe(true);
       expect(taskOf(changed.wave, "p")).toMatchObject({ title: "feat: Task P", after: ["q"] });
       expect((await update({ id: of("p"), title: "feat: Task P" })).changed).toBe(false);
+      await expectError(update({ id: of("p"), title: LONG_TITLE }), "invalid");
       for (const key of ["s", "l", "r"]) await expectError(update({ id: of(key), request: "r" }), "refused");
     } finally {
       await end();
@@ -138,6 +142,21 @@ describe("tasks.update of a pending task's files", () => {
     } finally {
       await end();
     }
+  });
+});
+
+describe("tasks.update of a pending task's reads", () => {
+  test("replaces them whole and names the paths the wave's branch lacks; a started task's are refused", async () => {
+    const tasks = [{ ...spec("a"), reads: [{ path: "a.txt" }] }, spec("s")];
+    const { id } = await writtenWave(3, tasks, ["s"]);
+    const reads = [{ path: "factory.yaml", full: true }, { path: "src/" }];
+    await held(id, async () => {
+      expect(await update({ wave: id, key: "a", reads })).toMatchObject({ changed: true, newPaths: ["src/"] });
+      expect((await readWave(id)).fold.tasks[0]?.reads).toEqual(reads);
+      expect((await update({ wave: id, key: "a", reads: [] })).changed).toBe(true);
+      expect((await readWave(id)).fold.tasks[0]).not.toHaveProperty("reads");
+      await expectError(update({ wave: id, key: "s", reads }), "refused");
+    });
   });
 });
 
@@ -292,6 +311,7 @@ describe("waves.update", () => {
   test("replaces title and reviewer instructions, an event shown by waves.get; nothing changed without one", async () => {
     const { id } = await writtenWave(4, [spec("a")]);
     await expectError(callAction("waves.update", { id }), "invalid");
+    await expectError(callAction("waves.update", { id, title: LONG_TITLE }), "invalid");
     const { wave, changed } = (await callAction("waves.update", { id, title: "feat: Wave two", request: "check the docs too" })) as { wave: WaveView; changed: boolean };
     expect([changed, wave.title, wave.request]).toEqual([true, "feat: Wave two", "check the docs too"]);
     expect(wave.updates).toEqual([{ at: expect.any(String), key: null, fields: ["title", "request"] }]);
@@ -311,6 +331,12 @@ describe("waves.update with a goal", () => {
     await createWave(declaration(id, { repo, tag: `plan/goal${count}`, plan: null, branch: `main-goal-${count}`, origin: null, goal, after }));
     return id;
   }
+
+  test("its title needs the conventional form alone", async () => {
+    const id = await orchestratedWave("G0");
+    expect((await updateWave({ id, title: LONG_TITLE })).wave.title).toBe(LONG_TITLE);
+    await expectError(updateWave({ id, title: "Add a thing" }), "invalid");
+  });
 
   test("a started wave returns to orchestrating; a reviewing or closed one refuses", async () => {
     const returning: [WaveStage, WaveReason | null][] = [["building", null], ["blocked", "rejected"], ["blocked", "infra"]];

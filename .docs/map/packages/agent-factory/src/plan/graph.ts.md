@@ -47,14 +47,13 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](architect-runner.ts.md)
 - [`packages/agent-factory/src/plan/graph-apply.ts`](graph-apply.ts.md)
-- [`packages/agent-factory/src/plan/planner.ts`](planner.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readGraph`](#interface-readGraph) | function | ×4 | ×5 |  | `packages/agent-factory/src/plan/graph.ts:159-180` |
+| [`readGraph`](#interface-readGraph) | function | ×3 | ×4 |  | `packages/agent-factory/src/plan/graph.ts:159-180` |
 | [`GraphAnswer`](#interface-GraphAnswer) | type | ×2 | ×5 |  | `packages/agent-factory/src/plan/graph.ts:28-33` |
 | [`GraphGoal`](#interface-GraphGoal) | type | ×2 | ×5 |  | `packages/agent-factory/src/plan/graph.ts:43-55` |
 | [`ContractName`](#interface-ContractName) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph.ts:57` |
@@ -70,7 +69,7 @@ Facts:
 
 <a id="interface-readGraph"></a>
 
-**`readGraph`** · `packages/agent-factory/src/plan/graph.ts:159-180` · function · ×4 files · ×5 uses
+**`readGraph`** · `packages/agent-factory/src/plan/graph.ts:159-180` · function · ×3 files · ×4 uses
 
 ```ts
 export async function readGraph(brainstorm: Brainstorm): Promise<GraphAnswer>

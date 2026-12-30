@@ -9,12 +9,14 @@ Consumes:
 - One command-line argument: the workspace id; a workspace no longer in state `reviewing` only has its snapshot ref dropped
 - The snapshot commit kept alive by the review's git ref, compared with its merge base on the target
 - The reviewer role's prompt and model tier of the repository, plus the outside agent's brief and the earlier findings from the record
+- The map of the changed paths and who outside the diff uses the exports it changes or removes, put into the reviewer's first message
 
 Provides:
 - A finished review in the record: verdict, what is open after it (carried-over findings included) both typed and as one `<file>:<line> <severity>: <text>` line each, what the reviewer said of the earlier findings, and `failure`
 - The git tree the review judged (`reviewedTree`), copied into the finished review from the record, also for a failed one
 - The reviewer's cost in the record's costs
 - For the review exports: the judged snapshot's tree kept in git for good, and one line in the workspace's review log per reviewer run that was not cut short, failed ones included
+- The map views handed to the reviewer are logged in the map use without a plan, under the reviewer's session with the workspace id as run
 
 Invariants:
 - The review itself does not touch the workspace's own worktree; the catch-up after it may start a sync that does
@@ -38,8 +40,10 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/agents/changed-exports.ts`](../agents/changed-exports.ts.md)
 - [`packages/agent-factory/src/agents/context-launcher.ts`](../agents/context-launcher.ts.md)
 - [`packages/agent-factory/src/agents/context-map.ts`](../agents/context-map.ts.md)
+- [`packages/agent-factory/src/agents/map-use.ts`](../agents/map-use.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/config.ts`](../base/config.ts.md)
@@ -65,11 +69,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWorkspaceReview`](#interface-runWorkspaceReview) | function | ×1 | ×1 | The review job's work: reviews the `reviewing` workspace `id` and records the outcome; a SIGTERM meanwhile stops it. | `packages/agent-factory/src/workspace/workspace-review-runner.ts:152-163` |
+| [`runWorkspaceReview`](#interface-runWorkspaceReview) | function | ×1 | ×1 | The review job's work: reviews the `reviewing` workspace `id` and records the outcome; a SIGTERM meanwhile stops it. | `packages/agent-factory/src/workspace/workspace-review-runner.ts:155-166` |
 
 <a id="interface-runWorkspaceReview"></a>
 
-**`runWorkspaceReview`** · `packages/agent-factory/src/workspace/workspace-review-runner.ts:152-163` · function · ×1 files · ×1 uses
+**`runWorkspaceReview`** · `packages/agent-factory/src/workspace/workspace-review-runner.ts:155-166` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runWorkspaceReview(id: string): Promise<void>

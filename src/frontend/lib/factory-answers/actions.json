@@ -359,7 +359,7 @@
   },
   "tasks.start": {
     "summary": "Start a task on its own branch, run in a pi-slot",
-    "help": "- Branches off the branch checked out in the current directory; answers the task's TaskView once its runner is spawned\n- title: a conventional commit title (e.g. `feat: ...`); title and request must not be empty\n- tier by role: coder mini|small|big; documenter mini|small|big; default the last of coder's\n  - mini for plain, local edits (a key, a label, a style value, a docs line); small when the change needs judgement\n- role: documenter for documentation, prompts, skills and pure writing; coder (default) for code\n- Runs in the fast lane: a reduced prompt, no review, no gates in its rounds; merged on `gates` and `task_gates` (the tests its change reaches), red ones or a conflict go back to it\n- overrides: settings over the repository's stored ones, checked against the task settings\n- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: medium\n- Refused when the target branch is an open wave's central branch (give the work to the wave with waves.add), or a tier's model is unavailable",
+    "help": "- Branches off the branch checked out in the current directory; answers the task's TaskView once its runner is spawned\n- title and request must not be empty\n- tier by role: coder mini|small|big; documenter mini|small|big; default the last of coder's\n  - mini for plain, local edits (a key, a label, a style value, a docs line); small when the change needs judgement\n- role: documenter for documentation, prompts, skills and pure writing; coder (default) for code\n- Runs in the fast lane: a reduced prompt, no review, no gates in its rounds; merged on `gates` and `task_gates` (the tests its change reaches), red ones or a conflict go back to it\n- overrides: settings over the repository's stored ones, checked against the task settings\n- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: medium\n- Refused when the target branch is an open wave's central branch (give the work to the wave with waves.add), or a tier's model is unavailable",
     "params": {
       "type": "object",
       "properties": {
@@ -369,7 +369,7 @@
         },
         "title": {
           "type": "string",
-          "description": "A short title of the task"
+          "description": "Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
         },
         "request": {
           "type": "string",
@@ -449,13 +449,6 @@
                   ]
                 },
                 "architect": {
-                  "enum": [
-                    "small",
-                    "big",
-                    "huge"
-                  ]
-                },
-                "explainer": {
                   "enum": [
                     "small",
                     "big",
@@ -664,8 +657,8 @@
     "mutates": false
   },
   "tasks.update": {
-    "summary": "Change a task of a wave: a pending one's title, after, files, model, review or body, a started one's body",
-    "help": "- Name the task by `id` (waves.get shows it) or by `wave` and `key`, exactly one way\n- Give at least one of title, after, files, model, review or a body field; each given field replaces that field whole\n- Body: `request` for a text task; `change`, `contracts`, `tests` for a structured one; a field of the other kind is invalid\n- `after`: keys of the same wave; a cycle is invalid. `model`: a tier, checked against the wave's overrides\n- `files`: the repository paths the task changes (a directory ends in /), as in waves.add\n- An `after` or `files` that leaves two open tasks sharing a file without an order is refused\n- Pending task: one `update` event, the wave runner poked (a new `after` may let it start)\n- Started task: only body fields, while its wave is orchestrating or building and the task is not done, cancelled or merging; its coder is sent the changed parts of its text, old and new. The orchestrator is not told\n- Answers `{wave, key, changed, told, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed\n- Refused: the wave is merged or cancelled; the task was dropped; title, after, files, model or review of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
+    "summary": "Change a task of a wave: a pending one's title, after, files, reads, model, review or body, a started one's body",
+    "help": "- Name the task by `id` (waves.get shows it) or by `wave` and `key`, exactly one way\n- Give at least one of title, after, files, reads, model, review or a body field; each given field replaces that field whole\n- Body: `request` for a text task; `change`, `contracts`, `tests` for a structured one; a field of the other kind is invalid\n- `after`: keys of the same wave; a cycle is invalid. `model`: a tier, checked against the wave's overrides\n- `files`: the repository paths the task changes (a directory ends in /); `reads`: what else its coder should know, never the same path in both; both as in waves.add\n- An `after` or `files` that leaves two open tasks sharing a file without an order is refused\n- Pending task: one `update` event, the wave runner poked (a new `after` may let it start)\n- Started task: only body fields, while its wave is orchestrating or building and the task is not done, cancelled or merging; its coder is sent the changed parts of its text, old and new. The orchestrator is not told\n- Answers `{wave, key, changed, told, newPaths, request?}`: `told` when a coder was sent the change; `request` is the task's markdown after the change, when its body changed; `newPaths` names the given paths in files and reads that the wave's central branch lacks, never refused\n- Refused: the wave is merged or cancelled; the task was dropped; title, after, files, reads, model or review of a started task (add a task with waves.add); a task of no wave (use tasks.message); a started task in another wave stage or task state",
     "params": {
       "type": "object",
       "properties": {
@@ -682,7 +675,8 @@
           "description": "A task's key in its wave"
         },
         "title": {
-          "type": "string"
+          "type": "string",
+          "description": "Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
         },
         "request": {
           "type": "string",
@@ -755,7 +749,28 @@
           "items": {
             "type": "string"
           },
-          "description": "Repository paths the task changes; a directory ends in /"
+          "description": "Repository paths the task changes; a directory ends in /. What else its coder should know goes in reads, never the same path in both"
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Full repository-relative path: a folder ends in `/`, the root is `./`"
+              },
+              "full": {
+                "type": "boolean",
+                "description": "true: the full view with interfaces; default: the reduced view"
+              }
+            },
+            "required": [
+              "path"
+            ],
+            "additionalProperties": false
+          },
+          "description": "What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new"
         },
         "model": {
           "enum": [
@@ -777,7 +792,7 @@
   },
   "waves.start": {
     "summary": "Declare a wave: tasks, a goal its orchestrator works out, or both, on one new central branch off the target, reviewed and merged once",
-    "help": "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed with graph.apply, never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: specifications whose goals link to a goal of another repository that has not merged: the wave takes its commit when declared\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
+    "help": "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed with graph.apply, never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave, newPaths}`: the wave's view, stage queued or started; newPaths names the given tasks' paths in files and reads that the wave's base lacks, never refused\n- Refused (invalid): empty tag or title; a title that breaks its rule; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: specifications whose goals link to a goal of another repository that has not merged: the wave takes its commit when declared\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
     "params": {
       "type": "object",
       "properties": {
@@ -791,7 +806,7 @@
         },
         "title": {
           "type": "string",
-          "description": "Conventional commit form"
+          "description": "Without a goal the title of the wave's commit; with one its specification's title, of any length. Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
         },
         "request": {
           "type": "string",
@@ -808,7 +823,7 @@
               },
               "title": {
                 "type": "string",
-                "description": "A conventional commit title"
+                "description": "Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
               },
               "after": {
                 "type": "array",
@@ -837,7 +852,28 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Repository paths it changes, a directory ending in /. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+                "description": "Repository paths it changes, a directory ending in /; what else its coder should know goes in reads, never the same path in both. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+              },
+              "reads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Full repository-relative path: a folder ends in `/`, the root is `./`"
+                    },
+                    "full": {
+                      "type": "boolean",
+                      "description": "true: the full view with interfaces; default: the reduced view"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new"
               },
               "review": {
                 "type": "boolean",
@@ -1031,13 +1067,6 @@
                     "big",
                     "huge"
                   ]
-                },
-                "explainer": {
-                  "enum": [
-                    "small",
-                    "big",
-                    "huge"
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -1058,7 +1087,7 @@
   },
   "waves.add": {
     "summary": "Add tasks to a wave",
-    "help": "- after may name the wave's existing keys\n- A blocked or reviewing wave builds again\n- Pending tasks that can never start (a task they wait for was cancelled or removed) are dropped: they count as cancelled\n- Answers `{wave}`\n- Refused: a merged or cancelled wave; invalid tasks or a missing model; overlapping files as for waves.start",
+    "help": "- after may name the wave's existing keys\n- A blocked or reviewing wave builds again\n- Pending tasks that can never start (a task they wait for was cancelled or removed) are dropped: they count as cancelled\n- Answers `{wave, newPaths}`: newPaths names the added tasks' paths in files and reads that the wave's central branch lacks, never refused\n- Refused: a merged or cancelled wave; invalid tasks or a missing model; overlapping files as for waves.start",
     "params": {
       "type": "object",
       "properties": {
@@ -1077,7 +1106,7 @@
               },
               "title": {
                 "type": "string",
-                "description": "A conventional commit title"
+                "description": "Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
               },
               "after": {
                 "type": "array",
@@ -1106,7 +1135,28 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Repository paths it changes, a directory ending in /. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+                "description": "Repository paths it changes, a directory ending in /; what else its coder should know goes in reads, never the same path in both. Refused: overlapping files with a task of the wave where neither waits for the other (after)"
+              },
+              "reads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "description": "Full repository-relative path: a folder ends in `/`, the root is `./`"
+                    },
+                    "full": {
+                      "type": "boolean",
+                      "description": "true: the full view with interfaces; default: the reduced view"
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new"
               },
               "review": {
                 "type": "boolean",
@@ -1388,7 +1438,8 @@
           "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         },
         "title": {
-          "type": "string"
+          "type": "string",
+          "description": "Without a goal the title of the wave's commit; with one its specification's title, of any length. Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
         },
         "request": {
           "type": "string",
@@ -1470,7 +1521,7 @@
   },
   "brainstorm.call": {
     "summary": "Add, edit or purge one item of the repository's brainstorm as the user",
-    "help": "- `id` is the brainstorm item id `<record>-<n>` (e.g. `idea-3`), not a task, wave or scout\n- Ops: `add` takes `data`; `edit` takes `id`, `based_on_seq` (the item's seq you last saw) and `data` (only the fields to change); `purge` takes `id`\n- `purge` deletes every line of the item from its log, leaving only a purge line: no data of it stays, its id is not reused. A plan's specifications go with it, except those another plan's goal links to\n- `reason`: optional on every op, stored on the log line\n- Runs as the calling session (`origin`): an added record belongs to it, an edit makes it the owner of a record without one; only the owner's turn diffs show a record's changes\n- `data` fields per record (every record also has `from`: an array of ids `<record>-<n>` of live items of any of the seven records it comes from; `priority`: a number, higher first, default 0):\n  - idea: `title` (one line), `text`, `parked` (`yes` or `no`), `priority`\n  - question: `title`, `text`; it is answered while a live decision's `from` names it\n  - decision: `title`, `text`, `priority`; answers the questions its `from` names\n  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`; `parked` `yes` sets an unapproved plan aside, so it no longer waits for the owner, `no` (default) takes it up again\n  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each an array of single-line strings, e.g. `[\"first line\", \"second line\"]`), `priority`; `after`: its links, the goals (specifications) whose result it needs, also of other plans, an array of `<specification id>` or `<specification id>: <reason>` lines, each goal once; an edit replaces the whole list. Its `from` is origin only and orders nothing\n  - point: an open point of a plan's merged wave, written by the factory: `key`, `kind`, `state` (`open`, `closed`, `dropped`), `text`, `file`, `line`, `waveId`, `wave`, `task`, `why`; `from` is its plan record\n  - feedback: no new ones, agents report findings; what cost an agent of a plan's wave runtime or context: `kind`, `what`, `cost`, `suggestion`, `task`, `wave`; `from` is its plan record\n- Approving a plan (`approved` `yes`) starts it in this call, whatever its goals link to: a plan waits for no other plan, its waves wait for the goals they link to. `approved` `no` withdraws the approval of a plan whose start was refused\n  - The approval stores the branch the plan starts from and lands on in this repository as the plan's `target`, which no op may set: the one the calling session's workspace lands on, else the one checked out; approving again before the start stores it anew. In another repository it is the branch checked out at the start\n- Another `plan_name` for a plan that has not started renames it and moves all its specifications to that name in the same write: do not edit them yourself. While a started plan has the old name too, the specifications stay with that one\n- After a write of a plan or specification its approved plan starts, or goes on starting: a plan store per repository of its specifications and a wave per specification; only one that links to a goal of another repository gets its wave once that goal's merged\n- What a link holds back, inside a plan and across plans alike: the wave starts once the linked goal's wave is built (all its tasks merged into its branch), merges once that one merged, and the plan lands once its target holds the linked goals of other plans. A linked goal of another repository must have merged for each of these\n  - A linked goal without a wave, with a cancelled one or deleted holds back too: the wave keeps its work and waits; for a cancelled or deleted one its supervisor is told once\n  - Changed links take effect in this call: waves and landings that nothing holds back any more go on. A wave that has started works on under a new link; it merges once that is fulfilled\n  - A link removed from a wave that has merged into its plan takes no code back: what it took from the other plan's wave lands with its own plan; `notes` and a note to the wave's supervisor say so\n  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no path of links to or from its own (direct or through others): their waves may change the same code side by side, and a link in `after` orders them\n- After a write the waves of edited specifications get the new goal and title (`waves.update`); a started wave's orchestrator takes it as a goal change\n- Answers `{item, started, notes}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write; null after any other write. `notes`: one sentence per removed link whose code still lands with the plan\n- Refused:\n  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have\n  - a field value of the wrong format (e.g. one string for a lines field): the message names the field and one valid call\n  - a ref or `from` id that names no live item of its log\n  - a call without a calling session; an edit or purge of a record of another brainstorm session, except the purge of an idea or a plan or an edit of its `parked` alone (the record keeps its session)\n  - `parked` `yes` on an approved plan (withdraw the approval first) or a started one (`plans.stop` first), and `approved` `yes` on a parked plan (unpark it first): nothing is written\n  - a stale edit (the item changed after `based_on_seq`): nothing is written, the message shows the item's changes since\n  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change. Its `after` alone stays editable until its plan has landed\n  - a specification's `after` or `plan_name`, or the rename of a plan, that leaves a malformed line, a goal named twice, the goal itself, an id of no live specification, or a loop of goals or of plans waiting for each other: nothing is written. So a goal that links to a deleted goal cannot be moved, nor its plan renamed, until that link is removed\n  - another `plan_name` for a specification that has a wave, unless that wave is cancelled: nothing is written\n  - a plan's `after`, which older plans linked by: links stand on the specifications\n  - `approved` `no` or another `plan_name` on a plan that has started (its `factory_plans` names a store): nothing is written\n  - another `plan_name` that a started plan already has: nothing is written\n  - `purge` of a plan that has started and is still running or stuck; a landed, cancelled or stopped (`plans.stop`) one can be deleted\n  - after the write, when the approved plan cannot start: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, goals that wait for each other, a repository that is no git repository, a reserved plan name, a foreign store or a branch of that name, or no committed factory.yaml on the branch the plan lands on; the item stays written",
+    "help": "- `id` is the brainstorm item id `<record>-<n>` (e.g. `idea-3`), not a task, wave or scout\n- Ops: `add` takes `data`; `edit` takes `id`, `based_on_seq` (the item's seq you last saw) and `data` (only the fields to change); `purge` takes `id`\n- `purge` deletes every line of the item from its log, leaving only a purge line: no data of it stays, its id is not reused. A plan's specifications go with it, except those another plan's goal links to\n- `reason`: optional on every op, stored on the log line\n- Runs as the calling session (`origin`): an added record belongs to it, an edit makes it the owner of a record without one; only the owner's turn diffs show a record's changes\n- `data` fields per record (every record also has `from`: an array of ids `<record>-<n>` of live items of any of the seven records it comes from; `priority`: a number, higher first, default 0):\n  - idea: `title` (one line), `text`, `parked` (`yes` or `no`), `priority`\n  - question: `title`, `text`; it is answered while a live decision's `from` names it\n  - decision: `title`, `text`, `priority`; answers the questions its `from` names\n  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`; `parked` `yes` sets an unapproved plan aside, so it no longer waits for the owner, `no` (default) takes it up again; `commit_title` (one line) and `commit_body` (2 to 5 sentences): the message of the commit that lands the plan, given together\n    - A plan's architect hands its message over; without an architect, or when the plan changed since, its supervisor writes it here, also once the plan started. The last write holds. The plan does not land without one, and lands by itself after it was written\n  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each an array of single-line strings, e.g. `[\"first line\", \"second line\"]`), `priority`; `after`: its links, the goals (specifications) whose result it needs, also of other plans, an array of `<specification id>` or `<specification id>: <reason>` lines, each goal once; an edit replaces the whole list. Its `from` is origin only and orders nothing\n  - point: an open point of a plan's merged wave, written by the factory: `key`, `kind`, `state` (`open`, `closed`, `dropped`), `text`, `file`, `line`, `waveId`, `wave`, `task`, `why`; `from` is its plan record\n  - feedback: no new ones, agents report findings; what cost an agent of a plan's wave runtime or context: `kind`, `what`, `cost`, `suggestion`, `task`, `wave`; `from` is its plan record\n- Approving a plan (`approved` `yes`) starts it in this call, whatever its goals link to: a plan waits for no other plan, its waves wait for the goals they link to. `approved` `no` withdraws the approval of a plan whose start was refused\n  - The approval stores the branch the plan starts from and lands on in this repository as the plan's `target`, which no op may set: the one the calling session's workspace lands on, else the one checked out; approving again before the start stores it anew. In another repository it is the branch checked out at the start\n- Another `plan_name` for a plan that has not started renames it and moves all its specifications to that name in the same write: do not edit them yourself. While a started plan has the old name too, the specifications stay with that one\n- After a write of a plan or specification its approved plan starts, or goes on starting: a plan store per repository of its specifications and a wave per specification; only one that links to a goal of another repository gets its wave once that goal's merged\n- What a link holds back, inside a plan and across plans alike: the wave starts once the linked goal's wave is built (all its tasks merged into its branch), merges once that one merged, and the plan lands once its target holds the linked goals of other plans. A linked goal of another repository must have merged for each of these\n  - A linked goal without a wave, with a cancelled one or deleted holds back too: the wave keeps its work and waits; for a cancelled or deleted one its supervisor is told once\n  - Changed links take effect in this call: waves and landings that nothing holds back any more go on. A wave that has started works on under a new link; it merges once that is fulfilled\n  - A link removed from a wave that has merged into its plan takes no code back: what it took from the other plan's wave lands with its own plan; `notes` and a note to the wave's supervisor say so\n  - A newly declared wave gets one quiet plan note naming the specifications of its plan and repository that have a wave but no path of links to or from its own (direct or through others): their waves may change the same code side by side, and a link in `after` orders them\n- After a write the waves of edited specifications get the new goal and title (`waves.update`); a started wave's orchestrator takes it as a goal change\n- Answers `{item, started, notes}`: the item after the op (`null` after purge); `started`: `{declared: wave tags, updated: tags of waves whose goal changed, waiting: specification ids}` after a plan or specification write; null after any other write. `notes`: one sentence per removed link whose code still lands with the plan\n- Refused:\n  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have\n  - a field value of the wrong format (e.g. one string for a lines field): the message names the field and one valid call\n  - a `commit_title` or `commit_body` no commit may carry, or one of them while the other is empty: nothing is written, the message names each fault\n  - a ref or `from` id that names no live item of its log\n  - a call without a calling session; an edit or purge of a record of another brainstorm session, except the purge of an idea or a plan or an edit of its `parked` alone (the record keeps its session)\n  - `parked` `yes` on an approved plan (withdraw the approval first) or a started one (`plans.stop` first), and `approved` `yes` on a parked plan (unpark it first): nothing is written\n  - a stale edit (the item changed after `based_on_seq`): nothing is written, the message shows the item's changes since\n  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change. Its `after` alone stays editable until its plan has landed\n  - a specification's `after` or `plan_name`, or the rename of a plan, that leaves a malformed line, a goal named twice, the goal itself, an id of no live specification, or a loop of goals or of plans waiting for each other: nothing is written. So a goal that links to a deleted goal cannot be moved, nor its plan renamed, until that link is removed\n  - another `plan_name` for a specification that has a wave, unless that wave is cancelled: nothing is written\n  - a plan's `after`, which older plans linked by: links stand on the specifications\n  - `approved` `no` or another `plan_name` on a plan that has started (its `factory_plans` names a store): nothing is written\n  - another `plan_name` that a started plan already has: nothing is written\n  - `purge` of a plan that has started and is still running or stuck; a landed, cancelled or stopped (`plans.stop`) one can be deleted\n  - after the write, when the approved plan cannot start: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, goals that wait for each other, a repository that is no git repository, a reserved plan name, a foreign store or a branch of that name, or no committed factory.yaml on the branch the plan lands on; the item stays written",
     "params": {
       "type": "object",
       "properties": {
@@ -1563,7 +1614,7 @@
   },
   "contexts.get": {
     "summary": "What an agent got at each launch: its first context and cache share",
-    "help": "- `agent`: a handle `<type>:<id>`; types orchestrator, reviewer (a wave's, else a standalone task's), architect, planner (its run's id), scout, coder, documenter\n- Answers `{agent, contexts: {role, at, parts: {name, source, stable, chars, tokens, text}[], cacheShare}[]}` ordered by `at`; `contexts` is [] when none was recorded\n- Refused (invalid) for a handle without `<type>:` or an unknown type; not_found when the id names no such wave, task or scout",
+    "help": "- `agent`: a handle `<type>:<id>`; types orchestrator, reviewer (a wave's, else a standalone task's), architect, scout, coder, documenter, and those of former roles\n- Answers `{agent, contexts: {role, at, parts: {name, source, stable, chars, tokens, text}[], cacheShare}[]}` ordered by `at`; `contexts` is [] when none was recorded\n- Refused (invalid) for a handle without `<type>:` or an unknown type; not_found when the id names no such wave, task or scout",
     "params": {
       "type": "object",
       "properties": {
@@ -1960,7 +2011,7 @@
   },
   "map.agentView": {
     "summary": "What an agent of a role sees of a repository's map: its parts with token estimates",
-    "help": "- `role`: orchestrator (default) or coder (also documenter, reviewer, scout)\n- Parts `{name, path, kind, chars, tokens, text}`, rendered as the launch context renders them; tokens are characters / 4\n  - kind always: in every launch; the index of directories (a scout's launch adds the writer instructions, which no view holds)\n  - kind on-demand: one per directory (`path`, \"\" the root): its full view for the orchestrator (a goal without findings names it; other views of a goal are short), its description view for the coder (the task's directory)\n- Answers `{repo, role, parts, alwaysTokens, onDemandTokens, totalTokens, note?}`; a map that cannot be read answers no parts and a `note`",
+    "help": "- `role`: orchestrator (default) or coder (also documenter, reviewer, scout)\n- Parts `{name, path, kind, chars, tokens, text}`, rendered as the launch context renders them; tokens are characters / 4\n  - kind always: in every launch; the index of directories (a scout's launch adds the writer instructions, which no view holds)\n  - kind on-demand: one per directory (`path`, \"\" the root): its reduced view and a line for each of its files, as a launch holds it that names the directory alone\n- Answers `{repo, role, parts, alwaysTokens, onDemandTokens, totalTokens, note?}`; a map that cannot be read answers no parts and a `note`",
     "params": {
       "type": "object",
       "properties": {
@@ -2128,47 +2179,6 @@
     },
     "mutates": true
   },
-  "planner.start": {
-    "summary": "Let the planner reduce the links between the goals of open plans",
-    "help": "- An agent that reads the graph, the goals and the code, unlinks, links and moves goals that have not started, and tells the supervisor of each plan it changed. It runs in the background; `planner.get` shows it\n- Worth calling when several open plans link to or block each other; never a step every plan needs\n- Optional: nothing starts it by itself and no plan or wave waits for it\n- The calling session is told its end as one notice: no need to poll\n- Answers `{run}` at once: `{id, repo, plans: {id, name}[], request, origin, startedAt, endedAt, state: running | done | failed | interrupted, error, result: {summary, proposals, goal_conflicts: {goals, conflict}[]} | null}`\n- Refused:\n  - busy: a run is at work in the repository; the message names it\n  - not_found: an unknown plan, or a repository without a brainstorm\n  - refused: a plan that landed, was cancelled or is parked; a name several open plans have\n  - invalid: fewer than two plans, as there is nothing between them",
-    "params": {
-      "type": "object",
-      "properties": {
-        "repo": {
-          "type": "string",
-          "description": "A path inside the git repository. Default: the current directory"
-        },
-        "plans": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "The names or record ids of the open plans to look at. Default: all open plans"
-        },
-        "request": {
-          "type": "string",
-          "description": "What the planner should look at in particular"
-        }
-      },
-      "additionalProperties": false
-    },
-    "mutates": true
-  },
-  "planner.get": {
-    "summary": "Show the latest planner run of a repository",
-    "help": "- Answers `{run}`, null before the first run: `{id, repo, plans: {id, name}[], request, origin, startedAt, endedAt, state: running | done | failed | interrupted, error, result: {summary, proposals, goal_conflicts: {goals, conflict}[]} | null}`\n- interrupted: its process died without an end; the next start is free. What it changed in the graph stays\n- Refused (not_found) when the repository has no brainstorm",
-    "params": {
-      "type": "object",
-      "properties": {
-        "repo": {
-          "type": "string",
-          "description": "A path inside the git repository. Default: the current directory"
-        }
-      },
-      "additionalProperties": false
-    },
-    "mutates": false
-  },
   "plans.start": {
     "summary": "Start an approved plan of a brainstorm, or without `plan` every due one: its plan stores and a wave per specification that may start",
     "help": "- Runs by itself after each write of a plan or specification, an architect's end, a wave's and a plan's landing; safe to repeat\n- Answers {declared, updated, waiting}: the tags of the waves declared and of those whose goal changed, the ids of the specifications without a wave; all empty when the plan is not approved\n- Refused when the approved plan cannot start; brainstorm.call lists why\n- Without plan: starts each approved plan that has not started and completes each start that was cut off, as the plan's own session; wakes queued waves and finished plans whose links hold them back no more; tells the owner once which plans were refused their start\n- Without plan it answers {due: [{plan, declared, error}]}: the plan's name, the tags of the waves declared, why its start failed or null; one failed start keeps no other from starting",
@@ -2216,7 +2226,7 @@
   },
   "plans.finish": {
     "summary": "Land a finished plan's central branch on its target, after merging the target into it",
-    "help": "- Call once the owner approved the merge\n- Brings the target into the central branch first (fast-forward or one merge commit), proves that tip green, then lands it on the target as a merge commit: a moved target is merged in, nothing is rebased; autostash of a dirty checkout\n- The store and the central worktree stay\n- Answers {plan, branch, target, commit, alreadyLanded, push}; alreadyLanded: the target held the tip, nothing ran; push: what the push of the target to its upstream did (pushed, not pushed: no upstream, push refused: git's error line), null with push: false; a refused push also comes as a notice\n- Answers {plan, branch, target, commit, proof} while the proof of commit (the synced tip) runs: the plan lands by itself once it passes\n- Answers {plan, branch, target, commit, checkoutCollides} while uncommitted files of the target's checkout (the owner's) collide with the landing: nothing moved, the files are noted once per commit, the plan lands by itself once they are gone\n- A landing notes the plan's card on its last ended wave and starts the specifications that waited on it\n- Refused while links of the plan's goals in this repository hold the landing back, naming the waves: nothing is recorded, the plan lands by itself once the target holds them or the links are removed\n- Refused while a wave of the plan is not merged or cancelled\n- Refused while a specification of the plan's repository has no merged wave serving it; records the landing as failed, naming them: merge a wave for each or remove it from the plan\n- A stop declares the plan's fix wave <plan name>/fix-<n> (one `fix:` task), records the landing as failed naming it and answers {plan, branch, target, commit, fixWave: {id, tag}}; the plan lands again once that wave is final. The stops:\n  - a conflict with the target: central stays, without conflict markers; the wave's task works on the merge with its markers, and its merge brings the target's commit in. A sync of an open plan declares this wave as soon as the target conflicts\n  - uncommitted changes of the central worktree that do not apply on the synced tip: kept under refs/factory/plans/<plan name>/worktree-<n>, the central worktree reset clean and synced, the central branch moves to them merged onto the synced tip with their markers\n  - a failed proof of the tip (none passes or runs) or a failed merge gate of the landing: central stays\n- A fix wave starts at once, without a gate proof of the commit it repairs\n- A merge of the first two stops that conflicts in a file factory.yaml protects fails the landing at once, naming the file, without a fix wave; central and the uncommitted changes stay\n- A conflict gets one fix wave per commit of the target, without a limit: once that wave ended (e.g. cancelled) without resolving it, the same conflict fails the landing, naming the files\n- Past 3 fix waves for the other stops, or without a merged wave, such a stop fails: a failed proof is answered with its commit, gate and log, and gates.prove proves that commit again (a proof its environment failed runs again by itself); a failed merge gate or uncommitted changes in the central worktree fail the landing",
+    "help": "- Call once the owner approved the merge\n- Brings the target into the central branch first (fast-forward or one merge commit), proves that tip green, then lands it on the target as one commit per merged wave with a goal below a merge commit (one commit alone without such a wave), so the branch's own commits do not show in the target's plain history: a moved target is merged in, nothing is rebased; autostash of a dirty checkout\n- The store and the central worktree stay\n- Answers {plan, branch, target, commit, alreadyLanded, push}; alreadyLanded: the target held the tip, nothing ran; push: what the push of the target to its upstream did (pushed, not pushed: no upstream, push refused: git's error line), null with push: false; a refused push also comes as a notice\n- Answers {plan, branch, target, commit, proof} while the proof of commit (the synced tip) runs: the plan lands by itself once it passes\n- Answers {plan, branch, target, commit, checkoutCollides} while uncommitted files of the target's checkout (the owner's) collide with the landing: nothing moved, the files are noted once per commit, the plan lands by itself once they are gone\n- A landing notes the plan's card on its last ended wave and starts the specifications that waited on it\n- Refused while links of the plan's goals in this repository hold the landing back, naming the waves: nothing is recorded, the plan lands by itself once the target holds them or the links are removed\n- Lands with the message in the plan record's `commit_title` and `commit_body`, unchanged: the architect hands it over, without an architect the supervisor writes it (brainstorm.call), at the latest when the plan's last wave ends\n- Refused while the record holds no message, before the target is merged in or anything is proven: nothing is recorded, the supervisor is told once, the plan lands by itself once the message is written\n- Refused while a wave of the plan is not merged or cancelled\n- Refused while a specification of the plan's repository has no merged wave serving it; records the landing as failed, naming them: merge a wave for each or remove it from the plan\n- A stop declares the plan's fix wave <plan name>/fix-<n> (one `fix:` task), records the landing as failed naming it and answers {plan, branch, target, commit, fixWave: {id, tag}}; the plan lands again once that wave is final. The stops:\n  - a conflict with the target: central stays, without conflict markers; the wave's task works on the merge with its markers, and its merge brings the target's commit in. A sync of an open plan declares this wave as soon as the target conflicts\n  - uncommitted changes of the central worktree that do not apply on the synced tip: kept under refs/factory/plans/<plan name>/worktree-<n>, the central worktree reset clean and synced, the central branch moves to them merged onto the synced tip with their markers\n  - a failed proof of the tip (none passes or runs) or a failed merge gate of the landing: central stays\n- A fix wave starts at once, without a gate proof of the commit it repairs\n- A merge of the first two stops that conflicts in a file factory.yaml protects fails the landing at once, naming the file, without a fix wave; central and the uncommitted changes stay\n- A conflict gets one fix wave per commit of the target, without a limit: once that wave ended (e.g. cancelled) without resolving it, the same conflict fails the landing, naming the files\n- Past 3 fix waves for the other stops, or without a merged wave, such a stop fails: a failed proof is answered with its commit, gate and log, and gates.prove proves that commit again (a proof its environment failed runs again by itself); a failed merge gate or uncommitted changes in the central worktree fail the landing",
     "params": {
       "type": "object",
       "properties": {
@@ -2378,15 +2388,14 @@
     "mutates": false
   },
   "scouts.start": {
-    "summary": "Send a read-only agent (a scout or an explainer) that does one task and returns one report",
-    "help": "Types:\n- scout: Explores code read-only and reports the answer to one concern of its caller. Use it to find out how something works or where it is before deciding. It answers from the map, explores where that is not current, writes notes of the files it reads and reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).\n- explainer: Checks in the code, read-only, what its brief asks about and answers in the form the brief asks for. Use it when the answer needs a form of its own. It writes no map; its task, the whole brief, says the report's form.\n`params`, all optional:\n- questions (string[]): Questions the report answers\n- length (brief | normal | full, only scout): How long the report may be: brief, normal (default) or full (complete, untruncated)\n- writes (string[], only scout): Directories whose overview the scout may write (repository-relative, \".\" the root); default none\n- wait (boolean): true: answer with the report (15 minutes at the latest); default: answer at once\n- repo (string): The directory it explores. Default: the current directory\nRules:\n- It runs in the caller's working directory (or `params.repo`) on the tier of its type's role: scout small, explainer big by default\n- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest\n- At most four scouts of one caller run at once; more queue\n- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked\n- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
+    "summary": "Send a read-only agent (a scout) that does one task and returns one report",
+    "help": "Types:\n- scout: Explores code read-only and reports the answer to one concern of its caller. Use it to find out how something works or where it is before deciding. It answers from the map, explores where that is not current, writes notes of the files it reads and, without `params.form`, reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).\n`params`, all optional:\n- questions (string[]): Questions the report answers\n- length (brief | normal | full): How long the report may be: brief, normal (default) or full (complete, untruncated)\n- form (string): The form you want the report in, not blank: the report is then exactly that, without the usual sections\n- writes (string[]): Directories whose overview the scout may write (repository-relative, \".\" the root); default none\n- reads ({path: string, full?: boolean}[]): What the receiver should know beside what it changes: the map views it starts with. Each path once, none blank; a path that does not exist yet is accepted and counts as new\n- wait (boolean): true: answer with the report (15 minutes at the latest); default: answer at once\n- repo (string): The directory it explores. Default: the current directory\nRules:\n- It runs in the caller's working directory (or `params.repo`) on the `tier` you give, else on that of its type's role: small by default\n- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest; a report in its `params.form` it carries whole\n- At most four scouts of one caller run at once; more queue\n- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked\n- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same\n- Answers `{scout, timedOut, joined, newPaths}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`; `newPaths`: those of `params.reads` that do not exist, which count as new\n- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one, a blank or repeated path in `params.reads`; refused when a scout starts a scout, or when the directory has no commit",
     "params": {
       "type": "object",
       "properties": {
         "type": {
           "enum": [
-            "scout",
-            "explainer"
+            "scout"
           ],
           "description": "Which agent does the task"
         },
@@ -2397,9 +2406,10 @@
         "tier": {
           "enum": [
             "mini",
-            "small"
+            "small",
+            "big"
           ],
-          "description": "Supervisor only, for scout: mini for lookups (where a key, a label or a docs line lives), small (default) when the answer needs judgement"
+          "description": "mini for lookups (where a key, a label or a docs line lives), small (default) when the answer needs judgement, big only for a question that needs hard reasoning over much code"
         },
         "params": {
           "type": "object",
@@ -2574,7 +2584,7 @@
   },
   "workspaces.land": {
     "summary": "Land the workspace's work on its target: gates for their repairs, commit, sync, blocking gates, one fast-forward, after_land, then release",
-    "help": "- Answers the WorkspaceView in state landing at once; tasks.wait {workspaces} waits for the outcome in `lastLand`\n- Landed: state landed and the workspace released, `lastLand.detail` only when the branch stays with work edited meanwhile or what follows the landing failed; uncommitted changes to protected paths refuse it; refused: state open again, the worktree as before but for the repairs of `gates`, `lastLand.reason` conflict, gates, empty, moved or failed with its detail\n- Commits the message workspaces.commitMessage stored; without one the committer writes it from the diff\n- `skipGates`: land at once, without any gate and ahead of the merge queue; merges at their gates bring the moved target in and run them again. A conflict still refuses\n- Refused unless the workspace is open; busy, with nothing changed: a session's turn runs in the worktree, the caller's own included. Try again once it ended\n- From state landing until the folder is freed no turn begins in the worktree: a run that starts there is ended. After a landing that failed turns begin again",
+    "help": "- Answers the WorkspaceView in state landing at once; tasks.wait {workspaces} waits for the outcome in `lastLand`\n- Landed: state landed and the workspace released, `lastLand.detail` only when the branch stays with work edited meanwhile or what follows the landing failed; uncommitted changes to protected paths refuse it; refused: state open again, the worktree as before but for the repairs of `gates`, `lastLand.reason` conflict, gates, message, empty, moved or failed with its detail\n- Commits the message workspaces.commitMessage stored; without one the thread of workspaces.changelog is asked for it outside its conversation, and without a valid answer the landing is refused before anything is committed: store the message, then land again\n- `skipGates`: land at once, without any gate and ahead of the merge queue; merges at their gates bring the moved target in and run them again. A conflict still refuses\n- Refused unless the workspace is open; busy, with nothing changed: a session's turn runs in the worktree, the caller's own included. Try again once it ended\n- From state landing until the folder is freed no turn begins in the worktree: a run that starts there is ended. After a landing that failed turns begin again",
     "params": {
       "type": "object",
       "properties": {
@@ -2785,7 +2795,7 @@
   },
   "workspaces.changelog": {
     "summary": "Store the changelog entry of the workspace's landing, or the thread that did the work and can write it",
-    "help": "- Answers the WorkspaceView; a later call replaces what it passes, a refused landing keeps it\n- What the landing still misses, message or entry, `thread` is asked for outside its conversation while its context is cached; else the committer writes it from the diff\n- The entry is recorded only when the workspace lands on the repository's default branch\n- Refused while it lands and once it ended; invalid: an empty or overlong entry, neither `text` nor `thread`",
+    "help": "- Answers the WorkspaceView; a later call replaces what it passes, a refused landing keeps it\n- `thread` is asked outside its conversation for a commit message nobody stored and, while its context is cached, for a missing entry; without an entry the commit message's body stands in\n- The entry is recorded only when the workspace lands on the repository's default branch\n- Refused while it lands and once it ended; invalid: an empty or overlong entry, neither `text` nor `thread`",
     "params": {
       "type": "object",
       "properties": {
@@ -2810,8 +2820,8 @@
     "mutates": true
   },
   "workspaces.commitMessage": {
-    "summary": "Store the commit message the user agreed to: the workspace's landing commits exactly it",
-    "help": "- `message`: the title on the first line, then optionally a blank line and the body; any wording, no conventional commit title needed\n- Answers the WorkspaceView with `commitMessage`; a later call replaces it, a refused landing keeps it\n- invalid: no title, no blank line before the body, a control character but the newline, a title over 72 characters, a body over 50 lines or 4096 characters\n- Refused while it lands and once it ended",
+    "summary": "Store the commit message of the workspace's landing, which commits exactly it",
+    "help": "- The agent that did the work stores it once the work is ready and replaces it when the work changes: a landing without one is refused unless the thread of workspaces.changelog gives it when asked\n- Answers the WorkspaceView with `commitMessage`; a later call replaces it, a refused landing keeps it\n- invalid: no title, no blank line before the body, a control character but the newline, an ID of the factory, a title over 72 characters, a body over 50 lines or 4096 characters\n- Refused while it lands and once it ended",
     "params": {
       "type": "object",
       "properties": {
@@ -2821,7 +2831,7 @@
         },
         "message": {
           "type": "string",
-          "description": "The commit message: title, then optionally a blank line and the body"
+          "description": "The commit message: the title on the first line, a blank line, then the body.\nTitle: Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)\nBody: 2 to 5 concise sentences for a reader of the history: the problem, the solution, the result, and rejected alternatives where they matter; then a blank line and one `- ` bullet line per notable change. Write it as if a person had written it: no names or IDs of waves, goals, plans, sessions or review rounds"
         }
       },
       "required": [

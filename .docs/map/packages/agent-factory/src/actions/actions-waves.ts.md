@@ -13,6 +13,7 @@ Consumes:
 
 Provides:
 - The `waves.*` operations of the command line and the agents' tool, removal and the wave's table of agent figures included
+- On declaring a wave or adding tasks, the card names the tasks' `files` and `reads` paths that the wave's code lacks; they are never refused
 - The overview answer from which a session is drawn, whole or in the parts a caller names
 
 Invariants:
@@ -36,6 +37,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/action.ts`](action.ts.md)
+- [`packages/agent-factory/src/agents/reads.ts`](../agents/reads.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/card.ts`](../base/card.ts.md)
 - [`packages/agent-factory/src/base/release-call.ts`](../base/release-call.ts.md)
@@ -66,11 +68,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WAVES`](#interface-WAVES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-waves.ts:46-231` |
+| [`WAVES`](#interface-WAVES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-waves.ts:50-239` |
 
 <a id="interface-WAVES"></a>
 
-**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:46-231` · constant · ×0 files · ×0 uses
+**`WAVES`** · `packages/agent-factory/src/actions/actions-waves.ts:50-239` · constant · ×0 files · ×0 uses
 
 ```ts
 export const WAVES

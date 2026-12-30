@@ -51,8 +51,8 @@ scenario("S6 a target that moves with a conflict while the wave builds gives it 
   expect(merged.tasks.map((task: { key: string }) => task.key)).toEqual(["x", "y", "conflict-1"]);
   expect(c.git("show", "main:a.txt")).toBe("resolved");
   expect(c.git("show", "main~1:a.txt")).toBe("main");
-  // The former tip of the target is a parent of the conflict task's commit.
-  expect(c.git("log", "--format=%P", "main").split("\n").filter((parents: string) => parents.split(" ").includes(c.git("rev-parse", "main~1"))).length).toBe(2);
+  // The former tip of the target is a parent of the landed commit and of the conflict task's commit.
+  expect(c.git("log", "--format=%P", "main", merged.merge.ref).split("\n").filter((parents: string) => parents.split(" ").includes(c.git("rev-parse", "main~1"))).length).toBe(2);
   expect(c.git("show", "main:b.txt")).toBe("b");
 });
 

@@ -24,15 +24,28 @@ async function brainstormOf(repoParam: string | undefined, cwd: string | undefin
   return requireBrainstorm(await primaryOf(repoParam as string, cwd));
 }
 
-/** The notice of a plan's ended latest architect turn, to the session it ran for; none while it runs. */
+/**
+ * The notice of a plan's ended latest architect turn, to the session it ran for; none while it runs. A done turn's one
+ * line grows by its proposals and goal conflicts, whole; a conflict needs an answer, as the owner decides it.
+ */
 function architectNotice(view: PlanView): Notice[] {
   const turn = view.architect?.turns.at(-1);
   if (turn === undefined || turn.origin === null || turn.state === "running") return [];
   const key = `architect:${view.plan}:${turn.id}`;
   if (turn.state === "done") {
     const title = `the architect of ${view.plan} wrote the contracts`;
-    const rows = turn.specifications.map(({ specification, provides, consumes }) => ({ label: specification, text: `provides ${provides.join(", ") || "none"} · consumes ${consumes.join(", ") || "none"}` }));
-    return [lineNotice(key, turn.origin, title, () => card("action", "quiet", title, rows.length > 0 ? { rows } : {}))];
+    const contractRows = turn.specifications.map(({ specification, provides, consumes }) => ({ label: specification, text: `provides ${provides.join(", ") || "none"} · consumes ${consumes.join(", ") || "none"}` }));
+    const contracts = contractRows.length > 0 ? { rows: contractRows } : {};
+    const { proposals, goalConflicts } = turn;
+    if (proposals.length === 0 && goalConflicts.length === 0) return [lineNotice(key, turn.origin, title, () => card("action", "quiet", title, contracts))];
+
+    const needsAnswer = goalConflicts.length > 0;
+    const text = [
+      ...proposals.map((proposal) => `proposal: ${proposal}`),
+      ...goalConflicts.map(({ goals, conflict }) => `goal conflict (${goals.join(", ")}): ${conflict}`),
+      ...(needsAnswer ? ["The owner decides a goal conflict: put it to the owner."] : []),
+    ].join("\n");
+    return [{ ...notice(key, turn.origin, title, () => card("action", needsAnswer ? "attention" : "quiet", title, { ...contracts, text }), { withText: true }), needsAnswer }];
   }
   const title = `the architect of ${view.plan} ${turn.state}`;
   const next = { label: "next", text: "write the plan record or one of its specifications (brainstorm) to retry" };
@@ -106,7 +119,8 @@ export const BRAINSTORM = namespace({
         "  - idea: `title` (one line), `text`, `parked` (`yes` or `no`), `priority`",
         "  - question: `title`, `text`; it is answered while a live decision's `from` names it",
         "  - decision: `title`, `text`, `priority`; answers the questions its `from` names",
-        "  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`; `parked` `yes` sets an unapproved plan aside, so it no longer waits for the owner, `no` (default) takes it up again",
+        "  - plan: `plan_name` (its store name after `<repository's dir name>/`), `approved` `yes` or `no`, `architect` `yes` (the architect writes the contracts between its specifications before their waves start) or `no` (default), `priority`; `parked` `yes` sets an unapproved plan aside, so it no longer waits for the owner, `no` (default) takes it up again; `commit_title` (one line) and `commit_body` (2 to 5 sentences): the message of the commit that lands the plan, given together",
+        "    - A plan's architect hands its message over; without an architect, or when the plan changed since, its supervisor writes it here, also once the plan started. The last write holds. The plan does not land without one, and lands by itself after it was written",
         "  - specification: `plan_name`, `title` (a conventional commit title: its wave's), `repo` (absolute path; empty: this one), `today`, `requirements`, `constraints` (each an array of single-line strings, e.g. `[\"first line\", \"second line\"]`), `priority`; `after`: its links, the goals (specifications) whose result it needs, also of other plans, an array of `<specification id>` or `<specification id>: <reason>` lines, each goal once; an edit replaces the whole list. Its `from` is origin only and orders nothing",
         "  - point: an open point of a plan's merged wave, written by the factory: `key`, `kind`, `state` (`open`, `closed`, `dropped`), `text`, `file`, `line`, `waveId`, `wave`, `task`, `why`; `from` is its plan record",
         "  - feedback: no new ones, agents report findings; what cost an agent of a plan's wave runtime or context: `kind`, `what`, `cost`, `suggestion`, `task`, `wave`; `from` is its plan record",
@@ -124,6 +138,7 @@ export const BRAINSTORM = namespace({
         "- Refused:",
         "  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have",
         "  - a field value of the wrong format (e.g. one string for a lines field): the message names the field and one valid call",
+        "  - a `commit_title` or `commit_body` no commit may carry, or one of them while the other is empty: nothing is written, the message names each fault",
         "  - a ref or `from` id that names no live item of its log",
         "  - a call without a calling session; an edit or purge of a record of another brainstorm session, except the purge of an idea or a plan or an edit of its `parked` alone (the record keeps its session)",
         "  - `parked` `yes` on an approved plan (withdraw the approval first) or a started one (`plans.stop` first), and `approved` `yes` on a parked plan (unpark it first): nothing is written",

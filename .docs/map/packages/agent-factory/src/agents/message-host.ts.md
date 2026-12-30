@@ -43,7 +43,6 @@ Facts:
 - [`packages/agent-factory/src/agents/tool-server.ts`](tool-server.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/notify/supervisor-inbox.ts`](../notify/supervisor-inbox.ts.md)
-- [`packages/agent-factory/src/plan/planner-runner.ts`](../plan/planner-runner.ts.md)
 - [`packages/agent-factory/src/stats/message-rows.ts`](../stats/message-rows.ts.md)
 - [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
 - [`packages/agent-factory/src/wave/coder-delivery.ts`](../wave/coder-delivery.ts.md)
@@ -55,7 +54,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PendingMessage`](#interface-PendingMessage) | type | ×8 | ×27 | An undelivered message with what its agent reads. `isLateReturn`: it starts no turn. | `packages/agent-factory/src/agents/message-host.ts:33` |
+| [`PendingMessage`](#interface-PendingMessage) | type | ×7 | ×25 | An undelivered message with what its agent reads. `isLateReturn`: it starts no turn. | `packages/agent-factory/src/agents/message-host.ts:33` |
 | [`openMessageHost`](#interface-openMessageHost) | function | ×3 | ×3 |  | `packages/agent-factory/src/agents/message-host.ts:48-114` |
 | [`MessageHost`](#interface-MessageHost) | type | ×2 | ×4 |  | `packages/agent-factory/src/agents/message-host.ts:38-46` |
 | [`MessageRequest`](#interface-MessageRequest) | type | ×2 | ×2 | What `message-client.ts` asks of the host. `callPoolTool` is the only one whose repetition could store twice. | `packages/agent-factory/src/agents/message-host.ts:22-30` |
@@ -63,7 +62,7 @@ Facts:
 
 <a id="interface-PendingMessage"></a>
 
-**`PendingMessage`** · `packages/agent-factory/src/agents/message-host.ts:33` · type · ×8 files · ×27 uses
+**`PendingMessage`** · `packages/agent-factory/src/agents/message-host.ts:33` · type · ×7 files · ×25 uses
 
 ```ts
 export type PendingMessage

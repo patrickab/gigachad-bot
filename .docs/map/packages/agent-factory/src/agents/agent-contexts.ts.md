@@ -70,7 +70,7 @@ Facts:
 | [`contextPart`](#interface-contextPart) | function | ×3 | ×8 |  | `packages/agent-factory/src/agents/agent-contexts.ts:20-22` |
 | [`AgentContext`](#interface-AgentContext) | type | ×2 | ×4 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:31` |
 | [`CHARS_PER_TOKEN`](#interface-CHARS_PER_TOKEN) | constant | ×2 | ×2 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
-| [`estimatedTokens`](#interface-estimatedTokens) | constant | ×2 | ×4 |  | `packages/agent-factory/src/agents/agent-contexts.ts:15` |
+| [`estimatedTokens`](#interface-estimatedTokens) | constant | ×2 | ×8 |  | `packages/agent-factory/src/agents/agent-contexts.ts:15` |
 | [`readAgentContexts`](#interface-readAgentContexts) | function | ×2 | ×3 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:47-64` |
 | [`recordContext`](#interface-recordContext) | function | ×2 | ×3 | Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes. | `packages/agent-factory/src/agents/agent-contexts.ts:41-44` |
 | [`ContextEntry`](#interface-ContextEntry) | type | ×0 | ×0 | A line of an agent session's context record: a launch opens, `parts` adds to it, `first_answer` gives its first… | `packages/agent-factory/src/agents/agent-contexts.ts:25-28` |
@@ -125,7 +125,7 @@ Estimated characters per token: the factory's one token estimate, no tokenizer r
 
 <a id="interface-estimatedTokens"></a>
 
-**`estimatedTokens`** · `packages/agent-factory/src/agents/agent-contexts.ts:15` · constant · ×2 files · ×4 uses
+**`estimatedTokens`** · `packages/agent-factory/src/agents/agent-contexts.ts:15` · constant · ×2 files · ×8 uses
 
 ```ts
 export const estimatedTokens

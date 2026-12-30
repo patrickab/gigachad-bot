@@ -12,16 +12,13 @@ import { restoreEnv } from "../base/base-test-kit.ts";
 const READING_TOOLS = ["symbol_search", "module_report", "read_symbol", "read_enclosing", "project_report"];
 const HIDDEN_TOOLS = ["pi_lens_activate_tools", "agent_browser_web_search"];
 const TODAYS_TOOLS: Record<string, string[]> = {
-  reviewer: ["read", "grep", "find", "ls", "bash", "read_diff", "app", "browser", "report_finding", "notify_supervisor", "intercom", "submit_verdict"],
+  reviewer: ["read", "grep", "find", "ls", "bash", "read_diff", "map_read", "app", "browser", "report_finding", "notify_supervisor", "intercom", "submit_verdict"],
   scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding", "submit_report"],
   orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "intercom", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
   architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "intercom", "architect_done"],
-  planner: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "intercom", "planner_done"],
-  committer: ["read", "grep", "find", "ls", "commit_message"],
-  explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read", "submit_report"],
 };
 const EDITING_ROLES = ["coder", "documenter"];
-const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done", "commit_message"];
+const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done"];
 const PI_TOOLS = ["read", "grep", "find", "ls", "bash", "edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", "agent_browser", ...READING_TOOLS];
 const NEVER_FOR_READERS = ["edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", ...HIDDEN_TOOLS, "agent_browser"];
 const LOADED = [...new Set([...Object.values(TODAYS_TOOLS).flat(), ...EDITING_FACTORY_TOOLS, ...PI_TOOLS, ...HIDDEN_TOOLS, "user_tool", "brainstorm"])];
@@ -70,14 +67,9 @@ test.each([
   expect(first.includes("OWNER-RULES")).toBe(isGiven);
 });
 
-test.each(["planner.start", "planner.get"])("%s is the supervisor's action alone", (action) => {
-  const rolesWith = [...AGENT_ROLES, "supervisor" as const].filter((role) => (roleTools(role).actions as readonly string[]).includes(action));
-  expect(rolesWith).toEqual(["supervisor"]);
-});
-
 test("every role that decides or changes something is granted intercom", () => {
   const rolesWith = (tool: string) => [...AGENT_ROLES, "supervisor" as const].filter((role) => roleTools(role).factoryTools.includes(tool));
-  expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["coder", "documenter", "reviewer", "orchestrator", "architect", "planner", "supervisor"]);
+  expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["coder", "documenter", "reviewer", "orchestrator", "architect", "supervisor"]);
 });
 
 test("only orchestrator and supervisor list spawn_subagent", () => {

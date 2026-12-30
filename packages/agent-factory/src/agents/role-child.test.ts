@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PLANNER_DONE, SUBMIT_REPORT } from "agent-definitions/contracts";
+import { ARCHITECT_DONE, SUBMIT_REPORT, type ArchitectDone } from "agent-definitions/contracts";
 import { EngineError, type Engine, type Json, type SessionId, type TranscriptItem, type TurnId, type TurnResult } from "harness-bridge";
 import { FactoryError } from "../base/util.ts";
 import { git, noted, playQuota, until } from "../base/base-test-kit.ts";
@@ -148,8 +148,8 @@ describe("role children in reading folders", () => {
     async ({ turn, end }) => {
       agents.isolated();
       const agent = { ...REVIEWER, model: "fake/echo" };
-      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "committer", agent, prompt: fakePiPrompt(turn) });
-      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", launch(slot)));
+      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "scout", agent, prompt: fakePiPrompt(turn) });
+      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("scout", launch(slot)));
       expect(run?.end).toEqual(end);
     },
     HOST_TEST_TIMEOUT_MS,
@@ -159,8 +159,8 @@ describe("role children in reading folders", () => {
     "the thread of a role without a factory tool is hidden",
     async () => {
       agents.isolated();
-      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "committer", agent: { ...REVIEWER, model: "fake/echo" }, prompt: fakePiPrompt(reply("done")) });
-      await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", launch(slot)));
+      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "scout", agent: { ...REVIEWER, model: "fake/echo" }, prompt: fakePiPrompt(reply("done")) });
+      await withRoleSlot(slotRequest(), (slot) => runRoleChild("scout", launch(slot)));
       const threads = await sessionThreads({ dir: join(caseDir, "reviews"), id: "wave-session" });
       expect(threads).toHaveLength(1);
       const engine = await agentEngine(() => {});
@@ -232,7 +232,7 @@ describe("role children in reading folders", () => {
   const reviewerRow: RoleRow = ROLES.reviewer;
   afterEach(() => delete reviewerRow.findingCategories);
 
-  const startRoleThread = async (role: "reviewer" | "planner") =>
+  const startRoleThread = async (role: "reviewer" | "architect") =>
     startThread(await agentEngine(() => {}), {
       roleFile: await loadThreadRole(role),
       agentRole: role,
@@ -254,10 +254,10 @@ describe("role children in reading folders", () => {
   };
 
   test("a started thread's record holds the contracts of its granted hand-over tools", async () => {
-    const run = await startRoleThread("planner");
+    const run = await startRoleThread("architect");
     const record = await readThreadRecord(run!.session.id);
     await run!.handoff.catch(() => {});
-    expect(record?.contracts?.map(({ name }) => name)).toEqual([PLANNER_DONE.name]);
+    expect(record?.contracts?.map(({ name }) => name)).toEqual([ARCHITECT_DONE.name]);
   });
 
   test("the thread record holds the repository's categories with its role's", async () => {
@@ -372,7 +372,7 @@ describe("role children in reading folders", () => {
         const { values = [], error, before } = turns[seen.prompts.length] ?? {};
         seen.prompts.push(message.map((part) => (part.type === "text" ? part.text : "")).join(""));
         const turn = `played-${seen.prompts.length}` as TurnId;
-        for (const value of values) await callHandOverTool(PLANNER_DONE.name, thread, folder, value);
+        for (const value of values) await callHandOverTool(ARCHITECT_DONE.name, thread, folder, value);
         before?.(folder);
         playedItems.push({ id: turn, turn, at: new Date().toISOString(), type: "user", content: [{ type: "text", text: seen.prompts.at(-1)! }] });
         results.set(turn, error === undefined ? { status: "completed", usage: null } : { status: "failed", reason: "error", message: error });
@@ -395,10 +395,10 @@ describe("role children in reading folders", () => {
       const launch = roleLaunch(slot, { agentRole: "orchestrator", ...overrides });
       await runRoleChild("orchestrator", { ...launch, cancelled: () => false });
       const [thread] = await sessionThreads(session);
-      await writeThreadRecord(thread!, { ...(await readThreadRecord(thread!))!, contracts: [PLANNER_DONE] });
+      await writeThreadRecord(thread!, { ...(await readThreadRecord(thread!))!, contracts: [ARCHITECT_DONE] });
       const played = playTurns(engine, thread!, slot.dir, turns);
       try {
-        const run = await runRoleChild("orchestrator", { ...launch, handOver: { contract: PLANNER_DONE, expect: "required", ...handOver } });
+        const run = await runRoleChild("orchestrator", { ...launch, handOver: { contract: ARCHITECT_DONE, expect: "required", ...handOver } });
         return { run: run!, ...played.seen };
       } finally {
         played.end();
@@ -408,7 +408,8 @@ describe("role children in reading folders", () => {
     return { ...ran!, facts: handOvers };
   };
 
-  const done = (summary: string) => ({ summary, proposals: [], goal_conflicts: [] });
+  const commit = { title: "feat: link the goals", body: "The goals could not wait for each other. A link now orders them." };
+  const done = (decision: string): ArchitectDone => ({ decisions: [{ decision, reason: "it holds" }], specifications: [], commit });
   const NOT_COUNTED = { wasMissing: false, malformed: 0, refused: 0 };
 
   describe("a hand-over by its contract's tool", () => {
@@ -437,11 +438,11 @@ describe("role children in reading folders", () => {
 
     test("one that cannot be applied goes back to the same session, whose next one is applied", async () => {
       const apply = (value: unknown) => {
-        if ((value as { summary: string }).summary === "bad") throw new FactoryError("invalid", "the summary is bad");
+        if ((value as ArchitectDone).decisions[0]!.decision === "bad") throw new FactoryError("invalid", "the decision is bad");
       };
       const { run, prompts, facts } = await runHandOver([{ values: [done("bad")] }, { values: [done("good")] }], { apply });
       expect(run.handOver).toMatchObject({ kind: "accepted", value: done("good") });
-      expect(prompts).toEqual([expect.any(String), expect.stringContaining("the summary is bad")]);
+      expect(prompts).toEqual([expect.any(String), expect.stringContaining("the decision is bad")]);
       expect(facts).toMatchObject([{ path: "tool", outcome: "accepted", ...NOT_COUNTED, refused: 1 }]);
     });
 
@@ -512,23 +513,23 @@ describe("role children in reading folders", () => {
     let isLeftThreadRunning = true;
     const spies: { mockRestore(): void }[] = [];
     const run = await withRoleSlot(slotRequest(), async (slot) => {
-      const launch = roleLaunch(slot, { agentRole: "planner", handOver: { contract: PLANNER_DONE, expect: "required" } });
-      await runRoleChild("planner", launch);
+      const launch = roleLaunch(slot, { agentRole: "architect", handOver: { contract: ARCHITECT_DONE, expect: "required" } });
+      await runRoleChild("architect", launch);
       const [left] = await sessionThreads(session);
       // Its launcher died before it revoked the thread.
-      await writeThreadRecord(left!, { role: "planner", systemPrompt: "", values: {}, startedAt: 0, workspace: slot.dir, session, contracts: [PLANNER_DONE] });
+      await writeThreadRecord(left!, { role: "architect", systemPrompt: "", values: {}, startedAt: 0, workspace: slot.dir, session, contracts: [ARCHITECT_DONE] });
       spies.push(
         spyOn(engine, "interrupt").mockImplementation(async (thread) => {
           if (thread === left) isLeftThreadRunning = false;
           await interrupt(thread);
         }),
         spyOn(engine, "createSession").mockImplementation(async (input) => {
-          if (isLeftThreadRunning) await callHandOverTool(PLANNER_DONE.name, left!, slot.dir, done("late"));
+          if (isLeftThreadRunning) await callHandOverTool(ARCHITECT_DONE.name, left!, slot.dir, done("late"));
           return createSession(input);
         }),
       );
       try {
-        return await runRoleChild("planner", launch);
+        return await runRoleChild("architect", launch);
       } finally {
         spies.forEach((spy) => spy.mockRestore());
       }

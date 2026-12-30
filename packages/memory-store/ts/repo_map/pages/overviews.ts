@@ -1,11 +1,14 @@
 /**
- * The stored versions of directory overviews: reads them, chooses the one closest to a tree and appends new ones, unless
- * the writer's base is unknown or another version fits its tree. A damaged log is refused with `store_malformed` and kept.
+ * The stored versions of directory overviews: reads them, a renamed directory's from its earlier path, chooses the one
+ * closest to a tree and appends new ones, unless the writer's base is unknown or another version fits its tree. A damaged
+ * log is refused with `store_malformed` and kept.
  */
 import { join } from "node:path";
 import { Log, json, line, record, text, type Action, type Item } from "../../plugin-kit.ts";
+import { readFormerDirectories } from "../folder-moves.ts";
+import { recordHistoryRead, type ModuleTree } from "../module-map/tree.ts";
 import { ROOT_DIRECTORY } from "../paths.ts";
-import { appendToStoreLog, readStoreLog, type ResolvedStore } from "../store.ts";
+import { appendToStoreLog, LOG_EXTENSION, readStoreLog, storeLogNames, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author, type DirectoryPath, type OverviewParts, type OverviewVersion } from "../types.ts";
 import { staleReasons } from "./staleness.ts";
 
@@ -20,13 +23,15 @@ export interface Baseline {
 export interface StoredOverview {
   directory: DirectoryPath;
   version: OverviewVersion;
-  /** The rendering of `parts` made at the write. */
+  /** The rendering of `parts` made at the write; for a carried overview and its confirmations it still names the earlier paths. */
   text: string;
   parts: OverviewParts;
   author: Author;
   /** ISO 8601 UTC. */
   time: string;
   baseline: Baseline;
+  /** Present for a version read from the log of the path `directory` was renamed from: that path. */
+  carriedFrom?: DirectoryPath;
 }
 
 /** A version to append, without what it says. */
@@ -36,6 +41,8 @@ export interface VersionAppend {
   base: OverviewVersion | null;
   author: Author;
   baseline: Baseline;
+  /** The versions the tree shows for the directory; they count while its own log is empty. */
+  shownVersions?: readonly StoredOverview[];
 }
 
 export interface OverviewAppend extends VersionAppend {
@@ -49,7 +56,6 @@ export type AppendResult = { ok: true; stored: StoredOverview } | { ok: false; c
 
 const OVERVIEWS_DIRECTORY = "overviews";
 const ROOT_LOG_NAME = ".root";
-const LOG_EXTENSION = ".jsonl";
 
 const directoryOverviewVersion = record("directory-overview", {
   describe: "One version of the overview of the directory the log belongs to",
@@ -90,6 +96,60 @@ export async function overviewVersions(
     if (items.length > 0) versionsByDirectory.set(directory, items.map((item) => storedOverview(directory, item)));
   }
   return versionsByDirectory;
+}
+
+/**
+ * `overviewVersions` for `directories` of `tree`, the tree of `commit`; one without any version has those of the directory
+ * it was renamed from, their paths read under the new one.
+ */
+export async function overviewVersionsInTree(
+  repositoryDir: string,
+  store: ResolvedStore,
+  tree: ModuleTree,
+  directories: readonly DirectoryPath[],
+  commit = "HEAD",
+): Promise<Map<DirectoryPath, StoredOverview[]>> {
+  const versionsByDirectory = await overviewVersions(store, directories);
+  const undescribedDirectories = directories.filter((directory) => !versionsByDirectory.has(directory));
+  if (undescribedDirectories.length === 0) return versionsByDirectory;
+  const goneDirectories = await describedDirectoriesOutside(tree, store);
+  if (goneDirectories.size === 0) return versionsByDirectory;
+
+  // The first read of a commit goes through git's whole history, so only once a carried overview is possible
+  await recordHistoryRead(repositoryDir);
+  const formerDirectories = await readFormerDirectories(repositoryDir, commit);
+  for (const directory of undescribedDirectories) {
+    const former = formerDirectories.get(directory)?.find((candidate) => goneDirectories.has(candidate));
+    if (former === undefined) continue;
+    const formerVersions = (await overviewVersions(store, [former])).get(former) ?? [];
+    versionsByDirectory.set(directory, formerVersions.map((version) => carriedOverview(version, directory)));
+  }
+  return versionsByDirectory;
+}
+
+/** Every directory with a log that is no directory of `tree`. */
+async function describedDirectoriesOutside({ paths, excluded }: ModuleTree, store: ResolvedStore): Promise<Set<DirectoryPath>> {
+  const treePaths = new Set([...paths, ...excluded]);
+  const logNames = await storeLogNames(store, OVERVIEWS_DIRECTORY);
+  return new Set(logNames.filter((name) => name !== ROOT_LOG_NAME && !treePaths.has(`${name}/`)));
+}
+
+/** `version` as if it had been written for `directory`, to which its own directory was renamed. */
+function carriedOverview(version: StoredOverview, directory: DirectoryPath): StoredOverview {
+  const { directory: former, parts, baseline } = version;
+  const pathNow = (path: string): string => {
+    const pathInside = path.slice(former.length + 1);
+    return directory === ROOT_DIRECTORY ? pathInside : `${directory}/${pathInside}`;
+  };
+  const withPathsNow = (digests: Record<string, string | null>) =>
+    Object.fromEntries(Object.entries(digests).map(([path, digest]) => [pathNow(path), digest]));
+  return {
+    ...version,
+    directory,
+    carriedFrom: former,
+    parts: { ...parts, whereToChange: parts.whereToChange.map((row) => ({ ...row, paths: row.paths.map(pathNow) })) },
+    baseline: { files: withPathsNow(baseline.files), children: withPathsNow(baseline.children) },
+  };
 }
 
 interface ClosestVersion {
@@ -152,7 +212,7 @@ async function appendVersion(
   const log = directoryLog(store, next.directory);
   let current: StoredOverview | undefined;
   const appended = await appendToStoreLog(store, log, async () => {
-    const versions = (await overviewVersions(store, [next.directory])).get(next.directory) ?? [];
+    const versions = (await overviewVersions(store, [next.directory])).get(next.directory) ?? next.shownVersions ?? [];
     const closest = closestVersion(versions, next.baseline);
     current = closest?.version;
     const baseVersion = versions.find((version) => version.version === next.base);

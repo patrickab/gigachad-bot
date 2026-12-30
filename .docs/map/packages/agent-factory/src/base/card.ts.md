@@ -31,14 +31,15 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
 - [`packages/agent-factory/src/actions/actions-help.ts`](../actions/actions-help.ts.md)
 - [`packages/agent-factory/src/actions/actions-map.ts`](../actions/actions-map.ts.md)
-- [`packages/agent-factory/src/actions/actions-planner.ts`](../actions/actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
+- [`packages/agent-factory/src/actions/actions-scouts.ts`](../actions/actions-scouts.ts.md)
 - [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/actions/factory-tool.ts`](../actions/factory-tool.ts.md)
+- [`packages/agent-factory/src/agents/reads.ts`](../agents/reads.ts.md)
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
@@ -59,9 +60,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`card`](#interface-card) | function | ×22 | ×79 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:82-87` |
-| [`FactoryCard`](#interface-FactoryCard) | interface | ×14 | ×64 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:37-72` |
-| [`CardRow`](#interface-CardRow) | type | ×5 | ×20 |  | `packages/agent-factory/src/base/card.ts:14` |
+| [`card`](#interface-card) | function | ×21 | ×77 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:82-87` |
+| [`FactoryCard`](#interface-FactoryCard) | interface | ×15 | ×65 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:37-72` |
+| [`CardRow`](#interface-CardRow) | type | ×7 | ×21 |  | `packages/agent-factory/src/base/card.ts:14` |
 | [`BRAINSTORM_DIFF`](#interface-BRAINSTORM_DIFF) | constant | ×2 | ×3 | The type of the session message whose card shows what changed in the session's brainstorm. | `packages/agent-factory/src/base/card.ts:10` |
 | [`CardFinding`](#interface-CardFinding) | type | ×2 | ×3 |  | `packages/agent-factory/src/base/card.ts:15` |
 | [`CardTask`](#interface-CardTask) | type | ×2 | ×3 | A wave's task; `commit` the one it landed, absent when it landed none. | `packages/agent-factory/src/base/card.ts:19` |
@@ -73,7 +74,7 @@ Facts:
 
 <a id="interface-card"></a>
 
-**`card`** · `packages/agent-factory/src/base/card.ts:82-87` · function · ×22 files · ×79 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:82-87` · function · ×21 files · ×77 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard
@@ -83,7 +84,7 @@ The card with no undefined field, no empty list and no empty text, inside its sp
 
 <a id="interface-FactoryCard"></a>
 
-**`FactoryCard`** · `packages/agent-factory/src/base/card.ts:37-72` · interface · ×14 files · ×64 uses
+**`FactoryCard`** · `packages/agent-factory/src/base/card.ts:37-72` · interface · ×15 files · ×65 uses
 
 ```ts
 export interface FactoryCard
@@ -93,7 +94,7 @@ Version 1 (contract `cards`). A renderer ignores fields it does not know.
 
 <a id="interface-CardRow"></a>
 
-**`CardRow`** · `packages/agent-factory/src/base/card.ts:14` · type · ×5 files · ×20 uses
+**`CardRow`** · `packages/agent-factory/src/base/card.ts:14` · type · ×7 files · ×21 uses
 
 ```ts
 export type CardRow

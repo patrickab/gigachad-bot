@@ -2,17 +2,17 @@
 
 Test helper that plays the factory's read-only agents as threads on a stand-in engine in the test process.
 
-It plays a reviewer, an orchestrator, an architect and a planner. A real engine and tool server cost test time that a test about the factory's behaviour does not need. Only the engine and the tool server's grants are stood in, so the factory's own launch of an agent, its records and its handoff run for real.
+It plays a reviewer, an orchestrator and an architect. A real engine and tool server cost test time that a test about the factory's behaviour does not need. Only the engine and the tool server's grants are stood in, so the factory's own launch of an agent, its records and its handoff run for real.
 
 Consumes:
 - harness-bridge's Engine interface, as far as a read-only role child and the thread views call it
 - The knobs and the note log of the core test kit
 - The real effect of contract_write, which needs a plan store
-- The real hand-over tools (`submit_verdict`, `rule_on_findings`, `architect_done`, `planner_done`), run as the played thread
-- The `graph.get` and `graph.apply` actions, for the changes a played architect or planner makes
+- The real hand-over tools (such as `submit_verdict`, `rule_on_findings`, `orchestration_done`, `architect_done`), run as the played thread
+- The `graph.get` and `graph.apply` actions, for the changes a played architect makes
 
 Provides:
-- Scripted reviewer, orchestrator, architect and planner threads on a stand-in engine in the test process
+- Scripted reviewer, orchestrator and architect threads on a stand-in engine in the test process
 - A call of a hand-over tool as a given thread's agent
 - isolated(): one test runs its threads on a fake Pi engine with a real tool server, and gets that engine
 - unreachable(): one test gets an engine no process can reach, so a detached runner cannot start its agent
@@ -24,16 +24,17 @@ Facts:
 - A played orchestrator turn on disputed findings waives or upholds each as `$FAKE_RULING` says and hands over nothing without it
 - An isolated test's end stops the runners before the tool server: a runner still at work would start a new tool server while the old one stops
 - Detached runners have no stand-in: without isolated() they fail to start their agent
-- The stand-in refuses every role but reviewer, orchestrator, architect and planner: use isolated() for the others
+- The stand-in refuses every role but reviewer, orchestrator and architect: use isolated() for the others
 - The process's engine connection, otherwise pinned to the first engine reached, is closed at each test's start and end: a runner the last test waited out may connect again after that test's close
 - A played thread calls no tool over the tool server (a hand-over tool is executed directly) and notes model and thinking level once, at its creation
 - A played reviewer and architect answer with the final text `done`: only their tool calls hand anything over
-- A played architect's or planner's graph changes go through `callAction` with the process's assignment file pointed at its thread record, so the whole test process reads as that agent meanwhile
-- A played planner applies its `changes` in its thread's first turn alone, and without `done` in `$FAKE_PLANNER` it calls no hand-over tool, also when asked again
+- A played architect's graph changes go through `callAction` with the process's assignment file pointed at its thread record, so the whole test process reads as that agent meanwhile
 - The stand-in gives no answer outside a conversation: its `handoff` always fails
-- A played orchestrator turn without `$FAKE_ORCHESTRATION` hands nothing over
+- A played orchestrator turn without `$FAKE_ORCHESTRATION` hands nothing over, except a changelog turn, which hands over an empty entry and a played commit message
+- A changelog turn is told apart from other orchestrator turns by the words `end the turn with wave_changelog` in its prompt: rewording the factory's prompt breaks the stand-in
+- A played architect's `done` without its own `commit` hands over a played one
 - No wave is poked for a message that arrives in the in-process pools, as the tool server does: a test pokes it itself
-- A played closing says that the plan is not complete unless `FAKE_ORCHESTRATION` says otherwise, so every handoff still wakes the orchestrator
+- A played closing says that the plan is not complete unless `FAKE_ORCHESTRATION` says otherwise
 
 ## Directory
 
@@ -60,16 +61,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FAKE_PI_MODEL_ID`](#interface-FAKE_PI_MODEL_ID) | constant | ×0 | ×0 | The model the engine `isolated` gives offers. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:66` |
+| [`FAKE_PI_MODEL_ID`](#interface-FAKE_PI_MODEL_ID) | constant | ×0 | ×0 | The model the engine `isolated` gives offers. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:65` |
 | [`InProcessAgents`](#interface-InProcessAgents) | interface | ×0 | ×0 |  | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:72-77` |
-| [`callHandOverTool`](#interface-callHandOverTool) | function | ×0 | ×0 | Calls the hand-over tool `name` as the agent of `thread` does. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:326-329` |
-| [`useFakePiModels`](#interface-useFakePiModels) | function | ×0 | ×0 | Commits to `repo` that every tier is the model of the engine `isolated` gives, beside its other settings `extra`. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:341-347` |
+| [`callHandOverTool`](#interface-callHandOverTool) | function | ×0 | ×0 | Calls the hand-over tool `name` as the agent of `thread` does. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:315-318` |
+| [`useFakePiModels`](#interface-useFakePiModels) | function | ×0 | ×0 | Commits to `repo` that every tier is the model of the engine `isolated` gives, beside its other settings `extra`. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:330-336` |
 | [`useInProcessAgents`](#interface-useInProcessAgents) | function | ×0 | ×0 | Registers the hooks; call it BEFORE `useInProcessRunners`: a test's end stops the agents still held at their gate, else… | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:104-149` |
 | [`useInProcessPools`](#interface-useInProcessPools) | function | ×0 | ×0 | Registers the hooks that hold each test's pool messages in the test process, opened at the first request. | `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:80-98` |
 
 <a id="interface-FAKE_PI_MODEL_ID"></a>
 
-**`FAKE_PI_MODEL_ID`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:66` · constant · ×0 files · ×0 uses
+**`FAKE_PI_MODEL_ID`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:65` · constant · ×0 files · ×0 uses
 
 ```ts
 export const FAKE_PI_MODEL_ID
@@ -87,7 +88,7 @@ export interface InProcessAgents
 
 <a id="interface-callHandOverTool"></a>
 
-**`callHandOverTool`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:326-329` · function · ×0 files · ×0 uses
+**`callHandOverTool`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:315-318` · function · ×0 files · ×0 uses
 
 ```ts
 export async function callHandOverTool(name: string, thread: SessionId, workspace: string, params: Json)
@@ -97,7 +98,7 @@ Calls the hand-over tool `name` as the agent of `thread` does.
 
 <a id="interface-useFakePiModels"></a>
 
-**`useFakePiModels`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:341-347` · function · ×0 files · ×0 uses
+**`useFakePiModels`** · `packages/agent-factory/src/wave/in-process-agents-test-kit.ts:330-336` · function · ×0 files · ×0 uses
 
 ```ts
 export function useFakePiModels(repo: string, extra: StoredSettings = {}): void

@@ -58,11 +58,11 @@ Facts:
 | [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×7 | ×8 | The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed. | `src/frontend/features/threads/threadWorkspace.ts:12-16` |
 | [`unmergedWarning`](#interface-unmergedWarning) | function | ×2 | ×3 | What to tell the user before the thread is archived or deleted, null without unmerged work. | `src/frontend/features/threads/threadWorkspace.ts:41-45` |
 | [`workspaceJob`](#interface-workspaceJob) | function | ×2 | ×2 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:48-52` |
-| [`workspaceStatus`](#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the user must know first. | `src/frontend/features/threads/threadWorkspace.ts:92-102` |
+| [`workspaceStatus`](#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the user must know first. | `src/frontend/features/threads/threadWorkspace.ts:93-103` |
 | [`ACTION_LABELS`](#interface-ACTION_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/threads/threadWorkspace.ts:68` |
 | [`ACTION_REQUESTS`](#interface-ACTION_REQUESTS) | constant | ×1 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:63-66` |
-| [`LANDING_FAILURES`](#interface-LANDING_FAILURES) | constant | ×1 | ×1 | Why a landing failed, by the factory's reason. | `src/frontend/features/threads/threadWorkspace.ts:71-77` |
-| [`offeredActions`](#interface-offeredActions) | function | ×1 | ×2 | The actions the factory accepts now. | `src/frontend/features/threads/threadWorkspace.ts:113-118` |
+| [`LANDING_FAILURES`](#interface-LANDING_FAILURES) | constant | ×1 | ×1 | Why a landing failed, by the factory's reason. | `src/frontend/features/threads/threadWorkspace.ts:71-78` |
+| [`offeredActions`](#interface-offeredActions) | function | ×1 | ×2 | The actions the factory accepts now. | `src/frontend/features/threads/threadWorkspace.ts:114-119` |
 | [`useHeldWorkspaces`](#interface-useHeldWorkspaces) | function | ×1 | ×1 | The workspaces of `threadIds` that `useWatchedThreadWorkspace` holds, by thread; reads nothing itself. | `src/frontend/features/threads/threadWorkspace.ts:55-58` |
 | [`useUnmergedThreads`](#interface-useUnmergedThreads) | function | ×1 | ×1 | The threads whose workspace holds work not merged yet, kept current while the page is visible. | `src/frontend/features/threads/threadWorkspace.ts:34-38` |
 | [`useWatchedThreadWorkspace`](#interface-useWatchedThreadWorkspace) | function | ×1 | ×1 | Keeps the thread's workspace current while the caller is mounted and in view. | `src/frontend/features/threads/threadWorkspace.ts:19-28` |
@@ -100,7 +100,7 @@ The review or merge of `workspace` under way or due; null for a fix, which is it
 
 <a id="interface-workspaceStatus"></a>
 
-**`workspaceStatus`** · `src/frontend/features/threads/threadWorkspace.ts:92-102` · function · ×2 files · ×2 uses
+**`workspaceStatus`** · `src/frontend/features/threads/threadWorkspace.ts:93-103` · function · ×2 files · ×2 uses
 
 ```ts
 export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus
@@ -126,7 +126,7 @@ export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Prom
 
 <a id="interface-LANDING_FAILURES"></a>
 
-**`LANDING_FAILURES`** · `src/frontend/features/threads/threadWorkspace.ts:71-77` · constant · ×1 files · ×1 uses
+**`LANDING_FAILURES`** · `src/frontend/features/threads/threadWorkspace.ts:71-78` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LANDING_FAILURES: Record<string, string>
@@ -136,7 +136,7 @@ Why a landing failed, by the factory's reason.
 
 <a id="interface-offeredActions"></a>
 
-**`offeredActions`** · `src/frontend/features/threads/threadWorkspace.ts:113-118` · function · ×1 files · ×2 uses
+**`offeredActions`** · `src/frontend/features/threads/threadWorkspace.ts:114-119` · function · ×1 files · ×2 uses
 
 ```ts
 export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[]

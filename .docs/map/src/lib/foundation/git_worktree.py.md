@@ -7,21 +7,25 @@ It serves the backend's git and file routes, thread workspaces and the factory t
 Consumes:
 - git, and the records under a clone's `.git/worktrees`
 - `GIGACHAD_WORKTREES_DIR` for another worktree root
+- The agent factory's replace refs under `refs/factory/landed/`, by which a landed commit also has the landed branch as a parent
 
 Provides:
 - Clone, worktree and branch operations, and how a worktree differs from a base branch
-- Which branches still hold work their target lacks: a squash-landed branch counts as merged, a vanished target or uncertainty as unmerged
+- Which branches still hold work their target lacks: a branch landed as one squashed commit or under a landed ref of the factory counts as merged, a vanished target or uncertainty as unmerged
+- The `git merge` command an agent is told to run, with the variable naming the factory's replace refs set: its shell lacks it and would report conflicts the factory has not
 - The base branch of new work: `dev` when it exists, else the default branch, else the first known one
 - Refusals as `WorktreeError`, `WorktreeDirty` and `BranchNotMerged`; removing or deleting with lost work needs `force`
 
 Invariants:
 - Clones live in `~/git/<repository>`; worktrees made here in `<worktree root>/<repository>/<name>`, by default under `~/git/worktrees`
 - Creating a worktree or cloning refuses an existing branch or folder instead of reusing it
+- The variable naming the factory's replace refs must stay equal to the one the factory's commands set
 
 State:
 - An in-process cache of whether merging a given commit would change a given target commit
 
 Facts:
+- In this module only the unmerged-work look runs git with the factory's replace refs: `delete_branch` and the ahead and behind counts run git without them
 - `create_worktree` first fetches and fast-forwards the local base branch, also in the checkout that holds it; `default_worktree` fetches nothing
 - `WorktreeDirty` and `BranchNotMerged` are recognised by the text of git's error message
 - SSH skips `/etc/ssh`, because in the service's user namespace ssh rejects those files; a set `GIT_SSH_COMMAND` wins
@@ -44,39 +48,49 @@ Facts:
 - [`src/lib/factory_client/factory_task_code.py`](../factory_client/factory_task_code.py.md)
 - [`src/lib/host_files/file_roots.py`](../host_files/file_roots.py.md)
 - [`src/lib/threads/thread_workspaces.py`](../threads/thread_workspaces.py.md)
+- [`src/lib/threads/workspace_follow_ups.py`](../threads/workspace_follow_ups.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`branches_with_unmerged_work`](#interface-branches_with_unmerged_work) | function | ×1 | ×2 | Those of *branches* (each with its target branch) that hold work their target lacks, uncommitted files included. | `src/lib/foundation/git_worktree.py:169-186` |
-| [`list_worktrees`](#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:86-101` |
-| [`BranchNotMerged`](#interface-BranchNotMerged) | class | ×0 | ×0 | The branch has commits no other branch holds, deleting it needs `force`. | `src/lib/foundation/git_worktree.py:47-48` |
+| [`LANDED_HISTORY_MERGE`](#interface-LANDED_HISTORY_MERGE) | constant | ×2 | ×2 |  | `src/lib/foundation/git_worktree.py:32` |
+| [`branches_with_unmerged_work`](#interface-branches_with_unmerged_work) | function | ×1 | ×2 | Those of *branches* (each with its target branch) that hold work their target lacks, uncommitted files included. | `src/lib/foundation/git_worktree.py:173-190` |
+| [`list_worktrees`](#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:90-105` |
+| [`BranchNotMerged`](#interface-BranchNotMerged) | class | ×0 | ×0 | The branch has commits no other branch holds, deleting it needs `force`. | `src/lib/foundation/git_worktree.py:51-52` |
 | [`CLONES_HOME`](#interface-CLONES_HOME) | constant | ×0 | ×0 |  | `src/lib/foundation/git_worktree.py:24` |
 | [`PREFERRED_BASE_BRANCH`](#interface-PREFERRED_BASE_BRANCH) | constant | ×0 | ×0 |  | `src/lib/foundation/git_worktree.py:26` |
 | [`WORKTREES_HOME`](#interface-WORKTREES_HOME) | constant | ×0 | ×0 |  | `src/lib/foundation/git_worktree.py:25` |
-| [`Worktree`](#interface-Worktree) | class | ×0 | ×0 | A checkout of a repository: the clone itself (*is_main*) or a linked one. *branch* is None for a detached HEAD. | `src/lib/foundation/git_worktree.py:52-57` |
-| [`WorktreeDirty`](#interface-WorktreeDirty) | class | ×0 | ×0 | The worktree holds uncommitted or untracked changes, removing it needs `force`. | `src/lib/foundation/git_worktree.py:43-44` |
-| [`WorktreeError`](#interface-WorktreeError) | class | ×0 | ×0 | A worktree operation refused, with the reason. Other git failures surface as plain GitError. | `src/lib/foundation/git_worktree.py:39-40` |
-| [`WorktreeStatus`](#interface-WorktreeStatus) | class | ×0 | ×0 | *ahead* and *behind* count commits against a base branch. | `src/lib/foundation/git_worktree.py:61-66` |
-| [`branches`](#interface-branches) | function | ×0 | ×0 | The names of the local branches and of those only on `origin`, sorted. | `src/lib/foundation/git_worktree.py:128-133` |
-| [`clone_repository`](#interface-clone_repository) | function | ×0 | ×0 | Clone *url*, an https or ssh link or `git@host:owner/repo`, into `~/git/&lt;repository>`. | `src/lib/foundation/git_worktree.py:318-336` |
-| [`create_worktree`](#interface-create_worktree) | function | ×0 | ×0 | Pull *base* and make a worktree on a new branch off it. Folder and branch are named `worktree_name(name)`. | `src/lib/foundation/git_worktree.py:269-289` |
-| [`default_base_branch`](#interface-default_base_branch) | function | ×0 | ×0 | The branch new work starts from: `dev` when *known*, else *default*, else the first known one. | `src/lib/foundation/git_worktree.py:148-152` |
-| [`default_branch`](#interface-default_branch) | function | ×0 | ×0 | Origin's symbolic default branch, falling back to the main checkout's branch. | `src/lib/foundation/git_worktree.py:136-145` |
-| [`default_worktree`](#interface-default_worktree) | function | ×0 | ×0 | The checkout of the default branch, made when there is none. Fetches nothing and leaves other checkouts as they are. | `src/lib/foundation/git_worktree.py:228-254` |
-| [`delete_branch`](#interface-delete_branch) | function | ×0 | ×0 | Delete a local branch, never the remote one. Raises BranchNotMerged when commits would be lost. | `src/lib/foundation/git_worktree.py:308-315` |
-| [`factory_worktrees_folder`](#interface-factory_worktrees_folder) | function | ×0 | ×0 | Where the factory places a checkout's worktrees; the backend's own go to `WORKTREES_HOME`, also outside `~/git`. | `src/lib/foundation/git_worktree.py:223-225` |
-| [`is_clone`](#interface-is_clone) | function | ×0 | ×0 | Whether *directory* is a repository's main checkout, not a linked worktree. | `src/lib/foundation/git_worktree.py:81-83` |
-| [`linked_worktree_paths`](#interface-linked_worktree_paths) | function | ×0 | ×0 | The folders `list_worktrees` names besides *clone*, found without starting a process. | `src/lib/foundation/git_worktree.py:104-117` |
-| [`local_branch`](#interface-local_branch) | function | ×0 | ×0 | *name* when it is a local branch of *repository*, else None. | `src/lib/foundation/git_worktree.py:155-157` |
-| [`remove_worktree`](#interface-remove_worktree) | function | ×0 | ×0 | Remove a linked worktree, keeping its branch. Raises WorktreeDirty when changes would be lost. | `src/lib/foundation/git_worktree.py:292-305` |
-| [`status`](#interface-status) | function | ×0 | ×0 | How *worktree* differs from the local branch *base*; without one it counts no commits. | `src/lib/foundation/git_worktree.py:160-166` |
-| [`worktree_name`](#interface-worktree_name) | function | ×0 | ×0 | *name* as folder and branch name, lowercase with single hyphens. The `worktree` agent skill names them the same way. | `src/lib/foundation/git_worktree.py:218-220` |
+| [`Worktree`](#interface-Worktree) | class | ×0 | ×0 | A checkout of a repository: the clone itself (*is_main*) or a linked one. *branch* is None for a detached HEAD. | `src/lib/foundation/git_worktree.py:56-61` |
+| [`WorktreeDirty`](#interface-WorktreeDirty) | class | ×0 | ×0 | The worktree holds uncommitted or untracked changes, removing it needs `force`. | `src/lib/foundation/git_worktree.py:47-48` |
+| [`WorktreeError`](#interface-WorktreeError) | class | ×0 | ×0 | A worktree operation refused, with the reason. Other git failures surface as plain GitError. | `src/lib/foundation/git_worktree.py:43-44` |
+| [`WorktreeStatus`](#interface-WorktreeStatus) | class | ×0 | ×0 | *ahead* and *behind* count commits against a base branch. | `src/lib/foundation/git_worktree.py:65-70` |
+| [`branches`](#interface-branches) | function | ×0 | ×0 | The names of the local branches and of those only on `origin`, sorted. | `src/lib/foundation/git_worktree.py:132-137` |
+| [`clone_repository`](#interface-clone_repository) | function | ×0 | ×0 | Clone *url*, an https or ssh link or `git@host:owner/repo`, into `~/git/&lt;repository>`. | `src/lib/foundation/git_worktree.py:326-344` |
+| [`create_worktree`](#interface-create_worktree) | function | ×0 | ×0 | Pull *base* and make a worktree on a new branch off it. Folder and branch are named `worktree_name(name)`. | `src/lib/foundation/git_worktree.py:277-297` |
+| [`default_base_branch`](#interface-default_base_branch) | function | ×0 | ×0 | The branch new work starts from: `dev` when *known*, else *default*, else the first known one. | `src/lib/foundation/git_worktree.py:152-156` |
+| [`default_branch`](#interface-default_branch) | function | ×0 | ×0 | Origin's symbolic default branch, falling back to the main checkout's branch. | `src/lib/foundation/git_worktree.py:140-149` |
+| [`default_worktree`](#interface-default_worktree) | function | ×0 | ×0 | The checkout of the default branch, made when there is none. Fetches nothing and leaves other checkouts as they are. | `src/lib/foundation/git_worktree.py:236-262` |
+| [`delete_branch`](#interface-delete_branch) | function | ×0 | ×0 | Delete a local branch, never the remote one. Raises BranchNotMerged when commits would be lost. | `src/lib/foundation/git_worktree.py:316-323` |
+| [`factory_worktrees_folder`](#interface-factory_worktrees_folder) | function | ×0 | ×0 | Where the factory places a checkout's worktrees; the backend's own go to `WORKTREES_HOME`, also outside `~/git`. | `src/lib/foundation/git_worktree.py:231-233` |
+| [`is_clone`](#interface-is_clone) | function | ×0 | ×0 | Whether *directory* is a repository's main checkout, not a linked worktree. | `src/lib/foundation/git_worktree.py:85-87` |
+| [`linked_worktree_paths`](#interface-linked_worktree_paths) | function | ×0 | ×0 | The folders `list_worktrees` names besides *clone*, found without starting a process. | `src/lib/foundation/git_worktree.py:108-121` |
+| [`local_branch`](#interface-local_branch) | function | ×0 | ×0 | *name* when it is a local branch of *repository*, else None. | `src/lib/foundation/git_worktree.py:159-161` |
+| [`remove_worktree`](#interface-remove_worktree) | function | ×0 | ×0 | Remove a linked worktree, keeping its branch. Raises WorktreeDirty when changes would be lost. | `src/lib/foundation/git_worktree.py:300-313` |
+| [`status`](#interface-status) | function | ×0 | ×0 | How *worktree* differs from the local branch *base*; without one it counts no commits. | `src/lib/foundation/git_worktree.py:164-170` |
+| [`worktree_name`](#interface-worktree_name) | function | ×0 | ×0 | *name* as folder and branch name, lowercase with single hyphens. The `worktree` agent skill names them the same way. | `src/lib/foundation/git_worktree.py:226-228` |
+
+<a id="interface-LANDED_HISTORY_MERGE"></a>
+
+**`LANDED_HISTORY_MERGE`** · `src/lib/foundation/git_worktree.py:32` · constant · ×2 files · ×2 uses
+
+```python
+LANDED_HISTORY_MERGE
+```
 
 <a id="interface-branches_with_unmerged_work"></a>
 
-**`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:169-186` · function · ×1 files · ×2 uses
+**`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:173-190` · function · ×1 files · ×2 uses
 
 ```python
 def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, str]]) -> set[str]
@@ -84,12 +98,12 @@ def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, 
 
 Those of *branches* (each with its target branch) that hold work their target lacks, uncommitted files included.
 
-Work that landed as one squashed commit counts as merged, a branch whose target is gone as unmerged. A branch that is
-gone itself is left out.
+Work that landed as one squashed commit or under a landed ref of the factory counts as merged, a branch whose target
+is gone as unmerged. A branch that is gone itself is left out.
 
 <a id="interface-list_worktrees"></a>
 
-**`list_worktrees`** · `src/lib/foundation/git_worktree.py:86-101` · function · ×1 files · ×1 uses
+**`list_worktrees`** · `src/lib/foundation/git_worktree.py:90-105` · function · ×1 files · ×1 uses
 
 ```python
 def list_worktrees(repository: Path) -> list[Worktree]
@@ -99,7 +113,7 @@ The clone first, then its worktrees by path. Missing and prunable worktrees are 
 
 <a id="interface-BranchNotMerged"></a>
 
-**`BranchNotMerged`** · `src/lib/foundation/git_worktree.py:47-48` · class · ×0 files · ×0 uses
+**`BranchNotMerged`** · `src/lib/foundation/git_worktree.py:51-52` · class · ×0 files · ×0 uses
 
 ```python
 class BranchNotMerged(WorktreeError)
@@ -133,7 +147,7 @@ WORKTREES_HOME
 
 <a id="interface-Worktree"></a>
 
-**`Worktree`** · `src/lib/foundation/git_worktree.py:52-57` · class · ×0 files · ×0 uses
+**`Worktree`** · `src/lib/foundation/git_worktree.py:56-61` · class · ×0 files · ×0 uses
 
 ```python
 class Worktree
@@ -143,7 +157,7 @@ A checkout of a repository: the clone itself (*is_main*) or a linked one. *branc
 
 <a id="interface-WorktreeDirty"></a>
 
-**`WorktreeDirty`** · `src/lib/foundation/git_worktree.py:43-44` · class · ×0 files · ×0 uses
+**`WorktreeDirty`** · `src/lib/foundation/git_worktree.py:47-48` · class · ×0 files · ×0 uses
 
 ```python
 class WorktreeDirty(WorktreeError)
@@ -153,7 +167,7 @@ The worktree holds uncommitted or untracked changes, removing it needs `force`.
 
 <a id="interface-WorktreeError"></a>
 
-**`WorktreeError`** · `src/lib/foundation/git_worktree.py:39-40` · class · ×0 files · ×0 uses
+**`WorktreeError`** · `src/lib/foundation/git_worktree.py:43-44` · class · ×0 files · ×0 uses
 
 ```python
 class WorktreeError(GitError)
@@ -163,7 +177,7 @@ A worktree operation refused, with the reason. Other git failures surface as pla
 
 <a id="interface-WorktreeStatus"></a>
 
-**`WorktreeStatus`** · `src/lib/foundation/git_worktree.py:61-66` · class · ×0 files · ×0 uses
+**`WorktreeStatus`** · `src/lib/foundation/git_worktree.py:65-70` · class · ×0 files · ×0 uses
 
 ```python
 class WorktreeStatus
@@ -173,7 +187,7 @@ class WorktreeStatus
 
 <a id="interface-branches"></a>
 
-**`branches`** · `src/lib/foundation/git_worktree.py:128-133` · function · ×0 files · ×0 uses
+**`branches`** · `src/lib/foundation/git_worktree.py:132-137` · function · ×0 files · ×0 uses
 
 ```python
 def branches(repository: Path) -> list[str]
@@ -183,7 +197,7 @@ The names of the local branches and of those only on `origin`, sorted.
 
 <a id="interface-clone_repository"></a>
 
-**`clone_repository`** · `src/lib/foundation/git_worktree.py:318-336` · function · ×0 files · ×0 uses
+**`clone_repository`** · `src/lib/foundation/git_worktree.py:326-344` · function · ×0 files · ×0 uses
 
 ```python
 def clone_repository(url: str) -> Path
@@ -195,7 +209,7 @@ An existing folder is refused, never reused. A failed clone leaves none behind.
 
 <a id="interface-create_worktree"></a>
 
-**`create_worktree`** · `src/lib/foundation/git_worktree.py:269-289` · function · ×0 files · ×0 uses
+**`create_worktree`** · `src/lib/foundation/git_worktree.py:277-297` · function · ×0 files · ×0 uses
 
 ```python
 def create_worktree(repository: Path, name: str, base: str) -> Worktree
@@ -207,7 +221,7 @@ An existing branch or folder is refused, never reused.
 
 <a id="interface-default_base_branch"></a>
 
-**`default_base_branch`** · `src/lib/foundation/git_worktree.py:148-152` · function · ×0 files · ×0 uses
+**`default_base_branch`** · `src/lib/foundation/git_worktree.py:152-156` · function · ×0 files · ×0 uses
 
 ```python
 def default_base_branch(known: list[str], default: str | None) -> str | None
@@ -217,7 +231,7 @@ The branch new work starts from: `dev` when *known*, else *default*, else the fi
 
 <a id="interface-default_branch"></a>
 
-**`default_branch`** · `src/lib/foundation/git_worktree.py:136-145` · function · ×0 files · ×0 uses
+**`default_branch`** · `src/lib/foundation/git_worktree.py:140-149` · function · ×0 files · ×0 uses
 
 ```python
 def default_branch(repository: Path) -> str | None
@@ -227,7 +241,7 @@ Origin's symbolic default branch, falling back to the main checkout's branch.
 
 <a id="interface-default_worktree"></a>
 
-**`default_worktree`** · `src/lib/foundation/git_worktree.py:228-254` · function · ×0 files · ×0 uses
+**`default_worktree`** · `src/lib/foundation/git_worktree.py:236-262` · function · ×0 files · ×0 uses
 
 ```python
 def default_worktree(repository: Path) -> Worktree
@@ -237,7 +251,7 @@ The checkout of the default branch, made when there is none. Fetches nothing and
 
 <a id="interface-delete_branch"></a>
 
-**`delete_branch`** · `src/lib/foundation/git_worktree.py:308-315` · function · ×0 files · ×0 uses
+**`delete_branch`** · `src/lib/foundation/git_worktree.py:316-323` · function · ×0 files · ×0 uses
 
 ```python
 def delete_branch(repository: Path, branch: str, *, force: bool = False) -> None
@@ -247,7 +261,7 @@ Delete a local branch, never the remote one. Raises BranchNotMerged when commits
 
 <a id="interface-factory_worktrees_folder"></a>
 
-**`factory_worktrees_folder`** · `src/lib/foundation/git_worktree.py:223-225` · function · ×0 files · ×0 uses
+**`factory_worktrees_folder`** · `src/lib/foundation/git_worktree.py:231-233` · function · ×0 files · ×0 uses
 
 ```python
 def factory_worktrees_folder(checkout: Path) -> Path
@@ -257,7 +271,7 @@ Where the factory places a checkout's worktrees; the backend's own go to `WORKTR
 
 <a id="interface-is_clone"></a>
 
-**`is_clone`** · `src/lib/foundation/git_worktree.py:81-83` · function · ×0 files · ×0 uses
+**`is_clone`** · `src/lib/foundation/git_worktree.py:85-87` · function · ×0 files · ×0 uses
 
 ```python
 def is_clone(directory: Path) -> bool
@@ -267,7 +281,7 @@ Whether *directory* is a repository's main checkout, not a linked worktree.
 
 <a id="interface-linked_worktree_paths"></a>
 
-**`linked_worktree_paths`** · `src/lib/foundation/git_worktree.py:104-117` · function · ×0 files · ×0 uses
+**`linked_worktree_paths`** · `src/lib/foundation/git_worktree.py:108-121` · function · ×0 files · ×0 uses
 
 ```python
 def linked_worktree_paths(clone: Path) -> list[Path]
@@ -277,7 +291,7 @@ The folders `list_worktrees` names besides *clone*, found without starting a pro
 
 <a id="interface-local_branch"></a>
 
-**`local_branch`** · `src/lib/foundation/git_worktree.py:155-157` · function · ×0 files · ×0 uses
+**`local_branch`** · `src/lib/foundation/git_worktree.py:159-161` · function · ×0 files · ×0 uses
 
 ```python
 def local_branch(repository: Path, name: str | None) -> str | None
@@ -287,7 +301,7 @@ def local_branch(repository: Path, name: str | None) -> str | None
 
 <a id="interface-remove_worktree"></a>
 
-**`remove_worktree`** · `src/lib/foundation/git_worktree.py:292-305` · function · ×0 files · ×0 uses
+**`remove_worktree`** · `src/lib/foundation/git_worktree.py:300-313` · function · ×0 files · ×0 uses
 
 ```python
 def remove_worktree(repository: Path, path: str, *, force: bool = False) -> None
@@ -297,7 +311,7 @@ Remove a linked worktree, keeping its branch. Raises WorktreeDirty when changes 
 
 <a id="interface-status"></a>
 
-**`status`** · `src/lib/foundation/git_worktree.py:160-166` · function · ×0 files · ×0 uses
+**`status`** · `src/lib/foundation/git_worktree.py:164-170` · function · ×0 files · ×0 uses
 
 ```python
 def status(worktree: Path, base: str | None) -> WorktreeStatus
@@ -307,7 +321,7 @@ How *worktree* differs from the local branch *base*; without one it counts no co
 
 <a id="interface-worktree_name"></a>
 
-**`worktree_name`** · `src/lib/foundation/git_worktree.py:218-220` · function · ×0 files · ×0 uses
+**`worktree_name`** · `src/lib/foundation/git_worktree.py:226-228` · function · ×0 files · ×0 uses
 
 ```python
 def worktree_name(name: str) -> str

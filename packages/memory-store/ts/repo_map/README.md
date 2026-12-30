@@ -1,6 +1,6 @@
 # repo-map
 
-The module map of a repository (every file with its summary and state), file notes with versions and a state by content and imports, and directory overviews (with versions and staleness), views of the map by list and detail level, and the map rendered as linked markdown files, on the memory-store library.
+The module map of a repository (every file with its summary and state), file notes with versions and a state by content and imports, and directory overviews (with versions and staleness), views of the map by detail level, folder IDs and the addresses that resolve them, and the map rendered as linked markdown files, on the memory-store library.
 
 ## Install
 
@@ -36,7 +36,7 @@ A repository's store lives under the memory-store root and nowhere else: `<MEMOR
 - Only a read that opens the damaged log fails; which read opens what is the table under Reading the whole map:
   - A damaged note log fails every read of the whole map and a read of some files that asks for its file; a read of the directories alone never fails for one
   - A damaged note log stored under a path outside the read's tree fails a read only when a file it asks for has no note of its own (it may carry a moved file's note, see Moved files)
-  - A damaged overview log of any directory of the tree fails the reads of the whole map and of the directories alone, and the pages of its directory and of every directory above it
+  - A damaged overview log of any directory of the tree fails the reads of the whole map and of the directories alone, and the pages of its directory and of every directory above it; so does the log under an earlier path when a read carries that overview (see Moved files)
 - A write to a subject reads its log first and fails the same way, writing nothing to it; in a batch (`writeNotes`) only that note is refused
 
 ### Checkout record
@@ -163,20 +163,35 @@ One state per file of a read, from the note version chosen for its content (see 
 
 ### Moved files
 
-A note follows a file that was moved (or copied) with byte-identical content.
+A note follows a file that was moved (or copied) with byte-identical content; a directory overview follows a directory that git sees as renamed (below).
 
-- Carried: a file without a note of its own, with content, whose content hash equals the latest baseline content of exactly one note stored under a path that is no file of the read's tree
+- Carried: a file without a note of its own, with content, whose content hash equals the latest baseline content of one or more notes stored under paths that are no files of the read's tree, all with the same text
+  - Several with the same text are one note, confirmed at each path its file moved through: the newest is carried
 - What a reader sees, in every read (`readNote`, `noteStates`, `readRepository`, `readRepositoryIndex`):
   - `note`: that note (its text in force, id, author and time); `summary`: its summary
   - State `current`, imports not compared; the index shows the summary without marker
   - `carriedFrom`: the earlier path the note is stored under; `renderNote` shows it
 - Not carried, the file reads as a file without note:
   - Its content differs from the note's baseline: a move that also edits the file (changed relative imports included), or an edit after the move before a confirm
-  - Two or more notes under earlier paths match its content
+  - Notes with different texts under earlier paths match its content; so a file renamed, given a new note text and renamed again without a content change carries no note
 - By content only: no similarity, no git rename detection, no model call; files with identical content each carry the same note
 - The first `confirmNotes` (it stores the carried text) or `writeNote` for the new path stores the note in the new path's own log; from then on it is the file's own note
 - The log under the earlier path is never written, moved or removed: it keeps the note's history
 - A file with a note of its own is never carried, whatever its state
+
+#### Moved directories
+
+An overview follows a renamed directory (`ts/folder-moves.ts`, `ts/pages/overviews.ts`). Unlike notes this uses git's rename detection, not content equality.
+
+- Carried: a directory without any overview version of its own shows the versions of the directory it was renamed from
+  - A gone directory's successor is the one directory that the commit in which it vanished renamed its files to; files that left it earlier do not count
+  - A chain of renames is followed; the newest earlier path that has an overview log and is no directory of the tree counts
+  - Read from the first-parent history of the read's commit, else of HEAD: a rename that is not committed yet carries nothing
+  - A parent emptied because its only subfolder was renamed has no successor: `a/b` to `c/d` carries `a/b` to `c/d`
+- Not carried: several directories were renamed into one
+- What a reader sees: the overview marked with `carriedFrom` (the earlier path), its where-to-change paths under the new one, and stale reasons against the new directory
+- Stored under the new path only by `confirmOverview`, or by `writeOverview` with the carried version as `base` (`base: null` is refused as `stale_base`); the log under the earlier path stays as it is
+- Cost: a read that has a directory without overview, in a store with a log of a directory outside the tree, goes through git's history (about 0.4 s in gigachad-bot), once per process and commit
 
 ### Source analysis
 
@@ -395,59 +410,73 @@ import { directoryMapViewOf, readDirectories, repositoryIndexOf } from "memory-s
 
 const read = await readDirectories(dir);                             // { commit } and store options as everywhere
 const index = repositoryIndexOf(read, { files: false });             // what readRepositoryIndex(dir) answers
-const view = directoryMapViewOf(read, "ts/pages", "description");    // one entry of readMapViews
+const view = directoryMapViewOf(read, "ts/pages", "reduced");        // one entry of readMapViews
 const header = read.headers.get("ts/git.ts");                        // null without header comment, undefined for no file of the map
 ```
 
 - `directories` equals `readRepository`'s at the same tree and store; `headers` holds every file of the map with its whole header comment
 - `repositoryIndexOf` and `directoryMapViewOf` are pure: a caller needing several answers reads once and derives them all
-  - On a directories read only without files, resp. at `summary` and `description`; the index with files and `full` need the snapshot of `readRepository`. The types enforce this: a cast around them fails at run time
+  - On a directories read only without files, resp. at `reduced`; the index with files and the levels `short` and `full` need the snapshot of `readRepository`. The types enforce this: a cast around them fails at run time
 
 ### What a read opens
 
 | Read | Note logs | Overview logs | Source analysed |
 | --- | --- | --- | --- |
-| `readRepository`, `readRepositoryIndex` with files, `readMapViews` of directories at `full`, `renderMap`, the viewer's graph, pages and search index | every file's | every directory's | every file |
-| `readDirectories`, `readRepositoryIndex` without files, `readMapViews` of directories at `summary` and `description` | none | every directory's | none |
+| `readRepository`, `readRepositoryIndex` with files, `readMapViews` with a directory at `full`, `renderMap`, the viewer's graph, pages and search index | every file's | every directory's | every file |
+| `readDirectories`, `readRepositoryIndex` without files, `readMapViews` of directories at `reduced` | none | every directory's | none |
+| `readMapViews` of directories at `short` | their own files' | every directory's | those files |
 | `readNote`, `readMapViews` of files at `full` | the asked files' | none | every file (for `importedBy`) |
-| `noteStates`, `readMapViews` of files at `summary` and `description` | the asked files' | none | the asked files |
+| `noteStates`, `readMapViews` of files at `short` and `reduced` | the asked files' | none | the asked files |
 | `affectedTests`, `readFileUsages` | none | none | every file, tests included |
+| `resolveMapAddresses` | none | none | none |
 
-- A test path or a full directory read in `readMapViews` also reads the module tree; a test view reads the header comments of the test files it names, no log
+- A `readMapViews` call with several requests opens what they need together; with a full directory that is the whole map
+- `readMapViews` always reads the module tree; a test view reads the header comments of the test files it names, no log
 
-- Every file, every directory: of the read's tree; the overview log of a directory outside it is never opened
+- Every file, every directory: of the read's tree; the overview log of a directory outside it is opened only when a directory of the tree without an overview was renamed from it (see Moved directories)
 - A read that opens note logs also opens every note log stored under a path outside the tree when one of its files has no note of its own
 - A full view of a small directory therefore costs a read of the whole map: its importers can be anywhere
 
 ## Views of the map
 
-The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views.md`) owns the shapes. Three views, each by one read of the tree per call, at `commit` when given, else the working tree; store options as everywhere.
+This section owns the rules; the shapes are in `ts/views/types.ts`. A call reads one tree, at `commit` when given, else the working tree; store options as everywhere.
 
 - Repository index (`readRepositoryIndex`): every directory of the map (root and every folder holding a shown file), sorted by path, each with its state and summary
   - `{ files: true }` adds each directory's own files (path, status, summary, entry); without it the `files` key is absent
-- Directory view and file view (`readMapViews`): one entry per requested path, in request order, duplicates answered each time
-  - Request: `{ directories: [...], detail }` (`""` is the root) or `{ files: [...], detail }`
+  - `subtreeIndexOf(index, directory)` cuts an index to one directory and everything below it
+- Directory view and file view (`readMapViews(dir, requests)`): one entry per request, in request order, duplicates answered each time, all from one read of the map
+  - A request is `{ kind: "directory" | "file", path, detail }`, so each path has its own level; `path` is a full repository-relative path (`""` is the root), never a folder ID
 - Directory state: `unexplored` without overview, `stale` with stale reasons, else `current`
 - A directory's `summary` (its one line, in the index and the views): its overview's `parts.summary`; `null` only without overview
 
-| Detail | A file view holds | A directory view holds |
+| Level (`detail`) | A file view holds | A directory view holds |
 | --- | --- | --- |
-| `summary` | path, status, summary, entry when any | path, state, summary |
-| `description` | adds the note's `description` (`null` without note) | adds the overview's description (`null` without overview) |
-| `full` | adds `full`: the whole `NoteRead`, `contentHash` included (what `writeNote` needs) | adds `full`: overview, direct subdirectories, own files, entry points, `importsFrom`, `importedBy` |
+| `short` | path, status, summary, entry when any | path, state, summary, and `files`: the same for each own file |
+| `reduced`: all written text, no imports, interfaces or file list | adds `note` (`null` without), and `carriedFrom` for a carried note | path, state, summary and `overview` (`null` without) |
+| `full` | instead `full`: the whole `NoteRead` (note, `carriedFrom`, `contentHash`, imports, importers), and `interfaces` | adds `full` (overview, direct subdirectories, own files, entry points, `importsFrom`, `importedBy`), `interfaces` and `testDirectories` |
 
+- Missing and stale texts are marked at every level (state markers, `No overview.`, a note's `None written yet.`)
+- The content hash a note write needs is held at `full` only
 - `interfaces` (see Interfaces): a key of the view itself, present exactly at `full` (`[]` without rows); most importing files first, then by name (a directory's then by path); a file's are every row of the file, a directory's cover its subtree with importers outside it
 - The views show the stored description of a note or overview as it is, also where it repeats the one line: a writer reads back what it rewrites
-- `importsFrom` / `importedBy`: directories outside the directory's subtree holding a file imported by (resp. importing) a file of the subtree; a file's directory is the one directly holding it
+- `importsFrom` / `importedBy`: directories outside the directory's subtree holding a file imported by (resp. importing) a file of the subtree, each as `{ path, id }`; a file's directory is the one directly holding it
 - Test paths, which the map leaves out, have views of their own without notes or overviews: a test file its header comment's first paragraph; a test directory its shared helpers, its number of test files and, at `full`, the test files directly in it
-  - A full view of a mapped directory names its test directories (`testDirectories`)
+  - A full view of a mapped directory names its test directories (`testDirectories`, `{ path, id }`)
 - Unknown entry: a requested path that is neither a directory (resp. file) of the map nor a test one (absent, excluded, a rendered file, malformed) is answered `{ kind: "unknown", path }` and fails nothing else
 - File usage (`readFileUsages`, `ts/usage.ts`, no view of this contract): per export its users and the files that hand it on, and the tests that load the file; computed from imports, stored nowhere, test files and helpers included
   - `renderFileUsages` writes it with production users and tests apart; `none found` is not `unused`: a use inside the file itself, by a dynamic path, a mocked module path or a name sent across a wire or process does not show
 - Only `store_malformed` (and `grammar_unavailable`) rejects the whole call; reads create nothing but the checkout record and the parse cache
 - Text renderers, pure, compact markdown to embed and never parse:
   - `renderRepositoryIndex`: nested bullets like the module map, each line a name, its state marker (`?` unexplored, `!` stale; a file's note markers) and its summary; a file's entry line in parentheses
-  - `renderMapViews`: one block per entry separated by a blank line, showing what its detail holds; a full file view renders as `renderNote`, a full directory view with its overview's version, author, time and stale reasons, without import information (`importsFrom`, `importedBy`, counts; agents ask ast-grep, the data keeps the fields); an unknown entry is one line naming the path as unknown
+  - `renderMapViews`: one block per entry separated by a blank line, showing what the view holds, whatever its level; an unknown entry is one line naming the path as unknown
+
+    | Level | A file renders as | A directory renders as |
+    | --- | --- | --- |
+    | `short` | one line: path, state marker, summary, entry | that line for itself, then one per own file |
+    | `reduced` | adds the state with its reason and the whole written note | adds the overview's version, author, time, stale reasons, description, boundaries, where to change |
+    | `full` | adds content hash, imports, importers, interfaces | adds subdirectories, files, test directories, entry points, imports from, imported by, interfaces |
+
+  - A caller that sets `files` of a `reduced` directory view to some of the `short` view's `files` gets the text followed by a `Files:` list of exactly those
     - A view with interfaces adds a heading and one line per row, `<location>  <name>  <kind>  <signature on one line>  <description>`, not aligned (padding was up to 40 % of a long view); a view without renders as it did without them
     - Location, here and on rendered pages: `<path>:<start>-<end>` when the row spans lines, `<path>:<start>` on one line, `<path>` without line
 
@@ -455,11 +484,54 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
 import { readRepositoryIndex, readMapViews, renderRepositoryIndex, renderMapViews } from "memory-store/repo-map";
 
 console.log(renderRepositoryIndex(await readRepositoryIndex(dir)));                       // directories only
-const views = await readMapViews(dir, { directories: ["ts/pages", "nope"], detail: "description" });
+const views = await readMapViews(dir, [
+  { kind: "directory", path: "ts/pages", detail: "reduced" },
+  { kind: "directory", path: "nope", detail: "short" },
+  { kind: "file", path: "ts/git.ts", detail: "full" },
+]);
 console.log(renderMapViews(views));                                                        // "nope" renders as unknown
-const [file] = await readMapViews(dir, { files: ["ts/git.ts"], detail: "full" });
+const file = views[2];
 if (file?.kind === "file") console.log(file.full?.contentHash, file.full?.importedBy);
 ```
+
+### Folder IDs
+
+A short name for a directory, so that a reader of the map can ask for it without its path (`ts/folder-ids.ts`).
+
+- ID: the start of the sha256 (hex) of the directory's path without trailing `/`, the root's of `""`
+  - One length for all directories of a tree: the shortest at which all are unique, over every directory, those the map leaves out (tests) included
+  - So the length can differ between trees; an ID matches by prefix, and one given out for another length still resolves
+- For reading only: an ID is stored in no log, record, note, overview or rendered page; records and requests hold full paths
+- Where it shows: `id` of index and directory views, `directoryId` of file views, the `{ path, id }` of directory references
+  - Rendered: in brackets after the full path, `# src/pi/ [a1b2c] — ...`; a file view's heading shows its directory's ID
+  - The index is a nested tree, so its ID follows the directory's name
+  - `renderOverview`, the pages of `renderMap` and the viewer show none
+- `folderIdsOf(directories)` and `directoriesWithId(directories, id)` are pure: pass the whole set of the tree
+
+### Addresses
+
+`resolveMapAddresses(dir, addresses, { commit })` turns what a reader names into full paths, one answer per address in the given order (`ts/map-addresses.ts`). Callers resolve before they read: `readMapViews` takes full paths only.
+
+```ts
+import { resolveMapAddresses } from "memory-store/repo-map";
+
+const answers = await resolveMapAddresses(dir, ["ts/pages/", "a1b2c", "a1b2c/page.ts"]);
+```
+
+- An address: a full path of a file or directory (trailing `/` optional, `""` = the root), a folder ID, or `<folder ID>/<file name>`
+- Resolved against every tracked file of the working tree or of `commit`, also those the map leaves out
+- A path that exists wins over reading the address as an ID
+
+| `state` | Answer | When |
+| --- | --- | --- |
+| `found` | `path`, without trailing `/` | the path exists, or the ID matches one directory (and it holds the file name) |
+| `moved` | `from`, `to` | the ID matches no directory of the tree but one the history of the commit (else HEAD) had; a file name after the ID changes nothing |
+| `ambiguous` | `candidates` | the ID matches several directories of the tree, or none there and several of the history |
+| `unknown` | | everything else, a path that does not exist included |
+
+- `to`: every directory of the tree that holds files the gone directory ever held, as far as git finds renames, also when they left in several commits; a file that kept its place below the moved directory counts for it (`old/sub/a.ts` -> `new/sub/a.ts` is `new` for `old`); `[]` when none is left
+  - Unlike a carried overview (see Moved files), which needs one successor
+- The history is read only when an ID matches nothing in the tree
 
 ## Rendered map
 
@@ -820,7 +892,7 @@ This section owns the current rules for directory overviews, among them versions
   - `summary`: one line, at most 120 characters; the reader rule of file notes applies to it and to the description
   - `description`: at most 4,000 characters; optional, `""` when written without one or empty after trimming; no reader prints an empty paragraph or line for it
   - `boundaries`: one line each, `[]` when none
-  - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none; accepted, validated, stored and read back as stored, and shown in `Overview.text`, full views and the rendered pages
+  - `whereToChange`: rows `{ change, paths }`, each a kind of change and the files or directories inside the directory that own it, `[]` when none; accepted, validated, stored and read back as stored, and shown in `Overview.text`, reduced and full views and the rendered pages
   - An overview never lists the directory's files or subdirectories: they are computed beside it
 - `Overview.text`: the markdown of its parts rendered at the read (summary, the description when not empty, boundaries, where-to-change rows), also for a version stored earlier; first line the summary
   - The store keeps the rendering made at the write with the rows; staleness compares that stored text (see Staleness)
@@ -828,7 +900,7 @@ This section owns the current rules for directory overviews, among them versions
   - The version a reader gets: the one with the fewest stale reasons for the read's tree (see Staleness), the newest of those on a tie, so the newest current one when there is one; the same rule for the reads of the map and the child overviews a parent's baseline digests
   - Reason: all worktrees share one store, so the newest version may describe a directory that has not landed; it leaves the overview in every other checkout as it is
   - A directory's choice depends on the texts chosen for its children, so a write also reads the header comments and overview logs of everything below it
-- An overview of a directory that no longer exists is never shown
+- An overview of a directory that no longer exists is never shown under its path; a renamed directory can carry it (see Moved files, Moved directories)
 - A read creates nothing in the store but the checkout record and the parse cache (see Where things are stored)
 - `renderOverview` shows one overview whole under its directory's name and summary line: the answer to a writer whose base is outdated
 
@@ -864,7 +936,7 @@ else await confirmOverview({ repositoryDir: dir, store, directory: "ts", base: r
 
 ### Writing an overview
 
-- `base`: the version the writer read (`overview.version`, shown by full views and `renderOverview`); `null` when no overview existed
+- `base`: the version the writer read (`overview.version`, shown by reduced and full views and `renderOverview`); `null` when no overview existed
 - `writeOverview` takes `parts` (`summary`, optional `description`, `boundaries` and `whereToChange`): validated before anything is written; stored trimmed, a row's paths sorted and each once
 - `confirmOverview` stores the text and parts of `base` as a new version with the new author and time
 - A where-to-change path has the map's form: a file path, or a directory without `./` or trailing `/`, strictly below `directory` (for the root any file or non-root directory); checked against the tree at `commit`
@@ -944,7 +1016,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 1. **Notes, overviews and their checks** as above; the checking scouts also report what the source showed them about the code
 2. **Workflows**: one scout lists the workflows that matter most, at most 20, then one scout per workflow follows it through all modules
 3. **Decoupling**: scouts examine groups of neighbouring folders, starting from import cycles, imports past a folder's entry file, imports between folders and files that change together in git
-4. **Explainers**: fresh scouts of the factory's subagent type `explainer` try to refute each proposed finding and confirm it, reject it, close it or mark it as a duplicate, up to ten findings each; a confirmed one is rated, and a critical or high one also explained in plain words. A duplicate whose original is rejected is checked anew
+4. **Explainers**: fresh scouts of the big tier try to refute each proposed finding and confirm it, reject it, close it or mark it as a duplicate, up to ten findings each; a confirmed one is rated, and a critical or high one also explained in plain words. A duplicate whose original is rejected is checked anew
 5. **Render and report**: stdout ends with the exploration's report, also after a single pass
 
 The finders (checking, workflow and decoupling scouts) are given the known findings of all explorations of the repository, so they are not recorded again. The report shows open findings; `memory-store exploration report <path> --all` shows all.

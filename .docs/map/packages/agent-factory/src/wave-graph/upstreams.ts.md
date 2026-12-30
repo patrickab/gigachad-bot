@@ -58,7 +58,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`upstreamsHolding`](#interface-upstreamsHolding) | function | ×11 | ×17 | The upstreams that still hold back `step`; empty: it may go on. | `packages/agent-factory/src/wave-graph/upstreams.ts:41-44` |
-| [`servesGoals`](#interface-servesGoals) | constant | ×7 | ×14 | Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`. | `packages/agent-factory/src/wave-graph/upstreams.ts:32` |
+| [`servesGoals`](#interface-servesGoals) | constant | ×8 | ×15 | Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`. | `packages/agent-factory/src/wave-graph/upstreams.ts:32` |
 | [`upstreamText`](#interface-upstreamText) | function | ×5 | ×8 | How a person reads the upstream: its wave's tag, or the goal without one, its plan, and why it cannot go on by itself. | `packages/agent-factory/src/wave-graph/upstreams.ts:61-70` |
 | [`currentWave`](#interface-currentWave) | function | ×4 | ×5 | The current wave of a goal among `waves`, oldest first: the newest that serves it and is not cancelled, else the newest… | `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` |
 | [`Upstream`](#interface-Upstream) | type | ×3 | ×13 |  | `packages/agent-factory/src/wave-graph/upstreams.ts:15-20` |
@@ -80,7 +80,7 @@ The upstreams that still hold back `step`; empty: it may go on.
 
 <a id="interface-servesGoals"></a>
 
-**`servesGoals`** · `packages/agent-factory/src/wave-graph/upstreams.ts:32` · constant · ×7 files · ×14 uses
+**`servesGoals`** · `packages/agent-factory/src/wave-graph/upstreams.ts:32` · constant · ×8 files · ×15 uses
 
 ```ts
 export const servesGoals

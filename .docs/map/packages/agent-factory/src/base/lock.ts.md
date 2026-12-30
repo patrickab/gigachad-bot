@@ -56,6 +56,7 @@ Facts:
 - [`packages/agent-factory/src/agents/tool-server.ts`](../agents/tool-server.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
 - [`packages/agent-factory/src/base/job.ts`](job.ts.md)
+- [`packages/agent-factory/src/base/landed-commits.ts`](landed-commits.ts.md)
 - [`packages/agent-factory/src/base/machine-sampler-runner.ts`](machine-sampler-runner.ts.md)
 - [`packages/agent-factory/src/base/machine-sampler.ts`](machine-sampler.ts.md)
 - [`packages/agent-factory/src/base/release-roots.ts`](release-roots.ts.md)
@@ -99,7 +100,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLock`](#interface-withLock) | re-export | ×19 | ×23 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`withLock`](#interface-withLock) | re-export | ×20 | ×24 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`unlockFile`](#interface-unlockFile) | re-export | ×15 | ×25 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×14 | ×17 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](#interface-lockFile) | re-export | ×10 | ×10 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -113,7 +114,7 @@ Facts:
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×19 files · ×23 uses
+**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×20 files · ×24 uses
 
 <a id="interface-unlockFile"></a>
 

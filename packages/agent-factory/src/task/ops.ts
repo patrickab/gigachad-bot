@@ -8,6 +8,8 @@
  *   `central-worktree/` (push, then `hooks.after_land`), and the push's line is recorded as `factory-push`; a wave's task is not.
  *   A hook that does not start leaves the task `done`, its reason says why. So does an unreadable task record: the
  *   landing is still published, naming no session
+ * - Such a landing is also recorded in the record of landed commits (`base/landed-commits.ts`); a failed write leaves the
+ *   task `done`, its reason says why
  * - Its merge renders the module map into the landing commit (`MergeInput.renderFailed`); a failed render lands without it, the reason says why
  * - The start records the main checkout's `git status`: a round without a change compares against it, so work a coder
  *   left in the main checkout blocks the task instead of ending it done
@@ -21,15 +23,16 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
-import { changelogText, commitMessageFallback, isConventionalTitle, type CommitMessage } from "./commitmsg.ts";
+import { changelogText, commitMessageFallback } from "./commitmsg.ts";
+import { recordLandedCommits } from "../base/landed-commits.ts";
 import { loadTaskFiles, type FactoryConfig, type TaskFiles } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
 import { coderFirstMessage, refusesDone, storedStartPayload } from "./launch.ts";
 import { contextPart, recordContext } from "../agents/agent-contexts.ts";
 import { deliveredUses } from "../agents/context-map.ts";
 import { factParts } from "../agents/context-launcher.ts";
-import { recordRunFact } from "../base/run-facts.ts";
-import { recordMapUse } from "../agents/map-use.ts";
+import { logFailedWrite, recordRunFact } from "../base/run-facts.ts";
+import { recordMapUse, type MapUseTarget } from "../agents/map-use.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import {
   abortLeftoverRebase,
@@ -48,12 +51,12 @@ import {
 } from "../base/git.ts";
 import { publishLanding, targetMoved } from "../central-worktree/central.ts";
 import { refreshTarget } from "./upstream.ts";
-import { confirmCarriedNotes, headerlessFiles } from "./map-gaps.ts";
+import { confirmCarriedNotes, confirmCarriedOverviews, headerlessFiles } from "./map-gaps.ts";
 import { needsAfterMerge } from "./after-merge.ts";
 import type { GateRecord } from "./gates.ts";
 import { mergeTask, type GateRequirement } from "./merge.ts";
 import { prepareTaskBranch, rebaseWorktree } from "./prepare-branch.ts";
-import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
+import { messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import type { DecisionAsk, MergeData, State } from "../answers.ts";
 import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, isResting, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type StartPayload, type Task, type Trigger } from "./state.ts";
@@ -125,9 +128,6 @@ export type RecordingDeps = Pick<OpsDeps, "session" | "cwd" | "appendEntry" | "t
   workRef?: string;
 };
 
-/** The commit message ask of a passed round awaiting the coder's answer: the state it passed into, the tree that passed. */
-export type CommitAsk = { passedInto: State; tree: string };
-
 /** The task worktree section of the coder's context: where its work goes. */
 export async function worktreeSection(cwd: string): Promise<string> {
   const { primary } = await primaryCheckout(runCommand, cwd);
@@ -188,6 +188,11 @@ export function taskFiles(deps: RecordingDeps, task: Task): Promise<TaskFiles> {
   const { session, cwd, workRef } = deps;
   const exec = session.runner.cleanup;
   return (session.files ??= (async () => loadTaskFiles(exec, cwd, await taskBase(exec, cwd, task, workRef)))());
+}
+
+/** Whether the repository of the session's task keeps a changelog. */
+export async function keepsChangelog(deps: RecordingDeps): Promise<boolean> {
+  return (await taskFiles(deps, deps.session.snapshot!.task)).config.changelog;
 }
 
 /**
@@ -324,65 +329,59 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       return now.filter((entry) => !atStart.has(entry)).map((entry) => entry.slice("XY ".length));
     },
     openRebase: () => rebaseInProgress(runner.run, root),
-    // A task that lands by itself is asked for its changelog entry where the repository keeps one, whatever its title. A follow-up run on a done task is
-    // a commit of its own: the task title already named the first one.
-    askCommitMessage: (inWave) => (!inWave && taskFilesNow.config.changelog) || !isConventionalTitle(task.title) || session.snapshot?.mergedCommit != null,
     inWave: async () => (await deps.wave()) !== null,
     testFiles: async () => (await deps.wave())?.testFiles ?? [],
     headerlessFiles: async (paths) => {
+      // A snapshot, as the working tree does not show an uncommitted rename as one.
+      const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
       const record = await deps.taskRecord();
       if (record !== undefined) {
         const author = { role: record.role ?? "coder", id: record.id };
+        const user = { role: author.role, session: deps.sessionId(), author: author.id };
         const store = await repoStoreName(root);
-        // Never blocks the task: a note left carried is confirmed after the next turn, a failed log write is only reported.
-        const confirmed = await confirmCarriedNotes(root, paths, { store, author }).catch((error: unknown) => {
-          console.error(`factory: the notes of moved files were not confirmed: ${errorText(error)}`);
+        // Never blocks the task: what is left carried is confirmed after a later turn, a failed log write is only reported.
+        const reportUnconfirmed = (what: string) => (error: unknown) => {
+          console.error(`factory: the ${what} were not confirmed: ${errorText(error)}`);
           return [];
-        });
-        const uses = confirmed.map((path) => ({ kind: "note" as const, role: author.role, session: deps.sessionId(), author: author.id, path, outcome: "confirm" as const }));
-        await recordMapUse(record.plan, uses).catch((error: unknown) => console.error(`factory: the map use of the confirmed notes was not recorded: ${errorText(error)}`));
+        };
+        const notes = await confirmCarriedNotes(root, paths, { store, author }).catch(reportUnconfirmed("notes of moved files"));
+        const overviews = await confirmCarriedOverviews(root, paths, { store, author, commit }).catch(reportUnconfirmed("overviews of renamed folders"));
+        await recordMapUse(record.plan, [
+          ...notes.map((path) => ({ kind: "note" as const, ...user, path, outcome: "confirm" as const })),
+          ...overviews.map((directory) => ({ kind: "write" as const, ...user, directory, outcome: "confirm" as const })),
+        ]);
       }
-      if (session.snapshot?.mapReturned) return [];
-      const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
-      return headerlessFiles(root, paths, { commit });
+      return session.snapshot?.mapReturned ? [] : headerlessFiles(root, paths, { commit });
     },
   };
 }
 
-/** Whether the coder changed files since the ask: a message for what passed is then none for its change. */
-export async function hasChangedSince(deps: OpsDeps, asked: CommitAsk): Promise<boolean> {
-  return (await snapshotTree(deps.session.runner.run, deps.cwd)) !== asked.tree;
+/** Makes the commit title the coder handed over the task's title; a follow-up run on a merged task keeps the first one. */
+async function takeHandedOverTitle(deps: OpsDeps, { task, commitMessage, mergedCommit }: Snapshot): Promise<void> {
+  const isTitleNew = commitMessage !== null && commitMessage.title !== task.title;
+  if (!isTitleNew || mergedCommit !== null) return;
+  // A title that cannot be written leaves the old one: the commit still lands.
+  await deps.retitle(commitMessage.title).catch((error: unknown) => console.error(`factory: the commit title did not become the task's title: ${errorText(error)}`));
 }
 
 /**
- * The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output
- * limit); else `commitMessage`, what the coder handed over for the open commit message ask `asked` (null: nothing accepted),
- * unless the coder changed files with it, else the round's pipeline. Answers its entries and, for a passed round, its commit message ask.
+ * The steps of the round a coder run ended, not aborted, its hand-over recorded in `current`: `stopReason` blocks it as it
+ * is (an agent error, the output limit), else the round's pipeline runs.
  */
-export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReason: string | null; commitMessage: CommitMessage | null }, asked: CommitAsk | undefined): Promise<{ result: RoundResult; commitAsk?: CommitAsk }> {
+export async function endRound(deps: OpsDeps, current: Snapshot, stopReason: string | null): Promise<RoundResult> {
   const { round, task } = current;
   const stopped = (reason: string): RoundResult => {
     const entries: Draft[] = [stateDraft("blocked", round, reason)];
     // A message queued meanwhile runs right after this run: it gets its round.
     return deps.hasPendingMessages() ? { entries: [...entries, ...messageRoundDrafts(round)], continue: true } : { entries, continue: false };
   };
-  if (run.stopReason !== null) return { result: stopped(run.stopReason) };
+  if (stopReason !== null) return stopped(stopReason);
   try {
-    const { runner } = deps.session;
-    if (asked !== undefined && !(await hasChangedSince(deps, asked))) {
-      // The coder's subject becomes the title of a task dropped in plain words; a follow-up run keeps the first title.
-      const subject = run.commitMessage?.title;
-      // A title that cannot be written leaves the old one: the commit still lands.
-      if (subject !== undefined && !isConventionalTitle(task.title) && current.mergedCommit == null) {
-        await deps.retitle(subject).catch((error: unknown) => console.error(`factory: the commit subject did not become the task's title: ${errorText(error)}`));
-      }
-      return { result: commitAnswerDrafts(current, run.commitMessage, asked.passedInto, deps.hasPendingMessages()) };
-    }
-    const result = await runRound(current, pipelineSteps(deps, task, await taskFiles(deps, task), false));
-    if (!result.commitAsk) return { result };
-    return { result, commitAsk: { passedInto: result.commitAsk, tree: await snapshotTree(runner.run, deps.cwd) } };
+    // Before the round passes: its reviewer sees the title.
+    await takeHandedOverTitle(deps, current);
+    return await runRound(current, pipelineSteps(deps, task, await taskFiles(deps, task), false));
   } catch (error) {
-    return { result: stopped(`pipeline_error: ${errorText(error)}`) };
+    return stopped(`pipeline_error: ${errorText(error)}`);
   }
 }
 
@@ -488,7 +487,6 @@ async function withLandHook(deps: RecordingDeps, current: Snapshot, drafts: Draf
   let landedDrafts = drafts;
   try {
     if ((await deps.wave()) !== null) return drafts;
-    const { config } = await taskFiles(deps, current.task);
     const { primary } = await primaryCheckout(deps.session.runner.cleanup, deps.cwd);
     const branch = current.task.mainBranch;
     if (renderFailure !== null) landedDrafts = withDoneFailure(landedDrafts, renderFailure);
@@ -497,6 +495,13 @@ async function withLandHook(deps: RecordingDeps, current: Snapshot, drafts: Draf
       landedDrafts = withDoneFailure(landedDrafts, `the landing names no session, the task's record cannot be read: ${errorText(error)}`);
       return undefined;
     });
+    try {
+      // Before the hook starts, so that it finds the record.
+      await recordTaskLanding(primary, branch, commit, record);
+    } catch (error) {
+      landedDrafts = withDoneFailure(landedDrafts, `who made the landed commit ${commit} is not recorded: ${errorText(error)}`);
+    }
+    const { config } = await taskFiles(deps, current.task);
     const origin = record?.origin ?? null;
     const gates = taskMergeGates(config, current.task.settings, false);
     const { push, hookError } = await publishLanding(primary, branch, commit, { config, env: process.env, origin, gates });
@@ -506,6 +511,12 @@ async function withLandHook(deps: RecordingDeps, current: Snapshot, drafts: Draf
   } catch (error) {
     return withDoneFailure(landedDrafts, `hooks.after_land did not start for the landed commit ${commit}: ${errorText(error)}`);
   }
+}
+
+/** Records who made the `commit` that a task outside a wave landed on `target`. */
+function recordTaskLanding(repo: string, target: string, commit: string, task: TaskRecord | undefined): Promise<void> {
+  const coders = task === undefined ? [] : [{ task: task.id, session: task.sessionId }];
+  return recordLandedCommits([{ commit, repo, target, kind: "task", plan: null, waves: [], goals: [], orchestrator: null, coders, originals: [] }]);
 }
 
 /** `drafts` with `failure` appended to the reason of their `done` state. */
@@ -574,6 +585,20 @@ async function guarded(body: () => Promise<OpResult>): Promise<OpResult> {
   }
 }
 
+/** Logs the views of the coder's first message under its task; without a readable task record that is reported instead. */
+async function recordCoderDelivery(deps: OpsDeps, payload: StartPayload, delivered: readonly MapUseTarget[]): Promise<void> {
+  if (delivered.length === 0) return;
+  try {
+    const task = await deps.taskRecord();
+    // An empty run is the supervisor's: never record a coder's delivery under it.
+    if (task === undefined) throw new Error(`no task record for session ${deps.sessionId()}`);
+    const coderInRun = { role: payload.role ?? "coder", session: deps.sessionId(), run: task.id };
+    await recordMapUse(payload.plan ?? null, deliveredUses(delivered, coderInRun));
+  } catch (error) {
+    await logFailedWrite("map-use", "delivered", error);
+  }
+}
+
 /** Records the task of a `{"request", "title", "settings"}` payload and starts the coder. */
 export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
   const { session } = deps;
@@ -602,7 +627,7 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
       const addedParts = [...rolePart, ...firstMessage.parts];
       await recordContext(deps.contextSession(), { type: "parts", parts: addedParts });
       await recordRunFact({ fact: "launch_parts", session: deps.sessionId(), at: new Date().toISOString(), parts: factParts(addedParts) });
-      await recordMapUse(payload.plan ?? null, deliveredUses(firstMessage.delivered, payload.role ?? "coder", deps.sessionId()));
+      await recordCoderDelivery(deps, payload, firstMessage.delivered);
       deps.sendUserMessage(firstMessage.text);
       return { ok: true };
     } finally {

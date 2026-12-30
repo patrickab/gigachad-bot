@@ -6,22 +6,24 @@
  * - A changed goal returns a started orchestrated wave to `orchestrating`: its orchestrator takes a turn before it reviews
  * - A changed `after` queues a wave none of whose tasks started after other waves of its plan; a wave that serves goals
  *   takes none (`refuseNamedUpstreams`)
+ * - `tasks.update` answers the given paths in `files` and `reads` that the wave's code does not hold yet (`newPaths`)
  * - A task's changed `after` or `files` keeps an order between open tasks sharing a file, as `addWaveTasks` does
  * - A pending task changes whole; a started one only its body, while its wave is orchestrating or building and the task
  *   is neither done, cancelled nor merging: its coder is sent the changed parts of its rendering first, then the body is stored
  * - A wave's new specifications are checked against its plan and appended under the plan-records lock, by the caller's plan
  *   step (`withGoalsKept`): plan/ lies above wave
  */
-import { isRejecting } from "agent-definitions/contracts";
+import { isRejecting, type Reads } from "agent-definitions/contracts";
+import { newPathsOf, requireReads } from "../agents/reads.ts";
 import { findTaskOrPending, isPending, namedTaskId, wakeWave, type TaskName } from "./wave-task-steps.ts";
 import { resolveAfter } from "./wave-queue.ts";
-import { refuseNamedUpstreams, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
+import { refuseNamedUpstreams, requireWaveTitle, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import { requireModels } from "../base/models.ts";
 import type { Tier, WaveStage, WaveView } from "../answers.ts";
 import { resolveSettings, roleModel } from "../base/settings.ts";
 import { readStoredTask, readTask, writeTask } from "../task/tasks.ts";
-import { requireConventionalTitle } from "../task/commitmsg.ts";
+import { requireCommitTitle } from "../task/commitmsg.ts";
 import { FactoryError, nonEmpty, short, unlessRemoved } from "../base/util.ts";
 import { checkTaskBody, taskMarkdown, testFiles, type StructuredBody, type TextBody } from "../task/task-shape.ts";
 import { changesNote, contractChanges, withContractsLock } from "./contracts.ts";
@@ -29,7 +31,7 @@ import { messageTask as deliverMessage, type RunnerEnv } from "../task/launch.ts
 import type { TaskRecord } from "../task/tasks.ts";
 import { waveClosed, waveFinal, type FoldedTask, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { liveWaveRunners, appendWaveEvents, listWaves, readWave, findWave } from "./wave-store.ts";
-import { checkFileOverlaps, checkTaskGraph, isOpenTask, requireFileList, startsTasks } from "./wave-tasks.ts";
+import { checkFileOverlaps, checkTaskGraph, isOpenTask, requireFileList, startsTasks, taskPaths } from "./wave-tasks.ts";
 
 /**
  * The wave of the task `record` (null: none) and why the task's merge must not land now
@@ -97,12 +99,11 @@ export async function launchSpec(id: string, key: string, after: readonly string
   return spec;
 }
 
-/** A given text, `invalid` when empty; a title must be a conventional one. */
+/** A given text, `invalid` when empty. */
 function textParam(action: string, key: "title" | "request" | "goal", given: string | undefined): string | undefined {
   if (given === undefined) return undefined;
   const value = nonEmpty(given);
   if (value === undefined) throw new FactoryError("invalid", `${action}: ${key} must not be empty`);
-  if (key === "title") requireConventionalTitle(`${action}: title`, value);
   return value;
 }
 
@@ -110,7 +111,7 @@ const started = (key: string, wave: string, done = false) =>
   new FactoryError("refused", `task ${key} of wave ${short(wave)} has started: ${done ? "" : "only its body can change, "}add a task with waves.add`);
 
 /** A task's change: the task by `id` or by `wave` and `key`, the fields that replace its own whole. */
-export type TaskUpdate = TaskName & BodyFields & { title?: string; after?: string[]; files?: string[]; model?: Tier; review?: boolean };
+export type TaskUpdate = TaskName & BodyFields & { title?: string; after?: string[]; files?: string[]; reads?: Reads; model?: Tier; review?: boolean };
 
 /** What `tasks.update` answers: `told` when a coder was sent the change, `request` the task's markdown after a body change. */
 export interface TaskUpdated {
@@ -118,6 +119,7 @@ export interface TaskUpdated {
   key: string;
   changed: boolean;
   told: boolean;
+  newPaths: string[];
   request?: string;
 }
 
@@ -127,15 +129,17 @@ export interface TaskUpdated {
  */
 export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<TaskUpdated> {
   const title = textParam("tasks.update", "title", update.title);
+  if (title !== undefined) requireCommitTitle("tasks.update: title", title);
   const request = textParam("tasks.update", "request", update.request);
   const givenBody: BodyFields = Object.fromEntries(STRUCTURED_FIELDS.filter((field) => update[field] !== undefined).map((field) => [field, update[field]]));
   if (request !== undefined) givenBody.request = request;
   const isBodyGiven = Object.keys(givenBody).length > 0;
   const after = update.after === undefined ? undefined : [...new Set(update.after)];
-  const { files, model, review } = update;
+  const { files, reads, model, review } = update;
   if (files !== undefined) requireFileList(files, "tasks.update: files");
-  const isSpecGiven = title !== undefined || after !== undefined || files !== undefined || model !== undefined || review !== undefined;
-  if (!isSpecGiven && !isBodyGiven) throw new FactoryError("invalid", "tasks.update needs title, after, files, model, review or a body field (request, change, contracts, tests)");
+  if (reads !== undefined) requireReads(reads, "tasks.update: reads");
+  const isSpecGiven = [title, after, files, reads, model, review].some((field) => field !== undefined);
+  if (!isSpecGiven && !isBodyGiven) throw new FactoryError("invalid", "tasks.update needs title, after, files, reads, model, review or a body field (request, change, contracts, tests)");
 
   // A pending task lives only in its wave's log; a started one has its record.
   const found = await findTaskOrPending(await namedTaskId(update, "tasks.update"));
@@ -163,6 +167,7 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
     if (title !== undefined && title !== task.title) event.title = title;
     if (after !== undefined && after.join("\0") !== task.after.join("\0")) event.after = after;
     if (files !== undefined && !Bun.deepEquals(files, task.files ?? [])) event.files = files;
+    if (reads !== undefined && !Bun.deepEquals(reads, task.reads ?? [])) event.reads = reads;
     if (event.after !== undefined || event.files !== undefined) {
       const { states } = await waveTaskViews(fold);
       const openTasks = fold.tasks.filter((other) => isOpenTask(other, states));
@@ -176,9 +181,11 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
     if (review !== undefined && review !== (task.review ?? false)) event.review = review;
     return Object.keys(event).length > 2 ? event : null;
   });
+  const { declaration } = await readWave(waveId);
+  const newPaths = await newPathsOf(declaration.repo, `refs/heads/${declaration.branch}`, taskPaths([{ files, reads }]));
   // A new `after` may let it start now.
   if (appended !== null) await wakeWave(waveId, env);
-  return { wave: (await lookWave(waveId)).view, key, changed: appended !== null, told: false, ...(changedRequest === undefined ? {} : { request: changedRequest }) };
+  return { wave: (await lookWave(waveId)).view, key, changed: appended !== null, told: false, newPaths, ...(changedRequest === undefined ? {} : { request: changedRequest }) };
 }
 
 /** Appends the `update` event `change` makes of the wave's pending task `key`, checked and read under the log lock; null when it makes none. */
@@ -233,7 +240,7 @@ async function changeStartedBody(record: TaskRecord, waveId: string, given: Body
   const before = taskMarkdown(task);
   const request = taskMarkdown({ ...task, ...bodyChanges });
   const changes = contractChanges(new Map([["request", before]]), new Map([["request", request]]));
-  if (changes.length === 0) return { wave: (await lookWave(waveId)).view, key, changed: false, told: false };
+  if (changes.length === 0) return { wave: (await lookWave(waveId)).view, key, changed: false, told: false, newPaths: [] };
   await deliverMessage(record, changesNote("Your task's request changed, follow the new text of the parts below (the rest of it holds):", changes), env);
   // Computed under the lock from the task as the log holds it now: once the coder was told, the store never refuses.
   await appendWaveEvents(waveId, (current) => {
@@ -241,7 +248,7 @@ async function changeStartedBody(record: TaskRecord, waveId: string, given: Body
     const fields = changedBody(currentTask, given);
     return Object.keys(fields).length > 0 ? [{ kind: "update", key, ...fields }] : null;
   });
-  return { wave: (await lookWave(waveId)).view, key, changed: true, told: true, request };
+  return { wave: (await lookWave(waveId)).view, key, changed: true, told: true, newPaths: [], request };
 }
 
 /** Whether a wave in `stage` takes a new goal. */
@@ -266,6 +273,7 @@ export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined,
   const specifications = specificationIds("waves.update", update.specifications);
   if (title === undefined && request === undefined && goal === undefined && names === undefined && specifications === undefined) throw new FactoryError("invalid", "waves.update needs title, request, goal, specifications or after");
   const file = await findWave(update.id);
+  if (title !== undefined) requireWaveTitle("waves.update", title, file.fold.goal);
   refuseNamedUpstreams("waves.update", names, specifications ?? file.fold.specifications);
   const { id, tag, target, repo, plan } = file.declaration;
   if (specifications !== undefined && plan === null) throw new FactoryError("refused", `wave ${short(id)} has no plan, it serves no specifications`);

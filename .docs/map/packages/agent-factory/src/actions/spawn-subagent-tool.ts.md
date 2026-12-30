@@ -10,7 +10,8 @@ Consumes:
 
 Provides:
 - A tracker per session: start with or without waiting, and collect the reports a coder is owed
-- The factory agent's variant, which always waits, takes no tier or call parameters and gives up a late report
+- The factory agent's variant, which may pick a `tier`, always waits, takes no `wait` or `repo` and gives up a late report
+- The answer of a start names the `reads` paths that do not exist (`newPaths`), in the text too when the report already arrived elsewhere
 - The report text delivered to a coder
 
 Invariants:
@@ -33,6 +34,7 @@ Facts:
 ## Imports
 
 - [`packages/agent-factory/src/actions/factory-call.ts`](factory-call.ts.md)
+- [`packages/agent-factory/src/agents/reads.ts`](../agents/reads.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
 - [`packages/agent-factory/src/agents/subagents.ts`](../agents/subagents.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
@@ -52,22 +54,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScoutTracker`](#interface-ScoutTracker) | interface | ×5 | ×5 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:61-70` |
-| [`createScoutTracker`](#interface-createScoutTracker) | function | ×2 | ×2 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:100-166` |
-| [`FACTORY_AGENT_SPAWN_TOOL`](#interface-FACTORY_AGENT_SPAWN_TOOL) | constant | ×1 | ×1 | The tool of a factory agent: it always waits, and the subagent explores the agent's own folder on its type's tier. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:171-174` |
-| [`describeFactoryAgentSpawnTool`](#interface-describeFactoryAgentSpawnTool) | constant | ×1 | ×1 | Names a faulty definition instead of failing: a thread lists its tools as a whole. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:177-178` |
-| [`spawnForFactoryAgent`](#interface-spawnForFactoryAgent) | function | ×1 | ×1 | A factory agent's call through `tracker`: it waits, and a report that is late is given up. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:184-195` |
-| [`SCOUT_REPORT_TYPE`](#interface-SCOUT_REPORT_TYPE) | constant | ×0 | ×0 | The custom message that carries a scout's report to a coder. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:24` |
-| [`ScoutCaller`](#interface-ScoutCaller) | type | ×0 | ×0 | Who calls the tool: the cwd the scout explores and the session its notices and joins are recorded for. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:44` |
-| [`ScoutContext`](#interface-ScoutContext) | type | ×0 | ×0 | What the tool reads of a session's context. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:46` |
-| [`ScoutReportDraft`](#interface-ScoutReportDraft) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:72` |
-| [`ScoutToolOptions`](#interface-ScoutToolOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:54-59` |
-| [`scoutEnded`](#interface-scoutEnded) | function | ×0 | ×0 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:74-76` |
-| [`scoutReportText`](#interface-scoutReportText) | function | ×0 | ×0 | `factory: scout &lt;id> reported` (or how it ended) and its card's text. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:79-82` |
+| [`ScoutTracker`](#interface-ScoutTracker) | interface | ×5 | ×5 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:62-71` |
+| [`createScoutTracker`](#interface-createScoutTracker) | function | ×2 | ×2 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:101-177` |
+| [`FACTORY_AGENT_SPAWN_TOOL`](#interface-FACTORY_AGENT_SPAWN_TOOL) | constant | ×1 | ×1 | The tool of a factory agent: it always waits, and the subagent explores the agent's own folder. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:180-183` |
+| [`describeFactoryAgentSpawnTool`](#interface-describeFactoryAgentSpawnTool) | constant | ×1 | ×1 | Names a faulty definition instead of failing: a thread lists its tools as a whole. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:186-187` |
+| [`spawnForFactoryAgent`](#interface-spawnForFactoryAgent) | function | ×1 | ×1 | A factory agent's call through `tracker`: it waits, and a report that is late is given up. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:193-203` |
+| [`SCOUT_REPORT_TYPE`](#interface-SCOUT_REPORT_TYPE) | constant | ×0 | ×0 | The custom message that carries a scout's report to a coder. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:25` |
+| [`ScoutCaller`](#interface-ScoutCaller) | type | ×0 | ×0 | Who calls the tool: the cwd the scout explores and the session its notices and joins are recorded for. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:45` |
+| [`ScoutContext`](#interface-ScoutContext) | type | ×0 | ×0 | What the tool reads of a session's context. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:47` |
+| [`ScoutReportDraft`](#interface-ScoutReportDraft) | type | ×0 | ×0 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:73` |
+| [`ScoutToolOptions`](#interface-ScoutToolOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:55-60` |
+| [`scoutEnded`](#interface-scoutEnded) | function | ×0 | ×0 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:75-77` |
+| [`scoutReportText`](#interface-scoutReportText) | function | ×0 | ×0 | `factory: scout &lt;id> reported` (or how it ended) and its card's text. | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:80-83` |
 
 <a id="interface-ScoutTracker"></a>
 
-**`ScoutTracker`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:61-70` · interface · ×5 files · ×5 uses
+**`ScoutTracker`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:62-71` · interface · ×5 files · ×5 uses
 
 ```ts
 export interface ScoutTracker
@@ -75,7 +77,7 @@ export interface ScoutTracker
 
 <a id="interface-createScoutTracker"></a>
 
-**`createScoutTracker`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:100-166` · function · ×2 files · ×2 uses
+**`createScoutTracker`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:101-177` · function · ×2 files · ×2 uses
 
 ```ts
 export function createScoutTracker(options: ScoutToolOptions): ScoutTracker
@@ -83,17 +85,17 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker
 
 <a id="interface-FACTORY_AGENT_SPAWN_TOOL"></a>
 
-**`FACTORY_AGENT_SPAWN_TOOL`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:171-174` · constant · ×1 files · ×1 uses
+**`FACTORY_AGENT_SPAWN_TOOL`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:180-183` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FACTORY_AGENT_SPAWN_TOOL
 ```
 
-The tool of a factory agent: it always waits, and the subagent explores the agent's own folder on its type's tier.
+The tool of a factory agent: it always waits, and the subagent explores the agent's own folder.
 
 <a id="interface-describeFactoryAgentSpawnTool"></a>
 
-**`describeFactoryAgentSpawnTool`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:177-178` · constant · ×1 files · ×1 uses
+**`describeFactoryAgentSpawnTool`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:186-187` · constant · ×1 files · ×1 uses
 
 ```ts
 export const describeFactoryAgentSpawnTool
@@ -103,7 +105,7 @@ Names a faulty definition instead of failing: a thread lists its tools as a whol
 
 <a id="interface-spawnForFactoryAgent"></a>
 
-**`spawnForFactoryAgent`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:184-195` · function · ×1 files · ×1 uses
+**`spawnForFactoryAgent`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:193-203` · function · ×1 files · ×1 uses
 
 ```ts
 export async function spawnForFactoryAgent(tracker: ScoutTracker, params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer>
@@ -113,7 +115,7 @@ A factory agent's call through `tracker`: it waits, and a report that is late is
 
 <a id="interface-SCOUT_REPORT_TYPE"></a>
 
-**`SCOUT_REPORT_TYPE`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:24` · constant · ×0 files · ×0 uses
+**`SCOUT_REPORT_TYPE`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:25` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SCOUT_REPORT_TYPE
@@ -123,7 +125,7 @@ The custom message that carries a scout's report to a coder.
 
 <a id="interface-ScoutCaller"></a>
 
-**`ScoutCaller`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:44` · type · ×0 files · ×0 uses
+**`ScoutCaller`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:45` · type · ×0 files · ×0 uses
 
 ```ts
 export type ScoutCaller
@@ -133,7 +135,7 @@ Who calls the tool: the cwd the scout explores and the session its notices and j
 
 <a id="interface-ScoutContext"></a>
 
-**`ScoutContext`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:46` · type · ×0 files · ×0 uses
+**`ScoutContext`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:47` · type · ×0 files · ×0 uses
 
 ```ts
 export type ScoutContext
@@ -143,7 +145,7 @@ What the tool reads of a session's context.
 
 <a id="interface-ScoutReportDraft"></a>
 
-**`ScoutReportDraft`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:72` · type · ×0 files · ×0 uses
+**`ScoutReportDraft`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:73` · type · ×0 files · ×0 uses
 
 ```ts
 export type ScoutReportDraft
@@ -151,7 +153,7 @@ export type ScoutReportDraft
 
 <a id="interface-ScoutToolOptions"></a>
 
-**`ScoutToolOptions`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:54-59` · interface · ×0 files · ×0 uses
+**`ScoutToolOptions`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:55-60` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ScoutToolOptions
@@ -159,7 +161,7 @@ export interface ScoutToolOptions
 
 <a id="interface-scoutEnded"></a>
 
-**`scoutEnded`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:74-76` · function · ×0 files · ×0 uses
+**`scoutEnded`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:75-77` · function · ×0 files · ×0 uses
 
 ```ts
 export function scoutEnded(scout: ScoutView): boolean
@@ -167,7 +169,7 @@ export function scoutEnded(scout: ScoutView): boolean
 
 <a id="interface-scoutReportText"></a>
 
-**`scoutReportText`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:79-82` · function · ×0 files · ×0 uses
+**`scoutReportText`** · `packages/agent-factory/src/actions/spawn-subagent-tool.ts:80-83` · function · ×0 files · ×0 uses
 
 ```ts
 export function scoutReportText(scout: ScoutView): string

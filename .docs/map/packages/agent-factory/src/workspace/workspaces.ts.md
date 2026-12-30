@@ -77,10 +77,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceRecord`](#interface-WorkspaceRecord) | interface | ×6 | ×38 |  | `packages/agent-factory/src/workspace/workspaces.ts:45-82` |
+| [`WorkspaceRecord`](#interface-WorkspaceRecord) | interface | ×6 | ×39 |  | `packages/agent-factory/src/workspace/workspaces.ts:45-82` |
 | [`findWorkspace`](#interface-findWorkspace) | function | ×6 | ×14 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:171-173` |
 | [`listWorkspaces`](#interface-listWorkspaces) | function | ×5 | ×5 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:176-181` |
-| [`updateWorkspace`](#interface-updateWorkspace) | function | ×5 | ×10 | `change` applied to the record `id` (exact) under its lock, and written. | `packages/agent-factory/src/workspace/workspaces.ts:201-203` |
+| [`updateWorkspace`](#interface-updateWorkspace) | function | ×5 | ×9 | `change` applied to the record `id` (exact) under its lock, and written. | `packages/agent-factory/src/workspace/workspaces.ts:201-203` |
 | [`restingState`](#interface-restingState) | constant | ×4 | ×5 | The state of a workspace no job holds: `conflict` while markers remain, else `open`. | `packages/agent-factory/src/workspace/workspaces.ts:168` |
 | [`workspaceCentral`](#interface-workspaceCentral) | constant | ×4 | ×7 | The workspace's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/workspace/workspaces.ts:102` |
 | [`requireWorkspaceAction`](#interface-requireWorkspaceAction) | function | ×3 | ×5 | Throws the workspace's refusal of `action`. | `packages/agent-factory/src/workspace/workspaces.ts:162-165` |
@@ -110,7 +110,7 @@ Facts:
 
 <a id="interface-WorkspaceRecord"></a>
 
-**`WorkspaceRecord`** · `packages/agent-factory/src/workspace/workspaces.ts:45-82` · interface · ×6 files · ×38 uses
+**`WorkspaceRecord`** · `packages/agent-factory/src/workspace/workspaces.ts:45-82` · interface · ×6 files · ×39 uses
 
 ```ts
 export interface WorkspaceRecord
@@ -138,7 +138,7 @@ The workspaces that hold a worktree, oldest first; `repo` a primary checkout.
 
 <a id="interface-updateWorkspace"></a>
 
-**`updateWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:201-203` · function · ×5 files · ×10 uses
+**`updateWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:201-203` · function · ×5 files · ×9 uses
 
 ```ts
 export function updateWorkspace(id: string, change: (record: WorkspaceRecord) => WorkspaceRecord): Promise<WorkspaceRecord>

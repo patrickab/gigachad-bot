@@ -11,13 +11,12 @@
  * - A round without a change ends `done`, unless the repository's main checkout changed during the task: the coder's
  *   work may sit there, so the task ends `blocked`, naming the changed paths
  */
-import { COMMIT_MESSAGE_PROMPT, commitMessageFallback, isConventionalTitle, type CommitMessage } from "./commitmsg.ts";
 import { protectedPaths, type FactoryConfig } from "../base/config.ts";
 import { runGates, type GateRecord, type GateTree } from "./gates.ts";
 import type { TaskDiff } from "../base/git.ts";
 import type { MergeOutcome } from "./merge.ts";
 import type { State } from "../answers.ts";
-import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, missingHeadersFeedback, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type RecordedReview, type Snapshot, type Trigger } from "./state.ts";
+import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, missingHeadersFeedback, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, type Draft, type RecordedReview, type Snapshot, type Trigger } from "./state.ts";
 import type { GateData } from "../answers.ts";
 import { readFindings } from "./findings.ts";
 import { errorText, oneLine } from "../base/util.ts";
@@ -38,8 +37,6 @@ export interface PipelineSteps {
   merge(config: FactoryConfig): Promise<MergeOutcome>;
   /** The conflicting files of a rebase in progress in the folder of the task's run, null when none is. */
   openRebase(): Promise<string[] | null>;
-  /** True when a passed round asks the coder for the commit message before it ends; `inWave`: the task belongs to a wave. */
-  askCommitMessage(inWave: boolean): boolean;
   /**
    * True when the task belongs to a wave: a passed round rests `reviewing` for the wave's reviewer instead of
    * merging.
@@ -48,8 +45,9 @@ export interface PipelineSteps {
   /** The test files the task's wave names for it now; none outside a wave. */
   testFiles(): Promise<string[]>;
   /**
-   * Carries the notes of moved files among the changed `paths`, then answers which of them are code files without a header
-   * comment in the task worktree as it is now; none once the task had its `map` round.
+   * Carries the notes of moved files among the changed `paths` and the overviews of renamed folders above them, then answers
+   * which of the paths are code files without a header comment in the task worktree as it is now; none once the task had its
+   * `map` round.
    */
   headerlessFiles(paths: string[]): Promise<string[]>;
 }
@@ -58,26 +56,6 @@ export interface RoundResult {
   entries: Draft[];
   /** True when the entries end with feedback and the coder runs the next round. */
   continue: boolean;
-  /** Set when the entries end with the commit message ask: the state the round passed into, once answered. */
-  commitAsk?: State;
-}
-
-export function commitAskDraft(round: number): CommitAskDraft {
-  return { type: "custom_message", customType: COMMIT_ASK_TYPE, content: COMMIT_MESSAGE_PROMPT, display: true, details: { round } };
-}
-
-/**
- * The entries after the coder was asked for the commit message of a round that passed into `passedInto`: the message
- * `given` (null: none was accepted, the task title is it; a conventional task title stays its title) and that state, or a message round when a user message is queued.
- */
-export function commitAnswerDrafts(snapshot: Snapshot, given: CommitMessage | null, passedInto: State, pendingMessages: boolean): RoundResult {
-  const { title } = snapshot.task;
-  const answered = given ?? commitMessageFallback(title);
-  // A follow-up run on a merged task is a commit of its own: the task title named the first one.
-  const keepsTitle = isConventionalTitle(title) && snapshot.mergedCommit === null;
-  const message = keepsTitle ? { ...answered, title } : answered;
-  const entries: Draft[] = [customDraft("factory-commit-message", message), stateDraft(passedInto, snapshot.round, "passed")];
-  return pendingMessages ? { entries: [...entries, ...messageRoundDrafts(snapshot.round)], continue: true } : { entries, continue: false };
 }
 
 function lastLine(output: string): string {
@@ -208,14 +186,9 @@ export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promis
     }
 
     const byWave = await steps.inWave();
-    // The message is about a change that is neither approved nor merged yet: it goes first.
+    // It is about a change that is neither approved nor merged yet: it goes first.
     if (steps.pendingMessages()) return messageRound();
-    const passedInto: State = byWave ? "reviewing" : "merging";
-    if (steps.askCommitMessage(byWave)) {
-      drafts.push(commitAskDraft(round));
-      return { entries: drafts, continue: true, commitAsk: passedInto };
-    }
-    return end(passedInto, "passed");
+    return end(byWave ? "reviewing" : "merging", "passed");
   } catch (error) {
     return steps.cancelled() ? end("cancelled", "cancelled") : end("blocked", `pipeline_error: ${errorText(error)}`);
   }

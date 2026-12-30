@@ -10,7 +10,7 @@ Parts of the analyze-factory skill, one per topic of the factory's work, such as
 
 | Name                                               | Description |
 | -------------------------------------------------- | --- |
-| [`context.md`](sections/context.md.md)             | Part of the factory analysis skill on agents' prompt size, context growth and cache use. |
+| [`context.md`](sections/context.md.md)             | Part of the factory analysis skill on agents' prompt size, context growth, cache use and use of the repository map. |
 | [`cost.md`](sections/cost.md.md)                   | Part of the factory analysis skill on why cost per merged task changed, by role and model. |
 | [`messages.md`](sections/messages.md.md)           | Part of the factory analysis skill on whether messages between agents arrive and get answers. |
 | [`orchestration.md`](sections/orchestration.md.md) | Part of the factory analysis skill on what orchestrators cost beside the writing and reviewing of code. |

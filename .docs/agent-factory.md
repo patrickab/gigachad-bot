@@ -11,7 +11,10 @@ Implementation contracts: `.docs/architecture.md` ("Agent factory"). Source map:
 - **A task** is one request carried out by a coder agent in its own git worktree: code, check, merge. One task
   is one commit.
 - **A wave** is a set of tasks declared together. They build on one central branch, are reviewed once as a whole (a task declared with `review: true` also on its own, before it merges), and merge
-  into the target branch as a whole, as one merge commit that keeps their commits.
+  into the target branch as a whole. Waves of a plan merge into the plan's branch, which lands the same way.
+- **The target's history is clean**: a plan leaves one commit per wave with a goal below a merge commit, a wave without a
+  plan one commit. The factory's git still sees the original commits as merged; to merge such a target by hand, see
+  [what a landing leaves](../packages/agent-factory/.docs/central-worktree.md#what-a-landing-leaves-on-a-target).
 - **A central branch** collects work and lands on its target as a whole: a plan, a wave and a session's workspace each have
   one. Its checkout is a **central worktree** (a wave has none), a coder's own copy a **task worktree**. How they relate
   and differ: [central branches](../packages/agent-factory/.docs/central-worktree.md).
@@ -117,7 +120,7 @@ flowchart LR
   A -- yes --> RV[review<br/>with the target merged in]
   RV -- approved --> MG[merge_gates]
   MG -- fail --> X[wave blocked: gates]
-  MG -- pass --> L[merge commit on the target]
+  MG -- pass --> L["wave of a plan: merge commit on the plan's branch<br/>wave without a plan: one commit on the target"]
 ```
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
@@ -411,7 +414,8 @@ Where each step of a landing lives (modules under `packages/agent-factory/src`):
 | Step | Owner |
 |---|---|
 | Preparing the branch: committing, bringing the target in, saving a dead task's work | `task/prepare-branch.ts` |
-| The landing commit: a squashed commit (task, chat) or a merge commit (wave, plan), module map, changelog | `task/landing-commit.ts` |
+| The landing commits: one commit (task, chat, wave without a plan), goal commits and a merge commit (plan), a merge commit (wave of a plan); replace ref, module map, changelog | `task/landing-commit.ts` |
+| Record of who made each landed commit (`<factory home>/landed-commits.jsonl`) | `base/landed-commits.ts` |
 | Handing the landing to the queue (`mergeTask`, the only caller of the package's `merge`) | `task/merge.ts` |
 | Order per target, retries, batches, when checks run, the move under the merge lock | `packages/merge-queue` |
 | `hooks.after_merge` in the main checkout, and which changed files need them | `task/after-merge.ts` |
@@ -456,7 +460,7 @@ What a task's merge does with the queue:
 - **Folders**, each kind with a cap per machine:
   - pi-slots, with packages: coders, workspaces, a wave's review preparation, suite and merge, borrows; `agentSlots` of the machine file
     `~/.config/gigachad-bot/machine.yaml` (`packages/machine-settings/README.md`)
-  - reading folders, bare: reviewer, orchestrator, architect, planner, scout, committer; `FACTORY_READING_FOLDERS`, else by
+  - reading folders, bare: reviewer, orchestrator, architect, scout; `FACTORY_READING_FOLDERS`, else by
     memory: 4, from 24 GiB 20, from 48 GiB 60
   - `factory insights` reports per role how long it waited for a folder, and whether the cap on reading folders was reached
 - **One reviewer agent per wave** in the views: all review sessions of the wave sum up in its row.
@@ -488,7 +492,7 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 | the start of a plan that is due is refused | why, once, on a wave of a plan its goals link to (none: no notice) |
 | a wave merged | the orchestrator's summary for the user (whole without a click, never folded, starts no turn), the commit range and what the review left open |
 | a pool message, to the session that supervises at delivery | sender, text, for a question how to reply ([Messages](../packages/agent-factory/.docs/planning.md#messages)) |
-| a planner run ended, to the session that started it | what it did and could not do ([The planner](../packages/agent-factory/.docs/planning.md#the-planner)) |
+| an architect turn ended, to the session that caused it | the contracts per specification, its proposals and goal conflicts, or the error ([The architect](../packages/agent-factory/.docs/planning.md#the-architect)) |
 
 - Delivered at most once per event, also across restarts (`<agent dir>/factory/notified.jsonl`): claimed before it is sent; a claim
   whose delivery fails is given back and comes at a later look. A pool message is claimed in `message-claims.jsonl`
@@ -521,7 +525,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 
 | Trigger | When |
 |---|---|
-| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts and the marker of a pool message for it (`<factory home>/message-marks/`); once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects, planner runs); with the panel also the logs of its brainstorm |
+| a file changes in a watched folder | 0.5 s after the last change of a burst: the session's scouts and the marker of a pool message for it (`<factory home>/message-marks/`); once it has work of its own also the folders all sessions share (tasks, waves, gate proofs, landing hooks, architects); with the panel also the logs of its brainstorm |
 | a factory call of the session itself ends | 0.5 s later, only while it does not watch the shared folders |
 | `lookAgainAt` in a look's answer | at that time: a notice is held back until then (blocked tasks that may share a cause), and its falling due changes no file |
 | the safety net | every 60 s, and 10 s after a look or delivery failed (a second failure in a row waits for the 60 s) |
@@ -566,6 +570,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 | wave `infra` "task … lost the engine" (task `engine: …`) | the engine service, or a thread coder's Pi process, ended during its turn or took no message | see that the engine runs, `waves.retry`: each such coder goes on in its thread |
 | wave `conflict` | the factory's own tries did not settle it (two conflict tasks of its review and merge against the same target commit; those of syncs do not count), a conflicting file is protected, which no task may resolve, or its conflict task was cancelled (`waves.retry` then tries again with a new one) | merge what the block names (the target or an upstream wave's branch) in by hand in a worktree of your own, never rebase, run the gates, remove the worktree, `waves.retry` |
 | "The factory is not installed (… Export named … not found …)" | the backend cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
+| wave `infra` "its commit message: …" | the orchestrator of a goal's wave gave none that a commit can carry | `waves.retry` asks it again |
 | wave `dirty` | a gate or bringing the target in left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
 
 ## Settings and models
@@ -579,7 +584,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   each role: `coder` the tiers a task may use (the last one its default), `reviewer`, `orchestrator`, `scout`,
   `architect` one each. Both resolve per name over the factory's `defaults.yaml`. A wave's task runs on the tier its
   `model` names (one of `roles.coder`, default its last); the reviewer, orchestrator, scouts and architect on their
-  role's tier (the planner on the architect's). The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
+  role's tier. The orchestrator's default tier is `big`; a wave whose goal names no file or directory of the map runs
   its orchestrator turns on `huge`, whatever the repository set. A stored `roles.advisor` of an older settings file is read by the factory as `roles.orchestrator`.
 - **The settings dialog** shows the repository's settings read-only with their source, a value the repository does not set
   marked `(default)`. It edits only the factory models list, which all repositories share: Save stores a changed one.
@@ -717,25 +722,27 @@ thread-workspaces).
       ([reading sessions](architecture.md#reading-sessions))
   - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
     session that continues after its merge goes on from the default branch then, and the user is told
-  - **A failed Merge goes to the agent**: when gates or a conflict stop the landing, the thread gets the failure text
+  - **A failed Merge goes to the agent**: when gates, a conflict or a missing commit message stop the landing, the thread gets the failure text
     unchanged; once that turn completed, the landing starts again, at most twice per merge
   - It stops with a transcript notice when the merge still fails after both fixes, the fix turn fails or is interrupted,
     the agent cannot be asked, or the merge cannot be started again
   - A landing that finds nothing to land, a moved target or git trouble ends it without a notice (nothing the agent
     could fix): only the workspace popover shows it
   - A second review or merge is refused while one is under way, the agent's fixes of a failed merge included
-- **Agreed commit message**: the agent can store the message the user agreed to in the chat
-  (`workspaces.commitMessage`, its context file says how); the landing commits exactly that, without one the factory
-  writes it
+- **Commit message**: the agent stores it once its work is ready and anew when the work changes
+  (`workspaces.commitMessage`, its context file says how); the landing commits exactly that
+  - Without a stored one the thread that did the work is asked, however long it was idle; without a valid answer Merge is
+    refused before anything is committed
+  - Who writes the messages of tasks, waves and plans: [commit messages](../packages/agent-factory/README.md#commit-messages)
 - **Changelog**: every merge the factory makes on the default branch becomes one entry, by day, titled like its commit
-  - Written by who did the work: the session's agent (`changelog` of `review_fix_merge` and `merge_now`), the coder, a
-    wave's orchestrator; the committer when no agent handed one over. Without any text the commit body stands in
+  - Written by who did the work: the session's agent (`changelog` of `review_fix_merge` and `merge_now`), the coder
+    (with `coder_done`), a wave's orchestrator. Without any text the commit body stands in
   - Always in the repository's log under `~/.pi/memory_store`, which the sidebar's changelog icon shows. Committed as
-    `CHANGELOG.md` in the landing itself only with `changelog: true` in `factory.yaml`, which also allows the extra
-    agent turns; never edit that file by hand
+    `CHANGELOG.md` in the landing itself only with `changelog: true` in `factory.yaml`; never edit that file by hand
   - A missing entry or a failed write never stops a merge. A commit made directly on the branch has no entry
-  - Asked on the side: what the agent did not hand over, message or entry, its thread is asked for through harness-bridge's
-    `handoff`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
+  - Asked on the side: what the session's agent did not store, message or entry, its thread is asked for through
+    harness-bridge's `handoff`, without a trace in its conversation. A missing entry alone is asked for only with
+    `changelog: true` and while the thread's context is cached; else the message's body stands in
 - **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for (refused while
   a fork or side question works in it), or parking, which keeps its work on its branch
 - **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the

@@ -52,8 +52,9 @@ async function readArchitect(store: string): Promise<{ view: ArchitectView; ende
       const isLatest = start === starts.at(-1);
       const state = end?.kind === "end" ? end.state : isLatest && jobState === "running" ? "running" : "interrupted";
       const error = end?.kind === "end" && end.state === "failed" ? end.error : null;
-      const specifications = end?.kind === "end" && end.state === "done" ? end.specifications : [];
-      const turn: ArchitectTurnView = { id: start.id, at: start.at, origin: start.origin, state, error, specifications };
+      const result = end?.kind === "end" && end.state === "done" ? end : undefined;
+      const { specifications = [], proposals = [], goal_conflicts: goalConflicts = [] } = result ?? {};
+      const turn: ArchitectTurnView = { id: start.id, at: start.at, origin: start.origin, state, error, specifications, proposals, goalConflicts };
       // An interrupted turn ends at its session's last entry; without a session its end is unknown.
       const lastEntry = state === "interrupted" && record !== undefined ? (await agentSessionEntries(record.session)).at(-1) : undefined;
       const endedAt = state === "running" ? new Date().toISOString() : state === "interrupted" ? (lastEntry === undefined ? null : String(lastEntry.timestamp)) : end!.at;

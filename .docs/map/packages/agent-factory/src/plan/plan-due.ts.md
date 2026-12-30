@@ -2,7 +2,7 @@
 
 Starts every approved plan that has not started, resumes what a dead process left and wakes waves that may go on.
 
-A start that was missed or cut off, a wave that may be declared since its upstream in another repository merged, and a queued wave nobody poked have to be caught up with no chat or session open. It runs after a landing, after a change of links between goals, at the end of each plan stage of a wave runner and from the backend's regular sweep, and hands each due plan to the plan approval. The same run brings back a plan whose architect turn or landing died with its process.
+A start that was missed or cut off, a wave that may be declared since its upstream in another repository merged, and a queued wave nobody poked have to be caught up with no chat or session open. It runs after a landing, after a change of links between goals or of a plan's missing commit message, at the end of each plan stage of a wave runner and from the backend's regular sweep, and hands each due plan to the plan approval. The same run brings back a plan whose architect turn or landing died with its process.
 
 Consumes:
 - The standing of every plan, which alone decides whether a plan is ready or stuck
@@ -12,7 +12,8 @@ Consumes:
 - The architect's log and runner lock of a plan store, to tell a cut-off turn from a failed or living one
 - A landing's intent and lock, the wave runners' locks and the gate proofs, to tell a landing that died from one that is worked on
 - The specifications a wave serves now (the wave's fold), not those it was declared with
-- The once-only notes on a plan (`plan-notes.ts`), among them whether a failed landing was noted
+- The once-only notes on a plan (`plan-notes.ts`), among them whether a failed landing or a missing commit message was noted
+- Whether the plan record holds a commit message
 
 Provides:
 - The due plans of a brainstorm with the waves each start declared or why it failed
@@ -31,6 +32,7 @@ State:
 
 Facts:
 - A finished plan whose landing failure is only noted on a wave, not recorded in the plan's log, is left alone too: waking it would repeat the note on every sweep. It is recognised by the opening words of that note
+- A finished plan whose supervisor was told that it has no commit message is not woken for its landing until the record holds one
 - A wave whose runner lives is not poked for an interrupted landing: that runner may be the caller, and the poke would repeat a failure at once
 - A sandbox call wakes no wave and no landing and restarts no cut-off architect turn
 - A running proof counts by its branch, not its commit: a sync may have moved the branch since
@@ -82,14 +84,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pokeDuePlans`](#interface-pokeDuePlans) | function | ×3 | ×3 | `startDuePlans` for a caller whose own work is done: a failure is recorded as a tool failure of the factory, never… | `packages/agent-factory/src/plan/plan-due.ts:62-68` |
-| [`recordFailure`](#interface-recordFailure) | function | ×1 | ×2 | Records a failure nobody waits for as a tool failure of the factory. | `packages/agent-factory/src/plan/plan-due.ts:71-75` |
-| [`startDuePlans`](#interface-startDuePlans) | function | ×1 | ×1 | Starts every due plan of `brainstormRepo`'s brainstorm in the current release, each as its own session; none without a… | `packages/agent-factory/src/plan/plan-due.ts:57-59` |
-| [`DuePlans`](#interface-DuePlans) | type | ×0 | ×0 | The plans that were due, by `plan_name`: the tags of the waves each start declared, or why it failed. | `packages/agent-factory/src/plan/plan-due.ts:48` |
+| [`pokeDuePlans`](#interface-pokeDuePlans) | function | ×3 | ×4 | `startDuePlans` for a caller whose own work is done: a failure is recorded as a tool failure of the factory, never… | `packages/agent-factory/src/plan/plan-due.ts:63-69` |
+| [`recordFailure`](#interface-recordFailure) | function | ×1 | ×3 | Records a failure nobody waits for as a tool failure of the factory. | `packages/agent-factory/src/plan/plan-due.ts:72-76` |
+| [`startDuePlans`](#interface-startDuePlans) | function | ×1 | ×1 | Starts every due plan of `brainstormRepo`'s brainstorm in the current release, each as its own session; none without a… | `packages/agent-factory/src/plan/plan-due.ts:58-60` |
+| [`DuePlans`](#interface-DuePlans) | type | ×0 | ×0 | The plans that were due, by `plan_name`: the tags of the waves each start declared, or why it failed. | `packages/agent-factory/src/plan/plan-due.ts:49` |
 
 <a id="interface-pokeDuePlans"></a>
 
-**`pokeDuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:62-68` · function · ×3 files · ×3 uses
+**`pokeDuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:63-69` · function · ×3 files · ×4 uses
 
 ```ts
 export async function pokeDuePlans(brainstormRepo: string, context: DueContext): Promise<void>
@@ -99,7 +101,7 @@ export async function pokeDuePlans(brainstormRepo: string, context: DueContext):
 
 <a id="interface-recordFailure"></a>
 
-**`recordFailure`** · `packages/agent-factory/src/plan/plan-due.ts:71-75` · function · ×1 files · ×2 uses
+**`recordFailure`** · `packages/agent-factory/src/plan/plan-due.ts:72-76` · function · ×1 files · ×3 uses
 
 ```ts
 export async function recordFailure(action: string, error: unknown): Promise<void>
@@ -109,7 +111,7 @@ Records a failure nobody waits for as a tool failure of the factory.
 
 <a id="interface-startDuePlans"></a>
 
-**`startDuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:57-59` · function · ×1 files · ×1 uses
+**`startDuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:58-60` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startDuePlans(brainstormRepo: string, context: DueContext): Promise<DuePlans>
@@ -119,7 +121,7 @@ Starts every due plan of `brainstormRepo`'s brainstorm in the current release, e
 
 <a id="interface-DuePlans"></a>
 
-**`DuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:48` · type · ×0 files · ×0 uses
+**`DuePlans`** · `packages/agent-factory/src/plan/plan-due.ts:49` · type · ×0 files · ×0 uses
 
 ```ts
 export type DuePlans

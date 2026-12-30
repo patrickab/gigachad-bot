@@ -42,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`agentDefinition`](#interface-agentDefinition) | function | ×4 | ×10 | The definition of `role`, read once per process, at the first call for that role. | `packages/agent-factory/src/agents/agent-definitions.ts:22-35` |
+| [`agentDefinition`](#interface-agentDefinition) | function | ×4 | ×7 | The definition of `role`, read once per process, at the first call for that role. | `packages/agent-factory/src/agents/agent-definitions.ts:22-35` |
 | [`agentDefinitionPath`](#interface-agentDefinitionPath) | constant | ×2 | ×2 |  | `packages/agent-factory/src/agents/agent-definitions.ts:19` |
 
 <a id="interface-agentDefinition"></a>
 
-**`agentDefinition`** · `packages/agent-factory/src/agents/agent-definitions.ts:22-35` · function · ×4 files · ×10 uses
+**`agentDefinition`** · `packages/agent-factory/src/agents/agent-definitions.ts:22-35` · function · ×4 files · ×7 uses
 
 ```ts
 export function agentDefinition(role: AgentRole): AgentDefinition

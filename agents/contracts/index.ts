@@ -12,7 +12,6 @@ import { FINDING_OUTCOMES } from "./finding-outcomes.ts";
 import { findingTranslation, translatedFinding } from "./finding-translation.ts";
 import { ORCHESTRATION_DONE } from "./orchestration-done.ts";
 import { PAGE_VERDICTS } from "./page-verdicts.ts";
-import { PLANNER_DONE } from "./planner-done.ts";
 import { RULE_ON_FINDINGS } from "./rule-on-findings.ts";
 import { earlierFinding, finding, findingAnswer, findingRuling, findingToSettle, ruling, severity } from "./shapes.ts";
 import { SUBMIT_REPORT } from "./submit-report.ts";
@@ -23,13 +22,24 @@ import { WORKFLOW_LIST } from "./workflow-list.ts";
 export { ARCHITECT_DONE, type ArchitectDone } from "./architect-done.ts";
 export { CODE_FINDINGS, type CodeFindings } from "./code-findings.ts";
 export { CODER_DONE, type CoderDone } from "./coder-done.ts";
-export { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_MESSAGE, COMMIT_TITLE_MAX_CHARS, type CommitMessage } from "./commit-message.ts";
+export {
+  BODY_WITH_CHANGES_RULE,
+  CHANGELOG_FORMAT,
+  COMMIT_BODY_MAX_CHARS,
+  COMMIT_BODY_MAX_LINES,
+  COMMIT_MESSAGE,
+  COMMIT_TITLE_MAX_CHARS,
+  COMMIT_TITLE_RULE,
+  LANDING_BODY_RULE,
+  LANDING_COMMIT,
+  type CommitMessage,
+  type LandingCommit,
+} from "./commit-message.ts";
 export { checkWritten, readStored, type AgentContract } from "./contract.ts";
 export { CLOSING_OUTCOMES, FINDING_OUTCOMES, LEVELS, MAX_SOLUTIONS, OUTCOMES, type FindingOutcomes } from "./finding-outcomes.ts";
 export { FINDING_TRANSLATION, type FindingTranslation } from "./finding-translation.ts";
 export { ORCHESTRATION_DONE, type OrchestrationDone } from "./orchestration-done.ts";
 export { ERROR_KINDS, PAGE_VERDICT_CHOICES, PAGE_VERDICTS, type PageVerdicts } from "./page-verdicts.ts";
-export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
 export { RULE_ON_FINDINGS, type RuleOnFindings } from "./rule-on-findings.ts";
 export {
   EXPLORATION_CATEGORIES,
@@ -42,6 +52,8 @@ export {
   findingRuling,
   findingToSettle,
   isRejecting,
+  readEntry,
+  reads,
   readSeverity,
   severity,
   type EarlierFinding,
@@ -49,6 +61,7 @@ export {
   type FindingAnswer,
   type FindingRuling,
   type FindingToSettle,
+  type Reads,
   type Severity,
 } from "./shapes.ts";
 export { SUBMIT_REPORT, type SubmitReport } from "./submit-report.ts";
@@ -65,7 +78,6 @@ export const AGENT_CONTRACTS: { readonly [name: string]: AgentContract<unknown> 
   [CODE_FINDINGS.name]: CODE_FINDINGS,
   [FINDING_OUTCOMES.name]: FINDING_OUTCOMES,
   [PAGE_VERDICTS.name]: PAGE_VERDICTS,
-  [PLANNER_DONE.name]: PLANNER_DONE,
   [CODER_DONE.name]: CODER_DONE,
   [COMMIT_MESSAGE.name]: COMMIT_MESSAGE,
   [ORCHESTRATION_DONE.name]: ORCHESTRATION_DONE,

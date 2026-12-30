@@ -16,6 +16,7 @@ Facts:
 - A file's summary falls back from its note to the first paragraph of its header comment as one line, so a summary does not prove that a note exists
 - The optional entry and carriedFrom keys are absent when they do not apply, not null
 - A summary is kept when its note is stale
+- A directory view's folder ID is derived from the read's tree and never stored
 
 ## Directory
 
@@ -54,29 +55,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileInterface`](#interface-FileInterface) | interface | ×10 | ×33 | A name a file offers, exported or imported by another file, with its importers. | `packages/memory-store/ts/repo_map/notes/types.ts:106-130` |
+| [`FileInterface`](#interface-FileInterface) | interface | ×10 | ×34 | A name a file offers, exported or imported by another file, with its importers. | `packages/memory-store/ts/repo_map/notes/types.ts:106-130` |
 | [`FileView`](#interface-FileView) | interface | ×9 | ×14 |  | `packages/memory-store/ts/repo_map/notes/types.ts:66-69` |
 | [`FileState`](#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:5` |
-| [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×7 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:137-145` |
-| [`DirectoryView`](#interface-DirectoryView) | interface | ×6 | ×9 |  | `packages/memory-store/ts/repo_map/notes/types.ts:132-135` |
+| [`DirectoryView`](#interface-DirectoryView) | interface | ×7 | ×10 |  | `packages/memory-store/ts/repo_map/notes/types.ts:132-137` |
+| [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×7 | ×23 |  | `packages/memory-store/ts/repo_map/notes/types.ts:139-147` |
+| [`FileEntry`](#interface-FileEntry) | interface | ×6 | ×14 |  | `packages/memory-store/ts/repo_map/notes/types.ts:53-64` |
+| [`FileNote`](#interface-FileNote) | interface | ×6 | ×8 |  | `packages/memory-store/ts/repo_map/notes/types.ts:22-36` |
 | [`NoteRead`](#interface-NoteRead) | interface | ×6 | ×11 |  | `packages/memory-store/ts/repo_map/notes/types.ts:71-74` |
-| [`FileEntry`](#interface-FileEntry) | interface | ×5 | ×13 |  | `packages/memory-store/ts/repo_map/notes/types.ts:53-64` |
-| [`FileNote`](#interface-FileNote) | interface | ×5 | ×6 |  | `packages/memory-store/ts/repo_map/notes/types.ts:22-36` |
+| [`ContentHash`](#interface-ContentHash) | type | ×5 | ×18 | Opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:20` |
 | [`FileStatus`](#interface-FileStatus) | type | ×5 | ×6 |  | `packages/memory-store/ts/repo_map/notes/types.ts:7-14` |
-| [`NotesReadOptions`](#interface-NotesReadOptions) | type | ×5 | ×20 | `commit`: read its tree instead of the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:77` |
-| [`ContentHash`](#interface-ContentHash) | type | ×4 | ×16 | Opaque: pass back what a read gave. | `packages/memory-store/ts/repo_map/notes/types.ts:20` |
 | [`InterfaceKind`](#interface-InterfaceKind) | type | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/notes/types.ts:103` |
+| [`NotesReadOptions`](#interface-NotesReadOptions) | type | ×4 | ×9 | `commit`: read its tree instead of the working tree. | `packages/memory-store/ts/repo_map/notes/types.ts:77` |
 | [`NoteText`](#interface-NoteText) | interface | ×3 | ×2 | The text of a note as its writer supplies it; each element of a list is one line. | `packages/memory-store/ts/repo_map/notes/types.ts:39-51` |
 | [`NoteWrite`](#interface-NoteWrite) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:79-85` |
 | [`NoteWriteResult`](#interface-NoteWriteResult) | type | ×1 | ×2 | `error`: why the note was refused. | `packages/memory-store/ts/repo_map/notes/types.ts:95` |
 | [`NotesConfirm`](#interface-NotesConfirm) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:97-101` |
 | [`NotesWrite`](#interface-NotesWrite) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/notes/types.ts:87-92` |
-| [`SnapshotDiagnostics`](#interface-SnapshotDiagnostics) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/notes/types.ts:147-150` |
+| [`SnapshotDiagnostics`](#interface-SnapshotDiagnostics) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/notes/types.ts:149-152` |
 | [`NoteVersion`](#interface-NoteVersion) | type | ×0 | ×0 | Opaque; compare for equality only. | `packages/memory-store/ts/repo_map/notes/types.ts:17` |
 
 <a id="interface-FileInterface"></a>
 
-**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:106-130` · interface · ×10 files · ×33 uses
+**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:106-130` · interface · ×10 files · ×34 uses
 
 ```ts
 export interface FileInterface
@@ -100,20 +101,36 @@ export interface FileView extends FileEntry
 export type FileState
 ```
 
+<a id="interface-DirectoryView"></a>
+
+**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:132-137` · interface · ×7 files · ×10 uses
+
+```ts
+export interface DirectoryView
+```
+
 <a id="interface-RepositorySnapshot"></a>
 
-**`RepositorySnapshot`** · `packages/memory-store/ts/repo_map/notes/types.ts:137-145` · interface · ×7 files · ×19 uses
+**`RepositorySnapshot`** · `packages/memory-store/ts/repo_map/notes/types.ts:139-147` · interface · ×7 files · ×23 uses
 
 ```ts
 export interface RepositorySnapshot
 ```
 
-<a id="interface-DirectoryView"></a>
+<a id="interface-FileEntry"></a>
 
-**`DirectoryView`** · `packages/memory-store/ts/repo_map/notes/types.ts:132-135` · interface · ×6 files · ×9 uses
+**`FileEntry`** · `packages/memory-store/ts/repo_map/notes/types.ts:53-64` · interface · ×6 files · ×14 uses
 
 ```ts
-export interface DirectoryView
+export interface FileEntry
+```
+
+<a id="interface-FileNote"></a>
+
+**`FileNote`** · `packages/memory-store/ts/repo_map/notes/types.ts:22-36` · interface · ×6 files · ×8 uses
+
+```ts
+export interface FileNote
 ```
 
 <a id="interface-NoteRead"></a>
@@ -124,21 +141,15 @@ export interface DirectoryView
 export interface NoteRead extends FileView
 ```
 
-<a id="interface-FileEntry"></a>
+<a id="interface-ContentHash"></a>
 
-**`FileEntry`** · `packages/memory-store/ts/repo_map/notes/types.ts:53-64` · interface · ×5 files · ×13 uses
-
-```ts
-export interface FileEntry
-```
-
-<a id="interface-FileNote"></a>
-
-**`FileNote`** · `packages/memory-store/ts/repo_map/notes/types.ts:22-36` · interface · ×5 files · ×6 uses
+**`ContentHash`** · `packages/memory-store/ts/repo_map/notes/types.ts:20` · type · ×5 files · ×18 uses
 
 ```ts
-export interface FileNote
+export type ContentHash
 ```
+
+Opaque: pass back what a read gave.
 
 <a id="interface-FileStatus"></a>
 
@@ -148,26 +159,6 @@ export interface FileNote
 export type FileStatus
 ```
 
-<a id="interface-NotesReadOptions"></a>
-
-**`NotesReadOptions`** · `packages/memory-store/ts/repo_map/notes/types.ts:77` · type · ×5 files · ×20 uses
-
-```ts
-export type NotesReadOptions
-```
-
-`commit`: read its tree instead of the working tree.
-
-<a id="interface-ContentHash"></a>
-
-**`ContentHash`** · `packages/memory-store/ts/repo_map/notes/types.ts:20` · type · ×4 files · ×16 uses
-
-```ts
-export type ContentHash
-```
-
-Opaque: pass back what a read gave.
-
 <a id="interface-InterfaceKind"></a>
 
 **`InterfaceKind`** · `packages/memory-store/ts/repo_map/notes/types.ts:103` · type · ×4 files · ×5 uses
@@ -175,6 +166,16 @@ Opaque: pass back what a read gave.
 ```ts
 export type InterfaceKind
 ```
+
+<a id="interface-NotesReadOptions"></a>
+
+**`NotesReadOptions`** · `packages/memory-store/ts/repo_map/notes/types.ts:77` · type · ×4 files · ×9 uses
+
+```ts
+export type NotesReadOptions
+```
+
+`commit`: read its tree instead of the working tree.
 
 <a id="interface-NoteText"></a>
 
@@ -222,7 +223,7 @@ export interface NotesWrite extends Partial<StoreOptions>
 
 <a id="interface-SnapshotDiagnostics"></a>
 
-**`SnapshotDiagnostics`** · `packages/memory-store/ts/repo_map/notes/types.ts:147-150` · interface · ×1 files · ×2 uses
+**`SnapshotDiagnostics`** · `packages/memory-store/ts/repo_map/notes/types.ts:149-152` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface SnapshotDiagnostics

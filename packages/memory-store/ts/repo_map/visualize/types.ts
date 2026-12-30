@@ -1,5 +1,6 @@
 /** The shapes shared by the viewer's server, its static copy and its page. Types only, because the browser bundle imports them. */
-import type { DirectoryMapView, FileMapView, FileState, KnownRepository } from "../index.ts";
+import type { DirectoryFull, DirectoryMapView, DirectoryPath, FileMapView, FileState, KnownRepository } from "../index.ts";
+import type { IndexDirectory } from "../views/types.ts";
 
 interface NodeBase {
   /** A file: its path. A directory: its path plus "/"; the root directory is "/". Unique in the document. */
@@ -42,8 +43,16 @@ export interface MapGraph {
   viewsHash: string;
 }
 
-/** A node's map view at detail "full": `full` and `interfaces` are present. */
-export type NodePage = FileMapView | DirectoryMapView;
+export interface DirectoryPageFull extends Omit<DirectoryFull, "subdirectories" | "importsFrom" | "importedBy"> {
+  subdirectories: Omit<IndexDirectory, "id">[];
+  importsFrom: DirectoryPath[];
+  importedBy: DirectoryPath[];
+}
+
+export type DirectoryPage = Omit<DirectoryMapView, "id" | "full" | "testDirectories"> & { full?: DirectoryPageFull };
+
+/** A node's map view at detail "full" without folder IDs: `full` and `interfaces` are present. */
+export type NodePage = Omit<FileMapView, "directoryId"> | DirectoryPage;
 
 export interface SearchEntry {
   /** A `MapNode.id`. */

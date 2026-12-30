@@ -183,7 +183,7 @@ function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: strin
   if (fold.tasks.some((task) => task.key === key)) return null;
   const request = `The plan's reviews kept these medium findings. Fix the valid ones, and answer every point when you hand over; its id stands in the brackets.\n\n${points.map(pointLine).join("\n")}`;
   // No final review follows the closing one: it gets a review of its own.
-  const tasks = validateTaskSpecs([{ key, title, request, model: "small", ...("closing" in kind ? { review: true } : {}) }], fold.tasks);
+  const tasks = validateTaskSpecs([{ key, title, request, model: "small", ...("closing" in kind ? { review: true } : {}) }], fold.tasks, "factory");
   const event: NewWaveEvent = { kind: "tasks", tasks, by: "plan", points: points.map((point) => point.id), ...kind };
   return { key, events: [event] };
 }
@@ -242,7 +242,7 @@ async function carryMinorPoints(store: string, view: WaveView): Promise<void> {
   if (others.some((wave) => wave.fold.tasks.some((task) => task.key === minorsKey(view.id)))) return;
   const next = others.find((wave) => isTarget(wave.fold.stage));
   if (next === undefined) return;
-  const title = `fix: the medium findings of wave ${view.tag}`;
+  const title = `Fix the medium findings of wave ${view.tag}`;
   const target = next.declaration.id;
   // The wave landed before its points are recorded: the tip holds its code.
   const needs = await tipOf(view.repo, next.fold.target);
@@ -294,7 +294,7 @@ export async function closingMinorsTask(fold: WaveFold, pending: readonly NewWav
   const byId = new Map([...listed, ...own].map((point) => [point.id, point]));
   const points = [...byId.values()].filter((point) => !answeredHere.has(point.id));
   if (points.length === 0) return null;
-  return minorsTask(fold, fold.id, `fix: the open medium findings of plan ${planNameOf(store)}`, points, { closing: true });
+  return minorsTask(fold, fold.id, `Fix the open medium findings of plan ${planNameOf(store)}`, points, { closing: true });
 }
 
 /** What `points.close` answers: the points as they were before, and the list's open count after. */

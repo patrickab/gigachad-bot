@@ -1,6 +1,6 @@
 /**
  * The `spawn_subagent` tool for supervisor sessions and factory agents: `scouts.start` with the caller's choice to wait. It
- * takes the call of the action, `{type, task, tier?, params?}`; a factory agent gives no `tier` and none of `CALL_PARAMS`.
+ * takes the call of the action, `{type, task, tier?, params?}`; a factory agent gives none of `CALL_PARAMS`.
  * - A coder's report is owed to it: `held` (its `agent_before_settle`) waits until every owed scout ended, so the
  *   coder's turn does not end before its scouts reported. A supervisor's report is a factory notice
  * - One report per scout: a waited call (`notices.claim`) and the notifier (`notices.pending`) claim the same key in
@@ -16,6 +16,7 @@ import { obj } from "harness-bridge/schema";
 import { present, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
+import { newPathRows } from "../agents/reads.ts";
 import { FactoryError, isRecord, short } from "../base/util.ts";
 import { CALL_PARAMS, describeSubagentsOrFault, SPAWN_SUBAGENT_TOOL_NAME, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
 import { callFactoryToolChild, factoryCall, factoryView } from "./factory-call.ts";
@@ -49,7 +50,7 @@ const callerOf = (ctx: ScoutContext): ScoutCaller => ({ cwd: ctx.cwd, origin: ct
 /** Whether the scout's report notice is due to the caller's session: false for a joined scout of somebody else. */
 const isNoticeDueTo = ({ origin }: ScoutCaller, scout: ScoutView) => scout.caller.kind === "session" && scout.caller.id === origin;
 
-type ScoutCallAnswer = { text: string; result: { scout: ScoutView; timedOut: boolean; joined: boolean } };
+type ScoutCallAnswer = { text: string; result: { scout: ScoutView; timedOut: boolean; joined: boolean; newPaths: string[] } };
 
 export interface ScoutToolOptions {
   /** Whether the session is a coder's: a task's own session. */
@@ -82,7 +83,7 @@ export function scoutReportText(scout: ScoutView): string {
 }
 
 /** The agent's text of a `scouts.start` answer. */
-const answerText = async (scout: ScoutView, timedOut: boolean, joined: boolean, cwd: string) => (await factoryView("scouts.start", {}, { scout, timedOut, joined }, cwd)).text;
+const answerText = async (result: ScoutCallAnswer["result"], cwd: string) => (await factoryView("scouts.start", {}, result, cwd)).text;
 
 /** The `params` of a call: null when they are no object, which the action refuses. */
 function paramsOf(call: Record<string, unknown>): Record<string, unknown> | null {
@@ -113,11 +114,15 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
       origin: caller.origin,
       signal,
     });
-    const { scout, joined } = started.result as { scout: ScoutView; joined: boolean };
+    const { scout, joined, newPaths } = started.result as ScoutCallAnswer["result"];
+    const answer = (view: ScoutView, timedOut: boolean) => ({ scout: view, timedOut, joined, newPaths });
     const holds = coder && (options.holds?.() ?? true);
     const later = holds ? "its report arrives as a message before your turn ends" : coder ? "read its report with scouts.get" : "its report arrives as a factory report";
     if (holds) owed.set(scout.id, cwd);
-    if (paramsOf(call)?.wait !== true) return { text: `${await answerText(scout, false, joined, cwd)}\n${later}`, result: { scout, timedOut: false, joined } };
+    if (paramsOf(call)?.wait !== true) {
+      const result = answer(scout, false);
+      return { text: `${await answerText(result, cwd)}\n${later}`, result };
+    }
     if (!coder) waiting.add(scout.id);
     let view: ScoutView;
     try {
@@ -125,13 +130,19 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
     } finally {
       waiting.delete(scout.id);
     }
-    if (!scoutEnded(view)) return { text: `${await answerText(view, true, joined, cwd)}\n${later}`, result: { scout: view, timedOut: true, joined } };
+    if (!scoutEnded(view)) {
+      const result = answer(view, true);
+      return { text: `${await answerText(result, cwd)}\n${later}`, result };
+    }
     if (coder) owed.delete(view.id);
     // The notifier may have claimed it before this call waited for it: then it was delivered there.
     else if (isNoticeDueTo(caller, view) && !(await claimReport(view.id, caller))) {
-      return { text: `scout ${short(view.id)} ${view.state}: its report arrived as a factory report`, result: { scout: view, timedOut: false, joined } };
+      // The text is not the card's, so it names the new paths itself.
+      const newPathsNote = newPathRows(newPaths).map(({ label, text }) => `\n${label}: ${text}`).join("");
+      return { text: `scout ${short(view.id)} ${view.state}: its report arrived as a factory report${newPathsNote}`, result: answer(view, false) };
     }
-    return { text: await answerText(view, false, joined, cwd), result: { scout: view, timedOut: false, joined } };
+    const result = answer(view, false);
+    return { text: await answerText(result, cwd), result };
   };
 
   return {
@@ -165,12 +176,10 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
   };
 }
 
-const { tier: _tier, ...FACTORY_AGENT_PARAMS } = SUBAGENT_START_PARAMS;
-
-/** The tool of a factory agent: it always waits, and the subagent explores the agent's own folder on its type's tier. */
+/** The tool of a factory agent: it always waits, and the subagent explores the agent's own folder. */
 export const FACTORY_AGENT_SPAWN_TOOL = {
   name: SPAWN_SUBAGENT_TOOL_NAME,
-  parameters: obj(FACTORY_AGENT_PARAMS),
+  parameters: obj(SUBAGENT_START_PARAMS),
 };
 
 /** Names a faulty definition instead of failing: a thread lists its tools as a whole. */
@@ -184,12 +193,11 @@ const LATE_REPORT = "its report did not arrive in time: go on without it";
 export async function spawnForFactoryAgent(tracker: ScoutTracker, params: unknown, signal: AbortSignal | undefined, caller: ScoutCaller): Promise<ScoutCallAnswer> {
   const call = isRecord(params) ? params : {};
   const callParams = Object.keys(paramsOf(call) ?? {}).filter((name) => Object.hasOwn(CALL_PARAMS, name));
-  const refused = [...(Object.hasOwn(call, "tier") ? ["tier"] : []), ...callParams.map((name) => `params.${name}`)];
-  if (refused.length > 0) {
-    throw new FactoryError("invalid", `give no ${refused.join(", ")}: a factory agent waits for the report of a subagent that runs in its own folder on the tier of its type`);
+  if (callParams.length > 0) {
+    const refused = callParams.map((name) => `params.${name}`).join(", ");
+    throw new FactoryError("invalid", `give no ${refused}: a factory agent waits for the report of a subagent that runs in its own folder`);
   }
   const answer = await tracker.callAs(withWait(call, true), signal, caller);
-  const { scout, timedOut, joined } = answer.result;
-  if (!timedOut) return answer;
-  return { text: `${await answerText(scout, true, joined, caller.cwd)}\n${LATE_REPORT}`, result: answer.result };
+  if (!answer.result.timedOut) return answer;
+  return { text: `${await answerText(answer.result, caller.cwd)}\n${LATE_REPORT}`, result: answer.result };
 }

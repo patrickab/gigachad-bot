@@ -13,7 +13,7 @@ Consumes:
 - The thinking levels each model offers, as the engine's `harnesses()` lists them
 
 Provides:
-- The role a thread starts from, built from its definition with the role's server tools; a faulty definition throws `PlaceError`
+- The role a thread starts from, built from its definition with the role's server tools less those a launch withholds; a faulty definition throws `PlaceError`
 - The harness (`pi-bare`, the only one the Pi engine serves), the model and a thinking level the model offers: the chosen one, else the next higher, else the next lower, none for a model without levels
 - The thread's system prompt, tool limit, extensions, codemode switch, copied extension settings files and the keys it takes from the user's Pi settings
 - The factory's agents slice as the slice of the thread's Pi process, so it yields a busy CPU to the user's programs
@@ -21,6 +21,7 @@ Provides:
 - The server tools a role's thread is granted, and the decision that ranges an unranged `read`
 
 Facts:
+- The tool limit is built from the server tools handed in, by default the role's, so a tool withheld from the grant is not listed in it
 - The role built here has no default harness or model: `startThread` gives every thread those of its launch
 - The engine refuses a thinking level a model does not list, while Pi moves it to one the model has; the level is therefore moved here, restating pi-ai's `clampThinkingLevel` because the factory's core imports no Pi package
 - A model the engine does not offer keeps the chosen level, so the engine refuses it by name
@@ -55,9 +56,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadThreadRole`](#interface-loadThreadRole) | function | ×2 | ×3 | The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty… | `packages/agent-factory/src/agents/thread-agent.ts:77-83` |
+| [`loadThreadRole`](#interface-loadThreadRole) | function | ×2 | ×3 | The role a thread of `role` starts from: its definition with the role's server tools less `withheldTools`; throws… | `packages/agent-factory/src/agents/thread-agent.ts:77-83` |
 | [`rangedReadDecision`](#interface-rangedReadDecision) | function | ×2 | ×2 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:71-74` |
-| [`threadAgent`](#interface-threadAgent) | function | ×1 | ×1 | Makes a thread's definition that of the factory's `role` with `systemPrompt`. | `packages/agent-factory/src/agents/thread-agent.ts:106-111` |
+| [`threadAgent`](#interface-threadAgent) | function | ×1 | ×1 | Makes a thread's definition that of the factory's `role` with `systemPrompt` and the granted `serverTools`. | `packages/agent-factory/src/agents/thread-agent.ts:106-110` |
 | [`threadModel`](#interface-threadModel) | function | ×1 | ×1 | The harness, model and thinking level a thread of `agent` starts with. | `packages/agent-factory/src/agents/thread-agent.ts:86-95` |
 
 <a id="interface-loadThreadRole"></a>
@@ -65,10 +66,10 @@ Facts:
 **`loadThreadRole`** · `packages/agent-factory/src/agents/thread-agent.ts:77-83` · function · ×2 files · ×3 uses
 
 ```ts
-export function loadThreadRole(role: AgentRole): Role
+export function loadThreadRole(role: AgentRole, withheldTools?: readonly string[]): Role
 ```
 
-The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty one.
+The role a thread of `role` starts from: its definition with the role's server tools less `withheldTools`; throws `PlaceError` for a faulty one.
 
 <a id="interface-rangedReadDecision"></a>
 
@@ -82,13 +83,13 @@ Allows a call, an unranged `read` ranged from the file start.
 
 <a id="interface-threadAgent"></a>
 
-**`threadAgent`** · `packages/agent-factory/src/agents/thread-agent.ts:106-111` · function · ×1 files · ×1 uses
+**`threadAgent`** · `packages/agent-factory/src/agents/thread-agent.ts:106-110` · function · ×1 files · ×1 uses
 
 ```ts
-export async function threadAgent(role: AgentRole, systemPrompt: string): Promise<(agent: AgentDefinition) => AgentDefinition>
+export async function threadAgent(role: AgentRole, systemPrompt: string, serverTools: readonly string[] = threadServerTools(role)): Promise<(agent: AgentDefinition) => AgentDefinition>
 ```
 
-Makes a thread's definition that of the factory's `role` with `systemPrompt`.
+Makes a thread's definition that of the factory's `role` with `systemPrompt` and the granted `serverTools`.
 
 <a id="interface-threadModel"></a>
 

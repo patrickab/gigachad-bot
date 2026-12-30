@@ -15,7 +15,7 @@
  * - A released record keeps `landed` when it landed; `listWorkspaces` leaves out both, they hold no worktree
  * - One check says which action a state accepts (`workspaceRefusal`): the steps throw it, `WorkspaceView.actions` lists
  *   the accepted ones
- * - `commitMessage` is what the user agreed to for the landing (`workspace-land.ts` commits it); it never changes while
+ * - `commitMessage` is what the landing commits (`workspace-land.ts`), stored by the workspace's agent; it never changes while
  *   the workspace lands
  * - `fullRun` (contract `workspace-full-run`) is written by `workspace-full-run.ts`, whose runner holds `fullRunLockPath`;
  *   the view shows it once `landed`, as `error` when that runner died. A record of an older release has none
@@ -77,8 +77,8 @@ export interface WorkspaceRecord {
   /** The branch's tip at the release: where its work is found once the branch was renamed; absent before. */
   releasedTip?: string;
   createdAt: string;
-  /** What each agent the workspace caused cost, USD. */
-  costs: { role: "committer" | "reviewer"; usd: number; at: string }[];
+  /** What each agent the workspace caused cost, USD: `thread` for its answer to the landing's question; a record of an older release may name `committer`. */
+  costs: { role: "thread" | "reviewer" | "committer"; usd: number; at: string }[];
 }
 
 const COMMIT_MAX_CHARS = 100;

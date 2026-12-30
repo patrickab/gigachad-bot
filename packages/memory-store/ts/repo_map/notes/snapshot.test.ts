@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile, writeTestNote, writeTestOverview } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, git, writeRepositoryFile, writeTestNote, writeTestOverview } from "../module-map/test-support.ts";
 import { resolveStore } from "../store.ts";
 import type { Author, StoreOptions } from "../types.ts";
 import { readDirectories, readRepository } from "./snapshot.ts";
@@ -138,6 +138,59 @@ test("a store file holding git conflict marker lines rejects the read with store
   const world = await createNotedWorld();
   await damageLog(world, "notes", "src", "a.ts.jsonl");
   await expect(readRepository(world.repositoryDir, world.options)).rejects.toMatchObject({ code: "store_malformed" });
+});
+
+describe("the overviews of a renamed folder", () => {
+  const whereToChange = [{ change: "Beta", paths: ["old/b.ts", "old/sub"] }];
+
+  /** `old` with a file `old/b.ts` and the folder `old/sub`, both with an overview. */
+  async function createDescribedWorld(): Promise<World> {
+    const files = { "old/a.ts": "// Alpha.\n", "old/b.ts": "// Beta.\n", "old/sub/c.ts": "// Gamma.\n", "x/kept.ts": "// X.\n", "y/kept.ts": "// Y.\n" };
+    const world = { repositoryDir: createCommittedRepository(files).repositoryDir, options: { store: STORE, root: createTemporaryDirectory() } };
+    const writeOptions = { ...world.options, author: coder };
+    await writeTestOverview(world.repositoryDir, "old/sub", { whereToChange: [{ change: "Gamma", paths: ["old/sub/c.ts"] }] }, writeOptions);
+    await writeTestOverview(world.repositoryDir, "old", { whereToChange }, writeOptions);
+    return world;
+  }
+
+  /** The overview each directory shows, the same in both reads, at the commit and on the working tree. */
+  async function shownOverviews({ repositoryDir, options }: World) {
+    const { directories } = await readDirectories(repositoryDir, options);
+    expect((await readRepository(repositoryDir, options)).directories).toEqual(directories);
+    expect((await readDirectories(repositoryDir, { ...options, commit: "HEAD" })).directories).toEqual(directories);
+    return new Map(directories.map(({ path, overview }) => [path, overview]));
+  }
+
+  test("follow it and its subfolder, current and with the paths of the new place; a header changed later is their only stale reason", async () => {
+    const world = await createDescribedWorld();
+    const before = await shownOverviews(world);
+    git(world.repositoryDir, "mv", "old", "new");
+    commitAll(world.repositoryDir, "rename");
+
+    const renamed = await shownOverviews(world);
+    const { version, author, time } = before.get("old")!;
+    expect(renamed.get("new")).toMatchObject({ version, author, time, carriedFrom: "old", stale: [] });
+    expect(renamed.get("new")!.parts.whereToChange).toEqual([{ change: "Beta", paths: ["new/b.ts", "new/sub"] }]);
+    expect(renamed.get("new/sub")).toMatchObject({ carriedFrom: "old/sub", stale: [], parts: { whereToChange: [{ change: "Gamma", paths: ["new/sub/c.ts"] }] } });
+
+    writeRepositoryFile(world.repositoryDir, "new/b.ts", "// Beta changed.\n");
+    commitAll(world.repositoryDir, "header");
+    const changed = await shownOverviews(world);
+    expect(changed.get("new")!.stale).toEqual([{ kind: "header_changed", path: "new/b.ts" }]);
+    expect(changed.get("new/sub")!.stale).toEqual([]);
+  });
+
+  test("follow nowhere when its files went to two places", async () => {
+    const world = await createDescribedWorld();
+    git(world.repositoryDir, "mv", "old/a.ts", "x/a.ts");
+    git(world.repositoryDir, "mv", "old/b.ts", "y/b.ts");
+    commitAll(world.repositoryDir, "split");
+    git(world.repositoryDir, "rm", "-rq", "old");
+    commitAll(world.repositoryDir, "delete the rest");
+
+    const overviews = await shownOverviews(world);
+    expect([overviews.get("x"), overviews.get("y")]).toEqual([null, null]);
+  });
 });
 
 describe("the directories read", () => {

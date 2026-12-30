@@ -35,7 +35,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/src/actions/actions-planner.ts`](../actions/actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
@@ -65,7 +64,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ownFactoryRoot`](#interface-ownFactoryRoot) | constant | ×11 | ×16 | The factory root of the running code. | `packages/agent-factory/src/base/release-roots.ts:55` |
-| [`currentFactoryRoot`](#interface-currentFactoryRoot) | function | ×9 | ×13 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/release-roots.ts:58-63` |
+| [`currentFactoryRoot`](#interface-currentFactoryRoot) | function | ×8 | ×12 | The factory root of the current release, also when its folder is gone (the start then fails naming it); without a… | `packages/agent-factory/src/base/release-roots.ts:58-63` |
 | [`releaseOfPath`](#interface-releaseOfPath) | function | ×6 | ×7 | The commit of the release that holds `path`, null for a path outside every release. | `packages/agent-factory/src/base/release-roots.ts:27-29` |
 | [`taskFactoryRoot`](#interface-taskFactoryRoot) | function | ×3 | ×4 | The factory root a runner of a task of `wave` starts from: the live wave runner's, else the current release's. | `packages/agent-factory/src/base/release-roots.ts:72-75` |
 | [`commitsBehindRelease`](#interface-commitsBehindRelease) | function | ×2 | ×2 | The commits of `head` that the release `current` lacks and that touch what the factory in `packageDir` runs on, newest… | `packages/agent-factory/src/base/release-roots.ts:43-52` |
@@ -88,7 +87,7 @@ The factory root of the running code.
 
 <a id="interface-currentFactoryRoot"></a>
 
-**`currentFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:58-63` · function · ×9 files · ×13 uses
+**`currentFactoryRoot`** · `packages/agent-factory/src/base/release-roots.ts:58-63` · function · ×8 files · ×12 uses
 
 ```ts
 export async function currentFactoryRoot(): Promise<string>

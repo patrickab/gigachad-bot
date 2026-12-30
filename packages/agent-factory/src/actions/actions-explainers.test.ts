@@ -6,7 +6,7 @@ import { isCleanUpRunning, readReportedFindings, reportFinding } from "memory-st
 import { readQueueRecord, writeQueueRecord } from "../agents/explainer-queue.ts";
 import { explainerJob, scoutExplainer } from "../agents/explainers.ts";
 import { reportScout, startIdleScouts } from "../agents/scout-test-kit.ts";
-import { cancelScout, scoutAnswerPath, scoutDirOf, scoutFacts } from "../agents/scouts.ts";
+import { cancelScout, readScout, scoutAnswerPath, scoutDirOf } from "../agents/scouts.ts";
 import { failure, noted, until } from "../base/base-test-kit.ts";
 import { factoryHome } from "../base/home.ts";
 import { stopJob } from "../base/job.ts";
@@ -106,12 +106,12 @@ test("a repository whose folder name can hold no findings has nothing waiting an
   expect(await isJobRunning()).toBe(true);
 });
 
-test("a run's agent is a scout of role explainer at the checkout, found again by its id", async () => {
+test("a run's agent is a scout on the tier big at the checkout, asked for the findings' outcomes and found again by its id", async () => {
   const stopIdling = startIdleScouts();
   try {
     const id = await scoutExplainer(repo).start("Check finding-1");
     const dir = await scoutDirOf(id);
-    expect(await scoutFacts(dir)).toMatchObject({ role: "explainer", repo, concern: "Check finding-1", plan: null });
+    expect((await readScout(dir)).declaration).toMatchObject({ role: "scout", agent: { tier: "big" }, answerContract: "finding_outcomes", repo, concern: "Check finding-1", plan: null });
 
     writeFileSync(scoutAnswerPath(dir), JSON.stringify({ findings: [] }));
     await reportScout(dir, "the report");

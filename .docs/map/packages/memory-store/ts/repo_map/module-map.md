@@ -49,12 +49,12 @@ The module map is a repository's file tree with one line per file, the overview 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModuleTree`](module-map/tree.ts.md#interface-ModuleTree) | interface | ×4 | ×12 | Root-relative sorted paths; a folder ends in "/". | `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` |
+| [`ModuleTree`](module-map/tree.ts.md#interface-ModuleTree) | interface | ×5 | ×18 | Root-relative sorted paths; a folder ends in "/". | `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` |
 | [`MAX_LINE_CHARS`](module-map/module-lines.ts.md#interface-MAX_LINE_CHARS) | constant | ×3 | ×4 | The longest line the map shows, also the limit of a summary. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:11` |
-| [`isTestFile`](module-map/tree.ts.md#interface-isTestFile) | function | ×3 | ×6 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:64-70` |
-| [`readTreeAt`](module-map/tree.ts.md#interface-readTreeAt) | function | ×3 | ×3 | The module tree of the files of `commit`, by the `.repomapignore` of that commit. | `packages/memory-store/ts/repo_map/module-map/tree.ts:121-127` |
+| [`isTestFile`](module-map/tree.ts.md#interface-isTestFile) | function | ×3 | ×6 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:70-76` |
+| [`readTreeAt`](module-map/tree.ts.md#interface-readTreeAt) | function | ×3 | ×3 | The module tree of the files of `commit`, by the `.repomapignore` of that commit. | `packages/memory-store/ts/repo_map/module-map/tree.ts:127-133` |
 | [`paragraphLine`](module-map/module-lines.ts.md#interface-paragraphLine) | function | ×2 | ×2 | The first paragraph of `text` as one line, cut to MAX_LINE_CHARS; it ends before a blank line or a list item. A text… | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:101-109` |
-| [`readTree`](module-map/tree.ts.md#interface-readTree) | function | ×2 | ×2 | The module tree of the files in the index. | `packages/memory-store/ts/repo_map/module-map/tree.ts:86-92` |
+| [`readTree`](module-map/tree.ts.md#interface-readTree) | function | ×2 | ×2 | The module tree of the files in the index. | `packages/memory-store/ts/repo_map/module-map/tree.ts:92-98` |
 | [`CommandResult`](module-map/test-support.ts.md#interface-CommandResult) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/module-map/test-support.ts:29-33` |
 | [`HEADER_READ_BYTES`](module-map/module-lines.ts.md#interface-HEADER_READ_BYTES) | constant | ×1 | ×1 | The bytes of a file a header is looked for in; a header block that goes on beyond them counts as none. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:9` |
 | [`fileHead`](module-map/module-lines.ts.md#interface-fileHead) | function | ×1 | ×1 | The text a header is taken from. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:129-131` |
@@ -62,10 +62,11 @@ The module map is a repository's file tree with one line per file, the overview 
 | [`headerLine`](module-map/module-lines.ts.md#interface-headerLine) | function | ×1 | ×1 | The first paragraph of the file's header comment as one line. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:123-126` |
 | [`isRenderedPath`](module-map/tree.ts.md#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `packages/memory-store/ts/repo_map/module-map/tree.ts:22-24` |
 | [`playCommand`](module-map/test-support.ts.md#interface-playCommand) | function | ×1 | ×2 | Put a command at `path` that `play` answers within this process; a call from another process fails. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:178-183` |
-| [`readGraphFiles`](module-map/tree.ts.md#interface-readGraphFiles) | function | ×1 | ×1 | The files of the import graph, sorted: test files are kept and the default ignore list is not applied, since a test can… | `packages/memory-store/ts/repo_map/module-map/tree.ts:98-103` |
+| [`readGraphFiles`](module-map/tree.ts.md#interface-readGraphFiles) | function | ×1 | ×1 | The files of the import graph, sorted: test files are kept and the default ignore list is not applied, since a test can… | `packages/memory-store/ts/repo_map/module-map/tree.ts:104-109` |
 | [`readHeadersAt`](module-map/module-lines.ts.md#interface-readHeadersAt) | function | ×1 | ×1 | The header comment of every file among `files` that has one, from the content of `commit`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:138-150` |
+| [`recordHistoryRead`](module-map/tree.ts.md#interface-recordHistoryRead) | function | ×1 | ×1 | Records, as `recordFileRead` does, that the history of HEAD is about to be read: git's reflog changes with every move… | `packages/memory-store/ts/repo_map/module-map/tree.ts:64-67` |
 
-**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` · interface · ×4 files · ×12 uses
+**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` · interface · ×5 files · ×18 uses
 
 ```ts
 export interface ModuleTree
@@ -81,7 +82,7 @@ export const MAX_LINE_CHARS
 
 The longest line the map shows, also the limit of a summary.
 
-**`isTestFile`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:64-70` · function · ×3 files · ×6 uses
+**`isTestFile`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:70-76` · function · ×3 files · ×6 uses
 
 ```ts
 export function isTestFile(file: string): boolean
@@ -89,7 +90,7 @@ export function isTestFile(file: string): boolean
 
 Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder.
 
-**`readTreeAt`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:121-127` · function · ×3 files · ×3 uses
+**`readTreeAt`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:127-133` · function · ×3 files · ×3 uses
 
 ```ts
 export async function readTreeAt(repositoryDir: string, commit: string): Promise<ModuleTree>
@@ -105,7 +106,7 @@ export function paragraphLine(text: string): string
 
 The first paragraph of `text` as one line, cut to MAX_LINE_CHARS; it ends before a blank line or a list item. A text starting with a list item gives that item's first line.
 
-**`readTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:86-92` · function · ×2 files · ×2 uses
+**`readTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:92-98` · function · ×2 files · ×2 uses
 
 ```ts
 export async function readTree(repositoryDir: string): Promise<ModuleTree>
@@ -167,7 +168,7 @@ export function playCommand(path: string, play: PlayedCommand): void
 
 Put a command at `path` that `play` answers within this process; a call from another process fails.
 
-**`readGraphFiles`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:98-103` · function · ×1 files · ×1 uses
+**`readGraphFiles`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:104-109` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readGraphFiles(repositoryDir: string, commit?: string): Promise<string[]>
@@ -187,3 +188,11 @@ export async function readHeadersAt(
 ```
 
 The header comment of every file among `files` that has one, from the content of `commit`.
+
+**`recordHistoryRead`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:64-67` · function · ×1 files · ×1 uses
+
+```ts
+export async function recordHistoryRead(repositoryDir: string): Promise<void>
+```
+
+Records, as `recordFileRead` does, that the history of HEAD is about to be read: git's reflog changes with every move of HEAD.

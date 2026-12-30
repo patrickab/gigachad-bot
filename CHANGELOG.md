@@ -2,6 +2,101 @@
 
 # 2026-12-30
 
+## feat(factory): commit messages say what changed and why, written by who did it
+
+*Brainstorm plan factory-context-and-history*
+
+- Commits on your branch now say what changed and why, written by the agent that did the work, without internal names or IDs of the factory
+- Merging a chat uses the commit message its own agent wrote. If there is none, the app asks that agent for one instead of making one up from the diff
+- The forms for a new factory task, on desktop and phone, say what is wrong with a title before the task starts, and keep the text you typed
+- A finished plan lands only once it has a commit message of its own. Plans already running need their supervisor to write it
+
+<details><summary>What changed</summary>
+
+- `coder_done` needs `changes`, the bullets of the commit; `wave_changelog` and `architect_done` need a valid `commit`
+- `waves.start`, `waves.add`, `tasks.start` and `tasks.update` refuse titles over 72 characters or with factory IDs. A wave with a goal is exempt, as its orchestrator writes the commit's title
+- The plan record has the new fields `commit_title` and `commit_body`
+- A workspace landing refused for its missing message has the new reason `message` in `lastLand.reason`
+- The `committer` role and the tool `commit_message` are gone; stored records keep the name
+
+</details>
+
+## feat(factory): every role starts with the map views its work needs
+
+*Brainstorm plan factory-context-and-history*
+
+- Agents of the factory now start with a one-line description of every folder plus the map views their work needs, instead of having to look these up first.
+- When you or an agent hand over work, you can name what the receiver should know in the new field `reads`: folders and files for a wave's task or a scout. The architect does the same for each goal.
+- A path in `files` or `reads` that does not exist yet is named in the answer, so a typo shows at once instead of failing the start.
+- Reviewers also start with who uses the changed code outside the change, and which tests cover it.
+- Reviews and architect runs start with more text than before, so they may cost more. A ceiling keeps very large changes from filling an agent's start.
+
+<details><summary>What changed</summary>
+
+- `waves.start`, `waves.add`, `tasks.update`, `scouts.start` and `spawn_subagent` take `reads` (`{path, full?}`), and `architect_done` takes it per specification; the wave and scout actions and `tasks.update` answer `newPaths`.
+- Named folders and files come as reduced views, with interfaces only on `full: true`. The architect gets the reduced view of every folder in its system prompt.
+- Above 150,000 tokens of index and views, a brief shortens files first, then folders, then full views, and says how many. The architect's map and the users of changed exports are outside this ceiling.
+- The stored state of waves has a new version and is rebuilt once from each wave's log.
+- `packages/agent-factory/.docs/initial_context.md` explains what each role starts with.
+
+</details>
+
+## feat(repo-map): agents read the map as short, reduced or full views
+
+*Brainstorm plan factory-context-and-history*
+
+- Agents choose how much of the repository map they read: `short` (one line each), `reduced` (all written text) or `full` (also imports and interfaces), for many files and folders in one call
+- Folders have a short ID, such as `2de30`, that agents can use instead of the path; after a move it names the places the files went to
+- Descriptions of files and folders survive a plain rename, and the map marks a folder description that comes from an earlier path
+- Reviewers can read the repository map too
+- Every map text an agent gets or reads is logged with level, role and run; the skill `analyze-factory` tells how to query it
+
+<details><summary>What changed</summary>
+
+- `map_read`: `short` and `reduced` replace `summary` and `description`; views need `detail`, which has no default; `directories` and `files` can be combined; a long answer starts with its size and largest views
+- `memory-store/repo-map`: `readMapViews` takes a list of `{kind, path, detail}`; views hold `note` or `overview` instead of `description`; `importsFrom`, `importedBy` and `testDirectories` hold `{path, id}`
+- Map-use log: entries hold target, path, level, state and run; work outside a plan is logged in `map-use/<UTC day>.jsonl` in the factory's folder; old entries stay readable
+- After a coder's turn, the factory stores the description of a renamed folder under its new path, unless it is out of date
+
+</details>
+
+## feat(factory): a landed plan leaves one commit per goal on the target branch
+
+*Brainstorm plan factory-context-and-history*
+
+- A landed plan now shows on its target branch as one commit per goal below one merge commit, instead of every commit its agents made. A wave without a plan shows as one commit
+- Open work that builds on a landed goal goes on as before: the factory still knows the original commits as merged
+- Ask an agent who is behind a commit or a line: the `analyze-factory` skill now describes the way to the goal, the orchestrator's decisions and the coders' sessions
+- Deleting a landed branch without force is refused as "not merged". Nothing is lost, and deleting with force works
+
+<details><summary>What changed</summary>
+
+- Each landed plan or wave without a plan gets a local ref under `refs/factory/landed/`, which is never pushed. Git sees the original commits as merged only with `GIT_REPLACE_REF_BASE=refs/factory/landed/`, which the factory sets for its own git commands
+- To merge such a target by hand into a branch that holds original commits, run `GIT_REPLACE_REF_BASE=refs/factory/landed/ git merge <target>`. Without the variable, git can report conflicts on landed goals
+- `landed-commits.jsonl` in the factory's home records the plan, waves, goals, orchestrator, coders and original commits behind each newly landed commit
+- Commits of landed waves no longer carry `Wave:` and `Commits:` lines
+
+</details>
+
+## refactor(factory): the architect takes over planning and the scout explaining
+
+*Brainstorm plan factory-context-and-history*
+
+- A plan's architect now also sets the links between goals of all open plans, as few as possible. The separate planner is gone.
+- When an architect changes links of another plan, that plan's supervisor gets one message with the reasons and how to object.
+- Goals that contradict each other are put to you in the notice of the architect's turn.
+- A scout can answer in a form its caller names, and any caller can pick the big model for it.
+- Reported findings are now explained by a scout on the big model. The settings no longer list an explainer.
+
+<details><summary>What changed</summary>
+
+- The roles `planner` and `explainer` are removed with their prompts and definitions, as are the planner's actions and the `explainer` settings key. Stored records that name them can still be read.
+- `architect_done` takes the optional fields `proposals` and `goal_conflicts`.
+- `scouts.start` and both `spawn_subagent` tools take `params.form`, and `tier` is `mini`, `small` or `big` for every caller.
+- A scout that judges findings (`answer: finding_outcomes`) gets neither `map_write` nor `report_finding`.
+
+</details>
+
 ## feat(ui): chat-centered workbench, snapping sidebars and sidebar modes
 
 *Interactive session*

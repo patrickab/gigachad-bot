@@ -1,7 +1,7 @@
 /**
  * Who calls a graph action and which brainstorm the call is about (contract graph-agents), from the agent
  * values or the calling session, never from a parameter.
- * - An architect, orchestrator or planner is known by its role value, before any session: an orchestrator's call runs with
+ * - An architect or orchestrator is known by its role value, before any session: an orchestrator's call runs with
  *   its supervisor's origin (`onOwnWave` of `factory-tool.ts`)
  * - Such an agent works in the brainstorm its plan belongs to, although its folder may be of another repository
  * Consumes the agent values and the plan stores. Provides `actions-graph.ts` its caller.
@@ -29,7 +29,7 @@ async function planStateOf(store: string): Promise<PlanState> {
   return state;
 }
 
-/** The architect, orchestrator or planner of the role `role`; null for any other caller. */
+/** The architect or orchestrator of the role `role`; null for any other caller. */
 async function factoryAgent(role: string | undefined): Promise<FactoryAgent | null> {
   if (role === "architect") {
     const state = await planStateOf(requiredAgentValue(AGENT_VALUE.architectPlan));
@@ -39,9 +39,6 @@ async function factoryAgent(role: string | undefined): Promise<FactoryAgent | nu
   if (role === "orchestrator") {
     const { brainstormRepo } = await planStateOf(requiredAgentValue(AGENT_VALUE.orchestratorPlan));
     return { repo: brainstormRepo, identity: { role, wave: requiredAgentValue(AGENT_VALUE.orchestratorWave) } };
-  }
-  if (role === "planner") {
-    return { repo: requiredAgentValue(AGENT_VALUE.plannerRepo), identity: { role, run: requiredAgentValue(AGENT_VALUE.plannerRun) } };
   }
   return null;
 }
@@ -64,7 +61,7 @@ async function identifyCaller(repo: string | undefined, { cwd, origin }: ActionC
   const agent = await factoryAgent(role);
   if (agent !== null) return { repo: await ownRepoOf(agent, repo, cwd), identity: agent.identity };
 
-  if (role !== "supervisor") throw new FactoryError("refused", `only a supervisor, architect, orchestrator or planner may call this, not the ${role}`);
+  if (role !== "supervisor") throw new FactoryError("refused", `only a supervisor, architect or orchestrator may call this, not the ${role}`);
   if (!origin) throw new FactoryError("invalid", "this call needs the calling session (origin)");
   return { repo: await primaryOf(repo ?? ".", cwd), identity: { role: "supervisor", session: origin } };
 }

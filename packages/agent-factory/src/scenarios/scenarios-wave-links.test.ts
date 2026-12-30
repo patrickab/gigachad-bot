@@ -6,9 +6,10 @@
  */
 import { expect } from "bun:test";
 import { listWaves } from "../wave/wave-store.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
-import { addGoal, addRecord, addsOneTask, CLOSING, isAskedForWaveTexts, isClosingAnswer, orchestratedWaveTitle, scenario, verdict, WAVE_TEXTS, waveTitled, write, type Script } from "./scenario-kit.ts";
+import { addGoal, addRecord, addsOneTask, CLOSING, isAskedForWaveTexts, isClosingAnswer, orchestratedWaveTitle, scenario, verdict, WAVE_COMMIT_TITLE, WAVE_TEXTS, waveTitled, write, type Script } from "./scenario-kit.ts";
 
 const UPSTREAM = "feat: add shared";
 const SLOW = "feat: add slow";
@@ -53,9 +54,9 @@ scenario(
     await c.act("brainstorm.open");
     const upstreamGoal = await addGoal(c, "first", UPSTREAM);
     await addGoal(c, "first", SLOW);
-    await addRecord(c, "plan", { plan_name: "first", approved: "yes" });
+    await addRecord(c, "plan", { plan_name: "first", approved: "yes", commit_title: "feat(first): land the upstream", commit_body: "The dependent lacked its base. The upstream adds it." });
     await addGoal(c, "second", DEPENDENT, [upstreamGoal]);
-    await addRecord(c, "plan", { plan_name: "second", approved: "yes" });
+    await addRecord(c, "plan", { plan_name: "second", approved: "yes", commit_title: "feat(second): land the dependent", commit_body: "The base stood alone. The dependent uses it." });
     const foldOf = async (title: string) => (await waveTitled(c, title)).fold;
     expect((await foldOf(DEPENDENT)).stage).toBe("queued");
     dependentQueued.resolve();
@@ -85,12 +86,22 @@ scenario(
     const initialCommit = c.git("rev-list", "--max-parents=0", "main");
     expect(c.git("rev-list", "--first-parent", "main").split("\n")).toEqual([second.landed!.commit, first.landed!.commit, initialCommit]);
 
-    // Each wave stands once in the target's history: the commit of its task and the merge into its plan.
+    // Each goal stands once in the target's plain history, below its plan's merge commit, and no other commit does.
+    // Both carry the messages as they were handed over.
     const titles = [UPSTREAM, SLOW, DEPENDENT].sort();
-    const waveTitlesOf = (filter: "--merges" | "--no-merges") => c.git("log", filter, "--format=%s", "--grep=^feat: ", "main").split("\n").sort();
-    expect([waveTitlesOf("--no-merges"), waveTitlesOf("--merges")]).toEqual([titles, titles]);
-    const dependentCommit = c.git("log", "--no-merges", "--format=%H", `--grep=^${DEPENDENT}$`, "main");
+    const messagesOf = (filter: "--merges" | "--no-merges") => c.git("log", filter, "--format=%B%x00", `${initialCommit}..main`).split("\0").map((message) => message.trim()).filter(Boolean);
+    const goalMessage = `${WAVE_COMMIT_TITLE}\n\nThe app lacked the file. It is there now.`;
+    expect(messagesOf("--no-merges")).toEqual(titles.map(() => goalMessage));
+    expect(messagesOf("--merges")).toEqual([
+      "feat(second): land the dependent\n\nThe base stood alone. The dependent uses it.",
+      "feat(first): land the upstream\n\nThe dependent lacked its base. The upstream adds it.",
+    ]);
+    // The dependent is the only goal of its plan, so its commit is the one below that plan's merge commit.
+    const dependentCommit = `${second.landed!.commit}^2`;
     expect(c.git("show", `${dependentCommit}^:shared.txt`)).toBe("one");
+    // Its record names its own wave's commit, not the upstream's, which its wave also brought to its plan.
+    const { originals } = (await readLandedCommit(c.repo, c.git("rev-parse", dependentCommit)))!;
+    expect(originals.map((original) => c.git("show", `${original}:shared.txt`))).toEqual(["one, extended"]);
     expect(["shared.txt", "slow.txt"].map((path) => c.git("show", `main:${path}`))).toEqual(["one, extended", "slow"]);
     // No wave met a conflict, nor did a fix wave or task have to resolve one.
     const waves = await listWaves({ repo: c.repo });

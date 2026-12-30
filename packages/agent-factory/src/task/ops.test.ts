@@ -4,25 +4,31 @@
  * the task session of a Pi process (`pi/task-session.ts`) with a fake `pi` that writes the session file as Pi does.
  */
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { readDirectories, writeOverview } from "memory-store/repo-map";
+import { snapshotCommit } from "../base/git.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { landHooksDir, type LandHook } from "./land-hook.ts";
 import { applyReviewed, askSupervisor, cancelTask, endRound, finishMerge, openRun, newTaskSession, pipelineSteps, record, resumeAnswered, resumeTask, routeMessage, startTask, type CoderMessage, type OpsDeps } from "./ops.ts";
-import { CommandRunner, timedOut } from "../base/run.ts";
+import { CommandRunner, runCommand, timedOut } from "../base/run.ts";
 import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
 import { createTaskSession } from "../pi/task-session.ts";
 import { taskChangedPath, writeTask, type TaskRecord } from "./tasks.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
 import { assignAgentValues, copyRepoTemplate, git, GIT_ENV, restoreEnv, until } from "../base/base-test-kit.ts";
 import { TASK_AGENTS } from "./core-test-kit.ts";
 import { readScout, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { Settings, State } from "../answers.ts";
 import { type Task } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
+import type { Reads } from "agent-definitions/contracts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
+import { readMapUse } from "../agents/map-use.ts";
+import { readToolFailures } from "../agents/tool-failures.ts";
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
@@ -32,7 +38,8 @@ const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-ops-test-")));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const settings: Settings = { branch: "main", maxRounds: 3 };
-const payload = (overrides: Partial<Settings> = {}, agents: TaskAgents = TASK_AGENTS) => JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { ...settings, ...overrides }, agents });
+const payload = (overrides: Partial<Settings> = {}, agents: TaskAgents = TASK_AGENTS, reads?: Reads) =>
+  JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { ...settings, ...overrides }, agents, reads });
 
 let counter = 0;
 /** The running case's plain folder. */
@@ -137,6 +144,30 @@ describe("startTask", () => {
     expect(firstParts.every((part) => !part.stable)).toBe(true);
     expect(firstParts.map((part) => part.text).join("\n\n")).toBe(pi.userMessages[0]!);
   });
+
+  test("a coder's delivered views are recorded with its task as run; with an unreadable task record the coder still starts and the failure is reported", async () => {
+    const start = async (session: string, taskRecord: OpsDeps["taskRecord"]) => {
+      const worktree = join(scratch, `wt-${counter}-${session}`);
+      git(repo, "worktree", "add", "--quiet", "-b", session, worktree, "main");
+      const pi = fake(worktree);
+      pi.deps.sessionId = () => session;
+      pi.deps.taskRecord = taskRecord;
+      expect(await startTask(pi.deps, payload({}, TASK_AGENTS, [{ path: "factory.yaml" }]))).toEqual({ ok: true });
+      expect(pi.userMessages).toHaveLength(1);
+    };
+    const deliveriesOf = async (session: string) => (await readMapUse(null)).filter((use) => use.session === session);
+
+    await start("readable", async () => ({ id: "task-1" }) as TaskRecord);
+    await start("unreadable", async () => {
+      throw new Error("broken task record");
+    });
+
+    const recorded = await deliveriesOf("readable");
+    expect(recorded.length).toBeGreaterThan(0);
+    expect(recorded).toEqual(recorded.map(() => expect.objectContaining({ kind: "delivered", role: "coder", run: "task-1" })));
+    expect(await deliveriesOf("unreadable")).toEqual([]);
+    expect(await readToolFailures(null)).toContainEqual(expect.objectContaining({ tool: "map-use", action: "delivered", error: "broken task record" }));
+  });
 });
 
 describe("the main checkout check", () => {
@@ -159,6 +190,37 @@ describe("the main checkout check", () => {
     writeFileSync(join(repo, "misplaced.txt"), "misplaced work\n");
 
     expect((await steps.mainCheckoutChanges()).sort()).toEqual(["misplaced.txt", "tracked.txt"]);
+  });
+});
+
+describe("the header check", () => {
+  beforeEach(createRepo);
+
+  test("stores and logs the overview of a renamed folder also after the task had its header round", async () => {
+    mkdirSync(join(repo, "src"));
+    writeFileSync(join(repo, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
+    git(repo, "add", "src");
+    git(repo, "commit", "--quiet", "-m", "sources");
+    const store = basename(repo);
+    await writeOverview({ store, repositoryDir: repo, directory: "src", base: null, author: { role: "coder", id: "earlier" }, parts: { summary: "The sources." } });
+    const worktree = addTaskWorktree();
+    renameSync(join(worktree, "src"), join(worktree, "moved"));
+    const pi = fake(worktree);
+    pi.deps.sessionId = () => "header-check";
+    pi.deps.taskRecord = async () => ({ id: "task-1", plan: null }) as TaskRecord;
+    pi.holdTask("running");
+    record(pi.deps, "factory-round", { round: 2, trigger: "map" });
+
+    const steps = pipelineSteps(pi.deps, pi.deps.session.snapshot!.task, await loadTaskFiles(runCommand, repo, "main"), false);
+    expect(await steps.headerlessFiles(["moved/a.ts"])).toEqual([]);
+
+    const commit = await snapshotCommit(runCommand, worktree, "after the check");
+    const { directories } = await readDirectories(worktree, { store, commit });
+    const moved = directories.find((directory) => directory.path === "moved")?.overview;
+    expect(moved).toBeDefined();
+    expect(moved?.carriedFrom).toBeUndefined();
+    const logged = (await readMapUse(null)).filter((use) => use.session === "header-check");
+    expect(logged).toEqual([expect.objectContaining({ kind: "write", directory: "moved", outcome: "confirm" })]);
   });
 });
 
@@ -279,6 +341,26 @@ describe("hooks.after_land at a task's merge", () => {
     expect(state).toBe("done");
     expect(hooks).toHaveLength(1);
     expect(hooks[0]).toMatchObject({ branch: "main", commit: git(repo, "rev-parse", "main"), plan: null });
+  });
+
+  test("a lone task's landing records its task and session as the coder", async () => {
+    const taskRecord = { id: "lone-task", sessionId: "lone-session", origin: null } as TaskRecord;
+    await mergeWithLandHook(null, async () => taskRecord);
+    expect(await readLandedCommit(repo, git(repo, "rev-parse", "main"))).toMatchObject({ kind: "task", target: "main", coders: [{ task: "lone-task", session: "lone-session" }] });
+  });
+
+  test("a lone task whose landed commit cannot be recorded ends done, saying why", async () => {
+    // In an agent dir of this test's own: the folder where the record's file belongs.
+    const agentDir = process.env.PI_CODING_AGENT_DIR;
+    process.env.PI_CODING_AGENT_DIR = join(dir, "agent");
+    try {
+      mkdirSync(join(dir, "agent", "factory", "landed-commits.jsonl"), { recursive: true });
+      const { state, reason } = await mergeWithLandHook(null);
+      expect(state).toBe("done");
+      expect(reason).toContain("is not recorded");
+    } finally {
+      process.env.PI_CODING_AGENT_DIR = agentDir;
+    }
   });
 
   test("a lone task whose record cannot be read is still published, naming no session, and says why", async () => {
@@ -425,18 +507,15 @@ describe("resumeTask of a task the session went down under while merging", () =>
 });
 
 describe("an unexpected error blocks the task with its text", () => {
-  test.each([
-    ["its steps start", undefined],
-    ["the coder answers the commit message ask", { passedInto: "merging", tree: "0".repeat(40) }],
-  ] as const)("while a round ends, as %s: neither running nor merging", async (_name, asked) => {
+  test("while a round ends: neither running nor merging", async () => {
     // No git repository: the first git command of the round's end fails.
     const pi = fake(dir);
     pi.holdTask("running");
 
-    const { result, commitAsk } = await endRound(pi.deps, pi.deps.session.snapshot!, { stopReason: null, commitMessage: { title: "feat: add task file", body: "" } }, asked);
+    const result = await endRound(pi.deps, pi.deps.session.snapshot!, null);
 
     expect(result.entries).toEqual([expect.objectContaining({ customType: "factory-state", data: { state: "blocked", round: 1, reason: expect.stringMatching(/^pipeline_error: .*not a git repository/s) } })]);
-    expect([result.continue, commitAsk]).toEqual([false, undefined]);
+    expect(result.continue).toBe(false);
   });
 
   test("while a merge finishes: nothing is merged and no coder starts", async () => {
@@ -566,12 +645,7 @@ describe("the task's signal in a Pi process", () => {
 
       await message();
       writeFileSync(join(worktree, "task.txt"), "work\n");
-      await call("coder_done", { done: "task.txt is there", open_points: [] });
-      await endTurn();
-      session.agentStart(ctx);
-      expect(isSignalled()).toBe(true);
-
-      await call("commit_message", { title: "feat: add the task file", body: "" });
+      await call("coder_done", { done: "task.txt is there", title: "feat: add the task file", changes: ["task.txt is new"], open_points: [] });
       await endTurn();
       expect(lastState()).toBe("merging");
       await session.settled({ aborted: false } as never, ctx);

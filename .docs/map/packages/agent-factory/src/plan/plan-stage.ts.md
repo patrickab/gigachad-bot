@@ -24,6 +24,7 @@ Invariants:
 
 Facts:
 - A landing held back by a link leaves no record and no note. It goes on when the start of due plans, run after another plan's landing and by the backend's sweep, wakes the plan's last ended wave
+- A landing refused because the plan has no commit message stops the sequence without a note from this step: the landing told the supervisor itself, and the write of the message wakes the plan again
 - A landing failure recorded since the last wave ended means this end was handled already: this step starts no landing again until another wave ends
 - A failed approval is noted to the supervisor and does not stop the landing decision
 - A landing that waits for its proof or its fix wave pauses the sequence without a note: the end of either calls this step again
@@ -59,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`landFinishedPlan`](#interface-landFinishedPlan) | function | ×1 | ×1 | Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the… | `packages/agent-factory/src/plan/plan-stage.ts:49-58` |
+| [`landFinishedPlan`](#interface-landFinishedPlan) | function | ×1 | ×1 | Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the… | `packages/agent-factory/src/plan/plan-stage.ts:51-60` |
 
 <a id="interface-landFinishedPlan"></a>
 
-**`landFinishedPlan`** · `packages/agent-factory/src/plan/plan-stage.ts:49-58` · function · ×1 files · ×1 uses
+**`landFinishedPlan`** · `packages/agent-factory/src/plan/plan-stage.ts:51-60` · function · ×1 files · ×1 uses
 
 ```ts
 export async function landFinishedPlan(fold: WaveFold, landPlanStore: LandPlanStore): Promise<boolean>

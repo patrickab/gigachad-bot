@@ -96,6 +96,23 @@ test("a file rewritten with the same size right around a read shows in the next 
   expect(repositoryReads).not.toHaveBeenCalled();
 });
 
+test("a move of HEAD that leaves the index alone is read again: a renamed folder then shows its overview", async () => {
+  const world = createWorld();
+  const { repository, options } = world;
+  const { checkoutDir } = repository;
+  const carriedFromOfLib = ({ snapshot }: KeptSnapshot) => snapshot.directories.find((directory) => directory.path === "lib")?.overview?.carriedFrom;
+  await writeOverviewOf("src", world);
+  git(checkoutDir, "mv", "src", "lib");
+  const renamed = git(checkoutDir, "commit-tree", git(checkoutDir, "write-tree"), "-p", "HEAD", "-m", "rename");
+  const keeper = createSnapshotKeeper(options.root);
+  await letFilesSettle();
+  expect(carriedFromOfLib(await keeper.read(repository))).toBeUndefined();
+
+  git(checkoutDir, "update-ref", "HEAD", renamed);
+
+  expect(carriedFromOfLib(await keeper.read(repository))).toBe("src");
+});
+
 const CHANGES: [string, (world: World) => void | Promise<void>][] = [
   ["a source file", ({ repository }) => writeRepositoryFile(repository.checkoutDir, "src/b.ts", "export const b = 1;\nexport const c = 2;\n")],
   ["the ignore file", ({ repository }) => writeRepositoryFile(repository.checkoutDir, ".repomapignore", "src/b.ts\n")],

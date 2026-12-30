@@ -2,15 +2,15 @@
 
 Works out who calls a graph action and which repository's brainstorm the call is about
 
-Architects, orchestrators and planners work in the brainstorm their plan belongs to, although their folder may be of another repository. The identity comes from the agent's values or the calling session, never from a parameter.
+Architects and orchestrators work in the brainstorm their plan belongs to, although their folder may be of another repository. The identity comes from the agent's values or the calling session, never from a parameter.
 
 Consumes:
-- The agent values of the running agent (role, plan, wave, run)
+- The agent values of the running agent (role, plan, wave)
 - Plan stores, for the brainstorm repository of an architect's or orchestrator's plan
 
 Provides:
 - The brainstorm repository alone, for reads, which need no session
-- Repository and author of a change: a supervisor, architect, orchestrator or planner
+- Repository and author of a change: a supervisor, architect or orchestrator
 
 Invariants:
 - A factory agent that names a `repo` other than its own brainstorm's is refused
@@ -42,13 +42,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`brainstormRepoOfCall`](#interface-brainstormRepoOfCall) | function | ×1 | ×2 | Only the repository: for reads, which need no session. | `packages/agent-factory/src/actions/calling-agent.ts:57-60` |
-| [`callingAgent`](#interface-callingAgent) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/calling-agent.ts:72-76` |
+| [`brainstormRepoOfCall`](#interface-brainstormRepoOfCall) | function | ×1 | ×2 | Only the repository: for reads, which need no session. | `packages/agent-factory/src/actions/calling-agent.ts:54-57` |
+| [`callingAgent`](#interface-callingAgent) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/calling-agent.ts:69-73` |
 | [`CallingAgent`](#interface-CallingAgent) | type | ×0 | ×0 | The primary checkout of the repository whose brainstorm a call is about, and who calls. | `packages/agent-factory/src/actions/calling-agent.ts:18` |
 
 <a id="interface-brainstormRepoOfCall"></a>
 
-**`brainstormRepoOfCall`** · `packages/agent-factory/src/actions/calling-agent.ts:57-60` · function · ×1 files · ×2 uses
+**`brainstormRepoOfCall`** · `packages/agent-factory/src/actions/calling-agent.ts:54-57` · function · ×1 files · ×2 uses
 
 ```ts
 export async function brainstormRepoOfCall(repo: string | undefined, { cwd }: ActionContext): Promise<string>
@@ -58,7 +58,7 @@ Only the repository: for reads, which need no session.
 
 <a id="interface-callingAgent"></a>
 
-**`callingAgent`** · `packages/agent-factory/src/actions/calling-agent.ts:72-76` · function · ×1 files · ×1 uses
+**`callingAgent`** · `packages/agent-factory/src/actions/calling-agent.ts:69-73` · function · ×1 files · ×1 uses
 
 ```ts
 export async function callingAgent(repo: string | undefined, context: ActionContext): Promise<CallingAgent>

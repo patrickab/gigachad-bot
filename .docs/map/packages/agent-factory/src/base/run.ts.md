@@ -13,6 +13,8 @@ Provides:
 - One place to record timeouts that end a step
 - A caller may name what to spawn in place of the command (`spawnAs`), which measured commands use to enter a control group
 - The names of the variables that mark a booked command, which the core budget in `pool/` sets
+- The environment under which git takes a landed branch for merged (`GIT_REPLACE_REF_BASE=refs/factory/landed/`), which every command gets
+- The merge command with that environment, for texts that tell an agent or person to merge by hand
 
 Invariants:
 - A command started here does not inherit the runners' private variables or a sandbox's variables, nor does a runner through its inherited environment
@@ -24,6 +26,7 @@ State:
 - Per process: where timeouts are recorded, by default nowhere
 
 Facts:
+- Git run outside these commands, without the replace-ref variable, sees only the clean history of a landed target: landed branches read as unmerged there, and a merge can report conflicts the factory's merge has not
 - The booking's variable names live here and not in the core budget, because this directory may not import `pool/`
 - `pi.exec` is avoided because it reports a killed command as exit 0 and kills only the direct child
 - Stdout is empty unless the caller asks for a number of characters; otherwise only the last 64,000 characters of mixed output are kept
@@ -49,10 +52,13 @@ Facts:
 - [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/actions/map-tools.ts`](../actions/map-tools.ts.md)
 - [`packages/agent-factory/src/actions/thread-supervisors.ts`](../actions/thread-supervisors.ts.md)
+- [`packages/agent-factory/src/agents/changed-exports.ts`](../agents/changed-exports.ts.md)
 - [`packages/agent-factory/src/agents/explainers.ts`](../agents/explainers.ts.md)
+- [`packages/agent-factory/src/agents/reads.ts`](../agents/reads.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](../agents/scout-runner.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](../agents/scouts.ts.md)
+- [`packages/agent-factory/src/base/base-test-kit.ts`](base-test-kit.ts.md)
 - [`packages/agent-factory/src/base/config.ts`](config.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](git.ts.md)
@@ -72,7 +78,6 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](../plan/plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
-- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
@@ -129,25 +134,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×61 | ×312 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:196` |
-| [`Exec`](#interface-Exec) | type | ×22 | ×109 |  | `packages/agent-factory/src/base/run.ts:91` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×13 |  | `packages/agent-factory/src/base/run.ts:77-89` |
-| [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:105-108` |
-| [`isSandboxCall`](#interface-isSandboxCall) | function | ×6 | ×8 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:36-38` |
-| [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:198-228` |
-| [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:96-98` |
-| [`CommandOptions`](#interface-CommandOptions) | interface | ×2 | ×4 |  | `packages/agent-factory/src/base/run.ts:62-75` |
-| [`runnerEnv`](#interface-runnerEnv) | function | ×2 | ×2 | The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in, and with the… | `packages/agent-factory/src/base/run.ts:52-55` |
-| [`SLOT_HELD_ENV`](#interface-SLOT_HELD_ENV) | constant | ×1 | ×2 |  | `packages/agent-factory/src/base/run.ts:30` |
-| [`TEST_JOBS_ENV`](#interface-TEST_JOBS_ENV) | constant | ×1 | ×1 | Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that what it runs books none of its own. | `packages/agent-factory/src/base/run.ts:29` |
-| [`timeoutText`](#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:100-102` |
-| [`SANDBOX_ENV`](#interface-SANDBOX_ENV) | constant | ×0 | ×0 | Set by a sandbox that calls the factory: the comma-separated names of the variables that are its own, maybe none. | `packages/agent-factory/src/base/run.ts:33` |
-| [`commandEnv`](#interface-commandEnv) | function | ×0 | ×0 | The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV` and `extra`. | `packages/agent-factory/src/base/run.ts:58-60` |
-| [`inheritableEnv`](#interface-inheritableEnv) | function | ×0 | ×0 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:41-46` |
+| [`runCommand`](#interface-runCommand) | constant | ×62 | ×313 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:204` |
+| [`Exec`](#interface-Exec) | type | ×22 | ×110 |  | `packages/agent-factory/src/base/run.ts:99` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×13 |  | `packages/agent-factory/src/base/run.ts:85-97` |
+| [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:113-116` |
+| [`isSandboxCall`](#interface-isSandboxCall) | function | ×6 | ×8 | Whether a sandbox calls: the call answers from what is recorded and leaves catching up to the next normal call. | `packages/agent-factory/src/base/run.ts:44-46` |
+| [`CommandRunner`](#interface-CommandRunner) | class | ×4 | ×5 |  | `packages/agent-factory/src/base/run.ts:206-236` |
+| [`LANDED_HISTORY_MERGE`](#interface-LANDED_HISTORY_MERGE) | constant | ×3 | ×4 | The merge to tell an agent or person to run: their shell has no `LANDED_HISTORY_ENV`, without which it reports… | `packages/agent-factory/src/base/run.ts:32` |
+| [`recordTimeoutsIn`](#interface-recordTimeoutsIn) | function | ×3 | ×4 | Where this process records the timeouts that end a step: a task's session (its Pi), a wave's log (its runner). | `packages/agent-factory/src/base/run.ts:104-106` |
+| [`CommandOptions`](#interface-CommandOptions) | interface | ×2 | ×4 |  | `packages/agent-factory/src/base/run.ts:70-83` |
+| [`runnerEnv`](#interface-runnerEnv) | function | ×2 | ×2 | The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in, and with the… | `packages/agent-factory/src/base/run.ts:60-63` |
+| [`LANDED_HISTORY_ENV`](#interface-LANDED_HISTORY_ENV) | constant | ×1 | ×1 | Git reads its replace refs here (contract landed-history): a landed commit has the landed branch's last commit as one… | `packages/agent-factory/src/base/run.ts:30` |
+| [`SLOT_HELD_ENV`](#interface-SLOT_HELD_ENV) | constant | ×1 | ×2 |  | `packages/agent-factory/src/base/run.ts:38` |
+| [`TEST_JOBS_ENV`](#interface-TEST_JOBS_ENV) | constant | ×1 | ×1 | Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that what it runs books none of its own. | `packages/agent-factory/src/base/run.ts:37` |
+| [`timeoutText`](#interface-timeoutText) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/run.ts:108-110` |
+| [`SANDBOX_ENV`](#interface-SANDBOX_ENV) | constant | ×0 | ×0 | Set by a sandbox that calls the factory: the comma-separated names of the variables that are its own, maybe none. | `packages/agent-factory/src/base/run.ts:41` |
+| [`commandEnv`](#interface-commandEnv) | function | ×0 | ×0 | The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV`, `LANDED_HISTORY_ENV` and `extra`. | `packages/agent-factory/src/base/run.ts:66-68` |
+| [`inheritableEnv`](#interface-inheritableEnv) | function | ×0 | ×0 | `env` as a command or runner may inherit it: without `RUNNER_ONLY_ENV` and without a calling sandbox's variables. | `packages/agent-factory/src/base/run.ts:49-54` |
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:196` · constant · ×61 files · ×312 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:204` · constant · ×62 files · ×313 uses
 
 ```ts
 export const runCommand: Exec
@@ -157,7 +164,7 @@ Runs one command in its own process group, nothing can cancel it. For callers th
 
 <a id="interface-Exec"></a>
 
-**`Exec`** · `packages/agent-factory/src/base/run.ts:91` · type · ×22 files · ×109 uses
+**`Exec`** · `packages/agent-factory/src/base/run.ts:99` · type · ×22 files · ×110 uses
 
 ```ts
 export type Exec
@@ -165,7 +172,7 @@ export type Exec
 
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/agent-factory/src/base/run.ts:77-89` · interface · ×7 files · ×13 uses
+**`CommandResult`** · `packages/agent-factory/src/base/run.ts:85-97` · interface · ×7 files · ×13 uses
 
 ```ts
 export interface CommandResult
@@ -173,7 +180,7 @@ export interface CommandResult
 
 <a id="interface-timedOut"></a>
 
-**`timedOut`** · `packages/agent-factory/src/base/run.ts:105-108` · function · ×7 files · ×7 uses
+**`timedOut`** · `packages/agent-factory/src/base/run.ts:113-116` · function · ×7 files · ×7 uses
 
 ```ts
 export function timedOut(what: string, ms: number): string
@@ -183,7 +190,7 @@ Records that `what` ran into its limit `ms`; answers it as text for the step's e
 
 <a id="interface-isSandboxCall"></a>
 
-**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:36-38` · function · ×6 files · ×8 uses
+**`isSandboxCall`** · `packages/agent-factory/src/base/run.ts:44-46` · function · ×6 files · ×8 uses
 
 ```ts
 export function isSandboxCall(): boolean
@@ -193,15 +200,25 @@ Whether a sandbox calls: the call answers from what is recorded and leaves catch
 
 <a id="interface-CommandRunner"></a>
 
-**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:198-228` · class · ×4 files · ×5 uses
+**`CommandRunner`** · `packages/agent-factory/src/base/run.ts:206-236` · class · ×4 files · ×5 uses
 
 ```ts
 export class CommandRunner
 ```
 
+<a id="interface-LANDED_HISTORY_MERGE"></a>
+
+**`LANDED_HISTORY_MERGE`** · `packages/agent-factory/src/base/run.ts:32` · constant · ×3 files · ×4 uses
+
+```ts
+export const LANDED_HISTORY_MERGE
+```
+
+The merge to tell an agent or person to run: their shell has no `LANDED_HISTORY_ENV`, without which it reports conflicts the factory's merge has not.
+
 <a id="interface-recordTimeoutsIn"></a>
 
-**`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:96-98` · function · ×3 files · ×4 uses
+**`recordTimeoutsIn`** · `packages/agent-factory/src/base/run.ts:104-106` · function · ×3 files · ×4 uses
 
 ```ts
 export function recordTimeoutsIn(record: (timeout: Timeout) => void): void
@@ -211,7 +228,7 @@ Where this process records the timeouts that end a step: a task's session (its P
 
 <a id="interface-CommandOptions"></a>
 
-**`CommandOptions`** · `packages/agent-factory/src/base/run.ts:62-75` · interface · ×2 files · ×4 uses
+**`CommandOptions`** · `packages/agent-factory/src/base/run.ts:70-83` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface CommandOptions
@@ -219,7 +236,7 @@ export interface CommandOptions
 
 <a id="interface-runnerEnv"></a>
 
-**`runnerEnv`** · `packages/agent-factory/src/base/run.ts:52-55` · function · ×2 files · ×2 uses
+**`runnerEnv`** · `packages/agent-factory/src/base/run.ts:60-63` · function · ×2 files · ×2 uses
 
 ```ts
 export function runnerEnv(env: Record<string, string | undefined>): Record<string, string | undefined>
@@ -228,9 +245,20 @@ export function runnerEnv(env: Record<string, string | undefined>): Record<strin
 The environment of a detached runner: the `inheritableEnv` of `env` without the booking it is started in, and with
 the user's agent dir (`withUserAgentDir`), as it outlives the session that starts it.
 
+<a id="interface-LANDED_HISTORY_ENV"></a>
+
+**`LANDED_HISTORY_ENV`** · `packages/agent-factory/src/base/run.ts:30` · constant · ×1 files · ×1 uses
+
+```ts
+export const LANDED_HISTORY_ENV
+```
+
+Git reads its replace refs here (contract landed-history): a landed commit has the landed branch's last commit as one
+more parent, so ancestry, merge bases and ranges answer as after a merge commit. Git without it sees the clean history.
+
 <a id="interface-SLOT_HELD_ENV"></a>
 
-**`SLOT_HELD_ENV`** · `packages/agent-factory/src/base/run.ts:30` · constant · ×1 files · ×2 uses
+**`SLOT_HELD_ENV`** · `packages/agent-factory/src/base/run.ts:38` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SLOT_HELD_ENV
@@ -238,7 +266,7 @@ export const SLOT_HELD_ENV
 
 <a id="interface-TEST_JOBS_ENV"></a>
 
-**`TEST_JOBS_ENV`** · `packages/agent-factory/src/base/run.ts:29` · constant · ×1 files · ×1 uses
+**`TEST_JOBS_ENV`** · `packages/agent-factory/src/base/run.ts:37` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TEST_JOBS_ENV
@@ -248,7 +276,7 @@ Set in a booked command (`pool/core-budget.ts`): the cores it may use, and that 
 
 <a id="interface-timeoutText"></a>
 
-**`timeoutText`** · `packages/agent-factory/src/base/run.ts:100-102` · function · ×1 files · ×1 uses
+**`timeoutText`** · `packages/agent-factory/src/base/run.ts:108-110` · function · ×1 files · ×1 uses
 
 ```ts
 export function timeoutText({ what, ms }: Timeout): string
@@ -256,7 +284,7 @@ export function timeoutText({ what, ms }: Timeout): string
 
 <a id="interface-SANDBOX_ENV"></a>
 
-**`SANDBOX_ENV`** · `packages/agent-factory/src/base/run.ts:33` · constant · ×0 files · ×0 uses
+**`SANDBOX_ENV`** · `packages/agent-factory/src/base/run.ts:41` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SANDBOX_ENV
@@ -266,17 +294,17 @@ Set by a sandbox that calls the factory: the comma-separated names of the variab
 
 <a id="interface-commandEnv"></a>
 
-**`commandEnv`** · `packages/agent-factory/src/base/run.ts:58-60` · function · ×0 files · ×0 uses
+**`commandEnv`** · `packages/agent-factory/src/base/run.ts:66-68` · function · ×0 files · ×0 uses
 
 ```ts
 export function commandEnv(base: Record<string, string | undefined>, extra: Record<string, string> = {}): Record<string, string | undefined>
 ```
 
-The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV` and `extra`.
+The environment of a command: the `inheritableEnv` of `base`, plus `NO_EDITOR_ENV`, `LANDED_HISTORY_ENV` and `extra`.
 
 <a id="interface-inheritableEnv"></a>
 
-**`inheritableEnv`** · `packages/agent-factory/src/base/run.ts:41-46` · function · ×0 files · ×0 uses
+**`inheritableEnv`** · `packages/agent-factory/src/base/run.ts:49-54` · function · ×0 files · ×0 uses
 
 ```ts
 export function inheritableEnv(env: Record<string, string | undefined>): Record<string, string | undefined>

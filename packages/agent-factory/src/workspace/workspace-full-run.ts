@@ -107,7 +107,7 @@ async function unfinishedFixTask(repo: string): Promise<TaskRecord | null> {
 }
 
 function startFixTask(repo: string, target: string, commit: string, failing: ProofFailure, env: RunnerEnv): Promise<FixTask> {
-  const title = `fix: repair the full gates after ${short(commit)}`;
+  const title = `Repair the full gates after ${short(commit)}`;
   return startLoneTask({ repo, title, request: fixRequest(commit, failing), overrides: {}, cwd: repo, target, tag: FIX_TASK_TAG, origin: null, env });
 }
 

@@ -22,6 +22,7 @@ State:
 - The last conflicting tip the coder was told of, with its branch, in `factory-told-conflict` in the worktree's own git dir
 
 Facts:
+- The merge command told to the coder sets `GIT_REPLACE_REF_BASE`: the coder's shell lacks it, and a plain `git merge` can report conflicts the factory's merge has not
 - No conflict notice in a merge's conflict round, whose message already told the coder, nor on a wave's conflict task
 - A task moved to another worktree is told of the same conflicting tip again
 - Outside a wave only a green tip is merged or reported as conflicting; in a wave the tip of its branch is taken as it is
