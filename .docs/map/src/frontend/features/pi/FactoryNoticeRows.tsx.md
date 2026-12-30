@@ -23,7 +23,7 @@ Facts:
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/Disclosure.tsx`](../../components/ui/Disclosure.tsx.md)
-- [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
+- [`src/frontend/features/pi/ContextRow.tsx`](ContextRow.tsx.md)
 - [`src/frontend/lib/domain/factoryNotices.ts`](../../lib/domain/factoryNotices.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 

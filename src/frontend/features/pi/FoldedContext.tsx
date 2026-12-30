@@ -5,7 +5,10 @@
 import { FoldVertical } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { ThreadContextFold, ThreadItem } from "@/lib/client"
-import { ContextRow, contextTokensLabel, toolCallChars } from "./PrunedContext"
+import { formatCount } from "@/lib/utils"
+import { ContextRow } from "./ContextRow"
+
+const CHARS_PER_TOKEN = 4
 
 export interface FoldInfo {
   /** The fold's range: a later fold of the same range replaces the earlier one. */
@@ -33,6 +36,19 @@ export interface FoldIndex {
 }
 
 const EMPTY: FoldIndex = { folds: new Map(), top: [] }
+
+/** The estimated context before and after, as `~12k → 800 tok`; "" when nothing is known. */
+function contextTokensLabel(freedTokens: number | null, freedChars: number, keptChars: number): string {
+  const freed = freedTokens ?? (freedChars > 0 ? Math.round(freedChars / CHARS_PER_TOKEN) : null)
+  if (freed === null) return ""
+  const kept = Math.round(keptChars / CHARS_PER_TOKEN)
+  return `~${formatCount(kept + freed)} → ${formatCount(kept)} tok`
+}
+
+/** Characters a tool call sent the model: its arguments and its result. */
+function toolCallChars(item: Extract<ThreadItem, { kind: "toolCall" }>): number {
+  return JSON.stringify(item.args ?? {}).length + (item.result?.shortened?.chars ?? item.result?.content.length ?? 0)
+}
 
 function itemChars(item: ThreadItem): number {
   switch (item.kind) {

@@ -41,11 +41,11 @@ What an unfolded briefing shows: the newest report and the open decisions. A pic
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BriefingPanel`](#interface-BriefingPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/BriefingPanel.tsx:40-65` |
+| [`BriefingPanel`](#interface-BriefingPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/BriefingPanel.tsx:40-68` |
 
 <a id="interface-BriefingPanel"></a>
 
-**`BriefingPanel`** · `src/frontend/features/pi/session-page/BriefingPanel.tsx:40-65` · function · ×0 files · ×0 uses
+**`BriefingPanel`** · `src/frontend/features/pi/session-page/BriefingPanel.tsx:40-68` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BriefingPanel({ threadId, brainstormRef }: { threadId: string; brainstormRef: BrainstormRef })

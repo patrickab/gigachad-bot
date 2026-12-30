@@ -1562,6 +1562,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── NeovimEditor.tsx              Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view.
 │   │   │   │   ├── OCRPanel.tsx                  Full-pane panel that turns an image into LaTeX: streamed text to edit, rendered preview and an AI edit chat.
 │   │   │   │   ├── RawFileView.tsx               Read-only view of an image or PDF file on disk that refreshes when the file changes.
+│   │   │   │   ├── ReplacedTexts.tsx             Messages with the user's text that another writer's change to the same lines replaced, to copy it from. They outlive…
 │   │   │   │   ├── RootFileView.tsx              Shows a file from disk in the tab's side panel by its type, and offers a read-only preview of any file.
 │   │   │   │   ├── ShellTerminal.tsx             Floating terminal windows, one per tab, running a login shell on the backend host.
 │   │   │   │   ├── TextDocumentEditor.tsx        Editor for text documents with edit and rendered preview, in Neovim or in the browser's code editor.
@@ -1897,6 +1898,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── BrainstormDiffNotice.tsx      Shows in the transcript which brainstorm changes the supervisor agent received at a turn, as a collapsed card.
 │   │   │   │   ├── BrowserPanel.tsx              File panel tab showing the agent's live browser, where the user can take control and send mouse and keyboard input.
 │   │   │   │   ├── BtwPanel.tsx                  File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed.
+│   │   │   │   ├── ContextRow.tsx                The dashed row that folds out context the harness changed or someone gave the agent, and what keeps a row at its place…
 │   │   │   │   ├── ContextUsagePopover.tsx       Popover on a thread's context readout that breaks down what fills its context window.
 │   │   │   │   ├── FactoryCard.tsx               Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan.
 │   │   │   │   ├── FactoryNoticeRows.tsx         The one transcript row for factory notices that arrived together, opening to what each of them says.
@@ -1915,7 +1917,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── PiWorkspacePicker.tsx         Project dropdown of an empty chat's composer: picks the folder in which the first message starts an agent thread.
 │   │   │   │   ├── PreviewAppView.tsx            Full-window view of a thread workspace's live preview, with a slim bar that leads back to gigachad.
 │   │   │   │   ├── PreviewBody.tsx               Draws a session's app preview, as a sandboxed frame or as its starting, stopped or failed state.
-│   │   │   │   ├── PrunedContext.tsx             Shows tool calls pruned from the model's context, and holds the fold-out row of pruned, folded and injected context
 │   │   │   │   ├── RepoWiki.tsx                  Wiki view of a repository's .docs folder: a page tree beside the selected page rendered as markdown.
 │   │   │   │   ├── SessionInbox.tsx              The sidebar's inbox: agent sessions that need attention or are recent, grouped, with log, rename and archive.
 │   │   │   │   ├── ShellOutput.tsx               Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output.

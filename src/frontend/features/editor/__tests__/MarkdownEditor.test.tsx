@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
 // Tests the Markdown editor: edits of its page and of its source are stored by themselves, merged with what others write.
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MarkdownEditor } from "@/features/editor/MarkdownEditor"
 import { saveOpenDocument } from "@/features/editor/openDocuments"
+import { linesReplacedBy, ReplacedTexts } from "@/features/editor/ReplacedTexts"
 import { ApiError } from "@/lib/client"
 
 // `follow` reports a change of the shown file, `refuseReads` keeps the editor from reading it
 const mocks = vi.hoisted(() => ({
-  write: vi.fn(), takePastes: vi.fn(), disk: "", areReadsRefused: false, follow: () => {}, edit: (_next: string) => {},
+  write: vi.fn(), copy: vi.fn(), takePastes: vi.fn(), disk: "", areReadsRefused: false, follow: () => {}, edit: (_next: string) => {},
 }))
 vi.mock("@/lib/client", async (original) => ({
   ...await original<object>(),
@@ -20,6 +21,7 @@ vi.mock("@/lib/client", async (original) => ({
   },
 }))
 vi.mock("@/features/editor/clipboardPaste", async (original) => ({ ...await original<object>(), storePastedImages: mocks.takePastes }))
+vi.mock("@/lib/copyText", () => ({ copyText: mocks.copy }))
 vi.mock("@/hooks/useFollowFiles", () => ({
   useFollowFiles: ([path]: string[], onChange: (path: string) => void) => { mocks.follow = () => onChange(path) },
 }))
@@ -61,7 +63,10 @@ const press = (name: string) => act(async () => fireEvent.click(screen.getByRole
 const type = (text: string) => fireEvent.change(source(), { target: { value: text } })
 const pauseTyping = () => act(async () => { await vi.advanceTimersByTimeAsync(1000) })
 
-beforeEach(() => { mocks.write.mockReset(); mocks.areReadsRefused = false })
+const REFUSED = new ApiError("The file changed on disk", 409)
+const offered = () => [...document.querySelectorAll("[role=status] pre")].map((text) => text.textContent)
+
+beforeEach(() => { mocks.write.mockReset(); mocks.copy.mockReset(); mocks.areReadsRefused = false })
 afterEach(() => { vi.useRealTimers() })
 
 it("sends a preview edit with the text it was made from and shows what was stored", async () => {
@@ -137,18 +142,21 @@ it("shows and edits another file's own text while an edit of the previous file i
   expect(mocks.write).toHaveBeenLastCalledWith("/b.md", "other, edited", "other")
 })
 
-it("says that an edit was refused and goes back to what the file holds", async () => {
+it("goes back to what the file holds after a refused page edit and offers the edit", async () => {
   await openEditor()
+  render(<ReplacedTexts />)
   const write = heldWrite()
   await edit("mine")
   mocks.disk = "theirs"
-  await write.refuse(new ApiError("The file changed on disk", 409))
-  expect(screen.getByRole("status")).toHaveTextContent(/changed on disk.*edit was not saved/)
+  await write.refuse(REFUSED)
   expect(preview()).toHaveTextContent("theirs")
+  expect(offered()).toEqual(["mine"])
+  await act(async () => { expect(await saveOpenDocument("/a.md")).toBe(true) })
 
   heldWrite()
   await edit("theirs, mine")
   expect(mocks.write).toHaveBeenLastCalledWith("/a.md", "theirs, mine", "theirs")
+  await press("Close message")
 })
 
 it("shows what an agent writes to the file", async () => {
@@ -170,27 +178,6 @@ it("stores typed source in a typing pause, over the text it was made from", asyn
   expect(source()).toHaveValue("text one two")
   await pauseTyping()
   expect(mocks.write.mock.calls).toEqual([["/a.md", "text one two", "text"]])
-})
-
-it("keeps refused source text and stores it only when asked", async () => {
-  await openEditor()
-  await press("Show the source")
-  vi.useFakeTimers()
-  mocks.write.mockRejectedValueOnce(new ApiError("The file changed on disk", 409))
-  type("mine")
-  mocks.disk = "theirs"
-  await pauseTyping()
-  expect(screen.getByRole("status")).toHaveTextContent(/changed on disk/)
-
-  type("mine, more")
-  await pauseTyping()
-  expect(source()).toHaveValue("mine, more")
-  expect(mocks.write).toHaveBeenCalledTimes(1)
-
-  mocks.write.mockResolvedValue("mine, more")
-  await act(async () => { fireEvent.keyDown(source(), { key: "s", ctrlKey: true }) })
-  expect(mocks.write).toHaveBeenLastCalledWith("/a.md", "mine, more", "theirs")
-  expect(screen.getByRole("status")).toBeEmptyDOMElement()
 })
 
 it("stores typed source before the page shows, the document moves or the editor closes", async () => {
@@ -224,40 +211,88 @@ it("inserts a diagram below the cursor in the source and at the end of the page"
   expect(source()).toHaveValue("text\n\n```mermaid\nA\n```\n\n\n```mermaid\nA\n```\n")
 })
 
-/** The source view with a typed text that was refused over `theirs`. */
-async function openRefused() {
-  const view = await openEditor()
-  await press("Show the source")
-  vi.useFakeTimers()
-  mocks.write.mockRejectedValueOnce(new ApiError("The file changed on disk", 409))
-  type("mine")
-  mocks.disk = "theirs"
-  await pauseTyping()
-  return view
-}
+describe("typed source refused over another change of the same lines", () => {
+  /** The source view beside the app's messages, with `mine` being refused over `theirs`. */
+  async function openRefusing() {
+    render(<ReplacedTexts />)
+    const view = await openEditor()
+    await press("Show the source")
+    vi.useFakeTimers()
+    const write = heldWrite()
+    type("mine")
+    await pauseTyping()
+    mocks.disk = "theirs"
+    return { view, refuse: () => write.refuse(REFUSED) }
+  }
 
-it("does not store text typed while a write was being refused", async () => {
-  await openEditor()
-  await press("Show the source")
-  vi.useFakeTimers()
-  const write = heldWrite()
-  type("mine")
-  await pauseTyping()
-  type("mine!")
-  mocks.disk = "theirs"
-  await write.refuse(new ApiError("The file changed on disk", 409))
-  await pauseTyping()
-  expect(mocks.write).toHaveBeenCalledTimes(1)
-  expect(source()).toHaveValue("mine!")
+  it("gives way to the other text, and typing goes on from there", async () => {
+    const { refuse } = await openRefusing()
+    // Typed before the refusal arrived
+    type("mine!")
+    await refuse()
+    await pauseTyping()
+    expect(source()).toHaveValue("theirs")
+    expect(offered()).toEqual(["mine!"])
+    expect(mocks.write).toHaveBeenCalledTimes(1)
+
+    mocks.write.mockResolvedValue("theirs, more")
+    type("theirs, more")
+    await pauseTyping()
+    expect(mocks.write).toHaveBeenLastCalledWith("/a.md", "theirs, more", "theirs")
+    await press("Close message")
+  })
+
+  it("stays offered after the editor closed, until the user copies or closes it", async () => {
+    const { view, refuse } = await openRefusing()
+    await act(async () => view.unmount())
+    await refuse()
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_600_000) })
+    expect(offered()).toEqual(["mine"])
+
+    mocks.copy.mockRejectedValueOnce(new Error("denied"))
+    await press("Copy")
+    expect(offered()).toEqual(["mine"])
+    mocks.copy.mockResolvedValueOnce(undefined)
+    await press("Could not copy, select the text instead")
+    expect(mocks.copy).toHaveBeenLastCalledWith("mine")
+    expect(offered()).toEqual([])
+  })
+
+  it("stays offered beside a later one", async () => {
+    const { refuse } = await openRefusing()
+    await refuse()
+    const second = heldWrite()
+    type("mine again")
+    await pauseTyping()
+    mocks.disk = "theirs again"
+    await second.refuse(REFUSED)
+    expect(offered()).toEqual(["mine", "mine again"])
+    await act(async () => { for (const button of screen.getAllByRole("button", { name: "Close message" })) fireEvent.click(button) })
+    expect(offered()).toEqual([])
+  })
+
+  it("stays in the editor, still unsaved, while the other text cannot be read", async () => {
+    const { refuse } = await openRefusing()
+    mocks.areReadsRefused = true
+    await refuse()
+    expect(source()).toHaveValue("mine")
+    expect(offered()).toEqual([])
+    mocks.areReadsRefused = false
+    mocks.write.mockRejectedValueOnce(REFUSED)
+    await act(async () => { expect(await saveOpenDocument("/a.md")).toBe(true) })
+    expect(mocks.write).toHaveBeenLastCalledWith("/a.md", "mine", "text")
+    expect(offered()).toEqual(["mine"])
+    await press("Close message")
+  })
 })
 
-it("never replaces the other text by showing the page, moving the document or closing", async () => {
-  const view = await openRefused()
-  await press("Show the page")
-  expect(source()).toHaveValue("mine")
-  await act(async () => { expect(await saveOpenDocument("/a.md")).toBe(false) })
-  await act(async () => view.unmount())
-  expect(mocks.write).toHaveBeenCalledTimes(1)
+it.each([
+  ["a\nTHEIRS\nz", "a\nmine\nz", "mine"],
+  ["a\nTHEIRS\nz", "a\nmine\nmore\nz", "mine\nmore"],
+  ["a\nTHEIRS\nz", "a\nz", ""],
+  ["a\na", "a\na\na", "a"],
+])("offers only the lines that differ: %j over %j", (theirs, mine, replaced) => {
+  expect(linesReplacedBy(theirs, mine)).toBe(replaced)
 })
 
 it("saves once after the last key", async () => {

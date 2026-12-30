@@ -34,14 +34,14 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePreviewEdits`](#interface-usePreviewEdits) | function | ×2 | ×2 | The text a preview shows and its `edit` handler, which changes with the callbacks passed in. | `src/frontend/features/editor/usePreviewEdits.ts:43-105` |
+| [`usePreviewEdits`](#interface-usePreviewEdits) | function | ×2 | ×2 | The text a preview shows and its `edit` handler, which changes with the callbacks passed in. | `src/frontend/features/editor/usePreviewEdits.ts:45-111` |
 
 <a id="interface-usePreviewEdits"></a>
 
-**`usePreviewEdits`** · `src/frontend/features/editor/usePreviewEdits.ts:43-105` · function · ×2 files · ×2 uses
+**`usePreviewEdits`** · `src/frontend/features/editor/usePreviewEdits.ts:45-111` · function · ×2 files · ×2 uses
 
 ```ts
-export function usePreviewEdits({ text: storedText, unsaved = null, editUnsaved = hasNoNeovim, write, refresh, report }: PreviewEditsOptions)
+export function usePreviewEdits({ text: storedText, unsaved = null, editUnsaved = hasNoNeovim, write, refresh, report, onRefused }: PreviewEditsOptions)
 ```
 
 The text a preview shows and its `edit` handler, which changes with the callbacks passed in.

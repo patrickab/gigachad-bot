@@ -7,7 +7,7 @@ import { ArrowDownToLine, TerminalSquare } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { ThreadItem } from "@/lib/client"
 import { injectedContextLabel, poolMessageOf } from "@/lib/domain/threads"
-import { ContextRow } from "./PrunedContext"
+import { ContextRow } from "./ContextRow"
 
 /** Null when there is nothing to expand to: an ended process whose output is unknown. */
 function expandedContent(item: Extract<ThreadItem, { kind: "contextInjected" }>): ReactNode {

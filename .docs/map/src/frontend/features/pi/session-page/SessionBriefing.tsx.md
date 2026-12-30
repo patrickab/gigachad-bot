@@ -26,6 +26,7 @@ Facts:
 - [`src/frontend/features/pi/session-page/openBriefings.ts`](openBriefings.ts.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../threads/threadWorkspace.ts.md)
+- [`src/frontend/hooks/useElementSize.ts`](../../../hooks/useElementSize.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../../hooks/useEventListener.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
@@ -40,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BriefingChevron`](#interface-BriefingChevron) | function | ×1 | ×1 | Nothing for a thread that never reported: a plain chat stays one. | `src/frontend/features/pi/session-page/SessionBriefing.tsx:28-68` |
-| [`UnfoldedBriefing`](#interface-UnfoldedBriefing) | function | ×1 | ×1 | The unfolded briefing, above everything else on the composer. | `src/frontend/features/pi/session-page/SessionBriefing.tsx:71-79` |
+| [`BriefingChevron`](#interface-BriefingChevron) | function | ×1 | ×1 | Nothing for a thread that never reported: a plain chat stays one. | `src/frontend/features/pi/session-page/SessionBriefing.tsx:29-69` |
+| [`UnfoldedBriefing`](#interface-UnfoldedBriefing) | function | ×1 | ×1 | The unfolded briefing, above everything else on the composer and as wide as the turn cards of the chat's `column`. It… | `src/frontend/features/pi/session-page/SessionBriefing.tsx:75-84` |
 
 <a id="interface-BriefingChevron"></a>
 
-**`BriefingChevron`** · `src/frontend/features/pi/session-page/SessionBriefing.tsx:28-68` · function · ×1 files · ×1 uses
+**`BriefingChevron`** · `src/frontend/features/pi/session-page/SessionBriefing.tsx:29-69` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BriefingChevron({ threadId }: { threadId: string })
@@ -57,10 +58,11 @@ Nothing for a thread that never reported: a plain chat stays one.
 
 <a id="interface-UnfoldedBriefing"></a>
 
-**`UnfoldedBriefing`** · `src/frontend/features/pi/session-page/SessionBriefing.tsx:71-79` · function · ×1 files · ×1 uses
+**`UnfoldedBriefing`** · `src/frontend/features/pi/session-page/SessionBriefing.tsx:75-84` · function · ×1 files · ×1 uses
 
 ```tsx
-export function UnfoldedBriefing({ threadId, brainstormRef }: { threadId: string; brainstormRef: BrainstormRef })
+export function UnfoldedBriefing({ threadId, brainstormRef, column }: { threadId: string; brainstormRef: BrainstormRef; column: HTMLElement | null })
 ```
 
-The unfolded briefing, above everything else on the composer.
+The unfolded briefing, above everything else on the composer and as wide as the turn cards of the chat's `column`.
+It floats, so the dock keeps its height and the chat its place.

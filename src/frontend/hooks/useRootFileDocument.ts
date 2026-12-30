@@ -32,6 +32,8 @@ interface RootFileDocumentOptions<T> {
   readBackAfterSave?: boolean
   /** Called with a text the file got from elsewhere and the last loaded or saved value it replaces, also while an unsaved edit keeps it from being shown. */
   onFollowed?: (incoming: T, path: string, replaced: T | null) => void
+  /** Let the stored text win over an edit it refuses: it is shown, the save resolves and this gets the dropped edit. Without it a refused edit stays unsaved and its save rejects. */
+  onReplaced?: (dropped: T, stored: T) => void
 }
 
 /** Whether a write failed because the store holds text it cannot merge with the written one. */
@@ -135,7 +137,7 @@ function shownFile<T>(path: string, earlier: FileSession<T>[]): ShownFile<T> {
  * - While `loadError` is set, and before the first read, every save rejects and writes nothing. `reload` and the next change of the file try again
  * - Another `path` loads that file. An unsaved edit stays with its own file and is back when its path is
  */
-export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, followsRename = false, readBackAfterSave = false, onFollowed }: RootFileDocumentOptions<T>) {
+export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, followsRename = false, readBackAfterSave = false, onFollowed, onReplaced }: RootFileDocumentOptions<T>) {
   const [shown, setShown] = useState<ShownFile<T>>(() => shownFile(path, []))
   if (shown.path !== path) setShown(followsRename ? { ...shown, path } : shownFile(path, shown.sessions))
   const { session } = shown
@@ -227,11 +229,23 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, f
     show()
   }, [session, path, codec, show, reportFollowed])
 
+  /** Show the stored text in place of the unsaved edit, which goes to `report`. Rejects and keeps the edit when it cannot be read. */
+  const yieldToStored = useCallback(async (report: (dropped: T, stored: T) => void) => {
+    const text = await loadFileViewerText(path)
+    const stored = codec.parse(text)
+    const dropped = session.hasUnsavedEdit ? session.value : null
+    reportFollowed(stored)
+    session.showLoaded(stored, codec.serialize(stored), text)
+    show()
+    if (dropped !== null) report(dropped, stored)
+  }, [session, path, codec, show, reportFollowed])
+
   const persistNow = useCallback(async (next: T, text: string, base: string) => {
     let answered: string | void
     try {
       answered = await write(text, base)
     } catch (error) {
+      if (isRefusedOverStored(error) && onReplaced) return yieldToStored(onReplaced)
       // When the refusing text cannot be read either, the old base stays and the next save is refused again
       if (isRefusedOverStored(error)) await rebaseOnStored().catch(() => {})
       throw error
@@ -246,7 +260,7 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, f
       else session.showLoaded(parsed, stored)
     }
     show()
-  }, [session, write, path, codec, readBackAfterSave, show, rebaseOnStored])
+  }, [session, write, path, codec, readBackAfterSave, show, rebaseOnStored, yieldToStored, onReplaced])
 
   /** The value as last loaded or saved, null before the first load. */
   const saved = useCallback(() => session.saved.value, [session])

@@ -46,20 +46,23 @@ export function BriefingPanel({ threadId, brainstormRef }: { threadId: string; b
   const { brainstorm } = useBrainstorm(isLinked ? brainstormRef : null, null)
   const latest = log?.entries.at(0)
   return (
-    <section aria-label="Briefing" className="mb-1 max-h-[55vh] overflow-y-auto rounded-xl border border-divider bg-paper px-4 py-3">
-      <ErrorText>{error}</ErrorText>
-      {!log && !error && <Spinner label="Loading the briefing" />}
-      {latest && (
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="text-pretty text-sm font-medium leading-snug text-ink">{latest.status}</h2>
-          {row && <IconButton icon={History} label="Session log" className={cn(LIBRARY_ICON_CLASS, "-mr-1 -mt-1 shrink-0")} onClick={() => showSessionLog(row)} />}
-        </div>
-      )}
-      {latest?.done && <div className="mt-1 text-sm text-ink-muted"><LaTeXMarkdown content={latest.done} compact /></div>}
-      {open.map((decision) => (
-        <Decision key={decision.code} decision={decision} threadId={threadId}
-          link={decision.about && <RecordLink id={decision.about} title={titleOf(brainstorm, decision.about)} brainstormRef={brainstormRef} threadId={threadId} />} />
-      ))}
+    <section aria-label="Briefing" className="pointer-events-auto overflow-clip rounded-[var(--gc-turn-radius)] border border-composer-line bg-composer py-3.5 shadow-[var(--shadow-composer)]">
+      {/* Off the edge, so the round corners do not cut its scrollbar */}
+      <div className="mr-1.5 max-h-[55vh] overflow-y-auto pl-6 pr-4.5">
+        <ErrorText>{error}</ErrorText>
+        {!log && !error && <Spinner label="Loading the briefing" />}
+        {latest && (
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-pretty text-sm font-medium leading-snug text-ink">{latest.status}</h2>
+            {row && <IconButton icon={History} label="Session log" className={cn(LIBRARY_ICON_CLASS, "-mr-1 -mt-1 shrink-0")} onClick={() => showSessionLog(row)} />}
+          </div>
+        )}
+        {latest?.done && <div className="mt-1 text-sm text-ink-muted"><LaTeXMarkdown content={latest.done} compact /></div>}
+        {open.map((decision) => (
+          <Decision key={decision.code} decision={decision} threadId={threadId}
+            link={decision.about && <RecordLink id={decision.about} title={titleOf(brainstorm, decision.about)} brainstormRef={brainstormRef} threadId={threadId} />} />
+        ))}
+      </div>
     </section>
   )
 }

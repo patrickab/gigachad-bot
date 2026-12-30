@@ -2,6 +2,25 @@
 
 # 2026-12-30
 
+## feat(pi): calm the chat: card-wide briefing and no prune traces
+
+*Interactive session*
+
+- **Briefing:** as wide and round as a Q&A card, floats over the chat without moving it, in the composer's colour with stronger text. All of it can be selected: dragging over an option no longer picks it
+- **Pruned context:** no longer shown in the chat; pruned tool calls look like any other call
+- **Conflicts in Markdown:** when you and an agent change the same lines, the agent's text shows at once and you go on typing. A message keeps your replaced lines until you copy or close it, also after the file is closed
+- **`Ctrl+S`** no longer replaces an agent's text, and a conflict no longer pauses saving
+- **The new UI can go live:** the Markdown tab and the second press on a session had landed, but the production build failed on a type
+
+<details><summary>What changed</summary>
+
+- New `features/editor/ReplacedTexts.tsx`, shown once for the app; `useRootFileDocument` hands over the replaced text through `onReplaced`
+- Type annotation in `TextDocumentEditor.tsx` for TypeScript 5.9, which `next build` uses
+- Options in `DecisionCard.tsx` are `role="button"` elements, so their text can be selected
+- `PrunedContext.tsx` became `ContextRow.tsx`; the transcript leaves prunes out only when drawing
+
+</details>
+
 ## feat(workbench): edit Markdown in one tab beside its chat
 
 *Interactive session*

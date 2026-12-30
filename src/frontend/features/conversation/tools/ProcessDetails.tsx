@@ -27,10 +27,9 @@ export function ProcessSummary({ messageCount, toolCallCount }: { messageCount: 
   )
 }
 
-/** `children` renders only while expanded, `folded` below the toggle only while not; `forceOpen` holds it open. */
-export function ProcessDetails({ messageCount, toolCallCount, forceOpen = false, folded, children }: { messageCount: number; toolCallCount: number; forceOpen?: boolean; folded?: ReactNode; children: () => ReactNode }): JSX.Element {
-  const [toggled, setExpanded] = useState(false)
-  const expanded = toggled || forceOpen
+/** `children` renders only while expanded, `folded` below the toggle only while not. */
+export function ProcessDetails({ messageCount, toolCallCount, folded, children }: { messageCount: number; toolCallCount: number; folded?: ReactNode; children: () => ReactNode }): JSX.Element {
+  const [expanded, setExpanded] = useState(false)
   const contentId = useId()
 
   return (

@@ -34,18 +34,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProcessDetails`](#interface-ProcessDetails) | function | ×1 | ×2 | `children` renders only while expanded, `folded` below the toggle only while not; `forceOpen` holds it open. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-53` |
+| [`ProcessDetails`](#interface-ProcessDetails) | function | ×1 | ×2 | `children` renders only while expanded, `folded` below the toggle only while not. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-52` |
 | [`ProcessSummary`](#interface-ProcessSummary) | function | ×1 | ×1 | A collapsed turn's counts alone, with nothing to open. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:21-28` |
 
 <a id="interface-ProcessDetails"></a>
 
-**`ProcessDetails`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-53` · function · ×1 files · ×2 uses
+**`ProcessDetails`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-52` · function · ×1 files · ×2 uses
 
 ```tsx
-export function ProcessDetails({ messageCount, toolCallCount, forceOpen = false, folded, children }: { messageCount: number; toolCallCount: number; forceOpen?: boolean; folded?: ReactNode; children: () => ReactNode }): JSX.Element
+export function ProcessDetails({ messageCount, toolCallCount, folded, children }: { messageCount: number; toolCallCount: number; folded?: ReactNode; children: () => ReactNode }): JSX.Element
 ```
 
-`children` renders only while expanded, `folded` below the toggle only while not; `forceOpen` holds it open.
+`children` renders only while expanded, `folded` below the toggle only while not.
 
 <a id="interface-ProcessSummary"></a>
 

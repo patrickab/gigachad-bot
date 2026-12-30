@@ -103,8 +103,8 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×103 | ×328 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×47 | ×76 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
-| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×40 | ×82 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
+| [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×46 | ×75 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
+| [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×41 | ×83 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×31 | ×40 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
 | [`LoadingPlaceholder`](components/ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`FloatingWindow`](components/ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×16 | ×36 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
@@ -428,7 +428,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
 ```
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×47 files · ×76 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×46 files · ×75 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -436,7 +436,7 @@ export const LaTeXMarkdown
 
 Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`.
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×40 files · ×82 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×41 files · ×83 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)

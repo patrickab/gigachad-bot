@@ -26,11 +26,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`copyText`](#interface-copyText) | function | ×11 | ×11 | Rejects when the text could not be copied. | `src/frontend/packages/chat-ui/src/copyText.ts:4-12` |
+| [`copyText`](#interface-copyText) | function | ×12 | ×12 | Rejects when the text could not be copied. | `src/frontend/packages/chat-ui/src/copyText.ts:4-12` |
 
 <a id="interface-copyText"></a>
 
-**`copyText`** · `src/frontend/packages/chat-ui/src/copyText.ts:4-12` · function · ×11 files · ×11 uses
+**`copyText`** · `src/frontend/packages/chat-ui/src/copyText.ts:4-12` · function · ×12 files · ×12 uses
 
 ```ts
 export async function copyText(text: string): Promise<void>

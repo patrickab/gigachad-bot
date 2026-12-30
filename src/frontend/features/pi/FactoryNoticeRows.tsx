@@ -8,7 +8,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { factoryNoticesLabel, hasWaveSummary, type FactoryNotice } from "@/lib/domain/factoryNotices"
 import { cn } from "@/lib/utils"
-import { holdInPlace } from "./PrunedContext"
+import { holdInPlace } from "./ContextRow"
 
 /** `title` names the wave where no row above does. */
 export function WaveSummary({ title, text }: { title?: string; text: string }) {

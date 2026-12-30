@@ -31,6 +31,7 @@ Provides:
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/MarkdownEditor.tsx`](../../features/editor/MarkdownEditor.tsx.md)
 - [`src/frontend/features/editor/OCRPanel.tsx`](../../features/editor/OCRPanel.tsx.md)
+- [`src/frontend/features/editor/ReplacedTexts.tsx`](../../features/editor/ReplacedTexts.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
@@ -70,11 +71,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×49 | ×98 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
+| [`IconButton`](#interface-IconButton) | function | ×50 | ×99 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×49 files · ×98 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×50 files · ×99 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)

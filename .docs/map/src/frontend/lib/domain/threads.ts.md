@@ -112,8 +112,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×19 | ×96 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-206` |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×19 | ×47 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:236` |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×18 | ×86 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-206` |
 | [`ModelRef`](#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:78` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:75` |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:269` |
@@ -216,16 +216,6 @@ Facts:
 | [`ThreadWidgetError`](#interface-ThreadWidgetError) | interface | ×0 | ×0 | A script error of a widget; pending until the thread's next message takes it to the agent. | `src/frontend/lib/domain/threads.ts:413-417` |
 | [`clampThinking`](#interface-clampThinking) | function | ×0 | ×0 | `level` if `levels` offers it, else medium, else the highest offered; unchanged when `levels` is empty. | `src/frontend/lib/domain/threads.ts:305-308` |
 
-<a id="interface-ThreadItem"></a>
-
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-206` · type · ×19 files · ×96 uses
-
-```ts
-export type ThreadItem
-```
-
-One item of a transcript as every agent view shows it, whatever harness ran the thread.
-
 <a id="interface-ThreadSummary"></a>
 
 **`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:236` · type · ×19 files · ×47 uses
@@ -239,6 +229,16 @@ A thread as lists and headers show it.
 - `harnessSessionId` is the harness's own id of the session, null until the harness started it
 - `isSupervisor`: it started a factory wave
 - `imported` is set for a thread made from an old Pi or OMP session
+
+<a id="interface-ThreadItem"></a>
+
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-206` · type · ×18 files · ×86 uses
+
+```ts
+export type ThreadItem
+```
+
+One item of a transcript as every agent view shows it, whatever harness ran the thread.
 
 <a id="interface-ModelRef"></a>
 

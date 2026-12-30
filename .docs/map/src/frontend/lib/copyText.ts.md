@@ -26,6 +26,7 @@ Facts:
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../components/content/markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/diagram/PictureFrame.tsx`](../components/diagram/PictureFrame.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../features/editor/NeovimEditor.tsx.md)
+- [`src/frontend/features/editor/ReplacedTexts.tsx`](../features/editor/ReplacedTexts.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../features/editor/ShellTerminal.tsx.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../features/editor/diff/useReviewSession.ts.md)
 - [`src/frontend/features/sharing/ShareButton.tsx`](../features/sharing/ShareButton.tsx.md)
@@ -36,10 +37,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`copyText`](../packages/chat-ui/src/copyText.ts.md#interface-copyText) | re-export | ×8 | ×9 | from src/frontend/packages/chat-ui/src/copyText.ts | `src/frontend/lib/copyText.ts:2` |
+| [`copyText`](../packages/chat-ui/src/copyText.ts.md#interface-copyText) | re-export | ×9 | ×10 | from src/frontend/packages/chat-ui/src/copyText.ts | `src/frontend/lib/copyText.ts:2` |
 
 <a id="interface-copyText"></a>
 
-**`copyText`** · `src/frontend/lib/copyText.ts:2` · re-export · ×8 files · ×9 uses
+**`copyText`** · `src/frontend/lib/copyText.ts:2` · re-export · ×9 files · ×10 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/copyText.ts`](../packages/chat-ui/src/copyText.ts.md#interface-copyText)

@@ -119,13 +119,13 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×19 | ×63 |  | `src/frontend/lib/client/state/liveThread.ts:26-41` |
 | [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×17 | ×22 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×17 | ×22 |  | `src/frontend/lib/client/state/liveThread.ts:87-94` |
-| [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×14 | ×60 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
+| [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×50 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | re-export | ×12 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:4` |
 | [`fileViewerRawUrl`](client/urls.ts.md#interface-fileViewerRawUrl) | function | ×12 | ×15 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:48-51` |
 | [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×11 | ×50 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×11 | ×50 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:23-31` |
-| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×11 | ×18 |  | `src/frontend/lib/client/api/fileroots.ts:80-83` |
-| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×18 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
+| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×11 | ×19 |  | `src/frontend/lib/client/api/fileroots.ts:80-83` |
+| [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×19 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×13 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`FACTORY_VIEWS`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×7 | ×12 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
 | [`FACTORY_VIEWS`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×7 | ×12 |  | `src/frontend/lib/client/state/factoryViews.ts:38-67` |
@@ -976,7 +976,7 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThre
 export function liveThread(threadId: string): LiveThread
 ```
 
-**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×14 files · ×60 uses
+**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×13 files · ×50 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ThreadItem)
 
@@ -1004,13 +1004,13 @@ export interface SessionRow
 
 One row of a session list: a thread.
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:80-83` · function · ×11 files · ×18 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:80-83` · function · ×11 files · ×19 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
 ```
 
-**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:9` · re-export · ×11 files · ×18 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:9` · re-export · ×11 files · ×19 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](client/api/fileroots.ts.md#interface-loadFileViewerText)
 

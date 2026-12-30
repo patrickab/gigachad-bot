@@ -148,12 +148,12 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | --- | --- | --- | --- | --- | --- |
 | [`cn`](lib/utils.ts.md#interface-cn) | function | ×166 | ×458 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×72 | ×96 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
-| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×48 | ×78 |  | `src/frontend/lib/paths.ts:3-6` |
+| [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×49 | ×79 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×48 | ×66 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×32 | ×56 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | function | ×32 | ×56 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
+| [`createStore`](lib/store.ts.md#interface-createStore) | function | ×24 | ×35 |  | `src/frontend/lib/store.ts:10-24` |
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×23 | ×109 |  | `src/frontend/lib/domain/types.ts:14-33` |
-| [`createStore`](lib/store.ts.md#interface-createStore) | function | ×23 | ×34 |  | `src/frontend/lib/store.ts:10-24` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | re-export | ×23 | ×39 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | function | ×23 | ×39 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
 | [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×75 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
@@ -176,10 +176,10 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`formatDuration`](lib/domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`isInside`](lib/paths.ts.md#interface-isInside) | function | ×15 | ×24 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
 | [`useDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×14 | ×19 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:121-125` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×59 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×13 | ×59 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-206` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×13 | ×37 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
 | [`FactoryTask`](lib/domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×49 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×12 | ×49 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-206` |
 | [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | type | ×12 | ×21 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:236` |
 | [`shortPath`](lib/paths.ts.md#interface-shortPath) | function | ×12 | ×20 |  | `src/frontend/lib/paths.ts:14-16` |
 | [`useUserSetting`](lib/settings/userSettings.ts.md#interface-useUserSetting) | function | ×12 | ×18 |  | `src/frontend/lib/settings/userSettings.ts:210-213` |
@@ -191,8 +191,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`fileViewerRawUrl`](lib/client/urls.ts.md#interface-fileViewerRawUrl) | function | ×11 | ×14 | Direct URL to a file's raw bytes (images, PDFs), usable as an `&lt;img>`/PDF src; a new `version` makes the browser read a… | `src/frontend/lib/client/urls.ts:48-51` |
 | [`isKeyOwnedByTarget`](lib/utils.ts.md#interface-isKeyOwnedByTarget) | function | ×11 | ×12 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
 | [`kindOf`](lib/paths.ts.md#interface-kindOf) | function | ×11 | ×14 |  | `src/frontend/lib/paths.ts:50-56` |
-| [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×11 | ×18 |  | `src/frontend/lib/client/api/fileroots.ts:80-83` |
-| [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×18 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
+| [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | function | ×11 | ×19 |  | `src/frontend/lib/client/api/fileroots.ts:80-83` |
+| [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×19 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`AgentType`](lib/factory-answers/answers.ts.md#interface-AgentType) | type | ×10 | ×23 |  | `src/frontend/lib/factory-answers/answers.ts:786` |
 | [`FactoryWaveRow`](lib/domain/factory.ts.md#interface-FactoryWaveRow) | type | ×10 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`isEditableTarget`](lib/utils.ts.md#interface-isEditableTarget) | function | ×10 | ×10 |  | `src/frontend/lib/utils.ts:30-34` |
@@ -202,11 +202,11 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`ThreadWorkspace`](lib/domain/threads.ts.md#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:269` |
 | [`WorkGraph`](lib/factory-answers/generated-answers.ts.md#interface-WorkGraph) | re-export | ×9 | ×16 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`WorkGraph`](lib/factory-answers/generated-answers.ts.md#interface-WorkGraph) | type | ×9 | ×16 |  | `src/frontend/lib/factory-answers/generated-answers.ts:248-250` |
+| [`copyText`](packages/chat-ui/src/copyText.ts.md#interface-copyText) | re-export | ×9 | ×10 | from src/frontend/packages/chat-ui/src/copyText.ts | `src/frontend/lib/copyText.ts:2` |
 | [`prefersReducedMotion`](lib/utils.ts.md#interface-prefersReducedMotion) | function | ×9 | ×12 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`ModelRef`](lib/domain/threads.ts.md#interface-ModelRef) | type | ×8 | ×19 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:78` |
 | [`ProjectDocument`](lib/domain/projects.ts.md#interface-ProjectDocument) | type | ×8 | ×17 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
 | [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×13 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
-| [`copyText`](packages/chat-ui/src/copyText.ts.md#interface-copyText) | re-export | ×8 | ×9 | from src/frontend/packages/chat-ui/src/copyText.ts | `src/frontend/lib/copyText.ts:2` |
 | [`isDiskPath`](lib/paths.ts.md#interface-isDiskPath) | constant | ×8 | ×12 | A relative path like `project/notes.md` is a stored key, not a file on disk. | `src/frontend/lib/paths.ts:64` |
 | [`EdgeStyle`](lib/domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
 | [`FACTORY_VIEWS`](lib/client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×7 | ×12 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
@@ -1527,7 +1527,7 @@ export function errorMessage(cause: unknown, fallback: string): string
 
 `fallback` unless `cause` is an `Error` with a non-empty message.
 
-**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×48 files · ×78 uses
+**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×49 files · ×79 uses
 
 ```ts
 export function baseName(path: string): string
@@ -1551,16 +1551,16 @@ export function cancelInteraction(name: InteractionName): void
 
 Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came.
 
+**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×24 files · ×35 uses
+
+```ts
+export function createStore<T>(initial: T): Store<T>
+```
+
 **`Attachment`** · `src/frontend/lib/domain/types.ts:14-33` · interface · ×23 files · ×109 uses
 
 ```ts
 export interface Attachment
-```
-
-**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×23 files · ×34 uses
-
-```ts
-export function createStore<T>(initial: T): Store<T>
 ```
 
 **`interactionPainted`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×23 files · ×39 uses
@@ -1708,18 +1708,6 @@ export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) =
 
 The value and its setter, in sync across components and tabs.
 
-**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×13 files · ×59 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadItem)
-
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-206` · type · ×13 files · ×59 uses
-
-```ts
-export type ThreadItem
-```
-
-One item of a transcript as every agent view shows it, whatever harness ran the thread.
-
 **`isRecord`** · `src/frontend/lib/utils.ts:75-77` · function · ×13 files · ×37 uses
 
 ```ts
@@ -1735,6 +1723,18 @@ export type FactoryTask
 ```
 
 A row of `tasks.list`.
+
+**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×12 files · ×49 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadItem)
+
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-206` · type · ×12 files · ×49 uses
+
+```ts
+export type ThreadItem
+```
+
+One item of a transcript as every agent view shows it, whatever harness ran the thread.
 
 **`ThreadSummary`** · `src/frontend/lib/domain/threads.ts:236` · type · ×12 files · ×21 uses
 
@@ -1812,13 +1812,13 @@ True for key events typed into an element that takes every key while focused (`d
 export function kindOf(path: string): FileKind
 ```
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:80-83` · function · ×11 files · ×18 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:80-83` · function · ×11 files · ×19 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
 ```
 
-**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:9` · re-export · ×11 files · ×18 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/index.ts:9` · re-export · ×11 files · ×19 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText)
 
@@ -1881,6 +1881,10 @@ Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](lib/factory
 export type WorkGraph
 ```
 
+**`copyText`** · `src/frontend/lib/copyText.ts:2` · re-export · ×9 files · ×10 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/copyText.ts`](packages/chat-ui/src/copyText.ts.md#interface-copyText)
+
 **`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×9 files · ×12 uses
 
 ```ts
@@ -1910,10 +1914,6 @@ A PDF's extraction, listed in a project, names the PDF's path in `extraction_of`
 **`ThreadSummary`** · `src/frontend/lib/client/index.ts:29` · re-export · ×8 files · ×13 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadSummary)
-
-**`copyText`** · `src/frontend/lib/copyText.ts:2` · re-export · ×8 files · ×9 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/copyText.ts`](packages/chat-ui/src/copyText.ts.md#interface-copyText)
 
 **`isDiskPath`** · `src/frontend/lib/paths.ts:64` · constant · ×8 files · ×12 uses
 

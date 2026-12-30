@@ -45,13 +45,13 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BriefingChevron`](session-page/SessionBriefing.tsx.md#interface-BriefingChevron) | function | ×1 | ×1 | Nothing for a thread that never reported: a plain chat stays one. | `src/frontend/features/pi/session-page/SessionBriefing.tsx:28-68` |
-| [`UnfoldedBriefing`](session-page/SessionBriefing.tsx.md#interface-UnfoldedBriefing) | function | ×1 | ×1 | The unfolded briefing, above everything else on the composer. | `src/frontend/features/pi/session-page/SessionBriefing.tsx:71-79` |
+| [`BriefingChevron`](session-page/SessionBriefing.tsx.md#interface-BriefingChevron) | function | ×1 | ×1 | Nothing for a thread that never reported: a plain chat stays one. | `src/frontend/features/pi/session-page/SessionBriefing.tsx:29-69` |
+| [`UnfoldedBriefing`](session-page/SessionBriefing.tsx.md#interface-UnfoldedBriefing) | function | ×1 | ×1 | The unfolded briefing, above everything else on the composer and as wide as the turn cards of the chat's `column`. It… | `src/frontend/features/pi/session-page/SessionBriefing.tsx:75-84` |
 | [`sessionWorkView`](session-page/snapSessionLog.tsx.md#interface-sessionWorkView) | constant | ×1 | ×1 | The factory's companion: follows the session in front, so its `path` is "". | `src/frontend/features/pi/session-page/snapSessionLog.tsx:36-43` |
 | [`setBriefingOpen`](session-page/openBriefings.ts.md#interface-setBriefingOpen) | function | ×1 | ×1 |  | `src/frontend/features/pi/session-page/openBriefings.ts:6-10` |
 | [`showSessionLog`](session-page/snapSessionLog.tsx.md#interface-showSessionLog) | constant | ×1 | ×1 |  | `src/frontend/features/pi/session-page/snapSessionLog.tsx:45` |
 
-**`BriefingChevron`** · `src/frontend/features/pi/session-page/SessionBriefing.tsx:28-68` · function · ×1 files · ×1 uses
+**`BriefingChevron`** · `src/frontend/features/pi/session-page/SessionBriefing.tsx:29-69` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BriefingChevron({ threadId }: { threadId: string })
@@ -61,13 +61,14 @@ Nothing for a thread that never reported: a plain chat stays one.
 - Entering the thread unfolds a report the user has not written to since, once; reports that arrive while they chat only count up
 - Not while the harness asks or the last turn failed: the chat shows both
 
-**`UnfoldedBriefing`** · `src/frontend/features/pi/session-page/SessionBriefing.tsx:71-79` · function · ×1 files · ×1 uses
+**`UnfoldedBriefing`** · `src/frontend/features/pi/session-page/SessionBriefing.tsx:75-84` · function · ×1 files · ×1 uses
 
 ```tsx
-export function UnfoldedBriefing({ threadId, brainstormRef }: { threadId: string; brainstormRef: BrainstormRef })
+export function UnfoldedBriefing({ threadId, brainstormRef, column }: { threadId: string; brainstormRef: BrainstormRef; column: HTMLElement | null })
 ```
 
-The unfolded briefing, above everything else on the composer.
+The unfolded briefing, above everything else on the composer and as wide as the turn cards of the chat's `column`.
+It floats, so the dock keeps its height and the chat its place.
 
 **`sessionWorkView`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:36-43` · constant · ×1 files · ×1 uses
 

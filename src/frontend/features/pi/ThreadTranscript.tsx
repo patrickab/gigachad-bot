@@ -1,5 +1,5 @@
-// Draws a thread's items as turn cards with their tool rows, notices and folded or pruned context, for a live thread or a
-// read-only session file.
+// Draws a thread's items as turn cards with their tool rows, notices and folded context, for a live thread or a read-only
+// session file.
 // - Importing this module registers the item, tool and UI part renderers it draws with
 // - A turn is identified by the prompt that opens it. An unchanged turn stays the same object, so an event renders only the turn
 //   it changes: what a turn draws may depend only on that turn and on contexts and stores it subscribes to
@@ -15,7 +15,7 @@ import { PlotDraft } from "@/components/content/PlotDraft"
 import { Collapse } from "@/components/ui/Collapse"
 import { MessageAttachments } from "@/features/conversation/MessageAttachments"
 import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
-import { ConversationColumn, type ConversationColumnProps, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
+import { ConversationColumn, type ConversationColumnProps, type ConversationTurn } from "@/features/conversation/ConversationColumn"
 import { TurnAnswer, TurnQuestion } from "@/features/conversation/TurnQuestion"
 import "@/features/conversation/tools/CodemodeTool"
 import { ProcessDetails, ProcessSummary } from "@/features/conversation/tools/ProcessDetails"
@@ -36,7 +36,6 @@ import { FactoryNoticeRows, WaveSummary } from "./FactoryNoticeRows"
 import { InjectedContextRow } from "./InjectedContext"
 import "./ZettelkastenEdit"
 import { OpenFileContext } from "./openFile"
-import { createPrunedStore, PrunedBox, PrunedProvider, prunedIndex, PrunedSummaryRow, usePrunedStates, type PrunedState, type PrunedStore } from "./PrunedContext"
 import "./ShellOutput"
 import "./ThreadWidgets"
 import "./SubagentMessages"
@@ -54,6 +53,7 @@ type ToolCallItem = Extract<ThreadItem, { kind: "toolCall" }>
 const MAX_LABEL_LENGTH = 80
 /** Their calls stay between the texts, outside "Process details". */
 const ALWAYS_VISIBLE_TOOLS = new Set(["read"])
+const PRUNE_TOOL = "context_prune"
 
 /** Actions of a settled turn; an absent one shows no button. */
 export interface ThreadTurnActions {
@@ -164,27 +164,9 @@ function waveSummariesOf(item: ThreadItem): { title: string; text: string }[] {
   return notices.filter(hasWaveSummary).map(({ title, body }) => ({ title, text: body }))
 }
 
-/** By item id: the pruned calls, with their call id, and the reasoning of their messages. */
-type PrunedItems = ReadonlyMap<string, PrunedState & { callId?: string }>
-
-const NO_PRUNED_ITEMS: PrunedItems = new Map()
-
-/**
- * For each item id, the id of the item that starts its assistant message. Items carry no message id, so their order decides:
- * reasoning or text after anything else starts the next message.
- */
-function assistantMessageKeys(items: readonly ThreadItem[]): Map<string, string> {
-  const keys = new Map<string, string>()
-  let messageKey: string | undefined
-  let previous: ThreadItem | undefined
-  for (const item of items) {
-    const isMessageText = item.kind === "reasoning" || item.kind === "assistant"
-    const followsMessageText = previous?.kind === "reasoning" || previous?.kind === "assistant"
-    if (messageKey === undefined || (isMessageText && !followsMessageText)) messageKey = item.itemId
-    keys.set(item.itemId, messageKey)
-    previous = item
-  }
-  return keys
+/** `items` without the traces of pruned context, which tell the user nothing: a pruned call stays an ordinary one. */
+function withoutPrunes(items: readonly ThreadItem[]): ThreadItem[] {
+  return items.filter((item) => item.kind !== "contextPruned" && !(item.kind === "toolCall" && item.toolName === PRUNE_TOOL))
 }
 
 function toolImagesOf(item: ThreadItem): ThreadImage[] {
@@ -199,56 +181,6 @@ function sessionImages(items: readonly ThreadItem[]): Attachment[] {
     if (item.kind === "user") return item.images
     return isPlotCall(item) ? [] : toolImagesOf(item)
   }))
-}
-
-/**
- * `items` without the pruned ones whose summary is closed, except calls with images, of which only the images show.
- * `pruned` holds the state of every pruned item.
- */
-function usePrunedItems(items: ThreadItem[]): { items: ThreadItem[]; pruned: PrunedItems } {
-  const callIds = items.flatMap((item) => (item.kind === "toolCall" ? [item.callId] : []))
-  const states = usePrunedStates(callIds)
-  if (states.size === 0) return { items, pruned: NO_PRUNED_ITEMS }
-  const messageKeys = assistantMessageKeys(items)
-  const pruned = new Map<string, PrunedState & { callId?: string }>()
-  const stateByMessage = new Map<string, PrunedState>()
-  for (const item of items) {
-    const state = item.kind === "toolCall" ? states.get(item.callId) : undefined
-    if (!state || item.kind !== "toolCall") continue
-    pruned.set(item.itemId, { ...state, callId: item.callId })
-    const messageKey = messageKeys.get(item.itemId)!
-    if (!stateByMessage.has(messageKey)) stateByMessage.set(messageKey, state)
-  }
-  for (const item of items) {
-    const state = item.kind === "reasoning" ? stateByMessage.get(messageKeys.get(item.itemId)!) : undefined
-    if (state) pruned.set(item.itemId, state)
-  }
-  return { items: items.filter((item) => !isHiddenCall(item, pruned) || toolImagesOf(item).length > 0), pruned }
-}
-
-function isHiddenCall(item: ThreadItem, pruned: PrunedItems): boolean {
-  return pruned.get(item.itemId)?.open === false
-}
-
-/** `items` rendered in order, each run of pruned items of one summary in a dashed box. */
-function renderBoxed(items: ThreadItem[], pruned: PrunedItems, render: (item: ThreadItem) => ReactNode): ReactNode[] {
-  const rendered: ReactNode[] = []
-  let run: ThreadItem[] = []
-  const closeRun = () => {
-    if (run.length === 0) return
-    const callIds = run.flatMap((item) => pruned.get(item.itemId)?.callId ?? [])
-    rendered.push(<PrunedBox key={`pruned-${run[0].itemId}`} callIds={callIds}>{run.map(render)}</PrunedBox>)
-    run = []
-  }
-  for (const item of items) {
-    const state = pruned.get(item.itemId)
-    const isSameSummary = run.length > 0 && pruned.get(run[0].itemId)!.summaryId === state?.summaryId
-    if (!isSameSummary) closeRun()
-    if (state) run.push(item)
-    else rendered.push(render(item))
-  }
-  closeRun()
-  return rendered
 }
 
 const PreviewContext = createContext<(attachment: Attachment) => void>(() => {})
@@ -269,14 +201,9 @@ function CallImages({ calls }: { calls: readonly ThreadItem[] }) {
   )
 }
 
-/** The tool images of `items`, those of pruned calls in one box per summary. */
-function ToolImages({ items, pruned }: { items: readonly ThreadItem[]; pruned: PrunedItems }) {
-  const callsBySummary = Map.groupBy(items.filter((item) => toolImagesOf(item).length > 0), (item) => pruned.get(item.itemId)?.summaryId)
-  return [...callsBySummary].map(([summaryId, calls]) => {
-    const strip = <div className="mb-2"><CallImages calls={calls} /></div>
-    if (summaryId === undefined) return <Fragment key="shown">{strip}</Fragment>
-    return <PrunedBox key={summaryId} callIds={calls.flatMap((call) => pruned.get(call.itemId)?.callId ?? [])}>{strip}</PrunedBox>
-  })
+function ToolImages({ items }: { items: readonly ThreadItem[] }) {
+  const calls = items.filter((item) => toolImagesOf(item).length > 0)
+  return calls.length > 0 ? <div className="mb-2"><CallImages calls={calls} /></div> : null
 }
 
 function Fold({ icon: Icon, label, children }: { icon: LucideIcon; label: ReactNode; children: ReactNode }) {
@@ -328,10 +255,11 @@ function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext
       )
     }
     case "harness": return <Fragment key={item.itemId}>{renderHarnessItem(item, () => unrenderedHarnessItem(item, fileLinks))}</Fragment>
-    case "contextPruned": return <PrunedSummaryRow key={item.itemId} item={item} />
     case "contextInjected": return <InjectedContextRow key={item.itemId} item={item} />
     // Drawn between the turns, by `useFoldedTurns`
     case "contextFolded": return null
+    // Left out by `withoutPrunes`
+    case "contextPruned": return null
     case "notice": return <p key={item.itemId} className={item.level === "error" ? "my-1 text-xs text-danger" : "my-1 text-xs text-ink-muted"}>{item.text}</p>
     case "uiPart": return <Fragment key={item.itemId}>{renderUiPart(item, () => unrenderedUiPart(item))}</Fragment>
     case "user": return null
@@ -344,12 +272,10 @@ function processCounts(items: ThreadItem[]): { messageCount: number; toolCallCou
 }
 
 /** Text and tool images stay visible, each run of activity folds into "Process details"; a live turn keeps its last run open. */
-function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; context: ItemContext }) {
-  const { items, pruned } = usePrunedItems(allItems)
+function ThreadAnswer({ items, context }: { items: ThreadItem[]; context: ItemContext }) {
   const render = (item: ThreadItem) => renderItem(item, context)
   const rendered: ReactNode[] = []
   let activity: ThreadItem[] = []
-  let hiddenCalls: ThreadItem[] = []
   let notices: FactoryNotice[] = []
   let noticesKey = ""
   const flushNotices = () => {
@@ -358,23 +284,19 @@ function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; conte
   }
   const flush = (isLast: boolean) => {
     const group = activity
-    const hidden = hiddenCalls
     activity = []
-    hiddenCalls = []
-    if (group.length > 0 && context.live && isLast) rendered.push(...renderBoxed(group, pruned, render))
+    if (group.length > 0 && context.live && isLast) rendered.push(...group.map(render))
     else if (group.length > 0) {
       rendered.push(
         <ProcessDetails
           key={`activity-${group[0].itemId}`}
           {...processCounts(group)}
-          forceOpen={group.some((item) => pruned.has(item.itemId))}
-          folded={<ToolImages items={group} pruned={pruned} />}
+          folded={<ToolImages items={group} />}
         >
-          {() => renderBoxed(group, pruned, render)}
+          {() => group.map(render)}
         </ProcessDetails>,
       )
     }
-    if (hidden.length > 0) rendered.push(<ToolImages key={`images-${hidden[0].itemId}`} items={hidden} pruned={pruned} />)
   }
   for (const item of items) {
     const itemNotices = item.kind === "contextInjected" ? factoryNoticesOf(item) : null
@@ -385,16 +307,12 @@ function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; conte
       continue
     }
     flushNotices()
-    if (isHiddenCall(item, pruned)) {
-      hiddenCalls.push(item)
-      continue
-    }
     if (isActivity(item)) {
       activity.push(item)
       continue
     }
     flush(false)
-    rendered.push(...renderBoxed([item], pruned, render))
+    rendered.push(render(item))
   }
   flushNotices()
   flush(true)
@@ -410,13 +328,13 @@ function answerText(items: ThreadItem[]): string {
 }
 
 const ThreadTurnPreview = memo(function ThreadTurnPreview({ turn, fileLinks }: { turn: ThreadTurn; fileLinks: FileLinks }) {
-  const { items, pruned } = usePrunedItems(turn.items)
-  const process = items.filter((item) => isActivity(item) && !isHiddenCall(item, pruned))
+  const items = withoutPrunes(turn.items)
+  const process = items.filter(isActivity)
   const text = answerText(items)
   return (
     <TurnPreview tools={[]}>
       {process.length > 0 && <ProcessSummary {...processCounts(process)} />}
-      <ToolImages items={items} pruned={pruned} />
+      <ToolImages items={items} />
       {items.flatMap(waveSummariesOf).map((summary, index) => <WaveSummary key={index} {...summary} />)}
       {text && <LaTeXMarkdown content={previewHead(text, PREVIEW_HEAD_CHARS)} fileLinks={fileLinks} />}
     </TurnPreview>
@@ -434,7 +352,7 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
   /** The number of turns after the one keyed `key`, which an edit removes too. */
   laterTurnsOf: (key: string) => number
 }) {
-  const items = streaming ? [...turn.items, streaming] : turn.items
+  const items = withoutPrunes(streaming ? [...turn.items, streaming] : turn.items)
   const { prompt, live } = turn
   const context = { live, fileLinks, openFile }
   const forkCheckpoint = live ? undefined : forkCheckpointOf(turn.items)
@@ -502,47 +420,7 @@ function useFoldedTurns(items: ThreadItem[], turns: ThreadTurn[], reveal: Thread
     const shown = index === undefined ? undefined : rows.get(index)
     return shown?.map((fold) => <FoldRow key={fold.id} fold={fold} open={openFolds.has(fold.id)} onToggle={toggleFold} />)
   }
-  return { shownTurns, renderFoldRows, showTurn }
-}
-
-/** Reveals the turn of the first item `isTarget` takes and scrolls to the element `selector` finds. */
-type TurnJump = (isTarget: (item: ThreadItem) => boolean, selector: string) => void
-
-/**
- * `reveal` is the last jump, which opens the folds over its turn, until the search reveals another hit; else the search's.
- */
-function useTurnJumps(turns: readonly ThreadTurn[], showTurn: (turnIndex: number) => void, searchReveal: ThreadTranscriptSearch["reveal"]) {
-  const navigationRef = useRef({ turns, searchReveal })
-  useLayoutEffect(() => { navigationRef.current = { turns, searchReveal } }, [turns, searchReveal])
-  const jumpSeq = useRef(0)
-  const [jump, setJump] = useState<{ reveal: ConversationReveal; searchReveal: ThreadTranscriptSearch["reveal"] } | null>(null)
-  const jumpTo = useCallback<TurnJump>((isTarget, selector) => {
-    const { turns, searchReveal } = navigationRef.current
-    const turnIndex = turns.findIndex((turn) => turn.items.some(isTarget))
-    if (turnIndex < 0) return
-    showTurn(turnIndex)
-    // Negative: a search hit's seq counts up from 1, the column reveals once per seq
-    jumpSeq.current -= 1
-    const scroll = (root: HTMLElement) => {
-      const target = root.querySelector(selector)
-      target?.scrollIntoView({ block: "center", behavior: "instant" })
-      return target !== null
-    }
-    setJump({ searchReveal, reveal: { key: turns[turnIndex].key, seq: jumpSeq.current, scroll } })
-  }, [showTurn])
-  const reveal = jump && jump.searchReveal === searchReveal ? jump.reveal : searchReveal
-  return { reveal, jumpTo }
-}
-
-function usePrunedStore(turns: readonly ThreadTurn[], jumpTo: TurnJump): PrunedStore {
-  const [store] = useState(createPrunedStore)
-  const index = useMemo(() => prunedIndex(turns), [turns])
-  useLayoutEffect(() => store.setIndex(index), [store, index])
-  useLayoutEffect(() => store.setReveal((callId) => jumpTo(
-    (item) => item.kind === "toolCall" && item.callId === callId,
-    `[data-pruned-call~="${CSS.escape(callId)}"]`,
-  )), [store, jumpTo])
-  return store
+  return { shownTurns, renderFoldRows }
 }
 
 /** Alt+V switches the tab between cards and the agent's text, heard only while `isInteractive`. */
@@ -583,14 +461,11 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   const openFile = useCallback((path: string, line?: number) => fileLinks.open(resolveLocalFileHref(path, fileLinks.base) ?? path, line), [fileLinks])
   const [preview, setPreview] = useState<Attachment | null>(null)
   const lastTurn = turns.at(-1)
-  const { shownTurns, renderFoldRows, showTurn } = useFoldedTurns(items, turns, search?.reveal)
-  const { reveal, jumpTo } = useTurnJumps(turns, showTurn, search?.reveal)
-  const prunedStore = usePrunedStore(turns, jumpTo)
+  const { shownTurns, renderFoldRows } = useFoldedTurns(items, turns, search?.reveal)
   const laterTurnsOf = useLaterTurns(turns)
   const factoryView = useFactoryView(openFile, interactive)
   return (
     <PreviewContext.Provider value={setPreview}>
-    <PrunedProvider store={prunedStore}>
     <FactoryViewProvider value={factoryView}>
     <OpenFileContext.Provider value={fileLinks}>
       <ConversationColumn
@@ -607,14 +482,13 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
         </>}
         paddingBottom={paddingBottom}
         onColumnChange={onColumnChange}
-        reveal={reveal}
+        reveal={search?.reveal}
         onLoadEarlier={onLoadEarlier}
         scrollRef={search?.scrollRef}
         header={search?.header}
       />
     </OpenFileContext.Provider>
     </FactoryViewProvider>
-    </PrunedProvider>
     </PreviewContext.Provider>
   )
 }

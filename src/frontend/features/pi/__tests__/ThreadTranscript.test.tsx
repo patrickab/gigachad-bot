@@ -1,6 +1,6 @@
-// Tests how an agent thread's items are drawn as a conversation and where a jump scrolls.
-import { act, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+// Tests how an agent thread's items are drawn as a conversation.
+import { fireEvent, render, screen } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
 import { registerToolRenderer } from "@/features/conversation/tools/renderers"
 import type { ToolRun } from "@/features/conversation/tools/types"
 import type { Json, ThreadContextFold, ThreadItem, Transcript } from "@/lib/client"
@@ -19,14 +19,6 @@ function history(turnCount: number): ThreadItem[] {
 }
 
 const transcriptOf = (items: ThreadItem[]): Transcript => ({ items, streaming: null, status: "idle", dialog: null })
-
-/** The elements a jump scrolled into view, in order. */
-let scrolled: Element[] = []
-beforeEach(() => {
-  scrolled = []
-  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { scrolled.push(this) })
-})
-afterEach(() => { vi.restoreAllMocks() })
 
 describe("ThreadTranscript factory call", () => {
   it("shows the card the call's result carries in place of the plain row", () => {
@@ -219,42 +211,26 @@ describe("pruned context", () => {
     { kind: "assistant", itemId: "a1", text: "Done" },
   ]
 
-  it("hides the calls a summary covers and brings them back boxed, with a jump to them", () => {
-    const { container } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
-    // Only the call the agent still sees is counted, the pruned call's reasoning goes with it
-    expect(screen.getByText(/Process details/).textContent).toMatch(/1 message · 1 tool call$/)
-    const toggle = screen.getByRole("button", { name: "Pruned context · 1 tool call · ~1.21k → 5 tok" })
-
-    fireEvent.click(toggle)
-    expect(screen.getByText("Kept fact")).toBeTruthy()
-    const box = container.querySelector("[data-pruned-call~='c1']")
-    expect(box?.textContent).toMatch(/echo pruned-call/)
-    expect(box?.textContent).toMatch(/Thinking/)
-    expect(box?.textContent).not.toMatch(/echo kept-call/)
-
-    act(() => fireEvent.click(screen.getByRole("button", { name: "Show in 1 answer" })))
-    expect(scrolled).toContain(container.querySelector("[data-pruned-call~='c1']"))
-
-    fireEvent.click(toggle)
-    expect(container.querySelector("[data-pruned-call]")).toBeNull()
+  it("leaves no trace: its calls stay where they ran, the prune itself is not shown", () => {
+    const [prompt, reasoning, prunedCall, keptCall, summary, answer] = items
+    const pruneCall: ThreadItem = { ...bashCall("p1", "prune"), toolName: "context_prune" } as ThreadItem
+    render(<ThreadTranscript transcript={transcriptOf([prompt, reasoning, prunedCall, keptCall, pruneCall, summary, answer])} fileLinks={fileLinks} />)
+    expect(screen.queryByText(/prune/i)).toBeNull()
+    const details = screen.getByRole("button", { name: /Process details · 1 message · 2 tool calls$/ })
+    fireEvent.click(details)
+    expect(screen.getByText(/echo pruned-call/)).toBeTruthy()
+    expect(screen.queryByText("Kept fact")).toBeNull()
   })
 
-  it("jumps to a call in a folded turn, opening the fold that hides it", () => {
-    const [prompt, reasoning, prunedCall, keptCall, summary, answer] = items
+  it("keeps a fold whose range ends on it", () => {
+    const [prompt, , prunedCall, , summary] = items
     const foldedItems: ThreadItem[] = [
-      prompt, reasoning, prunedCall, keptCall,
-      { kind: "user", itemId: "u1", text: "Next prompt", images: [], contextLabels: [] }, summary, answer,
-      foldItem("fold-1", { ...fold("Setup", 0, 0), toItemId: keptCall.itemId }),
+      prompt, prunedCall, summary,
+      { kind: "user", itemId: "u1", text: "Next prompt", images: [], contextLabels: [] },
+      foldItem("fold-1", { ...fold("Setup", 0, 0), toItemId: summary.itemId }),
     ]
-    const { container } = render(<ThreadTranscript transcript={transcriptOf(foldedItems)} fileLinks={fileLinks} />)
-    fireEvent.click(screen.getByRole("button", { name: /^Pruned context/ }))
-    expect(container.querySelector("[data-pruned-call~='c1']")).toBeNull()
-
-    act(() => fireEvent.click(screen.getByRole("button", { name: "Show in 1 answer" })))
-    const call = container.querySelector("[data-pruned-call~='c1']")
-    expect(call).not.toBeNull()
-    expect(scrolled).toContain(call)
-    expect(screen.getByRole("button", { name: /Folded · Setup/ }).getAttribute("aria-expanded")).toBe("true")
+    render(<ThreadTranscript transcript={transcriptOf(foldedItems)} fileLinks={fileLinks} />)
+    expect(screen.getByRole("button", { name: /Folded · Setup/ })).toBeTruthy()
   })
 })
 
@@ -271,19 +247,6 @@ describe("tool images", () => {
     const { container } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
     expect(shownImages(container)).toEqual(["shot", "other"])
     fireEvent.click(screen.getByRole("button", { name: /Process details/ }))
-    expect(shownImages(container)).toEqual(["shot", "other"])
-  })
-
-  it("stay in a pruned box while the summary that covers their call is closed", () => {
-    const items: ThreadItem[] = [
-      prompt, call("shot", "browser"), call("other", "codemode"),
-      { kind: "contextPruned", itemId: "prune-1", callIds: ["shot", "other"], summary: "Fact", freedTokens: 10 }, answer,
-    ]
-    const { container } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
-    expect(screen.queryByText(/Process details/)).toBeNull()
-    expect(shownImages(container)).toEqual(["shot", "other"])
-    expect(container.querySelector("[data-pruned-call~='shot'] img")).toBeTruthy()
-    fireEvent.click(screen.getByRole("button", { name: /^Pruned context/ }))
     expect(shownImages(container)).toEqual(["shot", "other"])
   })
 

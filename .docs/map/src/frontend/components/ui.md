@@ -161,7 +161,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×106 | ×336 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×43 | ×88 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
+| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×44 | ×89 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×31 | ×40 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×16 | ×36 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
@@ -405,7 +405,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
 ```
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×43 files · ×88 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×44 files · ×89 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)

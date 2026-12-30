@@ -547,7 +547,7 @@ export function ThreadView({
             insertion={returned ?? insertion}
             onInserted={returned ? () => setReturned(null) : onInserted}
             leading={composerLeading?.(header)}
-            top={<UnfoldedBriefing threadId={threadId} brainstormRef={brainstormRef ?? { repo: cwd, store: cwd }} />}
+            top={<UnfoldedBriefing threadId={threadId} brainstormRef={brainstormRef ?? { repo: cwd, store: cwd }} column={column} />}
             trailing={<><BriefingChevron threadId={threadId} />{composerTrailing?.(header)}</>}
             onSubmit={submit}
             onAbort={interrupt}

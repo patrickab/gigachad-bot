@@ -28,7 +28,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
-- [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
+- [`src/frontend/features/pi/ContextRow.tsx`](ContextRow.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 

@@ -93,6 +93,18 @@ it("a picked option waits in the composer, another one replaces it, and picked a
   expect(labels()).toEqual([])
 })
 
+it("selecting an option's text does not pick it, a key does", async () => {
+  vi.useRealTimers()
+  render(<BriefingPanel threadId="t1" brainstormRef={BRAINSTORM} />)
+  const now = await waitFor(() => screen.getByRole("button", { name: /Now/ }))
+  window.getSelection()?.selectAllChildren(now)
+  fireEvent.click(now)
+  expect(stagedChips(piDraftKey("t1"))).toEqual([])
+  window.getSelection()?.removeAllRanges()
+  fireEvent.keyDown(now, { key: "Enter" })
+  expect(stagedChips(piDraftKey("t1"))).toHaveLength(1)
+})
+
 it("a picked option replaces the answer that a message taken back left in the draft", async () => {
   vi.useRealTimers()
   updateComposerDraft(piDraftKey("t1"), () => "And hurry\n\nD1 Ship it? → O1 Now")

@@ -80,7 +80,6 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`CompleteDraft`](conversation/composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×3 | ×4 |  | `src/frontend/features/conversation/composer/CompletionMenu.tsx:26` |
 | [`ComposerDock`](conversation/ComposerDock.tsx.md#interface-ComposerDock) | function | ×3 | ×6 | The composer `children` floating in `dock`'s column; every box in it must set `pointer-events-auto`. `animate` eases… | `src/frontend/features/conversation/ComposerDock.tsx:60-79` |
 | [`ConversationColumn`](conversation/ConversationColumn.tsx.md#interface-ConversationColumn) | function | ×3 | ×3 | Every turn as a card, open or collapsed to its header over a preview. | `src/frontend/features/conversation/ConversationColumn.tsx:160-604` |
-| [`ConversationReveal`](conversation/ConversationColumn.tsx.md#interface-ConversationReveal) | interface | ×3 | ×3 | A turn to mount, open, scroll to and hold in view, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:46-51` |
 | [`ConversationTurn`](conversation/ConversationColumn.tsx.md#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer. | `src/frontend/features/conversation/ConversationColumn.tsx:34-43` |
 | [`MessageAttachments`](conversation/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×3 | ×3 |  | `src/frontend/features/conversation/MessageAttachments.tsx:88` |
 | [`SendOutcome`](conversation/composer/ChatInput.tsx.md#interface-SendOutcome) | type | ×3 | ×8 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:40` |
@@ -92,6 +91,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`AttachmentPreview`](conversation/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×2 | ×2 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:118-128` |
 | [`ChatInput`](conversation/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:117-376` |
 | [`ComposerMessage`](conversation/composer/ChatInput.tsx.md#interface-ComposerMessage) | interface | ×2 | ×2 | A submitted draft. | `src/frontend/features/conversation/composer/ChatInput.tsx:29-38` |
+| [`ConversationReveal`](conversation/ConversationColumn.tsx.md#interface-ConversationReveal) | interface | ×2 | ×2 | A turn to mount, open, scroll to and hold in view, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:46-51` |
 | [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`PairedResult`](conversation/tools/DiffView.tsx.md#interface-PairedResult) | function | ×2 | ×3 | A tool's text output; `isError`: all of it is the error message. | `src/frontend/features/conversation/tools/DiffView.tsx:163-175` |
 | [`REPLY`](conversation/answerPassage.ts.md#interface-REPLY) | constant | ×2 | ×2 | Every answer is one document: the agent wrote them and finds the quote itself | `src/frontend/features/conversation/answerPassage.ts:8` |
@@ -122,7 +122,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`ComposerCompletion`](conversation/composer/CompletionMenu.tsx.md#interface-ComposerCompletion) | interface | ×1 | ×3 | Applying it replaces `from` to `to` of the draft with `insert`, caret at `from + caretOffset`. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:19-24` |
 | [`ConversationColumnProps`](conversation/ConversationColumn.tsx.md#interface-ConversationColumnProps) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/ConversationColumn.tsx:53-84` |
 | [`DraftPicker`](conversation/composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown instead of suggestions. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:100-107` |
-| [`ProcessDetails`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | `children` renders only while expanded, `folded` below the toggle only while not; `forceOpen` holds it open. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-53` |
+| [`ProcessDetails`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | `children` renders only while expanded, `folded` below the toggle only while not. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-52` |
 | [`ProcessSummary`](conversation/tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | A collapsed turn's counts alone, with nothing to open. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:21-28` |
 | [`ReferenceReads`](conversation/attachments.ts.md#interface-ReferenceReads) | type | ×1 | ×1 | Per path the fresh attachment, `"missing"` for a 404, null for any other failure. | `src/frontend/features/conversation/attachments.ts:12` |
 | [`SendWatch`](conversation/useConversationRecording.ts.md#interface-SendWatch) | interface | ×1 | ×1 | A view's wait for the message it sends and for its answer. | `src/frontend/features/conversation/useConversationRecording.ts:29-36` |
@@ -190,14 +190,6 @@ Every turn as a card, open or collapsed to its header over a preview.
 - The newest turn and a live one are open; a click opens or collapses the others
 - Opens at the end and follows it while the reader is there; earlier turns mount on scrolling up
 - Ctrl/Cmd+Up/Down moves a focus over the turns, Enter opens or collapses the focused one, Escape drops it
-
-**`ConversationReveal`** · `src/frontend/features/conversation/ConversationColumn.tsx:46-51` · interface · ×3 files · ×3 uses
-
-```tsx
-export interface ConversationReveal
-```
-
-A turn to mount, open, scroll to and hold in view, once per `seq`.
 
 **`ConversationTurn`** · `src/frontend/features/conversation/ConversationColumn.tsx:34-43` · interface · ×3 files · ×4 uses
 
@@ -282,6 +274,14 @@ export interface ComposerMessage
 ```
 
 A submitted draft.
+
+**`ConversationReveal`** · `src/frontend/features/conversation/ConversationColumn.tsx:46-51` · interface · ×2 files · ×2 uses
+
+```tsx
+export interface ConversationReveal
+```
+
+A turn to mount, open, scroll to and hold in view, once per `seq`.
 
 **`ImageContent`** · `src/frontend/features/conversation/tools/types.ts:5` · interface · ×2 files · ×2 uses
 
@@ -528,13 +528,13 @@ export interface DraftPicker
 
 A choice the draft filters, shown instead of suggestions.
 
-**`ProcessDetails`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-53` · function · ×1 files · ×2 uses
+**`ProcessDetails`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-52` · function · ×1 files · ×2 uses
 
 ```tsx
-export function ProcessDetails({ messageCount, toolCallCount, forceOpen = false, folded, children }: { messageCount: number; toolCallCount: number; forceOpen?: boolean; folded?: ReactNode; children: () => ReactNode }): JSX.Element
+export function ProcessDetails({ messageCount, toolCallCount, folded, children }: { messageCount: number; toolCallCount: number; folded?: ReactNode; children: () => ReactNode }): JSX.Element
 ```
 
-`children` renders only while expanded, `folded` below the toggle only while not; `forceOpen` holds it open.
+`children` renders only while expanded, `folded` below the toggle only while not.
 
 **`ProcessSummary`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:21-28` · function · ×1 files · ×1 uses
 

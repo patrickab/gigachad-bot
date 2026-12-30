@@ -7,6 +7,7 @@ import { ChevronUp } from "lucide-react"
 import { useTabActive } from "@/contexts/TabContext"
 import { useSessionRows, useThreadSessionStatus } from "@/features/threads/threadSessions"
 import { useBriefings } from "@/features/threads/threadWorkspace"
+import { useElementSize } from "@/hooks/useElementSize"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useStore } from "@/hooks/useStore"
@@ -67,12 +68,16 @@ export function BriefingChevron({ threadId }: { threadId: string }) {
   )
 }
 
-/** The unfolded briefing, above everything else on the composer. */
-export function UnfoldedBriefing({ threadId, brainstormRef }: { threadId: string; brainstormRef: BrainstormRef }) {
+/**
+ * The unfolded briefing, above everything else on the composer and as wide as the turn cards of the chat's `column`.
+ * It floats, so the dock keeps its height and the chat its place.
+ */
+export function UnfoldedBriefing({ threadId, brainstormRef, column }: { threadId: string; brainstormRef: BrainstormRef; column: HTMLElement | null }) {
   const isOpen = useStore(openBriefings, (open) => open.has(threadId))
+  const { width } = useElementSize(column)
   if (!isOpen) return null
   return (
-    <div className="pointer-events-auto mx-auto w-full max-w-2xl">
+    <div className="absolute inset-x-0 bottom-full mx-auto mb-1 px-[var(--gc-turn-side-margin)]" style={{ maxWidth: width || undefined }}>
       <LazyBriefingPanel threadId={threadId} brainstormRef={brainstormRef} />
     </div>
   )

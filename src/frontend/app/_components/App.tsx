@@ -7,6 +7,7 @@ import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import { StartupReadProvider } from "@/contexts/StartupReadContext"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { AppShell } from "@/app/_components/AppShell"
+import { ReplacedTexts } from "@/features/editor/ReplacedTexts"
 
 export function App() {
   return (
@@ -18,6 +19,7 @@ export function App() {
               <div id="main-content" className="h-dvh">
                 <AppShell />
               </div>
+              <ReplacedTexts />
             </UndoDeleteProvider>
           </ProjectProvider>
         </SettingsProvider>

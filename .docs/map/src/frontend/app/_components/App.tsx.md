@@ -26,6 +26,7 @@ Facts:
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/StartupReadContext.tsx`](../../contexts/StartupReadContext.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
+- [`src/frontend/features/editor/ReplacedTexts.tsx`](../../features/editor/ReplacedTexts.tsx.md)
 
 ## Imported by
 
@@ -35,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`App`](#interface-App) | function | ×1 | ×1 |  | `src/frontend/app/_components/App.tsx:11-27` |
+| [`App`](#interface-App) | function | ×1 | ×1 |  | `src/frontend/app/_components/App.tsx:12-29` |
 
 <a id="interface-App"></a>
 
-**`App`** · `src/frontend/app/_components/App.tsx:11-27` · function · ×1 files · ×1 uses
+**`App`** · `src/frontend/app/_components/App.tsx:12-29` · function · ×1 files · ×1 uses
 
 ```tsx
 export function App()

@@ -145,7 +145,7 @@ export function TextDocumentEditor({ path, slug, onClose, persistOverride, onNav
   const previewEdits = usePreviewEdits({
     text: content,
     unsaved,
-    editUnsaved: useCallback((next, base) => sendToNeovim({ type: "edit_content", content: next, base, path }), [sendToNeovim, path]),
+    editUnsaved: useCallback((next: string, base: string) => sendToNeovim({ type: "edit_content", content: next, base, path }), [sendToNeovim, path]),
     write: store,
     refresh,
     report: setPreviewNotice,

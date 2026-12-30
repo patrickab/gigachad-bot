@@ -50,6 +50,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`NeovimEditor.tsx`](editor/NeovimEditor.tsx.md)                   | Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view. |
 | [`OCRPanel.tsx`](editor/OCRPanel.tsx.md)                           | Full-pane panel that turns an image into LaTeX: streamed text to edit, rendered preview and an AI edit chat. |
 | [`RawFileView.tsx`](editor/RawFileView.tsx.md)                     | Read-only view of an image or PDF file on disk that refreshes when the file changes. |
+| [`ReplacedTexts.tsx`](editor/ReplacedTexts.tsx.md)                 | Messages with the user's text that another writer's change to the same lines replaced, to copy it from. They outlive… |
 | [`RootFileView.tsx`](editor/RootFileView.tsx.md)                   | Shows a file from disk in the tab's side panel by its type, and offers a read-only preview of any file. |
 | [`ShellTerminal.tsx`](editor/ShellTerminal.tsx.md)                 | Floating terminal windows, one per tab, running a login shell on the backend host. |
 | [`TextDocumentEditor.tsx`](editor/TextDocumentEditor.tsx.md)       | Editor for text documents with edit and rendered preview, in Neovim or in the browser's code editor. |
@@ -152,6 +153,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`NeovimSelection`](editor/NeovimEditor.tsx.md#interface-NeovimSelection) | type | ×1 | ×1 |  | `src/frontend/features/editor/NeovimEditor.tsx:33` |
 | [`NeovimStopped`](editor/NeovimEditor.tsx.md#interface-NeovimStopped) | function | ×1 | ×1 | Fills its positioned parent with one button and why Neovim is not running. | `src/frontend/features/editor/NeovimEditor.tsx:173-182` |
 | [`PanelOpener`](editor/FilePanel.tsx.md#interface-PanelOpener) | type | ×1 | ×1 | Who opens something in the panel. What the user opens comes to the front; what the app opens does too, except over a… | `src/frontend/features/editor/FilePanel.tsx:45` |
+| [`ReplacedTexts`](editor/ReplacedTexts.tsx.md#interface-ReplacedTexts) | function | ×1 | ×1 | All open messages, rendered once for the whole app. | `src/frontend/features/editor/ReplacedTexts.tsx:40-48` |
 | [`ReviewActions`](editor/diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:14-19` |
 | [`ReviewNote`](editor/diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:22-25` |
 | [`ShellTerminals`](editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | The floating login shells of all tabs, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
@@ -579,6 +581,14 @@ export type PanelOpener
 ```
 
 Who opens something in the panel. What the user opens comes to the front; what the app opens does too, except over a held tab (a docked canvas).
+
+**`ReplacedTexts`** · `src/frontend/features/editor/ReplacedTexts.tsx:40-48` · function · ×1 files · ×1 uses
+
+```tsx
+export function ReplacedTexts()
+```
+
+All open messages, rendered once for the whole app.
 
 **`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:14-19` · type · ×1 files · ×4 uses
 

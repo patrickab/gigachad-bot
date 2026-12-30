@@ -8,6 +8,7 @@ One Markdown file on disk, edited in its rendered page or as text. Both save by 
 
 ## Imports
 
+- [`src/frontend/features/editor/ReplacedTexts.tsx`](ReplacedTexts.tsx.md)
 - [`src/frontend/features/editor/usePreviewEdits.ts`](usePreviewEdits.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -21,12 +22,12 @@ One Markdown file on disk, edited in its rendered page or as text. Both save by 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useMarkdownDocument`](#interface-useMarkdownDocument) | function | ×1 | ×1 | Edit the Markdown file at `path`. | `src/frontend/features/editor/useMarkdownDocument.ts:34-91` |
-| [`MarkdownDocument`](#interface-MarkdownDocument) | interface | ×0 | ×0 |  | `src/frontend/features/editor/useMarkdownDocument.ts:12-24` |
+| [`useMarkdownDocument`](#interface-useMarkdownDocument) | function | ×1 | ×1 | Edit the Markdown file at `path`. | `src/frontend/features/editor/useMarkdownDocument.ts:33-85` |
+| [`MarkdownDocument`](#interface-MarkdownDocument) | interface | ×0 | ×0 |  | `src/frontend/features/editor/useMarkdownDocument.ts:14-24` |
 
 <a id="interface-useMarkdownDocument"></a>
 
-**`useMarkdownDocument`** · `src/frontend/features/editor/useMarkdownDocument.ts:34-91` · function · ×1 files · ×1 uses
+**`useMarkdownDocument`** · `src/frontend/features/editor/useMarkdownDocument.ts:33-85` · function · ×1 files · ×1 uses
 
 ```ts
 export function useMarkdownDocument(path: string, report: (notice: string | null) => void): MarkdownDocument
@@ -34,14 +35,13 @@ export function useMarkdownDocument(path: string, report: (notice: string | null
 
 Edit the Markdown file at `path`.
 
-- An edit is merged with what others wrote since. On the same lines it is refused
-- A refused page edit disappears. Refused typed text stays and is stored only by `save`, which replaces the other text
-- Typed text is also stored when the document closes, except refused text
+- An edit is merged with what others wrote since. On the same lines their text wins, and a message offers the user's to copy
+- Typed text is also stored when the document closes
 - Another `path` is the same file renamed
 
 <a id="interface-MarkdownDocument"></a>
 
-**`MarkdownDocument`** · `src/frontend/features/editor/useMarkdownDocument.ts:12-24` · interface · ×0 files · ×0 uses
+**`MarkdownDocument`** · `src/frontend/features/editor/useMarkdownDocument.ts:14-24` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface MarkdownDocument

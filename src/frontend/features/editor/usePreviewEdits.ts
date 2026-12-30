@@ -18,6 +18,8 @@ interface PreviewEditsOptions {
   refresh: () => Promise<void>
   /** Why the latest edit was not saved, null once one was. */
   report: (notice: string | null) => void
+  /** Gets an edit the file refused for good. True when it tells the user, `report` then stays silent and the edit counts as settled. */
+  onRefused?: (edited: string) => boolean
 }
 
 const hasNoNeovim = () => false
@@ -40,7 +42,7 @@ interface OwnText { text: string; over: string; isStored: boolean }
  * - The preview shows the latest edit until the file has it. An edit that could not be saved is reported and disappears
  * - `settled` waits for the edits made so far, false when the last one was not saved
  */
-export function usePreviewEdits({ text: storedText, unsaved = null, editUnsaved = hasNoNeovim, write, refresh, report }: PreviewEditsOptions) {
+export function usePreviewEdits({ text: storedText, unsaved = null, editUnsaved = hasNoNeovim, write, refresh, report, onRefused }: PreviewEditsOptions) {
   const text = unsaved ?? storedText
   const [own, setOwn] = useState<OwnText | null>(null)
   const hasFileMovedOn = own !== null && own.isStored && text !== own.over
@@ -70,6 +72,7 @@ export function usePreviewEdits({ text: storedText, unsaved = null, editUnsaved 
       // An edit on top of a failed one carries both
       const base = failed.current?.text === madeFrom ? failed.current.base : madeFrom
       let settled: OwnText | null = null
+      let failure: unknown = null
       try {
         let refusal: unknown = null
         const stored = await write(next, base).catch((cause: unknown) => {
@@ -86,18 +89,21 @@ export function usePreviewEdits({ text: storedText, unsaved = null, editUnsaved 
         report(null)
       } catch (cause) {
         failed.current = { text: next, base }
-        report(failureNotice(cause))
+        failure = cause
       }
       if (isLatest()) await refresh()
+      const isTold = isLatest() && isRefused(failure) && onRefused?.(next) === true
+      if (isTold) report(null)
+      else if (failure !== null) report(failureNotice(failure))
       if (!isLatest()) return settled !== null
       failed.current = null
       setOwn(settled)
       // A failed edit is gone from the preview: it holds up nothing later
       if (settled === null) lastWrite.current = Promise.resolve(true)
-      return settled !== null
+      return settled !== null || isTold
     })
     lastWrite.current = run
-  }, [write, editUnsaved, refresh, report])
+  }, [write, editUnsaved, refresh, report, onRefused])
 
   const settled = useCallback(() => lastWrite.current, [])
 

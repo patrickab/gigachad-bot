@@ -52,7 +52,7 @@ function blockAtLine(page: HTMLElement, source: string, line: number): Element |
 
 export function MarkdownEditor({ path, projectSlug, onNavigate, at = null, bottomPadding = 0, renderOver }: MarkdownEditorProps) {
   const [notice, setNotice] = useState<string | null>(null)
-  const { text, loadError, editPage, typeSource, settle, save } = useMarkdownDocument(path, setNotice)
+  const { text, loadError, editPage, typeSource, settle } = useMarkdownDocument(path, setNotice)
   const [isSource, setIsSource] = useState(false)
   const [page, setPage] = useState<HTMLElement | null>(null)
   const [source, setSource] = useState<HTMLElement | null>(null)
@@ -74,7 +74,7 @@ export function MarkdownEditor({ path, projectSlug, onNavigate, at = null, botto
     if (source) storePastedImages(source, () => currentPath(), { onStored: ({ reference }) => insertPasted(reference), onFailed: setNotice })
   }, [source])
 
-  // Refused text stays in the source view, the page would show it as if it were stored
+  // Text that could not be stored stays in the source view, the page would show it as if it were
   const switchView = async () => { if (await settle()) setIsSource(!isSource) }
 
   const isDrawn = page !== null && text !== null
@@ -115,7 +115,7 @@ export function MarkdownEditor({ path, projectSlug, onNavigate, at = null, botto
       onKeyDown={(event) => {
         if (!isModKey(event) || event.key !== "s") return
         event.preventDefault()
-        void save()
+        void settle()
       }}
     >
       {isSource ? (

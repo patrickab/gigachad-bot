@@ -131,7 +131,7 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 
 - A Markdown file opens as its chat with the file as one tab of the right panel, edited there without a terminal. That needs host access; otherwise it opens in the regular editor.
   - A click on the page opens that block for editing. Its formulas stay drawn except the one the cursor is in. A button shows the source instead, for headers, tables and broken syntax
-  - Both save by themselves, merged with what an agent wrote meanwhile. On the same lines a page edit is refused with a message; typed source stays and replaces the other text only with Ctrl+S. Until then the file stays open when the user goes on to another; closing it drops the typed text
+  - Both save by themselves, merged with what an agent wrote meanwhile. On the same lines the agent's text wins, and a message offers yours to copy. It stays until you copy the text or close it, also when the file is closed
 - A LaTeX file opens as Neovim, built PDF and agent chat. That also needs Neovim and the "Neovim editor" setting, which is off by default.
 - It opens on its chat, with the PDF in the left sidebar and the editor in the right panel. The keys are in `ui.md`.
 - Without room for all three, or when both sidebars are pushed together, document and editor join to one surface in the center and the chat steps aside.

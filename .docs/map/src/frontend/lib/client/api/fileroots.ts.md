@@ -40,7 +40,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×12 | ×20 |  | `src/frontend/lib/client/api/fileroots.ts:80-83` |
+| [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×12 | ×21 |  | `src/frontend/lib/client/api/fileroots.ts:80-83` |
 | [`writeRootFile`](#interface-writeRootFile) | function | ×8 | ×8 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:75-78` |
 | [`listRootFiles`](#interface-listRootFiles) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:46-48` |
@@ -57,7 +57,7 @@ Facts:
 
 <a id="interface-loadFileViewerText"></a>
 
-**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:80-83` · function · ×12 files · ×20 uses
+**`loadFileViewerText`** · `src/frontend/lib/client/api/fileroots.ts:80-83` · function · ×12 files · ×21 uses
 
 ```ts
 export async function loadFileViewerText(path: string): Promise<string>
