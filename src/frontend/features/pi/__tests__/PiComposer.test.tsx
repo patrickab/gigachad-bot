@@ -1,4 +1,6 @@
 // Tests the message box of the agent tab: what a user can type, attach and send.
+import { openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
+import { factoryView } from "@/features/pi/factory/snapFactoryView"
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { createPortal } from "react-dom"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
@@ -190,6 +192,29 @@ describe("PiComposer", () => {
     })
     expect(onAbort).toHaveBeenCalledOnce()
     await waitFor(() => expect(draftText(textbox)).toBe("queued steer\n\ndraft"))
+  })
+
+  it("leaves Esc to an open mode while running, so that closing the factory never stops the turn", () => {
+    const { onAbort, textbox } = renderComposer({ running: true })
+    act(() => openViews.set([{ id: "mode", kind: factoryView.kind, path: "", projectSlug: null, rect: { x: 0, y: 0, width: 1, height: 1 }, dockedIn: SIDEBAR_DOCK }]))
+    pressKey(textbox, "Escape")
+    expect(onAbort).not.toHaveBeenCalled()
+    act(() => openViews.set([]))
+    pressKey(textbox, "Escape")
+    expect(onAbort).toHaveBeenCalledOnce()
+  })
+
+  it("stops the turn with Esc from a floating window although a mode is open, which leaves that key alone", () => {
+    const { onAbort, textbox } = renderComposer({ running: true })
+    const rect = { x: 0, y: 0, width: 1, height: 1 }
+    textbox.closest("body > div")!.setAttribute("data-key-scope", "window")
+    act(() => openViews.set([
+      { id: "mode", kind: factoryView.kind, path: "", projectSlug: null, rect, dockedIn: SIDEBAR_DOCK },
+      { id: "window", kind: "document", path: "a.md", projectSlug: null, rect, dockedIn: null },
+    ]))
+    pressKey(textbox, "Escape")
+    expect(onAbort).toHaveBeenCalledOnce()
+    act(() => openViews.set([]))
   })
 
   it("opens the terminal on its own thread's processes from the running control", () => {

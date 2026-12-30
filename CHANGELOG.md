@@ -2,6 +2,24 @@
 
 # 2026-12-30
 
+## feat(pi): brief on each session and show its factory beside the chat
+
+*Interactive session*
+
+- **Briefing on the composer:** a small chevron left of the cost shows how many decisions are open. Click it or press `Alt+B`, pick options and send them along with your message. Also in file chats and on the phone
+- **Inbox:** sessions with open decisions stand under "Needs you" with their count. Taking a waiting message back reopens the decision it answered
+- **Factory view:** click an open session a second time. The inbox stays above the plan tree on the left, and the right shows running orchestrators, the history with changelogs, and the graph. On plan pages, each specification is an expander under its own name
+- **`Esc`** closes one view after the other. While the factory view is open it no longer stops a running agent
+- **Preview and agent browser:** previews also start for sessions whose worktree was given back. The browser tab leaves the side panel 10 minutes after the agent last used it, unless you opened it
+
+<details><summary>What changed</summary>
+
+- New agent tool `session_log`, with instructions to report results and decisions there and keep chat replies short
+- Two new tables for the reports and decisions of a session
+- New factory action `repos.landings` lists the waves and workspaces a session landed
+
+</details>
+
 ## feat(mobile): swipe through session images in a full-screen viewer
 
 *Interactive session*

@@ -16,6 +16,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | ------------------------------------------------------------ | --- |
 | [`ImageViewer.tsx`](thread/ImageViewer.tsx.md)               | The phone's full-screen view of one session image: swiping walks the others, Back closes it. Its state lies above the… |
 | [`ShownView.tsx`](thread/ShownView.tsx.md)                   | The phone's full-screen view of a widget, file or app preview that an agent session shows. |
+| [`ThreadBriefing.tsx`](thread/ThreadBriefing.tsx.md)         | The session's briefing above the phone's message field: its bottom line, which unfolds to what got done and the open… |
 | [`ThreadChanges.tsx`](thread/ThreadChanges.tsx.md)           | The phone view of an agent thread's worktree: its state, merge and review actions, preview and diff with comments. |
 | [`ThreadConversation.tsx`](thread/ThreadConversation.tsx.md) | An agent's conversation on the phone: live transcript, notices and questions, message field and model choice |
 | [`ThreadFactory.tsx`](thread/ThreadFactory.tsx.md)           | The phone thread view of the factory work a session supervises: its waves and the agents at work for it. |
@@ -33,6 +34,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 - [`src/frontend/components/content/markdown/`](../../components/content/markdown.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/features/editor/diff/`](../editor/diff.md)
+- [`src/frontend/features/factory/`](../factory.md)
 - [`src/frontend/features/mobile/`](../mobile.md)
 - [`src/frontend/features/mobile/factory/`](factory.md)
 - [`src/frontend/features/mobile/files/`](files.md)
@@ -63,7 +65,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:62-68` |
 | [`ImageViewerProvider`](thread/ImageViewer.tsx.md#interface-ImageViewerProvider) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/ImageViewer.tsx:79-93` |
 | [`ReasoningBlock`](thread/transcriptParts.tsx.md#interface-ReasoningBlock) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:99-105` |
-| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:148-220` |
+| [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:149-222` |
 | [`ThreadModelPicker`](thread/ThreadModelPicker.tsx.md#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-44` |
 | [`ThreadScreen`](thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:51-117` |
 | [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:163-180` |
@@ -89,7 +91,7 @@ export function ImageViewerProvider({ children }: { children: ReactNode })
 export function ReasoningBlock({ text }: { text: string })
 ```
 
-**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:148-220` · function · ×1 files · ×1 uses
+**`ThreadConversation`** · `src/frontend/features/mobile/thread/ThreadConversation.tsx:149-222` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadConversation({ threadId, beforeSend }: ThreadConversationProps)

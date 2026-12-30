@@ -36,6 +36,7 @@ Facts:
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../../features/factory/panel/PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/StateDot.tsx`](../../features/factory/panel/planGraph/StateDot.tsx.md)
+- [`src/frontend/features/factory/panel/waveTone.ts`](../../features/factory/panel/waveTone.ts.md)
 - [`src/frontend/features/factory/states.ts`](../../features/factory/states.ts.md)
 - [`src/frontend/features/latex/LatexBuildStatus.tsx`](../../features/latex/LatexBuildStatus.tsx.md)
 - [`src/frontend/features/mobile/factory/FactoryHome.tsx`](../../features/mobile/factory/FactoryHome.tsx.md)
@@ -52,6 +53,7 @@ Facts:
 - [`src/frontend/features/pi/BrowserPanel.tsx`](../../features/pi/BrowserPanel.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
+- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../features/pi/session-page/Orchestrators.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/settings/NetworkMap.tsx`](../../features/settings/NetworkMap.tsx.md)
@@ -67,12 +69,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×31 | ×40 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
+| [`StatusDot`](#interface-StatusDot) | function | ×32 | ×41 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
 | [`StatusTone`](#interface-StatusTone) | type | ×12 | ×15 | `attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge. | `src/frontend/components/ui/StatusDot.tsx:6` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:51-91` · function · ×31 files · ×40 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:51-91` · function · ×32 files · ×41 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false, large = false, share = 0, label, icon: Icon, className }: {

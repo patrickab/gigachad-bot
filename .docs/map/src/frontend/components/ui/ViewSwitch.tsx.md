@@ -31,17 +31,18 @@ Facts:
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/navigation/UsageDashboard.tsx`](../../features/navigation/UsageDashboard.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../../features/pi/findings/FindingsOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../features/pi/session-page/SessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ViewSwitch`](#interface-ViewSwitch) | function | ×10 | ×15 |  | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
-| [`ROW_SWITCH_CLASSES`](#interface-ROW_SWITCH_CLASSES) | constant | ×4 | ×4 | The look of a switch in a sidebar's row: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:5-9` |
+| [`ViewSwitch`](#interface-ViewSwitch) | function | ×11 | ×16 |  | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
+| [`ROW_SWITCH_CLASSES`](#interface-ROW_SWITCH_CLASSES) | constant | ×5 | ×5 | The look of a switch in a sidebar's row: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:5-9` |
 
 <a id="interface-ViewSwitch"></a>
 
-**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:11-36` · function · ×10 files · ×15 uses
+**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:11-36` · function · ×11 files · ×16 uses
 
 ```tsx
 export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
@@ -58,7 +59,7 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 
 <a id="interface-ROW_SWITCH_CLASSES"></a>
 
-**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:5-9` · constant · ×4 files · ×4 uses
+**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:5-9` · constant · ×5 files · ×5 uses
 
 ```tsx
 export const ROW_SWITCH_CLASSES

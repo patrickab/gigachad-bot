@@ -16,6 +16,7 @@ Provides:
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/features/factory/states.ts`](../../factory/states.ts.md)
 - [`src/frontend/features/mobile/factory/FactoryRows.tsx`](../factory/FactoryRows.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](../../pi/useThreadWork.ts.md)
@@ -28,11 +29,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadFactory`](#interface-ThreadFactory) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadFactory.tsx:10-31` |
+| [`ThreadFactory`](#interface-ThreadFactory) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadFactory.tsx:11-32` |
 
 <a id="interface-ThreadFactory"></a>
 
-**`ThreadFactory`** · `src/frontend/features/mobile/thread/ThreadFactory.tsx:10-31` · function · ×1 files · ×1 uses
+**`ThreadFactory`** · `src/frontend/features/mobile/thread/ThreadFactory.tsx:11-32` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadFactory({ work }: { work: ThreadWork })

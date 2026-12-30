@@ -115,6 +115,7 @@ Facts:
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
+- [`packages/agent-factory/src/views/session-landings.ts`](../views/session-landings.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
 - [`packages/agent-factory/src/views/view-fixtures.ts`](../views/view-fixtures.ts.md)
 - [`packages/agent-factory/src/views/view-rows.ts`](../views/view-rows.ts.md)
@@ -176,6 +177,7 @@ Facts:
 | [`givenTaskCount`](#interface-givenTaskCount) | function | ×3 | ×3 | How many tasks the wave was given: the factory's fix, conflict and minors tasks do not count. | `packages/agent-factory/src/wave/wave-record.ts:386-388` |
 | [`orchestratorTurnAt`](#interface-orchestratorTurnAt) | function | ×3 | ×3 | The turn recorded by the wave's latest orchestrator launch at or before `at`; null: none, or one launched without a… | `packages/agent-factory/src/wave/wave-record.ts:627-631` |
 | [`waveClosed`](#interface-waveClosed) | constant | ×3 | ×3 |  | `packages/agent-factory/src/wave/wave-record.ts:80` |
+| [`waveLanding`](#interface-waveLanding) | function | ×3 | ×4 | The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do… | `packages/agent-factory/src/wave/wave-record.ts:594-603` |
 | [`OrchestratorTurn`](#interface-OrchestratorTurn) | type | ×2 | ×2 | What an orchestrator turn works on, recorded at its launch: orchestrating, a ruling, a relay, the wave's changelog… | `packages/agent-factory/src/wave/wave-record.ts:624` |
 | [`OwnerNote`](#interface-OwnerNote) | type | ×2 | ×2 | An entry of a wave's closing that the owner sees, uses or must decide. | `packages/agent-factory/src/wave/wave-record.ts:132` |
 | [`OwnerNoteSection`](#interface-OwnerNoteSection) | type | ×2 | ×4 | The owner-notes section an orchestrator's entry marked `owner` goes to: owner_changes, deviations, limits, follow_ups… | `packages/agent-factory/src/wave/wave-record.ts:130` |
@@ -188,7 +190,6 @@ Facts:
 | [`isRoundsBlock`](#interface-isRoundsBlock) | function | ×2 | ×2 | A wave task's block its orchestrator rules on: its rounds used up (`max_rounds: &lt;gates or review>`) or stopped at the… | `packages/agent-factory/src/wave/wave-record.ts:274-276` |
 | [`passedOnNoteIndex`](#interface-passedOnNoteIndex) | function | ×2 | ×2 | The index of the last note that left the question `task` waits on since its state entry to the supervisor; -1 while… | `packages/agent-factory/src/wave/wave-record.ts:637-640` |
 | [`untoldContractChanges`](#interface-untoldContractChanges) | function | ×2 | ×3 | The contract changes no turn of the wave's orchestrator was told yet; never its own writes. | `packages/agent-factory/src/wave/wave-record.ts:643-649` |
-| [`waveLanding`](#interface-waveLanding) | function | ×2 | ×3 | The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do… | `packages/agent-factory/src/wave/wave-record.ts:594-603` |
 | [`waveRests`](#interface-waveRests) | constant | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-record.ts:54` |
 | [`DEFAULT_THINKING`](#interface-DEFAULT_THINKING) | constant | ×1 | ×1 | The level of a wave whose declaration names none. | `packages/agent-factory/src/wave/wave-record.ts:96` |
 | [`activeStages`](#interface-activeStages) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-record.ts:75-77` |
@@ -401,6 +402,17 @@ The turn recorded by the wave's latest orchestrator launch at or before `at`; nu
 export const waveClosed
 ```
 
+<a id="interface-waveLanding"></a>
+
+**`waveLanding`** · `packages/agent-factory/src/wave/wave-record.ts:594-603` · function · ×3 files · ×4 uses
+
+```ts
+export function waveLanding({ declaration, fold, events }: WaveFile): Landing
+```
+
+The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do
+now, else its tasks' titles.
+
 <a id="interface-OrchestratorTurn"></a>
 
 **`OrchestratorTurn`** · `packages/agent-factory/src/wave/wave-record.ts:624` · type · ×2 files · ×2 uses
@@ -522,17 +534,6 @@ export function untoldContractChanges(events: readonly WaveEvent[], waveId: stri
 ```
 
 The contract changes no turn of the wave's orchestrator was told yet; never its own writes.
-
-<a id="interface-waveLanding"></a>
-
-**`waveLanding`** · `packages/agent-factory/src/wave/wave-record.ts:594-603` · function · ×2 files · ×3 uses
-
-```ts
-export function waveLanding({ declaration, fold, events }: WaveFile): Landing
-```
-
-The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do
-now, else its tasks' titles.
 
 <a id="interface-waveRests"></a>
 

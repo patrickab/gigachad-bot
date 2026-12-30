@@ -47,6 +47,7 @@ Facts:
 
 ## Imported by
 
+- [`src/backend/routes/thread_workspace.py`](../../backend/routes/thread_workspace.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/lib/threads/decisions.py`](decisions.py.md)

@@ -22,6 +22,7 @@ import { threadDraftKey, type DraftMessage } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { EmptyNote } from "../ui"
 import { ImageViewerProvider } from "./ImageViewer"
+import { ThreadBriefing } from "./ThreadBriefing"
 import { ThreadModelPicker } from "./ThreadModelPicker"
 import { ThreadRequests } from "./ThreadRequests"
 import { TranscriptList } from "./TranscriptList"
@@ -206,9 +207,10 @@ export function ThreadConversation({ threadId, beforeSend }: ThreadConversationP
         accept="image/*"
         draftKey={threadDraftKey(threadId)}
         sendRecord={{ key: `thread:${threadId}` }}
-        above={(addToDraft) => (
+        above={(addToDraft) => <>
+          <ThreadBriefing threadId={threadId} />
           <PendingMessages threadId={threadId} held={followUps.texts} onEdit={(message) => addToDraft(draftOf([message]))} touch />
-        )}
+        </>}
         waiting={followUps.waiting}
         isSendingQueued={followUps.isSending}
         onSend={send}

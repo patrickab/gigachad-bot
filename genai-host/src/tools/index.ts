@@ -10,9 +10,10 @@ import { processTools } from "./process.ts";
 import { runnerTools } from "./runners.ts";
 import { scheduleTools } from "./schedule.ts";
 import { secretTools } from "./secrets.ts";
+import { sessionLogTools } from "./sessionLog.ts";
 import { webTools } from "./web.ts";
 import { widgetTools } from "./widget.ts";
 import { workspaceTools } from "./workspace.ts";
 import { zettelkastenTools } from "./zettelkasten.ts";
 
-export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, secretTools, browserTools, memoryTools, widgetTools, previewTools, plotTools, pluginTools, workspaceTools, runnerTools, findingTools, zettelkastenTools, scheduleTools];
+export const TOOL_FACTORIES: readonly ToolFactory[] = [processTools, webTools, secretTools, browserTools, memoryTools, widgetTools, previewTools, plotTools, sessionLogTools, pluginTools, workspaceTools, runnerTools, findingTools, zettelkastenTools, scheduleTools];

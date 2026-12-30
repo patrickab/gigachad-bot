@@ -116,7 +116,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`listWaves`](wave/wave-store.ts.md#interface-listWaves) | function | ×20 | ×30 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:334-336` |
 | [`WaveFold`](wave/wave-record.ts.md#interface-WaveFold) | interface | ×16 | ×37 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:321-377` |
 | [`planNameOf`](wave/wave-store.ts.md#interface-planNameOf) | function | ×16 | ×23 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:411-413` |
-| [`readWave`](wave/wave-store.ts.md#interface-readWave) | function | ×13 | ×16 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:317-320` |
+| [`readWave`](wave/wave-store.ts.md#interface-readWave) | function | ×14 | ×17 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:317-320` |
 | [`lookWave`](wave/wave-views.ts.md#interface-lookWave) | function | ×10 | ×14 | The wave `id` as clients see it: its fold, its tasks' states and usage, whether its runner lives, its agents and runs.… | `packages/agent-factory/src/wave/wave-views.ts:195-265` |
 | [`noteToSupervisor`](wave/wave-store.ts.md#interface-noteToSupervisor) | function | ×7 | ×10 | A word to the supervisor, the reviewer's `notify_supervisor` when `by` is absent: one `note` event, which `notify.ts`… | `packages/agent-factory/src/wave/wave-store.ts:611-613` |
 | [`WaveLook`](wave/wave-views.ts.md#interface-WaveLook) | type | ×6 | ×15 | A wave's view and the log it was folded from (a notice keys on it), its agents, when it left the queue and when it… | `packages/agent-factory/src/wave/wave-views.ts:137` |
@@ -134,6 +134,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`createWave`](wave/wave-store.ts.md#interface-createWave) | function | ×3 | ×4 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:249-260` |
 | [`liveWaveRunners`](wave/wave-store.ts.md#interface-liveWaveRunners) | function | ×3 | ×4 | The wave's live runner: the holder of its lock (`lockRunner`), named by the wave id; as a list. | `packages/agent-factory/src/wave/wave-store.ts:139-142` |
 | [`planUpstreams`](wave/wave-links.ts.md#interface-planUpstreams) | function | ×3 | ×3 | The upstreams of every goal the plan has in the repository of its store, each goal's own and one entry per upstream. | `packages/agent-factory/src/wave/wave-links.ts:199-209` |
+| [`sessionWaveFolds`](wave/wave-store.ts.md#interface-sessionWaveFolds) | function | ×3 | ×3 | The folds of the linked waves the session `origin` declared. For views, as `listReadableWaves`: `unreadable` names its… | `packages/agent-factory/src/wave/wave-store.ts:451-458` |
 | [`waveUpstreams`](wave/wave-links.ts.md#interface-waveUpstreams) | function | ×3 | ×4 | The upstreams of the wave, in stored order. `waves`: the waves a view read already; a missing one is read. | `packages/agent-factory/src/wave/wave-links.ts:184-191` |
 | [`ContractChange`](wave/contracts.ts.md#interface-ContractChange) | type | ×2 | ×3 | One changed part of a contract: a whole fact or document, or the lines of it that differ. | `packages/agent-factory/src/wave/contracts.ts:237-246` |
 | [`FoldedTask`](wave/wave-record.ts.md#interface-FoldedTask) | type | ×2 | ×2 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:296-318` |
@@ -161,7 +162,6 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`readContract`](wave/contracts.ts.md#interface-readContract) | function | ×2 | ×2 | The facts of the contract `name` (path -> text); an empty map when it does not exist, an error when it cannot be read. | `packages/agent-factory/src/wave/contracts.ts:149-170` |
 | [`retitleTask`](wave/wave-update.ts.md#interface-retitleTask) | function | ×2 | ×2 | Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/wave/wave-update.ts:70-82` |
 | [`scoutAgentRow`](wave/wave-views.ts.md#interface-scoutAgentRow) | function | ×2 | ×3 |  | `packages/agent-factory/src/wave/wave-views.ts:377-383` |
-| [`sessionWaveFolds`](wave/wave-store.ts.md#interface-sessionWaveFolds) | function | ×2 | ×2 | The folds of the linked waves the session `origin` declared. For views, as `listReadableWaves`: `unreadable` names its… | `packages/agent-factory/src/wave/wave-store.ts:451-458` |
 | [`startLoneTask`](wave/wave-task-steps.ts.md#interface-startLoneTask) | function | ×2 | ×2 | A task outside a wave launched on `target`, by default the branch checked out in `cwd` (`tasks.start`), once its models… | `packages/agent-factory/src/wave/wave-task-steps.ts:383-397` |
 | [`startsTasks`](wave/wave-tasks.ts.md#interface-startsTasks) | constant | ×2 | ×2 | Whether the wave starts its tasks now: building, or orchestrating (the orchestrator's tasks start while it writes the… | `packages/agent-factory/src/wave/wave-tasks.ts:45` |
 | [`storeDependencies`](wave/wave-store.ts.md#interface-storeDependencies) | function | ×2 | ×2 | The plan store's dependencies: those of its most recently declared wave that has any; [] when none has. | `packages/agent-factory/src/wave/wave-store.ts:422-426` |
@@ -172,6 +172,7 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`waveCentralBranchName`](wave/wave-declare.ts.md#interface-waveCentralBranchName) | function | ×2 | ×2 | The name of the central branch of a wave `tag` on `target`: `&lt;target>-&lt;tag with "/" as "-">`. | `packages/agent-factory/src/wave/wave-declare.ts:49-51` |
 | [`waveCoderSeat`](wave/coder-seat.ts.md#interface-waveCoderSeat) | function | ×2 | ×4 | Of a task of `fold`, started or not. | `packages/agent-factory/src/wave/coder-seat.ts:22-28` |
 | [`waveContractName`](wave/contracts.ts.md#interface-waveContractName) | function | ×2 | ×2 | The contract of the wave's own decisions and file ownership: `wave-` + its tag in the contract alphabet. | `packages/agent-factory/src/wave/contracts.ts:569-571` |
+| [`waveLanding`](wave/wave-record.ts.md#interface-waveLanding) | function | ×2 | ×3 | The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do… | `packages/agent-factory/src/wave/wave-record.ts:594-603` |
 | [`AppliedContract`](wave/contracts.ts.md#interface-AppliedContract) | type | ×1 | ×1 | What `contracts.apply` answers: the changed parts, the fact an op added or edited or the document's new version, and… | `packages/agent-factory/src/wave/contracts.ts:436-447` |
 | [`CONTRACT_DIR`](wave/contracts.ts.md#interface-CONTRACT_DIR) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:38` |
 | [`CoderSeat`](wave/coder-seat.ts.md#interface-CoderSeat) | interface | ×1 | ×4 |  | `packages/agent-factory/src/wave/coder-seat.ts:14-19` |
@@ -270,7 +271,6 @@ Declaring a wave forks its central branch, writes its event log and pokes it, wh
 | [`waveCentral`](wave/wave-record.ts.md#interface-waveCentral) | constant | ×1 | ×1 | The wave's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/wave/wave-record.ts:380` |
 | [`waveCommitMessage`](wave/wave-review.ts.md#interface-waveCommitMessage) | function | ×1 | ×1 | The message of the one commit a wave leaves, from stored records alone: its orchestrator's title and sentences, without… | `packages/agent-factory/src/wave/wave-review.ts:415-419` |
 | [`waveDir`](wave/wave-store.ts.md#interface-waveDir) | function | ×1 | ×1 | The wave's entry in `wavesDir()`: a link to its home. | `packages/agent-factory/src/wave/wave-store.ts:62-64` |
-| [`waveLanding`](wave/wave-record.ts.md#interface-waveLanding) | function | ×1 | ×2 | The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do… | `packages/agent-factory/src/wave/wave-record.ts:594-603` |
 | [`waveLockPath`](base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
 | [`waveMerges`](wave/wave-store.ts.md#interface-waveMerges) | function | ×1 | ×1 | The merges of `repo`'s linked waves, however old; reads only the waves not known as ended. One that cannot be read is… | `packages/agent-factory/src/wave/wave-store.ts:464-469` |
 | [`waveNeedsAttention`](wave/wave-views.ts.md#interface-waveNeedsAttention) | function | ×1 | ×1 | It waits for the supervisor (invariant 8): resting `blocked` or interrupted, or stuck (whether or not its runner has… | `packages/agent-factory/src/wave/wave-views.ts:125-127` |
@@ -324,7 +324,7 @@ export function planNameOf(store: string): string
 
 The plan name of a store `<repo dir>/<plan name>`.
 
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:317-320` · function · ×13 files · ×16 uses
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:317-320` · function · ×14 files · ×17 uses
 
 ```ts
 export async function readWave(id: string): Promise<WaveFile>
@@ -480,6 +480,15 @@ export async function planUpstreams(plan: PlanState): Promise<WaveUpstream[]>
 ```
 
 The upstreams of every goal the plan has in the repository of its store, each goal's own and one entry per upstream.
+
+**`sessionWaveFolds`** · `packages/agent-factory/src/wave/wave-store.ts:451-458` · function · ×3 files · ×3 uses
+
+```ts
+export async function sessionWaveFolds(origin: string): Promise<{ folds: WaveFold[]; unreadable: Unknown[] }>
+```
+
+The folds of the linked waves the session `origin` declared. For views, as `listReadableWaves`: `unreadable` names its
+waves that cannot be read, and those of unknown origin.
 
 **`waveUpstreams`** · `packages/agent-factory/src/wave/wave-links.ts:184-191` · function · ×3 files · ×4 uses
 
@@ -695,15 +704,6 @@ Sets the title of the task `taskId`: its record and, for a wave's task, the wave
 export function scoutAgentRow({ view, usage, context, firstTurn, sessionIds }: ScoutRead, place: RunPlace, tag: string | null): AgentRow
 ```
 
-**`sessionWaveFolds`** · `packages/agent-factory/src/wave/wave-store.ts:451-458` · function · ×2 files · ×2 uses
-
-```ts
-export async function sessionWaveFolds(origin: string): Promise<{ folds: WaveFold[]; unreadable: Unknown[] }>
-```
-
-The folds of the linked waves the session `origin` declared. For views, as `listReadableWaves`: `unreadable` names its
-waves that cannot be read, and those of unknown origin.
-
 **`startLoneTask`** · `packages/agent-factory/src/wave/wave-task-steps.ts:383-397` · function · ×2 files · ×2 uses
 
 ```ts
@@ -794,6 +794,15 @@ export function waveContractName(tag: string): string
 ```
 
 The contract of the wave's own decisions and file ownership: `wave-` + its tag in the contract alphabet.
+
+**`waveLanding`** · `packages/agent-factory/src/wave/wave-record.ts:594-603` · function · ×2 files · ×3 uses
+
+```ts
+export function waveLanding({ declaration, fold, events }: WaveFile): Landing
+```
+
+The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do
+now, else its tasks' titles.
 
 **`AppliedContract`** · `packages/agent-factory/src/wave/contracts.ts:436-447` · type · ×1 files · ×1 uses
 
@@ -1594,15 +1603,6 @@ export function waveDir(id: string): string
 ```
 
 The wave's entry in `wavesDir()`: a link to its home.
-
-**`waveLanding`** · `packages/agent-factory/src/wave/wave-record.ts:594-603` · function · ×1 files · ×2 uses
-
-```ts
-export function waveLanding({ declaration, fold, events }: WaveFile): Landing
-```
-
-The changelog entry of a merged or merging wave: its orchestrator's text, else what its closing says the owner can do
-now, else its tasks' titles.
 
 **`waveLockPath`** · `packages/agent-factory/src/wave/wave-store.ts:52` · re-export · ×1 files · ×1 uses
 

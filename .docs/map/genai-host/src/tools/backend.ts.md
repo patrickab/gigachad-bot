@@ -45,6 +45,7 @@ Facts:
 - [`genai-host/src/tools/host.ts`](host.ts.md)
 - [`genai-host/src/tools/plot.ts`](plot.ts.md)
 - [`genai-host/src/tools/schedule.ts`](schedule.ts.md)
+- [`genai-host/src/tools/sessionLog.ts`](sessionLog.ts.md)
 - [`genai-host/src/tools/widget.ts`](widget.ts.md)
 - [`genai-host/src/tools/workspace.ts`](workspace.ts.md)
 - [`genai-host/src/tools/zettelkasten.ts`](zettelkasten.ts.md)
@@ -53,14 +54,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`threadPath`](#interface-threadPath) | function | ×8 | ×16 |  | `genai-host/src/tools/backend.ts:68-70` |
 | [`BackendError`](#interface-BackendError) | class | ×7 | ×13 | A backend answer other than success; `detail` is the backend's text without the route. | `genai-host/src/tools/backend.ts:18-26` |
-| [`threadPath`](#interface-threadPath) | function | ×7 | ×15 |  | `genai-host/src/tools/backend.ts:68-70` |
 | [`BackendRequest`](#interface-BackendRequest) | type | ×5 | ×7 | Calls `path` below `/api/internal/tools` and answers its JSON, unchecked against `Answer`, undefined for no content.… | `genai-host/src/tools/backend.ts:37-41` |
 | [`createBackendRequest`](#interface-createBackendRequest) | function | ×3 | ×3 |  | `genai-host/src/tools/backend.ts:43-57` |
 | [`isConnectionRefused`](#interface-isConnectionRefused) | function | ×2 | ×2 | Whether the backend got no request because nothing listens at its address, as during its restart. | `genai-host/src/tools/backend.ts:29-31` |
 | [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets the backend pushed by value, held in memory only: a restart of genai-host loses them. No value is ever logged. | `genai-host/src/tools/backend.ts:79-98` |
 | [`withoutSecretRoutes`](#interface-withoutSecretRoutes) | function | ×1 | ×1 | `request` refusing the routes that answer secret values: a tool gets those through `ToolDeps.secrets`, which checks its… | `genai-host/src/tools/backend.ts:60-66` |
 | [`BACKEND_URL`](#interface-BACKEND_URL) | constant | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:10` |
+
+<a id="interface-threadPath"></a>
+
+**`threadPath`** · `genai-host/src/tools/backend.ts:68-70` · function · ×8 files · ×16 uses
+
+```ts
+export function threadPath(threadId: string, route: string): string
+```
 
 <a id="interface-BackendError"></a>
 
@@ -71,14 +80,6 @@ export class BackendError extends Error
 ```
 
 A backend answer other than success; `detail` is the backend's text without the route.
-
-<a id="interface-threadPath"></a>
-
-**`threadPath`** · `genai-host/src/tools/backend.ts:68-70` · function · ×7 files · ×15 uses
-
-```ts
-export function threadPath(threadId: string, route: string): string
-```
 
 <a id="interface-BackendRequest"></a>
 

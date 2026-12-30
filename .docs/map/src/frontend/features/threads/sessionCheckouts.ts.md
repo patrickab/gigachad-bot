@@ -38,6 +38,7 @@ Facts:
 - [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](../pi/projectThread.ts.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../schedules/TaskForm.tsx.md)
 
@@ -45,8 +46,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePiRepositories`](#interface-usePiRepositories) | function | ×12 | ×14 | The host's checkouts, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:19-21` |
-| [`piSessionRepository`](#interface-piSessionRepository) | function | ×10 | ×11 | The checkout a session ran in, itself or in one of its worktrees; the deepest one, so `~` never shadows `~/git/x`. | `src/frontend/features/threads/sessionCheckouts.ts:24-33` |
+| [`usePiRepositories`](#interface-usePiRepositories) | function | ×13 | ×15 | The host's checkouts, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:19-21` |
+| [`piSessionRepository`](#interface-piSessionRepository) | function | ×11 | ×12 | The checkout a session ran in, itself or in one of its worktrees; the deepest one, so `~` never shadows `~/git/x`. | `src/frontend/features/threads/sessionCheckouts.ts:24-33` |
 | [`piSessionFolder`](#interface-piSessionFolder) | function | ×3 | ×4 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/threads/sessionCheckouts.ts:50-53` |
 | [`piSessionPlace`](#interface-piSessionPlace) | function | ×2 | ×2 | Where a session ran, as a list names it: its checkout and named worktree, else its folder. | `src/frontend/features/threads/sessionCheckouts.ts:56-61` |
 | [`usePiRepositoriesRead`](#interface-usePiRepositoriesRead) | function | ×2 | ×2 | The host's checkouts, empty until read; `isSettled` once a read answered or failed. | `src/frontend/features/threads/sessionCheckouts.ts:13-16` |
@@ -56,7 +57,7 @@ Facts:
 
 <a id="interface-usePiRepositories"></a>
 
-**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:19-21` · function · ×12 files · ×14 uses
+**`usePiRepositories`** · `src/frontend/features/threads/sessionCheckouts.ts:19-21` · function · ×13 files · ×15 uses
 
 ```ts
 export function usePiRepositories(): PiRepository[]
@@ -66,7 +67,7 @@ The host's checkouts, empty until read.
 
 <a id="interface-piSessionRepository"></a>
 
-**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:24-33` · function · ×10 files · ×11 uses
+**`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:24-33` · function · ×11 files · ×12 uses
 
 ```ts
 export function piSessionRepository(session: { cwd: string }, repositories: readonly PiRepository[]): PiRepository | undefined

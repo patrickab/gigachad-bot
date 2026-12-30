@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { Blocks } from "lucide-react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { leftCover } from "@/components/ui/center"
-import { frontTab, showStage, stepOutOfTab } from "../content"
+import { frontTab, showContent, showStage, stepOutOfTab } from "../content"
 import { defineSnapView } from "../defineSnapView"
 import { ModeKeys } from "../ModeKeys"
 import { openViews } from "../openViews"
@@ -46,6 +46,21 @@ it("closes one layer with each Escape, the topmost first", () => {
     return openLayers()
   })
   expect(afterEachEscape).toEqual([["stage", "mode", "tab item"], ["mode", "tab item"], ["tab item"], []])
+})
+
+it("closes the pages over a mode's companion before the mode itself", () => {
+  const companion = view("companion")
+  const accompanied = defineSnapView({
+    ...view("accompanied"),
+    sidebarTool: { order: 2, scope: "app", windowSize: { width: 700, height: 500 }, companion: () => companion },
+  })
+  act(() => { toggleMode(accompanied); showContent(page, { path: "plan" }) })
+  const openKinds = () => openViews.get().map(({ kind }) => kind).sort()
+  expect(openKinds()).toEqual(["accompanied", "companion", "page"])
+  fireEvent.keyDown(document.body, { key: "Escape" })
+  expect(openKinds()).toEqual(["accompanied", "companion"])
+  fireEvent.keyDown(document.body, { key: "Escape" })
+  expect(openKinds()).toEqual([])
 })
 
 it.each(["In a window", "Neovim", "Taken"])("leaves an Escape alone that belongs elsewhere: %s", (name) => {

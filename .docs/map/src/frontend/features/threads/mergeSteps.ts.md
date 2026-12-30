@@ -29,8 +29,8 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../mobile/thread/ThreadChanges.tsx.md)
-- [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../pi/ThreadWorkspaceControls.tsx.md)
+- [`src/frontend/features/pi/inboxGroups.ts`](../pi/inboxGroups.ts.md)
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](WorkspaceSteps.tsx.md)
 
 ## Interfaces

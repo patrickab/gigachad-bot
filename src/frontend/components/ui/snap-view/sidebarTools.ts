@@ -11,7 +11,7 @@ import { sidebarTakeover, uncoverSidebar } from "../SidebarTakeover"
 import { rightPanel } from "../center"
 import { frontTab, stepOutOfTab, useIsContentShown } from "./content"
 import { snapViewKind, type SnapViewKind } from "./defineSnapView"
-import { closeModeViews, closeView, dockView, navigateView, openView, openViews, placeView, SIDEBAR_DOCK, type OpenView, type SnapRect } from "./openViews"
+import { closeModeViews, closeView, dockView, navigateView, openView, openViews, placeView, showOwnBeside, SIDEBAR_DOCK, type OpenView, type SnapRect } from "./openViews"
 
 const EDGE_GAP_PX = 32
 const TOP_PX = 80
@@ -132,10 +132,18 @@ export function dockInSidebar(id: string) {
 interface Entering {
   path?: string
   repo?: string | null
+  /** Show the companion also when the tab is in the mode already and it was closed. */
+  withCompanion?: boolean
+}
+
+/** What covers the tab's chat gives way to the entered mode, unless it was opened from it. */
+function closeStageOfOtherMode(kind: string, tabId: string) {
+  const stage = openViews.get().find((view) => view.isStage && view.dockedIn === tabId && view.mode !== kind)
+  if (stage) closeView(stage.id)
 }
 
 /** Open the tool in the sidebar as the mode of the tab in front, in place of the mode before. */
-export function enterMode(tool: SnapViewKind, { path = lastToolPath(tool), repo = null }: Entering = {}) {
+export function enterMode(tool: SnapViewKind, { path = lastToolPath(tool), repo = null, withCompanion = false }: Entering = {}) {
   const tabId = shownTabId()
   const before = shownMode(tabId)
   const claim = sidebarTakeover.get()
@@ -148,6 +156,30 @@ export function enterMode(tool: SnapViewKind, { path = lastToolPath(tool), repo 
   setMode(tabId, { kind: tool.kind, path, repo, wasSidebarCollapsed, wasTakenOver })
   setCollapsed(false)
   uncoverSidebar()
+  closeStageOfOtherMode(tool.kind, tabId)
+  if (withCompanion || before?.kind !== tool.kind) showCompanion(tool)
+}
+
+/** Show the mode's companion beside the tab in front, which has one of its own. */
+export function showCompanion(tool: SnapViewKind) {
+  const tabId = shownTabId()
+  const companion = tabId === NO_TAB ? null : tool.sidebarTool?.companion?.()
+  if (companion) showOwnBeside(companion.kind, { path: "", projectSlug: null }, tabId)
+}
+
+export const isModeOpen = (): boolean => dockedTool() !== undefined
+
+/** Close what was opened from the mode over its companion. Tells whether there was anything. */
+export function closePagesOverCompanion(): boolean {
+  const tool = dockedTool()
+  const companion = tool && snapViewKind(tool.kind)?.sidebarTool?.companion?.()
+  if (!companion) return false
+  const views = openViews.get()
+  const isCompanionShown = views.some((view) => view.kind === companion.kind && (view.dockedIn === null || view.dockedIn === shownTabId()))
+  const pages = views.filter((view) => view.mode === tool.kind && view.dockedIn === shownTabId() && view.kind !== companion.kind)
+  if (!isCompanionShown || pages.length === 0) return false
+  for (const page of pages) closeView(page.id)
+  return true
 }
 
 /** Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one. */

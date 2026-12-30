@@ -201,6 +201,7 @@ describe("ThreadView", () => {
     it.each([
       { source: "prompt", text: "/review the sketch", sent: "/review the sketch" },
       { source: "skill", text: "$frogs name it", sent: "/skill:frogs name it" },
+      { source: "skill", text: "$frogs\n\nD1 Ship it? → O1 Yes", sent: "/skill:frogs\n\nD1 Ship it? → O1 Yes" },
     ])("is sent with its image when it is a $source command", async ({ text, sent }) => {
       vi.mocked(fetchThreadCommands).mockResolvedValueOnce(COMMANDS)
       render(<ThreadView threadId="t1" cwd="/work/pdf" lead={PDF_LEAD} insertion={withImage()} />)

@@ -81,7 +81,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×20 | ×33 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
-| [`useQuietResource`](#interface-useQuietResource) | function | ×11 | ×14 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
+| [`useQuietResource`](#interface-useQuietResource) | function | ×11 | ×15 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
 | [`useResource`](#interface-useResource) | function | ×8 | ×8 | `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:47-49` |
 | [`useResourceState`](#interface-useResourceState) | function | ×3 | ×3 | `resource`'s value, undefined until loaded, and why its startup read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:40-44` |
 | [`useQuietResourceFamily`](#interface-useQuietResourceFamily) | function | ×2 | ×2 | The values of `useQuietResourceFamilyState`. | `src/frontend/hooks/useResource.ts:150-152` |
@@ -101,7 +101,7 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
 
 <a id="interface-useQuietResource"></a>
 
-**`useQuietResource`** · `src/frontend/hooks/useResource.ts:59-61` · function · ×11 files · ×14 uses
+**`useQuietResource`** · `src/frontend/hooks/useResource.ts:59-61` · function · ×11 files · ×15 uses
 
 ```ts
 export function useQuietResource<T>(resource: Resource<T>, enabled = true): T | undefined

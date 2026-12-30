@@ -33,6 +33,10 @@ export interface SidebarTool {
   altKey?: string
   /** Size in px of the window it first gets when it is taken out of the sidebar. */
   windowSize: { width: number; height: number }
+  /** Lies below the inbox of sessions instead of covering it. */
+  keepsInbox?: boolean
+  /** What opens beside the tab together with the mode and stays when Escape closes the mode's other pages; null for nothing now. */
+  companion?: () => SnapViewKind | null
 }
 
 const kinds = new Map<string, SnapViewKind>()

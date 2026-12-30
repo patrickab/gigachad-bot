@@ -11,6 +11,8 @@ import { stageChip, stagedChips } from "@/features/conversation/composer/compose
 import { composerDraftText } from "@/features/conversation/composer/useComposerDraft"
 import { inboxOrder } from "./SessionInbox"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { isInWindow } from "@/components/ui/snap-view/ModeKeys"
+import { isModeOpen } from "@/components/ui/snap-view/sidebarTools"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type TakenBackMessage } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
@@ -162,6 +164,8 @@ interface PiComposerProps {
   onInserted?: () => void
   /** Controls of the action row after the "+" menu, e.g. the session's folder. */
   leading?: ReactNode
+  /** Above everything else on the composer. */
+  top?: ReactNode
   /** Readout of the action row before the dictation button, e.g. the session's cost. */
   trailing?: ReactNode
   /** No answer means it was sent. */
@@ -179,7 +183,7 @@ interface PiComposerProps {
  * - `select` and `confirm` dialogs pick in the composer's menu, `input` and `editor` dialogs take the next send as their answer
  * - A send that has no place for its images is refused with a notice
  */
-export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, secretRequests, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, secretRequests, insertion = null, onInserted, leading, top, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const ownInputRef = useRef<ChatInputHandle>(null)
   const inputRef = ownerInputRef ?? ownInputRef
   const draftKey = piDraftKey(sessionKey)
@@ -290,7 +294,9 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
       if (!event.repeat) void openNeighbour(event.altKey ? -1 : 1)
       return
     }
-    if (event.key === "Escape" && running) {
+    // An open mode closes before the turn stops, except from a window, whose Escape no mode takes
+    const isForMode = isModeOpen() && !isInWindow(event.target)
+    if (event.key === "Escape" && running && !isForMode) {
       event.preventDefault()
       event.stopPropagation()
       void handleAbort()
@@ -302,6 +308,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
 
   return (
     <div onKeyDownCapture={handleKeyDownCapture}>
+      {top}
       {secretRequests}
       {/* Floats over the transcript with the composer, so it masks the turns beneath */}
       <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-1 rounded-xl bg-paper px-3 py-1.5 text-xs empty:hidden">

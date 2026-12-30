@@ -56,12 +56,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:51-60` |
-| [`useFactoryRepo`](#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:34-49` |
+| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:52-61` |
+| [`useFactoryRepo`](#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:35-50` |
 
 <a id="interface-FactoryHome"></a>
 
-**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:51-60` · function · ×1 files · ×1 uses
+**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:52-61` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryHome()
@@ -69,7 +69,7 @@ export function FactoryHome()
 
 <a id="interface-useFactoryRepo"></a>
 
-**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:34-49` · function · ×1 files · ×1 uses
+**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:35-50` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useFactoryRepo()

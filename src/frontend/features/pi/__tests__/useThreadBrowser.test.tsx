@@ -41,10 +41,10 @@ function Harness({ hasOtherTab }: { hasOtherTab: boolean }) {
 const tab = ({ hasOtherTab = false } = {}) => <FilePanelProvider><Harness hasOtherTab={hasOtherTab} /><FilePanelToggle /><FilePanelSlot /></FilePanelProvider>
 
 /** The thread with one browser call: running, or answered; the turn runs as long as the call unless told otherwise. */
-function setBrowserCall(isRunning: boolean, isTurnRunning = isRunning) {
+function setBrowserCall(isRunning: boolean, isTurnRunning = isRunning, calledAt = new Date().toISOString()) {
   fake.thread = {
     summary: { status: isTurnRunning ? "running" : "idle" },
-    thread: { transcript: { items: [{ kind: "toolCall", toolName: "browser", ...(!isRunning && { result: {} }) }] } },
+    thread: { transcript: { items: [{ kind: "toolCall", toolName: "browser", calledAt, ...(!isRunning && { result: {} }) }] } },
   }
   act(() => fake.listeners.forEach((notify) => notify()))
 }
@@ -115,6 +115,69 @@ it("opens with a running browser call without starting a browser; closed by the 
   expect(panel()).not.toBeInTheDocument()
   setBrowserCall(true)
   expect(panel()).toBeInTheDocument()
+})
+
+it("leaves the panel once the agent has not used it for a while, but not while the user holds control", () => {
+  vi.useFakeTimers()
+  try {
+    const calledAt = new Date().toISOString()
+    setBrowserCall(true)
+    render(tab({ hasOtherTab: true }))
+    setBrowserCall(false, false, calledAt)
+    act(() => vi.advanceTimersByTime(9 * 60_000))
+    expect(panel()).toBeInTheDocument()
+
+    const { onStatus } = fake.open.mock.calls[0]![1] as Parameters<typeof openThreadBrowser>[1]
+    act(() => onStatus({ holder: "human", isHeldByYou: true, isAgentActing: false, lastAgentActionAt: calledAt, isRunning: true }))
+    act(() => vi.advanceTimersByTime(20 * 60_000))
+    expect(panel()).toBeInTheDocument()
+
+    closePanel()
+    expect(screen.queryByRole("tab", { name: "Browser" })).not.toBeInTheDocument()
+    setBrowserCall(true)
+    setBrowserCall(false, false, calledAt)
+    expect(panel()).not.toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Other" })).toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it("stays while the agent uses it through scripts", () => {
+  vi.useFakeTimers()
+  try {
+    const calledAt = new Date().toISOString()
+    setBrowserCall(true)
+    render(tab({ hasOtherTab: true }))
+    setBrowserCall(false, false, calledAt)
+    act(() => vi.advanceTimersByTime(9 * 60_000))
+    const script = { kind: "toolCall", toolName: "codemode", calledAt: new Date().toISOString(), result: {}, nestedCalls: [{ toolName: "browser" }] }
+    fake.thread.thread.transcript.items.push(script)
+    act(() => fake.listeners.forEach((notify) => notify()))
+    act(() => vi.advanceTimersByTime(9 * 60_000))
+    expect(panel()).toBeInTheDocument()
+
+    act(() => vi.advanceTimersByTime(2 * 60_000))
+    expect(panel()).not.toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+it("stays once the user opened it, also when the agent had opened it before", () => {
+  vi.useFakeTimers()
+  try {
+    const calledAt = new Date().toISOString()
+    setBrowserCall(true)
+    render(tab({ hasOtherTab: true }))
+    fireEvent.click(screen.getByRole("tab", { name: "Other" }))
+    fireEvent.click(screen.getByRole("tab", { name: "Browser" }))
+    setBrowserCall(false, false, calledAt)
+    act(() => vi.advanceTimersByTime(20 * 60_000))
+    expect(panel()).toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 it("gives the page button the address of the page the agent is on", () => {

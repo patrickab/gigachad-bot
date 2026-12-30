@@ -38,6 +38,7 @@ Facts:
 - [`src/frontend/features/mobile/chat/newChat.ts`](chat/newChat.ts.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](new/NewSession.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionActions.tsx`](sessions/SessionActions.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadBriefing.tsx`](thread/ThreadBriefing.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](thread/ThreadConversation.tsx.md)
 
 ## Interfaces
@@ -45,12 +46,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DraftMessage`](#interface-DraftMessage) | interface | ×4 | ×6 |  | `src/frontend/features/mobile/drafts.ts:10-13` |
+| [`updateDraft`](#interface-updateDraft) | function | ×4 | ×5 |  | `src/frontend/features/mobile/drafts.ts:51-57` |
+| [`useDraft`](#interface-useDraft) | function | ×4 | ×5 |  | `src/frontend/features/mobile/drafts.ts:112-115` |
 | [`readDraft`](#interface-readDraft) | function | ×3 | ×4 |  | `src/frontend/features/mobile/drafts.ts:36-49` |
-| [`updateDraft`](#interface-updateDraft) | function | ×3 | ×4 |  | `src/frontend/features/mobile/drafts.ts:51-57` |
-| [`useDraft`](#interface-useDraft) | function | ×3 | ×4 |  | `src/frontend/features/mobile/drafts.ts:112-115` |
+| [`threadDraftKey`](#interface-threadDraftKey) | constant | ×3 | ×3 |  | `src/frontend/features/mobile/drafts.ts:32` |
 | [`addToDraft`](#interface-addToDraft) | function | ×2 | ×3 |  | `src/frontend/features/mobile/drafts.ts:64-69` |
 | [`submitDraft`](#interface-submitDraft) | function | ×2 | ×2 | Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason. | `src/frontend/features/mobile/drafts.ts:82-97` |
-| [`threadDraftKey`](#interface-threadDraftKey) | constant | ×2 | ×2 |  | `src/frontend/features/mobile/drafts.ts:32` |
 | [`forgetDraft`](#interface-forgetDraft) | function | ×1 | ×1 | Drop the text, model and files of `key`, on the device too. | `src/frontend/features/mobile/drafts.ts:60-62` |
 | [`seedDraft`](#interface-seedDraft) | function | ×1 | ×1 | Put a link's `text` into the draft: after what the user typed there, in place of an earlier link's text left as it was. | `src/frontend/features/mobile/drafts.ts:74-79` |
 | [`Draft`](#interface-Draft) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/drafts.ts:15-23` |
@@ -63,6 +64,22 @@ Facts:
 export interface DraftMessage
 ```
 
+<a id="interface-updateDraft"></a>
+
+**`updateDraft`** · `src/frontend/features/mobile/drafts.ts:51-57` · function · ×4 files · ×5 uses
+
+```ts
+export function updateDraft(key: string, change: Partial<Draft>)
+```
+
+<a id="interface-useDraft"></a>
+
+**`useDraft`** · `src/frontend/features/mobile/drafts.ts:112-115` · function · ×4 files · ×5 uses
+
+```ts
+export function useDraft(key: string): Draft
+```
+
 <a id="interface-readDraft"></a>
 
 **`readDraft`** · `src/frontend/features/mobile/drafts.ts:36-49` · function · ×3 files · ×4 uses
@@ -71,20 +88,12 @@ export interface DraftMessage
 export function readDraft(key: string): Draft
 ```
 
-<a id="interface-updateDraft"></a>
+<a id="interface-threadDraftKey"></a>
 
-**`updateDraft`** · `src/frontend/features/mobile/drafts.ts:51-57` · function · ×3 files · ×4 uses
-
-```ts
-export function updateDraft(key: string, change: Partial<Draft>)
-```
-
-<a id="interface-useDraft"></a>
-
-**`useDraft`** · `src/frontend/features/mobile/drafts.ts:112-115` · function · ×3 files · ×4 uses
+**`threadDraftKey`** · `src/frontend/features/mobile/drafts.ts:32` · constant · ×3 files · ×3 uses
 
 ```ts
-export function useDraft(key: string): Draft
+export const threadDraftKey
 ```
 
 <a id="interface-addToDraft"></a>
@@ -104,14 +113,6 @@ export async function submitDraft(key: string, send: (message: DraftMessage) => 
 ```
 
 Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason.
-
-<a id="interface-threadDraftKey"></a>
-
-**`threadDraftKey`** · `src/frontend/features/mobile/drafts.ts:32` · constant · ×2 files · ×2 uses
-
-```ts
-export const threadDraftKey
-```
 
 <a id="interface-forgetDraft"></a>
 

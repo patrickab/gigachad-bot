@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](../../pi/projectThread.ts.md)
+- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../../pi/session-page/BriefingPanel.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
 
 ## Interfaces
@@ -52,12 +53,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`appendComposerDraft`](#interface-appendComposerDraft) | function | ×2 | ×2 |  | `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` |
-| [`composerDraftText`](#interface-composerDraftText) | function | ×2 | ×2 | The message the composer of `draftKey` would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:53-56` |
+| [`composerDraftText`](#interface-composerDraftText) | function | ×2 | ×2 | The message the composer of `draftKey` would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:58-61` |
 | [`forgetComposerDraft`](#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
-| [`moveComposerDraft`](#interface-moveComposerDraft) | function | ×2 | ×3 | Move the text, chips, attachments and comments of `from` behind those of `to`. Attachments `fitting` leaves out are… | `src/frontend/features/conversation/composer/useComposerDraft.ts:43-50` |
+| [`moveComposerDraft`](#interface-moveComposerDraft) | function | ×2 | ×3 | Move the text, chips, attachments and comments of `from` behind those of `to`. Attachments `fitting` leaves out are… | `src/frontend/features/conversation/composer/useComposerDraft.ts:48-55` |
 | [`tabDraftKey`](#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
-| [`useComposerDraft`](#interface-useComposerDraft) | function | ×2 | ×2 | The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. | `src/frontend/features/conversation/composer/useComposerDraft.ts:59-65` |
+| [`useComposerDraft`](#interface-useComposerDraft) | function | ×2 | ×2 | The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. | `src/frontend/features/conversation/composer/useComposerDraft.ts:64-70` |
 | [`newChatDraftKey`](#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab. | `src/frontend/features/conversation/composer/useComposerDraft.ts:21-23` |
+| [`updateComposerDraft`](#interface-updateComposerDraft) | function | ×1 | ×1 | Change the text of `draftKey` without following it, as `useComposerDraft` does. | `src/frontend/features/conversation/composer/useComposerDraft.ts:43-45` |
 
 <a id="interface-appendComposerDraft"></a>
 
@@ -69,7 +71,7 @@ export function appendComposerDraft(draftKey: string, text: string): void
 
 <a id="interface-composerDraftText"></a>
 
-**`composerDraftText`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:53-56` · function · ×2 files · ×2 uses
+**`composerDraftText`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:58-61` · function · ×2 files · ×2 uses
 
 ```ts
 export function composerDraftText(draftKey: string): string
@@ -89,7 +91,7 @@ Drop the text, chips, attachments and comments of `draftKey`.
 
 <a id="interface-moveComposerDraft"></a>
 
-**`moveComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:43-50` · function · ×2 files · ×3 uses
+**`moveComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:48-55` · function · ×2 files · ×3 uses
 
 ```ts
 export function moveComposerDraft(from: string, to: string, fitting?: (attachments: Attachment[]) => Attachment[]): void
@@ -109,7 +111,7 @@ The draft key of the chat a tab shows: by its history file once it has one.
 
 <a id="interface-useComposerDraft"></a>
 
-**`useComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:59-65` · function · ×2 files · ×2 uses
+**`useComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:64-70` · function · ×2 files · ×2 uses
 
 ```ts
 export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void]
@@ -126,3 +128,13 @@ export function newChatDraftKey(tabId: string): string
 ```
 
 The draft key of a chat that has no history file yet, by its tab.
+
+<a id="interface-updateComposerDraft"></a>
+
+**`updateComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:43-45` · function · ×1 files · ×1 uses
+
+```ts
+export function updateComposerDraft(draftKey: string, update: (draft: string) => string): void
+```
+
+Change the text of `draftKey` without following it, as `useComposerDraft` does.

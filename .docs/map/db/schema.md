@@ -31,6 +31,7 @@ When the backend writes a user's documents, assets or list of vault folders, it 
 | [`0060_drop_decision_asks.sql`](schema/0060_drop_decision_asks.sql.md)               | Schema step that drops the unused table of agents' questions to the owner, if it holds none. |
 | [`0061_drop_decided_entries.sql`](schema/0061_drop_decided_entries.sql.md)           | Schema step that drops the unused table of decisions agents took for the owner, if it holds none. |
 | [`0062_drop_unused_factory_parts.sql`](schema/0062_drop_unused_factory_parts.sql.md) | Schema step that removes unused factory tables, if empty, and database columns nothing reads or writes. |
+| [`0063_thread_log_entries.sql`](schema/0063_thread_log_entries.sql.md)               | What a session's agent told the user about its work, one row per report; the newest row heads the session's briefing.… |
 
 ## Entry points
 

@@ -53,6 +53,7 @@ Facts:
 | [`sendToThread`](#interface-sendToThread) | function | ×7 | ×9 | Send a message; one with a `messageKey` can be sent again with it, in mode `prompt` only, without arriving twice. | `src/frontend/lib/client/api/threads.ts:145-148` |
 | [`fetchThreadBranches`](#interface-fetchThreadBranches) | function | ×4 | ×5 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:51-53` |
 | [`deleteThread`](#interface-deleteThread) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/threads.ts:178-180` |
+| [`fetchSessionLog`](#interface-fetchSessionLog) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:311-313` |
 | [`interruptThread`](#interface-interruptThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:158-160` |
 | [`archiveThread`](#interface-archiveThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:174-176` |
 | [`fetchLegacySessionItems`](#interface-fetchLegacySessionItems) | function | ×2 | ×3 | The whole transcript of a Pi or OMP session file that is not a thread. `held`, the items of an earlier read, saves… | `src/frontend/lib/client/api/threads.ts:126-135` |
@@ -61,8 +62,9 @@ Facts:
 | [`fetchThreadDefaults`](#interface-fetchThreadDefaults) | function | ×2 | ×2 | The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a… | `src/frontend/lib/client/api/threads.ts:41-43` |
 | [`fetchThreadHistory`](#interface-fetchThreadHistory) | function | ×2 | ×2 | An imported thread's history before the import, read from its original file. | `src/frontend/lib/client/api/threads.ts:138-142` |
 | [`fetchThreadItems`](#interface-fetchThreadItems) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:86-91` |
+| [`fetchThreadUsage`](#interface-fetchThreadUsage) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:315-317` |
 | [`postSideQuestion`](#interface-postSideQuestion) | function | ×2 | ×2 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:255-257` |
-| [`reportWidgetError`](#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent with the next message. | `src/frontend/lib/client/api/threads.ts:310-313` |
+| [`reportWidgetError`](#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent with the next message. | `src/frontend/lib/client/api/threads.ts:320-323` |
 | [`runThreadCommand`](#interface-runThreadCommand) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:192-194` |
 | [`LegacySessionItems`](#interface-LegacySessionItems) | interface | ×1 | ×2 |  | `src/frontend/lib/client/api/threads.ts:99-103` |
 | [`NewThread`](#interface-NewThread) | type | ×1 | ×1 | A new coding thread. | `src/frontend/lib/client/api/threads.ts:16` |
@@ -71,6 +73,7 @@ Facts:
 | [`answerThreadDialog`](#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:196-199` |
 | [`answerThreadSecret`](#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference, which the backend resolves, or the literal value; rejects with ApiError 422… | `src/frontend/lib/client/api/threads.ts:287-292` |
 | [`declineThreadSecret`](#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:294-297` |
+| [`fetchBriefings`](#interface-fetchBriefings) | function | ×1 | ×1 | The briefing of each session that has a report, by thread id. | `src/frontend/lib/client/api/threads.ts:306-309` |
 | [`fetchHarnesses`](#interface-fetchHarnesses) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:36-38` |
 | [`fetchSideQuestions`](#interface-fetchSideQuestions) | function | ×1 | ×1 | The thread's side-question forks, oldest first. | `src/frontend/lib/client/api/threads.ts:260-262` |
 | [`fetchSkills`](#interface-fetchSkills) | function | ×1 | ×1 | The user's skill library; it belongs to no thread. | `src/frontend/lib/client/api/threads.ts:188-190` |
@@ -79,11 +82,10 @@ Facts:
 | [`fetchThreadContextBreakdown`](#interface-fetchThreadContextBreakdown) | function | ×1 | ×1 | Where the thread's context tokens go; rejects with ApiError 409 when the harness cannot tell. | `src/frontend/lib/client/api/threads.ts:239-241` |
 | [`fetchThreadContextUsage`](#interface-fetchThreadContextUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:274-276` |
 | [`fetchThreadPending`](#interface-fetchThreadPending) | function | ×1 | ×1 | The messages waiting for delivery, oldest first; rejects with ApiError 409 when the harness has neither steer nor queue. | `src/frontend/lib/client/api/threads.ts:222-224` |
-| [`fetchThreadPlot`](#interface-fetchThreadPlot) | function | ×1 | ×1 | The figure of a plot the thread's agent showed, by the id of its part. | `src/frontend/lib/client/api/threads.ts:316-319` |
+| [`fetchThreadPlot`](#interface-fetchThreadPlot) | function | ×1 | ×1 | The figure of a plot the thread's agent showed, by the id of its part. | `src/frontend/lib/client/api/threads.ts:326-329` |
 | [`fetchThreadSecrets`](#interface-fetchThreadSecrets) | function | ×1 | ×1 | The thread's open secret requests, oldest first. | `src/frontend/lib/client/api/threads.ts:279-282` |
 | [`fetchThreadToolStatus`](#interface-fetchThreadToolStatus) | function | ×1 | ×1 | The tool-server status lines set now on the thread. | `src/frontend/lib/client/api/threads.ts:244-247` |
 | [`fetchThreadUiParts`](#interface-fetchThreadUiParts) | function | ×1 | ×1 | The thread's UI-only tool output, oldest first. | `src/frontend/lib/client/api/threads.ts:300-303` |
-| [`fetchThreadUsage`](#interface-fetchThreadUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:305-307` |
 | [`fetchThreads`](#interface-fetchThreads) | function | ×1 | ×1 | Every listed thread, or only `threadIds`; one the list does not show is left out of the answer. | `src/frontend/lib/client/api/threads.ts:56-58` |
 | [`fetchToolOutput`](#interface-fetchToolOutput) | function | ×1 | ×1 | The whole text of a tool output that the items carry shortened. | `src/frontend/lib/client/api/threads.ts:94-97` |
 | [`fetchUsageReport`](#interface-fetchUsageReport) | function | ×1 | ×1 | The usage dashboard's report; `refresh` counts sessions that changed since the last refresh too. | `src/frontend/lib/client/api/threads.ts:265-272` |
@@ -129,6 +131,14 @@ The branches a new thread in `cwd` can start from; null when it gets no workspac
 
 ```ts
 export function deleteThread(threadId: ThreadId): Promise<void>
+```
+
+<a id="interface-fetchSessionLog"></a>
+
+**`fetchSessionLog`** · `src/frontend/lib/client/api/threads.ts:311-313` · function · ×3 files · ×3 uses
+
+```ts
+export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog>
 ```
 
 <a id="interface-interruptThread"></a>
@@ -202,6 +212,14 @@ An imported thread's history before the import, read from its original file.
 export async function fetchThreadItems(threadId: ThreadId, { signal, ...range }: ThreadItemsRange & { signal?: AbortSignal } = {}): Promise<ThreadItemsPage>
 ```
 
+<a id="interface-fetchThreadUsage"></a>
+
+**`fetchThreadUsage`** · `src/frontend/lib/client/api/threads.ts:315-317` · function · ×2 files · ×2 uses
+
+```ts
+export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage>
+```
+
 <a id="interface-postSideQuestion"></a>
 
 **`postSideQuestion`** · `src/frontend/lib/client/api/threads.ts:255-257` · function · ×2 files · ×2 uses
@@ -214,7 +232,7 @@ A hidden fork of the thread at its latest checkpoint, for a `/btw` side question
 
 <a id="interface-reportWidgetError"></a>
 
-**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:310-313` · function · ×2 files · ×2 uses
+**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:320-323` · function · ×2 files · ×2 uses
 
 ```ts
 export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void>
@@ -291,6 +309,16 @@ Answer with a `bw://` or `op://` reference, which the backend resolves, or the l
 ```ts
 export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void>
 ```
+
+<a id="interface-fetchBriefings"></a>
+
+**`fetchBriefings`** · `src/frontend/lib/client/api/threads.ts:306-309` · function · ×1 files · ×1 uses
+
+```ts
+export async function fetchBriefings(signal?: AbortSignal): Promise<Record<ThreadId, Briefing>>
+```
+
+The briefing of each session that has a report, by thread id.
 
 <a id="interface-fetchHarnesses"></a>
 
@@ -370,7 +398,7 @@ The messages waiting for delivery, oldest first; rejects with ApiError 409 when 
 
 <a id="interface-fetchThreadPlot"></a>
 
-**`fetchThreadPlot`** · `src/frontend/lib/client/api/threads.ts:316-319` · function · ×1 files · ×1 uses
+**`fetchThreadPlot`** · `src/frontend/lib/client/api/threads.ts:326-329` · function · ×1 files · ×1 uses
 
 ```ts
 export function fetchThreadPlot(threadId: ThreadId, callId: string): Promise<PlotFigure>
@@ -407,14 +435,6 @@ export async function fetchThreadUiParts(threadId: ThreadId): Promise<UiPart[]>
 ```
 
 The thread's UI-only tool output, oldest first.
-
-<a id="interface-fetchThreadUsage"></a>
-
-**`fetchThreadUsage`** · `src/frontend/lib/client/api/threads.ts:305-307` · function · ×1 files · ×1 uses
-
-```ts
-export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage>
-```
 
 <a id="interface-fetchThreads"></a>
 

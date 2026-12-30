@@ -86,6 +86,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/pi/findings/`](../features/pi/findings.md)
+- [`src/frontend/features/pi/session-page/`](../features/pi/session-page.md)
 - [`src/frontend/features/plugins/`](../features/plugins.md)
 - [`src/frontend/features/schedules/`](../features/schedules.md)
 - [`src/frontend/features/threads/`](../features/threads.md)
@@ -96,7 +97,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×43 | ×70 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
+| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×47 | ×76 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×16 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:8` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×9 | ×16 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:5-9` |
 | [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×8 | ×10 | Memoized: a canvas renders its plots anew on every frame of a pan or zoom | `src/frontend/components/content/PlotElement.tsx:106-258` |
@@ -129,6 +130,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`ReadPassage`](content/passages/Passages.tsx.md#interface-ReadPassage) | interface | ×2 | ×2 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:20-26` |
 | [`SelectedPassage`](content/passages/Passages.tsx.md#interface-SelectedPassage) | interface | ×2 | ×3 |  | `src/frontend/components/content/passages/Passages.tsx:28` |
 | [`commentsMessage`](content/passages/passage.ts.md#interface-commentsMessage) | function | ×2 | ×2 | `comments` as one message to an agent: each document named once, then its comments in reading order. | `src/frontend/components/content/passages/passage.ts:151-159` |
+| [`elementOf`](content/passages/shownText.ts.md#interface-elementOf) | constant | ×2 | ×2 | `node` itself, or the element around a text. | `src/frontend/components/content/passages/shownText.ts:7` |
 | [`frameFontSize`](content/MissingFile.tsx.md#interface-frameFontSize) | function | ×2 | ×2 | The notice's `fontSize` in a frame `width` canvas units wide, readable at any zoom that shows the frame whole. | `src/frontend/components/content/MissingFile.tsx:25-27` |
 | [`isDiagramPath`](content/visualFiles.ts.md#interface-isDiagramPath) | constant | ×2 | ×2 |  | `src/frontend/components/content/visualFiles.ts:7` |
 | [`isPlotPath`](content/visualFiles.ts.md#interface-isPlotPath) | constant | ×2 | ×4 |  | `src/frontend/components/content/visualFiles.ts:6` |
@@ -151,7 +153,6 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`VisualActions`](content/VisualActions.tsx.md#interface-VisualActions) | function | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:44-59` |
 | [`anchorOfLines`](content/passages/passage.ts.md#interface-anchorOfLines) | function | ×1 | ×1 | The whole lines `start` to `end` of `text`, null when it has none such or they are blank. | `src/frontend/components/content/passages/passage.ts:94-101` |
 | [`clearComments`](content/passages/commentStore.ts.md#interface-clearComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:78-80` |
-| [`elementOf`](content/passages/shownText.ts.md#interface-elementOf) | constant | ×1 | ×1 | `node` itself, or the element around a text. | `src/frontend/components/content/passages/shownText.ts:7` |
 | [`followAnchorLink`](content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it, false when it names nothing there. | `src/frontend/components/content/markdown/anchors.ts:53-61` |
 | [`formulaSource`](content/markdown/katex.ts.md#interface-formulaSource) | function | ×1 | ×1 | The formula as it is written in markdown, shown until KaTeX is loaded. | `src/frontend/components/content/markdown/katex.ts:37-40` |
 | [`holdsWordsOf`](content/passages/passage.ts.md#interface-holdsWordsOf) | function | ×1 | ×1 | Whether `source` can be what `shown` was made from, judged by the words they share. False with too few words to tell by. | `src/frontend/components/content/passages/passage.ts:108-113` |
@@ -172,7 +173,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`useIsVisualOutput`](content/VisualActions.tsx.md#interface-useIsVisualOutput) | constant | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:36` |
 | [`wholeWords`](content/passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:65-72` |
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×43 files · ×70 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×47 files · ×76 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -425,6 +426,14 @@ export function commentsMessage(comments: readonly PassageComment[]): string
 
 `comments` as one message to an agent: each document named once, then its comments in reading order.
 
+**`elementOf`** · `src/frontend/components/content/passages/shownText.ts:7` · constant · ×2 files · ×2 uses
+
+```ts
+export const elementOf
+```
+
+`node` itself, or the element around a text.
+
 **`frameFontSize`** · `src/frontend/components/content/MissingFile.tsx:25-27` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -621,14 +630,6 @@ The whole lines `start` to `end` of `text`, null when it has none such or they a
 ```ts
 export function clearComments(recipient: string)
 ```
-
-**`elementOf`** · `src/frontend/components/content/passages/shownText.ts:7` · constant · ×1 files · ×1 uses
-
-```ts
-export const elementOf
-```
-
-`node` itself, or the element around a text.
 
 **`followAnchorLink`** · `src/frontend/components/content/markdown/anchors.ts:53-61` · function · ×1 files · ×1 uses
 

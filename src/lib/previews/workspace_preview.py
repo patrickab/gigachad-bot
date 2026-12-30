@@ -69,6 +69,7 @@ class WorkspacePreview(BaseModel):
     state: Literal["starting", "ready", "failed", "stopped"]
     # None while stopped or failed.
     url: str | None
+    # Empty while the session has no worktree.
     agent_url: str
     # Kept after an automatic restart.
     error: str | None
@@ -160,6 +161,17 @@ def open_for_agent(workspace_id: str, repo: Path, worktree: Path, url: str) -> s
     if preview is None or preview.state == "ready":
         return None
     return preview.error or "it was stopped"
+
+
+def offered(repo: Path) -> WorkspacePreview | None:
+    """What a session without a worktree can start again, by *repo*'s own `factory.yaml`; None when that has no preview."""
+    try:
+        is_app = read_preview_config(repo).app
+    except PreviewNotConfigured:
+        return None
+    except PreviewError:  # the start reads the section again and tells what is wrong
+        is_app = False
+    return WorkspacePreview(state="stopped", url=None, agent_url="", error=None, app=is_app)
 
 
 def _address(url: str) -> tuple[str | None, int | None]:

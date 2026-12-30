@@ -259,7 +259,7 @@ describe("FactoryBrainstorm edits", () => {
     expect(screen.queryByRole("alert")).toBeNull()
   })
 
-  it("a refused edit of one specification never reaches the specification of another tab", async () => {
+  it("a refused edit of one specification never reaches another specification", async () => {
     const [specification] = BRAINSTORM.logs.specification.items
     const other = { ...specification, id: "s2", seq: 9, title: "Other spec", requirements: ["other"] }
     const brainstorm: Brainstorm = {
@@ -278,7 +278,7 @@ describe("FactoryBrainstorm edits", () => {
     typeAndEnter("What must hold", "typed for Spec")
     await documentPage("p1").findByRole("alert")
 
-    fireEvent.click(documentPage("p1").getByRole("tab", { name: "Other spec" }))
+    fireEvent.click(documentPage("p1").getByRole("button", { name: /Other spec/, expanded: false }))
     const strayEditor = screen.queryByRole("textbox", { name: "What must hold" })
     if (strayEditor !== null) fireEvent.keyDown(strayEditor, { key: "Enter" })
     expect(sentCalls().map((params) => params.id)).toEqual(["s1"])

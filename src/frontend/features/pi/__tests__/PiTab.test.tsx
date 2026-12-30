@@ -685,8 +685,8 @@ describe("PiTab", () => {
   })
 
   it("offers the agent's browser and the preview in the side panel, and names its thread to the sidebar's overviews", async () => {
-    const { id, turn, at } = userItem("i1", "turn-1", "")
-    const browserCall: TranscriptItem = { id, turn, at, type: "tool_call", callId: "c1", name: "mcp__gigachad__browser", input: {} }
+    const { id, turn } = userItem("i1", "turn-1", "")
+    const browserCall: TranscriptItem = { id, turn, at: new Date().toISOString(), type: "tool_call", callId: "c1", name: "mcp__gigachad__browser", input: {} }
     backend.threads.set("t9", { summary: threadSummary("t9"), items: [browserCall] })
     const preview = { state: "stopped", url: null, agent_url: "http://127.0.0.1:8150", error: null, app: false }
     const workspace = openWorkspace({ title: "Work", branch: "work", path: "/w/worktree" })

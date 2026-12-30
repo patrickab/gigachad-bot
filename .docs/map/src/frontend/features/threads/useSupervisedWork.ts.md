@@ -25,6 +25,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
+- [`src/frontend/features/pi/inboxGroups.ts`](../pi/inboxGroups.ts.md)
 - [`src/frontend/features/threads/WorkspaceSteps.tsx`](WorkspaceSteps.tsx.md)
 
 ## Interfaces

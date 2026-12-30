@@ -2,7 +2,7 @@
 /**
  * `agent-factory/answers`: the answer types of `waves.list`, `brainstorm.get`, `brainstorm.details`, `plans.get`, `insights`, `workspaces.get`,
  * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `scouts.get`, `release.status`, `release.promote`,
- * `figures.export`, `reviews.findings`, `reviews.texts` and the resolved settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
+ * `figures.export`, `reviews.findings`, `reviews.texts`, `repos.landings` and the resolved settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
  * Their one home: the factory's modules import them from here.
  * - Also the check of a commit title, so that a client's form refuses the titles the factory refuses
  * - A closed set: it imports only `generated-answers.ts`, the types that have a schema in `answer-schemas.ts`, so a client
@@ -1683,6 +1683,13 @@ export interface MapAgentView {
   totalTokens: number;
   note?: string;
 }
+
+/**
+ * One merge a session brought about, of `repos.landings`.
+ * - `at`: ISO time of the merge; `text`: its changelog entry in Markdown
+ * - `wave`: null for work of the session itself
+ */
+export type SessionLanding = { at: string; repo: string; title: string; text: string; commit: string | null; wave: { id: string; tag: string | null } | null };
 
 /** `yaml`: a section without a sensible field, edited as YAML text. `commands`: argv lists, `words`: one argv or a list of strings. */
 export type FormControl = "switch" | "number" | "commands" | "words" | "choice" | "choices" | "text" | "yaml";

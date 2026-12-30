@@ -19,7 +19,7 @@ export const PLAN_SCOPES = [["local", "Local"], ["global", "Global"]] as const
 const NO_WORK: WorkGraph = { nodes: [] }
 const NO_GRAPH_NODES: BrainstormGraphNode[] = []
 
-export function usePlanPages(brainstormRef: BrainstormRef, origin: string | null, isShown: boolean) {
+export function usePlanPages(brainstormRef: BrainstormRef | null, origin: string | null, isShown: boolean) {
   const brainstorm = useBrainstorm(brainstormRef, origin, isShown)
   const { brainstorm: answer, loadPlan } = brainstorm
   const sections = useMemo(() => (answer === null ? [] : brainstormOverview(answer)), [answer])

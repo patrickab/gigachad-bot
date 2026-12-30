@@ -4,6 +4,7 @@ export type FactoryActionName =
   | "models.set"
   | "repos.list"
   | "repos.changelog"
+  | "repos.landings"
   | "repos.add"
   | "branches.list"
   | "settings.get"

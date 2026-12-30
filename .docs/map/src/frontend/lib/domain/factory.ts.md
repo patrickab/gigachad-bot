@@ -74,6 +74,7 @@ Facts:
 - [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](../../features/factory/panel/useFastLaneTasks.ts.md)
 - [`src/frontend/features/factory/panel/useSessionWaves.ts`](../../features/factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/features/factory/panel/waveAnalytics.ts`](../../features/factory/panel/waveAnalytics.ts.md)
+- [`src/frontend/features/factory/panel/waveTone.ts`](../../features/factory/panel/waveTone.ts.md)
 - [`src/frontend/features/factory/states.ts`](../../features/factory/states.ts.md)
 - [`src/frontend/features/factory/taskBrief.ts`](../../features/factory/taskBrief.ts.md)
 - [`src/frontend/features/factory/taskReview.ts`](../../features/factory/taskReview.ts.md)
@@ -88,6 +89,7 @@ Facts:
 - [`src/frontend/features/pi/FactoryCard.tsx`](../../features/pi/FactoryCard.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
+- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../features/pi/session-page/Orchestrators.tsx.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](../../features/pi/useThreadWork.ts.md)
 - [`src/frontend/features/threads/useSupervisedWork.ts`](../../features/threads/useSupervisedWork.ts.md)
 - [`src/frontend/lib/client/api/factory.ts`](../client/api/factory.ts.md)
@@ -100,13 +102,13 @@ Facts:
 | [`formatCost`](#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
 | [`formatDuration`](#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`FactoryTask`](#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
-| [`FactoryWaveRow`](#interface-FactoryWaveRow) | type | ×9 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
+| [`FactoryWaveRow`](#interface-FactoryWaveRow) | type | ×11 | ×24 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`formatTokens`](#interface-formatTokens) | function | ×7 | ×16 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
+| [`waveStageLabel`](#interface-waveStageLabel) | function | ×5 | ×6 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:197-200` |
 | [`FactoryTimelineEntry`](#interface-FactoryTimelineEntry) | type | ×4 | ×8 |  | `src/frontend/lib/domain/factory.ts:134` |
 | [`FactoryUsage`](#interface-FactoryUsage) | type | ×4 | ×8 | `input` is uncached input tokens; `cost` is dollars rounded to cents. | `src/frontend/lib/domain/factory.ts:97` |
 | [`FactoryWaveDetail`](#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:166-171` |
 | [`TASK_STATE_LABELS`](#interface-TASK_STATE_LABELS) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/factory.ts:76-87` |
-| [`waveStageLabel`](#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:197-200` |
 | [`FactoryAgentRow`](#interface-FactoryAgentRow) | type | ×3 | ×6 | A row of the agents table; `agent` is null before a launch is recorded. | `src/frontend/lib/domain/factory.ts:152` |
 | [`FactoryTaskDetail`](#interface-FactoryTaskDetail) | type | ×3 | ×5 |  | `src/frontend/lib/domain/factory.ts:101` |
 | [`compactStateLabel`](#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:92-94` |
@@ -191,7 +193,7 @@ A row of `tasks.list`.
 
 <a id="interface-FactoryWaveRow"></a>
 
-**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×9 files · ×23 uses
+**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×11 files · ×24 uses
 
 ```ts
 export type FactoryWaveRow
@@ -208,6 +210,16 @@ export function formatTokens(count: MaybeKnown): string
 ```
 
 `950`, `48.2k`, `3.14M`.
+
+<a id="interface-waveStageLabel"></a>
+
+**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:197-200` · function · ×5 files · ×6 uses
+
+```ts
+export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string
+```
+
+A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it.
 
 <a id="interface-FactoryTimelineEntry"></a>
 
@@ -244,16 +256,6 @@ export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks">
 ```ts
 export const TASK_STATE_LABELS: Record<FactoryShownState, string>
 ```
-
-<a id="interface-waveStageLabel"></a>
-
-**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:197-200` · function · ×4 files · ×4 uses
-
-```ts
-export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string
-```
-
-A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it.
 
 <a id="interface-FactoryAgentRow"></a>
 

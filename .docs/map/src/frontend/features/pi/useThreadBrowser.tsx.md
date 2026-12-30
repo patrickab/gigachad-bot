@@ -38,6 +38,7 @@ Facts:
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/BrowserPanel.tsx`](BrowserPanel.tsx.md)
 - [`src/frontend/features/threads/useThread.ts`](../threads/useThread.ts.md)
+- [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
 - [`src/frontend/hooks/usePlainKeys.ts`](../../hooks/usePlainKeys.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
@@ -52,14 +53,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrowserView`](#interface-BrowserView) | interface | ×2 | ×3 |  | `src/frontend/features/pi/useThreadBrowser.tsx:21-39` |
-| [`PageButton`](#interface-PageButton) | type | ×2 | ×2 | What the user can do with the page the agent is on, given its address and how to read its state. | `src/frontend/features/pi/useThreadBrowser.tsx:126` |
-| [`DeviceSize`](#interface-DeviceSize) | interface | ×1 | ×6 |  | `src/frontend/features/pi/useThreadBrowser.tsx:16-19` |
-| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 | The thread's browser for the file panel: its lasting tab and, while open, its content. | `src/frontend/features/pi/useThreadBrowser.tsx:163-170` |
+| [`BrowserView`](#interface-BrowserView) | interface | ×2 | ×3 |  | `src/frontend/features/pi/useThreadBrowser.tsx:22-40` |
+| [`PageButton`](#interface-PageButton) | type | ×2 | ×2 | What the user can do with the page the agent is on, given its address and how to read its state. | `src/frontend/features/pi/useThreadBrowser.tsx:145` |
+| [`DeviceSize`](#interface-DeviceSize) | interface | ×1 | ×6 |  | `src/frontend/features/pi/useThreadBrowser.tsx:17-20` |
+| [`useThreadBrowser`](#interface-useThreadBrowser) | function | ×1 | ×1 | The thread's browser for the file panel: its tab while it is active and, while open, its content. | `src/frontend/features/pi/useThreadBrowser.tsx:201-208` |
 
 <a id="interface-BrowserView"></a>
 
-**`BrowserView`** · `src/frontend/features/pi/useThreadBrowser.tsx:21-39` · interface · ×2 files · ×3 uses
+**`BrowserView`** · `src/frontend/features/pi/useThreadBrowser.tsx:22-40` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface BrowserView
@@ -67,7 +68,7 @@ export interface BrowserView
 
 <a id="interface-PageButton"></a>
 
-**`PageButton`** · `src/frontend/features/pi/useThreadBrowser.tsx:126` · type · ×2 files · ×2 uses
+**`PageButton`** · `src/frontend/features/pi/useThreadBrowser.tsx:145` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PageButton
@@ -77,7 +78,7 @@ What the user can do with the page the agent is on, given its address and how to
 
 <a id="interface-DeviceSize"></a>
 
-**`DeviceSize`** · `src/frontend/features/pi/useThreadBrowser.tsx:16-19` · interface · ×1 files · ×6 uses
+**`DeviceSize`** · `src/frontend/features/pi/useThreadBrowser.tsx:17-20` · interface · ×1 files · ×6 uses
 
 ```tsx
 export interface DeviceSize
@@ -85,10 +86,10 @@ export interface DeviceSize
 
 <a id="interface-useThreadBrowser"></a>
 
-**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:163-170` · function · ×1 files · ×1 uses
+**`useThreadBrowser`** · `src/frontend/features/pi/useThreadBrowser.tsx:201-208` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadBrowser(threadId: string, pageButton?: PageButton): ReactNode
 ```
 
-The thread's browser for the file panel: its lasting tab and, while open, its content.
+The thread's browser for the file panel: its tab while it is active and, while open, its content.

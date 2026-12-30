@@ -65,7 +65,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×75 |  | `src/lib/host_files/file_roots.py:69-292` |
-| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×50 |  | `src/lib/storage/postgres_pool.py:105-118` |
+| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×51 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×8 | ×27 | One user's binary assets. | `src/lib/storage/asset_store.py:45-173` |
@@ -76,14 +76,14 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`UpstreamRequestFailed`](lib/foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×6 | ×7 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
 | [`DiskFiles`](lib/host_files/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×11 |  | `src/lib/host_files/disk_files.py:44-86` |
 | [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×5 | ×6 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
-| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
+| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×10 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`ArchitectureStore`](lib/content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | The architecture workspace at one location of *files*. | `src/lib/content/architecture_workspace.py:154-241` |
-| [`ContractModel`](lib/foundation/upstream.py.md#interface-ContractModel) | class | ×4 | ×57 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
+| [`ContractModel`](lib/foundation/upstream.py.md#interface-ContractModel) | class | ×4 | ×59 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`ModelProviderStore`](lib/model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:135-191` |
 | [`ThreadImports`](lib/threads/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×5 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
 | [`UpstreamContractError`](lib/foundation/upstream.py.md#interface-UpstreamContractError) | class | ×4 | ×6 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
 | [`UserScope`](lib/storage/changes.py.md#interface-UserScope) | class | ×4 | ×22 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
-| [`is_foreign_thread`](lib/threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×4 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
+| [`is_foreign_thread`](lib/threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×5 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
 | [`validate_key`](lib/storage/data_store.py.md#interface-validate_key) | function | ×4 | ×4 | *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:154-170` |
 | [`ArchitectureError`](lib/content/architecture_workspace.py.md#interface-ArchitectureError) | class | ×3 | ×3 | A request the workspace cannot honour. | `src/lib/content/architecture_workspace.py:45-46` |
 | [`CanvasMutationStore`](lib/content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | One user's canvases. | `src/lib/content/canvas_store.py:263-347` |
@@ -95,7 +95,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`Relocate`](lib/content/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/content/document_service.py:44` |
 | [`TextMergeConflict`](lib/foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
 | [`TextMergeError`](lib/foundation/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
-| [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×9 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
+| [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×10 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
 | [`record`](../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:153-156` |
 | [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:97-98` |
@@ -129,6 +129,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ScheduledTasks`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 |  | `src/lib/threads/scheduled_tasks.py:233-366` |
 | [`SecretReferenceRefused`](lib/threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:52-53` |
 | [`SecretRequestNotFound`](lib/threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | The thread has no such request, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:44-45` |
+| [`SessionLogs`](lib/threads/session_log.py.md#interface-SessionLogs) | class | ×2 | ×4 | The logs of every thread; whether the user owns a thread is for the caller to check. | `src/lib/threads/session_log.py:168-250` |
 | [`ShareLinks`](lib/content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:94-131` |
 | [`TaskCodeUnavailable`](lib/factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:32-33` |
 | [`TaskDefinition`](lib/threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:74-82` |
@@ -163,6 +164,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`AgentSandboxRunnerAdapter`](lib/assistant/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Runs scripts side by side, those beyond `_MAX_PARALLEL_SCRIPTS` once an earlier one ends. | `src/lib/assistant/agent_sandbox_adapter.py:23-37` |
 | [`AllowListRefused`](lib/threads/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/threads/secret_allow_list.py:20-21` |
 | [`BackgroundJobs`](lib/foundation/background.py.md#interface-BackgroundJobs) | class | ×1 | ×2 | Coroutines that run until they are stopped together. | `src/lib/foundation/background.py:51-65` |
+| [`Briefing`](lib/threads/session_log.py.md#interface-Briefing) | class | ×1 | ×1 | A session's newest report and how many of its decisions wait. | `src/lib/threads/session_log.py:89-97` |
 | [`C4Model`](lib/content/c4_service.py.md#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; all but its parse errors passes through to the browser as is. | `src/lib/content/c4_service.py:35-40` |
 | [`C4ServiceUnavailable`](lib/content/c4_service.py.md#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/content/c4_service.py:23-24` |
 | [`CHANNEL`](lib/storage/changes.py.md#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
@@ -258,6 +260,10 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`SecretHandleUnusable`](lib/threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:48-49` |
 | [`SecretNameUnknown`](lib/threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:24-25` |
 | [`SecretRequest`](lib/threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 | An open request as the browser gets it: never give it the reference or the value. | `src/lib/threads/thread_secrets.py:61-69` |
+| [`SessionBusy`](lib/threads/thread_workspaces.py.md#interface-SessionBusy) | class | ×1 | ×1 | The same works in a moment, once the session has moved or its running turn ended. | `src/lib/threads/thread_workspaces.py:94-95` |
+| [`SessionDecision`](lib/threads/session_log.py.md#interface-SessionDecision) | class | ×1 | ×1 | A decision with what became of it: open until `answered_at` is set. | `src/lib/threads/session_log.py:72-85` |
+| [`SessionLogEntry`](lib/threads/session_log.py.md#interface-SessionLogEntry) | class | ×1 | ×1 |  | `src/lib/threads/session_log.py:62-68` |
+| [`SessionReport`](lib/threads/session_log.py.md#interface-SessionReport) | class | ×1 | ×1 | One report: where the session stands, what got done since the last one and which decisions opened or closed. | `src/lib/threads/session_log.py:52-58` |
 | [`SessionsAtWork`](lib/threads/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:125-130` |
 | [`SettingChange`](lib/machine_sync/settings_sync.py.md#interface-SettingChange) | class | ×1 | ×2 | A value and when it was chosen; `value` is None once it was removed, a document's value is its text. | `src/lib/machine_sync/settings_sync.py:72-76` |
 | [`ShareGrant`](lib/content/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/content/share_links.py:82-86` |
@@ -280,16 +286,17 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`TaskRunning`](lib/threads/scheduled_tasks.py.md#interface-TaskRunning) | class | ×1 | ×1 | The task's last run has not ended yet. | `src/lib/threads/scheduled_tasks.py:57-58` |
 | [`ThreadConfig`](lib/threads/thread_configs.py.md#interface-ThreadConfig) | class | ×1 | ×3 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:90-93` |
 | [`ThreadConfigs`](lib/threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check ownership. | `src/lib/threads/thread_configs.py:96-163` |
-| [`ThreadWorkspace`](lib/threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:185-207` |
+| [`ThreadWorkspace`](lib/threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×5 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:185-207` |
 | [`ToolOptions`](lib/assistant/chat_tools.py.md#interface-ToolOptions) | class | ×1 | ×2 |  | `src/lib/assistant/chat_tools.py:67-69` |
 | [`Topics`](lib/factory_client/factory_changes.py.md#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
+| [`UnknownDecision`](lib/threads/session_log.py.md#interface-UnknownDecision) | class | ×1 | ×1 | A report settles codes the thread has no decision for. | `src/lib/threads/session_log.py:100-101` |
 | [`UnsupportedPath`](lib/content/workbench.py.md#interface-UnsupportedPath) | class | ×1 | ×2 | The workbench does not work on what the path names. The message is fit for the user. | `src/lib/content/workbench.py:27-28` |
 | [`UpstreamClient`](lib/foundation/upstream.py.md#interface-UpstreamClient) | class | ×1 | ×1 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
 | [`UsageReset`](lib/model_access/provider_usage.py.md#interface-UsageReset) | class | ×1 | ×1 |  | `src/lib/model_access/provider_usage.py:39-43` |
 | [`UsageUnavailable`](lib/model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:86-87` |
 | [`UserSettings`](lib/storage/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-84` |
 | [`View`](lib/content/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:30` |
-| [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×2 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:66-76` |
+| [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×4 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:66-77` |
 | [`WorkspaceTargets`](lib/factory_client/generated_models.py.md#interface-WorkspaceTargets) | re-export | ×1 | ×1 | from src/lib/factory_client/generated_models.py | `src/lib/factory_client/factory_workspaces.py:34` |
 | [`WorkspaceTargets`](lib/factory_client/generated_models.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the one it takes when none is named. | `src/lib/factory_client/generated_models.py:16-22` |
 | [`action`](../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:18` |
@@ -376,7 +383,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 class FileRoots
 ```
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×13 files · ×50 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×13 files · ×51 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -463,7 +470,7 @@ class GitError(RuntimeError)
 
 A git command failed, with git's own message (or the timeout/OS error).
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×9 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×10 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -479,7 +486,7 @@ class ArchitectureStore
 
 The architecture workspace at one location of *files*.
 
-**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×4 files · ×57 uses
+**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×4 files · ×59 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -517,7 +524,7 @@ class UserScope
 
 The user, and the device they act from, that database access is limited to.
 
-**`is_foreign_thread`** · `src/lib/threads/own_threads.py:14-25` · function · ×4 files · ×4 uses
+**`is_foreign_thread`** · `src/lib/threads/own_threads.py:14-25` · function · ×4 files · ×5 uses
 
 ```python
 def is_foreign_thread(thread_id: str) -> bool
@@ -609,7 +616,7 @@ class TextMergeError(RuntimeError)
 
 `git` is missing or `git merge-file` failed.
 
-**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×3 files · ×9 uses
+**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×3 files · ×10 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -844,6 +851,14 @@ class SecretRequestNotFound(LookupError)
 ```
 
 The thread has no such request, or it is not in the state the operation needs.
+
+**`SessionLogs`** · `src/lib/threads/session_log.py:168-250` · class · ×2 files · ×4 uses
+
+```python
+class SessionLogs
+```
+
+The logs of every thread; whether the user owns a thread is for the caller to check.
 
 **`ShareLinks`** · `src/lib/content/share_links.py:94-131` · class · ×2 files · ×5 uses
 
@@ -1116,6 +1131,14 @@ class BackgroundJobs
 ```
 
 Coroutines that run until they are stopped together.
+
+**`Briefing`** · `src/lib/threads/session_log.py:89-97` · class · ×1 files · ×1 uses
+
+```python
+class Briefing
+```
+
+A session's newest report and how many of its decisions wait.
 
 **`C4Model`** · `src/lib/content/c4_service.py:35-40` · class · ×1 files · ×2 uses
 
@@ -1822,6 +1845,36 @@ class SecretRequest
 
 An open request as the browser gets it: never give it the reference or the value.
 
+**`SessionBusy`** · `src/lib/threads/thread_workspaces.py:94-95` · class · ×1 files · ×1 uses
+
+```python
+class SessionBusy(WorkspaceEnded)
+```
+
+The same works in a moment, once the session has moved or its running turn ended.
+
+**`SessionDecision`** · `src/lib/threads/session_log.py:72-85` · class · ×1 files · ×1 uses
+
+```python
+class SessionDecision
+```
+
+A decision with what became of it: open until `answered_at` is set.
+
+**`SessionLogEntry`** · `src/lib/threads/session_log.py:62-68` · class · ×1 files · ×1 uses
+
+```python
+class SessionLogEntry
+```
+
+**`SessionReport`** · `src/lib/threads/session_log.py:52-58` · class · ×1 files · ×1 uses
+
+```python
+class SessionReport(ContractModel)
+```
+
+One report: where the session stands, what got done since the last one and which decisions opened or closed.
+
 **`SessionsAtWork`** · `src/lib/threads/thread_workspaces.py:125-130` · class · ×1 files · ×1 uses
 
 ```python
@@ -2001,7 +2054,7 @@ class ThreadConfigs
 
 The configuration record of every thread; callers check ownership.
 
-**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:185-207` · class · ×1 files · ×3 uses
+**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:185-207` · class · ×1 files · ×5 uses
 
 ```python
 class ThreadWorkspace(WorkspaceBase)
@@ -2023,6 +2076,14 @@ class ToolOptions(BaseModel)
 ```
 
 **`Topics`** · `src/lib/factory_client/factory_changes.py` · unknown · ×1 files · ×1 uses
+
+**`UnknownDecision`** · `src/lib/threads/session_log.py:100-101` · class · ×1 files · ×1 uses
+
+```python
+class UnknownDecision(ValueError)
+```
+
+A report settles codes the thread has no decision for.
 
 **`UnsupportedPath`** · `src/lib/content/workbench.py:27-28` · class · ×1 files · ×2 uses
 
@@ -2068,7 +2129,7 @@ Every per-user setting; None means unset, the frontend's default applies.
 View
 ```
 
-**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:66-76` · class · ×1 files · ×2 uses
+**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:66-77` · class · ×1 files · ×4 uses
 
 ```python
 class WorkspacePreview(BaseModel)

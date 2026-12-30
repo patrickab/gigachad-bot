@@ -65,9 +65,9 @@ A passage is a piece of text the user selected in content the app shows, such as
 | [`Passages`](passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:62-178` |
 | [`AskProps`](passages/Passages.tsx.md#interface-AskProps) | interface | ×5 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:30` |
 | [`CommentTray`](passages/CommentTray.tsx.md#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
+| [`elementOf`](passages/shownText.ts.md#interface-elementOf) | constant | ×4 | ×6 | `node` itself, or the element around a text. | `src/frontend/components/content/passages/shownText.ts:7` |
 | [`ReadPassage`](passages/Passages.tsx.md#interface-ReadPassage) | interface | ×3 | ×3 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:20-26` |
 | [`commentsFor`](passages/commentStore.ts.md#interface-commentsFor) | function | ×3 | ×4 |  | `src/frontend/components/content/passages/commentStore.ts:29-36` |
-| [`elementOf`](passages/shownText.ts.md#interface-elementOf) | constant | ×3 | ×5 | `node` itself, or the element around a text. | `src/frontend/components/content/passages/shownText.ts:7` |
 | [`useSendComments`](passages/useSendComments.ts.md#interface-useSendComments) | function | ×3 | ×3 | `prepare` runs first, e.g. to save the text the lines count in; `submit` answers whether the agent has the message. | `src/frontend/components/content/passages/useSendComments.ts:10-31` |
 | [`AskCard`](passages/PassageCards.tsx.md#interface-AskCard) | function | ×2 | ×2 | Asks and shows the answer in place; another question may follow, the card stays until it is closed. | `src/frontend/components/content/passages/PassageCards.tsx:59-97` |
 | [`SelectedPassage`](passages/Passages.tsx.md#interface-SelectedPassage) | interface | ×2 | ×3 |  | `src/frontend/components/content/passages/Passages.tsx:28` |
@@ -119,6 +119,14 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
 })
 ```
 
+**`elementOf`** · `src/frontend/components/content/passages/shownText.ts:7` · constant · ×4 files · ×6 uses
+
+```ts
+export const elementOf
+```
+
+`node` itself, or the element around a text.
+
 **`ReadPassage`** · `src/frontend/components/content/passages/Passages.tsx:20-26` · interface · ×3 files · ×3 uses
 
 ```tsx
@@ -132,14 +140,6 @@ What a surface knows about a selected range.
 ```ts
 export function commentsFor(recipient: string): readonly PassageComment[]
 ```
-
-**`elementOf`** · `src/frontend/components/content/passages/shownText.ts:7` · constant · ×3 files · ×5 uses
-
-```ts
-export const elementOf
-```
-
-`node` itself, or the element around a text.
 
 **`useSendComments`** · `src/frontend/components/content/passages/useSendComments.ts:10-31` · function · ×3 files · ×3 uses
 

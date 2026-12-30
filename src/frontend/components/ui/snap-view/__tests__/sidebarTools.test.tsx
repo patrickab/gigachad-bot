@@ -1,12 +1,12 @@
 // The sidebar's tool buttons and shortcuts: how a tool opens, floats, gives way and closes, and what the sidebar does.
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { Blocks } from "lucide-react"
-import { beforeEach, expect, it, vi } from "vitest"
-import { defineSnapView, openSnapView } from "../defineSnapView"
-import { dockView, navigateView, openViews, PUT_AWAY, SIDEBAR_DOCK, tabViewId } from "../openViews"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { defineSnapView, openSnapView, type SnapViewKind } from "../defineSnapView"
+import { closeView, dockView, floatView, navigateView, openViews, PUT_AWAY, SIDEBAR_DOCK, tabViewId } from "../openViews"
 import { SidebarHead } from "../SidebarView"
 import { frontTab, showContent, showStage } from "../content"
-import { dockInSidebar, leaveMode, toggleMode, useIsToolShown, useModeRepo } from "../sidebarTools"
+import { closePagesOverCompanion, dockInSidebar, enterMode, leaveMode, toggleMode, useIsToolShown, useModeRepo } from "../sidebarTools"
 import { DEVICE_SETTINGS, readDeviceSetting, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 
 const view = (kind: string, order?: number) => defineSnapView({
@@ -156,4 +156,45 @@ it("keeps a mode with its tab: another tab has its own sidebar, and coming back 
   act(() => void leaveMode())
   expect(shown()).toEqual([])
   act(() => frontTab.set(null))
+})
+
+it("closes what covers the chat when another mode is entered", () => {
+  act(() => { frontTab.set("tab"); showStage(page, { path: "session" }) })
+  press("first")
+  expect(shown()).toEqual([["first", SIDEBAR_DOCK]])
+  act(() => frontTab.set(null))
+})
+
+describe("a mode's companion", () => {
+  let accompanied: SnapViewKind
+  // Defined late: a tool adds its button to every sidebar head
+  beforeAll(() => {
+    const companion = view("companion")
+    accompanied = defineSnapView({
+      ...view("accompanied"),
+      sidebarTool: { order: 3, scope: "app", windowSize: { width: 700, height: 500 }, companion: () => companion },
+    })
+  })
+  const companions = () => openViews.get().filter(({ kind }) => kind === "companion").map(({ dockedIn }) => dockedIn).sort()
+  afterEach(() => act(() => { openViews.set([]); frontTab.set(null) }))
+
+  it("belongs to its tab: the mode entered in another tab leaves it there", () => {
+    act(() => { frontTab.set("t6"); enterMode(accompanied) })
+    act(() => { frontTab.set("t7"); enterMode(accompanied) })
+    expect(companions()).toEqual(["t6", "t7"])
+  })
+
+  it("comes back on request while the mode is open, so that the pages over it can close", () => {
+    act(() => { frontTab.set("t8"); enterMode(accompanied) })
+    act(() => { closeView(openViews.get().find(({ kind }) => kind === "companion")!.id); showContent(page, { path: "plan" }) })
+    act(() => { enterMode(accompanied, { withCompanion: true }); closePagesOverCompanion() })
+    expect(shown().map(([kind]) => kind).sort()).toEqual(["accompanied", "companion"])
+  })
+
+  it("stays the window the user made of it, without a second one", () => {
+    act(() => { frontTab.set("t9"); enterMode(accompanied) })
+    act(() => void floatView(openViews.get().find(({ kind }) => kind === "companion")!.id))
+    act(() => enterMode(accompanied, { withCompanion: true }))
+    expect(companions()).toEqual([null])
+  })
 })

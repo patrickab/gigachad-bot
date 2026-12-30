@@ -30,6 +30,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
+- [`src/frontend/features/factory/panel/waveTone.ts`](panel/waveTone.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../lib/factory-answers/answers.ts.md)
 
@@ -46,6 +47,7 @@ Facts:
 - [`src/frontend/features/mobile/factory/FactoryRows.tsx`](../mobile/factory/FactoryRows.tsx.md)
 - [`src/frontend/features/mobile/factory/TaskScreen.tsx`](../mobile/factory/TaskScreen.tsx.md)
 - [`src/frontend/features/mobile/factory/WaveScreen.tsx`](../mobile/factory/WaveScreen.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadFactory.tsx`](../mobile/thread/ThreadFactory.tsx.md)
 
 ## Interfaces
 
@@ -54,11 +56,13 @@ Facts:
 | [`shownState`](#interface-shownState) | function | ×6 | ×11 | The state the screens show for `task`: `interrupted` before any other, `starting` until it has one. | `src/frontend/features/factory/states.ts:7-10` |
 | [`FINISHED_STATES`](#interface-FINISHED_STATES) | constant | ×4 | ×5 |  | `src/frontend/features/factory/states.ts:35` |
 | [`taskStatusLine`](#interface-taskStatusLine) | function | ×4 | ×4 | The shown state, the round once the first one started, and until when the task waits for a rate limit. | `src/frontend/features/factory/states.ts:38-44` |
+| [`isWaveFinal`](panel/waveTone.ts.md#interface-isWaveFinal) | re-export | ×3 | ×6 | from src/frontend/features/factory/panel/waveTone.ts | `src/frontend/features/factory/states.ts:74` |
 | [`statusTone`](#interface-statusTone) | function | ×3 | ×3 |  | `src/frontend/features/factory/states.ts:46-53` |
 | [`taskTone`](#interface-taskTone) | function | ×3 | ×3 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:56-60` |
 | [`WAITING_STATES`](#interface-WAITING_STATES) | constant | ×2 | ×2 | States that wait on the supervisor or the user. | `src/frontend/features/factory/states.ts:26` |
 | [`knownState`](#interface-knownState) | function | ×2 | ×3 | `unknown` for a state this frontend does not know. | `src/frontend/features/factory/states.ts:13-15` |
 | [`taskRevision`](#interface-taskRevision) | function | ×2 | ×3 | Differs once the task's state, runner or usage moved, so that its details are read again. | `src/frontend/features/factory/states.ts:63-66` |
+| [`waveTone`](panel/waveTone.ts.md#interface-waveTone) | re-export | ×2 | ×2 | from src/frontend/features/factory/panel/waveTone.ts | `src/frontend/features/factory/states.ts:74` |
 | [`BOARD_COLUMNS`](#interface-BOARD_COLUMNS) | constant | ×1 | ×1 | Board columns in display order; every shown state belongs to exactly one. | `src/frontend/features/factory/states.ts:29-33` |
 | [`waveRevision`](#interface-waveRevision) | function | ×1 | ×2 | Differs once the wave's stage, tasks or usage moved, so that its details are read again. | `src/frontend/features/factory/states.ts:69-72` |
 
@@ -89,6 +93,12 @@ export function taskStatusLine(task: Pick<FactoryTask, "state" | "interrupted" |
 ```
 
 The shown state, the round once the first one started, and until when the task waits for a rate limit.
+
+<a id="interface-isWaveFinal"></a>
+
+**`isWaveFinal`** · `src/frontend/features/factory/states.ts:74` · re-export · ×3 files · ×6 uses
+
+Defined in [`src/frontend/features/factory/panel/waveTone.ts`](panel/waveTone.ts.md#interface-isWaveFinal)
 
 <a id="interface-statusTone"></a>
 
@@ -137,6 +147,12 @@ export function taskRevision(task: FactoryTask | undefined): string
 ```
 
 Differs once the task's state, runner or usage moved, so that its details are read again.
+
+<a id="interface-waveTone"></a>
+
+**`waveTone`** · `src/frontend/features/factory/states.ts:74` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/features/factory/panel/waveTone.ts`](panel/waveTone.ts.md#interface-waveTone)
 
 <a id="interface-BOARD_COLUMNS"></a>
 

@@ -178,6 +178,8 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
   const turnActions = useThreadTurnActions(threadId, openThread)
   const sideQuestion = useThreadSideQuestion(threadId)
   const factory = useThreadWork(threadId)
+  // The factory names a brainstorm only for a planning session; any other names records of its repository's
+  const brainstormRef = useMemo(() => factory.brainstorm ?? { repo, store: repo }, [factory.brainstorm, repo])
   const workspace = useThreadWorkspace(threadId)
   const preview = useThreadPreview(threadId)
   const browser = useThreadBrowser(threadId, preview.pageButton)
@@ -195,6 +197,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         layout="tab"
         renderHeader={(header) => <PiTopBar slots={slots} header={{ ...header, activeAgents: factory.activeAgents }} modelProps={modelProps} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}</span>}
+        brainstormRef={brainstormRef}
         composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} />}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}

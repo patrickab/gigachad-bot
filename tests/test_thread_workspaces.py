@@ -1711,6 +1711,25 @@ def test_a_side_question_of_a_released_workspace_goes_on_in_one_of_its_own(clien
     assert factory.calls[-1] == ("workspaces.get", {"id": WORKSPACE_ID})  # the thread it was asked on keeps its own
 
 
+def test_the_preview_of_a_released_session_starts_in_a_fresh_worktree_on_its_branch(client, folders, fake_engine, factory):
+    thread_id = _start(client, folders)
+    (folders[0] / "factory.yaml").write_text(
+        "preview:\n  url: http://127.0.0.1:{port:app}/\n  processes:\n    - {name: app, argv: [serve]}\n"
+    )
+    factory.end("released")
+    offered = client.get(f"/api/threads/{thread_id}/workspace").json()["preview"]
+
+    started = client.post(f"/api/threads/{thread_id}/workspace/preview/select")
+
+    assert offered["state"] == "stopped"
+    assert started.status_code == 200, started.text
+    assert (started.json()["workspace"]["id"], started.json()["preview"]["state"]) == ("ws-2", "starting")
+    [_, reopened] = [params for action, params in factory.calls if action == "workspaces.open"]
+    assert reopened["from"] == WORKSPACE_ID
+    assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
+    assert fake_engine.sent == []
+
+
 def test_a_preview_that_cannot_be_set_up_answers_its_reason_on_select(client, folders, preview):
     thread_id = _start(client, folders)
     preview.prepare_failure = PreviewError("No free preview port")

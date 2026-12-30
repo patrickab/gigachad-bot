@@ -46,7 +46,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/threads/thread_sends.py:32-35` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/thread_sends.py:30` |
-| [`run_command`](#interface-run_command) | function | ×0 | ×0 | Run a command of the agent program where the thread's next turn belongs. | `src/lib/threads/thread_sends.py:66-72` |
+| [`run_command`](#interface-run_command) | function | ×0 | ×0 | Run a command of the agent program where the thread's next turn belongs; the id of the turn it starts, if any. | `src/lib/threads/thread_sends.py:66-72` |
 | [`send`](#interface-send) | function | ×0 | ×0 | Send *text* where the thread's next turn belongs; the id of its turn. | `src/lib/threads/thread_sends.py:43-63` |
 | [`take_back`](#interface-take_back) | function | ×0 | ×0 | Take a message that still waits off the queue and answer it as typed, to be changed and sent again. | `src/lib/threads/thread_sends.py:75-82` |
 | [`typed_texts`](#interface-typed_texts) | function | ×0 | ×0 | Messages sent to a running turn as the user typed them, without what `send` added. | `src/lib/threads/thread_sends.py:119-124` |
@@ -72,10 +72,10 @@ log
 **`run_command`** · `src/lib/threads/thread_sends.py:66-72` · function · ×0 files · ×0 uses
 
 ```python
-async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None
+async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> str | None
 ```
 
-Run a command of the agent program where the thread's next turn belongs.
+Run a command of the agent program where the thread's next turn belongs; the id of the turn it starts, if any.
 
 `WorkspaceEnded` when the turn cannot start there now: the place is gone or stays in use.
 

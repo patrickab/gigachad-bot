@@ -36,7 +36,12 @@ export function forgetComposerDraft(draftKey: string): void {
 }
 
 export function appendComposerDraft(draftKey: string, text: string): void {
-  textStore.write(draftKey, [textStore.read(draftKey), text].filter(Boolean).join("\n\n"))
+  updateComposerDraft(draftKey, (draft) => [draft, text].filter(Boolean).join("\n\n"))
+}
+
+/** Change the text of `draftKey` without following it, as `useComposerDraft` does. */
+export function updateComposerDraft(draftKey: string, update: (draft: string) => string): void {
+  textStore.write(draftKey, update(textStore.read(draftKey)))
 }
 
 /** Move the text, chips, attachments and comments of `from` behind those of `to`. Attachments `fitting` leaves out are dropped: not every composer can send what another took. */
@@ -59,7 +64,7 @@ export function composerDraftText(draftKey: string): string {
 export function useComposerDraft(draftKey: string | null): [string, (update: SetStateAction<string>) => void] {
   const { key, value: text } = useDraftValue(textStore, draftKey)
   const setText = useCallback((update: SetStateAction<string>) => {
-    textStore.write(key, typeof update === "function" ? update(textStore.read(key)) : update)
+    updateComposerDraft(key, typeof update === "function" ? update : () => update)
   }, [key])
   return [text, setText]
 }

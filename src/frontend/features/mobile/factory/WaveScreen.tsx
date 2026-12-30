@@ -17,7 +17,7 @@ import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
 import { FACTORY_HREF, taskHref } from "../routes"
 import { EmptyNote, SectionHeading, useShownSurface } from "../ui"
-import { waveTone } from "./FactoryRows"
+import { waveTone } from "@/features/factory/states"
 import { useRetryCancelMenu } from "./retryCancelMenu"
 
 function WaveTaskRow({ repo, task }: { repo: string; task: FactoryWaveTask }) {

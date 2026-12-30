@@ -107,6 +107,7 @@ Facts:
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/plan-card.ts`](../views/plan-card.ts.md)
+- [`packages/agent-factory/src/views/session-landings.ts`](../views/session-landings.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/release-promotion.ts`](../wave/release-promotion.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
@@ -134,7 +135,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommand`](#interface-runCommand) | constant | ×62 | ×313 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:204` |
+| [`runCommand`](#interface-runCommand) | constant | ×63 | ×314 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:204` |
 | [`Exec`](#interface-Exec) | type | ×22 | ×110 |  | `packages/agent-factory/src/base/run.ts:99` |
 | [`CommandResult`](#interface-CommandResult) | interface | ×7 | ×13 |  | `packages/agent-factory/src/base/run.ts:85-97` |
 | [`timedOut`](#interface-timedOut) | function | ×7 | ×7 | Records that `what` ran into its limit `ms`; answers it as text for the step's error. | `packages/agent-factory/src/base/run.ts:113-116` |
@@ -154,7 +155,7 @@ Facts:
 
 <a id="interface-runCommand"></a>
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:204` · constant · ×62 files · ×313 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:204` · constant · ×63 files · ×314 uses
 
 ```ts
 export const runCommand: Exec

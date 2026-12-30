@@ -101,6 +101,7 @@ Facts:
 - [`packages/agent-factory/src/task/worktree-sync.ts`](../task/worktree-sync.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
 - [`packages/agent-factory/src/views/plan-card.ts`](../views/plan-card.ts.md)
+- [`packages/agent-factory/src/views/session-landings.ts`](../views/session-landings.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/release-promotion.ts`](../wave/release-promotion.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
@@ -126,7 +127,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×52 | ×208 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails, with the exit code when it… | `packages/agent-factory/src/base/git.ts:34-42` |
+| [`git`](#interface-git) | function | ×53 | ×209 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails, with the exit code when it… | `packages/agent-factory/src/base/git.ts:34-42` |
 | [`isAncestor`](#interface-isAncestor) | function | ×17 | ×34 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:306-310` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×14 | ×22 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:223-226` |
 | [`nulList`](#interface-nulList) | function | ×10 | ×13 |  | `packages/agent-factory/src/base/git.ts:61-63` |
@@ -182,7 +183,7 @@ Facts:
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:34-42` · function · ×52 files · ×208 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:34-42` · function · ×53 files · ×209 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>

@@ -5,8 +5,8 @@ import type { StatusTone } from "@/components/ui/StatusDot"
 import { useTabActive } from "@/contexts/TabContext"
 import { usePageVisible, usePolling } from "@/hooks/usePolling"
 import { useQuietResource, useQuietResourceFamily, useResourceOnMount } from "@/hooks/useResource"
-import { holdsUnmergedWork, landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, unmergedThreadsResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
-import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
+import { briefingsResource, holdsUnmergedWork, landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, unmergedThreadsResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
+import type { Briefing, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
 /** The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed. */
 export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null } {
@@ -35,6 +35,14 @@ export function useUnmergedThreads(): ReadonlySet<string> {
   usePolling((signal) => unmergedThreadsResource.load(signal).catch(() => {}), { intervalMs: UNMERGED_POLL_MS })
   const threadIds = useQuietResource(unmergedThreadsResource, false) ?? NO_THREADS
   return useMemo(() => new Set(threadIds), [threadIds])
+}
+
+const BRIEFINGS_POLL_MS = 5_000
+
+/** The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until read. */
+export function useBriefings(isActive = true): Readonly<Record<string, Briefing>> | undefined {
+  usePolling((signal) => briefingsResource.load(signal).catch(() => {}), { intervalMs: BRIEFINGS_POLL_MS, active: isActive })
+  return useQuietResource(briefingsResource, false)
 }
 
 /** What to tell the user before the thread is archived or deleted, null without unmerged work. */

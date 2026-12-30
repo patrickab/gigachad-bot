@@ -9,13 +9,13 @@ import { uncoverCenter } from "../center"
 import { frontTab, stepOutOfTab } from "./content"
 import { sidebarToolKinds } from "./defineSnapView"
 import { closeView, openViews } from "./openViews"
-import { leaveMode, toggleMode, useShownModeKind } from "./sidebarTools"
+import { closePagesOverCompanion, leaveMode, toggleMode, useShownModeKind } from "./sidebarTools"
 import { NAVIGATOR_ATTRIBUTE } from "./SidebarView"
 
 const ENTRY_SELECTOR = "button, a[href], [role=button], [role=treeitem]"
 
 /** Whether `target` lies in a floating window, whose Escape is its own. */
-function isInWindow(target: EventTarget | null): boolean {
+export function isInWindow(target: EventTarget | null): boolean {
   const box = keyScopeOf(target)
   const name = box instanceof HTMLElement ? box.dataset.keyScope : undefined
   return box !== null && (openViews.get().find((view) => view.id === name)?.dockedIn ?? null) === null
@@ -66,7 +66,7 @@ export function ModeKeys({ isEnabled, repoInFront }: { isEnabled: boolean; repoI
   // Heard last: a menu, dialog, field or running turn that takes Escape comes first
   useEventListener("window", "keydown", (event) => {
     if (event.defaultPrevented || event.isComposing || isKeyOwnedByTarget(event)) return
-    if (event.key === "Escape" && !isInWindow(event.target) && (uncoverCenter() || closeStage() || leaveMode() || leaveTabItem())) {
+    if (event.key === "Escape" && !isInWindow(event.target) && (uncoverCenter() || closeStage() || closePagesOverCompanion() || leaveMode() || leaveTabItem())) {
       event.preventDefault()
       return returnFocus()
     }

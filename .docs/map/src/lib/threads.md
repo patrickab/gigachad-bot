@@ -39,6 +39,7 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`review_translations.py`](threads/review_translations.py.md)             | Has a cheap model restate a code review's findings in plain language for the user. |
 | [`scheduled_tasks.py`](threads/scheduled_tasks.py.md)                     | Stores users' scheduled agent prompts and their runs, and works out when each is next due. |
 | [`secret_allow_list.py`](threads/secret_allow_list.py.md)                 | Reads the owner's file of named secrets that agents' tools may use without asking. |
+| [`session_log.py`](threads/session_log.py.md)                             | What a session's agent reports of its work: every report is an entry of the session's log, the newest its briefing. |
 | [`spare_threads.py`](threads/spare_threads.py.md)                         | Threads prepared ahead of use, so a new thread need not wait for its worktree and its agent's process. |
 | [`task_scheduler.py`](threads/task_scheduler.py.md)                       | Starts the scheduled agent tasks that are due and records how each run ends. |
 | [`thread_configs.py`](threads/thread_configs.py.md)                       | Stores each agent thread's role, agent and own changes to the default settings. |
@@ -79,10 +80,10 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×11 | The threads one user owns. | `src/lib/threads/thread_owners.py:108-238` |
-| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
+| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×10 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`ThreadImports`](threads/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×5 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
-| [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×4 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
-| [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×9 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
+| [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×5 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
+| [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×10 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
 | [`FollowUpPending`](threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×4 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:42-46` |
 | [`NoThreadWorkspace`](threads/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×6 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:79-80` |
 | [`NoticeLevel`](threads/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:29` |
@@ -90,6 +91,7 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`ScheduledTasks`](threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 |  | `src/lib/threads/scheduled_tasks.py:233-366` |
 | [`SecretReferenceRefused`](threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:52-53` |
 | [`SecretRequestNotFound`](threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | The thread has no such request, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:44-45` |
+| [`SessionLogs`](threads/session_log.py.md#interface-SessionLogs) | class | ×2 | ×4 | The logs of every thread; whether the user owns a thread is for the caller to check. | `src/lib/threads/session_log.py:168-250` |
 | [`TaskDefinition`](threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:74-82` |
 | [`ThreadSecrets`](threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×2 | ×4 | The secret requests of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_secrets.py:78-217` |
 | [`ThreadToolStatus`](threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Status lines and notices of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_tool_status.py:50-96` |
@@ -99,6 +101,7 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`WorkspaceBusy`](threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:118-122` |
 | [`AgentRef`](threads/thread_configs.py.md#interface-AgentRef) | class | ×1 | ×2 | An agent in one version; None stands for whatever version is current. | `src/lib/threads/thread_configs.py:62-72` |
 | [`AllowListRefused`](threads/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/threads/secret_allow_list.py:20-21` |
+| [`Briefing`](threads/session_log.py.md#interface-Briefing) | class | ×1 | ×1 | A session's newest report and how many of its decisions wait. | `src/lib/threads/session_log.py:89-97` |
 | [`ChatFileNotFound`](threads/workbench_chats.py.md#interface-ChatFileNotFound) | class | ×1 | ×1 | No file or stored canvas lives at the path. | `src/lib/threads/workbench_chats.py:39-40` |
 | [`ChatList`](threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link, and those of its threads that still exist and are not archived, in link order. | `src/lib/threads/workbench_chats.py:74-78` |
 | [`ChatThreadNotFound`](threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:43-44` |
@@ -124,6 +127,10 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`SecretHandleUnusable`](threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:48-49` |
 | [`SecretNameUnknown`](threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:24-25` |
 | [`SecretRequest`](threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 | An open request as the browser gets it: never give it the reference or the value. | `src/lib/threads/thread_secrets.py:61-69` |
+| [`SessionBusy`](threads/thread_workspaces.py.md#interface-SessionBusy) | class | ×1 | ×1 | The same works in a moment, once the session has moved or its running turn ended. | `src/lib/threads/thread_workspaces.py:94-95` |
+| [`SessionDecision`](threads/session_log.py.md#interface-SessionDecision) | class | ×1 | ×1 | A decision with what became of it: open until `answered_at` is set. | `src/lib/threads/session_log.py:72-85` |
+| [`SessionLogEntry`](threads/session_log.py.md#interface-SessionLogEntry) | class | ×1 | ×1 |  | `src/lib/threads/session_log.py:62-68` |
+| [`SessionReport`](threads/session_log.py.md#interface-SessionReport) | class | ×1 | ×1 | One report: where the session stands, what got done since the last one and which decisions opened or closed. | `src/lib/threads/session_log.py:52-58` |
 | [`SessionsAtWork`](threads/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:125-130` |
 | [`StatusLine`](threads/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:33-37` |
 | [`TITLE_MAX_LENGTH`](threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:32` |
@@ -133,7 +140,8 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`TaskRunning`](threads/scheduled_tasks.py.md#interface-TaskRunning) | class | ×1 | ×1 | The task's last run has not ended yet. | `src/lib/threads/scheduled_tasks.py:57-58` |
 | [`ThreadConfig`](threads/thread_configs.py.md#interface-ThreadConfig) | class | ×1 | ×3 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:90-93` |
 | [`ThreadConfigs`](threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check ownership. | `src/lib/threads/thread_configs.py:96-163` |
-| [`ThreadWorkspace`](threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:185-207` |
+| [`ThreadWorkspace`](threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×5 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:185-207` |
+| [`UnknownDecision`](threads/session_log.py.md#interface-UnknownDecision) | class | ×1 | ×1 | A report settles codes the thread has no decision for. | `src/lib/threads/session_log.py:100-101` |
 | [`canvas_key`](threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as the key of a stored canvas, None when it is none. | `src/lib/threads/workbench_chats.py:169-175` |
 | [`decision_changes`](threads/decisions.py.md#interface-decision_changes) | function | ×1 | ×1 | One item per change of the decided list from now on, on any backend worker. | `src/lib/threads/decisions.py:116-118` |
 | [`finding_answers`](threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
@@ -148,7 +156,7 @@ class ThreadOwners
 
 The threads one user owns.
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×9 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×10 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -164,7 +172,7 @@ class ThreadImports
 
 The imports of every user; callers check ownership.
 
-**`is_foreign_thread`** · `src/lib/threads/own_threads.py:14-25` · function · ×4 files · ×4 uses
+**`is_foreign_thread`** · `src/lib/threads/own_threads.py:14-25` · function · ×4 files · ×5 uses
 
 ```python
 def is_foreign_thread(thread_id: str) -> bool
@@ -172,7 +180,7 @@ def is_foreign_thread(thread_id: str) -> bool
 
 Whether this backend is a preview that did not create the thread; also when it cannot tell.
 
-**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×3 files · ×9 uses
+**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×3 files · ×10 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -231,6 +239,14 @@ class SecretRequestNotFound(LookupError)
 ```
 
 The thread has no such request, or it is not in the state the operation needs.
+
+**`SessionLogs`** · `src/lib/threads/session_log.py:168-250` · class · ×2 files · ×4 uses
+
+```python
+class SessionLogs
+```
+
+The logs of every thread; whether the user owns a thread is for the caller to check.
 
 **`TaskDefinition`** · `src/lib/threads/scheduled_tasks.py:74-82` · class · ×2 files · ×5 uses
 
@@ -299,6 +315,14 @@ class AllowListRefused(ValueError)
 ```
 
 The allow-list file is shared with group or others, or holds a malformed line or a repeated name.
+
+**`Briefing`** · `src/lib/threads/session_log.py:89-97` · class · ×1 files · ×1 uses
+
+```python
+class Briefing
+```
+
+A session's newest report and how many of its decisions wait.
 
 **`ChatFileNotFound`** · `src/lib/threads/workbench_chats.py:39-40` · class · ×1 files · ×1 uses
 
@@ -491,6 +515,36 @@ class SecretRequest
 
 An open request as the browser gets it: never give it the reference or the value.
 
+**`SessionBusy`** · `src/lib/threads/thread_workspaces.py:94-95` · class · ×1 files · ×1 uses
+
+```python
+class SessionBusy(WorkspaceEnded)
+```
+
+The same works in a moment, once the session has moved or its running turn ended.
+
+**`SessionDecision`** · `src/lib/threads/session_log.py:72-85` · class · ×1 files · ×1 uses
+
+```python
+class SessionDecision
+```
+
+A decision with what became of it: open until `answered_at` is set.
+
+**`SessionLogEntry`** · `src/lib/threads/session_log.py:62-68` · class · ×1 files · ×1 uses
+
+```python
+class SessionLogEntry
+```
+
+**`SessionReport`** · `src/lib/threads/session_log.py:52-58` · class · ×1 files · ×1 uses
+
+```python
+class SessionReport(ContractModel)
+```
+
+One report: where the session stands, what got done since the last one and which decisions opened or closed.
+
 **`SessionsAtWork`** · `src/lib/threads/thread_workspaces.py:125-130` · class · ×1 files · ×1 uses
 
 ```python
@@ -559,7 +613,7 @@ class ThreadConfigs
 
 The configuration record of every thread; callers check ownership.
 
-**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:185-207` · class · ×1 files · ×3 uses
+**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:185-207` · class · ×1 files · ×5 uses
 
 ```python
 class ThreadWorkspace(WorkspaceBase)
@@ -573,6 +627,14 @@ These hold their defaults until `as_shown` fills them:
 - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files
 - `gate_progress`: how far the gates of its landing or full run are
 - `review_rounds`: the oldest first
+
+**`UnknownDecision`** · `src/lib/threads/session_log.py:100-101` · class · ×1 files · ×1 uses
+
+```python
+class UnknownDecision(ValueError)
+```
+
+A report settles codes the thread has no decision for.
 
 **`canvas_key`** · `src/lib/threads/workbench_chats.py:169-175` · function · ×1 files · ×1 uses
 

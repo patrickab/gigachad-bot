@@ -1,4 +1,4 @@
-// The `Agent` tab of the file panel: the page the agent's browser shows, live, and the control over it a user can take.
+// The `Browser` tab of the file panel: the page the agent's browser shows, live, and the control over it a user can take.
 "use client"
 
 import { useCallback, useEffect, useRef, type MouseEvent, type WheelEvent } from "react"
@@ -167,7 +167,7 @@ export function BrowserPanel({ browser, onShownChange, pageButton }: BrowserProp
     return () => clearTimeout(timer)
   }, [isShown, stageSize, setViewport])
   return (
-    <section aria-label="Browser" className="flex min-h-0 flex-1 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <StatusBar browser={browser} pageButton={pageButton} />
       <OpenPages pages={browser.pages} />
       <div ref={stageRef} className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden">
@@ -179,13 +179,13 @@ export function BrowserPanel({ browser, onShownChange, pageButton }: BrowserProp
           </div>
         )}
       </div>
-    </section>
+    </div>
   )
 }
 
 export function BrowserTab({ isActing, onClose, revealKey, ...props }: BrowserProps & { isActing: boolean; onClose: () => void; revealKey: string | null }) {
   return (
-    <PinnedPanel id={BROWSER_TAB_ID} label="Agent" icon={Globe} place="browser" isActive={isActing} onClose={onClose} revealKey={revealKey}>
+    <PinnedPanel id={BROWSER_TAB_ID} label="Browser" icon={Globe} place="browser" isActive={isActing} onClose={onClose} revealKey={revealKey}>
       <BrowserPanel {...props} />
     </PinnedPanel>
   )

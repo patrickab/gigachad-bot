@@ -26,8 +26,9 @@ export interface PreviewStart {
   pageCopy: PageCopy | null
 }
 
-function isOpenWorkspace(workspace: ThreadWorkspace | null | undefined): boolean {
-  return !!workspace && workspace.state !== "landed" && workspace.state !== "released"
+/** A released workspace counts: starting its preview gives the session a worktree again. */
+function canHavePreview(workspace: ThreadWorkspace | null | undefined): boolean {
+  return !!workspace && workspace.state !== "landed"
 }
 
 function useKeepAlive(isKept: boolean, keep: () => void): void {
@@ -144,7 +145,7 @@ export function useWorkspacePreview(threadId: string, isInView: boolean): { prev
     // A failed keep is no news to the user: the next one comes, and the poll shows a stopped preview.
     keepThreadPreview(threadId).then((answer) => threadWorkspaceResource(threadId).set(answer), () => {})
   }, [threadId])
-  const preview = isOpenWorkspace(state?.workspace) ? state?.preview : state ? null : undefined
+  const preview = canHavePreview(state?.workspace) ? state?.preview : state ? null : undefined
   useKeepAlive(isInView && (preview?.state === "ready" || preview?.state === "starting"), keep)
   return { preview, readError }
 }

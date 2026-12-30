@@ -1,0 +1,33 @@
+// The session log asks for what landed under every id of its session, also those known only later.
+import { cleanup, render, screen } from "@testing-library/react"
+import { afterEach, expect, it, vi } from "vitest"
+import { SessionLog } from "../session-page/SessionLog"
+
+const work = vi.hoisted(() => ({ otherOwnIds: [] as string[] }))
+vi.mock("../useThreadWork", () => ({
+  useThreadWork: () => ({ origin: "t1", otherOwnIds: work.otherOwnIds, waves: [], brainstorm: null, activeAgents: [], cost: null, isRead: true, error: null }),
+}))
+vi.mock("@/features/threads/threadSessions", async (importOriginal) => ({
+  ...await importOriginal<object>(),
+  useSessionRows: () => ({ rows: [{ key: "t1", title: "Session", cwd: "/repo", updatedAt: "2026-01-02T10:00:00Z", pinned: false, thread: { id: "t1" } }] }),
+}))
+vi.mock("@/features/threads/sessionCheckouts", () => ({ usePiRepositories: () => [], piSessionRepository: () => undefined }))
+vi.mock("@/lib/client", async (importOriginal) => ({
+  ...await importOriginal<object>(),
+  fetchSessionLog: () => Promise.resolve({ entries: [], decisions: [] }),
+  fetchThreadUsage: () => Promise.resolve(null),
+  callFactory: (_action: string, { origins }: { origins: string[] }) => Promise.resolve({
+    landings: origins.includes("imported") ? [{ at: "2026-01-02T10:00:00Z", repo: "/repo", title: "Landed under the imported id", text: "", commit: "abc", wave: null }] : [],
+  }),
+}))
+
+afterEach(cleanup)
+
+it("an id that arrives after the first read brings its landings at once", async () => {
+  const { rerender } = render(<SessionLog threadId="t1" isShown />)
+  await screen.findByText("Nothing done yet")
+
+  work.otherOwnIds = ["imported"]
+  rerender(<SessionLog threadId="t1" isShown />)
+  expect(await screen.findByText(/Landed under the imported id/)).toBeTruthy()
+})

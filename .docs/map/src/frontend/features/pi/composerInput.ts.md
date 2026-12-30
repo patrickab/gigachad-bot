@@ -46,6 +46,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](projectThread.ts.md)
+- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](session-page/BriefingPanel.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](useSkillCommands.ts.md)
 
@@ -53,7 +54,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`piDraftKey`](#interface-piDraftKey) | function | ×8 | ×10 | The composer's draft key of session `sessionKey`. | `src/frontend/features/pi/composerInput.ts:15-17` |
+| [`piDraftKey`](#interface-piDraftKey) | function | ×9 | ×11 | The composer's draft key of session `sessionKey`. | `src/frontend/features/pi/composerInput.ts:15-17` |
 | [`newThreadSessionKey`](#interface-newThreadSessionKey) | function | ×4 | ×6 |  | `src/frontend/features/pi/composerInput.ts:99-101` |
 | [`ComposerAction`](#interface-ComposerAction) | type | ×1 | ×3 | `!cmd` runs in the session's shell, `!!cmd` keeps its output out of the model's context, `/compact [instructions]`… | `src/frontend/features/pi/composerInput.ts:9-12` |
 | [`commandNames`](#interface-commandNames) | function | ×1 | ×1 | The names a `/` or `$` token is highlighted for, skills as `skill:&lt;name>`. | `src/frontend/features/pi/composerInput.ts:36-38` |
@@ -65,7 +66,7 @@ Facts:
 
 <a id="interface-piDraftKey"></a>
 
-**`piDraftKey`** · `src/frontend/features/pi/composerInput.ts:15-17` · function · ×8 files · ×10 uses
+**`piDraftKey`** · `src/frontend/features/pi/composerInput.ts:15-17` · function · ×9 files · ×11 uses
 
 ```ts
 export function piDraftKey(sessionKey: string): string

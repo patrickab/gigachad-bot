@@ -23,7 +23,8 @@ import { describeError } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { newSessionHref, threadHref } from "../routes"
 import { EmptyNote, HeaderPicker, LinkRow, QUIET_BUTTON, SectionHeading, startSessionOpening, useShownSurface } from "../ui"
-import { isWaveFinal, TaskRow, WaveRow } from "./FactoryRows"
+import { isWaveFinal } from "@/features/factory/states"
+import { TaskRow, WaveRow } from "./FactoryRows"
 
 const REPO_KEY = "mobile-factory-repo"
 const FINISHED_PAGE = 15

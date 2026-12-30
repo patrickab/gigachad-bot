@@ -69,6 +69,8 @@ Facts:
 - [`src/frontend/features/pi/contextUsage.ts`](contextUsage.ts.md)
 - [`src/frontend/features/pi/openFile.tsx`](openFile.tsx.md)
 - [`src/frontend/features/pi/piModels.ts`](piModels.ts.md)
+- [`src/frontend/features/pi/session-page/SessionBriefing.tsx`](session-page/SessionBriefing.tsx.md)
+- [`src/frontend/features/pi/session-page/openBriefings.ts`](session-page/openBriefings.ts.md)
 - [`src/frontend/features/pi/types.ts`](types.ts.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](../threads/PendingMessages.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../threads/SecretRequestCard.tsx.md)
@@ -82,6 +84,7 @@ Facts:
 - [`src/frontend/hooks/useOutgoing.ts`](../../hooks/useOutgoing.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/brainstorm.ts`](../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -96,15 +99,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×1 | `summary` is null until the thread is first read. | `src/frontend/features/pi/ThreadView.tsx:49` |
-| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread with its header, transcript, composer and open secret requests. A refused or failed send keeps the… | `src/frontend/features/pi/ThreadView.tsx:268-554` |
-| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×2 |  | `src/frontend/features/pi/ThreadView.tsx:232-262` |
-| [`threadModelControls`](#interface-threadModelControls) | function | ×1 | ×2 | Model, thinking and harness controls that show `current`; null: nothing picked yet. | `src/frontend/features/pi/ThreadView.tsx:64-98` |
-| [`fixedHarness`](#interface-fixedHarness) | function | ×0 | ×0 | `choice` offering no other harness: the engine refuses to move a started thread to another one. | `src/frontend/features/pi/ThreadView.tsx:55-57` |
+| [`ThreadHeaderProps`](#interface-ThreadHeaderProps) | type | ×2 | ×1 | `summary` is null until the thread is first read. | `src/frontend/features/pi/ThreadView.tsx:52` |
+| [`ThreadView`](#interface-ThreadView) | function | ×2 | ×2 | One agent thread with its header, transcript, composer and open secret requests. A refused or failed send keeps the… | `src/frontend/features/pi/ThreadView.tsx:273-561` |
+| [`ThreadViewProps`](#interface-ThreadViewProps) | interface | ×1 | ×2 |  | `src/frontend/features/pi/ThreadView.tsx:235-267` |
+| [`threadModelControls`](#interface-threadModelControls) | function | ×1 | ×2 | Model, thinking and harness controls that show `current`; null: nothing picked yet. | `src/frontend/features/pi/ThreadView.tsx:67-101` |
+| [`fixedHarness`](#interface-fixedHarness) | function | ×0 | ×0 | `choice` offering no other harness: the engine refuses to move a started thread to another one. | `src/frontend/features/pi/ThreadView.tsx:58-60` |
 
 <a id="interface-ThreadHeaderProps"></a>
 
-**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:49` · type · ×2 files · ×1 uses
+**`ThreadHeaderProps`** · `src/frontend/features/pi/ThreadView.tsx:52` · type · ×2 files · ×1 uses
 
 ```tsx
 export type ThreadHeaderProps
@@ -114,11 +117,11 @@ export type ThreadHeaderProps
 
 <a id="interface-ThreadView"></a>
 
-**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:268-554` · function · ×2 files · ×2 uses
+**`ThreadView`** · `src/frontend/features/pi/ThreadView.tsx:273-561` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadView({
-  threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead: ownLead, onLeadSent,
+  threadId, cwd, files, layout = "docked", renderHeader, composerLeading, brainstormRef, composerTrailing, insertion, onInserted, lead: ownLead, onLeadSent,
   firstSubmit = null, onFirstSubmitted, outgoing = null, onShell, onSideQuestion, turnActions, search,
   contextBreakdown, aside,
 }: ThreadViewProps)
@@ -129,7 +132,7 @@ and shows why above the composer.
 
 <a id="interface-ThreadViewProps"></a>
 
-**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:232-262` · interface · ×1 files · ×2 uses
+**`ThreadViewProps`** · `src/frontend/features/pi/ThreadView.tsx:235-267` · interface · ×1 files · ×2 uses
 
 ```tsx
 export interface ThreadViewProps
@@ -137,7 +140,7 @@ export interface ThreadViewProps
 
 <a id="interface-threadModelControls"></a>
 
-**`threadModelControls`** · `src/frontend/features/pi/ThreadView.tsx:64-98` · function · ×1 files · ×2 uses
+**`threadModelControls`** · `src/frontend/features/pi/ThreadView.tsx:67-101` · function · ×1 files · ×2 uses
 
 ```tsx
 export function threadModelControls(
@@ -151,7 +154,7 @@ A model pick keeps the thinking level where the new model offers it; a harness p
 
 <a id="interface-fixedHarness"></a>
 
-**`fixedHarness`** · `src/frontend/features/pi/ThreadView.tsx:55-57` · function · ×0 files · ×0 uses
+**`fixedHarness`** · `src/frontend/features/pi/ThreadView.tsx:58-60` · function · ×0 files · ×0 uses
 
 ```tsx
 export function fixedHarness(choice: HarnessChoice): HarnessChoice

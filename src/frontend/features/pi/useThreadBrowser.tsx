@@ -10,6 +10,7 @@ import {
 import { isBrowserTool } from "@/lib/domain/threads"
 import { PanelLauncher, usePanelTabShown, usePanelView } from "@/features/editor/FilePanel"
 import { useThreadSelector } from "@/features/threads/useThread"
+import { useNowMs } from "@/hooks/useNowMs"
 import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { BROWSER_TAB_ID, BrowserTab } from "./BrowserPanel"
 
@@ -38,6 +39,9 @@ export interface BrowserView {
   readPage: () => Promise<BrowserPageCopy | null>
 }
 
+/** How long the browser stays in the panel after the agent last used it; as long as genai-host keeps an unwatched one running. */
+const ACTIVE_MS = 10 * 60_000
+
 const CONNECTING: BrowserConnection = { state: "connecting", closeReason: null }
 
 const selectHasBrowserCall = (state: LiveThreadState) =>
@@ -49,6 +53,21 @@ const selectIsBrowserCallRunning = (state: LiveThreadState) => {
   if (state.summary?.status !== "running") return false
   const lastCall = state.thread.transcript.items.findLast((item) => item.kind === "toolCall")
   return lastCall !== undefined && isBrowserTool(lastCall.toolName) && !lastCall.result
+}
+
+/** When the agent last called its browser, itself or through a script, null when no loaded call says so. */
+const selectLastBrowserCallAt = (state: LiveThreadState) => {
+  const lastCall = state.thread.transcript.items.findLast((item) =>
+    item.kind === "toolCall" && [item, ...(item.nestedCalls ?? [])].some(({ toolName }) => isBrowserTool(toolName)))
+  return lastCall?.kind === "toolCall" ? lastCall.calledAt ?? null : null
+}
+
+/** Whether the agent uses its browser or did so within `ACTIVE_MS`. */
+function useIsBrowserActive(threadId: string): boolean {
+  const isActing = useThreadSelector(threadId, selectIsBrowserCallRunning)
+  const lastCallAt = useThreadSelector(threadId, selectLastBrowserCallAt)
+  const nowMs = useNowMs(undefined, lastCallAt !== null)
+  return isActing || (lastCallAt !== null && nowMs - Date.parse(lastCallAt) < ACTIVE_MS)
 }
 
 async function drawFrame(canvas: HTMLCanvasElement | null, frame: BrowserFrame): Promise<void> {
@@ -125,14 +144,28 @@ type Opener = "agent" | "user" | null
 /** What the user can do with the page the agent is on, given its address and how to read its state. */
 export type PageButton = (agentPage: string, readPage: BrowserView["readPage"]) => ReactNode
 
-function OpenBrowserTab({ threadId, isActing, opener, onClose, pageButton }: { threadId: string; isActing: boolean; opener: Opener; onClose: () => void; pageButton?: PageButton }) {
+function OpenBrowserTab({ threadId, isActing, opener, setOpener, onClose, pageButton }: {
+  threadId: string
+  isActing: boolean
+  opener: Opener
+  setOpener: (opener: Opener) => void
+  onClose: () => void
+  pageButton?: PageButton
+}) {
   const [hasSize, setHasSize] = useState(false)
   const isPanelTabShown = usePanelTabShown(BROWSER_TAB_ID)
   const browser = useBrowserStream(threadId, hasSize && isPanelTabShown, opener === "user")
+  const isHeldByYou = browser.status?.isHeldByYou ?? false
+  useEffect(() => {
+    if (isHeldByYou) setOpener("user")
+  }, [isHeldByYou, setOpener])
   return <BrowserTab browser={browser} isActing={isActing} onShownChange={setHasSize} pageButton={pageButton} onClose={onClose} revealKey={opener === "user" ? opener : null} />
 }
 
-/** The browser tab while open: a running browser call opens it, unless the user closed it during the same turn. */
+/**
+ * The browser tab while open: a running browser call opens it, unless the user closed it during the same turn. It goes once
+ * the browser is inactive, unless the user opened it or took control.
+ */
 function ThreadBrowserTab({ threadId, opener, setOpener, pageButton }: { threadId: string; opener: Opener; setOpener: (opener: Opener) => void; pageButton?: PageButton }) {
   const isActing = useThreadSelector(threadId, selectIsBrowserCallRunning)
   const isRunning = useThreadSelector(threadId, selectIsRunning)
@@ -143,26 +176,31 @@ function ThreadBrowserTab({ threadId, opener, setOpener, pageButton }: { threadI
   useEffect(() => {
     if (isActing && opener === null && !isClosedForTurn.current) setOpener("agent")
   }, [isActing, opener, setOpener])
+  const isActive = useIsBrowserActive(threadId)
+  useEffect(() => {
+    if (!isActive && opener === "agent") setOpener(null)
+  }, [isActive, opener, setOpener])
   const close = useCallback(() => {
     isClosedForTurn.current = isRunning
     setOpener(null)
   }, [isRunning, setOpener])
   if (opener === null) return null
-  return <OpenBrowserTab threadId={threadId} isActing={isActing} opener={opener} onClose={close} pageButton={pageButton} />
+  return <OpenBrowserTab threadId={threadId} isActing={isActing} opener={opener} setOpener={setOpener} onClose={close} pageButton={pageButton} />
 }
 
-/** The browser's lasting tab and its key `b`, there once the thread called the browser tool. */
+/** The browser's tab while it is active, and its key `b`, there once the thread called the browser tool. */
 function BrowserLauncher({ threadId, onOpen }: { threadId: string; onOpen: () => void }) {
   const hasBrowserCall = useThreadSelector(threadId, selectHasBrowserCall)
+  const isActive = useIsBrowserActive(threadId)
   const { toggle } = usePanelView(BROWSER_TAB_ID, onOpen)
   usePlainKeys({ b: hasBrowserCall ? toggle : undefined })
-  return hasBrowserCall ? <PanelLauncher id={BROWSER_TAB_ID} label="Browser" icon={Globe} place="browser" onOpen={onOpen} /> : null
+  return isActive ? <PanelLauncher id={BROWSER_TAB_ID} label="Browser" icon={Globe} place="browser" onOpen={onOpen} /> : null
 }
 
-/** The thread's browser for the file panel: its lasting tab and, while open, its content. */
+/** The thread's browser for the file panel: its tab while it is active and, while open, its content. */
 export function useThreadBrowser(threadId: string, pageButton?: PageButton): ReactNode {
   const [opener, setOpener] = useState<Opener>(null)
-  const openForUser = useCallback(() => setOpener((current) => current ?? "user"), [])
+  const openForUser = useCallback(() => setOpener("user"), [])
   return useMemo(() => <>
     <BrowserLauncher threadId={threadId} onOpen={openForUser} />
     <ThreadBrowserTab threadId={threadId} opener={opener} setOpener={setOpener} pageButton={pageButton} />

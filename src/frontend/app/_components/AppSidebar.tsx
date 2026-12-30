@@ -3,12 +3,16 @@
 "use client"
 
 import { memo, useCallback } from "react"
+import { flushSync } from "react-dom"
+import { snapViewKind } from "@/components/ui/snap-view/defineSnapView"
 import { SidebarView, useSidebarView } from "@/components/ui/snap-view/SidebarView"
 import { enterMode, isSidebarTool } from "@/components/ui/snap-view/sidebarTools"
 import { sidebarTakeover, SidebarTakeoverSlot } from "@/components/ui/SidebarTakeover"
 import { Sidebar } from "@/features/navigation/Sidebar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { SettingsMenu } from "@/features/settings/SettingsMenu"
+import { showFactoryOfSession } from "@/features/pi/factory/snapFactoryView"
+import { SessionInbox } from "@/features/pi/SessionInbox"
 import { scheduleView } from "@/features/schedules/snapScheduleView"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
 import { useEnabledTools } from "@/features/chat/useEnabledTools"
@@ -48,10 +52,18 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
 
   const view = useSidebarView()
   const takeoverHost = useStore(sidebarTakeover, (takeover) => takeover?.isCovering ? takeover.host : null)
-  const { toggleCollapsed } = useSidebar()
+  const { collapsed, toggleCollapsed } = useSidebar()
+  const keepsInbox = view !== null && hostAccess && snapViewKind(view.kind)?.sidebarTool?.keepsInbox
+  // The inbox polls while mounted
+  const isInboxInSight = keepsInbox && !collapsed && !takeoverHost
+  const openInFactory = (item: WorkspaceItem) => {
+    // The session may come to the front in another tab, which has a mode of its own
+    flushSync(() => onOpenItem(item))
+    showFactoryOfSession()
+  }
   // A docked view stays mounted under the view that took the sidebar over
   const cover = (view || takeoverHost) && <>
-    {view && <div className={takeoverHost ? "hidden" : "contents"}><SidebarView key={view.id} view={view} onCollapse={toggleCollapsed} /></div>}
+    {view && <div className={takeoverHost ? "hidden" : "contents"}>{isInboxInSight && <SessionInbox onOpenItem={openInFactory} />}<SidebarView key={view.id} view={view} onCollapse={toggleCollapsed} /></div>}
     {takeoverHost && <SidebarTakeoverSlot host={takeoverHost} />}
   </>
 

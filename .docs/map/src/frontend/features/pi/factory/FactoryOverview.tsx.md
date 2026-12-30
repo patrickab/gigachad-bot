@@ -26,6 +26,7 @@ Facts:
 - [`src/frontend/components/ui/IconButton.tsx`](../../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/Library.tsx`](../../../components/ui/Library.tsx.md)
 - [`src/frontend/components/ui/snap-view/content.ts`](../../../components/ui/snap-view/content.ts.md)
+- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../../factory/panel/PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](../../factory/panel/agentWindow.ts.md)
@@ -47,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryOverview`](#interface-FactoryOverview) | function | ×0 | ×0 | `isSlim`: it lies in the sidebar, where the trees show no figures. | `src/frontend/features/pi/factory/FactoryOverview.tsx:78-95` |
+| [`FactoryOverview`](#interface-FactoryOverview) | function | ×0 | ×0 | `isSlim`: it lies in the sidebar, where the trees show no figures. | `src/frontend/features/pi/factory/FactoryOverview.tsx:80-97` |
 
 <a id="interface-FactoryOverview"></a>
 
-**`FactoryOverview`** · `src/frontend/features/pi/factory/FactoryOverview.tsx:78-95` · function · ×0 files · ×0 uses
+**`FactoryOverview`** · `src/frontend/features/pi/factory/FactoryOverview.tsx:80-97` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryOverview({ isSlim = false, ...props }: OverviewProps & { isSlim?: boolean })

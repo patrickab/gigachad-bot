@@ -52,8 +52,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewError`](#interface-PreviewError) | class | ×10 | ×61 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:78-79` |
-| [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×4 | ×9 | The folder's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:86-87` |
+| [`PreviewError`](#interface-PreviewError) | class | ×10 | ×62 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:78-79` |
+| [`PreviewNotConfigured`](#interface-PreviewNotConfigured) | class | ×4 | ×10 | The folder's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:86-87` |
 | [`PreviewState`](#interface-PreviewState) | class | ×4 | ×8 | What `state.json` keeps of a preview. | `src/lib/previews/preview_runtime.py:234-252` |
 | [`preview_directory`](#interface-preview_directory) | function | ×4 | ×12 |  | `src/lib/previews/preview_runtime.py:498-499` |
 | [`state_root`](#interface-state_root) | function | ×4 | ×7 |  | `src/lib/previews/preview_runtime.py:494-495` |
@@ -62,7 +62,7 @@ Facts:
 | [`create_empty_database`](#interface-create_empty_database) | function | ×3 | ×4 | Make *database*, replacing one of that name. | `src/lib/previews/preview_runtime.py:339-341` |
 | [`new_state`](#interface-new_state) | function | ×3 | ×3 | The record of a preview under *key* that runs nothing yet and whose database is not made. | `src/lib/previews/preview_runtime.py:308-324` |
 | [`preview_lock`](#interface-preview_lock) | function | ×3 | ×13 | Hold the preview *key* alone. Never take it while holding `shared_lock` or another preview's. | `src/lib/previews/preview_runtime.py:507-510` |
-| [`read_preview_config`](#interface-read_preview_config) | function | ×3 | ×6 | The `preview` section of the workspace's `factory.yaml`, placeholders as written. | `src/lib/previews/preview_runtime.py:469-478` |
+| [`read_preview_config`](#interface-read_preview_config) | function | ×3 | ×7 | The `preview` section of the workspace's `factory.yaml`, placeholders as written. | `src/lib/previews/preview_runtime.py:469-478` |
 | [`shared_lock`](#interface-shared_lock) | function | ×3 | ×10 | Hold the lock all previews share, so no two take the same port. Nothing slow runs under it. | `src/lib/previews/preview_runtime.py:502-504` |
 | [`write_state`](#interface-write_state) | function | ×3 | ×26 |  | `src/lib/previews/preview_runtime.py:528-530` |
 | [`DIRECT_OPENER`](#interface-DIRECT_OPENER) | constant | ×2 | ×2 |  | `src/lib/previews/preview_runtime.py:73` |
@@ -134,7 +134,7 @@ Facts:
 
 <a id="interface-PreviewError"></a>
 
-**`PreviewError`** · `src/lib/previews/preview_runtime.py:78-79` · class · ×10 files · ×61 uses
+**`PreviewError`** · `src/lib/previews/preview_runtime.py:78-79` · class · ×10 files · ×62 uses
 
 ```python
 class PreviewError(RuntimeError)
@@ -144,7 +144,7 @@ A preview could not be started or stopped, or `factory.yaml` is invalid. The mes
 
 <a id="interface-PreviewNotConfigured"></a>
 
-**`PreviewNotConfigured`** · `src/lib/previews/preview_runtime.py:86-87` · class · ×4 files · ×9 uses
+**`PreviewNotConfigured`** · `src/lib/previews/preview_runtime.py:86-87` · class · ×4 files · ×10 uses
 
 ```python
 class PreviewNotConfigured(LookupError)
@@ -244,7 +244,7 @@ Hold the preview *key* alone. Never take it while holding `shared_lock` or anoth
 
 <a id="interface-read_preview_config"></a>
 
-**`read_preview_config`** · `src/lib/previews/preview_runtime.py:469-478` · function · ×3 files · ×6 uses
+**`read_preview_config`** · `src/lib/previews/preview_runtime.py:469-478` · function · ×3 files · ×7 uses
 
 ```python
 def read_preview_config(workspace: Path) -> PreviewConfig

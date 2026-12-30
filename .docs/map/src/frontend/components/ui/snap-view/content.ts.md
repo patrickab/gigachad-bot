@@ -40,6 +40,9 @@ State:
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../../features/pi/factory/snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/findings/snapFindingsView.tsx`](../../../features/pi/findings/snapFindingsView.tsx.md)
 - [`src/frontend/features/pi/frontThread.ts`](../../../features/pi/frontThread.ts.md)
+- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../../../features/pi/session-page/BriefingPanel.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../../features/pi/session-page/SessionLog.tsx.md)
+- [`src/frontend/features/pi/session-page/snapSessionLog.tsx`](../../../features/pi/session-page/snapSessionLog.tsx.md)
 - [`src/frontend/features/schedules/snapScheduleView.tsx`](../../../features/schedules/snapScheduleView.tsx.md)
 - [`src/frontend/features/zettelkasten/snapZettelkastenView.tsx`](../../../features/zettelkasten/snapZettelkastenView.tsx.md)
 
@@ -47,8 +50,8 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`showContent`](#interface-showContent) | function | ×7 | ×10 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without… | `src/frontend/components/ui/snap-view/content.ts:17-19` |
-| [`useIsContentShown`](#interface-useIsContentShown) | function | ×7 | ×7 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. | `src/frontend/components/ui/snap-view/content.ts:57-66` |
+| [`showContent`](#interface-showContent) | function | ×10 | ×13 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without… | `src/frontend/components/ui/snap-view/content.ts:17-19` |
+| [`useIsContentShown`](#interface-useIsContentShown) | function | ×8 | ×8 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. | `src/frontend/components/ui/snap-view/content.ts:57-66` |
 | [`frontTab`](#interface-frontTab) | constant | ×4 | ×7 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
 | [`useShownContent`](#interface-useShownContent) | function | ×4 | ×4 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:29-32` |
 | [`stepOutOfTab`](#interface-stepOutOfTab) | constant | ×3 | ×4 | One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open. | `src/frontend/components/ui/snap-view/content.ts:14` |
@@ -58,7 +61,7 @@ State:
 
 <a id="interface-showContent"></a>
 
-**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:17-19` · function · ×7 files · ×10 uses
+**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:17-19` · function · ×10 files · ×13 uses
 
 ```ts
 export function showContent({ kind }: SnapViewKind, params: Pick<SnapParams, "path" | "title">): string
@@ -68,7 +71,7 @@ Show `path` of `kind` beside the tab in front, in place of what an overview open
 
 <a id="interface-useIsContentShown"></a>
 
-**`useIsContentShown`** · `src/frontend/components/ui/snap-view/content.ts:57-66` · function · ×7 files · ×7 uses
+**`useIsContentShown`** · `src/frontend/components/ui/snap-view/content.ts:57-66` · function · ×8 files · ×8 uses
 
 ```ts
 export function useIsContentShown(id: string): boolean

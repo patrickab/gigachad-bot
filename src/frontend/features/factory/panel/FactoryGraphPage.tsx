@@ -3,7 +3,7 @@
 // - Local shows the plans of the page's sessions; sessions without a plan see all
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useUnchangedValue } from "@/components/diagram/useUnchangedItems"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LibraryPageHead } from "@/components/ui/Library"
@@ -15,13 +15,15 @@ import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { LazyPlanGraph } from "./planGraph/LazyPlanGraph"
 import { PLAN_SCOPES, usePlanPages } from "./usePlanPages"
 
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem }: {
+export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem, viewSwitch }: {
   brainstormRef: BrainstormRef
   origin: string | null
   /** The ids the page's session owns records as. */
   ownIds: readonly string[]
   isShown: boolean
   onOpenItem: (target: DocumentTarget, title: string) => void
+  /** Leads back to what the graph is a view of. */
+  viewSwitch?: ReactNode
 }) {
   const { brainstorm, answer, work, cards, factsById, unloadedPlans } = usePlanPages(brainstormRef, origin, isShown)
   const [scope, setScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
@@ -31,7 +33,7 @@ export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpe
   const shownPlanIds = useUnchangedValue(new Set((scope === "local" && ownPlans.length > 0 ? ownPlans : plans).map(({ id }) => id)))
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface">
-      <LibraryPageHead place="All plans" actions={ownPlans.length > 0 && <ViewSwitch label="Plans of" value={scope} onChange={setScope} options={PLAN_SCOPES} {...ROW_SWITCH_CLASSES} />} />
+      <LibraryPageHead place="All plans" actions={<>{ownPlans.length > 0 && <ViewSwitch label="Plans of" value={scope} onChange={setScope} options={PLAN_SCOPES} {...ROW_SWITCH_CLASSES} />}{viewSwitch}</>} />
       {brainstorm.readError !== null && <ErrorText className="px-4 py-3">The plans could not be read: {brainstorm.readError}</ErrorText>}
       {answer !== null && (
         <div className="relative min-h-0 flex-1">

@@ -34,24 +34,27 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](../../pi/factory/ThreadItemPage.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../pi/session-page/SessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryGraphPage`](#interface-FactoryGraphPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-49` |
+| [`FactoryGraphPage`](#interface-FactoryGraphPage) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` |
 
 <a id="interface-FactoryGraphPage"></a>
 
-**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-49` · function · ×1 files · ×1 uses
+**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:18-51` · function · ×2 files · ×2 uses
 
 ```tsx
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem }: {
+export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem, viewSwitch }: {
   brainstormRef: BrainstormRef
   origin: string | null
   /** The ids the page's session owns records as. */
   ownIds: readonly string[]
   isShown: boolean
   onOpenItem: (target: DocumentTarget, title: string) => void
+  /** Leads back to what the graph is a view of. */
+  viewSwitch?: ReactNode
 })
 ```

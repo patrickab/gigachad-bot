@@ -321,22 +321,6 @@ export function SpecificationStage({ line, actions }: { line: SpecificationLine;
   )
 }
 
-/** A line whose title opens the specification's tab in the document of its plan `planId`. */
-export function SpecificationLineView({ line, planId, actions }: { line: SpecificationLine; planId: string; actions: OverviewActions }) {
-  const entry: RecordEntry = { record: "specification", item: line.specification }
-  const openTab = () => actions.onOpenDocument({ documentId: planId, tab: line.specification.id })
-  return (
-    <RecordRow entry={entry} actions={actions}>
-      <Dot dot={line.dot} />
-      <button type="button" className={OPEN_CLASS} onClick={openTab}>
-        <span className="min-w-0 break-words">{line.specification.title}</span>
-      </button>
-      <SpecificationStage line={line} actions={actions} />
-      <span className={FAINT_CLASS}>{line.repo}</span>
-    </RecordRow>
-  )
-}
-
 /** Nothing where no agent page can open. */
 export function AgentRows({ agents }: { agents: readonly AgentEntry[] }) {
   const openAgentWindow = useAgentWindow()

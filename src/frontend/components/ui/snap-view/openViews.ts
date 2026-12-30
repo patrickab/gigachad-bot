@@ -157,6 +157,16 @@ export function showBeside(kind: string, params: SnapParams, tabId: string | nul
   return id
 }
 
+/** Show the view of `kind` that tab `tabId` has for itself in front in its side panel; other tabs keep theirs. An open window stays one. */
+export function showOwnBeside(kind: string, params: SnapParams, tabId: string) {
+  const candidates = openViews.get().filter((view) => view.kind === kind && !view.isStage)
+  const window = candidates.find((view) => view.dockedIn === null)
+  if (window) return placeView(window.id)
+  const own = candidates.find((view) => view.dockedIn === tabId)
+  if (own) return raise(own.id, (view) => ({ ...view, ...params, mode: sidebarKind(), shown: (view.shown ?? 0) + 1 }))
+  update([...openViews.get(), { ...params, id: crypto.randomUUID(), kind, rect: floatingRect(undefined), dockedIn: tabId, shown: 1, mode: sidebarKind() }])
+}
+
 /** Kind of the view docked in the left sidebar, undefined without one. */
 function sidebarKind(): string | undefined {
   return openViews.get().find((view) => view.dockedIn === SIDEBAR_DOCK)?.kind

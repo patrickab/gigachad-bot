@@ -35,18 +35,19 @@ Facts:
 - [`src/frontend/features/pi/factory/ThreadAnalytics.tsx`](factory/ThreadAnalytics.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](findings/FindingsOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](session-page/SessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWork`](#interface-useThreadWork) | function | ×4 | ×4 |  | `src/frontend/features/pi/useThreadWork.ts:68-84` |
+| [`useThreadWork`](#interface-useThreadWork) | function | ×5 | ×5 |  | `src/frontend/features/pi/useThreadWork.ts:68-84` |
 | [`useThreadSessionIds`](#interface-useThreadSessionIds) | function | ×2 | ×2 | The harness's own id first. | `src/frontend/features/pi/useThreadWork.ts:63-66` |
 | [`ThreadWork`](#interface-ThreadWork) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWork.ts:10-24` |
 
 <a id="interface-useThreadWork"></a>
 
-**`useThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:68-84` · function · ×4 files · ×4 uses
+**`useThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:68-84` · function · ×5 files · ×5 uses
 
 ```ts
 export function useThreadWork(threadId: string): ThreadWork

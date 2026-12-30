@@ -39,6 +39,7 @@ Facts:
 - [`src/frontend/components/ui/snap-view/Stage.tsx`](Stage.tsx.md)
 - [`src/frontend/features/editor/DockedViews.tsx`](../../../features/editor/DockedViews.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](../../../features/pi/projectThread.ts.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../../../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../../../features/workbench/WorkbenchFrame.tsx.md)
 
@@ -47,8 +48,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SnapSlot`](#interface-SnapSlot) | function | ×5 | ×12 | Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that… | `src/frontend/components/ui/snap-view/SnapContent.tsx:51-68` |
+| [`useOpenItem`](#interface-useOpenItem) | function | ×3 | ×3 | Shows an item in the tabs, for the content of a view. | `src/frontend/components/ui/snap-view/SnapContent.tsx:153-155` |
 | [`SnapControls`](#interface-SnapControls) | function | ×2 | ×2 | Where a frame's bar shows the controls of view `id`. | `src/frontend/components/ui/snap-view/SnapContent.tsx:126-138` |
-| [`useOpenItem`](#interface-useOpenItem) | function | ×2 | ×2 | Shows an item in the tabs, for the content of a view. | `src/frontend/components/ui/snap-view/SnapContent.tsx:153-155` |
 | [`InSnapBar`](#interface-InSnapBar) | function | ×1 | ×2 | Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. | `src/frontend/components/ui/snap-view/SnapContent.tsx:141-144` |
 | [`OpenItemProvider`](#interface-OpenItemProvider) | constant | ×1 | ×2 | Lets `useOpenItem` work in views that fill a tab. | `src/frontend/components/ui/snap-view/SnapContent.tsx:150` |
 | [`OwnSnapContent`](#interface-OwnSnapContent) | function | ×1 | ×4 | Content of the view `id` that the calling tab renders itself, so it keeps the tab's contexts and state wherever it… | `src/frontend/components/ui/snap-view/SnapContent.tsx:99-121` |
@@ -64,6 +65,16 @@ export function SnapSlot({ id, isFront = false, className }: { id: string; isFro
 
 Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that one goes, the next takes over.
 
+<a id="interface-useOpenItem"></a>
+
+**`useOpenItem`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:153-155` · function · ×3 files · ×3 uses
+
+```tsx
+export function useOpenItem(): (item: WorkspaceItem, inNewTab?: boolean) => void
+```
+
+Shows an item in the tabs, for the content of a view.
+
 <a id="interface-SnapControls"></a>
 
 **`SnapControls`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:126-138` · function · ×2 files · ×2 uses
@@ -73,16 +84,6 @@ export function SnapControls({ id }: { id: string })
 ```
 
 Where a frame's bar shows the controls of view `id`.
-
-<a id="interface-useOpenItem"></a>
-
-**`useOpenItem`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:153-155` · function · ×2 files · ×2 uses
-
-```tsx
-export function useOpenItem(): (item: WorkspaceItem, inNewTab?: boolean) => void
-```
-
-Shows an item in the tabs, for the content of a view.
 
 <a id="interface-InSnapBar"></a>
 

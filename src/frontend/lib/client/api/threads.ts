@@ -3,7 +3,7 @@
 import type { components } from "../generated/openapi"
 import type {
   Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
-  OutgoingImage, PendingMessage, SendMode, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadConfiguration, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
+  Briefing, OutgoingImage, PendingMessage, SendMode, SessionLog, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadConfiguration, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
 import type { PlotFigure } from "@/lib/domain/types"
@@ -300,6 +300,16 @@ export function declineThreadSecret(threadId: ThreadId, requestId: string): Prom
 export async function fetchThreadUiParts(threadId: ThreadId): Promise<UiPart[]> {
   const { parts } = await dataOf(apiClient.GET("/api/threads/{thread_id}/ui-parts", { params: threadParams(threadId) }))
   return parts as UiPart[]
+}
+
+/** The briefing of each session that has a report, by thread id. */
+export async function fetchBriefings(signal?: AbortSignal): Promise<Record<ThreadId, Briefing>> {
+  const { briefings } = await dataOf(apiClient.GET("/api/threads/briefings", { signal }))
+  return briefings
+}
+
+export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog> {
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/log", { params: threadParams(threadId), signal }))
 }
 
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage> {

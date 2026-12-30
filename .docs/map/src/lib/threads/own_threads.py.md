@@ -30,12 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`is_foreign_thread`](#interface-is_foreign_thread) | function | ×5 | ×7 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
+| [`is_foreign_thread`](#interface-is_foreign_thread) | function | ×5 | ×8 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/own_threads.py:9` |
 
 <a id="interface-is_foreign_thread"></a>
 
-**`is_foreign_thread`** · `src/lib/threads/own_threads.py:14-25` · function · ×5 files · ×7 uses
+**`is_foreign_thread`** · `src/lib/threads/own_threads.py:14-25` · function · ×5 files · ×8 uses
 
 ```python
 def is_foreign_thread(thread_id: str) -> bool

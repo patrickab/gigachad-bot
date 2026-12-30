@@ -60,7 +60,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`card`](#interface-card) | function | ×21 | ×77 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:82-87` |
+| [`card`](#interface-card) | function | ×21 | ×78 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:82-87` |
 | [`FactoryCard`](#interface-FactoryCard) | interface | ×15 | ×65 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:37-72` |
 | [`CardRow`](#interface-CardRow) | type | ×7 | ×21 |  | `packages/agent-factory/src/base/card.ts:14` |
 | [`BRAINSTORM_DIFF`](#interface-BRAINSTORM_DIFF) | constant | ×2 | ×3 | The type of the session message whose card shows what changed in the session's brainstorm. | `packages/agent-factory/src/base/card.ts:10` |
@@ -74,7 +74,7 @@ Facts:
 
 <a id="interface-card"></a>
 
-**`card`** · `packages/agent-factory/src/base/card.ts:82-87` · function · ×21 files · ×77 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:82-87` · function · ×21 files · ×78 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard

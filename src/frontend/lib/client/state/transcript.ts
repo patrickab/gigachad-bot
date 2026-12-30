@@ -160,7 +160,7 @@ function toolCallItem(
     ...(result.durationMs !== undefined && { durationMs: result.durationMs }),
   }
   return {
-    kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input,
+    kind: "toolCall", itemId: call.id, callId, toolName: call.name, args: call.input, calledAt: call.at,
     ...(toolResult ? { result: toolResult } : { ...(liveOutput !== undefined && { liveOutput }), ...(startedAt !== undefined && { startedAt }) }),
     ...(nestedCalls.length > 0 && { nestedCalls }),
   }

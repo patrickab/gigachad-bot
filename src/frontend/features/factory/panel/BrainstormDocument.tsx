@@ -1,23 +1,23 @@
-// One idea's or plan's document: its state and texts, edited in place, a plan's with an overview tab and one per specification.
-// Drafts survive a re-read; an open editor ends with its tab. Selected text can be asked about or commented on where a chat is beside it.
+// One idea's or plan's document: its state and texts, edited in place, a plan's specifications each folded below their name.
+// Drafts survive a re-read; an open editor ends when its specification folds. Selected text can be asked about or commented on where a chat is beside it.
 "use client"
 
 import { useId, useState, type ReactNode } from "react"
-import { Check } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Passages, type AskProps } from "@/components/content/passages/Passages"
 import { passageText } from "@/components/content/passages/passageText"
-import { PillTabs } from "@/components/ui/PillTabs"
+import { elementOf } from "@/components/content/passages/shownText"
+import { Disclosure } from "@/components/ui/Disclosure"
 import type { BrainstormDecision, BrainstormPoint, BrainstormItem } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
 import {
   ApprovalControls, CardFacts, DOT_LABEL, Dot, DocumentLink, FAINT_CLASS, LinesField, OpenQuestion, ParkToggle, ROW_CLASS,
-  RecordRow, RecordTexts, RefusalNotice, SpecificationLineView, SpecificationStage, TaskLineView, recordOf,
+  RecordRow, RecordTexts, RefusalNotice, SpecificationStage, TaskLineView, recordOf,
   type OverviewActions, type RecordEntry,
 } from "./BrainstormCards"
 import {
-  OVERVIEW_TAB, documentHeadings, resolvedTab,
-  type BrainstormDocument as BrainstormDocumentModel, type BuiltOnLine, type DocumentSectionKey, type DocumentTab, type IdeaDocument,
+  OVERVIEW_TAB, documentHeadings, resolvedTab, specificationHeadings,
+  type BrainstormDocument as BrainstormDocumentModel, type BuiltOnLine, type DocumentHeading, type DocumentSectionKey, type DocumentTab, type IdeaDocument,
   type PlanDocument,
 } from "./brainstormDocument"
 import type { CardReference, QuestionLine, SpecificationLine, WaveLine } from "./brainstormOverview"
@@ -141,9 +141,6 @@ function planOverviewContents(document: PlanDocument, actions: OverviewActions):
     builtOn: document.builtOn.map((line) => <BuiltOnEntry key={line.specification.id} line={line} actions={actions} />),
     points: card.points.map((point) => <PointNote key={point.id} point={point} />),
     feedback: card.feedback.map((feedback) => <FeedbackNote key={feedback.id} feedback={feedback} />),
-    specifications: card.specifications.map((line) => (
-      <SpecificationLineView key={line.specification.id} line={line} planId={card.id} actions={actions} />
-    )),
   }
 }
 
@@ -171,45 +168,80 @@ function ideaContents(document: IdeaDocument, actions: OverviewActions): Section
   }
 }
 
-function SpecificationHead({ line, actions }: { line: SpecificationLine; actions: OverviewActions }) {
-  const entry: RecordEntry = { record: "specification", item: line.specification }
+function Sections({ headings, contents, idOf }: { headings: readonly DocumentHeading[]; contents: SectionContents; idOf: (key: DocumentSectionKey) => string }) {
+  return headings.map(({ key, title }) => (
+    <section key={key} aria-labelledby={idOf(key)} className="flex min-w-0 flex-col gap-1">
+      <h3 id={idOf(key)} className="text-xs font-medium text-ink">{title}</h3>
+      {contents[key]}
+    </section>
+  ))
+}
+
+/** What a specification asks for and the work on it, its texts edited in place. */
+export function SpecificationDetails({ line, actions }: { line: SpecificationLine; actions: OverviewActions }) {
+  const idPrefix = useId()
   return (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <RecordRow entry={entry} actions={actions}>
-        <span className="min-w-0 flex-1 break-words text-xs font-semibold text-ink">{line.specification.title}</span>
-      </RecordRow>
+    <div className="flex min-w-0 flex-col gap-3 text-xs text-ink-muted">
       <div className={ROW_CLASS}>
-        <Dot dot={line.dot} />
         <span className={FAINT_CLASS}>{DOT_LABEL[line.dot]}</span>
         <SpecificationStage line={line} actions={actions} />
         <span className={FAINT_CLASS}>{line.repo}</span>
       </div>
+      <Sections headings={specificationHeadings(line)} contents={specificationContents(line, actions)} idOf={(key) => `${idPrefix}-${key}`} />
     </div>
   )
 }
 
-function SpecificationTabs({ document, tab, onSelectTab, idPrefix, panelId }: {
-  document: PlanDocument
-  tab: DocumentTab
-  onSelectTab: (tab: DocumentTab) => void
-  idPrefix: string
-  panelId: string
+/** Text about `about` that can be asked about or commented on where a chat is beside it. One inside another takes its own text. */
+function Discussed({ about, discussion, isShown, className, children }: {
+  about: ReturnType<typeof pageOf>
+  discussion: PlanDiscussion | null
+  isShown: boolean
+  className?: string
+  children: ReactNode
 }) {
-  const specificationOptions = document.card.specifications.map((line) => {
-    const isDone = line.dot === "done"
-    return {
-      value: line.specification.id,
-      ariaLabel: isDone ? `${line.specification.title}, done` : undefined,
-      label: <span className="flex items-center gap-1">{isDone && <Check aria-hidden className="h-3 w-3 text-diff-added" />}{line.specification.title}</span>,
-    }
-  })
+  const [page, setPage] = useState<HTMLElement | null>(null)
   return (
-    <PillTabs options={[{ value: OVERVIEW_TAB, label: "Overview" }, ...specificationOptions]} value={tab} onChange={onSelectTab}
-      tabs={{ label: "Document tabs", idPrefix, panelId }} className="flex-wrap" />
+    <div ref={setPage} data-discussed className={className}>
+      {children}
+      {page && discussion && (
+        <Passages key={about.key} root={page} documentKey={about.key} isShown={isShown} {...discussion} read={(range) => {
+          const isOwnText = elementOf(range.commonAncestorContainer)?.closest("[data-discussed]") === page
+          const text = isOwnText ? passageText(range, page) : null
+          return text === null ? null : { text, document: about }
+        }} />
+      )}
+    </div>
   )
 }
 
-/** The document of an idea or plan; `actions` and `refusal` belong to its card. */
+/** A plan's specifications, one open at a time. */
+function Specifications({ document, openId, onSelectTab, actions, discussion, isShown }: {
+  document: PlanDocument
+  openId: DocumentTab
+  onSelectTab: (tab: DocumentTab) => void
+  actions: OverviewActions
+  discussion: PlanDiscussion | null
+  isShown: boolean
+}) {
+  return (
+    <section aria-label="Specifications" className="flex min-w-0 flex-col">
+      {document.card.specifications.map((line) => {
+        const { id, title } = line.specification
+        return (
+          <RecordRow key={id} entry={{ record: "specification", item: line.specification }} actions={actions} className="items-start">
+            <Disclosure open={openId === id} onOpenChange={(isOpen) => onSelectTab(isOpen ? id : OVERVIEW_TAB)} className="min-w-0 flex-1" contentClassName="pb-4 pl-5 pt-1"
+              summaryClassName="h-auto min-h-7 py-1" summary={<><Dot dot={line.dot} /><span className="min-w-0 break-words text-ink">{title}</span></>}>
+              <Discussed about={pageOf(document, line)} discussion={discussion} isShown={isShown}><SpecificationDetails line={line} actions={actions} /></Discussed>
+            </Disclosure>
+          </RecordRow>
+        )
+      })}
+    </section>
+  )
+}
+
+/** The document of an idea or plan; `actions` and `refusal` belong to its card, `tab` is the specification that is unfolded. */
 export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion, isShown }: {
   document: BrainstormDocumentModel
   tab: DocumentTab
@@ -223,31 +255,15 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
   /** Whether the panel is in sight: the cards at its passages hide with it. */
   isShown: boolean
 }) {
-  const [page, setPage] = useState<HTMLElement | null>(null)
   const idPrefix = useId()
   const { card } = document
-  const shownTab = resolvedTab(document, tab)
-  const headings = documentHeadings(document, shownTab)
-  const shownSpecification = document.kind === "plan"
-    ? document.card.specifications.find((line) => line.specification.id === shownTab) ?? null
-    : null
-  const contents = document.kind === "idea" ? ideaContents(document, actions)
-    : shownSpecification === null ? planOverviewContents(document, actions)
-    : specificationContents(shownSpecification, actions)
+  const headings = documentHeadings(document)
+  const contents = document.kind === "idea" ? ideaContents(document, actions) : planOverviewContents(document, actions)
   const headingId = (key: DocumentSectionKey) => `${idPrefix}-heading-${key}`
-  const panelId = `${idPrefix}-panel`
-  const pageDocument = pageOf(document, shownSpecification)
   const jumpTo = (key: DocumentSectionKey) =>
     globalThis.document.getElementById(headingId(key))?.scrollIntoView({ block: "start", behavior: "smooth" })
-
-  const sections = headings.map((heading) => (
-    <section key={heading.key} aria-labelledby={headingId(heading.key)} className="flex min-w-0 flex-col gap-1">
-      <h3 id={headingId(heading.key)} className="text-xs font-medium text-ink">{heading.title}</h3>
-      {contents[heading.key]}
-    </section>
-  ))
   return (
-    <article ref={setPage} aria-label={card.title} className="flex min-w-0 flex-col gap-3 px-4 text-xs text-ink-muted">
+    <article aria-label={card.title}><Discussed about={pageOf(document, null)} discussion={discussion} isShown={isShown} className="flex min-w-0 flex-col gap-3 px-4 text-xs text-ink-muted">
       <header className="flex min-w-0 flex-col gap-1">
         <RecordRow entry={recordOf(card)} plan={card.kind === "plan" ? card : undefined} actions={actions}
           extraButtons={<ParkToggle card={card} actions={actions} />}>
@@ -262,31 +278,19 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
         {refusal !== null && <RefusalNotice refusal={refusal} onDismiss={onDismissRefusal} />}
         {document.kind === "idea" && <RecordTexts entry={{ record: "idea", item: document.card.idea }} actions={actions} />}
       </header>
-      {belowHeader}
-      {headings.length > 0 && (
+      {document.kind === "plan" && <>
+        <Specifications document={document} openId={resolvedTab(document, tab)} onSelectTab={onSelectTab} actions={actions} discussion={discussion} isShown={isShown} />
+        {!document.card.isLoaded && <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />}
+      </>}
+      {headings.length > 1 && (
         <nav aria-label="Outline" className="flex min-w-0 flex-wrap gap-x-3 gap-y-0.5">
           {headings.map((heading) => (
             <button key={heading.key} type="button" className={OUTLINE_LINK_CLASS} onClick={() => jumpTo(heading.key)}>{heading.title}</button>
           ))}
         </nav>
       )}
-      {document.kind === "plan" ? (
-        <>
-          <SpecificationTabs document={document} tab={shownTab} onSelectTab={onSelectTab} idPrefix={idPrefix} panelId={panelId} />
-          {!document.card.isLoaded && <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />}
-          {/* Keyed, or an open editor's draft would be saved into the next specification */}
-          <div key={shownTab} role="tabpanel" id={panelId} aria-labelledby={`${idPrefix}-${shownTab}`} className="flex min-w-0 flex-col gap-3">
-            {shownSpecification !== null && <SpecificationHead line={shownSpecification} actions={actions} />}
-            {sections}
-          </div>
-        </>
-      ) : sections}
-      {page && discussion && (
-        <Passages key={pageDocument.key} root={page} documentKey={pageDocument.key} isShown={isShown} {...discussion} read={(range) => {
-          const text = passageText(range, page)
-          return text === null ? null : { text, document: pageDocument }
-        }} />
-      )}
-    </article>
+      <Sections headings={headings} contents={contents} idOf={headingId} />
+      {belowHeader}
+    </Discussed></article>
   )
 }

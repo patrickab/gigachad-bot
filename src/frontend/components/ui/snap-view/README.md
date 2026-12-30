@@ -26,7 +26,7 @@ openSnapView(plotView, { path, projectSlug })
 
 ## A tool of the sidebar
 
-`sidebarTool: { order, scope, altKey, windowSize }` makes a kind a **mode** (`sidebarTools.ts`): its list in the left sidebar with everything opened from it.
+`sidebarTool: { order, scope, altKey, windowSize }` makes a kind a **mode** (`sidebarTools.ts`): its list in the left sidebar with everything opened from it. `keepsInbox` leaves the inbox of sessions above that list. `companion` names a view that opens with the mode and outlasts the first Escape, which closes the other pages; each tab has its own.
 
 | Region | Holds | Opened with |
 |---|---|---|

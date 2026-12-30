@@ -31,12 +31,14 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/AppChrome.tsx`](../../../app/_components/AppChrome.tsx.md)
+- [`src/frontend/features/pi/PiComposer.tsx`](../../../features/pi/PiComposer.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ModeKeys`](#interface-ModeKeys) | function | ×1 | ×1 | `repoInFront` names the checkout of the project in front when no session tells it. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:44-80` |
+| [`isInWindow`](#interface-isInWindow) | function | ×1 | ×1 | Whether `target` lies in a floating window, whose Escape is its own. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:18-22` |
 
 <a id="interface-ModeKeys"></a>
 
@@ -47,3 +49,13 @@ export function ModeKeys({ isEnabled, repoInFront }: { isEnabled: boolean; repoI
 ```
 
 `repoInFront` names the checkout of the project in front when no session tells it.
+
+<a id="interface-isInWindow"></a>
+
+**`isInWindow`** · `src/frontend/components/ui/snap-view/ModeKeys.tsx:18-22` · function · ×1 files · ×1 uses
+
+```tsx
+export function isInWindow(target: EventTarget | null): boolean
+```
+
+Whether `target` lies in a floating window, whose Escape is its own.

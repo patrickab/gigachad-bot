@@ -10,6 +10,7 @@ The app draws mermaid diagrams and mind maps in a model's answers, and this text
 
 ## Contents
 
-| Name                                   | Description |
-| -------------------------------------- | --- |
-| [`diagrams.md`](thread/diagrams.md.md) | Prompt text telling models in chats and agent threads when and how to reply with a diagram or mind map. |
+| Name                                         | Description |
+| -------------------------------------------- | --- |
+| [`diagrams.md`](thread/diagrams.md.md)       | Prompt text telling models in chats and agent threads when and how to reply with a diagram or mind map. |
+| [`session-log.md`](thread/session-log.md.md) | ? |

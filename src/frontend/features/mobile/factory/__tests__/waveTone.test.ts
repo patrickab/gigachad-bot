@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { FactoryWaveRow } from "@/lib/domain/factory"
-import { waveTone } from "../FactoryRows"
+import { waveTone } from "@/features/factory/states"
 
 const tone = (fields: Partial<FactoryWaveRow>) =>
   waveTone({ stage: "building", running: true, attention: false, interrupted: false, ...fields } as FactoryWaveRow)

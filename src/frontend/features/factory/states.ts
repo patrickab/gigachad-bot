@@ -70,3 +70,5 @@ export function waveRevision(wave: FactoryWaveRow): string {
   const taskStates = wave.tasks.map((task) => task.state).join(",")
   return `${wave.stage}|${wave.reason ?? ""}|${Number(wave.running)}|${Number(wave.interrupted)}|${Number(wave.attention)}|${taskStates}|${wave.endedAt ?? ""}|${wave.usage?.output ?? ""}`
 }
+
+export { isWaveFinal, waveTone } from "./panel/waveTone"

@@ -31,6 +31,7 @@ The views are registered as ones that float and dock: the overview sits in the l
 - [`src/frontend/components/ui/snap-view/`](../../components/ui/snap-view.md)
 - [`src/frontend/features/factory/panel/`](../factory/panel.md)
 - [`src/frontend/features/pi/`](../pi.md)
+- [`src/frontend/features/pi/session-page/`](session-page.md)
 - [`src/frontend/hooks/`](../../hooks.md)
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
@@ -39,3 +40,44 @@ The views are registered as ones that float and dock: the overview sits in the l
 ## Imported by
 
 - [`src/frontend/app/_components/`](../../app/_components.md)
+- [`src/frontend/features/pi/`](../pi.md)
+- [`src/frontend/features/pi/session-page/`](session-page.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`factoryItemView`](factory/snapFactoryView.tsx.md#interface-factoryItemView) | constant | ×2 | ×2 | `path` is `itemPath`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:29-36` |
+| [`itemPath`](factory/factoryPaths.ts.md#interface-itemPath) | constant | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:19-20` |
+| [`showFactoryOfSession`](factory/snapFactoryView.tsx.md#interface-showFactoryOfSession) | function | ×2 | ×2 | Show the factory of the session in front, whichever project it was open for, without the pages opened for another… | `src/frontend/features/pi/factory/snapFactoryView.tsx:78-81` |
+| [`factoryView`](factory/snapFactoryView.tsx.md#interface-factoryView) | constant | ×1 | ×1 | `path` is a decision to show, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:63-75` |
+
+**`factoryItemView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:29-36` · constant · ×2 files · ×2 uses
+
+```tsx
+export const factoryItemView
+```
+
+`path` is `itemPath`.
+
+**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:19-20` · constant · ×2 files · ×2 uses
+
+```ts
+export const itemPath
+```
+
+**`showFactoryOfSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:78-81` · function · ×2 files · ×2 uses
+
+```tsx
+export function showFactoryOfSession()
+```
+
+Show the factory of the session in front, whichever project it was open for, without the pages opened for another session.
+
+**`factoryView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:63-75` · constant · ×1 files · ×1 uses
+
+```tsx
+export const factoryView
+```
+
+`path` is a decision to show, "" for none.

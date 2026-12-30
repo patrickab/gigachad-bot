@@ -63,13 +63,13 @@ async def send(
         return await _send_from(place, pool, thread_id, text, images, mode, skill_block=skill_block, message_key=message_key)
 
 
-async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None:
-    """Run a command of the agent program where the thread's next turn belongs.
+async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> str | None:
+    """Run a command of the agent program where the thread's next turn belongs; the id of the turn it starts, if any.
 
     `WorkspaceEnded` when the turn cannot start there now: the place is gone or stays in use.
     """
     async with spare_threads.place_for_turn(pool, thread_id, "command"):
-        await engine.command(thread_id, name, args)
+        return await engine.command(thread_id, name, args)
 
 
 async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage:

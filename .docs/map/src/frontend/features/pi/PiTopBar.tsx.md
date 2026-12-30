@@ -64,6 +64,7 @@ Facts:
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](session-page/SessionLog.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](../workbench/DocumentChat.tsx.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../workbench/FileChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](../workbench/WorkbenchChat.tsx.md)
@@ -83,10 +84,10 @@ Facts:
 | [`PiTopBarSlots`](#interface-PiTopBarSlots) | interface | ×1 | ×4 | The places of a tab's top bar that a Pi tab fills. | `src/frontend/features/pi/PiTopBar.tsx:241-245` |
 | [`PiUsageStats`](#interface-PiUsageStats) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PiTopBar.tsx:29-32` |
 | [`ThreadComposerUsage`](#interface-ThreadComposerUsage) | function | ×1 | ×1 | An agent thread's cost and cached share, with `subCost` (its factory agents') in brackets; nothing until its usage is… | `src/frontend/features/pi/PiTopBar.tsx:225-238` |
+| [`formatSessionCost`](#interface-formatSessionCost) | function | ×1 | ×1 | `0.16$ (0.40$)`: the main agent's cost, then its factory tasks' unless they round to nothing; `(?)` when unknown. | `src/frontend/features/pi/PiTopBar.tsx:143-146` |
 | [`useHarnessModelPicking`](#interface-useHarnessModelPicking) | function | ×1 | ×1 | A hook, so a bar that swaps between a chat's and a harness's model keeps one dropdown open across the switch | `src/frontend/features/pi/PiTopBar.tsx:112-134` |
 | [`PiModelDropdown`](#interface-PiModelDropdown) | function | ×0 | ×0 | The app's model dropdown for a harness session; nothing until the harness names its models. | `src/frontend/features/pi/PiTopBar.tsx:97-105` |
 | [`PiUsage`](#interface-PiUsage) | function | ×0 | ×0 | `⟳2 · 62.8k (6%)`: the running factory agents and the context use; nothing while there is neither. The context opens… | `src/frontend/features/pi/PiTopBar.tsx:191-222` |
-| [`formatSessionCost`](#interface-formatSessionCost) | function | ×0 | ×0 | `0.16$ (0.40$)`: the main agent's cost, then its factory tasks' unless they round to nothing; `(?)` when unknown. | `src/frontend/features/pi/PiTopBar.tsx:143-146` |
 
 <a id="interface-PiCatalogProps"></a>
 
@@ -196,6 +197,16 @@ export function ThreadComposerUsage({ threadId, subCost = null }: { threadId: st
 
 An agent thread's cost and cached share, with `subCost` (its factory agents') in brackets; nothing until its usage is read.
 
+<a id="interface-formatSessionCost"></a>
+
+**`formatSessionCost`** · `src/frontend/features/pi/PiTopBar.tsx:143-146` · function · ×1 files · ×1 uses
+
+```tsx
+export function formatSessionCost(cost: number, subCost: number | null): string
+```
+
+`0.16$ (0.40$)`: the main agent's cost, then its factory tasks' unless they round to nothing; `(?)` when unknown.
+
 <a id="interface-useHarnessModelPicking"></a>
 
 **`useHarnessModelPicking`** · `src/frontend/features/pi/PiTopBar.tsx:112-134` · function · ×1 files · ×1 uses
@@ -235,13 +246,3 @@ export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
 
 `⟳2 · 62.8k (6%)`: the running factory agents and the context use; nothing while there is neither.
 The context opens its breakdown with `context`, the agent count its rows inside an agent window host.
-
-<a id="interface-formatSessionCost"></a>
-
-**`formatSessionCost`** · `src/frontend/features/pi/PiTopBar.tsx:143-146` · function · ×0 files · ×0 uses
-
-```tsx
-export function formatSessionCost(cost: number, subCost: number | null): string
-```
-
-`0.16$ (0.40$)`: the main agent's cost, then its factory tasks' unless they round to nothing; `(?)` when unknown.

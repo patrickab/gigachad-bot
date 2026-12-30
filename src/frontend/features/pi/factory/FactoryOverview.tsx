@@ -3,11 +3,12 @@
 "use client"
 
 import { useLayoutEffect } from "react"
-import { BookOpen, ChartNoAxesColumn, Workflow } from "lucide-react"
+import { BookOpen, ChartNoAxesColumn, History, Workflow } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { LIBRARY_CLASS, LIBRARY_ICON_CLASS, LibraryNote } from "@/components/ui/Library"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { showContent, showStage, useFrontContent } from "@/components/ui/snap-view/content"
+import { showCompanion } from "@/components/ui/snap-view/sidebarTools"
 import { FactorySidebar } from "@/features/factory/panel/FactorySidebar"
 import { AGENT_VIEW } from "@/features/factory/panel/agentWindow"
 import { OVERVIEW_TAB } from "@/features/factory/panel/brainstormDocument"
@@ -19,7 +20,7 @@ import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { useProjectThread } from "../projectThread"
 import { useThreadWork } from "../useThreadWork"
 import { ALL_PLANS, itemPath, parseItemPath, shownItemId } from "./factoryPaths"
-import { factoryAnalyticsView, factoryDocsView, factoryItemView } from "./snapFactoryView"
+import { factoryAnalyticsView, factoryDocsView, factoryItemView, factoryView } from "./snapFactoryView"
 
 interface OverviewProps {
   isShown: boolean
@@ -38,6 +39,7 @@ function useOpenItemId(): string | null {
 function Pages({ threadId, brainstormRef }: { threadId: string | null; brainstormRef: BrainstormRef }) {
   const { repo } = brainstormRef
   return <>
+    {threadId !== null && <IconButton icon={History} label="Work of this session" className={LIBRARY_ICON_CLASS} onClick={() => showCompanion(factoryView)} />}
     <IconButton icon={Workflow} label="Graph of all plans" className={LIBRARY_ICON_CLASS}
       onClick={() => showStage(factoryItemView, { path: itemPath({ brainstormRef, threadId }, { documentId: ALL_PLANS, tab: OVERVIEW_TAB }), title: "All plans" })} />
     <IconButton icon={ChartNoAxesColumn} label="Analytics" className={LIBRARY_ICON_CLASS} onClick={() => showContent(factoryAnalyticsView, { path: threadId ?? "" })} />

@@ -86,7 +86,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`action`](#interface-action) | function | ×21 | ×82 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:84-98` |
+| [`action`](#interface-action) | function | ×21 | ×83 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:84-98` |
 | [`namespace`](#interface-namespace) | function | ×21 | ×21 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:110-112` |
 | [`primaryOf`](#interface-primaryOf) | function | ×13 | ×30 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:191-198` |
 | [`REPO`](#interface-REPO) | constant | ×10 | ×24 |  | `packages/agent-factory/src/actions/action.ts:150` |
@@ -112,7 +112,7 @@ Facts:
 
 <a id="interface-action"></a>
 
-**`action`** · `packages/agent-factory/src/actions/action.ts:84-98` · function · ×21 files · ×82 uses
+**`action`** · `packages/agent-factory/src/actions/action.ts:84-98` · function · ×21 files · ×83 uses
 
 ```ts
 export function action<const P extends Properties, R>(declared: ActionDeclaration<P, R>): Action<StaticObject<P>, R>

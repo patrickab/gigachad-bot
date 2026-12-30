@@ -58,6 +58,28 @@
     },
     "mutates": false
   },
+  "repos.landings": {
+    "summary": "What a session landed, newest first: the merged waves it declared and its own landed workspaces",
+    "help": "- `origins`: the ids the session is known by, its thread's and its harness's own; of every repository\n- Answers `{landings: {at, repo, title, text, commit, wave}[]}`: `text` the changelog entry in Markdown, `wave` `{id, tag}`, null for work the session did itself\n- A wave of a plan counts once it merged into the plan's branch",
+    "params": {
+      "type": "object",
+      "properties": {
+        "origins": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "The session's ids"
+        }
+      },
+      "required": [
+        "origins"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
   "repos.add": {
     "summary": "Register a repository",
     "help": "- `repo`: a path inside the repository; its primary checkout is registered\n- Already registered: nothing changes\n- Answers `{repo, repos}`: the primary checkout and every registered repository\n- Refused (not_found) when `repo` is not inside a git repository",

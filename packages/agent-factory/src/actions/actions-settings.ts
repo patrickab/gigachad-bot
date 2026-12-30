@@ -15,6 +15,7 @@ import { action, namespace, primaryOf, primaryWithCheckout, REPO } from "./actio
 import type { registeredRepositoriesSchema } from "../answer-schemas.ts";
 import type { FormChange, SettingsSource, StoredSettings } from "../answers.ts";
 import { fenced } from "../views/cards.ts";
+import { sessionLandings } from "../views/session-landings.ts";
 import { card, type CardRow } from "../base/card.ts";
 import { parseFactoryYaml, committedSettings } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
@@ -95,6 +96,21 @@ export const SETTINGS = namespace({
         return { repo, markdown: await renderChangelog(await repoStoreName(repo), CHANGELOG_SHOWN) };
       },
       view: (result) => card("action", "quiet", result.markdown === "" ? "no merge recorded yet" : `changelog of ${result.repo}`, { text: result.markdown }),
+    }),
+    "repos.landings": action({
+      summary: "What a session landed, newest first: the merged waves it declared and its own landed workspaces",
+      help: [
+        "- `origins`: the ids the session is known by, its thread's and its harness's own; of every repository",
+        "- Answers `{landings: {at, repo, title, text, commit, wave}[]}`: `text` the changelog entry in Markdown, `wave` `{id, tag}`, null for work the session did itself",
+        "- A wave of a plan counts once it merged into the plan's branch",
+      ].join("\n"),
+      params: { origins: arr(str({ minLength: 1 }), { description: "The session's ids" }) },
+      mutates: false,
+      run: async ({ origins }) => ({ landings: await sessionLandings(origins) }),
+      view: ({ landings }) =>
+        card("action", "quiet", landings.length === 0 ? "nothing landed yet" : plural(landings.length, "landing"), {
+          rows: landings.map(({ at, title }) => ({ label: at.slice(0, 10), text: title })),
+        }),
     }),
     "repos.add": action({
       summary: "Register a repository",

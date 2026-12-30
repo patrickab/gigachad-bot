@@ -1,6 +1,6 @@
-// The model of an idea's or plan's document: what it holds and which headings each of its tabs shows.
+// The model of an idea's or plan's document: what it holds and which headings it and its specifications show.
 import type { BrainstormDecision, BrainstormSpecification } from "@/lib/domain/brainstorm"
-import type { IdeaCard, OverviewSection, PlanCard, QuestionLine } from "./brainstormOverview"
+import type { IdeaCard, OverviewSection, PlanCard, QuestionLine, SpecificationLine } from "./brainstormOverview"
 
 export const OVERVIEW_TAB = "overview"
 /** OVERVIEW_TAB or a specification's record id. */
@@ -31,7 +31,7 @@ export type BrainstormDocument = PlanDocument | IdeaDocument
 
 export type DocumentSectionKey =
   | "ideas" | "questions" | "openQuestions" | "answeredQuestions" | "decisions" | "builtOn" | "points" | "feedback"
-  | "specifications" | "plans" | "tasks" | "work" | "today" | "requirements" | "constraints"
+  | "plans" | "tasks" | "work" | "today" | "requirements" | "constraints"
 export interface DocumentHeading { key: DocumentSectionKey; title: string }
 
 const uniqueById = <T>(items: readonly T[], idOf: (item: T) => string): T[] => {
@@ -90,16 +90,15 @@ function planOverviewHeadings(document: PlanDocument): DocumentHeading[] {
     [{ key: "builtOn", title: "Builds on" }, document.builtOn],
     [{ key: "points", title: "Points" }, card.points],
     [{ key: "feedback", title: "Feedback" }, card.feedback],
-    [{ key: "specifications", title: "Specifications" }, card.specifications],
   ])
 }
 
-function specificationHeadings(document: PlanDocument, specificationId: string): DocumentHeading[] {
-  const line = document.card.specifications.find((candidate) => candidate.specification.id === specificationId)
+/** Its work once there is some, its three text fields always. */
+export function specificationHeadings(line: SpecificationLine): DocumentHeading[] {
   return [
-    ...presentHeadings([[{ key: "work", title: "Work" }, line?.waves ?? []]]),
-    { key: "today", title: "Today" },
+    ...presentHeadings([[{ key: "work", title: "Work" }, line.waves]]),
     { key: "requirements", title: "What must hold" },
+    { key: "today", title: "Today" },
     { key: "constraints", title: "Limits" },
   ]
 }
@@ -114,9 +113,6 @@ function ideaHeadings(card: IdeaCard): DocumentHeading[] {
   ])
 }
 
-/** The tab's headings in page order; a section without content gets none, except a specification's three text fields. */
-export function documentHeadings(document: BrainstormDocument, tab: DocumentTab): DocumentHeading[] {
-  if (document.kind === "idea") return ideaHeadings(document.card)
-  const shownTab = resolvedTab(document, tab)
-  return shownTab === OVERVIEW_TAB ? planOverviewHeadings(document) : specificationHeadings(document, shownTab)
-}
+/** The headings in page order; a section without content gets none. */
+export const documentHeadings = (document: BrainstormDocument): DocumentHeading[] =>
+  document.kind === "idea" ? ideaHeadings(document.card) : planOverviewHeadings(document)

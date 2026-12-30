@@ -25,6 +25,7 @@ from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_roots_repository import PostgresFileRootRepository
 from lib.storage.changes import UserScope
 from lib.threads import engine, thread_sends, thread_shell, thread_tool_status
+from lib.threads.session_log import Decision, SessionLogs, SessionReport
 from lib.threads.thread_configs import AgentRef, Deviations, ThreadAgent, ThreadConfig, ThreadConfigs
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadOwners
@@ -72,6 +73,9 @@ REVIEWER = ThreadAgent(id="library:pr-review", version="3f2a", name="PR review")
 REVIEWER_ISSUES = [{"kind": "sign_in", "login": "linear", "text": "Sign in to Linear"}]
 
 
+EXTENSION_COMMAND = "reload"
+
+
 class FakeEngine:
     """The engine functions the tests reach, recording their calls and raising the failure a test sets."""
 
@@ -84,6 +88,7 @@ class FakeEngine:
         self.interrupt_failure: Exception | None = None
         self.create_failure: Exception | None = None
         self.resolve_failure: Exception | None = None
+        self.waiting_text = "later"
         self.sent_keys: set[str] = set()
         self.sent_turn_failure: Exception | None = None
 
@@ -129,6 +134,9 @@ class FakeEngine:
     async def list_sessions(self) -> list[engine.ThreadSummary]:
         return []
 
+    async def command(self, thread_id: str, name: str, args: str) -> str | None:
+        return None if name == EXTENSION_COMMAND else "t1"
+
     async def interrupt(self, thread_id: str) -> None:
         self.calls.append(("interrupt", (thread_id,)))
         if self.interrupt_failure is not None:
@@ -166,7 +174,7 @@ class FakeEngine:
 
     async def take_back_pending(self, thread_id: str, message_id: str) -> engine.TakenBackMessage:
         self.calls.append(("take_back_pending", (thread_id, message_id)))
-        text = f"later\n\n{thread_sends.MERGE_FOLLOWS}"
+        text = f"{self.waiting_text}\n\n{thread_sends.MERGE_FOLLOWS}"
         return engine.TakenBackMessage(text=text, images=[engine.MessageImage(mime_type="image/png", data="AQID")])
 
     async def steer_pending(self, thread_id: str, message_id: str) -> None:
@@ -250,6 +258,7 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("POST", "/dialogs/d1", {"answer": True}),
     ("GET", "/secrets", None),
     ("POST", "/secrets/r1", {"value": "hunter2"}),
+    ("GET", "/log", None),
     ("GET", "/ui-parts", None),
     ("GET", "/plots/call-1", None),
     ("GET", "/widgets/w1/page", None),
@@ -682,6 +691,64 @@ def test_a_keyed_prompt_is_sent_once_and_its_repeat_answers_the_same(fake, alice
 
     assert (first.status_code, first.content) == (repeat.status_code, repeat.content) == (204, b"")
     assert fake.calls == [("send_once", ("mine", "go", [], "k" * 100))]
+
+
+ANSWER = "D1 Ship it? → O1 Yes"
+
+
+def _ask_decision(pool, thread_id: str) -> None:
+    decision = Decision(code="D1", question="Ship it?", background="Tests pass.", options=["Yes", "No"])
+    SessionLogs(pool).add(thread_id, SessionReport(status="Blocked", decisions=[decision]))
+
+
+def _answer_of_decision(user_id: UUID) -> str:
+    return _client(user_id).get("/api/threads/mine/log").json()["decisions"][0]["answer"]
+
+
+@pytest.mark.parametrize("sent_before", [False, True], ids=["first request", "repeat of a request that failed late"])
+def test_a_sent_message_answers_the_decision_it_names(fake, pool, alice, sent_before):
+    _ask_decision(pool, "mine")
+    if sent_before:
+        fake.sent_keys.add("key-1")
+
+    response = _client(alice).post("/api/threads/mine/send", json={"text": ANSWER, "message_key": "key-1"})
+
+    assert response.status_code == 204
+    assert _answer_of_decision(alice) == "O1 Yes"
+
+
+@pytest.mark.parametrize(("name", "answer"), [("skill:review", "O1 Yes"), (EXTENSION_COMMAND, "")])
+def test_a_command_that_starts_a_turn_answers_the_decision_in_its_arguments(fake, pool, alice, name, answer):
+    _ask_decision(pool, "mine")
+
+    response = _client(alice).post("/api/threads/mine/command", json={"name": name, "args": f"look again\n\n{ANSWER}"})
+
+    assert response.status_code == 204
+    assert _answer_of_decision(alice) == answer
+
+
+def test_a_delivered_message_is_answered_as_sent_although_its_decision_cannot_be_settled(fake, pool, alice, monkeypatch):
+    _ask_decision(pool, "mine")
+
+    def lost_connection(*_: object) -> None:
+        raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr(SessionLogs, "note_message", lost_connection)
+
+    response = _client(alice).post("/api/threads/mine/send", json={"text": ANSWER})
+
+    assert response.status_code == 204
+    assert _answer_of_decision(alice) == ""
+
+
+def test_taking_a_waiting_message_back_opens_the_decision_it_answered(fake, pool, alice):
+    _ask_decision(pool, "mine")
+    fake.waiting_text = ANSWER
+    _client(alice).post("/api/threads/mine/send", json={"text": ANSWER, "mode": "steer"})
+
+    _client(alice).post("/api/threads/mine/pending/p1/take-back")
+
+    assert _answer_of_decision(alice) == ""
 
 
 @pytest.mark.parametrize(

@@ -2,15 +2,16 @@
 import { afterEach, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { openWorkspace, threadSummary } from "@/__tests__/threadFixtures"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import { markThreadRead, sessionRowsResource, threadWorkspaceResource } from "@/lib/client"
-import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
+import type { Briefing, ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { inboxOrder, SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], subagents: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], briefings: {} as Record<string, Briefing>, subagents: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
@@ -26,6 +27,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     return api.unmerged
   },
   readSubagentThreads: async () => api.subagents,
+  fetchBriefings: async () => api.briefings,
   renameThread: (threadId: string, title: string) => api.rename(threadId, title),
   archiveThread: (threadId: string, archived: boolean) => api.archive(threadId, archived),
 }))
@@ -59,6 +61,7 @@ afterEach(() => {
   api.waves = []
   api.unmerged = []
   api.subagents = []
+  api.briefings = {}
   api.unmergedFailure = null
   api.unmergedHangs = false
   api.factory.mockReset()
@@ -72,6 +75,15 @@ it("lists the sessions of the last hour and older ones waiting for the user, non
   const { onOpenItem } = await renderInbox(["asking", "newer", "older"])
   fireEvent.click(screen.getByRole("button", { name: /older.*59m/ }))
   expect(onOpenItem).toHaveBeenCalledWith({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "older", repo: "/git/proj" } })
+})
+
+it("opens the factory instead for the session already in front", async () => {
+  api.threads = [thread("front", MINUTE)]
+  const { onOpenItem } = await renderInbox(["front"])
+  fireEvent.click(screen.getByText("front"))
+  expect(onOpenItem).not.toHaveBeenCalled()
+  expect(openViews.get().filter(({ dockedIn }) => dockedIn === SIDEBAR_DOCK).map(({ kind }) => kind)).toEqual(["factory"])
+  act(() => openViews.set([]))
 })
 
 it("keeps a pinned session past the hour, grouped as pinned, until it needs the user", async () => {
@@ -320,4 +332,14 @@ it("gives the stepping keys the order the sidebar shows", async () => {
   api.unmerged = ["unmerged"]
   await renderInbox(["asking", "kept", "newer", "older", "unmerged"])
   expect((await inboxOrder()).map((row) => row.key)).toEqual(cards())
+})
+
+it("keeps an older session listed under Needs you while decisions of its last report wait", async () => {
+  const report = { at: new Date(FILE_START_MS).toISOString(), status: "Built", answeredAt: null, openDecisions: 1 }
+  api.threads = [thread("asks", 300 * MINUTE), thread("answered", 300 * MINUTE)]
+  api.briefings = { asks: report, answered: { ...report, openDecisions: 0 } }
+
+  await renderInbox(["asks"])
+
+  expect(within(screen.getByRole("region", { name: "Needs you" })).getByText("1 decision")).toBeTruthy()
 })

@@ -14,6 +14,9 @@ import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerD
 import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
+import type { BrainstormRef } from "@/lib/domain/brainstorm"
+import { setBriefingOpen } from "./session-page/openBriefings"
+import { BriefingChevron, UnfoldedBriefing } from "./session-page/SessionBriefing"
 import { piDraftKey } from "./composerInput"
 import { forkOf, ThreadAsk } from "./ThreadAsk"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
@@ -23,7 +26,7 @@ import {
   type NoticeAction, type OutgoingImage, type TakenBackMessage, type ThreadCommand, type ThreadSummary, liveThread,
   type PiFileScope, type ThreadItem,
 } from "@/lib/client"
-import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, SKILL_CALL } from "@/lib/domain/threads"
+import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, sessionSkillText, SKILL_CALL } from "@/lib/domain/threads"
 import { useStore } from "@/hooks/useStore"
 import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 import { owedLeads, sendModeOf, withLead } from "@/lib/workbenchLead"
@@ -238,6 +241,8 @@ export interface ThreadViewProps {
   renderHeader?: (header: ThreadHeaderProps) => ReactNode
   /** Before the composer's controls, after its "+" menu. */
   composerLeading?: (header: ThreadHeaderProps) => ReactNode
+  /** Where the decisions of the thread's briefing find the factory records they name; its folder's by default. */
+  brainstormRef?: BrainstormRef
   /** Before the composer's dictation button. */
   composerTrailing?: (header: ThreadHeaderProps) => ReactNode
   /** Goes into the composer once it is enabled. */
@@ -266,7 +271,7 @@ export interface ThreadViewProps {
  * and shows why above the composer.
  */
 export function ThreadView({
-  threadId, cwd, files, layout = "docked", renderHeader, composerLeading, composerTrailing, insertion, onInserted, lead: ownLead, onLeadSent,
+  threadId, cwd, files, layout = "docked", renderHeader, composerLeading, brainstormRef, composerTrailing, insertion, onInserted, lead: ownLead, onLeadSent,
   firstSubmit = null, onFirstSubmitted, outgoing = null, onShell, onSideQuestion, turnActions, search,
   contextBreakdown, aside,
 }: ThreadViewProps) {
@@ -389,8 +394,8 @@ export function ThreadView({
     // A led command would no longer open the message, and so not be expanded
     const isLeadOwed = !commandCall && lead !== sentLead.current
     const ledText = withLead(text, isLeadOwed ? lead : undefined)
-    // The session's own skill is unknown to the library: Pi expands it by its full name
-    const sentText = commandCall?.source === "skill" ? `/${commandCall.name} ${commandCall.args}`.trimEnd() : ledText
+    // The session's own skill is unknown to the library: Pi expands it by its full name. Its line breaks stay, since a decision's answer needs its own line
+    const sentText = commandCall?.source === "skill" ? sessionSkillText(text, listed).trim() : ledText
     await followUps.send(sentText, images, sendModeOf(mode, isRunning))
     if (ledText !== text) {
       sentLead.current = lead ?? null
@@ -403,6 +408,7 @@ export function ThreadView({
     setNotice(null)
     forgetCompactionFailure()
     markActivity()
+    setBriefingOpen(threadId, false)
     // A message into a running turn is not measured as a send and must not end the wait for an earlier one
     const isSend = action.kind === "prompt" && !isRunning
     if (isSend) sendWatch.start()
@@ -541,7 +547,8 @@ export function ThreadView({
             insertion={returned ?? insertion}
             onInserted={returned ? () => setReturned(null) : onInserted}
             leading={composerLeading?.(header)}
-            trailing={composerTrailing?.(header)}
+            top={<UnfoldedBriefing threadId={threadId} brainstormRef={brainstormRef ?? { repo: cwd, store: cwd }} />}
+            trailing={<><BriefingChevron threadId={threadId} />{composerTrailing?.(header)}</>}
             onSubmit={submit}
             onAbort={interrupt}
             onAnswerDialog={answerDialog}

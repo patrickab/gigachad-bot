@@ -34,6 +34,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`cards.ts`](views/cards.ts.md)                           | Builds the cards of tasks, waves and other factory events, and the text and notices an agent reads from them. |
 | [`plan-answer.ts`](views/plan-answer.ts.md)               | Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost. |
 | [`plan-card.ts`](views/plan-card.ts.md)                   | Builds the short card that tells the supervisor a plan has landed on its target branch. |
+| [`session-landings.ts`](views/session-landings.ts.md)     | Collects what one session landed, newest first, each with its changelog text: its merged waves and workspaces. |
 | [`session-widget.ts`](views/session-widget.ts.md)         | Lays out the factory panel above the Pi editor: tree of work, agents table, clicks, sorting and scrolling. |
 | [`task-detail.ts`](views/task-detail.ts.md)               | Writes the readable markdown page of one task, or of a wave's orchestrator or reviewer, or a plan's architect. |
 | [`tree-input.ts`](views/tree-input.ts.md)                 | Gathers from the factory's state everything the work tree and agents table show, and what notifications judge. |
@@ -128,6 +129,7 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`sampleShapes`](views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:1038-1042` |
 | [`scrolled`](views/session-widget.ts.md#interface-scrolled) | function | ×1 | ×1 | The state after the wheel moved `delta` lines over `total` lines. | `packages/agent-factory/src/views/session-widget.ts:537-541` |
 | [`servedSpecifications`](views/plan-answer.ts.md#interface-servedSpecifications) | function | ×1 | ×1 | The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:64-67` |
+| [`sessionLandings`](views/session-landings.ts.md#interface-sessionLandings) | function | ×1 | ×1 | Newest first; `origins`: the ids the session is known by, its thread's and its harness's own, which may be the same. | `packages/agent-factory/src/views/session-landings.ts:11-14` |
 | [`slimAnswer`](views/brainstorm-settled.ts.md#interface-slimAnswer) | function | ×1 | ×1 | The answer of `brainstorm.get` with `foldEnded`. | `packages/agent-factory/src/views/brainstorm-settled.ts:120-135` |
 | [`specificationState`](views/plan-answer.ts.md#interface-specificationState) | function | ×1 | ×1 | A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. | `packages/agent-factory/src/views/plan-answer.ts:70-73` |
 | [`summaryNotice`](views/cards.ts.md#interface-summaryNotice) | function | ×1 | ×1 | `notice` of a card with a summary for the user, its text the brief: the summary whole, no other detail. | `packages/agent-factory/src/views/cards.ts:822-825` |
@@ -609,6 +611,14 @@ export function servedSpecifications(served: string[] | undefined, specification
 ```
 
 The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none.
+
+**`sessionLandings`** · `packages/agent-factory/src/views/session-landings.ts:11-14` · function · ×1 files · ×1 uses
+
+```ts
+export async function sessionLandings(origins: readonly string[]): Promise<SessionLanding[]>
+```
+
+Newest first; `origins`: the ids the session is known by, its thread's and its harness's own, which may be the same.
 
 **`slimAnswer`** · `packages/agent-factory/src/views/brainstorm-settled.ts:120-135` · function · ×1 files · ×1 uses
 

@@ -37,15 +37,27 @@ Invariants:
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../pi/factory/FactoryOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../pi/session-page/SessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ConventionalTitle`](#interface-ConventionalTitle) | function | ×3 | ×3 | A conventional commit title with its scope, else its type, as a tag. | `src/frontend/features/factory/panel/PlanTree.tsx:343-351` |
 | [`PlanTree`](#interface-PlanTree) | function | ×2 | ×3 |  | `src/frontend/features/factory/panel/PlanTree.tsx:446-544` |
-| [`ConventionalTitle`](#interface-ConventionalTitle) | function | ×1 | ×1 | A conventional commit title with its scope, else its type, as a tag. | `src/frontend/features/factory/panel/PlanTree.tsx:343-351` |
 | [`SlimTreeContext`](#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:52` |
 | [`useTreeViewAction`](#interface-useTreeViewAction) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/PlanTree.tsx:156-162` |
+
+<a id="interface-ConventionalTitle"></a>
+
+**`ConventionalTitle`** · `src/frontend/features/factory/panel/PlanTree.tsx:343-351` · function · ×3 files · ×3 uses
+
+```tsx
+export function ConventionalTitle({ title, className }: { title: string; className?: string })
+```
+
+A conventional commit title with its scope, else its type, as a tag.
 
 <a id="interface-PlanTree"></a>
 
@@ -66,16 +78,6 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, planHeader
   onOpenSpecification?: (specification: BrainstormSpecification) => void
 })
 ```
-
-<a id="interface-ConventionalTitle"></a>
-
-**`ConventionalTitle`** · `src/frontend/features/factory/panel/PlanTree.tsx:343-351` · function · ×1 files · ×1 uses
-
-```tsx
-export function ConventionalTitle({ title, className }: { title: string; className?: string })
-```
-
-A conventional commit title with its scope, else its type, as a tag.
 
 <a id="interface-SlimTreeContext"></a>
 

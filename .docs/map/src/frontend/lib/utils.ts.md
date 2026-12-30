@@ -205,6 +205,7 @@ Facts:
 - [`src/frontend/features/mobile/files/SourceEditor.tsx`](../features/mobile/files/SourceEditor.tsx.md)
 - [`src/frontend/features/mobile/review/DiffView.tsx`](../features/mobile/review/DiffView.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../features/mobile/sessions/SessionsScreen.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadBriefing.tsx`](../features/mobile/thread/ThreadBriefing.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../features/mobile/thread/ThreadChanges.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../features/mobile/thread/ThreadConversation.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](../features/mobile/thread/ThreadRequests.tsx.md)
@@ -256,6 +257,9 @@ Facts:
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../features/pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../features/pi/findings/FindingsOverview.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](../features/pi/openFile.tsx.md)
+- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../features/pi/session-page/BriefingPanel.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionBriefing.tsx`](../features/pi/session-page/SessionBriefing.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../features/pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../features/pi/useThreadTurnActions.ts.md)
@@ -283,6 +287,7 @@ Facts:
 - [`src/frontend/features/store/libraryItems.ts`](../features/store/libraryItems.ts.md)
 - [`src/frontend/features/store/piPackages.tsx`](../features/store/piPackages.tsx.md)
 - [`src/frontend/features/store/useCatalogue.ts`](../features/store/useCatalogue.ts.md)
+- [`src/frontend/features/threads/DecisionCard.tsx`](../features/threads/DecisionCard.tsx.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](../features/threads/PendingMessages.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../features/threads/SecretRequestCard.tsx.md)
 - [`src/frontend/features/threads/WorkspaceProgress.tsx`](../features/threads/WorkspaceProgress.tsx.md)
@@ -325,18 +330,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×161 | ×450 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×166 | ×458 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×72 | ×97 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×48 | ×66 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
+| [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×11 | ×12 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
 | [`isEditableTarget`](#interface-isEditableTarget) | function | ×10 | ×10 |  | `src/frontend/lib/utils.ts:30-34` |
-| [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×10 | ×11 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
 | [`prefersReducedMotion`](#interface-prefersReducedMotion) | function | ×10 | ×13 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`formatCount`](#interface-formatCount) | function | ×8 | ×29 | `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. | `src/frontend/lib/utils.ts:60-66` |
+| [`isAltOnly`](#interface-isAltOnly) | function | ×6 | ×7 |  | `src/frontend/lib/utils.ts:46-48` |
 | [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×5 | ×5 |  | `src/frontend/lib/utils.ts:88-95` |
 | [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | `now`, `5m`, `3h`, `2d`. | `src/frontend/lib/utils.ts:51-57` |
-| [`isAltOnly`](#interface-isAltOnly) | function | ×5 | ×6 |  | `src/frontend/lib/utils.ts:46-48` |
 | [`toggled`](#interface-toggled) | function | ×3 | ×4 |  | `src/frontend/lib/utils.ts:68-72` |
 | [`comparePropsBy`](#interface-comparePropsBy) | function | ×2 | ×2 | A `memo` comparison whose type demands one for every prop, so a new prop cannot be left out. | `src/frontend/lib/utils.ts:82-86` |
 | [`contextTone`](#interface-contextTone) | function | ×2 | ×2 | Classes of a context readout, by tokens whatever the window: bold past 200k, yellow past 400k. | `src/frontend/lib/utils.ts:11-14` |
@@ -344,7 +349,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×161 files · ×450 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×166 files · ×458 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -388,6 +393,16 @@ export function isRecord<V = unknown>(value: unknown): value is Record<string, V
 
 Whether `value` is an object, not null or an array; the value type `V` is not checked.
 
+<a id="interface-isKeyOwnedByTarget"></a>
+
+**`isKeyOwnedByTarget`** · `src/frontend/lib/utils.ts:17-19` · function · ×11 files · ×12 uses
+
+```ts
+export function isKeyOwnedByTarget(event: Event): boolean
+```
+
+True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser.
+
 <a id="interface-isEditableTarget"></a>
 
 **`isEditableTarget`** · `src/frontend/lib/utils.ts:30-34` · function · ×10 files · ×10 uses
@@ -395,16 +410,6 @@ Whether `value` is an object, not null or an array; the value type `V` is not ch
 ```ts
 export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean
 ```
-
-<a id="interface-isKeyOwnedByTarget"></a>
-
-**`isKeyOwnedByTarget`** · `src/frontend/lib/utils.ts:17-19` · function · ×10 files · ×11 uses
-
-```ts
-export function isKeyOwnedByTarget(event: Event): boolean
-```
-
-True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser.
 
 <a id="interface-prefersReducedMotion"></a>
 
@@ -426,6 +431,14 @@ export function formatCount(value: number): string
 
 `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most.
 
+<a id="interface-isAltOnly"></a>
+
+**`isAltOnly`** · `src/frontend/lib/utils.ts:46-48` · function · ×6 files · ×7 uses
+
+```ts
+export function isAltOnly(event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean
+```
+
 <a id="interface-blobToDataUrl"></a>
 
 **`blobToDataUrl`** · `src/frontend/lib/utils.ts:88-95` · function · ×5 files · ×5 uses
@@ -443,14 +456,6 @@ export function compactElapsed(thenMs: number, nowMs: number): string
 ```
 
 `now`, `5m`, `3h`, `2d`.
-
-<a id="interface-isAltOnly"></a>
-
-**`isAltOnly`** · `src/frontend/lib/utils.ts:46-48` · function · ×5 files · ×6 uses
-
-```ts
-export function isAltOnly(event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean
-```
 
 <a id="interface-toggled"></a>
 

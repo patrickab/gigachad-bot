@@ -109,6 +109,9 @@ Facts:
 - [`src/frontend/features/pi/frontThread.ts`](../features/pi/frontThread.ts.md)
 - [`src/frontend/features/pi/projectThread.ts`](../features/pi/projectThread.ts.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../features/pi/searchFocus.ts.md)
+- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../features/pi/session-page/BriefingPanel.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionBriefing.tsx`](../features/pi/session-page/SessionBriefing.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../features/pi/useThreadPreview.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
@@ -124,12 +127,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](#interface-useTabActive) | function | ×31 | ×33 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
-| [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×25 | ×50 |  | `src/frontend/contexts/TabContext.tsx:13-45` |
+| [`useTabActive`](#interface-useTabActive) | function | ×33 | ×35 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
+| [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×25 | ×51 |  | `src/frontend/contexts/TabContext.tsx:13-45` |
 | [`useTab`](#interface-useTab) | function | ×18 | ×21 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
-| [`threadItem`](#interface-threadItem) | function | ×9 | ×9 |  | `src/frontend/contexts/TabContext.tsx:69-71` |
+| [`threadItem`](#interface-threadItem) | function | ×10 | ×10 |  | `src/frontend/contexts/TabContext.tsx:69-71` |
 | [`useTabId`](#interface-useTabId) | function | ×8 | ×9 | Id of the enclosing tab, in the app's chrome of the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:174-176` |
-| [`piThreadOf`](#interface-piThreadOf) | function | ×7 | ×17 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:109-111` |
+| [`piThreadOf`](#interface-piThreadOf) | function | ×7 | ×18 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:109-111` |
 | [`shownItem`](#interface-shownItem) | function | ×7 | ×12 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:94-96` |
 | [`fileItem`](#interface-fileItem) | function | ×6 | ×6 |  | `src/frontend/contexts/TabContext.tsx:73-75` |
 | [`Tab`](#interface-Tab) | interface | ×5 | ×57 |  | `src/frontend/contexts/TabContext.tsx:77-91` |
@@ -155,7 +158,7 @@ Facts:
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×31 files · ×33 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×33 files · ×35 uses
 
 ```tsx
 export function useTabActive(): boolean
@@ -165,7 +168,7 @@ Whether the enclosing tab is frontmost; true outside a tab.
 
 <a id="interface-WorkspaceItem"></a>
 
-**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:13-45` · interface · ×25 files · ×50 uses
+**`WorkspaceItem`** · `src/frontend/contexts/TabContext.tsx:13-45` · interface · ×25 files · ×51 uses
 
 ```tsx
 export interface WorkspaceItem
@@ -183,7 +186,7 @@ The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabMa
 
 <a id="interface-threadItem"></a>
 
-**`threadItem`** · `src/frontend/contexts/TabContext.tsx:69-71` · function · ×9 files · ×9 uses
+**`threadItem`** · `src/frontend/contexts/TabContext.tsx:69-71` · function · ×10 files · ×10 uses
 
 ```tsx
 export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, projectSlug: string | null): WorkspaceItem
@@ -201,7 +204,7 @@ Id of the enclosing tab, in the app's chrome of the tab in front, null outside b
 
 <a id="interface-piThreadOf"></a>
 
-**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:109-111` · function · ×7 files · ×17 uses
+**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:109-111` · function · ×7 files · ×18 uses
 
 ```tsx
 export function piThreadOf(tab: Tab): string | null

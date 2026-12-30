@@ -11,6 +11,7 @@ import type { ToolDeps, ToolFactory, ToolLifecycle } from "../../src/tools/deps.
 import { createBrowserSessions, type BrowserCommandRunner } from "../../src/tools/browserSessions.ts";
 import { startToolHost, type ToolHost, type ToolHostOptions } from "../../src/tools/host.ts";
 import { registerProcessTools, runningTerminal } from "../../src/tools/process.ts";
+import { sessionLogTools } from "../../src/tools/sessionLog.ts";
 import { createZettelkastenTools } from "../../src/tools/zettelkasten.ts";
 import { firstStreamMessage, temporaryFolder } from "../support/fixtures.ts";
 import { connectMcpServer, connectSession, connectTerminal, fakeSession, FakeSessionEngine, NO_RECORDS, TEST_SESSION, type ToolClient } from "../support/toolServer.ts";
@@ -148,10 +149,10 @@ test("a role's thread sees exactly its listed tools, is refused others and loses
   await expect(thread.listTools()).rejects.toThrow("HTTP 401");
 });
 
-test("terminal Pi's token reaches every tool but the zettelkasten's", async () => {
+test("terminal Pi's token reaches every tool but those only the app can show", async () => {
   const writesPath = join(temporaryFolder(), "writes.json");
-  const setup = await setUp(undefined, [(deps) => createZettelkastenTools(deps, writesPath)]);
-  expect([...setup.host.server.toolNames]).toContain("zettelkasten_search");
+  const setup = await setUp(undefined, [(deps) => createZettelkastenTools(deps, writesPath), sessionLogTools]);
+  expect([...setup.host.server.toolNames]).toEqual(expect.arrayContaining(["session_log", "zettelkasten_search"]));
   const terminal = await connectTerminal(setup.host.server, TERMINAL_TOKEN, "terminal-pi" as SessionId);
 
   expect(await toolNames(terminal)).toEqual(["alpha", "beta", "gamma", "intercom"]);

@@ -65,6 +65,7 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-workspaces.ts`](../actions/actions-workspaces.ts.md)
 - [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
+- [`packages/agent-factory/src/views/session-landings.ts`](../views/session-landings.ts.md)
 - [`packages/agent-factory/src/views/tree-input.ts`](../views/tree-input.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-full-run.ts`](workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](workspace-land.ts.md)
@@ -77,40 +78,41 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceRecord`](#interface-WorkspaceRecord) | interface | ×6 | ×39 |  | `packages/agent-factory/src/workspace/workspaces.ts:45-82` |
+| [`WorkspaceRecord`](#interface-WorkspaceRecord) | interface | ×7 | ×40 |  | `packages/agent-factory/src/workspace/workspaces.ts:45-82` |
 | [`findWorkspace`](#interface-findWorkspace) | function | ×6 | ×14 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:171-173` |
 | [`listWorkspaces`](#interface-listWorkspaces) | function | ×5 | ×5 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:176-181` |
-| [`updateWorkspace`](#interface-updateWorkspace) | function | ×5 | ×9 | `change` applied to the record `id` (exact) under its lock, and written. | `packages/agent-factory/src/workspace/workspaces.ts:201-203` |
+| [`updateWorkspace`](#interface-updateWorkspace) | function | ×5 | ×9 | `change` applied to the record `id` (exact) under its lock, and written. | `packages/agent-factory/src/workspace/workspaces.ts:206-208` |
 | [`restingState`](#interface-restingState) | constant | ×4 | ×5 | The state of a workspace no job holds: `conflict` while markers remain, else `open`. | `packages/agent-factory/src/workspace/workspaces.ts:168` |
 | [`workspaceCentral`](#interface-workspaceCentral) | constant | ×4 | ×7 | The workspace's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/workspace/workspaces.ts:102` |
 | [`requireWorkspaceAction`](#interface-requireWorkspaceAction) | function | ×3 | ×5 | Throws the workspace's refusal of `action`. | `packages/agent-factory/src/workspace/workspaces.ts:162-165` |
-| [`withWorkspace`](#interface-withWorkspace) | function | ×3 | ×5 | `act` on the record `id` (exact), read under its lock that is held until `act` ends; `save` writes a changed record. | `packages/agent-factory/src/workspace/workspaces.ts:189-198` |
-| [`workspaceView`](#interface-workspaceView) | function | ×3 | ×9 | The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as… | `packages/agent-factory/src/workspace/workspaces.ts:206-212` |
-| [`openWorkspace`](#interface-openWorkspace) | function | ×2 | ×2 | A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`, `target` the branch it forks… | `packages/agent-factory/src/workspace/workspaces.ts:299-339` |
-| [`requireTargetBranch`](#interface-requireTargetBranch) | function | ×2 | ×2 | Refuses a workspace whose target branch was deleted or rewritten since it opened: nothing to review against or land on. | `packages/agent-factory/src/workspace/workspaces.ts:277-281` |
+| [`withWorkspace`](#interface-withWorkspace) | function | ×3 | ×5 | `act` on the record `id` (exact), read under its lock that is held until `act` ends; `save` writes a changed record. | `packages/agent-factory/src/workspace/workspaces.ts:194-203` |
+| [`workspaceView`](#interface-workspaceView) | function | ×3 | ×9 | The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as… | `packages/agent-factory/src/workspace/workspaces.ts:211-217` |
+| [`openWorkspace`](#interface-openWorkspace) | function | ×2 | ×2 | A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`, `target` the branch it forks… | `packages/agent-factory/src/workspace/workspaces.ts:304-344` |
+| [`requireTargetBranch`](#interface-requireTargetBranch) | function | ×2 | ×2 | Refuses a workspace whose target branch was deleted or rewritten since it opened: nothing to review against or land on. | `packages/agent-factory/src/workspace/workspaces.ts:282-286` |
 | [`workspaceRefusal`](#interface-workspaceRefusal) | function | ×2 | ×2 | Why the workspace's state refuses `action`, null when it accepts it. A turn running in the worktree is… | `packages/agent-factory/src/workspace/workspaces.ts:134-159` |
 | [`FullRun`](#interface-FullRun) | type | ×1 | ×4 |  | `packages/agent-factory/src/workspace/workspaces.ts:43` |
 | [`fixTaskLockPath`](#interface-fixTaskLockPath) | constant | ×1 | ×1 | Held while a full run of `repo` looks for its unfinished fix task or starts one. | `packages/agent-factory/src/workspace/workspaces.ts:95` |
 | [`fullRunLockPath`](#interface-fullRunLockPath) | constant | ×1 | ×1 | Held by the runner that follows the workspace's full run. | `packages/agent-factory/src/workspace/workspaces.ts:93` |
 | [`isTurnRunning`](#interface-isTurnRunning) | function | ×1 | ×3 | Whether a session other than `session` (null: any) is in a turn; read under the record's lock. | `packages/agent-factory/src/workspace/workspaces.ts:120-126` |
-| [`listFolderHolders`](#interface-listFolderHolders) | function | ×1 | ×1 | The workspaces whose folder is not freed: the listed ones and a landed one until its release. | `packages/agent-factory/src/workspace/workspaces.ts:184-186` |
+| [`listFolderHolders`](#interface-listFolderHolders) | function | ×1 | ×1 | The workspaces whose folder is not freed: the listed ones and a landed one until its release. | `packages/agent-factory/src/workspace/workspaces.ts:189-191` |
+| [`listLandedBy`](#interface-listLandedBy) | function | ×1 | ×1 | The landed workspaces whose work the engine thread `thread` did, in no order. | `packages/agent-factory/src/workspace/workspaces.ts:184-186` |
 | [`readRecord`](#interface-readRecord) | function | ×1 | ×1 | The record `id` (exact) as it is now. | `packages/agent-factory/src/workspace/workspaces.ts:105-107` |
-| [`releaseLanded`](#interface-releaseLanded) | function | ×1 | ×1 | Records the landing of `commit` and releases the workspace in one write: whoever reads `landed` also reads what its… | `packages/agent-factory/src/workspace/workspaces.ts:381-393` |
-| [`releaseWorkspace`](#interface-releaseWorkspace) | function | ×1 | ×1 | Frees the workspace's slot; its open work committed onto its branch first. The branch stays while it holds commits its… | `packages/agent-factory/src/workspace/workspaces.ts:372-378` |
-| [`renameCentralBranch`](#interface-renameCentralBranch) | function | ×1 | ×1 | Renames the workspace's central branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed… | `packages/agent-factory/src/workspace/workspaces.ts:417-429` |
+| [`releaseLanded`](#interface-releaseLanded) | function | ×1 | ×1 | Records the landing of `commit` and releases the workspace in one write: whoever reads `landed` also reads what its… | `packages/agent-factory/src/workspace/workspaces.ts:386-398` |
+| [`releaseWorkspace`](#interface-releaseWorkspace) | function | ×1 | ×1 | Frees the workspace's slot; its open work committed onto its branch first. The branch stays while it holds commits its… | `packages/agent-factory/src/workspace/workspaces.ts:377-383` |
+| [`renameCentralBranch`](#interface-renameCentralBranch) | function | ×1 | ×1 | Renames the workspace's central branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed… | `packages/agent-factory/src/workspace/workspaces.ts:422-434` |
 | [`requireNoTurn`](#interface-requireNoTurn) | function | ×1 | ×1 | Refuses as `busy` while any session, the caller's own included, is in a turn; called under the record's lock. | `packages/agent-factory/src/workspace/workspaces.ts:129-131` |
-| [`requireSharedHistory`](#interface-requireSharedHistory) | function | ×1 | ×3 | Refuses a workspace whose branch shares no commit with its existing target: the target's history was rewritten. | `packages/agent-factory/src/workspace/workspaces.ts:284-289` |
-| [`storeChangelog`](#interface-storeChangelog) | function | ×1 | ×1 | Stores who words the workspace's landing: the changelog entry `text`, `thread` to ask for what is not written yet. Each… | `packages/agent-factory/src/workspace/workspaces.ts:445-454` |
-| [`storeCommitMessage`](#interface-storeCommitMessage) | function | ×1 | ×1 | Stores the message the workspace's landing commits, replacing an earlier one. Refused while it lands and once it ended. | `packages/agent-factory/src/workspace/workspaces.ts:432-439` |
+| [`requireSharedHistory`](#interface-requireSharedHistory) | function | ×1 | ×3 | Refuses a workspace whose branch shares no commit with its existing target: the target's history was rewritten. | `packages/agent-factory/src/workspace/workspaces.ts:289-294` |
+| [`storeChangelog`](#interface-storeChangelog) | function | ×1 | ×1 | Stores who words the workspace's landing: the changelog entry `text`, `thread` to ask for what is not written yet. Each… | `packages/agent-factory/src/workspace/workspaces.ts:450-459` |
+| [`storeCommitMessage`](#interface-storeCommitMessage) | function | ×1 | ×1 | Stores the message the workspace's landing commits, replacing an earlier one. Refused while it lands and once it ended. | `packages/agent-factory/src/workspace/workspaces.ts:437-444` |
 | [`turnLockPath`](#interface-turnLockPath) | constant | ×1 | ×2 |  | `packages/agent-factory/src/workspace/workspaces.ts:98` |
 | [`turnsDir`](#interface-turnsDir) | constant | ×1 | ×1 | Holds one lock per session whose turn runs in the workspace. | `packages/agent-factory/src/workspace/workspaces.ts:97` |
-| [`workspaceTargets`](#interface-workspaceTargets) | function | ×1 | ×1 | The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked… | `packages/agent-factory/src/workspace/workspaces.ts:248-260` |
+| [`workspaceTargets`](#interface-workspaceTargets) | function | ×1 | ×1 | The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked… | `packages/agent-factory/src/workspace/workspaces.ts:253-265` |
 | [`workspacesDir`](#interface-workspacesDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspaces.ts:89` |
-| [`WorkspaceTargets`](#interface-WorkspaceTargets) | type | ×0 | ×0 |  | `packages/agent-factory/src/workspace/workspaces.ts:239` |
+| [`WorkspaceTargets`](#interface-WorkspaceTargets) | type | ×0 | ×0 |  | `packages/agent-factory/src/workspace/workspaces.ts:244` |
 
 <a id="interface-WorkspaceRecord"></a>
 
-**`WorkspaceRecord`** · `packages/agent-factory/src/workspace/workspaces.ts:45-82` · interface · ×6 files · ×39 uses
+**`WorkspaceRecord`** · `packages/agent-factory/src/workspace/workspaces.ts:45-82` · interface · ×7 files · ×40 uses
 
 ```ts
 export interface WorkspaceRecord
@@ -138,7 +140,7 @@ The workspaces that hold a worktree, oldest first; `repo` a primary checkout.
 
 <a id="interface-updateWorkspace"></a>
 
-**`updateWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:201-203` · function · ×5 files · ×9 uses
+**`updateWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:206-208` · function · ×5 files · ×9 uses
 
 ```ts
 export function updateWorkspace(id: string, change: (record: WorkspaceRecord) => WorkspaceRecord): Promise<WorkspaceRecord>
@@ -178,7 +180,7 @@ Throws the workspace's refusal of `action`.
 
 <a id="interface-withWorkspace"></a>
 
-**`withWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:189-198` · function · ×3 files · ×5 uses
+**`withWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:194-203` · function · ×3 files · ×5 uses
 
 ```ts
 export async function withWorkspace<T>(
@@ -191,7 +193,7 @@ export async function withWorkspace<T>(
 
 <a id="interface-workspaceView"></a>
 
-**`workspaceView`** · `packages/agent-factory/src/workspace/workspaces.ts:206-212` · function · ×3 files · ×9 uses
+**`workspaceView`** · `packages/agent-factory/src/workspace/workspaces.ts:211-217` · function · ×3 files · ×9 uses
 
 ```ts
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView>
@@ -201,7 +203,7 @@ The published view: `base` and `behind` from git, `cost` the sum of `costs`, `re
 
 <a id="interface-openWorkspace"></a>
 
-**`openWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:299-339` · function · ×2 files · ×2 uses
+**`openWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:304-344` · function · ×2 files · ×2 uses
 
 ```ts
 export async function openWorkspace(input: { repo: string; title: string; owner?: string; target?: string; from?: string }): Promise<WorkspaceRecord>
@@ -212,7 +214,7 @@ A new workspace in state `open`; `repo` a primary checkout registered with `repo
 
 <a id="interface-requireTargetBranch"></a>
 
-**`requireTargetBranch`** · `packages/agent-factory/src/workspace/workspaces.ts:277-281` · function · ×2 files · ×2 uses
+**`requireTargetBranch`** · `packages/agent-factory/src/workspace/workspaces.ts:282-286` · function · ×2 files · ×2 uses
 
 ```ts
 export async function requireTargetBranch(record: WorkspaceRecord): Promise<void>
@@ -270,13 +272,23 @@ Whether a session other than `session` (null: any) is in a turn; read under the 
 
 <a id="interface-listFolderHolders"></a>
 
-**`listFolderHolders`** · `packages/agent-factory/src/workspace/workspaces.ts:184-186` · function · ×1 files · ×1 uses
+**`listFolderHolders`** · `packages/agent-factory/src/workspace/workspaces.ts:189-191` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listFolderHolders(): Promise<WorkspaceRecord[]>
 ```
 
 The workspaces whose folder is not freed: the listed ones and a landed one until its release.
+
+<a id="interface-listLandedBy"></a>
+
+**`listLandedBy`** · `packages/agent-factory/src/workspace/workspaces.ts:184-186` · function · ×1 files · ×1 uses
+
+```ts
+export async function listLandedBy(thread: string): Promise<WorkspaceRecord[]>
+```
+
+The landed workspaces whose work the engine thread `thread` did, in no order.
 
 <a id="interface-readRecord"></a>
 
@@ -290,7 +302,7 @@ The record `id` (exact) as it is now.
 
 <a id="interface-releaseLanded"></a>
 
-**`releaseLanded`** · `packages/agent-factory/src/workspace/workspaces.ts:381-393` · function · ×1 files · ×1 uses
+**`releaseLanded`** · `packages/agent-factory/src/workspace/workspaces.ts:386-398` · function · ×1 files · ×1 uses
 
 ```ts
 export async function releaseLanded(id: string, commit: string, followUpFailure: string | null = null): Promise<WorkspaceRecord>
@@ -300,7 +312,7 @@ Records the landing of `commit` and releases the workspace in one write: whoever
 
 <a id="interface-releaseWorkspace"></a>
 
-**`releaseWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:372-378` · function · ×1 files · ×1 uses
+**`releaseWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:377-383` · function · ×1 files · ×1 uses
 
 ```ts
 export async function releaseWorkspace(id: string): Promise<WorkspaceRecord>
@@ -312,7 +324,7 @@ Under the record's lock: no land and no turn starts meanwhile.
 
 <a id="interface-renameCentralBranch"></a>
 
-**`renameCentralBranch`** · `packages/agent-factory/src/workspace/workspaces.ts:417-429` · function · ×1 files · ×1 uses
+**`renameCentralBranch`** · `packages/agent-factory/src/workspace/workspaces.ts:422-434` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renameCentralBranch(id: string, branch: string): Promise<WorkspaceRecord>
@@ -333,7 +345,7 @@ Refuses as `busy` while any session, the caller's own included, is in a turn; ca
 
 <a id="interface-requireSharedHistory"></a>
 
-**`requireSharedHistory`** · `packages/agent-factory/src/workspace/workspaces.ts:284-289` · function · ×1 files · ×3 uses
+**`requireSharedHistory`** · `packages/agent-factory/src/workspace/workspaces.ts:289-294` · function · ×1 files · ×3 uses
 
 ```ts
 export async function requireSharedHistory({ id, repo, path, branch, target }: WorkspaceRecord): Promise<void>
@@ -343,7 +355,7 @@ Refuses a workspace whose branch shares no commit with its existing target: the 
 
 <a id="interface-storeChangelog"></a>
 
-**`storeChangelog`** · `packages/agent-factory/src/workspace/workspaces.ts:445-454` · function · ×1 files · ×1 uses
+**`storeChangelog`** · `packages/agent-factory/src/workspace/workspaces.ts:450-459` · function · ×1 files · ×1 uses
 
 ```ts
 export async function storeChangelog(id: string, { text, thread }: { text?: string; thread?: string }): Promise<WorkspaceRecord>
@@ -354,7 +366,7 @@ replaces an earlier one. Refused while it lands and once it ended.
 
 <a id="interface-storeCommitMessage"></a>
 
-**`storeCommitMessage`** · `packages/agent-factory/src/workspace/workspaces.ts:432-439` · function · ×1 files · ×1 uses
+**`storeCommitMessage`** · `packages/agent-factory/src/workspace/workspaces.ts:437-444` · function · ×1 files · ×1 uses
 
 ```ts
 export async function storeCommitMessage(id: string, message: string): Promise<WorkspaceRecord>
@@ -382,7 +394,7 @@ Holds one lock per session whose turn runs in the workspace.
 
 <a id="interface-workspaceTargets"></a>
 
-**`workspaceTargets`** · `packages/agent-factory/src/workspace/workspaces.ts:248-260` · function · ×1 files · ×1 uses
+**`workspaceTargets`** · `packages/agent-factory/src/workspace/workspaces.ts:253-265` · function · ×1 files · ×1 uses
 
 ```ts
 export async function workspaceTargets(repo: string): Promise<WorkspaceTargets>
@@ -401,7 +413,7 @@ export const workspacesDir
 
 <a id="interface-WorkspaceTargets"></a>
 
-**`WorkspaceTargets`** · `packages/agent-factory/src/workspace/workspaces.ts:239` · type · ×0 files · ×0 uses
+**`WorkspaceTargets`** · `packages/agent-factory/src/workspace/workspaces.ts:244` · type · ×0 files · ×0 uses
 
 ```ts
 export type WorkspaceTargets

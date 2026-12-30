@@ -22,12 +22,13 @@ Facts:
 - [`src/frontend/components/content/pdf/pdfPassages.ts`](../pdf/pdfPassages.ts.md)
 - [`src/frontend/features/conversation/answerPassage.ts`](../../../features/conversation/answerPassage.ts.md)
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](../../../features/editor/diff/DiffSurface.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](../../../features/factory/panel/BrainstormDocument.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`elementOf`](#interface-elementOf) | constant | ×4 | ×6 | `node` itself, or the element around a text. | `src/frontend/components/content/passages/shownText.ts:7` |
+| [`elementOf`](#interface-elementOf) | constant | ×5 | ×7 | `node` itself, or the element around a text. | `src/frontend/components/content/passages/shownText.ts:7` |
 | [`shownText`](#interface-shownText) | function | ×3 | ×4 |  | `src/frontend/components/content/passages/shownText.ts:12-25` |
 | [`wholeWords`](#interface-wholeWords) | function | ×2 | ×2 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:65-72` |
 | [`offsetsOf`](#interface-offsetsOf) | function | ×1 | ×1 | The offsets `range` covers, without white space at its ends; null when it covers no text. | `src/frontend/components/content/passages/shownText.ts:28-43` |
@@ -36,7 +37,7 @@ Facts:
 
 <a id="interface-elementOf"></a>
 
-**`elementOf`** · `src/frontend/components/content/passages/shownText.ts:7` · constant · ×4 files · ×6 uses
+**`elementOf`** · `src/frontend/components/content/passages/shownText.ts:7` · constant · ×5 files · ×7 uses
 
 ```ts
 export const elementOf

@@ -149,7 +149,7 @@ describe("FactoryBrainstorm overview", () => {
     expect(screen.getByRole("region", { name: "Needs you" })).toBeInTheDocument()
     expect(within(page).getByRole("heading", { level: 2, name: "lean-3" })).toBeInTheDocument()
     const headings = within(page).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)
-    expect(headings).toEqual(["Comes from", "Questions", "Decisions", "Specifications"])
+    expect(headings).toEqual(["Comes from", "Questions", "Decisions"])
     const outline = within(page).getByRole("navigation", { name: "Outline" })
     expect(within(outline).getAllByRole("button").map((entry) => entry.textContent)).toEqual(headings)
     expect(within(page).getAllByRole("button", { name: "Root idea" })).toHaveLength(1)
@@ -164,26 +164,23 @@ describe("FactoryBrainstorm overview", () => {
     expect(within(documentPage("Root idea")).getByRole("heading", { level: 2, name: "Root idea" })).toBeInTheDocument()
   })
 
-  it("opens a specification line as its plan's document with that specification's tab selected", async () => {
+  it("opens a specification line as its plan's document with that specification unfolded", async () => {
     await renderBrainstorm()
     fireEvent.click(within(card("overview")).getByRole("link", { name: "flat overview" }))
 
     const page = documentPage("overview")
-    const tabs = within(page).getByRole("tablist", { name: "Document tabs" })
-    expect(within(tabs).getByRole("tab", { name: "feat(pi): flat overview" })).toHaveAttribute("aria-selected", "true")
-    expect(within(tabs).getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "false")
-    const headings = within(page).getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)
-    expect(headings).toEqual(["Today", "What must hold", "Limits"])
-    expect(within(page).getByText("Must")).toBeInTheDocument()
+    const specifications = within(page).getByRole("region", { name: "Specifications" })
+    expect(within(specifications).getByRole("button", { name: /flat overview/, expanded: true })).toBeInTheDocument()
+    expect(within(specifications).getByText("Must")).toBeInTheDocument()
   })
 
-  it("marks a done specification's tab", async () => {
+  it("marks a done specification", async () => {
     await renderBrainstorm()
     fireEvent.click(sectionToggle("Landed"))
     fireEvent.click(within(card("lean-3")).getByRole("button", { name: "Expand lean-3" }))
     fireEvent.click(within(card("lean-3")).getByRole("link", { name: "Typed store" }))
 
-    expect(within(documentPage("lean-3")).getByRole("tab", { name: "Typed store, done" })).toHaveAttribute("aria-selected", "true")
+    expect(within(documentPage("lean-3")).getByRole("button", { name: /^done\s*Typed store$/ })).toHaveAttribute("aria-expanded", "true")
   })
 
   it("marks the card whose document is open and keeps the list as it was", async () => {
@@ -197,17 +194,17 @@ describe("FactoryBrainstorm overview", () => {
     expect(card("lean-3").querySelector("[aria-current=true]")).toBeNull()
   })
 
-  it("keeps the document's tab across a re-read", async () => {
+  it("keeps a specification unfolded across a re-read", async () => {
     await renderBrainstorm()
     fireEvent.click(within(card("overview")).getByRole("button", { name: "overview" }))
-    fireEvent.click(screen.getByRole("tab", { name: "feat(pi): flat overview" }))
-    const panel = screen.getByRole("tabpanel")
+    const page = documentPage("overview")
+    fireEvent.click(within(page).getByRole("button", { name: /flat overview/, expanded: false }))
+    const requirements = within(page).getByText("Must")
     const readCount = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
     const readsBefore = readCount()
     fireEvent.click(within(card("overview")).getByRole("button", { name: "Approve" }))
     await waitFor(() => expect(readCount()).toBeGreaterThan(readsBefore))
-    expect(screen.getByRole("tabpanel")).toBe(panel)
-    expect(screen.getByRole("tab", { name: "feat(pi): flat overview" })).toHaveAttribute("aria-selected", "true")
+    expect(within(page).getByText("Must")).toBe(requirements)
   })
 
   it("opens a specification's plan in its architect's window from its tree row", async () => {

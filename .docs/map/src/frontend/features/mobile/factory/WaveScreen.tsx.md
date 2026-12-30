@@ -32,7 +32,6 @@ Facts:
 - [`src/frontend/features/factory/waveTree.ts`](../../factory/waveTree.ts.md)
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../MobileComposer.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../MobileScreen.tsx.md)
-- [`src/frontend/features/mobile/factory/FactoryRows.tsx`](FactoryRows.tsx.md)
 - [`src/frontend/features/mobile/factory/retryCancelMenu.tsx`](retryCancelMenu.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)

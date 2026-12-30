@@ -6,8 +6,10 @@ import { BookOpen, ChartNoAxesColumn, Factory, Workflow } from "lucide-react"
 import { useIsContentShown } from "@/components/ui/snap-view/content"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { navigateView } from "@/components/ui/snap-view/openViews"
-import { openSidebarTool, useIsInSidebar, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
+import { closePagesOverCompanion, enterMode, openSidebarTool, useIsInSidebar, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
 import type { DocumentTab, DocumentView } from "@/features/factory/panel/brainstormDocument"
+import { frontThread } from "../frontThread"
+import { sessionWorkView } from "../session-page/snapSessionLog"
 import { itemKey, itemPath, parseItemPath } from "./factoryPaths"
 
 const LazyFactoryOverview = dynamic(() => import("./FactoryOverview").then((m) => ({ default: m.FactoryOverview })), { ssr: false })
@@ -65,5 +67,15 @@ export const factoryView = defineSnapView({
   useTitle: () => "Factory",
   render: ({ id, path }) => <Overview id={id} revealDecisionId={path || null} onRevealed={() => navigateView(id, { path: "" })} />,
   showsFile: false,
-  sidebarTool: { order: 3, scope: "project", altKey: "p", windowSize: { width: 1080, height: 760 } },
+  sidebarTool: {
+    order: 3, scope: "project", altKey: "p", windowSize: { width: 1080, height: 760 }, keepsInbox: true,
+    // A chat not started yet has done nothing
+    companion: () => frontThread.get()?.threadId === null ? null : sessionWorkView,
+  },
 })
+
+/** Show the factory of the session in front, whichever project it was open for, without the pages opened for another session. */
+export function showFactoryOfSession() {
+  enterMode(factoryView, { path: "", repo: null, withCompanion: true })
+  closePagesOverCompanion()
+}

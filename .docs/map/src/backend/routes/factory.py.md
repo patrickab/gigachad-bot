@@ -73,7 +73,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_result`](#interface-factory_result) | function | ×3 | ×16 | Await a factory call and answer its refusal as an HTTP error that carries the factory's code. | `src/backend/routes/factory.py:71-78` |
+| [`factory_result`](#interface-factory_result) | function | ×3 | ×18 | Await a factory call and answer its refusal as an HTTP error that carries the factory's code. | `src/backend/routes/factory.py:71-78` |
 | [`factory_task_ref`](#interface-factory_task_ref) | function | ×1 | ×2 | Where the code of the task *task_id*, an id or its unique prefix, is. | `src/backend/routes/factory.py:229-234` |
 | [`FACTORY_ERROR_STATUS`](#interface-FACTORY_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/backend/routes/factory.py:41-47` |
 | [`FactoryCall`](#interface-FactoryCall) | class | ×0 | ×0 |  | `src/backend/routes/factory.py:52-57` |
@@ -91,7 +91,7 @@ Facts:
 
 <a id="interface-factory_result"></a>
 
-**`factory_result`** · `src/backend/routes/factory.py:71-78` · function · ×3 files · ×16 uses
+**`factory_result`** · `src/backend/routes/factory.py:71-78` · function · ×3 files · ×18 uses
 
 ```python
 async def factory_result[Result](request: Awaitable[Result]) -> Result

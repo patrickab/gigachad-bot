@@ -75,10 +75,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceEnded`](#interface-WorkspaceEnded) | class | ×4 | ×10 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
+| [`WorkspaceEnded`](#interface-WorkspaceEnded) | class | ×4 | ×11 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
 | [`TurnPlace`](#interface-TurnPlace) | class | ×3 | ×7 | Where a thread's turn runs: in the worktree of *workspace*, or reading the repository's main checkout. | `src/lib/threads/thread_workspaces.py:211-224` |
 | [`NoThreadWorkspace`](#interface-NoThreadWorkspace) | class | ×2 | ×6 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:79-80` |
-| [`ThreadWorkspace`](#interface-ThreadWorkspace) | class | ×2 | ×6 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:185-207` |
+| [`SessionBusy`](#interface-SessionBusy) | class | ×2 | ×2 | The same works in a moment, once the session has moved or its running turn ended. | `src/lib/threads/thread_workspaces.py:94-95` |
+| [`ThreadWorkspace`](#interface-ThreadWorkspace) | class | ×2 | ×8 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:185-207` |
 | [`WorkspaceBusy`](#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:118-122` |
 | [`MAX_REVIEWS`](#interface-MAX_REVIEWS) | constant | ×1 | ×7 |  | `src/lib/threads/thread_workspaces.py:64` |
 | [`MessageAlreadySent`](#interface-MessageAlreadySent) | class | ×1 | ×1 | The thread holds a message with this key: the send is a repeat and must change nothing. | `src/lib/threads/thread_workspaces.py:98-99` |
@@ -87,7 +88,6 @@ Facts:
 | [`NotReading`](#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:102-108` |
 | [`OpenedWorkspace`](#interface-OpenedWorkspace) | class | ×1 | ×1 | A workspace no thread is bound to yet, with the context file that tells an agent about it. | `src/lib/threads/thread_workspaces.py:234-243` |
 | [`ReviewLimitReached`](#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/threads/thread_workspaces.py:133-139` |
-| [`SessionBusy`](#interface-SessionBusy) | class | ×1 | ×1 | The same works in a moment, once the session has moved or its running turn ended. | `src/lib/threads/thread_workspaces.py:94-95` |
 | [`SessionsAtWork`](#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:125-130` |
 | [`TurnStarter`](#interface-TurnStarter) | constant | ×1 | ×1 |  | `src/lib/threads/thread_workspaces.py:71` |
 | [`WorkspaceConflict`](../factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | re-export | ×1 | ×1 | from src/lib/factory_client/factory_workspaces.py | `src/lib/threads/thread_workspaces.py:34` |
@@ -151,7 +151,7 @@ Facts:
 
 <a id="interface-WorkspaceEnded"></a>
 
-**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×4 files · ×10 uses
+**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×4 files · ×11 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -183,9 +183,19 @@ class NoThreadWorkspace(Exception)
 
 The thread works in no workspace.
 
+<a id="interface-SessionBusy"></a>
+
+**`SessionBusy`** · `src/lib/threads/thread_workspaces.py:94-95` · class · ×2 files · ×2 uses
+
+```python
+class SessionBusy(WorkspaceEnded)
+```
+
+The same works in a moment, once the session has moved or its running turn ended.
+
 <a id="interface-ThreadWorkspace"></a>
 
-**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:185-207` · class · ×2 files · ×6 uses
+**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:185-207` · class · ×2 files · ×8 uses
 
 ```python
 class ThreadWorkspace(WorkspaceBase)
@@ -277,16 +287,6 @@ class ReviewLimitReached(Exception)
 ```
 
 The agent had its `MAX_REVIEWS` reviews since the user last had a say.
-
-<a id="interface-SessionBusy"></a>
-
-**`SessionBusy`** · `src/lib/threads/thread_workspaces.py:94-95` · class · ×1 files · ×1 uses
-
-```python
-class SessionBusy(WorkspaceEnded)
-```
-
-The same works in a moment, once the session has moved or its running turn ended.
 
 <a id="interface-SessionsAtWork"></a>
 

@@ -2,8 +2,8 @@
 "use client"
 
 import Link from "next/link"
-import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
-import { taskStatusLine, taskTone } from "@/features/factory/states"
+import { StatusDot } from "@/components/ui/StatusDot"
+import { isWaveFinal, taskStatusLine, taskTone, waveTone } from "@/features/factory/states"
 import { waveName } from "@/features/factory/waveTree"
 import { useNowMs } from "@/hooks/useNowMs"
 import { waveStageLabel, type FactoryTask, type FactoryWaveRow } from "@/lib/domain/factory"
@@ -11,15 +11,6 @@ import { cn, compactElapsed } from "@/lib/utils"
 import { taskHref, waveHref } from "../routes"
 
 const ROW = "flex min-h-14 items-center gap-3 px-4 py-2 active:bg-hover"
-
-export const isWaveFinal = (wave: Pick<FactoryWaveRow, "stage">): boolean => wave.stage === "merged" || wave.stage === "cancelled"
-
-export function waveTone(wave: FactoryWaveRow): StatusTone {
-  if (wave.attention) return wave.interrupted || wave.stage === "blocked" ? "error" : "attention"
-  if (wave.stage === "merged") return "done"
-  if (!wave.running) return "idle"
-  return wave.stage === "reviewing" || wave.stage === "merging" ? "landing" : "active"
-}
 
 export function WaveRow({ wave }: { wave: FactoryWaveRow }) {
   const { done, total } = wave.counts

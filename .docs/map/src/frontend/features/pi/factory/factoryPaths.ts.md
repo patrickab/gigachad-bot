@@ -29,12 +29,14 @@ Facts:
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
+- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../session-page/BriefingPanel.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../session-page/SessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`itemPath`](#interface-itemPath) | constant | ×3 | ×5 |  | `src/frontend/features/pi/factory/factoryPaths.ts:19-20` |
+| [`itemPath`](#interface-itemPath) | constant | ×5 | ×7 |  | `src/frontend/features/pi/factory/factoryPaths.ts:19-20` |
 | [`ALL_PLANS`](#interface-ALL_PLANS) | constant | ×2 | ×2 | The `itemId` of the graph of all plans. | `src/frontend/features/pi/factory/factoryPaths.ts:17` |
 | [`parseItemPath`](#interface-parseItemPath) | function | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:25-28` |
 | [`FactoryItem`](#interface-FactoryItem) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factory/factoryPaths.ts:6-14` |
@@ -43,7 +45,7 @@ Facts:
 
 <a id="interface-itemPath"></a>
 
-**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:19-20` · constant · ×3 files · ×5 uses
+**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:19-20` · constant · ×5 files · ×7 uses
 
 ```ts
 export const itemPath

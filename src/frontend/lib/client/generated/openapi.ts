@@ -3138,6 +3138,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/briefings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Briefings
+         * @description The briefing of each of the user's threads that has a report, by thread id.
+         */
+        get: operations["get_briefings_api_threads_briefings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/unmerged": {
         parameters: {
             query?: never;
@@ -3781,6 +3801,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Session Log
+         * @description What the thread's agent reported, newest first, and every decision it asked for.
+         */
+        get: operations["get_session_log_api_threads__thread_id__log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/ui-parts": {
         parameters: {
             query?: never;
@@ -4042,7 +4082,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Select Preview */
+        /**
+         * Post Select Preview
+         * @description Start the preview; a session whose workspace was released first gets a worktree on its branch again.
+         */
         post: operations["post_select_preview_api_threads__thread_id__workspace_preview_select_post"];
         delete?: never;
         options?: never;
@@ -4231,6 +4274,26 @@ export interface paths {
          * @description Show the user a tool call's output in the thread: harness-bridge's `UiOnlyPart`, its `session` and `role` ignored.
          */
         post: operations["post_ui_part_api_internal_tools_threads__thread_id__ui_parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Session Report
+         * @description Append the agent's report to its session's log; 409 when it settles a decision never asked.
+         */
+        post: operations["post_session_report_api_internal_tools_threads__thread_id__log_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5134,6 +5197,30 @@ export interface components {
             /** Branch Message Idx */
             branch_message_idx: number;
         };
+        /**
+         * Briefing
+         * @description A session's newest report and how many of its decisions wait.
+         */
+        Briefing: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Status */
+            status: string;
+            /** Answeredat */
+            answeredAt: string | null;
+            /** Opendecisions */
+            openDecisions: number;
+        };
+        /** BriefingsAnswer */
+        BriefingsAnswer: {
+            /** Briefings */
+            briefings: {
+                [key: string]: components["schemas"]["Briefing"];
+            };
+        };
         /** BuiltinToolsCount */
         BuiltinToolsCount: {
             /** Tokens */
@@ -5675,6 +5762,30 @@ export interface components {
         DecidedList: {
             /** Entries */
             entries: components["schemas"]["DecidedEntry"][];
+        };
+        /**
+         * Decision
+         * @description A question only the user can answer; `code` is its reference point in the chat, such as `D4`.
+         */
+        Decision: {
+            /** Code */
+            code: string;
+            /** Question */
+            question: string;
+            /** Background */
+            background: string;
+            /** Options */
+            options?: string[];
+            /**
+             * Recommendation
+             * @default
+             */
+            recommendation: string;
+            /**
+             * About
+             * @default
+             */
+            about: string;
         };
         /** DefaultWorktreeBody */
         DefaultWorktreeBody: {
@@ -7928,6 +8039,71 @@ export interface components {
             message_key?: string | null;
         };
         /**
+         * SessionDecision
+         * @description A decision with what became of it: open until `answered_at` is set.
+         */
+        SessionDecision: {
+            /** Code */
+            code: string;
+            /** Question */
+            question: string;
+            /** Background */
+            background: string;
+            /** Options */
+            options: string[];
+            /** Recommendation */
+            recommendation: string;
+            /** About */
+            about: string;
+            /**
+             * Askedat
+             * Format: date-time
+             */
+            askedAt: string;
+            /** Answer */
+            answer: string;
+            /** Answeredat */
+            answeredAt: string | null;
+        };
+        /** SessionLogAnswer */
+        SessionLogAnswer: {
+            /** Entries */
+            entries: components["schemas"]["SessionLogEntry"][];
+            /** Decisions */
+            decisions: components["schemas"]["SessionDecision"][];
+        };
+        /** SessionLogEntry */
+        SessionLogEntry: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Status */
+            status: string;
+            /** Done */
+            done: string;
+            /** Answeredat */
+            answeredAt: string | null;
+        };
+        /**
+         * SessionReport
+         * @description One report: where the session stands, what got done since the last one and which decisions opened or closed.
+         */
+        SessionReport: {
+            /** Status */
+            status: string;
+            /**
+             * Done
+             * @default
+             */
+            done: string;
+            /** Decisions */
+            decisions?: components["schemas"]["Decision"][];
+            /** Settled */
+            settled?: components["schemas"]["SettledDecision"][];
+        };
+        /**
          * SettingChange
          * @description A value and when it was chosen; `value` is None once it was removed, a document's value is its text.
          */
@@ -7939,6 +8115,16 @@ export interface components {
              * Format: date-time
              */
             changed_at: string;
+        };
+        /**
+         * SettledDecision
+         * @description A decision that no longer waits: what the user decided in the chat, or why it is moot.
+         */
+        SettledDecision: {
+            /** Code */
+            code: string;
+            /** Answer */
+            answer: string;
         };
         /**
          * ShareAccessState
@@ -8695,7 +8881,7 @@ export interface components {
         };
         /**
          * ThreadWorkspaceState
-         * @description A thread's workspace, None without one, and its preview, None when the workspace ended or offers none.
+         * @description A thread's workspace, None without one, and its preview, None when the workspace landed or offers none.
          */
         ThreadWorkspaceState: {
             workspace: components["schemas"]["ThreadWorkspace"] | null;
@@ -15988,6 +16174,39 @@ export interface operations {
             };
         };
     };
+    get_briefings_api_threads_briefings_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingsAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_unmerged_api_threads_unmerged_get: {
         parameters: {
             query?: never;
@@ -17212,6 +17431,41 @@ export interface operations {
             };
         };
     };
+    get_session_log_api_threads__thread_id__log_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionLogAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_ui_parts_api_threads__thread_id__ui_parts_get: {
         parameters: {
             query?: never;
@@ -18161,6 +18415,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UiPart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_session_report_api_internal_tools_threads__thread_id__log_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionReport"];
             };
         };
         responses: {

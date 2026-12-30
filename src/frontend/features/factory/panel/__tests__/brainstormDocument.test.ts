@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest"
 import { brainstormOverview } from "../brainstormOverview"
 import {
-  documentHeadings, documentOf, OVERVIEW_TAB, resolvedTab, type IdeaDocument, type PlanDocument,
+  documentHeadings, documentOf, OVERVIEW_TAB, resolvedTab, specificationHeadings, type IdeaDocument, type PlanDocument,
 } from "../brainstormDocument"
 import { brainstormOf, decision, graphNode, idea, plan, point, question, specification } from "./brainstormBuilders"
 
@@ -104,17 +104,19 @@ describe("resolvedTab", () => {
 })
 
 describe("documentHeadings", () => {
-  const titlesOf = (id: string, tab: string) => documentHeadings(documentById(id), tab).map((heading) => heading.title)
+  it.each([
+    ["a plan", "mainPlan", ["Comes from", "Questions", "Decisions", "Builds on", "Points"]],
+    ["an idea with questions and plans", "rootIdea", ["Open questions", "Answered questions", "Decisions", "Plans"]],
+    ["an idea with only text", "textOnlyIdea", []],
+  ])("lists the non-empty sections of %s", (_case, id, expected) => {
+    expect(documentHeadings(documentById(id)).map(({ title }) => title)).toEqual(expected)
+  })
 
   it.each([
-    ["a plan's overview", "mainPlan", OVERVIEW_TAB,
-      ["Comes from", "Questions", "Decisions", "Builds on", "Points", "Specifications"]],
-    ["a specification with waves", "mainPlan", "mainSpec", ["Work", "Today", "What must hold", "Limits"]],
-    ["a specification without waves", "mainPlan", "emptySpec", ["Today", "What must hold", "Limits"]],
-    ["an idea with questions and plans", "rootIdea", OVERVIEW_TAB,
-      ["Open questions", "Answered questions", "Decisions", "Plans"]],
-    ["an idea with only text", "textOnlyIdea", OVERVIEW_TAB, []],
-  ])("lists the non-empty sections of %s", (_case, id, tab, expected) => {
-    expect(titlesOf(id, tab)).toEqual(expected)
+    ["with waves", "mainSpec", ["Work", "What must hold", "Today", "Limits"]],
+    ["without waves", "emptySpec", ["What must hold", "Today", "Limits"]],
+  ])("lists what a specification %s shows", (_case, id, expected) => {
+    const { specifications } = (documentById("mainPlan") as PlanDocument).card
+    expect(specificationHeadings(specifications.find(({ specification }) => specification.id === id)!).map(({ title }) => title)).toEqual(expected)
   })
 })

@@ -4,7 +4,8 @@
 import { StatusDot } from "@/components/ui/StatusDot"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { ThreadWork } from "@/features/pi/useThreadWork"
-import { isWaveFinal, WaveRow } from "../factory/FactoryRows"
+import { isWaveFinal } from "@/features/factory/states"
+import { WaveRow } from "../factory/FactoryRows"
 import { EmptyNote, SectionHeading } from "../ui"
 
 export function ThreadFactory({ work }: { work: ThreadWork }) {

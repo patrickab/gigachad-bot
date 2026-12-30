@@ -23,9 +23,9 @@ from lib.foundation.git import GitError
 from lib.previews import workspace_preview
 from lib.previews.preview_runtime import PreviewError
 from lib.previews.workspace_preview import WorkspacePreview
-from lib.threads import thread_workspaces
+from lib.threads import spare_threads, thread_workspaces
 from lib.threads.own_threads import is_foreign_thread
-from lib.threads.thread_workspaces import NoThreadWorkspace, ThreadWorkspace, WorkspaceBusy, WorkspaceEnded
+from lib.threads.thread_workspaces import NoThreadWorkspace, SessionBusy, ThreadWorkspace, WorkspaceBusy, WorkspaceEnded
 from lib.threads.workspace_follow_up_store import FollowUpPending
 
 NO_WORKSPACE = "The thread works in no workspace"
@@ -41,7 +41,7 @@ class RenameWorkspace(BaseModel):
 
 
 class ThreadWorkspaceState(BaseModel):
-    """A thread's workspace, None without one, and its preview, None when the workspace ended or offers none."""
+    """A thread's workspace, None without one, and its preview, None when the workspace landed or offers none."""
 
     workspace: ThreadWorkspace | None
     preview: WorkspacePreview | None
@@ -50,8 +50,13 @@ class ThreadWorkspaceState(BaseModel):
 async def _state_of(pool: ConnectionPool, workspace: ThreadWorkspace | None) -> ThreadWorkspaceState:
     if workspace is None:
         return ThreadWorkspaceState(workspace=None, preview=None)
-    preview = None if workspace.is_ended else await asyncio.to_thread(workspace_preview.status, workspace.id)
-    return ThreadWorkspaceState(workspace=await thread_workspaces.as_shown(pool, workspace), preview=preview)
+    return ThreadWorkspaceState(workspace=await thread_workspaces.as_shown(pool, workspace), preview=await _preview_of(workspace))
+
+
+async def _preview_of(workspace: ThreadWorkspace) -> WorkspacePreview | None:
+    if workspace.state == "released":
+        return await asyncio.to_thread(workspace_preview.offered, Path(workspace.repo))
+    return None if workspace.is_ended else await asyncio.to_thread(workspace_preview.status, workspace.id)
 
 
 @router.get("/{thread_id}/workspace")
@@ -90,9 +95,27 @@ async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace)
 
 @router.post("/{thread_id}/workspace/preview/select")
 async def post_select_preview(thread_id: ThreadOpenToPreviews, pool: Pool) -> ThreadWorkspaceState:
-    return await _after_preview_change(
-        pool, thread_id, lambda workspace: workspace_preview.select(workspace.id, Path(workspace.repo), Path(workspace.path)),
-    )
+    """Start the preview; a session whose workspace was released first gets a worktree on its branch again."""
+    workspace = await factory_result(thread_workspaces.reconciled_workspace_of(pool, thread_id))
+    is_foreign = await asyncio.to_thread(is_foreign_thread, thread_id)
+    if workspace is not None and workspace.state == "released" and not is_foreign:
+        with http_errors((WorkspaceEnded, 409, None)):
+            return await factory_result(_select_in_fresh_worktree(pool, thread_id))
+    return await _after_preview_change(pool, thread_id, _select)
+
+
+def _select(workspace: ThreadWorkspace) -> WorkspacePreview | None:
+    if workspace.path is None:
+        return None
+    return workspace_preview.select(workspace.id, Path(workspace.repo), Path(workspace.path))
+
+
+async def _select_in_fresh_worktree(pool: ConnectionPool, thread_id: str) -> ThreadWorkspaceState:
+    # Within the turn's place: its folder lock keeps the worktree from being parked before the preview runs in it
+    async with spare_threads.place_for_turn(pool, thread_id, "work") as place:
+        if place is None or place.workspace.is_ended:
+            raise SessionBusy("The session has no worktree while its turn runs. Open the preview once that has ended.")
+        return await _after_preview_change(pool, thread_id, _select)
 
 
 @router.post("/{thread_id}/workspace/preview/keep")

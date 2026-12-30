@@ -183,7 +183,7 @@ describe("nested calls of a codemode call", () => {
   const inStartOrder: TranscriptItem[] = [scriptCall, ...succeeded, ...failed, ...unfinished, ...argumentsDropped, scriptResult]
 
   const expectedItem = {
-    kind: "toolCall", itemId: "turn-1/call:script", turnId: "turn-1", callId: SCRIPT, toolName: "codemode", args: { code: "await tools.read({ path: 'a' })" },
+    kind: "toolCall", itemId: "turn-1/call:script", turnId: "turn-1", callId: SCRIPT, toolName: "codemode", args: { code: "await tools.read({ path: 'a' })" }, calledAt: base.at,
     result: { content: "Script completed", isError: false, images: [] },
     nestedCalls: [
       { callId: `${SCRIPT}/1`, parentCallId: SCRIPT, toolName: "read", args: { path: "a" }, result: { content: "", isError: false } },
@@ -232,7 +232,7 @@ describe("nested calls of a codemode call", () => {
     ], "idle")
 
     expect(state.transcript.items).toEqual([
-      { kind: "toolCall", itemId: "c", turnId: "turn-1", callId: "k", toolName: "bash", args: { command: "ls" }, result: { content: "a", isError: false, images: [] } },
+      { kind: "toolCall", itemId: "c", turnId: "turn-1", callId: "k", toolName: "bash", args: { command: "ls" }, calledAt: base.at, result: { content: "a", isError: false, images: [] } },
     ])
   })
 })

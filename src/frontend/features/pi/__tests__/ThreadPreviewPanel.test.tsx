@@ -74,6 +74,16 @@ beforeEach(() => {
 
 afterEach(() => { vi.clearAllMocks() })
 
+it("starts the preview of a session whose worktree was released", async () => {
+  answer({ workspace: { ...OPEN_WORKSPACE, state: "released", path: null }, preview: preview({ state: "stopped", url: null, agent_url: "" }) })
+  api.selectThreadPreview.mockResolvedValue({ workspace: { ...OPEN_WORKSPACE, id: "fresh" }, preview: preview() })
+  renderThreadTab()
+
+  fireEvent.click(await previewButton())
+
+  expect(await screen.findByTitle("Workspace preview")).toBeInTheDocument()
+})
+
 describe("useThreadPreview", () => {
   it.each(["http://127.0.0.1:8150", "http://localhost:8150"])("opens the page the agent has open at %s, again on each click", async (origin) => {
     agentPage = `${origin}/app/notes?id=3#end`
