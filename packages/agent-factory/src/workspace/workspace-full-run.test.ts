@@ -13,6 +13,7 @@ import { recordProof } from "../central-worktree/central-test-kit.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
+import { isCommitTitle } from "../task/commitmsg.ts";
 import { listTasks, taskStart } from "../task/tasks.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
@@ -79,6 +80,7 @@ test(
     const [task, ...others] = await listTasks(repo);
     expect(others).toEqual([]);
     expect(first.fullRun).toMatchObject({ state: "failed", failing: "sh -c echo rerun: only-this; exit 1", fixTask: { id: task!.id, title: task!.title } });
+    expect(isCommitTitle(task!.title)).toBe(false);
     const landedCommit = git(repo, "rev-parse", "main");
     expect(task).toMatchObject({ wave: null, origin: null });
     expect(git(repo, "rev-parse", task!.branch)).toBe(landedCommit);

@@ -15,13 +15,13 @@
 import { isRejecting } from "agent-definitions/contracts";
 import { findTaskOrPending, isPending, namedTaskId, wakeWave, type TaskName } from "./wave-task-steps.ts";
 import { resolveAfter } from "./wave-queue.ts";
-import { refuseNamedUpstreams, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
+import { refuseNamedUpstreams, requireWaveTitle, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import { requireModels } from "../base/models.ts";
 import type { Tier, WaveStage, WaveView } from "../answers.ts";
 import { resolveSettings, roleModel } from "../base/settings.ts";
 import { readStoredTask, readTask, writeTask } from "../task/tasks.ts";
-import { requireConventionalTitle } from "../task/commitmsg.ts";
+import { requireCommitTitle } from "../task/commitmsg.ts";
 import { FactoryError, nonEmpty, short, unlessRemoved } from "../base/util.ts";
 import { checkTaskBody, taskMarkdown, testFiles, type StructuredBody, type TextBody } from "../task/task-shape.ts";
 import { changesNote, contractChanges, withContractsLock } from "./contracts.ts";
@@ -97,12 +97,11 @@ export async function launchSpec(id: string, key: string, after: readonly string
   return spec;
 }
 
-/** A given text, `invalid` when empty; a title must be a conventional one. */
+/** A given text, `invalid` when empty. */
 function textParam(action: string, key: "title" | "request" | "goal", given: string | undefined): string | undefined {
   if (given === undefined) return undefined;
   const value = nonEmpty(given);
   if (value === undefined) throw new FactoryError("invalid", `${action}: ${key} must not be empty`);
-  if (key === "title") requireConventionalTitle(`${action}: title`, value);
   return value;
 }
 
@@ -127,6 +126,7 @@ export interface TaskUpdated {
  */
 export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<TaskUpdated> {
   const title = textParam("tasks.update", "title", update.title);
+  if (title !== undefined) requireCommitTitle("tasks.update: title", title);
   const request = textParam("tasks.update", "request", update.request);
   const givenBody: BodyFields = Object.fromEntries(STRUCTURED_FIELDS.filter((field) => update[field] !== undefined).map((field) => [field, update[field]]));
   if (request !== undefined) givenBody.request = request;
@@ -266,6 +266,7 @@ export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined,
   const specifications = specificationIds("waves.update", update.specifications);
   if (title === undefined && request === undefined && goal === undefined && names === undefined && specifications === undefined) throw new FactoryError("invalid", "waves.update needs title, request, goal, specifications or after");
   const file = await findWave(update.id);
+  if (title !== undefined) requireWaveTitle("waves.update", title, file.fold.goal);
   refuseNamedUpstreams("waves.update", names, specifications ?? file.fold.specifications);
   const { id, tag, target, repo, plan } = file.declaration;
   if (specifications !== undefined && plan === null) throw new FactoryError("refused", `wave ${short(id)} has no plan, it serves no specifications`);

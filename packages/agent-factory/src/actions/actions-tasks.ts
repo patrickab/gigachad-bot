@@ -12,6 +12,7 @@
  * - `tasks.wait`'s text names a refused landing of a watched workspace; its `attention` does not, as that would end a
  *   wait whose tasks still run
  */
+import { COMMIT_TITLE_RULE } from "agent-definitions/contracts";
 import { arr, bool, int, oneOf, opt, type Static, str } from "harness-bridge/schema";
 import { action, ID, namespace, primaryOf, QUESTION_ID, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
 import { TASK_ROLES, THINKING_LEVELS, TIERS, type ListedTask, type TaskListRow, type TaskView } from "../answers.ts";
@@ -19,7 +20,7 @@ import type { listedTasksSchema, removedTaskSchema, taskDiffBaseSchema, taskLoca
 import { decision, proofCard, taskCard, taskState, waveCard, waveState, workspaceCard } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { requireConventionalTitle } from "../task/commitmsg.ts";
+import { requireCommitTitle } from "../task/commitmsg.ts";
 import { taskCause, taskMessageCause, waveCause } from "../notify/decisions.ts";
 import { startInRelease } from "../base/release-call.ts";
 import { currentFactoryRoot, taskFactoryRoot } from "../base/release-roots.ts";
@@ -245,7 +246,7 @@ export const TASKS = namespace({
       summary: "Start a task on its own branch, run in a pi-slot",
       help: [
         "- Branches off the branch checked out in the current directory; answers the task's TaskView once its runner is spawned",
-        "- title: a conventional commit title (e.g. `feat: ...`); title and request must not be empty",
+        "- title and request must not be empty",
         `- tier by role: ${TASK_ROLES.map((role) => `${role} ${TASK_TIERS[role].join("|")}`).join("; ")}; default the last of coder's`,
         "  - mini for plain, local edits (a key, a label, a style value, a docs line); small when the change needs judgement",
         "- role: documenter for documentation, prompts, skills and pure writing; coder (default) for code",
@@ -256,7 +257,7 @@ export const TASKS = namespace({
       ].join("\n"),
       params: {
         repo: REPO,
-        title: str({ description: "A short title of the task" }),
+        title: str({ description: COMMIT_TITLE_RULE }),
         request: str({ description: "The full, self-contained task for the task's agent" }),
         overrides: opt({ ...settingsSchema("task"), description: "Task settings over the repository's stored ones" }),
         tag: opt({ ...TAG, description: `${String(TAG.description)}. Default: the system user` }),
@@ -270,7 +271,7 @@ export const TASKS = namespace({
         startInRelease(await currentFactoryRoot(), "tasks.start", params, context, async () => {
           const { cwd, signal, env, origin } = context;
           const title = requiredText("tasks.start", "title", params.title);
-          requireConventionalTitle("tasks.start: title", title);
+          requireCommitTitle("tasks.start: title", title);
           const request = requiredText("tasks.start", "request", params.request);
           const { role, tier, thinking } = params;
           const tag = tagParam("tasks.start", params.tag);
@@ -446,7 +447,7 @@ export const TASKS = namespace({
       params: {
         id: opt({ ...ID, description: "The task, pending ones too; or name it by wave and key" }),
         ...TASK_BY_KEY,
-        title: opt(str()),
+        title: opt(str({ description: COMMIT_TITLE_RULE })),
         ...TASK_BODY_PROPERTIES,
         after: opt(arr(str(), { description: "Keys of the same wave" })),
         files: opt(arr(str(), { description: "Repository paths the task changes; a directory ends in /" })),

@@ -19,7 +19,7 @@ import { recordProof } from "../central-worktree/central-test-kit.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore, WAVE_PLAN_STEPS } from "../plan/plan-store.ts";
 import { addGoal, beforePlanRecordsLock, editGoal } from "./wave-test-kit.ts";
-import { declareWave } from "./wave-declare.ts";
+import { declareWave, requireWaveTitle } from "./wave-declare.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -209,6 +209,16 @@ describe("waves", () => {
     expect((await readWave(wave.id)).declaration.overrides.models).toMatchObject(models);
   });
 
+  test("a wave without a goal needs a commit title, one with a goal the conventional form alone", async () => {
+    const tooLong = `feat: ${"a".repeat(72)}`;
+    const check = (title: string, goal?: string) => () => requireWaveTitle("waves.start", title, goal);
+    const invalid = expect.objectContaining({ code: "invalid" });
+    expect(check("feat: a")).not.toThrow();
+    expect(check(tooLong)).toThrow(invalid);
+    expect(check(tooLong, "G")).not.toThrow();
+    expect(check("Add a thing", "G")).toThrow(invalid);
+  });
+
   test("one validation error per check of waves.start (the specs' own: waves.test), and none leaves a branch or a wave", async () => {
     const repo = await registeredRepo();
     const start = (params: Record<string, unknown>, cwd = repo) =>
@@ -217,6 +227,7 @@ describe("waves", () => {
     await expectError(start({ tag: "a//b" }), "invalid");
     await expectError(start({ title: " " }), "invalid");
     await expectError(start({ title: "add a thing" }), "invalid");
+    await expectError(start({ title: `feat: ${"a".repeat(72)}` }), "invalid");
     await expectError(start({ plan: "" }), "invalid");
     await expectError(start({ tasks: [] }), "invalid");
     await expectError(start({ thinking: "max" }), "invalid");

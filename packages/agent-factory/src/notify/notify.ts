@@ -292,7 +292,7 @@ function attentionCard(view: WaveView, changed: ReadonlySet<string> | undefined,
 }
 
 /**
- * The reviewer's word to the supervisor: its `note` events and the `fix:` tasks it started, information each.
+ * The reviewer's word to the supervisor: its `note` events and the fix tasks it started, information each.
  * The orchestrator's questions ask for an answer; its ordering of the wave (`update` with `why`) is quiet; the
  * factory's automatic retry of a wave blocked by gates is one line; an upstream cancelled or deleted is information too:
  * the wave keeps its work and waits.

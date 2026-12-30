@@ -447,11 +447,11 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
   return { ...run, uiChecks: recordedUiChecks(run.preview, uiChecks, run.uiChecks) };
 }
 
-/** The `fix:` task of the rejecting findings a fit pass leaves open, each whole and, when carried over or upheld by one of `rulings`, with why. */
+/** The fix task of the rejecting findings a fit pass leaves open, each whole and, when carried over or upheld by one of `rulings`, with why. */
 export function fitFix(review: Pick<WaveFinalReview, "round" | "findings" | "earlier" | "ruled">, rulings: readonly FindingRuling[]): { title: string; request: string } {
   const { round, earlier } = review;
   return {
-    title: `fix: findings of the wave's review round ${round}`,
+    title: `Fix the findings of review round ${round}`,
     request: ["The wave's final review found:", "", rejectingText(standingFindings(review), earlier, rulings), "", `On the wave's central branch, ${ANSWER_FINDINGS_ORDER}. The wave is reviewed again afterwards.`].join("\n"),
   };
 }

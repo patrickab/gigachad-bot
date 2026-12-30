@@ -21,7 +21,7 @@ What the factory is and how it works: `README.md`. How plans, goals, links and w
 - Nothing lands on a target but a commit that holds the target's tip and passed the gates on exactly that tree: a
   task's one commit rebased onto it, a chat's one commit, a wave's or plan's merge commit (only `workspaces.land` with
   `skipGates` lands ungated). A target only fast-forwards. No feature weakens this, and none adds a second way in
-- Whoever approves a change did not write it: the reviewer judges and may start `fix:` tasks, it never edits
+- Whoever approves a change did not write it: the reviewer judges and may start fix tasks, it never edits
 - Delivery is exactly once per event, also across restarts
 - A step that changes a worktree is all or nothing: snapshot first, restore on any failure
 - Never merge text with git's `union` driver: it keeps both versions of changed lines

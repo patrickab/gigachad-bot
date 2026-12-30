@@ -327,7 +327,7 @@ async function suite(fold: WaveFold, tip: string, config: FactoryConfig, closing
 
 /**
  * The stage after the rejecting fit pass `review`, chosen from `now`, the wave's fold under its log lock; `events`: those
- * not recorded yet. The critical and high findings it leaves open become one `fix:` task (`reviewerFixEvents`, counted against `REVIEWER_FIX_CAP`) and the wave builds again;
+ * not recorded yet. The critical and high findings it leaves open become one fix task (`reviewerFixEvents`, counted against `REVIEWER_FIX_CAP`) and the wave builds again;
  * with the cap used up the wave blocks, `rejected`. A supervisor's `waves.add` during the pass moves the wave to
  * `building` itself, so no choice is recorded then (`moveStage`).
  */

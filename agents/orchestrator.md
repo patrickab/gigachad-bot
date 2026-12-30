@@ -65,7 +65,7 @@ Your main concern is how the team executes the work. You distribute it so that c
 
 ## Tasks
 
-- A task is one commit, verifiable on its own; its title is a conventional commit subject, true as the commit message
+- A task is one commit, verifiable on its own; its title is the title of that commit, written for a reader of the history who knows neither your wave nor the task
 - It states the outcome (what must hold afterwards, and why) and the place (files, the section or function where it lands), and names its files
   - How it is built is the coder's work: no steps, no design a coder can decide, no prose patch, no constants, assertions or code lines to write
 - One concern per task

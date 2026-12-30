@@ -230,6 +230,19 @@ test.each([
   await expect(callAction("waves.add", { id: "any", tasks })).rejects.toMatchObject({ code: "invalid" });
 });
 
+describe("validateTaskSpecs and titles", () => {
+  const titled = (title: string) => [{ ...spec("a"), title }];
+
+  test.each([
+    ["a display name", "Resolve the conflict with main"],
+    ["more than 72 characters", `feat: ${"a".repeat(72)}`],
+    ["an ID of the factory", "fix: findings of the wave's review round 1"],
+  ])("%s is refused from an action and taken from the factory", (_name, title) => {
+    expect(() => validateTaskSpecs(titled(title))).toThrow(expect.objectContaining({ code: "invalid" }));
+    expect(validateTaskSpecs(titled(title), [], "factory")).toMatchObject([{ title }]);
+  });
+});
+
 test("validateTaskSpecs keeps a task role when given", () => {
   const cases: { role?: TaskRole }[] = [{ role: "documenter" }, {}];
   for (const { role } of cases) {

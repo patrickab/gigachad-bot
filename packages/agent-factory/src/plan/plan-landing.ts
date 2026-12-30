@@ -398,23 +398,22 @@ async function startFixWave(plan: PlanState, tag: string, fix: LandingFix, { env
     const moved = await moveBranch({ exec: runCommand, cleanup: runCommand, timedOut, cwd: repo, branch, commit: fix.markers, before: central, name: fix.markers });
     if (moved.kind !== "moved") throw new FactoryError("failed", `plans.finish: moving ${branch} to the markers commit ${fix.markers} of its fix wave ${tag} failed: ${outputTail(moved.output)}`);
   }
-  const title = `fix: ${fix.stop}`;
   const params = {
     repo: await primaryRepo(repo),
     tag,
-    title,
+    title: fix.title,
     request: `Fix of a stop of plan ${plan.plan}'s landing on ${target}: approve once it is resolved; reject only for a critical or high finding.`,
     plan: plan.plan,
     repairsTarget: true,
-    tasks: [{ key: "fix", title, request: fix.request }],
+    tasks: [{ key: "fix", title: fix.taskName, request: fix.request }],
   };
   const context = { cwd: undefined, env: env ?? process.env, origin: await fixWaveOrigin(plan, origin) };
   const { wave } = await declareWave(params, context, WAVE_PLAN_STEPS);
   return { id: wave.id, tag };
 }
 
-/** A landing stop's fix: what its task does, the commit the central branch moves to first (none: it stays), its request. */
-type LandingFix = { stop: string; markers: string | null; request: string };
+/** A landing stop's fix: the title of its wave's commit, the display name of its task, what the plan's log says it does, the commit the central branch moves to first (none: it stays), its request. */
+type LandingFix = { title: string; taskName: string; stop: string; markers: string | null; request: string };
 
 const RESOLVE_MARKERS = "Resolve every conflict keeping what both sides meant, remove the markers, leave the rest as it is.";
 
@@ -445,7 +444,13 @@ async function worktreeConflictFix(plan: PlanState, synced: string, kept: string
     ...(isConfigConflicting ? [await configConflictText(repo, { kept: { whose: `${branch}'s`, commit: synced }, other: { whose: "the uncommitted", commit: kept }, mergeBase: madeOn })] : []),
     `${RESOLVE_MARKERS} A change the synced tip already covers is dropped.`,
   ].join("\n\n");
-  return { stop: `resolve the uncommitted changes of ${worktree} on ${branch}`, markers, request };
+  return {
+    title: "fix: merge uncommitted worktree changes and resolve their conflicts",
+    taskName: "Merge the uncommitted worktree changes",
+    stop: `resolve the uncommitted changes of ${worktree} on ${branch}`,
+    markers,
+    request,
+  };
 }
 
 /** The fix of a red gate on the central branch's tip `commit`: the central branch stays. */
@@ -455,7 +460,13 @@ function gateFailureFix(plan: PlanState, commit: string, failure: { step: string
     `The end of its output:\n\n${failure.tail}`,
     "Make the gate pass: fix the code it finds broken, not the gate.",
   ].join("\n\n");
-  return { stop: `make the merge gate ${failure.step} pass on ${plan.branch}`, markers: null, request };
+  return {
+    title: "fix: make the merge checks pass again",
+    taskName: "Make the merge checks pass",
+    stop: `make the merge gate ${failure.step} pass on ${plan.branch}`,
+    markers: null,
+    request,
+  };
 }
 
 /** The ids of the plan's specifications of its repository that no merged wave of the plan serves. */

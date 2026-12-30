@@ -9,6 +9,7 @@ import { runCommand } from "../base/run.ts";
 import { unlockFile } from "../base/lock.ts";
 import * as releaseRoots from "../base/release-roots.ts";
 import { syncDependents, type CentralBranch, type LandedCommits, type SyncConflict } from "../central-worktree/central.ts";
+import { isCommitTitle } from "../task/commitmsg.ts";
 import { mergeTask } from "../task/merge.ts";
 import { DEFAULT_PROTECTED, parseFactoryConfig } from "../base/config.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
@@ -58,7 +59,8 @@ describe("waves", () => {
     if (conflict === null) throw new Error("no conflict task");
     for (const event of conflict.events) await appendWaveEvent(id, event);
     expect(await startWaveTasks(id)).toEqual([conflict.key]);
-    const { branch } = await recordById(taskOf(await getWave(id), conflict.key).taskId);
+    const { branch, title } = await recordById(taskOf(await getWave(id), conflict.key).taskId);
+    expect(isCommitTitle(title)).toBe(false);
     expect(git(repo, "show", `${branch}:factory.yaml`)).toBe(waveConfig.trim());
     expect(git(repo, "show", `${branch}:g.txt`)).toContain("<<<<<<<");
     const request = JSON.stringify(conflict.events);

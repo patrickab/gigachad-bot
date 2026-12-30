@@ -16,6 +16,8 @@ import type { WaveDeclaration, WaveReason, WaveStage, WaveView } from "../answer
 const agents = useInProcessAgents();
 useCoreFixture();
 
+/** Of conventional form, but too long for a commit. */
+const LONG_TITLE = `feat: ${"a".repeat(72)}`;
 const spec = (key: string, after: string[] = []) => ({ key, title: `feat: Task ${key}`, request: `do ${key}`, after, id: crypto.randomUUID() });
 const taskOf = (wave: WaveView, key: string) => wave.tasks.find((task) => task.key === key);
 type Updated = { wave: WaveView; key: string; changed: boolean; told: boolean; request?: string };
@@ -91,6 +93,7 @@ describe("tasks.update", () => {
       expect(changed.changed).toBe(true);
       expect(taskOf(changed.wave, "p")).toMatchObject({ title: "feat: Task P", after: ["q"] });
       expect((await update({ id: of("p"), title: "feat: Task P" })).changed).toBe(false);
+      await expectError(update({ id: of("p"), title: LONG_TITLE }), "invalid");
       for (const key of ["s", "l", "r"]) await expectError(update({ id: of(key), request: "r" }), "refused");
     } finally {
       await end();
@@ -292,6 +295,7 @@ describe("waves.update", () => {
   test("replaces title and reviewer instructions, an event shown by waves.get; nothing changed without one", async () => {
     const { id } = await writtenWave(4, [spec("a")]);
     await expectError(callAction("waves.update", { id }), "invalid");
+    await expectError(callAction("waves.update", { id, title: LONG_TITLE }), "invalid");
     const { wave, changed } = (await callAction("waves.update", { id, title: "feat: Wave two", request: "check the docs too" })) as { wave: WaveView; changed: boolean };
     expect([changed, wave.title, wave.request]).toEqual([true, "feat: Wave two", "check the docs too"]);
     expect(wave.updates).toEqual([{ at: expect.any(String), key: null, fields: ["title", "request"] }]);
@@ -311,6 +315,12 @@ describe("waves.update with a goal", () => {
     await createWave(declaration(id, { repo, tag: `plan/goal${count}`, plan: null, branch: `main-goal-${count}`, origin: null, goal, after }));
     return id;
   }
+
+  test("its title needs the conventional form alone", async () => {
+    const id = await orchestratedWave("G0");
+    expect((await updateWave({ id, title: LONG_TITLE })).wave.title).toBe(LONG_TITLE);
+    await expectError(updateWave({ id, title: "Add a thing" }), "invalid");
+  });
 
   test("a started wave returns to orchestrating; a reviewing or closed one refuses", async () => {
     const returning: [WaveStage, WaveReason | null][] = [["building", null], ["blocked", "rejected"], ["blocked", "infra"]];

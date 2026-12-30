@@ -359,7 +359,7 @@
   },
   "tasks.start": {
     "summary": "Start a task on its own branch, run in a pi-slot",
-    "help": "- Branches off the branch checked out in the current directory; answers the task's TaskView once its runner is spawned\n- title: a conventional commit title (e.g. `feat: ...`); title and request must not be empty\n- tier by role: coder mini|small|big; documenter mini|small|big; default the last of coder's\n  - mini for plain, local edits (a key, a label, a style value, a docs line); small when the change needs judgement\n- role: documenter for documentation, prompts, skills and pure writing; coder (default) for code\n- Runs in the fast lane: a reduced prompt, no review, no gates in its rounds; merged on `gates` and `task_gates` (the tests its change reaches), red ones or a conflict go back to it\n- overrides: settings over the repository's stored ones, checked against the task settings\n- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: medium\n- Refused when the target branch is an open wave's central branch (give the work to the wave with waves.add), or a tier's model is unavailable",
+    "help": "- Branches off the branch checked out in the current directory; answers the task's TaskView once its runner is spawned\n- title and request must not be empty\n- tier by role: coder mini|small|big; documenter mini|small|big; default the last of coder's\n  - mini for plain, local edits (a key, a label, a style value, a docs line); small when the change needs judgement\n- role: documenter for documentation, prompts, skills and pure writing; coder (default) for code\n- Runs in the fast lane: a reduced prompt, no review, no gates in its rounds; merged on `gates` and `task_gates` (the tests its change reaches), red ones or a conflict go back to it\n- overrides: settings over the repository's stored ones, checked against the task settings\n- from: ids of ideas or decisions of the repo's brainstorm; tag default: the system user; thinking default: medium\n- Refused when the target branch is an open wave's central branch (give the work to the wave with waves.add), or a tier's model is unavailable",
     "params": {
       "type": "object",
       "properties": {
@@ -369,7 +369,7 @@
         },
         "title": {
           "type": "string",
-          "description": "A short title of the task"
+          "description": "Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
         },
         "request": {
           "type": "string",
@@ -682,7 +682,8 @@
           "description": "A task's key in its wave"
         },
         "title": {
-          "type": "string"
+          "type": "string",
+          "description": "Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
         },
         "request": {
           "type": "string",
@@ -777,7 +778,7 @@
   },
   "waves.start": {
     "summary": "Declare a wave: tasks, a goal its orchestrator works out, or both, on one new central branch off the target, reviewed and merged once",
-    "help": "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed with graph.apply, never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title not conventional; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: specifications whose goals link to a goal of another repository that has not merged: the wave takes its commit when declared\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
+    "help": "- Central branch: `<target>-<tag with / as ->`, cut off the target (a plan's central branch when plan is set, else the checked-out branch)\n- Needs tasks, a goal or both; each task starts once the tasks it names in after are done\n- With goal: the wave starts orchestrating; its orchestrator reads the code, writes contracts and the tasks beyond those given\n- With after: queued; its central branch is cut off the target once every wave in after is built (its tasks merged into its own central branch); the branches of those not yet merged are merged into it before its tasks start, and what they change later follows; a conflict between them is its first task. It is reviewed and merges once they all merged\n- after is for a wave without specifications: one that serves goals waits for the goals theirs link to, also of other plans, and its links are changed with graph.apply, never here\n- Without after on a tip not known green: starts at once while its gate proof runs; its tasks start once the proof passed; a failing proof blocks it (`gates`) until waves.retry\n- With plan and without after: the plan's target is brought into the plan's central branch first (fast-forward or one merge commit), so the wave branches off and proves that tip\n- Settings (rounds, models) are resolved once from the repository's over overrides and kept by the wave\n- Answers `{wave}`: the wave's view, stage queued or started\n- Refused (invalid): empty tag or title; a title that breaks its rule; neither goal nor request; neither tasks nor goal; goal, specifications or contracts without plan; invalid tasks; a branch name git rejects\n- Refused: specifications whose goals link to a goal of another repository that has not merged: the wave takes its commit when declared\n- Refused: after with specifications; a repository not registered; a missing model; tasks whose files overlap with no after path between them; the branch exists and is not a cancelled wave's; merging the plan's target into the plan's central branch conflicts and no fix wave of the plan works on that (merge it in a temporary worktree, as the error describes)",
     "params": {
       "type": "object",
       "properties": {
@@ -791,7 +792,7 @@
         },
         "title": {
           "type": "string",
-          "description": "Conventional commit form"
+          "description": "Without a goal the title of the wave's commit; with one its specification's title, of any length. Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
         },
         "request": {
           "type": "string",
@@ -1388,7 +1389,8 @@
           "description": "The wave id, a unique prefix of it, or its tag (the newest wave with it that is not cancelled)"
         },
         "title": {
-          "type": "string"
+          "type": "string",
+          "description": "Without a goal the title of the wave's commit; with one its specification's title, of any length. Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
         },
         "request": {
           "type": "string",
