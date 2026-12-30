@@ -39,6 +39,7 @@
  *   to the review's start, before the reviewer waits for its folder (that wait is the reviewer's own `slot_wait`)
  */
 import { join } from "node:path";
+import { withChangedExports } from "../agents/changed-exports.ts";
 import { compose, storyFormat, type ContextInputs } from "../agents/context-launcher.ts";
 import { deliveredUses, taskMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
@@ -232,11 +233,12 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
 }
 
 /**
- * The wave reviewer's first message in `folder` (the reviewed tree): the map of the `reviewed` paths before `inputs`;
+ * The wave reviewer's first message in `folder` (the reviewed tree): the map of the `reviewed` paths and who uses the
+ * exports `diff`, the one behind `read_diff`, changed, before `inputs`;
  * its delivered views are recorded for the reviewer's session: `taskId`'s, or with null the wave's.
  */
-async function reviewerPrompt(role: "reviewer" | "reviewer-fit", fold: WaveFold, taskId: string | null, folder: string, reviewed: readonly string[], inputs: Omit<ContextInputs, "root">): Promise<ComposedPrompt> {
-  const map = await taskMap(folder, reviewed);
+async function reviewerPrompt(role: "reviewer" | "reviewer-fit", fold: WaveFold, taskId: string | null, folder: string, reviewed: readonly string[], diff: TaskDiff, inputs: Omit<ContextInputs, "root">): Promise<ComposedPrompt> {
+  const map = await withChangedExports(await taskMap(folder, reviewed), folder, diff);
   const context = await compose(role, { root: folder, ...map.inputs, ...inputs });
   await recordMapUse(fold.plan, deliveredUses(map.delivered, { role: "reviewer", session: reviewerSession(fold, taskId), run: fold.id }));
   return composedPrompt(context);
@@ -293,7 +295,7 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   const rulings = previous === undefined ? [] : rulingsOnStanding(fold, previous);
   const toSettle = [...withAnswers(openFindings(previous), findingAnswers, rulings), ...waivedFindings(reviews)];
   const history = reviews.map((review) => ({ label: `Round ${review.round}`, ...review }));
-  const prompt = async (folder: string) => reviewerPrompt("reviewer", fold, record.id, folder, changed, {
+  const prompt = async (folder: string) => reviewerPrompt("reviewer", fold, record.id, folder, changed, diff, {
     contracts: text(contracts.lines),
     request: taskMarkdown(spec),
     followUps: followUps.map((message, index) => `### Message ${index + 1}\n\n${message}`).join("\n\n"),
@@ -424,7 +426,7 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
     return [`${heading} (not reviewed)`, taskMarkdown(task), ...handoffLines].join("\n\n");
   };
   const report = reportInstruction(await storyFormat());
-  const prompt = async (folder: string, preview: PreviewState | null) => reviewerPrompt("reviewer-fit", fold, null, folder, shownDiff.paths, {
+  const prompt = async (folder: string, preview: PreviewState | null) => reviewerPrompt("reviewer-fit", fold, null, folder, shownDiff.paths, shownDiff, {
     contracts: text(contracts.lines),
     goal: fold.goal,
     request: fold.request,
