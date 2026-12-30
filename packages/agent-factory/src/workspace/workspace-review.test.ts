@@ -12,6 +12,7 @@ import { callAction } from "../actions/namespaces.ts";
 import { lockHeld } from "../base/lock.ts";
 import { stopJob } from "../base/job.ts";
 import { registerRepo } from "../base/home.ts";
+import { readMapUse } from "../agents/map-use.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import * as reviewer from "../task/reviewer.ts";
@@ -103,6 +104,20 @@ test(
     expect(approved).toMatchObject({ state: "open", review: { state: "done", verdict: "approve", findings: [] } });
     expect(approved.cost).toBeCloseTo(2 * FAKE_REVIEW_COST);
     expect(worktreeState(workspace.path!)).toBe(before);
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a workspace review records its delivered map views with its session and the workspace as run",
+  async () => {
+    const launches = useStandInReviewer();
+    const workspace = await workspaceWithOpenWork();
+    await reviewed(workspace);
+
+    const deliveries = (await readMapUse(null)).filter((use) => use.kind === "delivered" && use.run === workspace.id);
+    expect(deliveries.length).toBeGreaterThan(0);
+    expect(deliveries).toEqual(deliveries.map(() => expect.objectContaining({ role: "reviewer", session: launches[0]!.sessionId })));
   },
   REVIEW_TEST_TIMEOUT_MS,
 );

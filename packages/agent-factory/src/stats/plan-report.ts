@@ -268,9 +268,14 @@ function isNamedAt(text: string, path: string): boolean {
   return false;
 }
 
-/** The plan's map section from its map-use log and its waves' decisions; undefined without any map-use line but file views. */
+/** Whether a map-use line counts for the map section: not a file view, nor a test directory, of which the map keeps no page. */
+function isMapPageLine(use: MapUseEntry): boolean {
+  return !("target" in use) || (use.target === "directory" && use.state !== null);
+}
+
+/** The plan's map section from its map-use log and its waves' decisions; undefined without any map-use line that counts (`isMapPageLine`). */
 async function mapReport(store: string, waves: readonly { wave: WaveFile; orchestratorReads: number | null }[]): Promise<MapReport | undefined> {
-  const uses = (await readPlanMapUse(store)).filter((use) => !("target" in use && use.target === "file"));
+  const uses = (await readPlanMapUse(store)).filter(isMapPageLine);
   if (uses.length === 0) return undefined;
   const outcomes = uses.flatMap((use) => (use.kind === "write" ? [use.outcome] : []));
   const pageUses = uses.flatMap((use) => (use.kind === "delivered" || use.kind === "read" ? [use] : []));

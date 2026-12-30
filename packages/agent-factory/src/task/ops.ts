@@ -28,8 +28,8 @@ import { coderFirstMessage, refusesDone, storedStartPayload } from "./launch.ts"
 import { contextPart, recordContext } from "../agents/agent-contexts.ts";
 import { deliveredUses } from "../agents/context-map.ts";
 import { factParts } from "../agents/context-launcher.ts";
-import { recordRunFact } from "../base/run-facts.ts";
-import { recordMapUse } from "../agents/map-use.ts";
+import { logFailedWrite, recordRunFact } from "../base/run-facts.ts";
+import { recordMapUse, type MapUseTarget } from "../agents/map-use.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import {
   abortLeftoverRebase,
@@ -574,6 +574,20 @@ async function guarded(body: () => Promise<OpResult>): Promise<OpResult> {
   }
 }
 
+/** Logs the views of the coder's first message under its task; without a readable task record that is reported instead. */
+async function recordCoderDelivery(deps: OpsDeps, payload: StartPayload, delivered: readonly MapUseTarget[]): Promise<void> {
+  if (delivered.length === 0) return;
+  try {
+    const task = await deps.taskRecord();
+    // An empty run is the supervisor's: never record a coder's delivery under it.
+    if (task === undefined) throw new Error(`no task record for session ${deps.sessionId()}`);
+    const coderInRun = { role: payload.role ?? "coder", session: deps.sessionId(), run: task.id };
+    await recordMapUse(payload.plan ?? null, deliveredUses(delivered, coderInRun));
+  } catch (error) {
+    await logFailedWrite("map-use", "delivered", error);
+  }
+}
+
 /** Records the task of a `{"request", "title", "settings"}` payload and starts the coder. */
 export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
   const { session } = deps;
@@ -602,9 +616,7 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
       const addedParts = [...rolePart, ...firstMessage.parts];
       await recordContext(deps.contextSession(), { type: "parts", parts: addedParts });
       await recordRunFact({ fact: "launch_parts", session: deps.sessionId(), at: new Date().toISOString(), parts: factParts(addedParts) });
-      const taskId = (await deps.taskRecord().catch(() => undefined))?.id ?? "";
-      const coderInRun = { role: payload.role ?? "coder", session: deps.sessionId(), run: taskId };
-      await recordMapUse(payload.plan ?? null, deliveredUses(firstMessage.delivered, coderInRun));
+      await recordCoderDelivery(deps, payload, firstMessage.delivered);
       deps.sendUserMessage(firstMessage.text);
       return { ok: true };
     } finally {
