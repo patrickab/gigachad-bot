@@ -24,13 +24,15 @@
  *   is told, not repeated. The due plans' sweep wakes a wave of the plan for it (`plan-due.ts`)
  * - A landing covers the waves it read, not those declared until it is recorded (`newlyCoveredWaves`)
  * - The report and the card lie above plan: `landPlanStore` (`views/plan-card.ts`) hands them down (`LandingCaller`)
- * - The landing records one changelog entry per merged wave it covers first (`CentralLanding.changelog`)
+ * - The target gets one commit per merged wave with a goal that this landing covers first; the changes of the others are
+ *   in the goal commit before them (`goalShares`). `LandingIntent.goalCommits` says which commit holds which waves
+ * - The landing records one changelog entry per merged wave it covers first (`CentralLanding.changelog`), naming that commit
  * - A module map that could not be rendered into the landing commit is told in the landing note
  * - The central branch's proof and the central worktree's merge gates see the plan store's cross-repository
  *   dependencies (`storeDependencies`, linked by `linkDependencies`; contract dependency-checkouts)
- * - A landed plan is recognised by its branch's tip being the last landing's commit or its second parent (`holdsOnlyLanded`):
+ * - A landed plan is recognised by its branch's tip being the last landing's commit or its last parent (`holdsOnlyLanded`):
  *   the branch stays on its own last commit
- * - Consumes: `landCentral` (the merge commit) and `followLanding` of `central-worktree/`, `moveBranch` of the package
+ * - Consumes: `landCentral` (the landed commits) and `followLanding` of `central-worktree/`, `moveBranch` of the package
  *   `merge-queue` for a fix wave's markers commit
  * - Provides: `finishPlan`, one repository's landing of a plan
  */
@@ -46,8 +48,11 @@ import { isSandboxCall, runCommand, timedOut } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { errorText, FactoryError, fileStamp, outputTail } from "../base/util.ts";
 import type { PlanState } from "../answers.ts";
+import type { CommitMessage } from "../task/commitmsg.ts";
 import type { RunnerEnv } from "../task/launch.ts";
+import type { CleanLanding, LandingGoal } from "../task/landing-commit.ts";
 import { type FailedGateRun, type MergeResult } from "../task/merge.ts";
+import type { MergeIntentData } from "../task/state.ts";
 import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync, type ProofView, type SyncConflict } from "../central-worktree/central.ts";
 import { configConflictText, ProtectedConflictError } from "../wave/wave-fixes.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
@@ -120,17 +125,59 @@ async function isTipOnTarget({ repo, target }: PlanState, tip: string): Promise<
   return isAncestor(runCommand, repo, tip, `refs/heads/${target}`);
 }
 
-/** Whether the branch's tip gained nothing since the plan's last landing: it is the landed commit or the commit that landing merged. */
+/** Whether the branch's tip gained nothing since the plan's last landing: it is the landed commit or the branch's last commit then, which the factory's git shows as the landed commit's last parent. */
 async function holdsOnlyLanded({ repo, landed }: PlanState, tip: string): Promise<boolean> {
   if (landed === null) return false;
-  const [commit, , mergedTip] = (await git(runCommand, repo, ["rev-list", "--parents", "-n", "1", landed.commit])).split(" ");
-  return tip === commit || tip === mergedTip;
+  const [commit, ...parents] = (await git(runCommand, repo, ["rev-list", "--parents", "-n", "1", landed.commit])).split(" ");
+  return tip === commit || tip === parents.at(-1);
 }
 
-/** The message of the plan's landing commit: its name, one `- <title>` per wave it lands (none: no list), its store. */
-function landingMessage(plan: PlanState, landedWaves: readonly WaveFile[]): string {
-  const titles = landedWaves.length === 0 ? "" : `${landedWaves.map((wave) => `- ${wave.fold.title}`).join("\n")}\n\n`;
-  return `Merge plan ${planNameOf(plan.plan)}\n\n${titles}Plan: ${plan.plan}`;
+const bulletList = (lines: readonly string[]): string => lines.map((line) => `- ${line}`).join("\n");
+
+/** The message of the plan's landing commit: its name and the titles of the waves it lands. */
+function landingMessage(plan: PlanState, landedWaves: readonly WaveFile[]): CommitMessage {
+  return { title: `Merge plan ${planNameOf(plan.plan)}`, body: bulletList(landedWaves.map(({ fold }) => fold.title)) };
+}
+
+/** The message of a goal's commit: its wave's title and the subjects of the wave's own commits. */
+function goalMessage({ fold }: WaveFile): CommitMessage {
+  return { title: fold.title, body: bulletList(fold.merge?.subjects ?? []) };
+}
+
+/**
+ * The merged `waves` in the order their merges lie on the plan's branch, whose tip `tip` holds the target's tip `onto`.
+ * The recorded time decides only where git does not tell: a merge that an ended runner left unrecorded gets a later one.
+ */
+async function inMergeOrder(repo: string, { onto, tip }: { onto: string; tip: string }, waves: readonly WaveFile[]): Promise<WaveFile[]> {
+  const history = (await git(runCommand, repo, ["rev-list", "--reverse", "--topo-order", `${onto}..${tip}`])).split("\n");
+  const position = ({ fold }: WaveFile): number => history.indexOf(fold.merge?.to ?? "");
+  const mergedAt = ({ fold }: WaveFile): string => fold.merge?.at ?? "";
+  const byTime = waves.toSorted((left, right) => mergedAt(left).localeCompare(mergedAt(right)));
+  return byTime.toSorted((left, right) => position(left) - position(right));
+}
+
+/**
+ * The waves whose change each goal commit holds, from `waves` in merge order: the goal's own wave first, then those without
+ * a goal that merged before the next goal. The first goal's holds also those ahead of it.
+ */
+function goalShares(waves: readonly WaveFile[]): WaveFile[][] {
+  const shares: WaveFile[][] = [];
+  const aheadOfGoals: WaveFile[] = [];
+  for (const wave of waves) {
+    const isServingGoal = (wave.fold.specifications ?? []).length > 0;
+    if (isServingGoal) shares.push(shares.length === 0 ? [wave, ...aheadOfGoals] : [wave]);
+    else (shares.at(-1) ?? aheadOfGoals).push(wave);
+  }
+  return shares;
+}
+
+/** The goals of a clean landing from their `shares`; each ends where the next goal's wave merged. */
+function landingGoals(shares: readonly WaveFile[][]): LandingGoal[] {
+  return shares.map(([wave], index) => {
+    const nextWave = shares[index + 1]?.[0];
+    // A wave turns merged together with the record of its merge.
+    return { message: goalMessage(wave), lastCommit: nextWave === undefined ? null : nextWave.fold.merge!.from };
+  });
 }
 
 /** How many fix waves a plan's landing stops declare, those for conflicts with the target not counted; past it a stop fails the landing. */
@@ -248,13 +295,18 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   };
   const newlyCovered = newlyCoveredWaves(plan, waves);
   const merged = newlyCovered.filter((wave) => wave.fold.stage === "merged");
-  const mergedAt = (wave: WaveFile): string => wave.fold.merge?.at ?? "";
-  const landedWaves = merged.toSorted((left, right) => mergedAt(left).localeCompare(mergedAt(right)));
-  const changelog = landedWaves.map((wave) => ({ ...waveLanding(wave), commit: wave.fold.merge?.to }));
-  const intentFor = (commit: string): LandingIntent => ({ commit, wavesReadAt, newlyCovered: newlyCovered.map((wave) => wave.declaration.id), renderError });
-  const beforeMove = ({ commit }: { commit: string }) => writeLandingIntent(plan.plan, intentFor(commit));
-  const merge = { message: () => landingMessage(plan, landedWaves), ref: null };
-  const { result } = await landCentral(central, { base, config, recordAs, merge, provenCommit: tip, changelog, renderFailed, beforeMove });
+  const landedWaves = await inMergeOrder(plan.repo, { onto: base, tip }, merged);
+  const shares = goalShares(landedWaves);
+  const changelog = shares.length === 0 ? landedWaves.map(waveLanding) : landedWaves.map((wave) => ({ ...waveLanding(wave), goal: shares.findIndex((share) => share.includes(wave)) }));
+  const clean: CleanLanding = { message: landingMessage(plan, landedWaves), goals: landingGoals(shares) };
+  const idsOf = (waves: readonly WaveFile[]): string[] => waves.map((wave) => wave.declaration.id);
+  let goalCommits: NonNullable<LandingIntent["goalCommits"]> = [];
+  const intentFor = (commit: string): LandingIntent => ({ commit, wavesReadAt, newlyCovered: idsOf(newlyCovered), goalCommits, renderError });
+  const beforeMove = (move: MergeIntentData) => {
+    goalCommits = (move.goalCommits ?? []).map((commit, index) => ({ commit, waves: idsOf(shares[index]) }));
+    return writeLandingIntent(plan.plan, intentFor(move.commit));
+  };
+  const { result } = await landCentral(central, { base, config, recordAs, clean, provenCommit: tip, changelog, renderFailed, beforeMove });
   if (result.kind !== "merged") await clearLandingIntent(plan.plan);
   if (result.kind === "failed" && result.checkoutCollides !== undefined) return waitOnCheckout(plan, waves, tip, result.checkoutCollides);
   if (result.kind === "conflict") return stopOnConflict(plan, { from: { kind: "target" }, commit: await tipOf(plan.repo, target), files: result.files }, caller);

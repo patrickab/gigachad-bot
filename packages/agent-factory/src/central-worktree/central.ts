@@ -98,16 +98,20 @@ export interface CentralRules {
   syncMergesIn: "branch" | "worktree";
   /**
    * What of the branch the target gets.
-   * - `merge-commit` (plan, wave): a merge commit of the target's former tip and the branch's last commit, made also when no
-   *   file differs, so the target's first-parent history shows one entry per landing. Agents, waves that build on it and other repositories hold the
-   *   branch's commits, so none is rewritten: a moved target is merged in, and who holds them merges the target without a
-   *   conflict on them
+   * - `clean-history` (plan): one commit per goal and above them a merge commit of the target's former tip and the last of
+   *   them, or that one commit alone without goals (`cleanLandingCommits`), so the target's history shows goals and no work
+   *   in between. The factory's git takes the branch's own commits for merged all the same
+   * - `merge-commit` (wave): a merge commit of the target's former tip and the branch's last commit
+   *
+   *   Either is made also when no file differs, so the target's first-parent history shows one entry per landing. Agents,
+   *   waves that build on the branch and other repositories hold its commits, so none is rewritten: a moved target is
+   *   merged in, and who holds them merges the target without a conflict on them
    * - `committed-worktree` (chat): one commit of the central worktree with its uncommitted changes, which its agents need
    *   not commit
    *
    * A plan or wave with uncommitted changes in the landing's folder does not land: they are somebody else's.
    */
-  landsAs: "merge-commit" | "committed-worktree";
+  landsAs: "clean-history" | "merge-commit" | "committed-worktree";
   /**
    * Which gates a landing passes in the merge queue and, merged with another host's landing, before its push, and so when the landed commit counts as green.
    * - `merge-gates` (plan, wave): the full suite, not again on the commit it passed on before. The landed commit is green
@@ -136,7 +140,7 @@ export const RULES: Record<CentralKind, CentralRules> = {
     checkout: "own-worktree",
     openWorkAtCleanUp: "refuse",
     syncMergesIn: "branch",
-    landsAs: "merge-commit",
+    landsAs: "clean-history",
     landingGates: "merge-gates",
     rendersMap: "every-target",
     publishesOn: "every-target",

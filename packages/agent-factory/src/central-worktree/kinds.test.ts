@@ -12,7 +12,7 @@ import { callAction } from "../actions/namespaces.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
 import { ifMissing } from "../base/util.ts";
 import { landedCommits } from "../plan/sync-facts.ts";
-import { expectError, git, until } from "../base/base-test-kit.ts";
+import { expectError, factoryGit, git, until } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { landHooksDir } from "../task/land-hook.ts";
 import { readWaveSyncs } from "../wave/wave-store.ts";
@@ -281,12 +281,12 @@ describe("landing", () => {
     expect(tipOf(repo, "main")).toBe(targetTip);
   });
 
-  const landingForms: [CentralKind, isMergeCommit: boolean][] = [
-    ["plan", true],
-    ["wave", true],
-    ["chat", false],
+  const landingForms: [CentralKind, isBranchShown: boolean, isBranchKnownToFactory: boolean][] = [
+    ["plan", false, true],
+    ["wave", true, true],
+    ["chat", false, false],
   ];
-  test.each(landingForms)("a %s is one entry in its target's first-parent history, a merge commit of its branch: %p", async (kind, isMergeCommit) => {
+  test.each(landingForms)("a %s is one entry in its target's first-parent history, which shows its branch's commits: %p, to the factory's git: %p", async (kind, isBranchShown, isBranchKnownToFactory) => {
     const repo = makeRepo();
     const central = await makeCentralWithWork(kind, repo);
     const [before, tip] = [tipOf(repo, "main"), tipOf(repo, central.branch)];
@@ -294,7 +294,9 @@ describe("landing", () => {
     await landCentral(central, await landingOf(central));
 
     expect(git(repo, "rev-list", "--first-parent", "--count", `${before}..main`)).toBe("1");
-    expect(git(repo, "show", "-s", "--format=%P", "main")).toBe(isMergeCommit ? `${before} ${tip}` : before);
+    const parents = ["show", "-s", "--format=%P", "main"];
+    expect(git(repo, ...parents)).toBe(isBranchShown ? `${before} ${tip}` : before);
+    expect(factoryGit(repo, ...parents)).toBe(isBranchKnownToFactory ? `${before} ${tip}` : before);
   });
 
   const mapCases: [CentralKind, target: string, isRendered: boolean][] = [

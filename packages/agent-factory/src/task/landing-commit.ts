@@ -1,8 +1,11 @@
 /**
- * Builds the commit a landing puts on the target from the gated head: a branch's merge commit or its one commit, with the
- * module map and changelog rendered into it. Consumes repo-map and the changelog of memory-store, provides both to `merge.ts`.
+ * Builds what a landing puts on the target from the gated head: a branch's merge commit, its goals' commits below one of
+ * its own, or its one commit, with the module map and changelog rendered into the topmost. Consumes repo-map and the
+ * changelog of memory-store, provides both to `merge.ts`.
  * - A render adds only rendered pages and the changelog, so no gate runs again; one that fails leaves the landing without it
  * - A merge commit (`mergeLandingCommit`) holds the render itself: the branch and its commits stay as they are
+ * - A clean landing (`cleanLandingCommits`) shows none of the branch's commits; a replace ref names its last one for the
+ *   factory's git (`LANDED_HISTORY_ENV`)
  * - A conflict task's one commit names the commit it merges in as a further parent (`conflictLandingCommit`)
  * - One commit is replaced by one with the render folded in (`foldRender`), which the branch follows once that landed
  *   (`followRender`)
@@ -13,19 +16,34 @@ import { join } from "node:path";
 import { withLandings, type Landing } from "memory-store/changelog";
 import { isRenderedPath, renderMap, repoStoreName } from "memory-store/repo-map";
 import { replaceHead } from "merge-queue";
-import { CHANGELOG_FILE, changedTree, git, isAncestor } from "../base/git.ts";
+import { CHANGELOG_FILE, changedTree, git, isAncestor, mergePreferringOurs } from "../base/git.ts";
 import { timedOut, type Exec } from "../base/run.ts";
 import { errorText, outputTail } from "../base/util.ts";
+import { commitText, type CommitMessage } from "./commitmsg.ts";
 
-/** A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit. */
-export type ChangelogEntry = Landing & { commit?: string };
+/** A changelog entry of a landing; `goal`: the index of the `CleanLanding` goal whose commit it names, absent: the landing commit. */
+export type ChangelogEntry = Landing & { goal?: number };
 
 /** How a branch lands as a merge commit. */
 export interface MergeLanding {
   /** The landing commit's message, from the subjects of the branch's own commits (`ownSubjects`). */
   message: (subjects: string[]) => string;
-  /** Set to the branch's last commit before the move, for a branch deleted after its landing; null: the branch stays. */
-  ref: string | null;
+  /** Set to the branch's last commit before the move, as the branch is deleted after its landing. */
+  ref: string;
+}
+
+/** How a branch lands with a clean history (contract landed-history): the target shows a commit per goal and the landing's own. */
+export interface CleanLanding {
+  /** The landing commit's message. */
+  message: CommitMessage;
+  /** In the order they merged into the branch. None: the landing commit alone holds the change. */
+  goals: readonly LandingGoal[];
+}
+
+export interface LandingGoal {
+  message: CommitMessage;
+  /** The branch's commit right before the next goal merged into it; null for the last goal, whose commit holds the whole branch. */
+  lastCommit: string | null;
 }
 
 /** The subjects of a branch's own commits: `onto..head` oldest first, without merges. */
@@ -41,10 +59,31 @@ export async function ownSubjects(exec: Exec, root: string, onto: string, head: 
  * target that moved during the gates fails the move.
  */
 export async function mergeLandingCommit(exec: Exec, root: string, { head, onto, tree }: { head: string; onto: string; tree: string }, landing: MergeLanding): Promise<string> {
-  if (landing.ref !== null) await git(exec, root, ["update-ref", "-m", "factory: the branch's commits", landing.ref, head]);
+  await git(exec, root, ["update-ref", "-m", "factory: the branch's commits", landing.ref, head]);
   const message = landing.message(await ownSubjects(exec, root, onto, head));
   const parents = head === onto ? ["-p", onto] : ["-p", onto, "-p", head];
   return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, ...parents, "-m", message]);
+}
+
+/**
+ * The commits of a clean landing: a line of goal commits from `onto` up, above it the landing commit of `tree` (the gated
+ * `head`'s, rendered) with the parents [`onto`, the last goal commit], `onto` alone without goals.
+ * - A goal commit's tree is the branch at the goal's `lastCommit` with `onto` merged in, the branch's lines where both conflict
+ * - The replace ref that gives the landing commit `head` as its last parent is written here, so before the target moves;
+ *   for a landing that then fails it stays, harmless
+ */
+export async function cleanLandingCommits(exec: Exec, root: string, { head, onto, tree }: { head: string; onto: string; tree: string }, landing: CleanLanding): Promise<{ commit: string; goalCommits: string[] }> {
+  const commitOn = (parents: string[], committedTree: string, message: CommitMessage): Promise<string> =>
+    git(exec, root, ["commit-tree", "--no-gpg-sign", committedTree, ...parents.flatMap((parent) => ["-p", parent]), "-m", commitText(message)]);
+  const goalCommits: string[] = [];
+  for (const { message, lastCommit } of landing.goals) {
+    const goalTree = lastCommit === null ? `${head}^{tree}` : await mergePreferringOurs(exec, root, null, lastCommit, onto);
+    goalCommits.push(await commitOn([goalCommits.at(-1) ?? onto], goalTree, message));
+  }
+  const parents = [onto, ...goalCommits.slice(-1)];
+  const commit = await commitOn(parents, tree, landing.message);
+  if (head !== onto) await git(exec, root, ["replace", "--force", "--graft", commit, ...parents, head]);
+  return { commit, goalCommits };
 }
 
 /**

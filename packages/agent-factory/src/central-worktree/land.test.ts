@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { git } from "../base/base-test-kit.ts";
+import { factoryGit, git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { commit } from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -16,14 +16,15 @@ import { followLanding, landCentral } from "./land.ts";
 useInProcessRunners();
 useCoreFixture();
 
-const parentsOf = (repo: string, revision: string): string[] => git(repo, "show", "-s", "--format=%P", revision).split(" ");
+/** The parents the factory's git sees. */
+const parentsOf = (repo: string, revision: string): string[] => factoryGit(repo, "show", "-s", "--format=%P", revision).split(" ");
 
 const newCommits = (repo: string, since: string): string[] => git(repo, "log", "--format=%s", `${since}..main`).split("\n");
 
 describe("landCentral", () => {
   const COLLECTING_KINDS = ["plan", "wave"] as const;
 
-  test.each(COLLECTING_KINDS)("a %s lands as a merge commit of the target's former tip and its own last commit, which its ref keeps", async (kind) => {
+  test.each(COLLECTING_KINDS)("a %s lands as a commit on the target's former tip that the factory takes for the merge of its own last commit", async (kind) => {
     const repo = makeRepo();
     const central = await makeCentralWithWork(kind, repo);
     const [before, tip] = [git(repo, "rev-parse", "main"), git(repo, "rev-parse", central.branch)];
@@ -32,8 +33,10 @@ describe("landCentral", () => {
 
     expect(result).toMatchObject({ kind: "merged", merge: { commit: git(repo, "rev-parse", "main") } });
     expect(parentsOf(repo, "main")).toEqual([before, tip]);
-    expect([git(repo, "rev-parse", central.branch), git(repo, "rev-parse", COMMITS_REF)]).toEqual([tip, tip]);
-    // The map is rendered into the merge commit itself.
+    expect(git(repo, "rev-parse", central.branch)).toBe(tip);
+    const commitsRef = git(repo, "for-each-ref", "--format=%(objectname)", COMMITS_REF);
+    expect(commitsRef).toBe(kind === "wave" ? tip : "");
+    // The map is rendered into the landed commit itself.
     expect(git(repo, "diff", "--name-only", tip, "main")).toContain(".docs/module-map.md");
   });
 
@@ -51,7 +54,7 @@ describe("landCentral", () => {
     expect(parentsOf(repo, lastCommit)).toEqual([tip, targetTip]);
   });
 
-  test.each(COLLECTING_KINDS)("a %s whose files the target holds already lands with a merge commit too", async (kind) => {
+  test.each(COLLECTING_KINDS)("a %s whose files the target holds already lands with a commit too", async (kind) => {
     const repo = makeRepo();
     const central = await makeCentralWithWork(kind, repo);
     const landing = await landingOf(central);

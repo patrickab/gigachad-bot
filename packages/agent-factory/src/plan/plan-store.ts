@@ -16,7 +16,7 @@ import type { Item } from "memory-store";
 import { findBrainstorm, requireBrainstorm, stoppedStores, storesOfPlan, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, lastLandingCovers, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
 import { checkedOutBranch, isAncestor, primaryCheckout } from "../base/git.ts";
-import { runCommand } from "../base/run.ts";
+import { LANDED_HISTORY_ENV, runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { create } from "../base/store.ts";
 import { FactoryError, unlessRemoved } from "../base/util.ts";
@@ -176,15 +176,17 @@ export function syncConflictText(plan: PlanState, conflicts: readonly string[]):
 
 /**
  * How an agent merges the plan's target into its central branch itself: in a temporary worktree, since a landing or
- * sync that runs meanwhile resets the plan's central worktree and loses edits made there.
+ * sync that runs meanwhile resets the plan's central worktree and loses edits made there. Its merges know the landed
+ * branches as the factory's do, else they would conflict on landed goals.
  */
 export function manualTargetMergeText({ repo, branch, target, worktree }: PlanState): string {
+  const merge = `GIT_REPLACE_REF_BASE=${LANDED_HISTORY_ENV.GIT_REPLACE_REF_BASE} git merge`;
   return [
     `merge ${target} into ${branch} in a temporary worktree, never by editing in the plan's central worktree ${worktree}:`,
     `\`git -C ${repo} worktree add --detach <temporary folder> ${branch}\`,`,
-    `there \`git merge ${target}\`, resolve the conflicts and commit,`,
+    `there \`${merge} ${target}\`, resolve the conflicts and commit,`,
     `then \`git -C ${worktree} merge --ff-only <the merge commit>\``,
-    `(refused when ${branch} moved meanwhile: \`git merge ${branch}\` in the temporary worktree and try again),`,
+    `(refused when ${branch} moved meanwhile: \`${merge} ${branch}\` in the temporary worktree and try again),`,
     `then \`git -C ${repo} worktree remove <temporary folder>\``,
   ].join(" ");
 }

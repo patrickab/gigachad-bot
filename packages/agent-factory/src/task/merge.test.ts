@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { renderChangelog } from "memory-store/changelog";
 import { repoStoreName } from "memory-store/repo-map";
 import { DEFAULT_PROTECTED, type FactoryConfig } from "../base/config.ts";
-import { abortLeftoverRebase, mergeWithMarkers, snapshotTree, taskBase, taskGit, treeDiff } from "../base/git.ts";
+import { abortLeftoverRebase, diffPaths, mergeWithMarkers, snapshotTree, taskBase, taskGit, treeDiff } from "../base/git.ts";
 import { SCRATCH_FOLDER } from "../agents/prompts.ts";
 import { commitMessageFallback } from "./commitmsg.ts";
 import { mergeTask, type MergeInput, type MergeOutcome } from "./merge.ts";
@@ -19,7 +19,7 @@ import { commitRestingWork, createScratchFolder, rebaseWorktree } from "./prepar
 import { pool, type Pool } from "memory-store/slot-pool";
 import { MERGE_ATTEMPTS } from "merge-queue";
 import { readRunFacts } from "../base/run-facts.ts";
-import { caseSerial, caseTests, copyRepoTemplate, git, GIT_ENV, restoreEnv, until } from "../base/base-test-kit.ts";
+import { caseSerial, caseTests, copyRepoTemplate, factoryGit, git, GIT_ENV, restoreEnv, until } from "../base/base-test-kit.ts";
 import { setMachine, TASK_AGENTS } from "./core-test-kit.ts";
 import { CommandRunner, type Exec } from "../base/run.ts";
 import { runBooked } from "../pool/core-budget.ts";
@@ -84,9 +84,10 @@ const waveLanding = (name: string): CentralLandingKind => ({
   lands: { kind: "merge-commit", merge: { ref: `refs/factory/waves/${name}`, message: () => "landed" } },
   gates: { kind: "full-suite" },
 });
-/** A plan's landing: a merge commit after the full suite, without a ref since its branch stays. */
-const planLanding: CentralLandingKind = { lands: { kind: "merge-commit", merge: { ref: null, message: () => "landed" } }, gates: { kind: "full-suite" } };
-const parentsOf = (revision: string): string[] => git(repo(), "show", "-s", "--format=%P", revision).split(" ");
+/** A plan's landing without a goal: one commit after the full suite. */
+const planLanding: CentralLandingKind = { lands: { kind: "clean-history", clean: { message: { title: "landed", body: "" }, goals: [] } }, gates: { kind: "full-suite" } };
+/** The parents the factory's git sees. */
+const parentsOf = (revision: string): string[] => factoryGit(repo(), "show", "-s", "--format=%P", revision).split(" ");
 
 describe("taskGit and the task's diff", () => {
   test("refuses the main checkout and a directory that is not the root of a checkout", async () => {
@@ -328,7 +329,7 @@ describe("mergeTask", () => {
     expect(git(repo(), "show", "main:README.md")).toBe("resolved");
   });
 
-  test("a plan landing behind its target keeps every commit of its branch reachable from the target", async () => {
+  test("a plan landing behind its target keeps every commit of its branch reachable from the target for the factory's git, none for plain git", async () => {
     const worktree = addWorktree("central-k");
     const task = await taskIn(worktree);
     for (const file of ["a.txt", "b.txt"]) {
@@ -344,8 +345,41 @@ describe("mergeTask", () => {
     const outcome = await mergeTask({ ...input(worktree, task, noGates), ...planLanding, renderFailed: () => undefined });
 
     expect(mergeData(outcome).ok).toBe(true);
-    const reachable = git(repo(), "rev-list", "main").split("\n");
-    expect(branchCommits.filter((commit) => !reachable.includes(commit))).toEqual([]);
+    const reachableWith = (run: typeof git) => {
+      const reachable = run(repo(), "rev-list", "main").split("\n");
+      return branchCommits.filter((commit) => reachable.includes(commit));
+    };
+    expect(reachableWith(factoryGit)).toEqual(branchCommits);
+    expect(reachableWith(git)).toEqual([]);
+  });
+
+  test("a branch on original commits of a landed goal, its lines changed further, merges the target without a conflict and owns only its change", async () => {
+    const commitIn = (root: string, file: string, text: string): string => {
+      writeFileSync(join(root, file), text);
+      git(root, "add", "-A");
+      git(root, "commit", "--quiet", "-m", `edit ${file}`);
+      return git(root, "rev-parse", "HEAD");
+    };
+    const plan = addWorktree("plan");
+    const planTask = await taskIn(plan);
+    commitIn(plan, "goal.txt", "goal\n");
+    const lastOfGoal = commitIn(plan, "README.md", "goal\n");
+    const dependent = join(scratch, `wt-${caseSerial()}-dependent`);
+    git(repo(), "worktree", "add", "--quiet", "-b", "dependent", dependent, "plan");
+    const task = await taskIn(dependent);
+    commitIn(dependent, "README.md", "goal, further\n");
+    commitIn(plan, "next.txt", "next goal\n");
+    const goals = [{ message: { title: "feat: goal", body: "" }, lastCommit: lastOfGoal }, { message: { title: "feat: next goal", body: "" }, lastCommit: null }];
+    const lands = { kind: "clean-history" as const, clean: { message: { title: "landed", body: "" }, goals } };
+    await mergeTask({ ...input(plan, planTask, noGates), ...planLanding, lands });
+    expect(() => git(repo(), "merge-tree", "dependent", "main")).toThrow();
+
+    const ownPaths = await diffPaths(runner.run, dependent, await taskBase(runner.run, dependent, task), "HEAD");
+    const outcome = await mergeTask({ ...input(dependent, task, noGates), ...waveLanding("dependent") });
+
+    expect(ownPaths).toEqual(["README.md"]);
+    expect(mergeData(outcome)).toMatchObject({ ok: true, files: 1 });
+    expect(["README.md", "next.txt"].map((file) => git(repo(), "show", `main:${file}`))).toEqual(["goal, further", "next goal"]);
   });
 
   test("a wave whose target moves during its merge gates gets it merged in, and they run again on the tree that lands", async () => {
@@ -1310,7 +1344,7 @@ describe("mergeTask: the module map rendered into a landing on the target", () =
       expect(git(worktree, "status", "--porcelain")).toBe("");
     });
 
-    test("a plan landing on an unmoved target gets it and .docs in its merge commit", async () => {
+    test("a plan landing on an unmoved target gets it and .docs in its landed commit", async () => {
       const { worktree, task, tip } = await landingBranch(false);
 
       const outcome = await landWith(worktree, task, { ...withChangelog, render_map: true }, planLanding);

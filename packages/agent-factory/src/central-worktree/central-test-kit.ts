@@ -161,7 +161,7 @@ export const commitOnMain = (repo: string, file: string, text: string): string =
 
 // ---- landing ----
 
-/** The ref a landing of `landingOf` keeps the branch's commits under. */
+/** The ref a wave's landing of `landingOf` keeps the branch's commits under. */
 export const COMMITS_REF = "refs/factory/test-commits";
 
 /** A central branch forked from `target` with two commits: `b.txt` and `c.txt`. */
@@ -192,5 +192,6 @@ export async function landingOf(central: CentralBranch): Promise<CentralLanding>
     recordAs: { kind: "landing", wave: null, plan: null, task: null },
     message: { title: "feat: landed", body: "" },
     merge: { ref: COMMITS_REF, message: () => "feat: landed" },
+    clean: { message: { title: "feat: landed", body: "" }, goals: [] },
   };
 }
