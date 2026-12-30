@@ -1,6 +1,6 @@
 # `src/frontend/features/navigation/useCodeMounts.ts`
 
-Collects what the sidebar shows about code folders: files, git worktrees, git status and agent sessions.
+Collects what the sidebar shows about code folders: files, git worktrees, git status, sessions and mode buttons.
 
 A mount is a folder on the backend's disk added to the sidebar. Besides mounts it finds checkouts that hold agent sessions without being mounted, and known repositories not used yet; the sidebar's tree builder turns the result into rows. It also holds the re-reads a tab switch triggers.
 
@@ -8,9 +8,11 @@ Consumes:
 - The shared mount tree resource, keyed by the shown worktrees and the open folders
 - The file watch's notices of changed git checkouts
 - Agent sessions from the Pi sidebar data and known repositories
+- The sidebar tools of project scope and the mode shown
 
 Provides:
 - Mounted, unmounted-with-sessions and unused checkouts as separate groups
+- Buttons per project that toggle its modes, such as its factory, and an action that opens its task board; both only with host access
 - Mounting that also refreshes the tree and the file picker's availability, and removal with undo
 - The re-read of disk-backed values once per tab switch
 
@@ -22,7 +24,6 @@ State:
 
 Facts:
 - `useCodeMounts` runs only while the sidebar shows; `useActivationReads` also while it is collapsed
-- Every tab switch re-reads every loaded mount tree and worktree list, besides the disk-backed project lists, architectures and plugins
 - While the page is visible each shown root's checkout is watched, and a change re-reads the trees and that mount's worktrees
 - The watch cannot tell changes in a mount without git, of ignored files or to a worktree not shown, hence the tab-switch re-reads
 - The tree of folders open before is forgotten, so returning to them reads the disk

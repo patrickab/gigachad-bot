@@ -370,7 +370,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
         onAttach={drafts.add}
         onUpload={(file) => takeFiles([file])}
       />
-      <AttachmentPreview attachment={drafts.preview} onClose={drafts.closePreview} onContentChange={drafts.editPreview} />
+      <AttachmentPreview attachment={drafts.preview} browsing={drafts.imageBrowsing} onClose={drafts.closePreview} onContentChange={drafts.editPreview} />
     </motion.div>
   )
 }))

@@ -1,6 +1,26 @@
 # `packages/agent-factory/src/base/landed-commits.ts`
 
-The record of landed commits (contract landed-commits): leads from a commit on a target to who made it, one JSON line…
+The record of landed commits: leads from a commit on a target branch to who made it.
+
+Plan, wave, task and workspace landings append to it, so that a commit can be traced to its waves, goals and the sessions that wrote it.
+
+Consumes:
+- The factory home folder and its file lock
+
+Provides:
+- One JSON line per commit of any repository in `landed-commits.jsonl`, recorded once also under concurrent writers
+- A lookup by repository and full hash or unique prefix
+
+Invariants:
+- A commit is recorded once per `repo` and `commit`: a repeated landing step adds nothing
+
+State:
+- `landed-commits.jsonl` in the factory home, append-only
+
+Facts:
+- The sessions recorded are those that wrote the change (orchestrator, coders, a workspace's thread), not the session that declared the task or wave
+- Changelog entries are kept apart, in memory-store's `changelog.jsonl`; the two share only the commit hash
+- A writer that died mid line is closed with a newline before the next record
 
 ## Directory
 

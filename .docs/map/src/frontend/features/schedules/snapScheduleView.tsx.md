@@ -7,9 +7,11 @@ Consumes:
 - The shared view system for sidebar tools and content beside a tab
 
 Provides:
-- The scheduled-tasks sidebar tool; a task opened from it shows as a `scheduled-task` view whose `path` is the task's id
+- The scheduled-tasks sidebar tool, scoped to the settings menu
+- A task opened from it as a `scheduled-task` view whose `path` is the task's id
 
 Facts:
+- The overview reads only while the tool is shown, a task page only while its content is shown
 - Once a new task is created, its view moves on to the stored task's id
 
 ## Directory

@@ -1,12 +1,18 @@
 # `src/frontend/components/ui/snap-view/SidebarView.tsx`
 
-Shows the view docked in the left sidebar, under its bar, and lets it be dragged out again.
+The left sidebar's head with tool buttons, and the view docked in the sidebar in place of the navigation.
 
 Consumes:
-- The open views, their kinds and the detach drag
+- The open views, their kinds, the mode operations and the detach drag
 
 Provides:
-- The docked view, or null, and its sidebar rendering with a float button and close
+- The docked view, or null
+- A head with buttons for the app-wide tools and the open mode's tool, a float button and the collapse button
+- The docked view's rendering; a view that is no tool gets its own bar
+
+Facts:
+- The list of a docked tool is marked with `data-mode-navigator`, which the arrow keys of the modes walk
+- Dragging the head takes a docked tool out into a window
 
 ## Directory
 

@@ -329,7 +329,7 @@ Facts:
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×21 | ×33 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:9` |
 | [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×19 | ×62 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | re-export | ×17 | ×22 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
-| [`ThreadItem`](../domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×58 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
+| [`ThreadItem`](../domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×59 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`fileViewerRawUrl`](urls.ts.md#interface-fileViewerRawUrl) | re-export | ×12 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:4` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×18 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | re-export | ×9 | ×49 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
@@ -766,7 +766,7 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.m
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×13 files · ×58 uses
+**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×13 files · ×59 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadItem)
 

@@ -345,7 +345,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── git.ts                        The factory's git layer: reads branches, diffs and task state, snapshots and merges work and removes worktrees.
 │   │   │   │   ├── home.ts                       Says where the factory keeps its state on this machine and records which repositories are registered with it.
 │   │   │   │   ├── job.ts                        The shared lifecycle of detached background jobs: start, state, listing, stop and the runner's end.
-│   │   │   │   ├── landed-commits.ts             The record of landed commits (contract landed-commits): leads from a commit on a target to who made it, one JSON line…
+│   │   │   │   ├── landed-commits.ts             The record of landed commits: leads from a commit on a target branch to who made it.
 │   │   │   │   ├── lock.ts                       Pid locks of the factory's background runners and the one way such a runner is started.
 │   │   │   │   ├── machine-sampler-runner.ts     Background process that records the machine's load at a fixed interval while the factory works
 │   │   │   │   ├── machine-sampler.ts            Defines what a sample of the machine's load holds and starts the one background process that takes them
@@ -1255,7 +1255,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── AppSidebar.tsx                Connects the app's one sidebar to the tab in front, kept apart from the chat so streaming never re-renders it.
 │   │   │   │   ├── FloatViewButton.tsx           Buttons that move what a tab shows into a floating window, by clicking or dragging them out.
 │   │   │   │   ├── TabContent.tsx                The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog.
-│   │   │   │   ├── WorkspaceSurface.tsx          Picks what a tab shows (chat, agent, canvas, document, workbench, factory or plugin) and the top bar to match.
+│   │   │   │   ├── WorkspaceSurface.tsx          Picks what a tab shows (chat, agent, document, workbench, factory, view, plugin) and the top bar to match.
 │   │   │   │   ├── deepLink.ts                   Reads the `?open=` link parameter that tells the app which chat or workspace item to show at startup.
 │   │   │   │   ├── useTabChat.ts                 Runs one tab's chat: loads and saves its history, sends turns, handles attachments and keyboard shortcuts.
 │   │   │   │   └── useTabRecording.ts            Reports to the performance records which screen the front tab shows and when the app has finished loading.
@@ -1437,21 +1437,21 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       │   └── useInlineRename.ts        Tracks which tree row is being renamed in place, one at a time.
 │   │   │       ├── pages.ts                      Style classes of the pages that editors, previews and notebooks lie on.
 │   │   │       ├── snap-view/                    Lets views float as windows or dock in the sidebar, side panel or a tab, keeping their content as they move.
-│   │   │       │   ├── ModeKeys.tsx              The keyboard of the modes: Alt and a letter enters or leaves one, arrows walk its list, Escape steps out.
-│   │   │       │   ├── README.md                 Guide to floating views that snap into the sidebar, side panel or a tab, and how to add one.
-│   │   │       │   ├── SidebarView.tsx           Shows the view docked in the left sidebar, under its bar, and lets it be dragged out again.
+│   │   │       │   ├── ModeKeys.tsx              Handles the modes' keyboard: Alt and a letter toggles one, arrows walk its list, Escape steps out.
+│   │   │       │   ├── README.md                 Guide to views that float, dock or fill a tab: how to add one, make it a sidebar mode and open its entries.
+│   │   │       │   ├── SidebarView.tsx           The left sidebar's head with tool buttons, and the view docked in the sidebar in place of the navigation.
 │   │   │       │   ├── SnapBar.tsx               Title bar of a floating view or one docked in the left sidebar, used to drag and close it.
 │   │   │       │   ├── SnapContent.tsx           Renders each open view's content once and moves it between window, side panel and sidebar without remounting.
 │   │   │       │   ├── SnapWindows.tsx           Draws the floating view windows and handles their dragging, resizing and snapping into docks.
 │   │   │       │   ├── Stage.tsx                 The middle of a tab: a view opened on its stage covers the chat, which stays mounted beneath and cannot be reached…
 │   │   │       │   ├── TabView.tsx               Shows a floating view as the content of a tab.
 │   │   │       │   ├── content.ts                Opens an entry picked in an overview beside the front tab and tells which views are on screen.
-│   │   │       │   ├── defineSnapView.ts         Registry of the kinds of floating views, through which a feature defines and opens its view.
+│   │   │       │   ├── defineSnapView.ts         Registry of view kinds that float, dock or fill a tab, through which a feature defines and opens its view.
 │   │   │       │   ├── detachDrag.ts             Drags a view out of its tab, side panel or sidebar so that it pops free as a floating window.
 │   │   │       │   ├── frame.ts                  Shared sizes and styles of a floating view's frame.
 │   │   │       │   ├── magnet.ts                 Works out where a dragged view would land (tab, side panel or sidebar) and how strongly edges pull.
 │   │   │       │   ├── openViews.ts              Keeps which views are open beside the tabs, floating or docked, across reloads of the browser tab.
-│   │   │       │   └── sidebarTools.ts           Opens, closes and places the left sidebar's tools, such as memory, each at most once.
+│   │   │       │   └── sidebarTools.ts           Runs the modes: left sidebar tools such as the factory, entered and left per tab with everything opened from them.
 │   │   │       └── top-bar/                      The floating toolbar over a tab's content, which shrinks or turns into a card so it does not cover the conversation.
 │   │   │           ├── TopBar.tsx                The floating one-row top bar, which shrinks or turns into a card so it does not cover the conversation.
 │   │   │           ├── TopBarFit.tsx             Defines how a top bar and the page below share room: collapsing controls, page offset and clipping.
@@ -1687,7 +1687,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── DecideInbox.tsx           Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan
 │   │   │   │   │   ├── DecidedForYou.tsx         List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction
 │   │   │   │   │   ├── FactoryDocs.tsx           Page showing how much of the repository's map an orchestrator or coder agent loads, with token counts and texts
-│   │   │   │   │   ├── FactoryGraphPage.tsx      Page with the graph of all of a repository's plans and the links between them
+│   │   │   │   │   ├── FactoryGraphPage.tsx      Page with the graph of all of a repository's plans and the links between them.
 │   │   │   │   │   ├── FactoryItemPage.tsx       Page of one plan, idea, wave or task of the factory: its document and state, or its plan's tree or graph
 │   │   │   │   │   ├── FactoryRelease.tsx        Shows that the running factory is behind its master branch, with a button to promote it
 │   │   │   │   │   ├── FactorySidebar.tsx        The factory overview in a sidebar: ideas, plans and fast-lane tasks, what to decide and what was decided
@@ -1713,7 +1713,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── mapAgentView.ts           Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts
 │   │   │   │   │   ├── planGraph/                The factory panel's graph of plans, waves and tasks, showing what waits for what, with details for each card.
 │   │   │   │   │   │   ├── LazyPlanGraph.ts      Loads the factory panel's plan graph only when it is first shown, and only in the browser.
-│   │   │   │   │   │   ├── PlanGraph.tsx         The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card.
+│   │   │   │   │   │   ├── PlanGraph.tsx         The graph of plans, waves and tasks as one component that fills its parent's box and reports the pressed card.
 │   │   │   │   │   │   ├── PlanGraphCard.tsx     Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures.
 │   │   │   │   │   │   ├── PlanGraphDetails.tsx  Details of one plan, wave or task of the plan graph: state, blockers, progress, cost, links and agents
 │   │   │   │   │   │   ├── PlanGraphSurface.tsx  The plan graph's drawing: shows plans left to right, opens them in place, highlights what a card depends on
@@ -1729,7 +1729,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   │   ├── setupValues.ts        Translates between `factory.yaml` values and what the setup form's fields show and send
 │   │   │   │   │   │   └── useSetupQuestion.ts   Asks the user to set up the factory before a session starts and waits for the answer
 │   │   │   │   │   ├── sortableTable.tsx         Shared cell styles, sortable column headers and row sorting for the factory's analytics tables
-│   │   │   │   │   ├── useBrainstorm.ts          Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
+│   │   │   │   │   ├── useBrainstorm.ts          Loads a repository's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
 │   │   │   │   │   ├── useFastLaneTasks.ts       Gives the Plans tab a repository's fast-lane factory tasks and the time they were read.
 │   │   │   │   │   ├── usePlanPages.ts           Reads a repository's brainstorm for the factory's plan pages: cards, plan graph inputs and open decisions
 │   │   │   │   │   ├── useSessionWaves.ts        Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm
@@ -1846,9 +1846,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ClaudeApiKeyDialog.tsx        Dialog to enter, replace or remove a Claude account's API key with its monthly credit and renewal day.
 │   │   │   │   ├── FileMountPicker.tsx           Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link.
 │   │   │   │   ├── ProviderUsage.tsx             Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset.
-│   │   │   │   ├── Sidebar.tsx                   The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed.
-│   │   │   │   ├── SidebarBody.tsx               The open sidebar's content: one tree of projects, chats, files and code folders, plus agent sessions, usage, settings.
-│   │   │   │   ├── SidebarContext.tsx            Shares whether the sidebar is open and how wide it is, remembered on this device.
+│   │   │   │   ├── Sidebar.tsx                   The app sidebar's always mounted frame: the panel, what covers the navigation and the file mount dialog.
+│   │   │   │   ├── SidebarBody.tsx               The open sidebar's content: session inbox, one tree of projects, chats, files and code folders, usage and settings.
+│   │   │   │   ├── SidebarContext.tsx            Shares whether the sidebar is open and how wide it is, with one width per kind of thing it shows.
 │   │   │   │   ├── TabManager.tsx                Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item.
 │   │   │   │   ├── TabPicker.tsx                 The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs.
 │   │   │   │   ├── UsageDashboard.tsx            Dashboard of token use and cost over time, by provider, model, day and project.
@@ -1856,7 +1856,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── itemKinds.ts                  Defines, for each kind of thing a tab can show, how it is named and whether it counts as an open file.
 │   │   │   │   ├── tabs.ts                       The rules for tabs, free of UI: where an item opens, what moves and deletions do to tabs, and how tabs are restored.
 │   │   │   │   ├── useArchivedDirectories.ts     Remembers which code folders the user archived out of the sidebar, on this device.
-│   │   │   │   ├── useCodeMounts.ts              Collects what the sidebar shows about code folders: files, git worktrees, git status and agent sessions.
+│   │   │   │   ├── useCodeMounts.ts              Collects what the sidebar shows about code folders: files, git worktrees, git status, sessions and mode buttons.
 │   │   │   │   ├── useDeleteChat.ts              Deletes a chat together with all its branches, with time to undo.
 │   │   │   │   ├── useGitStatus.ts               Tells the sidebar which files in mounted folders have uncommitted git changes, and which folders contain them.
 │   │   │   │   ├── useProjectActions.ts          Renames, archives and deletes projects from their sidebar rows.
@@ -1943,7 +1943,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── notifications.ts              Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer
 │   │   │   │   ├── openFile.tsx                  Opens the file an agent thread's `/files` command picked, and shows it as a transcript row.
 │   │   │   │   ├── piModels.ts                   Translates a model's name between the harness's form, Pi's provider and id, and catalogue selectors.
-│   │   │   │   ├── projectThread.ts              The thread an overview of a project works with: the one in front while it belongs to the project, else none yet.
+│   │   │   │   ├── projectThread.ts              Tells a project-wide mode, such as the factory, which agent thread it works with.
 │   │   │   │   ├── renderers.ts                  Lets a feature register its own card for a Pi extension's custom messages or for a tool call in the transcript.
 │   │   │   │   ├── repoWiki.ts                   Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
 │   │   │   │   ├── searchFocus.ts                Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.

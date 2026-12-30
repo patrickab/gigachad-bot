@@ -42,7 +42,7 @@ Facts:
 | [`StoreFile`](#interface-StoreFile) | type | ×1 | ×1 |  | `src/frontend/features/conversation/composer/useDraftAttachments.ts:12` |
 | [`clearDraftAttachments`](#interface-clearDraftAttachments) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/useDraftAttachments.ts:77-79` |
 | [`moveDraftAttachments`](#interface-moveDraftAttachments) | function | ×1 | ×1 | Move the draft attachments of `from` behind those of `to`, dropping what `fitting` leaves out. | `src/frontend/features/conversation/composer/useDraftAttachments.ts:82-91` |
-| [`useDraftAttachments`](#interface-useDraftAttachments) | function | ×1 | ×1 | The attachments of the composer of `draftKey`, with their uploads and the preview of one of them; null keeps them in… | `src/frontend/features/conversation/composer/useDraftAttachments.ts:94-190` |
+| [`useDraftAttachments`](#interface-useDraftAttachments) | function | ×1 | ×1 | The attachments of the composer of `draftKey`, with their uploads and the preview of one of them; null keeps them in… | `src/frontend/features/conversation/composer/useDraftAttachments.ts:94-192` |
 | [`PendingUpload`](#interface-PendingUpload) | interface | ×0 | ×0 | A file on its way to the backend, shown from the local file until its attachment replaces it. | `src/frontend/features/conversation/composer/useDraftAttachments.ts:15-18` |
 
 <a id="interface-StoreFile"></a>
@@ -73,7 +73,7 @@ Move the draft attachments of `from` behind those of `to`, dropping what `fittin
 
 <a id="interface-useDraftAttachments"></a>
 
-**`useDraftAttachments`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:94-190` · function · ×1 files · ×1 uses
+**`useDraftAttachments`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:94-192` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDraftAttachments(chatId: string, slug: string | null, draftKey: string | null)

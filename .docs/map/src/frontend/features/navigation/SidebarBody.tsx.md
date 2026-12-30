@@ -1,16 +1,18 @@
 # `src/frontend/features/navigation/SidebarBody.tsx`
 
-The open sidebar's content: one tree of projects, chats, files and code folders, plus agent sessions, usage, settings.
+The open sidebar's content: session inbox, one tree of projects, chats, files and code folders, usage and settings.
 
-It gathers the data and actions of projects, chats, documents and mounted code folders and hands them to the tree builder, which turns them into rows. Picking a row asks the app shell to show the item in a tab. The sidebar's frame mounts it on the first opening and turns its effects off while the panel is shut.
+It gathers the data and actions of projects, chats, documents and mounted code folders and hands them to the tree builder, which turns them into rows. Picking a row asks the app shell to show the item in a tab.
 
 Consumes:
 - The tab in front, for highlighting rows
 - Branch, project and undo-delete contexts
 - Host access, which gates the session inbox, plugins and adding file mounts
+- The setting whether sessions show in the tree
 
 Provides:
 - Requests to open items, start chats and select projects through the shell's callbacks
+- The session inbox above the tree
 - The archive list over projects and code directories, routing a restore by its `project:` or `directory:` key prefix
 
 Invariants:
@@ -20,8 +22,7 @@ State:
 - Expanded rows are stored per device in two stores: workspace rows and folders on disk
 
 Facts:
-- Opening a stored document in the workbench moves it to disk, and the lists learn its new path from the backend's change event for the project's files, not from the sidebar
-- Every effect here runs again with each opening, so an effect that must run while the sidebar is closed does not belong here
+- Its effects end when the panel is shut and run again with every opening, so an effect that must run while the sidebar is closed does not belong here
 - Every hook's data is read in the one component, so any list that changes identity rebuilds and re-renders all rows
 - Plugins are polled every 10 seconds, because agents write them as folders on disk that no change event reports
 

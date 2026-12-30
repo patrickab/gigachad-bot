@@ -2,6 +2,12 @@
 
 # 2026-12-30
 
+## feat(chat): browse image previews with the arrow keys
+
+*Interactive session*
+
+- Open an image in a session, chat or message draft and use the left and right arrow keys to browse the others, with a position counter
+
 ## fix(ui): stop the top bar's flicker, show meeting panels as one card
 
 *Interactive session*

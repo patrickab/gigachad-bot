@@ -34,7 +34,7 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`DecideInbox.tsx`](panel/DecideInbox.tsx.md)                     | Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan |
 | [`DecidedForYou.tsx`](panel/DecidedForYou.tsx.md)                 | List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction |
 | [`FactoryDocs.tsx`](panel/FactoryDocs.tsx.md)                     | Page showing how much of the repository's map an orchestrator or coder agent loads, with token counts and texts |
-| [`FactoryGraphPage.tsx`](panel/FactoryGraphPage.tsx.md)           | Page with the graph of all of a repository's plans and the links between them |
+| [`FactoryGraphPage.tsx`](panel/FactoryGraphPage.tsx.md)           | Page with the graph of all of a repository's plans and the links between them. |
 | [`FactoryItemPage.tsx`](panel/FactoryItemPage.tsx.md)             | Page of one plan, idea, wave or task of the factory: its document and state, or its plan's tree or graph |
 | [`FactoryRelease.tsx`](panel/FactoryRelease.tsx.md)               | Shows that the running factory is behind its master branch, with a button to promote it |
 | [`FactorySidebar.tsx`](panel/FactorySidebar.tsx.md)               | The factory overview in a sidebar: ideas, plans and fast-lane tasks, what to decide and what was decided |
@@ -60,7 +60,7 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`mapAgentView.ts`](panel/mapAgentView.ts.md)                     | Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts |
 | [`planTree.ts`](panel/planTree.ts.md)                             | Builds the tree of a plan card from the brainstorm graph, and derives the statuses of plans and their work |
 | [`sortableTable.tsx`](panel/sortableTable.tsx.md)                 | Shared cell styles, sortable column headers and row sorting for the factory's analytics tables |
-| [`useBrainstorm.ts`](panel/useBrainstorm.ts.md)                   | Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions. |
+| [`useBrainstorm.ts`](panel/useBrainstorm.ts.md)                   | Loads a repository's brainstorm, keeps it current and sends the owner's additions, edits and deletions. |
 | [`useFastLaneTasks.ts`](panel/useFastLaneTasks.ts.md)             | Gives the Plans tab a repository's fast-lane factory tasks and the time they were read. |
 | [`usePlanPages.ts`](panel/usePlanPages.ts.md)                     | Reads a repository's brainstorm for the factory's plan pages: cards, plan graph inputs and open decisions |
 | [`useSessionWaves.ts`](panel/useSessionWaves.ts.md)               | Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm |

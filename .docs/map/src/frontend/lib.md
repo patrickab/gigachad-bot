@@ -151,7 +151,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×47 | ×77 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×32 | ×56 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`cancelInteraction`](lib/perf/interactions.ts.md#interface-cancelInteraction) | function | ×32 | ×56 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
-| [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×23 | ×101 |  | `src/frontend/lib/domain/types.ts:14-33` |
+| [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×23 | ×109 |  | `src/frontend/lib/domain/types.ts:14-33` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | re-export | ×23 | ×39 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | function | ×23 | ×39 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
 | [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×75 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
@@ -177,8 +177,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`useDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×14 | ×19 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:121-125` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×13 | ×37 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
 | [`FactoryTask`](lib/domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×57 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
-| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×12 | ×57 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | re-export | ×12 | ×58 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
+| [`ThreadItem`](lib/domain/threads.ts.md#interface-ThreadItem) | type | ×12 | ×58 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
 | [`ThreadSummary`](lib/domain/threads.ts.md#interface-ThreadSummary) | type | ×12 | ×21 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:225` |
 | [`useUserSetting`](lib/settings/userSettings.ts.md#interface-useUserSetting) | function | ×12 | ×18 |  | `src/frontend/lib/settings/userSettings.ts:210-213` |
 | [`StrokeData`](lib/drawing.ts.md#interface-StrokeData) | interface | ×11 | ×30 |  | `src/frontend/lib/drawing.ts:4-14` |
@@ -189,6 +189,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`loadFileViewerText`](lib/client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×18 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
 | [`shortPath`](lib/paths.ts.md#interface-shortPath) | function | ×11 | ×19 |  | `src/frontend/lib/paths.ts:14-16` |
 | [`AgentType`](lib/factory-answers/answers.ts.md#interface-AgentType) | type | ×10 | ×23 |  | `src/frontend/lib/factory-answers/answers.ts:786` |
+| [`isEditableTarget`](lib/utils.ts.md#interface-isEditableTarget) | function | ×10 | ×10 |  | `src/frontend/lib/utils.ts:30-34` |
+| [`isKeyOwnedByTarget`](lib/utils.ts.md#interface-isKeyOwnedByTarget) | function | ×10 | ×11 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
 | [`readStorage`](lib/storage.ts.md#interface-readStorage) | function | ×10 | ×11 |  | `src/frontend/lib/storage.ts:4-10` |
 | [`Message`](lib/domain/types.ts.md#interface-Message) | type | ×9 | ×64 |  | `src/frontend/lib/domain/types.ts:120-127` |
 | [`ProjectListItem`](lib/domain/projects.ts.md#interface-ProjectListItem) | type | ×9 | ×16 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
@@ -196,8 +198,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×9 | ×49 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:23-31` |
 | [`WorkGraph`](lib/factory-answers/generated-answers.ts.md#interface-WorkGraph) | re-export | ×9 | ×16 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:16` |
 | [`WorkGraph`](lib/factory-answers/generated-answers.ts.md#interface-WorkGraph) | type | ×9 | ×16 |  | `src/frontend/lib/factory-answers/generated-answers.ts:248-250` |
-| [`isEditableTarget`](lib/utils.ts.md#interface-isEditableTarget) | function | ×9 | ×9 |  | `src/frontend/lib/utils.ts:30-34` |
-| [`isKeyOwnedByTarget`](lib/utils.ts.md#interface-isKeyOwnedByTarget) | function | ×9 | ×10 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:17-19` |
 | [`prefersReducedMotion`](lib/utils.ts.md#interface-prefersReducedMotion) | function | ×9 | ×12 | Whether the system asks for reduced motion, read anew on each call. | `src/frontend/lib/utils.ts:37-39` |
 | [`BrainstormRef`](lib/domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×8 | ×8 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`FactoryWaveRow`](lib/domain/factory.ts.md#interface-FactoryWaveRow) | type | ×8 | ×22 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
@@ -1538,7 +1538,7 @@ export function cancelInteraction(name: InteractionName): void
 
 Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came.
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:14-33` · interface · ×23 files · ×101 uses
+**`Attachment`** · `src/frontend/lib/domain/types.ts:14-33` · interface · ×23 files · ×109 uses
 
 ```ts
 export interface Attachment
@@ -1711,11 +1711,11 @@ export type FactoryTask
 
 A row of `tasks.list`.
 
-**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×12 files · ×57 uses
+**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×12 files · ×58 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](lib/domain/threads.ts.md#interface-ThreadItem)
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×12 files · ×57 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×12 files · ×58 uses
 
 ```ts
 export type ThreadItem
@@ -1787,6 +1787,20 @@ export function shortPath(path: string): string
 export type AgentType
 ```
 
+**`isEditableTarget`** · `src/frontend/lib/utils.ts:30-34` · function · ×10 files · ×10 uses
+
+```ts
+export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean
+```
+
+**`isKeyOwnedByTarget`** · `src/frontend/lib/utils.ts:17-19` · function · ×10 files · ×11 uses
+
+```ts
+export function isKeyOwnedByTarget(event: Event): boolean
+```
+
+True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser.
+
 **`readStorage`** · `src/frontend/lib/storage.ts:4-10` · function · ×10 files · ×11 uses
 
 ```ts
@@ -1829,20 +1843,6 @@ Defined in [`src/frontend/lib/factory-answers/generated-answers.ts`](lib/factory
 ```ts
 export type WorkGraph
 ```
-
-**`isEditableTarget`** · `src/frontend/lib/utils.ts:30-34` · function · ×9 files · ×9 uses
-
-```ts
-export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean
-```
-
-**`isKeyOwnedByTarget`** · `src/frontend/lib/utils.ts:17-19` · function · ×9 files · ×10 uses
-
-```ts
-export function isKeyOwnedByTarget(event: Event): boolean
-```
-
-True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser.
 
 **`prefersReducedMotion`** · `src/frontend/lib/utils.ts:37-39` · function · ×9 files · ×12 uses
 

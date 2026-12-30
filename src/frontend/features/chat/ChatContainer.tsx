@@ -8,6 +8,7 @@ import type { Message, Attachment } from "@/lib/domain/types"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
 import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle, type ComposerMessage, type SendAnswer } from "@/features/conversation/composer/ChatInput"
 import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
+import { isImageAttachment } from "@/features/conversation/attachments"
 import { GitFork } from "lucide-react"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
 import { ConversationColumn, scrollToTurn, type ConversationReveal, type ConversationTurn } from "@/features/conversation/ConversationColumn"
@@ -264,6 +265,13 @@ export function ChatContainer({
   }), [onEditPair])
 
   const attachments = useKeptWhileSame(messages.flatMap((m, messageIndex) => (m.attachments ?? []).map((attachment) => ({ messageIndex, attachment }))))
+  const imageBrowsing = previewTarget ? {
+    images: attachments.map(({ attachment }) => attachment).filter(isImageAttachment),
+    onSelect: (image: Attachment) => {
+      const owner = attachments.find(({ attachment }) => attachment === image)
+      if (owner) setPreviewTarget({ messageIndex: owner.messageIndex, name: image.name })
+    },
+  } : undefined
   const context = useMemo<ChatContext | undefined>(
     () => attachmentActions && {
       attachments,
@@ -356,6 +364,7 @@ export function ChatContainer({
       </div>
       <AttachmentPreview
         attachment={previewAttachment}
+        browsing={imageBrowsing}
         onClose={() => setPreviewTarget(null)}
         onContentChange={previewTarget && attachmentActions
           ? (newContent, base) => attachmentActions.onContentChange(previewTarget.messageIndex, previewTarget.name, newContent, base)

@@ -1,17 +1,21 @@
 # `src/frontend/features/navigation/SidebarContext.tsx`
 
-Shares whether the sidebar is open and how wide it is, remembered on this device.
-
-Besides the sidebar itself, the usage polling uses the open state to pause while nothing shows its numbers.
+Shares whether the sidebar is open and how wide it is, with one width per kind of thing it shows.
 
 Consumes:
-- The device settings for the collapsed flag and the width
+- Device settings for the collapsed flag and widths
+- The sidebar takeover, the docked view and the right and center layout stores
 
 Provides:
-- One collapsed flag and width shared by every tab
+- Collapsed state, width, resizing and whether the sidebar covers the center
+- Separate widths for the navigation, a mode's list, a docked chat and docked content
 
 State:
-- Collapsed flag and width in the device settings
+- Collapsed flag and widths in the device settings
+
+Facts:
+- While a view has taken the sidebar over, collapsing concerns that view and is not remembered
+- Leaving a list, chat or content layer resets the navigation's width to its default
 
 ## Directory
 

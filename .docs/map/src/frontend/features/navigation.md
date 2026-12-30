@@ -32,9 +32,9 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`ClaudeApiKeyDialog.tsx`](navigation/ClaudeApiKeyDialog.tsx.md)       | Dialog to enter, replace or remove a Claude account's API key with its monthly credit and renewal day. |
 | [`FileMountPicker.tsx`](navigation/FileMountPicker.tsx.md)             | Dialog for adding a folder of the backend's machine to the sidebar, by browsing to it or cloning a git link. |
 | [`ProviderUsage.tsx`](navigation/ProviderUsage.tsx.md)                 | Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset. |
-| [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed. |
-| [`SidebarBody.tsx`](navigation/SidebarBody.tsx.md)                     | The open sidebar's content: one tree of projects, chats, files and code folders, plus agent sessions, usage, settings. |
-| [`SidebarContext.tsx`](navigation/SidebarContext.tsx.md)               | Shares whether the sidebar is open and how wide it is, remembered on this device. |
+| [`Sidebar.tsx`](navigation/Sidebar.tsx.md)                             | The app sidebar's always mounted frame: the panel, what covers the navigation and the file mount dialog. |
+| [`SidebarBody.tsx`](navigation/SidebarBody.tsx.md)                     | The open sidebar's content: session inbox, one tree of projects, chats, files and code folders, usage and settings. |
+| [`SidebarContext.tsx`](navigation/SidebarContext.tsx.md)               | Shares whether the sidebar is open and how wide it is, with one width per kind of thing it shows. |
 | [`TabManager.tsx`](navigation/TabManager.tsx.md)                       | Owns the app's open tabs: opens, closes, switches and restores them, and decides which tab shows an item. |
 | [`TabPicker.tsx`](navigation/TabPicker.tsx.md)                         | The tab switcher opened with Space: searches, previews, switches, opens and closes the open tabs. |
 | [`UsageDashboard.tsx`](navigation/UsageDashboard.tsx.md)               | Dashboard of token use and cost over time, by provider, model, day and project. |
@@ -42,7 +42,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`itemKinds.ts`](navigation/itemKinds.ts.md)                           | Defines, for each kind of thing a tab can show, how it is named and whether it counts as an open file. |
 | [`tabs.ts`](navigation/tabs.ts.md)                                     | The rules for tabs, free of UI: where an item opens, what moves and deletions do to tabs, and how tabs are restored. |
 | [`useArchivedDirectories.ts`](navigation/useArchivedDirectories.ts.md) | Remembers which code folders the user archived out of the sidebar, on this device. |
-| [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | Collects what the sidebar shows about code folders: files, git worktrees, git status and agent sessions. |
+| [`useCodeMounts.ts`](navigation/useCodeMounts.ts.md)                   | Collects what the sidebar shows about code folders: files, git worktrees, git status, sessions and mode buttons. |
 | [`useDeleteChat.ts`](navigation/useDeleteChat.ts.md)                   | Deletes a chat together with all its branches, with time to undo. |
 | [`useGitStatus.ts`](navigation/useGitStatus.ts.md)                     | Tells the sidebar which files in mounted folders have uncommitted git changes, and which folders contain them. |
 | [`useProjectActions.ts`](navigation/useProjectActions.ts.md)           | Renames, archives and deletes projects from their sidebar rows. |

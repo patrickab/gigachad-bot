@@ -1,19 +1,25 @@
 # `src/frontend/components/ui/snap-view/sidebarTools.ts`
 
-Opens, closes and places the left sidebar's tools, such as memory, each at most once.
+Runs the modes: left sidebar tools such as the factory, entered and left per tab with everything opened from them.
+
+A mode is a sidebar tool docked in the left sidebar together with the pages opened from it. Buttons, keyboard shortcuts and views call here to enter, leave or show one, and the sidebar follows the tab in front.
 
 Consumes:
 - The view kinds with a sidebar tool, the open views registry and the sidebar takeover
+- The front tab and the right panel
 
 Provides:
-- Toggling a tool by button or shortcut, opening it at a path, docking a view in the sidebar and whether a tool can be seen
+- Toggling, entering and leaving a mode, showing a tool at a path, docking a view in the sidebar and whether a tool can be seen
+- Leaving a mode closes its pages in the front tab, restores the sidebar's earlier collapsed or taken-over state and collapses the right panel unless the tab steps out instead
 
 State:
-- Each tool's last path and how to restore the sidebar after a shortcut, in module variables that a reload forgets
+- The mode of each tab (tool, path, repository, sidebar state before) in `sessionStorage`
+- Each tool's last path and the last repository in module variables that a reload forgets
 
 Facts:
-- A docked tool closes when another view takes the sidebar; any other view floats again
-- A shortcut also opens a shut or covered sidebar, and closing the tool puts that back
+- A tool floating as a window is no mode: toggling it closes it
+- Entering a mode opens nothing in the middle; it closes a stage view of the front tab that was not opened from that mode
+- A docked tool closes when another view takes the sidebar; any other view is covered and floats again for another view
 
 ## Directory
 

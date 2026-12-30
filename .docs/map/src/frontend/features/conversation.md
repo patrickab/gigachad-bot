@@ -84,10 +84,11 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`MessageAttachments`](conversation/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×3 | ×3 |  | `src/frontend/features/conversation/MessageAttachments.tsx:88` |
 | [`SendOutcome`](conversation/composer/ChatInput.tsx.md#interface-SendOutcome) | type | ×3 | ×8 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:40` |
 | [`ToolCall`](conversation/tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran. | `src/frontend/features/conversation/tools/types.ts:12` |
+| [`isImageAttachment`](conversation/attachments.ts.md#interface-isImageAttachment) | function | ×3 | ×6 |  | `src/frontend/features/conversation/attachments.ts:5-7` |
 | [`renderToolCall`](conversation/tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:21-24` |
 | [`useComposerDock`](conversation/ComposerDock.tsx.md#interface-useComposerDock) | function | ×3 | ×3 | The layout of a conversation's floating composer; `empty` lifts it under the greeting and anchors the ambient backdrop… | `src/frontend/features/conversation/ComposerDock.tsx:31-57` |
 | [`AttachMenuItem`](conversation/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:97-101` |
-| [`AttachmentPreview`](conversation/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×2 | ×2 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:73-81` |
+| [`AttachmentPreview`](conversation/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×2 | ×2 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:118-128` |
 | [`ChatInput`](conversation/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:117-376` |
 | [`ComposerMessage`](conversation/composer/ChatInput.tsx.md#interface-ComposerMessage) | interface | ×2 | ×2 | A submitted draft. | `src/frontend/features/conversation/composer/ChatInput.tsx:29-38` |
 | [`ImageContent`](conversation/tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
@@ -104,7 +105,6 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`composerDraftText`](conversation/composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×2 | ×2 | The message the composer of `draftKey` would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:53-56` |
 | [`currentRange`](conversation/useTextHighlights.ts.md#interface-currentRange) | function | ×2 | ×2 | The shown hit's range, null when its text is not rendered the way the store counted it. | `src/frontend/features/conversation/useTextHighlights.ts:57-62` |
 | [`forgetComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
-| [`isImageAttachment`](conversation/attachments.ts.md#interface-isImageAttachment) | function | ×2 | ×5 |  | `src/frontend/features/conversation/attachments.ts:5-7` |
 | [`liveReferencePaths`](conversation/attachments.ts.md#interface-liveReferencePaths) | function | ×2 | ×2 | Paths a send re-reads: active references that were not missing last time. | `src/frontend/features/conversation/attachments.ts:15-17` |
 | [`moveComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×3 | Move the text, chips, attachments and comments of `from` behind those of `to`. Attachments `fitting` leaves out are… | `src/frontend/features/conversation/composer/useComposerDraft.ts:43-50` |
 | [`readAnswerPassage`](conversation/answerPassage.ts.md#interface-readAnswerPassage) | function | ×2 | ×2 | `range`, the current selection, when it lies in one answer. | `src/frontend/features/conversation/answerPassage.ts:11-15` |
@@ -223,6 +223,12 @@ export interface ToolCall
 
 `nestedCalls`: the calls the tool made while it ran.
 
+**`isImageAttachment`** · `src/frontend/features/conversation/attachments.ts:5-7` · function · ×3 files · ×6 uses
+
+```ts
+export function isImageAttachment(a: Attachment): boolean
+```
+
 **`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:21-24` · function · ×3 files · ×2 uses
 
 ```ts
@@ -246,13 +252,14 @@ A conversation still loading must not count as `empty`.
 export interface AttachMenuItem
 ```
 
-**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:73-81` · function · ×2 files · ×2 uses
+**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:118-128` · function · ×2 files · ×2 uses
 
 ```tsx
-export function AttachmentPreview({ attachment, onClose, onContentChange }: {
+export function AttachmentPreview({ attachment, onClose, onContentChange, browsing }: {
   attachment: Attachment | null
   onClose: () => void
   onContentChange?: ContentChange
+  browsing?: ImageBrowsing
 })
 ```
 
@@ -394,12 +401,6 @@ export function forgetComposerDraft(draftKey: string): void
 ```
 
 Drop the text, chips, attachments and comments of `draftKey`.
-
-**`isImageAttachment`** · `src/frontend/features/conversation/attachments.ts:5-7` · function · ×2 files · ×5 uses
-
-```ts
-export function isImageAttachment(a: Attachment): boolean
-```
 
 **`liveReferencePaths`** · `src/frontend/features/conversation/attachments.ts:15-17` · function · ×2 files · ×2 uses
 

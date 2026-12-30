@@ -46,7 +46,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`git.ts`](base/git.ts.md)                                       | The factory's git layer: reads branches, diffs and task state, snapshots and merges work and removes worktrees. |
 | [`home.ts`](base/home.ts.md)                                     | Says where the factory keeps its state on this machine and records which repositories are registered with it. |
 | [`job.ts`](base/job.ts.md)                                       | The shared lifecycle of detached background jobs: start, state, listing, stop and the runner's end. |
-| [`landed-commits.ts`](base/landed-commits.ts.md)                 | The record of landed commits (contract landed-commits): leads from a commit on a target to who made it, one JSON line… |
+| [`landed-commits.ts`](base/landed-commits.ts.md)                 | The record of landed commits: leads from a commit on a target branch to who made it. |
 | [`lock.ts`](base/lock.ts.md)                                     | Pid locks of the factory's background runners and the one way such a runner is started. |
 | [`machine-sampler-runner.ts`](base/machine-sampler-runner.ts.md) | Background process that records the machine's load at a fixed interval while the factory works |
 | [`machine-sampler.ts`](base/machine-sampler.ts.md)               | Defines what a sample of the machine's load holds and starts the one background process that takes them |

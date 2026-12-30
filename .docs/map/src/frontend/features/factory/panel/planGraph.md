@@ -28,7 +28,7 @@ The panel loads the graph through LazyPlanGraph.ts when it is first shown; PlanG
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
 | [`LazyPlanGraph.ts`](planGraph/LazyPlanGraph.ts.md)           | Loads the factory panel's plan graph only when it is first shown, and only in the browser. |
-| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)                 | The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card. |
+| [`PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)                 | The graph of plans, waves and tasks as one component that fills its parent's box and reports the pressed card. |
 | [`PlanGraphCard.tsx`](planGraph/PlanGraphCard.tsx.md)         | Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures. |
 | [`PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)   | Details of one plan, wave or task of the plan graph: state, blockers, progress, cost, links and agents |
 | [`PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)   | The plan graph's drawing: shows plans left to right, opens them in place, highlights what a card depends on |

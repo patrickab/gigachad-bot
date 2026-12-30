@@ -1,16 +1,18 @@
 # `src/frontend/features/navigation/Sidebar.tsx`
 
-The app sidebar's always mounted frame: the panel, the file mount dialog and what must run while it is collapsed.
+The app sidebar's always mounted frame: the panel, what covers the navigation and the file mount dialog.
 
-The sidebar is collapsed by default, and its content is expensive to load and render. This frame keeps that cost away: the content mounts on the first opening and is hidden, with its effects off, once the panel is shut again. It is rendered once and reflects the tab in front while it is open.
+The sidebar is collapsed by default, and its content is expensive to load and render. This frame keeps that cost away: the content mounts on the first opening and is hidden, with its effects off, once the panel is shut again or covered.
 
 Consumes:
 - The closing animation's end reported by the side panel, which decides when the content may be hidden
 - The tab in front, handed to the content as a value
+- A `cover` element from the caller, such as a docked mode
 
 Provides:
-- A collapsed sidebar that reads nothing for its content and subscribes to nothing for it
-- Open folders, scroll position and multi-selection that survive closing and opening in one session
+- A collapsed sidebar that reads nothing for its content
+- A cover that takes the content's place: the navigation with the session inbox is then hidden, not unmounted
+- Open folders, scroll position and multi-selection that survive closing and opening
 - The once-per-tab-switch retry of failed reads, also while collapsed
 
 Invariants:
@@ -21,9 +23,8 @@ State:
 - Whether the content was never opened, is visible or is hidden
 
 Facts:
-- React renders hidden Activity content again on every prop or context change, so the front tab is passed as a prop and re-provided: read as a context it would render the hidden tree on every tab switch
+- React renders hidden Activity content again on every prop or context change, so the front tab is passed as a prop and re-provided
 - The content is hidden only after the closing animation, otherwise it vanishes while the card still slides
-- The content is hidden instead of unmounted because unmounting loses scroll position and selection
 - Focus inside the sidebar is dropped when the front tab changes, otherwise Tab and Space would act on the sidebar instead of the tabs
 
 ## Directory

@@ -1,6 +1,12 @@
 # `src/frontend/features/pi/projectThread.ts`
 
-The thread an overview of a project works with: the one in front while it belongs to the project, else none yet.
+Tells a project-wide mode, such as the factory, which agent thread it works with.
+
+Consumes:
+- The repository the mode was opened for, the thread in front and the known repositories
+
+Provides:
+- The thread in front while it belongs to the mode's project, else a not-yet-started thread of that project whose text goes into a new session, else null
 
 ## Directory
 

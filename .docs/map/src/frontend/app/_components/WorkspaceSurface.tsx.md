@@ -1,6 +1,6 @@
 # `src/frontend/app/_components/WorkspaceSurface.tsx`
 
-Picks what a tab shows (chat, agent, canvas, document, workbench, factory or plugin) and the top bar to match.
+Picks what a tab shows (chat, agent, document, workbench, factory, view, plugin) and the top bar to match.
 
 Each kind of item needs its own controls in the top bar and its own rules for running under the bar and the sidebars. This is the one place that pairs an item kind with its view, its bar and its side chat.
 
@@ -8,7 +8,7 @@ Consumes:
 - The tab's shown item and settings from the tab context
 - The chat, already rendered, from the tab's content
 - The user's host access
-- The table of item kinds
+- The table of item kinds and the registry of view kinds
 - The layout of the main area, tab root and tab stack, to run a canvas under the sidebars
 
 Provides:
@@ -17,7 +17,7 @@ Provides:
 - The measured fit of the conversation bar
 - The floating window of a factory agent
 - Tab activity marks for keystrokes on a canvas and edits in documents and workbenches
-- A canvas that fills the tab's whole width behind the sidebar and file panel
+- A `view` item drawn by its registered kind, with a button to float it
 
 Invariants:
 - Every item kind has a case that returns its bar and body
@@ -27,14 +27,12 @@ State:
 - Which side chats are open, the bar's fit and the architecture's connection style
 
 Facts:
-- A LaTeX workbench item learns its `texFolder` from the opened file's project; with it the tab manager shows further files of that folder in this tab and closes it when the folder is deleted
-- A launcher that turns into its new thread, a legacy session into its thread and a stored document into its file on disk are no openings by the user: the performance record the tab manager starts for them is dropped, in the tab in front only
+- The `document`, `diff` and `changelog` kinds share one case
+- A LaTeX workbench item learns its `texFolder` from the opened file's project
+- A launcher that turns into its new thread, a legacy session into its thread and a stored document into a file are no openings by the user: their performance record is dropped, in the tab in front only
 - A canvas with an absolute path and an architecture get no share button
-- The sidebar insets are first written in a layout effect, before the canvas places its camera
 - When the bar's controls cover the chat column even collapsed, it becomes a card
-- A notebook document opens its workbench; LaTeX and notebook items open the same way in the browser and the desktop app
 - A closed (put away) document view takes its top bar actions along
-- The chat and harness choice share one model dropdown
 
 ## Directory
 

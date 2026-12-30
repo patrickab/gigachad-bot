@@ -25,21 +25,21 @@ Opening a view records it in one store of open views, saved in sessionStorage so
 
 | Name                                                  | Description |
 | ----------------------------------------------------- | --- |
-| [`ModeKeys.tsx`](snap-view/ModeKeys.tsx.md)           | The keyboard of the modes: Alt and a letter enters or leaves one, arrows walk its list, Escape steps out. |
-| [`README.md`](snap-view/README.md.md)                 | Guide to floating views that snap into the sidebar, side panel or a tab, and how to add one. |
-| [`SidebarView.tsx`](snap-view/SidebarView.tsx.md)     | Shows the view docked in the left sidebar, under its bar, and lets it be dragged out again. |
+| [`ModeKeys.tsx`](snap-view/ModeKeys.tsx.md)           | Handles the modes' keyboard: Alt and a letter toggles one, arrows walk its list, Escape steps out. |
+| [`README.md`](snap-view/README.md.md)                 | Guide to views that float, dock or fill a tab: how to add one, make it a sidebar mode and open its entries. |
+| [`SidebarView.tsx`](snap-view/SidebarView.tsx.md)     | The left sidebar's head with tool buttons, and the view docked in the sidebar in place of the navigation. |
 | [`SnapBar.tsx`](snap-view/SnapBar.tsx.md)             | Title bar of a floating view or one docked in the left sidebar, used to drag and close it. |
 | [`SnapContent.tsx`](snap-view/SnapContent.tsx.md)     | Renders each open view's content once and moves it between window, side panel and sidebar without remounting. |
 | [`SnapWindows.tsx`](snap-view/SnapWindows.tsx.md)     | Draws the floating view windows and handles their dragging, resizing and snapping into docks. |
 | [`Stage.tsx`](snap-view/Stage.tsx.md)                 | The middle of a tab: a view opened on its stage covers the chat, which stays mounted beneath and cannot be reached… |
 | [`TabView.tsx`](snap-view/TabView.tsx.md)             | Shows a floating view as the content of a tab. |
 | [`content.ts`](snap-view/content.ts.md)               | Opens an entry picked in an overview beside the front tab and tells which views are on screen. |
-| [`defineSnapView.ts`](snap-view/defineSnapView.ts.md) | Registry of the kinds of floating views, through which a feature defines and opens its view. |
+| [`defineSnapView.ts`](snap-view/defineSnapView.ts.md) | Registry of view kinds that float, dock or fill a tab, through which a feature defines and opens its view. |
 | [`detachDrag.ts`](snap-view/detachDrag.ts.md)         | Drags a view out of its tab, side panel or sidebar so that it pops free as a floating window. |
 | [`frame.ts`](snap-view/frame.ts.md)                   | Shared sizes and styles of a floating view's frame. |
 | [`magnet.ts`](snap-view/magnet.ts.md)                 | Works out where a dragged view would land (tab, side panel or sidebar) and how strongly edges pull. |
 | [`openViews.ts`](snap-view/openViews.ts.md)           | Keeps which views are open beside the tabs, floating or docked, across reloads of the browser tab. |
-| [`sidebarTools.ts`](snap-view/sidebarTools.ts.md)     | Opens, closes and places the left sidebar's tools, such as memory, each at most once. |
+| [`sidebarTools.ts`](snap-view/sidebarTools.ts.md)     | Runs the modes: left sidebar tools such as the factory, entered and left per tab with everything opened from them. |
 
 ## Imports from
 

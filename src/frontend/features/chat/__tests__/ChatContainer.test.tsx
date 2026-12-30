@@ -61,6 +61,19 @@ describe("ChatContainer column", () => {
   const scroller = () => document.querySelector("[data-chat-column]")!.parentElement!
   const isOpen = (question: string) => screen.getByText(question).closest(".gc-turn")?.getAttribute("data-expanded") === "true"
 
+  it("browses from one message's image to the same-named image of another message", () => {
+    const messages = pairsOf(3)
+    for (const index of [0, 2]) {
+      messages[index].attachments = [{ name: "shot.png", mime: "image/png", url: `data:image/png;base64,${index}`, active: true }]
+    }
+    render(chat({ messages }))
+
+    fireEvent.click(screen.getAllByRole("button", { name: /shot\.png/ })[0])
+    fireEvent.keyDown(document.body, { key: "ArrowRight" })
+
+    expect(screen.getByRole("dialog").querySelector("img")?.getAttribute("src")).toBe(messages[2].attachments![0].url)
+  })
+
   it("opens at the newest message and follows a streamed answer", () => {
     const { rerender } = render(chat({ messages: pairsOf(3) }))
     expect(scroller().scrollTop).toBe(scroller().scrollHeight)

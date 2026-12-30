@@ -1,21 +1,22 @@
 # `src/frontend/features/factory/panel/useBrainstorm.ts`
 
-Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
+Loads a repository's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
 
-A brainstorm is the factory's shared record of a plan's questions, decisions and similar items. The Factory panel shows it live and lets the owner change it; this hook reads it through the read all views share, only while the caller says it is shown.
+A brainstorm is the factory's shared record of a repository's ideas, questions, decisions, plans and specifications. The factory overview and its pages show it live and let the owner change it; this hook reads it through the read all views share, only while the caller says it is shown.
 
 Consumes:
-- The shared factory read of `brainstorm.get` by repository, which parses, paces and reads only while visible, and loads left-out texts by itself
-- The factory call `brainstorm.call`
+- The shared factory read of `brainstorm.get` by repository
+- The factory calls `brainstorm.call` and `plans.stop`
 
 Provides:
 - The last good brainstorm, kept while hidden and when a later read fails, with the reason in `readError`
 - The load of what hangs under an ended plan, for all views of the repository at once; its failure rejects and leaves `readError` alone
 - Add and edit that settle after a read begun after the call, and reject with the call's own error
 - Delete that hides the item at once and shows it again only when the call fails
+- Stopping a plan that is being built
 
 Invariants:
-- A change must run as the session `origin`: the factory refuses one without it
+- A change must run as the session `origin`: without one the brainstorm is read-only
 - An edit sends the sequence number of the item it was based on
 - Purged ids live as long as the shared answer: kept per component, a remounted panel would show a purged item again from the held answer
 
@@ -23,10 +24,9 @@ State:
 - Purged ids of every repository in one module-level store, for the life of the page; the answer lives in the shared read
 
 Facts:
-- After an edit of a long text its item is in `unloadedTextIds` until the new text is loaded
 - Purged ids stay hidden from every later answer and loaded plan part, because a read started before the purge still carries the item
 - Purged ids are kept per repository because two repositories number their items alike
-- A purged item's node stays in `graph`, since a card or line needs both the node and the log item; from `work` a purged plan goes at once with its waves, tasks and the links to it, since the plan graph draws from `work` alone
+- A purged item's node stays in `graph`; from `work` a purged plan goes at once with its waves, tasks and the links to it, since the plan graph draws from `work` alone
 
 ## Directory
 

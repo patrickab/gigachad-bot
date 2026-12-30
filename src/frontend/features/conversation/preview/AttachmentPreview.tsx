@@ -1,17 +1,20 @@
-// The full preview of a chat attachment: an image in a floating window, anything else in the tab's file panel.
+// The full preview of a chat attachment: an image in a floating window, which the arrow keys browse on, anything else in
+// the tab's file panel.
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import dynamic from "next/dynamic"
 import type { Attachment } from "@/lib/domain/types"
 import { mediaSource } from "@/lib/client"
 import { FileImage } from "@/components/content/MissingFile"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
+import { useTabActive } from "@/contexts/TabContext"
 import { useNeovimSetting, type NeovimSetting } from "@/contexts/SettingsContext"
 import { FilePanel } from "@/features/editor/FilePanel"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { PDF_MIME, RawAttachment, RenderedAttachment, isMarkdownAttachment, renderableMarkdown, type ContentChange } from "./AttachmentView"
 import { useAttachmentLabel } from "@/features/conversation/useAttachmentLabel"
+import { isEditableTarget, isKeyOwnedByTarget } from "@/lib/utils"
 
 // Loaded with the first Neovim view: a static import would put the terminal session in the start page's bundle.
 const LazyNeovimAttachment = dynamic(
@@ -60,22 +63,66 @@ function AttachmentPanel({ attachment, onClose, onContentChange }: {
   )
 }
 
-function ImageWindow({ attachment, onClose }: { attachment: Attachment; onClose: () => void }) {
+/** The images the preview of one of them browses, in the order the arrow keys walk them. */
+export interface ImageBrowsing {
+  images: readonly Attachment[]
+  onSelect: (image: Attachment) => void
+}
+
+const ARROW_STEPS: Record<string, number | undefined> = { ArrowLeft: -1, ArrowRight: 1 }
+
+/** The place of `shown` among `images`, -1 when it is none of them. */
+function placeAmong(images: readonly Attachment[], shown: Attachment): number {
+  const same = images.indexOf(shown)
+  // A list built anew holds equal images rather than the same objects
+  return same >= 0 ? same : images.findIndex((image) => image.url === shown.url)
+}
+
+/** Lets the left and right arrow keys select the neighbour of `shown` while its tab is in front. */
+function useArrowBrowsing(shown: Attachment, browsing: ImageBrowsing | undefined) {
+  const isTabActive = useTabActive()
+  const images = browsing?.images ?? []
+  const place = placeAmong(images, shown)
+
+  useEffect(() => {
+    if (!isTabActive || !browsing || place < 0) return
+    const handleArrow = (event: KeyboardEvent) => {
+      const step = ARROW_STEPS[event.key]
+      const isShortcut = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+      const isTypedInto = isEditableTarget(event.target, { includeSelect: true })
+      if (step === undefined || isShortcut || isTypedInto || isKeyOwnedByTarget(event)) return
+      event.preventDefault()
+      event.stopPropagation()
+      const neighbour = browsing.images[place + step]
+      if (neighbour) browsing.onSelect(neighbour)
+    }
+    window.addEventListener("keydown", handleArrow, true)
+    return () => window.removeEventListener("keydown", handleArrow, true)
+  }, [isTabActive, browsing, place])
+
+  return place >= 0 && images.length > 1 ? `${place + 1} / ${images.length}` : null
+}
+
+function ImageWindow({ attachment, onClose, browsing }: { attachment: Attachment; onClose: () => void; browsing?: ImageBrowsing }) {
   const label = useAttachmentLabel(attachment)
+  const position = useArrowBrowsing(attachment, browsing)
   return (
     <FloatingWindow label={label} onClose={onClose} variant="content">
-      <FileImage src={mediaSource(attachment.url)} name={attachment.name} missingClassName="px-16 py-10" className="block max-h-[90vh] max-w-[90vw] object-contain" />
+      <FileImage key={attachment.url} src={mediaSource(attachment.url)} name={attachment.name} missingClassName="px-16 py-10" className="block max-h-[90vh] max-w-[90vw] object-contain" />
+      {position && <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-card/85 px-2.5 py-0.5 text-xs tabular-nums text-ink-muted">{position}</span>}
     </FloatingWindow>
   )
 }
 
 /** Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. */
-export function AttachmentPreview({ attachment, onClose, onContentChange }: {
+export function AttachmentPreview({ attachment, onClose, onContentChange, browsing }: {
   attachment: Attachment | null
   onClose: () => void
   onContentChange?: ContentChange
+  browsing?: ImageBrowsing
 }) {
   if (!attachment) return null
-  if (attachment.mime.startsWith("image/")) return <ImageWindow key={attachment.name} attachment={attachment} onClose={onClose} />
+  // Not keyed: browsing keeps the one window open
+  if (attachment.mime.startsWith("image/")) return <ImageWindow attachment={attachment} onClose={onClose} browsing={browsing} />
   return <AttachmentPanel key={attachment.name} attachment={attachment} onClose={onClose} onContentChange={onContentChange} />
 }

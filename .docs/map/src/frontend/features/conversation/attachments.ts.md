@@ -33,6 +33,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/app/_components/useTabChat.ts`](../../app/_components/useTabChat.ts.md)
+- [`src/frontend/features/chat/ChatContainer.tsx`](../chat/ChatContainer.tsx.md)
 - [`src/frontend/features/chat/ChatPair.tsx`](../chat/ChatPair.tsx.md)
 - [`src/frontend/features/chat/attachments.ts`](../chat/attachments.ts.md)
 - [`src/frontend/features/chat/useChatTurns.ts`](../chat/useChatTurns.ts.md)
@@ -43,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isImageAttachment`](#interface-isImageAttachment) | function | ×3 | ×6 |  | `src/frontend/features/conversation/attachments.ts:5-7` |
+| [`isImageAttachment`](#interface-isImageAttachment) | function | ×5 | ×8 |  | `src/frontend/features/conversation/attachments.ts:5-7` |
 | [`withReferenceRead`](#interface-withReferenceRead) | function | ×3 | ×3 | `attachment` updated from the read of its source; a missing source keeps the last content and is marked `missing`. | `src/frontend/features/conversation/attachments.ts:27-35` |
 | [`attachmentText`](#interface-attachmentText) | function | ×2 | ×2 | The text an edit changes. | `src/frontend/features/conversation/attachments.ts:38-40` |
 | [`liveReferencePaths`](#interface-liveReferencePaths) | function | ×2 | ×2 | Paths a send re-reads: active references that were not missing last time. | `src/frontend/features/conversation/attachments.ts:15-17` |
@@ -54,7 +55,7 @@ Facts:
 
 <a id="interface-isImageAttachment"></a>
 
-**`isImageAttachment`** · `src/frontend/features/conversation/attachments.ts:5-7` · function · ×3 files · ×6 uses
+**`isImageAttachment`** · `src/frontend/features/conversation/attachments.ts:5-7` · function · ×5 files · ×8 uses
 
 ```ts
 export function isImageAttachment(a: Attachment): boolean

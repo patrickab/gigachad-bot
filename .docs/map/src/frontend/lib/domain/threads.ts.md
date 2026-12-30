@@ -108,7 +108,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×19 | ×47 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:225` |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×18 | ×94 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×18 | ×95 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
 | [`ModelRef`](#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:78` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:75` |
 | [`Harness`](#interface-Harness) | type | ×8 | ×10 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:48` |
@@ -223,7 +223,7 @@ A thread as lists and headers show it.
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×18 files · ×94 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:184-205` · type · ×18 files · ×95 uses
 
 ```ts
 export type ThreadItem

@@ -100,7 +100,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Attachment`](#interface-Attachment) | interface | ×26 | ×105 |  | `src/frontend/lib/domain/types.ts:14-33` |
+| [`Attachment`](#interface-Attachment) | interface | ×26 | ×113 |  | `src/frontend/lib/domain/types.ts:14-33` |
 | [`Message`](#interface-Message) | type | ×15 | ×89 |  | `src/frontend/lib/domain/types.ts:120-127` |
 | [`ModelsResponse`](#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:137` |
 | [`PlotFigure`](#interface-PlotFigure) | interface | ×8 | ×12 | Plotly figure JSON as `fig.to_json()` writes it. | `src/frontend/lib/domain/types.ts:43-47` |
@@ -123,7 +123,7 @@ Facts:
 
 <a id="interface-Attachment"></a>
 
-**`Attachment`** · `src/frontend/lib/domain/types.ts:14-33` · interface · ×26 files · ×105 uses
+**`Attachment`** · `src/frontend/lib/domain/types.ts:14-33` · interface · ×26 files · ×113 uses
 
 ```ts
 export interface Attachment

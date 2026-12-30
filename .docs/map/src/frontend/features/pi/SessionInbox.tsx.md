@@ -2,25 +2,30 @@
 
 The sidebar's inbox: agent sessions that need attention or are recent, grouped, with rename and archive.
 
-Brings the sessions that need attention to the front of the sidebar without a search: waiting, unread, running, pinned, with factory work or unmerged work, or changed within the last hour. A click opens the session's thread.
+It brings the sessions that need attention to the front of the sidebar without a search. A click opens the session's thread, and the composer steps through sessions in the same order.
 
 Consumes:
-- The shared session list and its live statuses
+- The shared session list, its live statuses and the threads with subagents at work
 - Each listed session's workspace state, the unmerged threads and the factory work of supervising sessions
 - The front tab, to mark its session and to leave it when that session is archived
 
 Provides:
-- An inbox section grouped into Needs you, Running, Pinned and Recent that renders nothing while no session is due and no error is shown
+- An inbox grouped into Needs you, Running, Pinned and Recent that renders only its confirm dialog while no session is due and no error is shown
+- The same rows in the same order, read from what is already held, for stepping to the next or previous session
 
 Invariants:
 - A session being archived is hidden at once and released when the list reports it archived or the archiving fails, so one restored later shows again
 
 State:
 - The sessions being archived and the row being renamed, in the component
+- Which groups are shut, stored on the device
 
 Facts:
-- Every listed row watches its thread's workspace, so each row of a thread with a workspace polls the backend on its own while the page is visible
-- Unmerged work keeps a session listed however old it is, until merged or archived
+- A session is listed when it is pinned, waiting, unread, at work (turn, review, merge, waves, subagents), has a failed merge or unmerged work, or changed within the last hour
+- Needs you holds sessions waiting for an answer, then failed turns or failed merges that are not running; reviews, merges, waves and subagents count as Running
+- Unread is no group of its own: an unread idle session stands in Pinned or Recent
+- Every listed row watches its thread's workspace, so rows with a workspace poll on their own
+- A row being renamed keeps its group, else its remount would lose the typed text
 - Within a group the order is the session list's own
 - Archiving a session with unmerged work asks first
 

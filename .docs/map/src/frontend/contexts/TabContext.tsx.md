@@ -2,7 +2,7 @@
 
 Defines what a workspace tab is and can show, and hands the current tab to the components inside it.
 
-A tab always holds a chat and can hold one item over it, such as a canvas, document, agent thread, factory board or plugin page. Surfaces read their tab here, and helpers of this file build the items for agent threads and files; other items are built by the code that opens them. The app's chrome (sidebar, pickers) gets the tab in front through a context of its own.
+A tab always holds a chat and can hold one item over it, such as a document, agent thread, factory board, changelog or a registered view. Surfaces read their tab here, and helpers build the items for agent threads and files; the app's chrome gets the tab in front through a context of its own.
 
 Consumes:
 - Tab values and actions supplied by the tab manager
@@ -10,25 +10,25 @@ Consumes:
 - The history file's name, which names a saved chat's project
 
 Provides:
-- The model of a tab and its items, with the mapping from item kind to surface
+- The model of a tab and its items, with the mapping from each item kind to its surface
+- A `view` item kind for any registered view without a surface of its own
 - The project of a tab's chat, apart from the project of the item over it
 - Builders for agent thread and file items
-- The enclosing tab, or in the chrome the tab in front; the enclosing tab's id alone is also offered, null in the chrome
-- The rule for whether a tab is on screen (in front or previewed by the tab picker), which streamed rendering and the folder diff's polling pause on, while factory polling pauses unless the tab is in front; a view outside a tab always counts as shown
+- The enclosing tab, or in the chrome the tab in front
+- Whether a tab or a view's content can be seen, which streaming and polling pause on
 - A way to mark a tab as worked in, which orders the tab picker
 
 Invariants:
 - A tab never reads the chrome's context: a shared context would re-render every tab on each switch
 - Tabs stay mounted in the background, so key listeners must check that their tab is active
-- Whoever makes a tab show its chat again sets its project to the chat's; whoever creates a tab sets `chatProjectSlug`
+- A new item kind needs an entry in the surface mapping here
 
 Facts:
-- `chatProjectSlug` counts only for an unsaved chat: a saved chat's project is read from its history file, so read either through `chatProjectOf`
-- While an item is shown, `projectSlug` is the item's project, which a chat mounted beneath it also reads
-- The meaning of an item's `path` depends on its kind: a `plugin` item holds its plugin's name and the project in `projectSlug`, a `factory` item `<repo>` or `<task id>@<repo>` (built in `features/factory/items.ts`; the comment on `path` here says `<repo>/<task id>`, which is wrong), a `diff` or `changelog` item a mounted directory
+- `chatProjectSlug` counts only for an unsaved chat: read the chat's project through `chatProjectOf`
+- The meaning of an item's `path` depends on its kind: a `factory` item holds `<repo>` or `<task id>@<repo>` (features/factory/items.ts), so the comment here saying `<repo>/<task id>` is wrong; a `diff` or `changelog` item a mounted directory; a `view` item its view's path
 - A hidden item is still held: the chat merely covers it
-- An agent item with a session id instead of a thread is a legacy form: its surface rewrites it to the session's thread, or shows a read-only transcript when no thread is listed for the session
-- A renamed workbench file keeps its original path as `sessionKey`, so its editor session goes on
+- An agent item with a session id instead of a thread is a legacy form that its surface rewrites
+- A renamed workbench file keeps its original path as `sessionKey`
 
 ## Directory
 
@@ -71,6 +71,7 @@ Facts:
 - [`src/frontend/features/chat/useSeedModel.ts`](../features/chat/useSeedModel.ts.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../features/conversation/composer/DrawingCanvas.tsx.md)
+- [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../features/conversation/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/conversation/useAttachmentLabel.ts`](../features/conversation/useAttachmentLabel.ts.md)
 - [`src/frontend/features/conversation/useConversationRecording.ts`](../features/conversation/useConversationRecording.ts.md)
 - [`src/frontend/features/editor/DockedViews.tsx`](../features/editor/DockedViews.tsx.md)
@@ -123,7 +124,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](#interface-useTabActive) | function | ×30 | ×32 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
+| [`useTabActive`](#interface-useTabActive) | function | ×31 | ×33 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:160-162` |
 | [`WorkspaceItem`](#interface-WorkspaceItem) | interface | ×25 | ×50 |  | `src/frontend/contexts/TabContext.tsx:13-45` |
 | [`useTab`](#interface-useTab) | function | ×18 | ×21 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:153-157` |
 | [`threadItem`](#interface-threadItem) | function | ×9 | ×9 |  | `src/frontend/contexts/TabContext.tsx:69-71` |
@@ -154,7 +155,7 @@ Facts:
 
 <a id="interface-useTabActive"></a>
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×30 files · ×32 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:160-162` · function · ×31 files · ×33 uses
 
 ```tsx
 export function useTabActive(): boolean

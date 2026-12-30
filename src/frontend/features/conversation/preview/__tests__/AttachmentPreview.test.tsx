@@ -32,3 +32,21 @@ it("shows an image only while its tab is in front", () => {
   expect(screen.getByRole("dialog")).toBeInTheDocument()
   expect(onClose).not.toHaveBeenCalled()
 })
+
+it("walks its images with the arrow keys and stops at both ends", () => {
+  const images = [image, { ...image, name: "second.png", url: "/second.png" }]
+  const onSelect = vi.fn()
+  const { rerender } = render(<AttachmentPreview attachment={images[0]} onClose={vi.fn()} browsing={{ images, onSelect }} />)
+  fireEvent.keyDown(window, { key: "ArrowLeft" })
+  fireEvent.keyDown(window, { key: "ArrowRight" })
+  expect(onSelect.mock.calls).toEqual([[images[1]]])
+  rerender(<AttachmentPreview attachment={{ ...images[1] }} onClose={vi.fn()} browsing={{ images, onSelect }} />)
+  fireEvent.keyDown(window, { key: "ArrowRight" })
+  fireEvent.keyDown(window, { key: "ArrowLeft" })
+  expect(onSelect.mock.calls).toEqual([[images[1]], [images[0]]])
+  // A field over the image keeps its caret keys
+  const field = document.body.appendChild(document.createElement("input"))
+  expect(fireEvent.keyDown(field, { key: "ArrowLeft" })).toBe(true)
+  field.remove()
+  expect(onSelect).toHaveBeenCalledTimes(2)
+})

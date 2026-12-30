@@ -23,12 +23,14 @@ Facts:
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../../contexts/SettingsContext.tsx.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentView.tsx`](AttachmentView.tsx.md)
 - [`src/frontend/features/conversation/preview/NeovimAttachment.tsx`](NeovimAttachment.tsx.md)
 - [`src/frontend/features/conversation/useAttachmentLabel.ts`](../useAttachmentLabel.ts.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../editor/FilePanel.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -40,18 +42,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:73-81` |
+| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:118-128` |
+| [`ImageBrowsing`](#interface-ImageBrowsing) | interface | ×0 | ×0 | The images the preview of one of them browses, in the order the arrow keys walk them. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:67-70` |
 
 <a id="interface-AttachmentPreview"></a>
 
-**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:73-81` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:118-128` · function · ×3 files · ×3 uses
 
 ```tsx
-export function AttachmentPreview({ attachment, onClose, onContentChange }: {
+export function AttachmentPreview({ attachment, onClose, onContentChange, browsing }: {
   attachment: Attachment | null
   onClose: () => void
   onContentChange?: ContentChange
+  browsing?: ImageBrowsing
 })
 ```
 
 Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment.
+
+<a id="interface-ImageBrowsing"></a>
+
+**`ImageBrowsing`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:67-70` · interface · ×0 files · ×0 uses
+
+```tsx
+export interface ImageBrowsing
+```
+
+The images the preview of one of them browses, in the order the arrow keys walk them.

@@ -439,3 +439,22 @@ describe("an ended background process's row", () => {
     expect(screen.queryByRole("button", { name: /agent-sleep/ })).toBeNull()
   })
 })
+
+describe("ThreadTranscript image preview", () => {
+  it("walks from a tool's image back to an earlier sent one with the arrows, past plot images", () => {
+    const image = (name: string) => ({ url: `data:image/png;base64,${name}`, mimeType: "image/png" })
+    const shot = (callId: string, toolName: string, name: string): ThreadItem =>
+      ({ kind: "toolCall", itemId: callId, callId, toolName, args: {}, result: { content: "", isError: false, images: [image(name)] } })
+    render(<ThreadTranscript fileLinks={fileLinks} transcript={transcriptOf([
+      { kind: "user", itemId: "u0", text: "Look", images: [image("sent")], contextLabels: [] },
+      shot("plot", "show_plot", "plot"),
+      { kind: "user", itemId: "u1", text: "Again", images: [], contextLabels: [] },
+      shot("shot", "browser", "screenshot"),
+    ])} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "browser-1" }))
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" })
+
+    expect(screen.getByRole("dialog").querySelector("img")?.getAttribute("src")).toBe(image("sent").url)
+  })
+})

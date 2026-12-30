@@ -1,12 +1,16 @@
 # `src/frontend/components/ui/snap-view/defineSnapView.ts`
 
-Registry of the kinds of floating views, through which a feature defines and opens its view.
+Registry of view kinds that float, dock or fill a tab, through which a feature defines and opens its view.
+
+A feature describes its view once here; windows, the sidebar, the side panel and tabs then show it without the app shell knowing the feature. A kind with a sidebar tool is a mode with its own list in the left sidebar.
 
 Consumes:
 - The open views registry
 
 Provides:
-- Definition of a view kind, its lookup, its tab item, opening it as a window and the ordered sidebar tools
+- Definition and lookup of a view kind and opening it as a window
+- The tab item of a view: the kind's own, else a `view` item when it can render, else none
+- The kinds that are sidebar tools, in button order, each scoped to app, project or settings
 
 Invariants:
 - A kind name is unique and stable, as it is stored with every open view
@@ -14,6 +18,9 @@ Invariants:
 
 State:
 - The defined kinds, in a module map
+
+Facts:
+- `showsFile: false` must be set where a view's path is no file, else moved and deleted files are matched against it
 
 ## Directory
 

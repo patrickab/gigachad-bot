@@ -19,6 +19,8 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   uploadFile: vi.fn(async (_chatId: string, file: File) => ({ name: file.name, mime: file.type, url: `/uploads/${file.name}` })),
+  // Never answers, so whatever waits for a reference read stays undone
+  attachReference: vi.fn(() => new Promise<never>(() => {})),
 }))
 // Most of what this file would import
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
@@ -598,6 +600,21 @@ describe("ChatInput attachments of one name", () => {
     const sentNames = Object.fromEntries(sentAttachments(onSend).map(({ url, name }) => [url, name]))
     expect(sentNames).toEqual({ [stored.url]: "notes.md", [reference.url]: "notes (2).md" })
     expect(sentAttachments(onSend)).toHaveLength(2)
+  })
+})
+
+describe("ChatInput image browsing", () => {
+  it("shows the next draft image at once, without reading a referenced one again", () => {
+    const uploaded: Attachment = { name: "a.png", mime: "image/png", url: "/att/a.png", active: true }
+    const referenced: Attachment = { name: "b.png", mime: "image/png", url: "/raw/docs/b.png", vaultPath: "/docs/b.png", active: true }
+    const ref = { current: null as ChatInputHandle | null }
+    render(<ChatInput ref={ref} chatId="c1" onSend={() => {}} />)
+    act(() => [uploaded, referenced].forEach((attachment) => ref.current?.addAttachment(attachment)))
+
+    fireEvent.click(screen.getByRole("button", { name: "Preview a.png" }))
+    fireEvent.keyDown(window, { key: "ArrowRight" })
+
+    expect(screen.getByRole("dialog").querySelector("img")?.getAttribute("src")).toContain(referenced.url)
   })
 })
 

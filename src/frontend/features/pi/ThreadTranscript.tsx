@@ -193,6 +193,14 @@ function toolImagesOf(item: ThreadItem): ThreadImage[] {
 
 const isPlotCall = (item: ThreadItem) => item.kind === "toolCall" && toolBaseName(item.toolName) === PLOT_UI_PART_TOOL
 
+/** Every image of `items` shown as a tile, in their order: those sent and those tools returned. */
+function sessionImages(items: readonly ThreadItem[]): Attachment[] {
+  return imageAttachments(items.flatMap((item) => {
+    if (item.kind === "user") return item.images
+    return isPlotCall(item) ? [] : toolImagesOf(item)
+  }))
+}
+
 /**
  * `items` without the pruned ones whose summary is closed, except calls with images, of which only the images show.
  * `pruned` holds the state of every pruned item.
@@ -595,7 +603,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
         )}
         footer={<>
           {renderFoldRows(null)}
-          <AttachmentPreview attachment={preview} onClose={() => setPreview(null)} />
+          <AttachmentPreview attachment={preview} onClose={() => setPreview(null)} browsing={preview ? { images: sessionImages(items), onSelect: setPreview } : undefined} />
         </>}
         paddingBottom={paddingBottom}
         onColumnChange={onColumnChange}

@@ -4,7 +4,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { uploadFile, attachReference, objectUrlOf, releaseObjectUrl } from "@/lib/client"
-import { attachmentText, readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/conversation/attachments"
+import { attachmentText, isImageAttachment, readReferences, saveAttachmentEdit, withReferenceRead } from "@/features/conversation/attachments"
 import type { Attachment } from "@/lib/domain/types"
 import { describeError } from "@/lib/utils"
 import { createDraftStore, useDraftValue } from "./draftStore"
@@ -183,6 +183,8 @@ export function useDraftAttachments(chatId: string, slug: string | null, draftKe
     chooseExtraction,
     preview: attachments.find((a) => a.name === previewName) ?? null,
     openPreview,
+    // Selects at once, unlike `openPreview`: an image is never edited, and a later read would undo further presses
+    imageBrowsing: { images: attachments.filter(isImageAttachment), onSelect: (image: Attachment) => setPreviewName(image.name) },
     closePreview: () => setPreviewName(null),
     /** Save an edit of the previewed attachment, undefined while none is open. */
     editPreview: previewName == null ? undefined : (content: string, base?: string) => edit(previewName, content, base),

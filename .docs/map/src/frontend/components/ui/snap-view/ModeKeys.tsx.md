@@ -1,6 +1,16 @@
 # `src/frontend/components/ui/snap-view/ModeKeys.tsx`
 
-The keyboard of the modes: Alt and a letter enters or leaves one, arrows walk its list, Escape steps out.
+Handles the modes' keyboard: Alt and a letter toggles one, arrows walk its list, Escape steps out.
+
+Consumes:
+- The sidebar tool kinds with their Alt keys and the mode operations
+
+Provides:
+- Focus moves into the mode's list on opening and returns to where it was on leaving
+- One Escape does the first that applies: uncover the center, close the front tab's stage view, leave the mode, step out of the tab's item
+
+Facts:
+- Escape is left alone when a menu, dialog, field or running turn took it first, or when it comes from a floating window
 
 ## Directory
 

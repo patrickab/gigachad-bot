@@ -2,25 +2,26 @@
 
 Connects the app's one sidebar to the tab in front, kept apart from the chat so streaming never re-renders it.
 
-It gathers what the sidebar and its settings menu need from the front tab, the settings and the shared prompt list. It also decides what covers the navigation: a view docked in the sidebar, or the content of a view in front that has taken the sidebar over, such as a diff with its changed files.
+It gathers what the sidebar and its settings menu need from the front tab, the settings and the shared prompt list. It also decides what covers the navigation: a view docked in the sidebar, or the content of a view in front that has taken the sidebar over.
 
 Consumes:
 - The tab context, which in the app's frame means the tab in front
 - The shared prompt list of the data layer
 - The Neovim setting and the user's host access
 - The view docked in the sidebar, and the claim of a view that takes the sidebar over
+- The scheduled-tasks view, which the settings menu enters as a mode
 
 Provides:
-- A sidebar that is memoized in this wrapper, so it re-renders when the front tab changes, not with another tab's changes
+- A sidebar memoized in this wrapper, so it re-renders when the front tab changes, not with another tab's changes
 - The LaTeX and Markdown workbench is offered only with Neovim enabled and host access
-- A takeover shows above a docked view, and only while its claim is covering: otherwise the docked view or the navigation shows
+- A takeover shows above a docked view only while its claim is covering
 
 Invariants:
 - The callbacks among the props stay stable across a streaming reply: the memoization depends on it
 
 Facts:
 - A docked view stays mounted, only hidden, while a takeover covers it
-- The memo sits here and not on the sidebar itself; the stale `useEffectEvent` closures its comment gives as the reason are a fault of React 19.2, the app runs React 19.3.1
+- The memo sits here and not on the sidebar itself because of stale `useEffectEvent` closures in React 19.2, as its header comment says
 - A chat reveal marks a question only when it belongs to the front tab's chat
 
 ## Directory
