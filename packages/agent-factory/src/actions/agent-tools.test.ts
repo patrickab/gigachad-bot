@@ -64,6 +64,20 @@ describe("role tools", () => {
     expect(answer).toMatchObject({ isError: false, text: expect.stringContaining(basename(repo)) });
   });
 
+  test.each([
+    ["a wave's reviewer", reviewerValues("wave-1", "task-1", null)],
+    ["a workspace's reviewer", { FACTORY_REVIEW_WORKSPACE: "workspace-1" }],
+  ])("map_read reads the map of the folder %s works in", async (_reviewer, values) => {
+    const repo = makeRepo();
+    const answer = await call({ FACTORY_AGENT_ROLE: "reviewer", ...values }, "map_read", {}, repo);
+    expect(answer).toMatchObject({ isError: false, text: expect.stringContaining(basename(repo)) });
+  });
+
+  test("map_read refuses a role without the tool", async () => {
+    const answer = await call({ FACTORY_AGENT_ROLE: "committer" }, "map_read", {}, makeRepo());
+    expect(answer.isError).toBe(true);
+  });
+
   type Orchestrator = {
     run(name: string, params: Record<string, unknown>, cwd?: string): ReturnType<typeof call>;
     check(params: unknown): Promise<void>;

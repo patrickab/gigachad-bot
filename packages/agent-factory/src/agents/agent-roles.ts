@@ -142,7 +142,7 @@ const PLANNER_TOOLS = {
 } satisfies RoleTools;
 const REVIEWER_TOOLS = {
   actions: [],
-  factoryTools: ["read_diff", "app", "browser", "report_finding", "notify_supervisor", "intercom", "submit_verdict"],
+  factoryTools: ["read_diff", "map_read", "app", "browser", "report_finding", "notify_supervisor", "intercom", "submit_verdict"],
   get otherTools(): string[] {
     return agentDefinition("reviewer").layers.tools;
   },
@@ -162,11 +162,12 @@ export const ROLES = {
     tools: EDITING_TOOLS,
   },
   reviewer: {
-    system: [PROMPT_REVIEWER, ...READ_ONLY_SHELL, PROMPT_HAND_OVER, ROLE_PROMPT, REPOSITORY_RULES],
+    system: [PROMPT_REVIEWER, PROMPT_MAP, ...READ_ONLY_SHELL, PROMPT_HAND_OVER, ROLE_PROMPT, REPOSITORY_RULES],
     firstMessages: {
       reviewer: [
         MAP_INDEX,
         TASK_MAP_VIEWS,
+        MAP_READ_LINE,
         { input: "contracts" },
         { input: "request", heading: "## The task's request" },
         { input: "followUps", heading: "## The supervisor's messages to the task (part of the task: they win over the request where they differ)" },
@@ -178,6 +179,7 @@ export const ROLES = {
       "reviewer-fit": [
         MAP_INDEX,
         TASK_MAP_VIEWS,
+        MAP_READ_LINE,
         { input: "contracts" },
         { input: "goal", heading: "## The wave's goal" },
         { input: "request", heading: "## The wave's request" },
