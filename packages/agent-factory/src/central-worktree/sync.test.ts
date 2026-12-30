@@ -591,6 +591,8 @@ describe("workspaces, sources and what a sync tells", () => {
     const landing = await openOn(repo);
     const other = await openOn(repo);
     writeFileSync(join(landing.path, "b.txt"), "b\n");
+    // Without a stored message the landing would be refused.
+    await callAction("workspaces.commitMessage", { id: landing.id, message: "Add b.txt" });
 
     await callAction("workspaces.land", { id: landing.id });
     await until(() => holds(other.path, "b.txt"), 60_000);

@@ -513,7 +513,8 @@ describe("a coder's messages to its orchestrator", () => {
     // Told already, so that no handoff wakes the orchestrator.
     await appendWaveEvent(WAVE(), { kind: "told", count: 0, handoffs: ["a", "b"] });
     await messageClient.postMessage({ kind: "message", ...coderToOrchestrator("b"), text: "LAST-WORD" });
-    await turnsSettled(1);
+    // The `told` above and the turn's own.
+    await turnsSettled(2);
     await lookTwice();
     expect(turnPrompts()).toHaveLength(1);
     expect(turnPrompts()[0]).toContain("LAST-WORD");
@@ -532,7 +533,8 @@ describe("a coder's messages to its orchestrator", () => {
       const judged = spyOn(messageClient, "pendingMessages").mockImplementation(async (post) => (await pendingMessages(post)).map((pending) => ({ ...pending, isLateReturn })));
       try {
         await messageClient.postMessage({ kind: "message", ...coderToOrchestrator("b"), text: "CAME-BACK" });
-        if (!isLateReturn) await turnsSettled(1);
+        // The `told` above and the turn's own.
+        if (!isLateReturn) await turnsSettled(2);
         await lookTwice();
         expect(turnPrompts()).toHaveLength(isLateReturn ? 0 : 1);
       } finally {

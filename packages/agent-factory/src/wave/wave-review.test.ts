@@ -620,7 +620,8 @@ describe("the message of the commit a wave leaves", () => {
 
     process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "", commit: COMMIT });
     await callAction("waves.retry", { id: WAVE() });
-    await runWave(WAVE());
+    // The retry starts the runner: a second one beside it would collide on the review folder.
+    await runners.ended();
     expect((await getWave()).stage).toBe("merged");
     expect(messageOf(repo)).toStartWith(COMMIT.title);
   }, 30_000);
