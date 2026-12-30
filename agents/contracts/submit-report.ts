@@ -1,4 +1,4 @@
-/** What a scout or an explainer ends its run with: its report. */
+/** What a scout ends its run with: its report. */
 import { obj, str, type Static } from "harness-bridge/schema";
 import type { AgentContract } from "./contract.ts";
 

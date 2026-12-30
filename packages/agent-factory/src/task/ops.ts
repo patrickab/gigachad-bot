@@ -8,6 +8,8 @@
  *   `central-worktree/` (push, then `hooks.after_land`), and the push's line is recorded as `factory-push`; a wave's task is not.
  *   A hook that does not start leaves the task `done`, its reason says why. So does an unreadable task record: the
  *   landing is still published, naming no session
+ * - Such a landing is also recorded in the record of landed commits (`base/landed-commits.ts`); a failed write leaves the
+ *   task `done`, its reason says why
  * - Its merge renders the module map into the landing commit (`MergeInput.renderFailed`); a failed render lands without it, the reason says why
  * - The start records the main checkout's `git status`: a round without a change compares against it, so work a coder
  *   left in the main checkout blocks the task instead of ending it done
@@ -22,6 +24,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
 import { changelogText, commitMessageFallback } from "./commitmsg.ts";
+import { recordLandedCommits } from "../base/landed-commits.ts";
 import { loadTaskFiles, type FactoryConfig, type TaskFiles } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
 import { coderFirstMessage, refusesDone, storedStartPayload } from "./launch.ts";
@@ -479,7 +482,6 @@ async function withLandHook(deps: RecordingDeps, current: Snapshot, drafts: Draf
   let landedDrafts = drafts;
   try {
     if ((await deps.wave()) !== null) return drafts;
-    const { config } = await taskFiles(deps, current.task);
     const { primary } = await primaryCheckout(deps.session.runner.cleanup, deps.cwd);
     const branch = current.task.mainBranch;
     if (renderFailure !== null) landedDrafts = withDoneFailure(landedDrafts, renderFailure);
@@ -488,6 +490,13 @@ async function withLandHook(deps: RecordingDeps, current: Snapshot, drafts: Draf
       landedDrafts = withDoneFailure(landedDrafts, `the landing names no session, the task's record cannot be read: ${errorText(error)}`);
       return undefined;
     });
+    try {
+      // Before the hook starts, so that it finds the record.
+      await recordTaskLanding(primary, branch, commit, record);
+    } catch (error) {
+      landedDrafts = withDoneFailure(landedDrafts, `who made the landed commit ${commit} is not recorded: ${errorText(error)}`);
+    }
+    const { config } = await taskFiles(deps, current.task);
     const origin = record?.origin ?? null;
     const gates = taskMergeGates(config, current.task.settings, false);
     const { push, hookError } = await publishLanding(primary, branch, commit, { config, env: process.env, origin, gates });
@@ -497,6 +506,12 @@ async function withLandHook(deps: RecordingDeps, current: Snapshot, drafts: Draf
   } catch (error) {
     return withDoneFailure(landedDrafts, `hooks.after_land did not start for the landed commit ${commit}: ${errorText(error)}`);
   }
+}
+
+/** Records who made the `commit` that a task outside a wave landed on `target`. */
+function recordTaskLanding(repo: string, target: string, commit: string, task: TaskRecord | undefined): Promise<void> {
+  const coders = task === undefined ? [] : [{ task: task.id, session: task.sessionId }];
+  return recordLandedCommits([{ commit, repo, target, kind: "task", plan: null, waves: [], goals: [], orchestrator: null, coders, originals: [] }]);
 }
 
 /** `drafts` with `failure` appended to the reason of their `done` state. */

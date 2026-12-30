@@ -1,7 +1,7 @@
 /**
  * The map parts of a launch context, from the `repo-map` package's index and views, with the directories whose views
  * they deliver for the map-use log (`deliveredUses`, `map-use.ts`; the index counts as no delivery):
- * - `goalMap` (orchestrator, architect, planner): the index of directories only, and views chosen by the goal; its
+ * - `goalMap` (orchestrator, architect): the index of directories only, and views chosen by the goal; its
  *   `full` views hold the interface lists unless the caller leaves them out, as the orchestrator does:
  *   - findings named by number with file evidence: `description` views, within a token budget, of the directories named
  *     outside the Constraints sections, then of the evidence

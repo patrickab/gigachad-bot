@@ -9,7 +9,7 @@
  *   (repository target -> plan -> wave -> task worktree)
  * - central branch, of three kinds:
  *   - `plan`: collects the plan's waves
- *   - `wave`: collects the wave's tasks; its target is a plan's central branch or the repository's target
+ *   - `wave`: collects the wave's tasks; its target is its plan's central branch, without a plan the repository's target
  *   - `chat`: belongs to a chat's workspace, whose agents work on it directly
  * - central worktree: the checkout of a central branch, when it has one
  * - task worktree: the checkout of a task's branch. It is no central branch: its rounds and its merge stay in `task/`
@@ -98,16 +98,21 @@ export interface CentralRules {
   syncMergesIn: "branch" | "worktree";
   /**
    * What of the branch the target gets.
-   * - `merge-commit` (plan, wave): a merge commit of the target's former tip and the branch's last commit, made also when no
-   *   file differs, so the target's first-parent history shows one entry per landing. Agents, waves that build on it and other repositories hold the
-   *   branch's commits, so none is rewritten: a moved target is merged in, and who holds them merges the target without a
-   *   conflict on them
+   * - `clean-history` (plan, wave without a plan): one commit per goal and above them a merge commit of the target's former
+   *   tip and the last of them, or that one commit alone without goals, as a wave has none (`cleanLandingCommits`). So the
+   *   target's history shows no work in between. The factory's git takes the branch's own commits for merged all the same
+   * - `merge-commit` (wave of a plan): a merge commit of the target's former tip and the branch's last commit, since the
+   *   plan's branch is worked on by its real commits until it lands itself
+   *
+   *   Either is made also when no file differs, so the target's first-parent history shows one entry per landing. Agents,
+   *   waves that build on the branch and other repositories hold its commits, so none is rewritten: a moved target is
+   *   merged in, and who holds them merges the target without a conflict on them
    * - `committed-worktree` (chat): one commit of the central worktree with its uncommitted changes, which its agents need
    *   not commit
    *
    * A plan or wave with uncommitted changes in the landing's folder does not land: they are somebody else's.
    */
-  landsAs: "merge-commit" | "committed-worktree";
+  landsAs: "clean-history" | "merge-commit" | "committed-worktree";
   /**
    * Which gates a landing passes in the merge queue and, merged with another host's landing, before its push, and so when the landed commit counts as green.
    * - `merge-gates` (plan, wave): the full suite, not again on the commit it passed on before. The landed commit is green
@@ -131,12 +136,13 @@ export interface CentralRules {
   publishesOn: LandingTargets;
 }
 
+/** The rules by kind; a wave of a plan has `PLAN_WAVE_RULES` instead. */
 export const RULES: Record<CentralKind, CentralRules> = {
   plan: {
     checkout: "own-worktree",
     openWorkAtCleanUp: "refuse",
     syncMergesIn: "branch",
-    landsAs: "merge-commit",
+    landsAs: "clean-history",
     landingGates: "merge-gates",
     rendersMap: "every-target",
     publishesOn: "every-target",
@@ -145,7 +151,7 @@ export const RULES: Record<CentralKind, CentralRules> = {
     checkout: "none",
     openWorkAtCleanUp: "none",
     syncMergesIn: "branch",
-    landsAs: "merge-commit",
+    landsAs: "clean-history",
     landingGates: "merge-gates",
     rendersMap: "default-branch",
     publishesOn: "default-branch",
@@ -160,6 +166,8 @@ export const RULES: Record<CentralKind, CentralRules> = {
     publishesOn: "default-branch",
   },
 };
+
+export const PLAN_WAVE_RULES: CentralRules = { ...RULES.wave, landsAs: "merge-commit" };
 
 export interface CentralSync {
   /** The central branch's tip after the sync; unchanged when nothing merged. */

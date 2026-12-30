@@ -13,7 +13,7 @@ export const RESOLVED_SETTINGS: FactoryResolvedSettings = {
   outputReportTokens: 0,
   outputStopTokens: 0,
   models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" },
-  roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" },
+  roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small" },
 }
 
 /** A running task in `/git/repo`, whole and its row in one. */

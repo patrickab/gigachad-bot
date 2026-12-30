@@ -190,6 +190,7 @@ describe("landFinishedPlan and the plan's medium findings", () => {
     const servingId = crypto.randomUUID();
     const base = git(repo, "rev-parse", open.branch);
     await createWave(declaration(servingId, { repo, tag: "p/b", plan: store, title: "feat: b", branch: "p-b", target: open.branch, base, origin: null, createdAt: new Date().toISOString(), specifications: [unserved] }));
+    await appendWaveEvent(servingId, { kind: "merge", from: base, to: base });
     await appendWaveEvent(servingId, { kind: "stage", stage: "merged", reason: null });
     await land(servingId);
     expect((await readPlanState(store))!.stage).toBe("landed");

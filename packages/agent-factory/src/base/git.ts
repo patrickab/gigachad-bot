@@ -204,10 +204,10 @@ export async function treeWithPathsOf(exec: Exec, repo: string, tree: string, co
 }
 
 /**
- * The tree of `theirs` merged into the commit `ours` from `mergeBase`, without a conflict: `ours`' lines where both
+ * The tree of `theirs` merged into the commit `ours` from `mergeBase` (as in `mergeTrees`), without a conflict: `ours`' lines where both
  * conflict, and `ours`' whole file where one side deleted it, which preferring lines does not settle.
  */
-export async function mergePreferringOurs(exec: Exec, repo: string, mergeBase: string, ours: string, theirs: string): Promise<string> {
+export async function mergePreferringOurs(exec: Exec, repo: string, mergeBase: string | null, ours: string, theirs: string): Promise<string> {
   const { tree, conflicts } = await mergeTrees(exec, repo, mergeBase, ours, theirs, { prefersOurs: true });
   return conflicts.length === 0 ? tree : treeWithPathsOf(exec, repo, tree, ours, conflicts);
 }

@@ -14,7 +14,7 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
-import { waveCommitMessage, waveCommitsRef } from "./wave-review.ts";
+import { landingCommitPath, waveCommitMessage, waveCommitsRef } from "./wave-review.ts";
 import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, declaration, eachWave, expectLandedAsOne, forgetLanding, getWave, goalWave, REVIEWER, sessionPath, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { handOverEntry } from "../task/core-test-kit.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
@@ -62,10 +62,13 @@ function standInFinalReview(outcome: Partial<reviews.FinalReviewRun> = {}, act: 
 
 const REJECTED: Partial<reviews.FinalReviewRun> = { verdict: "rejected", findings: [{ id: "f1", file: "x.txt", line: 1, severity: "high", claim: "x is wrong", failing_scenario: null, fix: null }] };
 
-/** The wave's landing succeeds without touching git: its target does not move. */
+/** The wave's landing answers a commit on its target without moving that. */
 function standInLanding(): void {
-  const landed: merges.MergeOutcome = { gates: [], result: { kind: "merged", merge: { ok: true, commit: null, error: null, depsSynced: false } } };
-  standIns.push(spyOn(merges, "mergeTask").mockResolvedValue(landed));
+  const standIn = async ({ root, task }: merges.MergeInput): Promise<merges.MergeOutcome> => {
+    const commit = git(root, "commit-tree", "HEAD^{tree}", "-p", task.mainBranch, "-m", "landed");
+    return { gates: [], result: { kind: "merged", merge: { ok: true, commit, error: null, depsSynced: false } } };
+  };
+  standIns.push(spyOn(merges, "mergeTask").mockImplementation(standIn));
 }
 
 describe("the wave runner", () => {
@@ -526,7 +529,7 @@ describe("the wave runner", () => {
     await runWave(WAVE());
     const wave = await getWave();
     expect([wave.stage, wave.reviews]).toEqual(["merged", []]);
-    expect(git(repo, "log", "--format=%s", "main")).toContain("feat: add b");
+    expect(git(repo, "log", "-1", "--format=%b", "main")).toBe("- feat: Task a");
     expect((await lookPiSlots()).slots).toHaveLength(1);
   }, 30_000);
 
@@ -956,15 +959,11 @@ test("a wave is held until its upstream in another plan merged there; without th
 test("a merge whose earlier landing cannot be looked up does not land a second time and says why; the retry finds that landing", async () => {
   const repo = await waveRepo();
   await approveBranch(repo);
-  for (const stage of ["reviewing", "merging"] as const) await appendWaveEvent(WAVE(), { kind: "stage", stage, reason: null });
-  // What a runner leaves that died right after the target moved.
-  const ref = waveCommitsRef({ id: WAVE(), tag: TAG });
-  git(repo, "update-ref", ref, BRANCH);
-  git(repo, "merge", "--quiet", "--no-ff", "-m", "feat: Wave one", BRANCH);
+  await runWave(WAVE());
+  forgetLanding();
   const landed = git(repo, "rev-parse", "main");
-  const refPath = join(repo, ".git", ref);
-  const waveTip = readFileSync(refPath, "utf8");
-  writeFileSync(refPath, `${"d".repeat(40)}\n`);
+  git(repo, "branch", BRANCH, waveCommitsRef({ id: WAVE(), tag: TAG }));
+  writeFileSync(landingCommitPath(WAVE()), "d".repeat(40));
 
   await runWave(WAVE());
 
@@ -972,7 +971,7 @@ test("a merge whose earlier landing cannot be looked up does not land a second t
   expect([blocked.stage, blocked.reason, blocked.detail]).toEqual(["blocked", "infra", expect.stringContaining("earlier landing")]);
   expect(git(repo, "rev-parse", "main")).toBe(landed);
 
-  writeFileSync(refPath, waveTip);
+  writeFileSync(landingCommitPath(WAVE()), landed);
   await callAction("waves.retry", { id: WAVE() });
   await until(async () => (await getWave()).stage === "merged", 20_000);
   expect(git(repo, "rev-parse", "main")).toBe(landed);

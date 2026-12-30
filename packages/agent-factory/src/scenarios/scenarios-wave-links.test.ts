@@ -85,11 +85,18 @@ scenario(
     const initialCommit = c.git("rev-list", "--max-parents=0", "main");
     expect(c.git("rev-list", "--first-parent", "main").split("\n")).toEqual([second.landed!.commit, first.landed!.commit, initialCommit]);
 
-    // Each wave stands once in the target's history: the commit of its task and the merge into its plan.
+    // Each goal stands once in the target's plain history, below its plan's merge commit, and no other commit does.
+    // Both carry the messages as they were handed over.
     const titles = [UPSTREAM, SLOW, DEPENDENT].sort();
-    const commitTitlesOf = (filter: "--merges" | "--no-merges") => c.git("log", filter, "--format=%s", "--grep=^feat: ", "main").split("\n").sort();
-    expect([commitTitlesOf("--no-merges"), commitTitlesOf("--merges")]).toEqual([titles, titles.map(() => WAVE_COMMIT_TITLE)]);
-    const dependentCommit = c.git("log", "--no-merges", "--format=%H", `--grep=^${DEPENDENT}$`, "main");
+    const messagesOf = (filter: "--merges" | "--no-merges") => c.git("log", filter, "--format=%B%x00", `${initialCommit}..main`).split("\0").map((message) => message.trim()).filter(Boolean);
+    const goalMessage = `${WAVE_COMMIT_TITLE}\n\nThe app lacked the file. It is there now.`;
+    expect(messagesOf("--no-merges")).toEqual(titles.map(() => goalMessage));
+    expect(messagesOf("--merges")).toEqual([
+      "feat(second): land the dependent\n\nThe base stood alone. The dependent uses it.",
+      "feat(first): land the upstream\n\nThe dependent lacked its base. The upstream adds it.",
+    ]);
+    // The dependent is the only goal of its plan, so its commit is the one below that plan's merge commit.
+    const dependentCommit = `${second.landed!.commit}^2`;
     expect(c.git("show", `${dependentCommit}^:shared.txt`)).toBe("one");
     expect(["shared.txt", "slow.txt"].map((path) => c.git("show", `main:${path}`))).toEqual(["one, extended", "slow"]);
     // No wave met a conflict, nor did a fix wave or task have to resolve one.

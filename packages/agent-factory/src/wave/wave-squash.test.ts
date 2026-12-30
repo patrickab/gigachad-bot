@@ -1,5 +1,5 @@
 /**
- * A wave lands as one merge commit (`wave-review.ts` `merge`, `landing-commit.ts` `mergeLandingCommit`), over real git repos in a
+ * A wave without a plan lands as one commit (`wave-review.ts` `merge`, `landing-commit.ts` `cleanLandingCommits`), over real git repos in a
  * temp dir: the wave's tasks are records whose sessions say `done`, their work commits on the wave's central branch,
  * whose final review is recorded as approved.
  */
@@ -7,7 +7,8 @@ import { describe, expect } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { appendWaveEvent, readWave } from "./wave-store.ts";
-import { git } from "../base/base-test-kit.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
+import { factoryGit, git } from "../base/base-test-kit.ts";
 import { runWave } from "./wave-runner.ts";
 import { waveCommitsRef } from "./wave-review.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -28,18 +29,34 @@ const REF = () => waveCommitsRef({ id: WAVE(), tag: TAG });
 const kinds = async () => (await readWave(WAVE())).events.map((event) => ("stage" in event ? event.stage : event.kind));
 const branchExists = (repo: string) => gitOk(repo, "rev-parse", "--verify", "--quiet", `refs/heads/${BRANCH}`);
 
-/** What a landed wave of `subjects` on `from` must look like: a merge commit of `from` and the ref, no branch, one merge event. */
+/** What a landed wave of `subjects` on `from` must look like: one commit on `from`, which only the factory's git shows as the merge of the ref, its record, no branch, one merge event. */
 async function expectLanded(repo: string, from: string, subjects: string[], landing: { files?: number; config?: boolean } = {}): Promise<void> {
   const wave = await getWave();
   expect(wave.stage).toBe("merged");
   const main = git(repo, "rev-parse", "main");
-  expect(git(repo, "show", "-s", "--format=%P", "main")).toBe(`${from} ${git(repo, "rev-parse", REF())}`);
+  expect(git(repo, "show", "-s", "--format=%P", "main")).toBe(from);
+  expect(factoryGit(repo, "show", "-s", "--format=%P", "main")).toBe(`${from} ${git(repo, "rev-parse", REF())}`);
   expect(git(repo, "log", "--reverse", "--no-merges", "--format=%s", `${from}..${REF()}`)).toBe(subjects.join("\n"));
   expect(git(repo, "rev-parse", "main^{tree}")).toBe(git(repo, "rev-parse", `${REF()}^{tree}`));
   expect(branchExists(repo)).toBe(false);
   expect(await waveHeldSlots()).toEqual([]);
   expect(wave.merge).toEqual({ at: expect.any(String), from, to: main, ref: REF(), commits: subjects.length, subjects, ...landing });
   expect((await kinds()).filter((kind) => kind === "merge")).toHaveLength(1);
+  const { tasks } = (await readWave(WAVE())).fold;
+  const originals = git(repo, "rev-list", "--reverse", "--no-merges", `${from}..${REF()}`).split("\n");
+  expect(await readLandedCommit(repo, main)).toEqual({
+    commit: main,
+    at: expect.any(String),
+    repo,
+    target: "main",
+    kind: "wave",
+    plan: null,
+    waves: [WAVE()],
+    goals: [],
+    orchestrator: null,
+    coders: tasks.map((task) => ({ task: task.id, session: task.sessionId! })),
+    originals,
+  });
 }
 
 /** Sends the approved wave straight to its merge, whose target may have moved since: no reviewer runs. */
@@ -48,7 +65,7 @@ async function startMerging(repo: string): Promise<void> {
   for (const stage of ["reviewing", "merging"] as const) await appendWaveEvent(WAVE(), { kind: "stage", stage, reason: null });
 }
 
-describe("a wave lands as one merge commit", () => {
+describe("a wave without a plan lands as one commit", () => {
   const reruns: [name: string, isBranchLeft: boolean][] = [
     ["a rerun after the move, the branch still there: no second commit, the branch deleted, one merge event", true],
     ["a rerun after the branch was deleted: the landing is recognised from git, one merge event", false],
@@ -80,11 +97,11 @@ describe("a wave lands as one merge commit", () => {
     // The review's run, then the merge's three: two found the target moved after them.
     expect(runs).toBe(4);
     expect((await getWave()).gates.map((gate) => [gate.phase, gate.passed])).toEqual([["review", true], ["merge", true]]);
-    expect(git(repo, "log", "--first-parent", "--format=%s", "main")).toBe("feat: Wave one\nmain: m3\nmain: m2\nmain: m1\ninit");
+    expect(git(repo, "log", "--format=%s", "main")).toBe("feat: Wave one\nmain: m3\nmain: m2\nmain: m1\ninit");
     await expectLanded(repo, git(repo, "rev-parse", "main^"), ["feat: add b", "feat: add c"], { files: 2, config: false });
   }, 30_000);
 
-  test("a conflict task resolved the merge: one entry with the wave's title, its ref keeps every task commit", async () => {
+  test("a conflict task resolved the merge: one commit with the wave's title, its ref keeps every task commit", async () => {
     const repo = await waveRepo();
     const head = git(repo, "rev-parse", BRANCH);
     const onto = commit(repo, "b.txt", "main's b\n", "main: add b");
@@ -106,7 +123,7 @@ describe("a wave lands as one merge commit", () => {
     expect(await runWave(WAVE())).toBe(0);
 
     expect(git(repo, "show", "-s", "--format=%B", "main")).toBe("feat: Wave one\n\n- feat: Task a\n- feat: Task b");
-    expect(git(repo, "show", "-s", "--format=%P", "main")).toBe(`${onto} ${git(repo, "rev-parse", REF())}`);
+    expect(git(repo, "show", "-s", "--format=%P", "main")).toBe(onto);
     expect(git(repo, "rev-parse", REF())).toBe(resolved);
     expect((await getWave()).merge?.subjects).toEqual(["feat: add b", "feat: add c"]);
   });
@@ -120,14 +137,14 @@ describe("a wave lands as one merge commit", () => {
     await startMerging(repo);
     expect(await runWave(WAVE())).toBe(0);
 
-    expect(gitOk(downstream, "merge", "--quiet", "--no-edit", "main")).toBe(true);
+    factoryGit(downstream, "merge", "--quiet", "--no-edit", "main");
 
     expect(git(downstream, "show", "HEAD:b.txt")).toBe("downstream's b");
     expect(git(downstream, "diff", "--name-only", "main", "HEAD")).toBe("b.txt");
-    expect(git(downstream, "merge-base", "--is-ancestor", REF(), "HEAD")).toBe("");
+    expect(factoryGit(downstream, "merge-base", "--is-ancestor", REF(), "HEAD")).toBe("");
   });
 
-  test("a wave whose tree the target holds already, as after the squash of an earlier release, still lands as a merge commit", async () => {
+  test("a wave whose tree the target holds already, as after a copy by hand, still lands as a commit", async () => {
     const repo = await waveRepo();
     commit(repo, "b.txt", "b\n", "main: add b");
     const target = commit(repo, "c.txt", "c\n", "feat: Wave one");
@@ -151,5 +168,6 @@ describe("a wave lands as one merge commit", () => {
 
     expect(git(repo, "rev-parse", "main")).toBe(landed);
     expect((await getWave()).merge).toMatchObject({ from: target, to: landed, ref: REF(), subjects: [] });
+    expect(await readLandedCommit(repo, landed)).toMatchObject({ kind: "wave", originals: [] });
   });
 });

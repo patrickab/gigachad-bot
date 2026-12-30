@@ -49,8 +49,6 @@ export type ContextInput =
   | "planContracts"
   | "openGraph"
   | "surroundings"
-  | "goalTexts"
-  | "messages"
   | "followUps"
   | "handoff"
   | "gates"
@@ -63,12 +61,15 @@ export type ContextInput =
   | "questions"
   | "budget";
 
+/** `neededTool`: the factory tool the part is about; the part is left out of a launch that withholds it. */
 export type ContextPart =
   | string
+  | { text: string; neededTool: string }
   | { file: readonly string[]; heading?: string }
-  | { input: ContextInput; heading?: string };
+  | { input: ContextInput; heading?: string; neededTool?: string };
 
-export type ContextInputs = { root: string; lane?: Settings["lane"] } & Partial<Record<ContextInput, string>>;
+/** `withheldTools`: the factory tools of the role's row this launch is not offered. */
+export type ContextInputs = { root: string; lane?: Settings["lane"]; withheldTools?: readonly string[] } & Partial<Record<ContextInput, string>>;
 
 const withHeading = (heading: string | undefined, body: string): string => (heading === undefined ? body : `${heading}\n\n${body}`);
 
@@ -84,6 +85,10 @@ function fragmentName(text: string): string {
 /** A part's record, null when omitted. */
 function renderPart(part: ContextPart, inputs: ContextInputs, stable: boolean): ContextPartRecord | null {
   if (typeof part === "string") return part === "" ? null : contextPart(fragmentName(part), PROMPTS_SOURCE, stable, part);
+  const neededTool = "neededTool" in part ? part.neededTool : undefined;
+  const isToolWithheld = neededTool !== undefined && inputs.withheldTools?.includes(neededTool);
+  if (isToolWithheld) return null;
+  if ("text" in part) return renderPart(part.text, inputs, stable);
   if ("input" in part) {
     const value = inputs[part.input] ?? "";
     if (value === "") return null;

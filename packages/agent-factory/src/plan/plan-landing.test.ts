@@ -1,12 +1,16 @@
 /**
- * A plan's landing by `plans.finish` (`plan-landing.ts`): what refuses it, what stops it, its fix waves, and how one whose
- * process was killed is finished, over real git repos.
+ * A plan's landing by `plans.finish` (`plan-landing.ts`): what refuses it, what stops it, its fix waves, what it records of
+ * its commits, and how one whose process was killed is finished, over real git repos.
  */
 import { describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expectError, git, until } from "../base/base-test-kit.ts";
-import { approvedPlanStore, caseDir, PLAN_COMMIT, recordById, stateEntry, useCoreFixture } from "../task/core-test-kit.ts";
+import { expectError, factoryGit, git, until } from "../base/base-test-kit.ts";
+import { approvedPlanStore, caseDir, fakeRecord, PLAN_COMMIT, recordById, stateEntry, TASK_ENTRY, useCoreFixture } from "../task/core-test-kit.ts";
+import { factoryHome } from "../base/home.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
+import { orchestratorHome } from "../wave/orchestrator-session.ts";
+import { writeStartedTask } from "../wave/wave-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { DEFAULT_PROTECTED, parseFactoryConfig } from "../base/config.ts";
 import { runCommand } from "../base/run.ts";
@@ -21,7 +25,7 @@ import { proofsOfCommit } from "../central-worktree/central.ts";
 import { recordProof } from "../central-worktree/central-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { ownerNotesPath } from "./owner-notes.ts";
-import { readPlanState, runDir } from "./plan-state.ts";
+import { readLandingIntent, readPlanState, runDir } from "./plan-state.ts";
 import { isPlanLanded, isPlanLanding } from "./plan-store.ts";
 import { recordPlanStores } from "./plan-test-kit.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "../wave/wave-store.ts";
@@ -36,12 +40,13 @@ useCoreFixture();
 
 describe("plans.finish on a landing stop", () => {
   const commit = (cwd: string, file: string, text: string) => waveKit.commit(cwd, file, text, `feat: ${file}`);
-  /** A wave of `plan` tagged `<plan name>/<name>` that rests in `stage`; `resolves`: declared for the plan's conflict with that commit. */
-  const endedWave = async (plan: PlanState, name: string, stage: WaveStage, resolves?: string) => {
+  /** A wave of `plan` tagged `<plan name>/<name>` that rests in `stage`; `resolves`: declared for the plan's conflict with that commit; `goal`: what it serves. */
+  const endedWave = async (plan: PlanState, name: string, stage: WaveStage, resolves?: string, goal?: string) => {
     const id = crypto.randomUUID();
     const base = git(plan.repo, "rev-parse", plan.branch);
     const tag = `${planNameOf(plan.plan)}/${name}`;
-    await createWave(waveKit.declaration(id, { repo: plan.repo, tag, plan: plan.plan, title: "feat: w", branch: `${plan.branch}-${name}`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString() }));
+    await createWave(waveKit.declaration(id, { repo: plan.repo, tag, plan: plan.plan, title: `feat: ${name}`, branch: `${plan.branch}-${name}`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString() }));
+    if (goal !== undefined) await appendWaveEvent(id, { kind: "update", specifications: [goal] });
     if (resolves !== undefined) {
       await appendWaveEvent(id, { kind: "conflict", phase: "sync", key: "fix", head: base, onto: resolves, files: ["a.txt"], from: { kind: "target" } });
       await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "fix", title: "fix: a", request: "r", after: [], id: crypto.randomUUID() }] });
@@ -49,6 +54,19 @@ describe("plans.finish on a landing stop", () => {
     await appendWaveEvent(id, { kind: "stage", stage, reason: null });
     return id;
   };
+  /** Commits `<name>.txt` for a wave and merges it into the plan's branch with a merge commit, recorded at `at`; answers that commit and the wave. */
+  const mergedWave = async (plan: PlanState, name: string, { goal, at = new Date().toISOString() }: { goal?: string; at?: string } = {}) => {
+    const id = await endedWave(plan, name, "merged", undefined, goal);
+    const from = headOf(plan, plan.branch);
+    const work = commit(plan.worktree, `${name}.txt`, `${name}\n`);
+    const to = git(plan.repo, "commit-tree", `${work}^{tree}`, "-p", from, "-p", work, "-m", `merge ${name}`);
+    git(plan.worktree, "reset", "--quiet", "--hard", to);
+    await appendWaveEvent(id, { kind: "changelog", text: `- ENTRY-${name}` });
+    await appendWaveEvent(id, { at, kind: "merge", from, to, subjects: [`feat: ${name}.txt`] });
+    return { id, to };
+  };
+  /** The titles plain git shows of the plan's target since `before`, the newest first. */
+  const titlesSince = (plan: PlanState, before: string) => git(plan.repo, "log", "--topo-order", "--format=%s", `${before}..${plan.target}`).split("\n");
   const finish = (plan: PlanState) => callAction("plans.finish", { plan: plan.plan }, { cwd: plan.repo }) as Promise<{ commit: string; alreadyLanded?: boolean; proof?: string; checkoutCollides?: string[]; fixWave?: { id: string; tag: string } }>;
   const fixWavesOf = async (plan: PlanState) => (await listWaves({ repo: plan.repo })).filter((wave) => wave.declaration.tag.startsWith(`${planNameOf(plan.plan)}/fix-`) && wave.fold.stage !== "cancelled");
   const fixRequestOf = async (plan: PlanState) => taskMarkdown((await fixWavesOf(plan))[0].fold.tasks[0]);
@@ -170,6 +188,7 @@ describe("plans.finish on a landing stop", () => {
     await until(async () => (await readWave(fold.id)).fold.stage === "merged");
   }
 
+  /** Whether `branch` holds `commit` for the factory. */
   const holds = async (plan: PlanState, branch: string, commit: string) => (await runCommand(["git", "merge-base", "--is-ancestor", commit, branch], { cwd: plan.repo })).exitCode === 0;
 
   test("a sync that conflicts declares one fix wave while no wave merged yet; its merge brings the target in and the plan lands", async () => {
@@ -388,34 +407,140 @@ describe("plans.finish on a landing stop", () => {
     expect(git(plan.repo, "show", `${plan.target}:a.txt`)).toBe("planned");
   });
 
-  test("a landing's changelog names each merged wave once with its own commit, in the order they merged", async () => {
-    const { plan } = await approvedPlanStore(await registeredRepo());
-    const mergedWave = async (name: string, at: string) => {
-      const id = await endedWave(plan, name, "merged");
-      const to = commit(plan.worktree, `${name}.txt`, `${name}\n`);
-      await appendWaveEvent(id, { kind: "changelog", text: `- ENTRY-${name}` });
-      await appendWaveEvent(id, { kind: "merge", ok: true, from: headOf(plan, `${to}^`), to, at } as Parameters<typeof appendWaveEvent>[1]);
-      return to;
+  test("with plain git a landed plan is one commit per goal in merge order below one merge commit, the other waves' changes in the goal before them", async () => {
+    const repo = await registeredRepo();
+    commit(repo, "factory.yaml", "gates: []\nchangelog: true\n");
+    const { plan } = await approvedPlanStore(repo);
+    const ahead = await mergedWave(plan, "ahead");
+    const one = await mergedWave(plan, "one", { goal: "specification-1" });
+    // The target changed the goal's file otherwise, which the merge of the target resolved for the branch.
+    commit(plan.repo, "target.txt", "target\n");
+    commit(plan.repo, "one.txt", "target's one\n");
+    git(plan.worktree, "merge", "--quiet", "--no-edit", "-X", "ours", plan.target);
+    const between = await mergedWave(plan, "between");
+    const two = await mergedWave(plan, "two", { goal: "specification-2" });
+    const [before, tip] = [headOf(plan, plan.target), headOf(plan, plan.branch)];
+
+    const { commit: landed } = await finish(plan);
+
+    expect(titlesSince(plan, before)).toEqual([PLAN_COMMIT.commit_title, "feat: two", "feat: one"]);
+    const [, goalTwo, goalOne] = git(plan.repo, "rev-list", "--topo-order", `${before}..${plan.target}`).split("\n");
+    expect([landed, goalTwo, goalOne].map((commit) => git(plan.repo, "show", "-s", "--format=%P", commit))).toEqual([`${before} ${goalTwo}`, goalOne, before]);
+    // A wave of an earlier release, without tasks or a handed-over message: its title alone.
+    expect(git(plan.repo, "show", "-s", "--format=%B", goalOne).trim()).toBe("feat: one");
+    expect(factoryGit(plan.repo, "show", "-s", "--format=%P", landed)).toBe(`${before} ${goalTwo} ${tip}`);
+
+    const changedBy = (commit: string) => git(plan.repo, "diff", "--name-only", `${commit}^`, commit).split("\n");
+    expect(changedBy(goalOne)).toEqual(["ahead.txt", "between.txt", "one.txt"]);
+    expect(git(plan.repo, "show", `${goalOne}:one.txt`)).toBe("one");
+    expect(changedBy(goalTwo)).toEqual(["two.txt"]);
+    expect(headOf(plan, `${goalTwo}^{tree}`)).toBe(headOf(plan, `${tip}^{tree}`));
+    const rendered = git(plan.repo, "diff", "--name-only", goalTwo, landed).split("\n");
+    expect(rendered).toContain("CHANGELOG.md");
+    expect(rendered.filter((path) => path !== "CHANGELOG.md" && !path.startsWith(".docs/"))).toEqual([]);
+
+    const { markdown } = await callAction("repos.changelog", { repo: plan.repo });
+    const namedCommits = markdown.split("\n## ").slice(1).map((entry) => [entry.match(/ENTRY-(\w+)/)?.[1], entry.match(/`(\w{8})`/)?.[1]]);
+    const [shortOne, shortTwo] = [goalOne.slice(0, 8), goalTwo.slice(0, 8)];
+    expect(namedCommits).toEqual([["two", shortTwo], ["between", shortOne], ["one", shortOne], ["ahead", shortOne]]);
+    for (const { to } of [ahead, one, between, two]) expect(await holds(plan, plan.target, to)).toBe(true);
+  });
+
+  /** Declares the task `key` in the wave and starts it, its session resting in `state`; answers it as a coder of a landed commit. */
+  async function startedTask(plan: PlanState, wave: string, key: string, state: "done" | "cancelled") {
+    const task = { ...fakeRecord(crypto.randomUUID(), plan.repo), wave, plan: plan.plan };
+    await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key, title: `feat: ${key}`, request: "r", after: [], id: task.id }] });
+    await writeStartedTask(task, key, [{ type: "session", version: 3, id: task.sessionId, cwd: plan.repo }, TASK_ENTRY, stateEntry(state)]);
+    return { task: task.id, session: task.sessionId };
+  }
+
+  test("each commit of a landing leads to its waves, goals, orchestrator, coders and original commits", async () => {
+    const repo = await registeredRepo();
+    const { plan } = await approvedPlanStore(repo);
+    /** A merged wave with one merged task and its one original commit. */
+    const workedWave = async (name: string, goal?: string) => {
+      const wave = await mergedWave(plan, name, { goal });
+      const coder = await startedTask(plan, wave.id, name, "done");
+      return { ...wave, coder, original: headOf(plan, `${wave.to}^2`) };
     };
+    const ahead = await workedWave("ahead");
+    const one = await workedWave("one", "specification-1");
+    await startedTask(plan, one.id, "dropped", "cancelled");
+    const between = await workedWave("between");
+    await appendWaveEvent(between.id, { kind: "orchestrator_launch", agent: { tier: "big", model: "test/orchestrator", thinking: null } });
+    const two = await workedWave("two", "specification-2");
+    const before = headOf(plan, plan.target);
+
+    const { commit: landed } = await finish(plan);
+
+    const [, goalTwo, goalOne] = git(plan.repo, "rev-list", "--topo-order", `${before}..${plan.target}`).split("\n");
+    const of = (waves: (typeof one)[]) => ({ waves: waves.map(({ id }) => id), coders: waves.map(({ coder }) => coder), originals: waves.map(({ original }) => original) });
+    const common = { repo, target: plan.target, plan: plan.plan };
+    expect(await readLandedCommit(repo, goalOne)).toMatchObject({
+      ...common,
+      ...of([one, ahead, between]),
+      kind: "goal",
+      goals: ["specification-1"],
+      orchestrator: orchestratorHome(between.id).sessionId,
+      originals: [ahead.original, one.original, between.original],
+    });
+    expect(await readLandedCommit(repo, goalTwo)).toMatchObject({ ...common, ...of([two]), kind: "goal", goals: ["specification-2"], orchestrator: null });
+    expect(await readLandedCommit(repo, landed)).toMatchObject({
+      ...common,
+      kind: "plan",
+      waves: [ahead, one, between, two].map(({ id }) => id),
+      goals: ["specification-1", "specification-2"],
+      orchestrator: null,
+      coders: [],
+      originals: [],
+    });
+    for (const { original } of [ahead, one, between, two]) expect(await holds(plan, plan.target, original)).toBe(true);
+  });
+
+  test("a landing that had to wait, one asked again and one after further waves make no goal commit twice", async () => {
+    const { plan } = await approvedPlanStore(await registeredRepo());
+    commit(plan.worktree, "a.txt", "planned\n");
+    await mergedWave(plan, "one", { goal: "specification-1" });
+    const before = headOf(plan, plan.target);
+    writeFileSync(join(plan.repo, "a.txt"), "the owner's edit\n");
+    expect((await finish(plan)).checkoutCollides).toEqual(["a.txt"]);
+    git(plan.repo, "checkout", "a.txt");
+    const { commit: landed } = await finish(plan);
+    expect(await finish(plan)).toMatchObject({ commit: landed, alreadyLanded: true });
+    expect(titlesSince(plan, before)).toEqual([PLAN_COMMIT.commit_title, "feat: one"]);
+
+    // On top of its own original commits, the goal's lines changed further.
+    commit(plan.worktree, "a.txt", "planned further\n");
+    await mergedWave(plan, "two", { goal: "specification-2" });
+    await finish(plan);
+    expect(titlesSince(plan, landed)).toEqual([PLAN_COMMIT.commit_title, "feat: two"]);
+    expect(git(plan.repo, "show", `${plan.target}:a.txt`)).toBe("planned further");
+    expect(await fixWavesOf(plan)).toEqual([]);
+  });
+
+  test("a landing's changelog names each merged wave once with its goal's commit, in the order they merged", async () => {
+    const { plan } = await approvedPlanStore(await registeredRepo());
+    const before = headOf(plan, plan.target);
     const markdownOf = async () => (await callAction("repos.changelog", { repo: plan.repo })).markdown;
-    // Declared first, merged last.
-    const late = await mergedWave("w1", "2026-12-24T02:00:00.000Z");
-    const early = await mergedWave("w2", "2026-12-24T01:00:00.000Z");
+    // Its runner ended between the merge and its record, which a later one wrote.
+    await mergedWave(plan, "w1", { goal: "specification-1", at: "2026-12-24T02:00:00.000Z" });
+    await mergedWave(plan, "w2", { goal: "specification-2", at: "2026-12-24T01:00:00.000Z" });
     await appendWaveEvent(await endedWave(plan, "w3", "cancelled"), { kind: "changelog", text: "- ENTRY-w3" });
     await finish(plan);
 
     const markdown = await markdownOf();
     expect(markdown).not.toContain("ENTRY-w3");
+    const [, lateCommit, earlyCommit] = git(plan.repo, "rev-list", "--topo-order", `${before}..${plan.target}`).split("\n");
     const [newest, oldest] = markdown.split("\n## ").slice(1);
-    expect(newest).toContain("ENTRY-w1");
-    expect(newest).toContain(late.slice(0, 8));
-    expect(oldest).toContain("ENTRY-w2");
-    expect(oldest).toContain(early.slice(0, 8));
+    expect(newest).toContain("ENTRY-w2");
+    expect(newest).toContain(lateCommit.slice(0, 8));
+    expect(oldest).toContain("ENTRY-w1");
+    expect(oldest).toContain(earlyCommit.slice(0, 8));
 
-    await mergedWave("w4", "2026-12-24T03:00:00.000Z");
-    await finish(plan);
-    const entries = (await markdownOf()).match(/ENTRY-w\d/g);
-    expect(entries).toEqual(["ENTRY-w4", "ENTRY-w1", "ENTRY-w2"]);
+    await mergedWave(plan, "w4", { at: "2026-12-24T03:00:00.000Z" });
+    const { commit: landed } = await finish(plan);
+    expect((await markdownOf()).match(/ENTRY-w\d/g)).toEqual(["ENTRY-w4", "ENTRY-w2", "ENTRY-w1"]);
+    expect((await markdownOf()).split("\n## ")[1]).toContain(landed.slice(0, 8));
   });
 
   test("a cancelled wave lands the plan again: its own commit stays a landing, one made by hand on the target is none", async () => {
@@ -428,7 +553,7 @@ describe("plans.finish on a landing stop", () => {
     expect(await isPlanLanding(plan.repo, landed)).toBe(true);
 
     const madeByHand = commit(plan.repo, "by-hand.txt", "by hand\n");
-    git(plan.worktree, "merge", "-q", "--ff-only", plan.target);
+    factoryGit(plan.worktree, "merge", "-q", "--ff-only", plan.target);
     for (const name of ["w3", "w4"]) {
       await endedWave(plan, name, "cancelled");
       await finish(plan);
@@ -438,7 +563,7 @@ describe("plans.finish on a landing stop", () => {
     }
   });
 
-  test("a landed plan is one merge commit on its target and is recognised by its tip on the next look, also once its branch follows the target", async () => {
+  test("a landed plan without a goal is one commit on its target and is recognised by its tip on the next look, also once its branch follows the target", async () => {
     const { plan } = await approvedPlanStore(await registeredRepo());
     const tip = commit(plan.worktree, "planned.txt", "planned\n");
     await endedWave(plan, "w1", "merged");
@@ -446,7 +571,8 @@ describe("plans.finish on a landing stop", () => {
 
     const { commit: landed } = await finish(plan);
 
-    expect(git(plan.repo, "rev-list", "--parents", "--first-parent", `${before}..${plan.target}`)).toBe(`${landed} ${before} ${tip}`);
+    expect(git(plan.repo, "rev-list", "--parents", `${before}..${plan.target}`)).toBe(`${landed} ${before}`);
+    expect(factoryGit(plan.repo, "show", "-s", "--format=%P", landed)).toBe(`${before} ${tip}`);
     expect(headOf(plan, plan.branch)).toBe(tip);
     expect(await finish(plan)).toMatchObject({ commit: landed, alreadyLanded: true });
     for (const name of ["w2", "w3"]) {
@@ -454,12 +580,12 @@ describe("plans.finish on a landing stop", () => {
       expect(await finish(plan)).toMatchObject({ commit: landed, alreadyLanded: true });
       expect((await readPlanState(plan.plan))!.landed).toMatchObject({ commit: landed });
       expect(await isPlanLanding(plan.repo, landed)).toBe(true);
-      git(plan.worktree, "merge", "-q", "--ff-only", plan.target);
+      factoryGit(plan.worktree, "merge", "-q", "--ff-only", plan.target);
     }
     expect(headOf(plan, plan.target)).toBe(landed);
   });
 
-  test("a plan whose files the target holds already lands with a merge commit once", async () => {
+  test("a plan whose files the target holds already lands with a commit once", async () => {
     const { plan } = await approvedPlanStore(await registeredRepo());
     commit(plan.worktree, "planned.txt", "planned\n");
     await endedWave(plan, "w1", "merged");
@@ -471,7 +597,7 @@ describe("plans.finish on a landing stop", () => {
     expect(await finish(plan)).toMatchObject({ commit: landed, alreadyLanded: true });
 
     expect(headOf(plan, plan.target)).toBe(landed);
-    expect(git(plan.repo, "show", "-s", "--format=%P", landed)).toBe(`${targetTip} ${headOf(plan, plan.branch)}`);
+    expect(factoryGit(plan.repo, "show", "-s", "--format=%P", landed)).toBe(`${targetTip} ${headOf(plan, plan.branch)}`);
     expect(landings()).toHaveLength(1);
     expect(await isPlanLanded(plan.plan)).toBe(true);
   });
@@ -494,7 +620,8 @@ describe("plans.finish on a landing stop", () => {
     if (prePush !== null) writeFileSync(join(repo, ".git", "hooks", "pre-push"), prePush, { mode: 0o755 });
     // Only a change of a lockfile runs `hooks.after_merge`.
     const tip = commit(plan.worktree, "bun.lock", "{}\n");
-    const wave = await endedWave(plan, "w1", "merged");
+    const wave = await endedWave(plan, "w1", "merged", undefined, "specification-1");
+    const beforeLanding = headOf(plan, plan.target);
     const ownerNote = { audience: "owner", section: "can_do", text: "NOTE-w1" };
     await appendWaveEvent(wave, { kind: "orchestrated", deviations: [], decisions: [], owner_notes: [ownerNote] } as unknown as Parameters<typeof appendWaveEvent>[1]);
 
@@ -503,10 +630,19 @@ describe("plans.finish on a landing stop", () => {
     expect(killed.signalCode).toBe("SIGKILL");
     expect(git(upstream, "rev-parse", plan.target)).not.toBe(headOf(plan, plan.target));
 
+    const intent = await readLandingIntent(plan.plan);
+    // As if the process had died before it recorded who made the commits.
+    rmSync(join(factoryHome(), "landed-commits.jsonl"), { force: true });
     for (let attempt = 1; attempt <= 2; attempt++) await finish(plan);
 
     const landed = headOf(plan, plan.target);
-    expect(git(repo, "show", "-s", "--format=%P", landed).split(" ")[1]).toBe(tip);
+    const [, goalCommit, landedTip] = factoryGit(repo, "show", "-s", "--format=%P", landed).split(" ");
+    expect(landedTip).toBe(tip);
+    expect(titlesSince(plan, beforeLanding)).toEqual([PLAN_COMMIT.commit_title, "feat: w1"]);
+    expect(intent).toMatchObject({ commit: landed, goalCommits: [{ commit: goalCommit, waves: [wave] }] });
+    // Only a commit recorded once is found.
+    expect(await readLandedCommit(repo, goalCommit)).toMatchObject({ kind: "goal", waves: [wave], goals: ["specification-1"] });
+    expect(await readLandedCommit(repo, landed)).toMatchObject({ kind: "plan", waves: [wave], goals: ["specification-1"] });
     expect(git(upstream, "rev-parse", plan.target)).toBe(landed);
     await until(() => existsSync(hookRuns));
     expect(readFileSync(hookRuns, "utf8")).toBe(`${landed}\n`);

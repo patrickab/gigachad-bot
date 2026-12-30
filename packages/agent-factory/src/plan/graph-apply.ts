@@ -29,8 +29,7 @@ export type GraphAuthor =
   | { role: "supervisor"; session: string }
   /** `plan`: the plan record's id. */
   | { role: "architect"; plan: string; run: string }
-  | { role: "orchestrator"; wave: string }
-  | { role: "planner"; run: string };
+  | { role: "orchestrator"; wave: string };
 
 export type GraphApplied = {
   /** The revision after the batch: the next batch may name it. */
@@ -154,7 +153,6 @@ function authorText(author: GraphAuthor): string {
     case "supervisor": return `session ${author.session}`;
     case "architect": return `plan ${author.plan}, run ${author.run}`;
     case "orchestrator": return `wave ${author.wave}`;
-    case "planner": return `run ${author.run}`;
   }
 }
 
@@ -227,19 +225,19 @@ function changeFaults(change: GraphChange, author: GraphAuthor, { graph, openGoa
   return faults;
 }
 
-/** What `author` may not change, by the table of the contract graph-action. */
+/** What `author` may not change, by the tables of the contracts graph-action and architect-planning. */
 function rightsFaults({ op }: GraphChange, author: GraphAuthor, { plan, goal }: OpenGoal): string[] {
   const isMove = op === "move";
   switch (author.role) {
     case "supervisor": return [];
-    case "architect":
+    case "architect": {
       if (isMove) return [`an architect moves no goal (${goal.id})`];
-      return plan.id === author.plan ? [] : [`${goal.id} is no goal of the architect's plan ${author.plan}`];
+      const isOwnGoal = plan.id === author.plan;
+      return goal.isStarted && !isOwnGoal ? [`${goal.id} of another plan has started: the architect may not change its links`] : [];
+    }
     case "orchestrator":
       if (isMove) return [`an orchestrator moves no goal (${goal.id})`];
       return goal.wave?.id === author.wave ? [] : [`${goal.id} is no goal of the orchestrator's wave ${author.wave}`];
-    case "planner":
-      return !isMove && goal.isStarted ? [`${goal.id} has started: the planner may not change its links`] : [];
   }
 }
 

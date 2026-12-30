@@ -97,6 +97,8 @@ export type RecordedReview = Omit<ReviewData, "findings"> & { findings: readonly
 export interface MergeIntentData {
   commit: string;
   before: string;
+  /** Only of a `CleanLanding`: the commit of each of its goals below `commit`, in their order. */
+  goalCommits?: readonly string[];
 }
 
 /**

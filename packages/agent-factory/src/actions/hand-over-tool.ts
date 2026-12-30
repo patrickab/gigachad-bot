@@ -8,7 +8,6 @@ import {
   ARCHITECT_DONE,
   CODER_DONE,
   ORCHESTRATION_DONE,
-  PLANNER_DONE,
   RULE_ON_FINDINGS,
   SUBMIT_REPORT,
   SUBMIT_VERDICT,
@@ -20,7 +19,6 @@ import { checkSubmitReport } from "../agents/scouts.ts";
 import { readThreadRecord, threadContract } from "../agents/tool-server.ts";
 import { FactoryError } from "../base/util.ts";
 import { checkArchitectDone } from "../plan/architecture-result.ts";
-import { checkPlannerDone } from "../plan/planner.ts";
 import { checkCoderDone } from "../task/coder-hand-over.ts";
 import { checkSubmitVerdict } from "../task/reviewer.ts";
 import { checkRuleOnFindings } from "../wave/finding-rulings.ts";
@@ -33,7 +31,6 @@ export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new
   [ARCHITECT_DONE.name, checkArchitectDone],
   [CODER_DONE.name, checkCoderDone],
   [ORCHESTRATION_DONE.name, checkOrchestrationDone],
-  [PLANNER_DONE.name, checkPlannerDone],
   [RULE_ON_FINDINGS.name, checkRuleOnFindings],
   [SUBMIT_REPORT.name, checkSubmitReport],
   [SUBMIT_VERDICT.name, checkSubmitVerdict],

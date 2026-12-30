@@ -47,7 +47,6 @@ test("each role is its own author in the brainstorm's repository, from the folde
     { values: { [AGENT_VALUE.agentRole]: "architect", [AGENT_VALUE.architectPlan]: store, [AGENT_VALUE.architectRun]: "turn-1" }, author: { role: "architect", plan, run: "turn-1" } },
     // Its calls run with its supervisor's origin, which must not make it the supervisor.
     { values: { [AGENT_VALUE.agentRole]: "orchestrator", [AGENT_VALUE.orchestratorPlan]: store, [AGENT_VALUE.orchestratorWave]: "wave-1" }, author: { role: "orchestrator", wave: "wave-1" } },
-    { values: { [AGENT_VALUE.agentRole]: "planner", [AGENT_VALUE.plannerRun]: "run-1", [AGENT_VALUE.plannerRepo]: repo }, author: { role: "planner", run: "run-1" } },
   ];
 
   expect(await callingAgent(undefined, context(repo, "session-a"))).toEqual({ repo, author: { role: "supervisor", session: "session-a" } });

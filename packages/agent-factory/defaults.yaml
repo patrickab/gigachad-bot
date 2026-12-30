@@ -32,7 +32,6 @@ roles:
   orchestrator: big
   scout: small
   architect: big
-  explainer: big
 agents:
   extensions: []
   readingTools: []

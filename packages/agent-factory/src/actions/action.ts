@@ -119,7 +119,7 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   id: "The task, wave or scout the action names: its id or a unique prefix of it",
   tag: "A tag: segments of A-Z a-z 0-9 . _ @ + - joined by /. A tag holds the tags under it: a holds a/b, not ab. Sets a new task's or wave's tag, or filters by it",
   plan: "The plan's store: <repository's dir name>/<plan name>",
-  request: "The full, self-contained text for a task's agent, an extra instruction for a wave's reviewer, or what the planner should look at",
+  request: "The full, self-contained text for a task's agent, or an extra instruction for a wave's reviewer",
   title: COMMIT_TITLE_RULE,
   text: "The text the action sends or writes",
   ids: "Ids the action works on",

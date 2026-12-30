@@ -135,7 +135,7 @@ describe("a supervisor's scouts", () => {
     { fault: "no type", call: { task: "how a works" }, named: "type" },
     { fault: "an unknown type", call: { type: "painter", task: "how a works" }, named: "type" },
     { fault: "no task", call: { type: "scout" }, named: "task" },
-    { fault: "a parameter of another type", call: { type: "explainer", task: "how a works", params: { length: "brief" } }, named: "params.length" },
+    { fault: "an unknown parameter", call: { type: "scout", task: "how a works", params: { depth: 1 } }, named: "params.depth" },
     { fault: "a wrong value", call: { type: "scout", task: "how a works", params: { length: "huge" } }, named: "params.length" },
     { fault: "a wait that is no boolean", call: { type: "scout", task: "how a works", params: { wait: "true" } }, named: "params.wait" },
   ])("a call with $fault comes back as an error naming $named and starts nothing", async ({ call, named }) => {
