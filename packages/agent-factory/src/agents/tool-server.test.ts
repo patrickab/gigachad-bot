@@ -179,7 +179,8 @@ test("two threads of one role are each listed report_finding with the categories
 
 test("an architect's thread is listed its hand-over tool as it was started with it, and its call is stored with its session", async () => {
   const older = { ...ARCHITECT_DONE, description: "The older one" };
-  const done = { decisions: [{ decision: "one link less", reason: "nothing needs it" }], specifications: [] };
+  const commit = { title: "refactor: drop a link", body: "One goal waited for another without need. It now starts on its own." };
+  const done = { decisions: [{ decision: "one link less", reason: "nothing needs it" }], specifications: [], commit };
   const session = { dir: join(root, "architect-session"), id: "run-1" };
   await writeThreadRecord("session-architect", { role: "architect", values: {}, session, contracts: [older] });
   await openHandOver(session, { contract: older, expect: "required" });

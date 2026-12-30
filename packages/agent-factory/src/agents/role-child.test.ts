@@ -408,7 +408,8 @@ describe("role children in reading folders", () => {
     return { ...ran!, facts: handOvers };
   };
 
-  const done = (decision: string): ArchitectDone => ({ decisions: [{ decision, reason: "it holds" }], specifications: [] });
+  const commit = { title: "feat: link the goals", body: "The goals could not wait for each other. A link now orders them." };
+  const done = (decision: string): ArchitectDone => ({ decisions: [{ decision, reason: "it holds" }], specifications: [], commit });
   const NOT_COUNTED = { wasMissing: false, malformed: 0, refused: 0 };
 
   describe("a hand-over by its contract's tool", () => {
