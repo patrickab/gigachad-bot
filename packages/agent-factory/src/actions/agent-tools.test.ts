@@ -223,26 +223,23 @@ describe("role tools", () => {
 });
 
 describe("spawn_subagent", () => {
-  test.each([
-    { type: "scout", params: { questions: ["why?"], length: "brief", writes: ["src"] } },
-    { type: "explainer", params: { questions: ["why?"] } },
-  ])("a factory agent's call sends a $type and waits for its report", async ({ type, params }) => {
+  test("a factory agent's call sends a scout on the tier it names and waits for its report", async () => {
+    const params = { questions: ["why?"], length: "brief", writes: ["src"] };
     const actionCall = spyOn(cliCalls, "factoryCall").mockImplementation(callInProcess);
     const undos = [startIdleScouts(), runToolCallsInProcess(), () => actionCall.mockRestore()];
     try {
-      const answer = call({}, "spawn_subagent", { type, task: "how a works", params }, makeRepo());
+      const answer = call({}, "spawn_subagent", { type: "scout", task: "how a works", tier: "big", params }, makeRepo());
       await until(async () => (await scoutDirs()).length > 0);
       const [dir] = await scoutDirs();
       await reportScout(dir, "RESULT\nthe answer");
       expect(await answer).toMatchObject({ isError: false, text: expect.stringContaining("the answer") });
-      expect((await readScout(dir)).declaration).toMatchObject({ role: type, concern: "how a works", params });
+      expect((await readScout(dir)).declaration).toMatchObject({ role: "scout", agent: { tier: "big" }, concern: "how a works", params });
     } finally {
       for (const undo of undos) undo();
     }
   });
 
   test.each([
-    { given: { tier: "mini" }, named: "tier" },
     { given: { params: { wait: true } }, named: "params.wait" },
     { given: { params: { repo: "/elsewhere" } }, named: "params.repo" },
   ])("a factory agent's call with $named is refused naming it", async ({ given, named }) => {

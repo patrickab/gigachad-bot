@@ -84,10 +84,10 @@ const SYSTEM_PROMPT_FILE = "system-prompt.md";
 
 const RANGED_READ_HOOKS: RunHooks = { beforeTool: { alsoTools: ["read"], decide: rangedReadDecision } };
 
-type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "scout" | "explainer" | "committer";
+type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "scout" | "committer";
 
 /** Roles whose thread serves one run: revoked when it ends. The others keep theirs for their wave. */
-const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "explainer", "reviewer", "architect", "committer"]);
+const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "reviewer", "architect", "committer"]);
 
 /**
  * What a run hands over. `apply` takes an accepted value once per id and refuses by throwing a `FactoryError`, which the
@@ -106,6 +106,8 @@ export interface RoleLaunch {
   sessionId: string;
   /** The role whose tools and settings the child gets. */
   agentRole: AgentRole;
+  /** Factory tools of the role this run is not offered, nor told about in its system prompt; absent: it gets them all. */
+  withheldTools?: readonly string[];
   /** Its agent record's handle and caller (contract agent-records). */
   handle: string;
   caller: AgentCaller;
@@ -289,7 +291,7 @@ async function runRoleChildOnce(role: ReadOnlyRole, input: RoleLaunch, engine: E
   const isSessionStarted = (await sessionFile(session)) !== null || (await sessionThread(session)) !== null;
   const isFileMissing = await access(systemPromptFile).then(() => false, () => true);
   const isFileDue = !isSessionStarted || isFileMissing;
-  const context = await compose(role, { root: folder, rolePrompt: input.rolePrompt, ...(isFileDue ? input.systemMap : undefined) });
+  const context = await compose(role, { root: folder, rolePrompt: input.rolePrompt, withheldTools: input.withheldTools, ...(isFileDue ? input.systemMap : undefined) });
   if (isFileDue) await writeFile(systemPromptFile, context.system);
   const systemPrompt = await readFile(systemPromptFile, "utf8");
   const parts = launchParts(input, isFileDue, context.parts, systemPromptFile, systemPrompt);
@@ -386,7 +388,7 @@ async function runThread(
   course: HandOverCourse,
   isFolderChanged: () => Promise<boolean>,
 ): Promise<RunOutcome> {
-  const roleFile = loadThreadRole(role);
+  const roleFile = loadThreadRole(role, input.withheldTools);
   const failed = (error: Error): RunOutcome => ({ events, end: { kind: "failed", error: error.message }, ...NO_HAND_OVER });
   const workspace = await threadWorkspace(input);
   const record: ThreadRecord = { role: input.agentRole, systemPrompt: assignment.systemPrompt, values: { ...assignment.values, [AGENT_VALUE.agentRole]: input.agentRole }, startedAt: Date.now(), workspace, factoryRoot: ownFactoryRoot };

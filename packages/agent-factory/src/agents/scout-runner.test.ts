@@ -8,15 +8,17 @@ import { startIdleScouts } from "./scout-test-kit.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { callAction } from "../core.ts";
+import type { Json } from "harness-bridge";
 import { writeOverview } from "memory-store/repo-map";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { writeTask } from "../task/tasks.ts";
-import { SCOUT_REPORT_BUDGETS } from "./prompts.ts";
+import { PROMPT_SCOUT_NOTES, SCOUT_REPORT_BUDGETS } from "./prompts.ts";
 import { scoutBrief } from "./scout-runner.ts";
 import { cancelScout, readScout, scoutDirOf, scoutDirs, scoutSnapshotRef, startScout, waitForScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
-import { callServerTool, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt, loadedDefinition } from "../../../harness-bridge/test/support/fakePi.ts";
 import { connectEngine } from "../base/engine.ts";
 import { readAgentRecords, sessionThread } from "./agent-runs.ts";
+import { agentSessionEntries } from "./thread-transcript.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 // Registered before the fixture's hooks, so it runs while the case's agent dir is still set: every scout of the case ends.
@@ -122,6 +124,40 @@ test("a scout with a named contract hands over its answer beside the report, aft
   expect(unnamed).toMatchObject({ state: "done", answer: null });
 });
 
+/** The tools and the system prompt that the thread of the scout run of `caller` was started with, as its turn's `loadedDefinition` told. */
+async function scoutThreadDefinition({ caller }: Pick<ScoutDeclaration, "caller">): Promise<{ tools: string[]; instructions: string }> {
+  const [record] = await readAgentRecords(caller);
+  type Answer = { role: string; content: { text?: string }[] };
+  const messages = (await agentSessionEntries(record!.session)).flatMap(({ message }) => (message === undefined ? [] : [message as Answer]));
+  const answerTexts = messages.filter(({ role }) => role === "assistant").flatMap(({ content }) => content.map(({ text }) => text ?? ""));
+  return JSON.parse(answerTexts.find((text) => text.startsWith('{"tools"'))!);
+}
+
+test.each<{ answerContract: string | null; extra: { answer?: Json }; isWriter: boolean }>([
+  { answerContract: "finding_outcomes", extra: { answer: { findings: [] } }, isWriter: false },
+  { answerContract: "workflow_list", extra: { answer: { workflows: [] } }, isWriter: true },
+  { answerContract: null, extra: {}, isWriter: true },
+])("a scout is offered map_write and report_finding and asked for notes unless its answer is finding_outcomes: %j", async ({ answerContract, extra, isWriter }) => {
+  const repo = makeRepo();
+  const storeDirectory = join(process.env.MEMORY_STORE_ROOT!, basename(repo));
+  mkdirSync(storeDirectory, { recursive: true });
+  writeFileSync(join(storeDirectory, "INSTRUCTIONS.md"), "OWNER-RULES\n");
+  const submit = callServerTool("factory", "submit_report", { report: "RESULT\nthe answer", ...extra });
+  const declaration = { ...threadScout(repo, loadedDefinition() + submit), answerContract };
+  git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
+
+  const dir = await startScout(declaration);
+  expect((await waitForScout(dir)).scout).toMatchObject({ state: "done" });
+
+  const { tools, instructions } = await scoutThreadDefinition(declaration);
+  const brief = readFileSync(join(dir, "prompt.md"), "utf8");
+  expect(tools).toEqual(expect.arrayContaining(["mcp__factory__map_read", "mcp__factory__submit_report"]));
+  for (const tool of ["map_write", "report_finding"]) expect(tools.includes(`mcp__factory__${tool}`)).toBe(isWriter);
+  expect(instructions.includes(PROMPT_SCOUT_NOTES)).toBe(isWriter);
+  expect(instructions.includes("map_write")).toBe(isWriter);
+  for (const text of ["You write the note", "OWNER-RULES"]) expect(brief.includes(text)).toBe(isWriter);
+});
+
 test("a scout is its caller's, found in a reading folder or a coder's pi-slot", async () => {
   startRealScouts = startIdleScouts();
   const repo = makeRepo();
@@ -143,23 +179,20 @@ test("a scout is its caller's, found in a reading folder or a coder's pi-slot", 
   }
 });
 
-test.each([
-  { type: "scout", extra: { length: "brief", writes: ["src/"] }, isWriter: true },
-  { type: "explainer", extra: {}, isWriter: false },
-])("the brief of a $type sent into another repository holds its task and questions, and its writes and length where it takes them", async ({ type, extra, isWriter }) => {
+test("the brief of a scout sent into another repository holds its task, questions, writes and length", async () => {
   startRealScouts = startIdleScouts();
   const caller = makeRepo();
   const explored = makeRepo(true, "explored");
-  const params = { questions: ["who writes it?", "when?"], repo: explored, ...extra };
-  const { scout } = (await callAction("scouts.start", { type, task: "how a.txt is made", params }, { cwd: caller, origin: "session-1" })) as { scout: ScoutView };
+  const params = { questions: ["who writes it?", "when?"], repo: explored, length: "brief", writes: ["src/"] };
+  const { scout } = (await callAction("scouts.start", { type: "scout", task: "how a.txt is made", params }, { cwd: caller, origin: "session-1" })) as { scout: ScoutView };
 
   const { declaration } = await readScout(await scoutDirOf(scout.id));
-  expect(declaration).toMatchObject({ role: type, repo: explored, cwd: explored });
+  expect(declaration).toMatchObject({ role: "scout", repo: explored, cwd: explored });
   const { text } = await scoutBrief(declaration, explored);
   expect(text).toContain("how a.txt is made");
   expect(text).toContain("1. who writes it?\n2. when?");
-  expect(text.includes("only the overviews of: src.")).toBe(isWriter);
-  expect(text.includes(SCOUT_REPORT_BUDGETS.brief)).toBe(isWriter);
+  expect(text).toContain("only the overviews of: src.");
+  expect(text).toContain(SCOUT_REPORT_BUDGETS.brief);
 });
 
 test("the first message of a scout with writes holds the whole overview of a directory it may write", async () => {

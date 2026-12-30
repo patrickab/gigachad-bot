@@ -204,7 +204,7 @@ export type TaskRole = (typeof TASK_ROLES)[number];
 /** The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's: gigachad runs small one-shot chores on it. */
 export const TIERS = ["cheap", "mini", "small", "big", "huge"] as const;
 export type Tier = (typeof TIERS)[number];
-export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect", "explainer"] as const;
+export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect"] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];
 export type TierModels = Record<Tier, string>;
 export type Roles = { coder: Tier[] } & Record<Exclude<ModelRole, "coder">, Tier>;
@@ -262,7 +262,8 @@ export type AgentCaller = { kind: "task" | "wave" | "plan" | "session" | "worksp
 /** A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. */
 export interface ScoutView {
   id: string;
-  role: Extract<ModelRole, "scout" | "explainer">;
+  /** `explainer`: a former role, in stored records only. */
+  role: Extract<ModelRole, "scout"> | "explainer";
   caller: AgentCaller;
   /** The primary checkout of the folder it explores. */
   repo: string;
@@ -735,7 +736,7 @@ export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
 
 // Views
 
-export type AgentType = ModelRole | TaskRole | "committer" | "planner";
+export type AgentType = ModelRole | TaskRole | "committer" | "planner" | "explainer";
 
 /** What opened a task's round. */
 export const ROUND_TRIGGERS = ["start", "gates", "review", "protected", "message", "retry", "conflict", "tests", "map"] as const;

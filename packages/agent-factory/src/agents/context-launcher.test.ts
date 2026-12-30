@@ -124,7 +124,7 @@ test("every role with a shell is told once to run no full test suites, in both l
 test("the orchestrator, the architect and the coder get the effort rule, no other role does", async () => {
   const occurrences: Partial<Record<ContextRole, number>> = {};
   for (const role of AGENT_ROLES) occurrences[role] = occurrencesOf(PROMPT_EFFORT, (await compose(role, { root })).system);
-  expect(occurrences).toEqual({ coder: 1, documenter: 0, reviewer: 0, scout: 0, explainer: 0, orchestrator: 1, architect: 1, committer: 0 });
+  expect(occurrences).toEqual({ coder: 1, documenter: 0, reviewer: 0, scout: 0, orchestrator: 1, architect: 1, committer: 0 });
 });
 
 test("storyFormat answers the file's text, and null when the file is missing", () => {

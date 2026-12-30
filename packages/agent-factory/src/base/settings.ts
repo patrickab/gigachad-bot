@@ -20,7 +20,7 @@ import { checked, errorText, FactoryError, isRecord, unknownKeyPaths } from "./u
 
 // DECISION GATE: Rounds limit: user settings `maxRounds` (default 2, at most MAX_ROUNDS_LIMIT)
 export const MAX_ROUNDS_LIMIT = 20;
-/** The tiers a role and a wave's task may run on: mini serves only supervisor scouts and `tasks.start` tasks, cheap no agent. */
+/** The tiers a role and a wave's task may run on: mini serves only scouts whose caller asks for it and `tasks.start` tasks, cheap no agent. */
 export const WAVE_TIERS: readonly Tier[] = ["small", "big", "huge"];
 /** The tiers a `tasks.start` task may name, by its role. */
 export const TASK_TIERS: Record<TaskRole, readonly Tier[]> = { coder: ["mini", "small", "big"], documenter: ["mini", "small", "big"] };
@@ -44,7 +44,7 @@ export const SETTINGS: Record<string, { schema: Schema; default?: unknown; scope
   },
   roles: {
     schema: obj(
-      { coder: opt(arr(TIER)), reviewer: opt(TIER), orchestrator: opt(TIER), scout: opt(TIER), architect: opt(TIER), explainer: opt(TIER) },
+      { coder: opt(arr(TIER)), reviewer: opt(TIER), orchestrator: opt(TIER), scout: opt(TIER), architect: opt(TIER) },
       { description: "The tier each role runs on; coder: the tiers a task's model may name, the last one its default" },
     ),
     scopes: ALL,

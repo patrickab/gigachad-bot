@@ -454,13 +454,6 @@
                     "big",
                     "huge"
                   ]
-                },
-                "explainer": {
-                  "enum": [
-                    "small",
-                    "big",
-                    "huge"
-                  ]
                 }
               },
               "additionalProperties": false,
@@ -1026,13 +1019,6 @@
                   ]
                 },
                 "architect": {
-                  "enum": [
-                    "small",
-                    "big",
-                    "huge"
-                  ]
-                },
-                "explainer": {
                   "enum": [
                     "small",
                     "big",
@@ -2337,15 +2323,14 @@
     "mutates": false
   },
   "scouts.start": {
-    "summary": "Send a read-only agent (a scout or an explainer) that does one task and returns one report",
-    "help": "Types:\n- scout: Explores code read-only and reports the answer to one concern of its caller. Use it to find out how something works or where it is before deciding. It answers from the map, explores where that is not current, writes notes of the files it reads and, without `params.form`, reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).\n- explainer: Checks in the code, read-only, what its brief asks about and answers in the form the brief asks for. Use it when the answer needs a form of its own. It writes no map; its task, the whole brief, says the report's form.\n`params`, all optional:\n- questions (string[]): Questions the report answers\n- length (brief | normal | full, only scout): How long the report may be: brief, normal (default) or full (complete, untruncated)\n- form (string, only scout): The form you want the report in, not blank: the report is then exactly that, without the usual sections\n- writes (string[], only scout): Directories whose overview the scout may write (repository-relative, \".\" the root); default none\n- wait (boolean): true: answer with the report (15 minutes at the latest); default: answer at once\n- repo (string): The directory it explores. Default: the current directory\nRules:\n- It runs in the caller's working directory (or `params.repo`) on the tier of its type's role: scout small, explainer big by default\n- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest; a report in its `params.form` it carries whole\n- At most four scouts of one caller run at once; more queue\n- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked\n- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
+    "summary": "Send a read-only agent (a scout) that does one task and returns one report",
+    "help": "Types:\n- scout: Explores code read-only and reports the answer to one concern of its caller. Use it to find out how something works or where it is before deciding. It answers from the map, explores where that is not current, writes notes of the files it reads and, without `params.form`, reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).\n`params`, all optional:\n- questions (string[]): Questions the report answers\n- length (brief | normal | full): How long the report may be: brief, normal (default) or full (complete, untruncated)\n- form (string): The form you want the report in, not blank: the report is then exactly that, without the usual sections\n- writes (string[]): Directories whose overview the scout may write (repository-relative, \".\" the root); default none\n- wait (boolean): true: answer with the report (15 minutes at the latest); default: answer at once\n- repo (string): The directory it explores. Default: the current directory\nRules:\n- It runs in the caller's working directory (or `params.repo`) on the `tier` you give, else on that of its type's role: small by default\n- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest; a report in its `params.form` it carries whole\n- At most four scouts of one caller run at once; more queue\n- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked\n- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one; refused when a scout starts a scout, or when the directory has no commit",
     "params": {
       "type": "object",
       "properties": {
         "type": {
           "enum": [
-            "scout",
-            "explainer"
+            "scout"
           ],
           "description": "Which agent does the task"
         },
@@ -2359,7 +2344,7 @@
             "small",
             "big"
           ],
-          "description": "Supervisor only, for scout: mini for lookups (where a key, a label or a docs line lives), small (default) when the answer needs judgement, big only for a question that needs hard reasoning over much code"
+          "description": "mini for lookups (where a key, a label or a docs line lives), small (default) when the answer needs judgement, big only for a question that needs hard reasoning over much code"
         },
         "params": {
           "type": "object",

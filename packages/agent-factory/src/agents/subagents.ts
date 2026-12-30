@@ -21,16 +21,14 @@ import type { AgentRole } from "./agent-roles.ts";
 export const SCOUT_LENGTHS = ["brief", "normal", "full"] as const;
 export type ScoutLength = (typeof SCOUT_LENGTHS)[number];
 
-/** The tiers the supervisor may pick, for the types whose entry allows it. */
-export const SUPERVISOR_SCOUT_TIERS = ["mini", "small", "big"] as const satisfies readonly Tier[];
+/** The tiers a caller may pick. */
+export const SCOUT_TIERS = ["mini", "small", "big"] as const satisfies readonly Tier[];
 
 export interface SubagentDefinition {
   /** What only the factory knows about its report: follows the definition's description in the model's line of the type. */
   reportForm: string;
   /** The parameters the type takes beside its task. */
   params: Properties;
-  /** Whether the supervisor may pick its tier. */
-  mayPickTier: boolean;
 }
 
 /** The parameters of every type that say how a call is made: no part of the agent's brief or of its record, and not a factory agent's to give. */
@@ -38,46 +36,32 @@ export const CALL_PARAMS = {
   wait: opt(bool({ description: "true: answer with the report (15 minutes at the latest); default: answer at once" })),
   repo: opt(str({ description: "The directory it explores. Default: the current directory" })),
 };
-const QUESTIONS = opt(arr(str({ minLength: 1 }), { description: "Questions the report answers" }));
 
 export const SUBAGENTS = {
   scout: {
     reportForm:
       "It answers from the map, explores where that is not current, writes notes of the files it reads and, without `params.form`, reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).",
     params: {
-      questions: QUESTIONS,
+      questions: opt(arr(str({ minLength: 1 }), { description: "Questions the report answers" })),
       length: opt(oneOf(SCOUT_LENGTHS, { description: "How long the report may be: brief, normal (default) or full (complete, untruncated)" })),
       form: opt(str({ pattern: "\\S", description: "The form you want the report in, not blank: the report is then exactly that, without the usual sections" })),
       writes: opt(arr(str({ minLength: 1 }), { description: 'Directories whose overview the scout may write (repository-relative, "." the root); default none' })),
       ...CALL_PARAMS,
     },
-    mayPickTier: true,
-  },
-  explainer: {
-    reportForm: "It writes no map; its task, the whole brief, says the report's form.",
-    params: { questions: QUESTIONS, ...CALL_PARAMS },
-    mayPickTier: false,
   },
 } satisfies Partial<Record<AgentRole, SubagentDefinition>>;
 
 export type SubagentType = keyof typeof SUBAGENTS;
 export const SUBAGENT_TYPES = Object.keys(SUBAGENTS) as SubagentType[];
 
-type ParamsOf<Type extends SubagentType> = (typeof SUBAGENTS)[Type]["params"];
-type ParamNames = { [Type in SubagentType]: keyof ParamsOf<Type> }[SubagentType];
-type SchemaOfParam<Name extends ParamNames> = { [Type in SubagentType]: ParamsOf<Type> extends Record<Name, infer Param> ? Param : never }[SubagentType];
-
-/** The parameters of any type; which of them a type takes stands in its entry. */
-export type SubagentParams = Partial<StaticObject<{ [Name in ParamNames]: SchemaOfParam<Name> }>>;
+export type SubagentParams = StaticObject<(typeof SUBAGENTS)[SubagentType]["params"]>;
 /** What the agent's record keeps of them. */
 export type SubagentTaskParams = Omit<SubagentParams, keyof typeof CALL_PARAMS>;
-
-const typesThat = (isMeant: (definition: SubagentDefinition) => boolean): string => SUBAGENT_TYPES.filter((type) => isMeant(SUBAGENTS[type])).join(", ");
 
 export const SUBAGENT_START_PARAMS = {
   type: oneOf(SUBAGENT_TYPES, { description: "Which agent does the task" }),
   task: str({ description: "What it finds out" }),
-  tier: opt(oneOf(SUPERVISOR_SCOUT_TIERS, { description: `Supervisor only, for ${typesThat(({ mayPickTier }) => mayPickTier)}: mini for lookups (where a key, a label or a docs line lives), small (default) when the answer needs judgement, big only for a question that needs hard reasoning over much code` })),
+  tier: opt(oneOf(SCOUT_TIERS, { description: "mini for lookups (where a key, a label or a docs line lives), small (default) when the answer needs judgement, big only for a question that needs hard reasoning over much code" })),
   params: opt(map(unknown(), { description: "Parameters of the type" })),
 };
 
@@ -87,7 +71,7 @@ function paramForm(schema: Schema): string {
   return String(schema.type);
 }
 
-/** One line per type, then one per parameter: its form, the types that take it when not all do, what it means. `without`: parameters left out. */
+/** One line per type, then one per parameter: its form and what it means. `without`: parameters left out. */
 export function describeSubagents(without: Properties = {}): string {
   const allParams: Properties = Object.assign({}, ...SUBAGENT_TYPES.map((type) => SUBAGENTS[type].params));
   const typeLines = SUBAGENT_TYPES.map((type) => `- ${type}: ${agentDefinition(type).description} ${SUBAGENTS[type].reportForm}`);
@@ -95,9 +79,7 @@ export function describeSubagents(without: Properties = {}): string {
     .filter(([name]) => !Object.hasOwn(without, name))
     .map(([name, param]) => {
       const schema = "schema" in param ? (param.schema as Schema) : param;
-      const takers = typesThat(({ params }) => Object.hasOwn(params, name));
-      const only = takers === SUBAGENT_TYPES.join(", ") ? "" : `, only ${takers}`;
-      return `- ${name} (${paramForm(schema)}${only}): ${schema.description}`;
+      return `- ${name} (${paramForm(schema)}): ${schema.description}`;
     });
   return ["Types:", ...typeLines, "`params`, all optional:", ...paramLines].join("\n");
 }
@@ -114,7 +96,7 @@ export function describeSubagentsOrFault(without?: Properties): string {
 
 export const SPAWN_SUBAGENT_TOOL_NAME = "spawn_subagent";
 
-/** The supervisor's form; a factory agent is not offered `tier` and `CALL_PARAMS`. */
+/** The supervisor's form; a factory agent is not offered `CALL_PARAMS`. */
 export function describeSpawnSubagentTool(): string {
   return [
     "Give a read-only agent one task in your working directory; it returns one report.",

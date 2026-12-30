@@ -117,7 +117,7 @@ test("a count the stored data cannot tell is null", async () => {
   await storeAgent("scout", [{ time: at(1), result: failedBy("output_invalid") }]);
   await storeAgent("architect", [{ time: at(1), result: ANSWERED }, refusal(at(2)), refusal(at(3))]);
   await storeAgent("coder", [{ time: at(1), result: { status: "completed", usage: null } }]);
-  await storeAgent("explainer", null);
+  await storeAgent("reviewer", null);
 
   const { handOvers } = await qualityBaseline(WINDOW, engine);
 
@@ -125,7 +125,7 @@ test("a count the stored data cannot tell is null", async () => {
   expect(handOvers.scout).toMatchObject({ text: { expected: 2, accepted: null, missing: 0, malformed: 1, refused: 0, failed: null }, undecidable: 1 });
   expect(handOvers.architect?.text).toEqual({ expected: 1, accepted: null, missing: 0, malformed: 0, refused: null, failed: null });
   expect(handOvers.coder?.text).toEqual(allUnknown);
-  expect(handOvers.explainer?.text).toEqual(allUnknown);
+  expect(handOvers.reviewer?.text).toEqual(allUnknown);
 });
 
 test("cost per task leaves out a task one of whose agents has an unknown cost", async () => {

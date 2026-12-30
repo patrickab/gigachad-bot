@@ -82,7 +82,6 @@ describe("FactorySettingsDialog", () => {
       Orchestrator: "huge (default)",
       Scout: "mini",
       Architect: "small (default)",
-      Explainer: "big (default)",
       "Max rounds": "3",
     })
     for (const sourcePart of ["factory.yaml", "master", "0123456"]) expect(section).toHaveTextContent(sourcePart)

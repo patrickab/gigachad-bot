@@ -16,9 +16,9 @@
  * - The declaration keeps no wave: the runner reads a task caller's wave from its task record for the scout's run facts
  * - A caller joins a queued or running scout of the same map on the same concern, answer and report form instead of
  *   starting one, whatever its plan
- * - The scout runs on its role's model: the wave's settings, else the repository's; the supervisor may pick mini, small or big (`scoutTier`)
- * - A scout's role is its type (`SUBAGENTS`, `subagents.ts`) and its row of the role table: an explainer has other tools
- *   and prompts, its own tier, and joins explainers only. The type's entry says which parameters it takes (`subagentParams`)
+ * - The scout runs on its role's model: the wave's settings, else the repository's; its caller may pick mini, small or big
+ * - A scout's role is its type (`SUBAGENTS`, `subagents.ts`) and its row of the role table; a stored one may still name
+ *   the former role `explainer`. The type's entry says which parameters it takes (`subagentParams`)
  * - Its parameters are stored whole in the column `params`. Records of older releases hold them in `questions`, `writes` and
  *   `length` instead: `storedParams` alone reads both forms, nothing else touches those columns
  * - A request may name a contract (`answer`): the scout then hands over a value of its schema beside the report,
@@ -49,7 +49,7 @@ import type { RunnerEnv } from "../base/spawn.ts";
 import { sessionUsage } from "./metrics.ts";
 import { attemptUndo, byId, checked, errorText, FactoryError, ifMissing, oneLine, short } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
-import { SCOUT_LENGTHS, SUBAGENT_TYPES, SUBAGENTS, SUPERVISOR_SCOUT_TIERS, type SubagentParams, type SubagentTaskParams, type SubagentType } from "./subagents.ts";
+import { SCOUT_LENGTHS, SUBAGENT_TYPES, SUBAGENTS, type SubagentParams, type SubagentTaskParams, type SubagentType } from "./subagents.ts";
 
 export const SCOUT_LIMIT = 4;
 
@@ -94,12 +94,15 @@ export async function isAtNamedCommit(root: string, id: string): Promise<boolean
   return message !== folderSnapshotMessage(id);
 }
 
-/** A scout's parameters as read: those its type does not take have their default too. `writes`: the directories (`directoryPath`) whose overview it may write; scouts stored before hold map paths. */
+/** The subagent type a stored scout may name beside today's: it no longer runs. */
+const FORMER_SUBAGENT_TYPE = "explainer";
+
+/** A scout's parameters as read: `questions`, `writes` and `length` have their default. `writes`: the directories (`directoryPath`) whose overview it may write; scouts stored before hold map paths. */
 export type ScoutParams = SubagentTaskParams & Required<Pick<SubagentTaskParams, "questions" | "writes" | "length">>;
 
 export interface ScoutDeclaration {
   id: string;
-  role: SubagentType;
+  role: SubagentType | typeof FORMER_SUBAGENT_TYPE;
   caller: AgentCaller;
   /** The primary checkout of `cwd`. */
   repo: string;
@@ -170,7 +173,7 @@ const nullableLine = { editable: false, nullable: true } as const;
 const scout = record("scout", {
   describe: "A scout: its declaration and state",
   fields: {
-    role: choice(SUBAGENT_TYPES, { editable: false, initial: "scout" }),
+    role: choice([...SUBAGENT_TYPES, FORMER_SUBAGENT_TYPE], { editable: false, initial: "scout" }),
     caller_kind: choice(["task", "wave", "session", "plan", "workspace", "planner"] as const, fixed),
     caller_id: line(nullableLine),
     repo: line(fixed),
@@ -417,7 +420,7 @@ export async function startScout(declaration: NewScout, env: RunnerEnv = process
 }
 
 /** A scout started for a plan, whoever started it. */
-export type PlanScout = { id: string; role: SubagentType; caller: AgentCaller; concern: string; questions: string[]; state: ScoutState | "interrupted"; written: string[]; reportPath: string | null };
+export type PlanScout = { id: string; role: ScoutDeclaration["role"]; caller: AgentCaller; concern: string; questions: string[]; state: ScoutState | "interrupted"; written: string[]; reportPath: string | null };
 
 /** Every scout of `plan` (its store), oldest first. */
 export async function planScouts(plan: string): Promise<PlanScout[]> {
@@ -463,19 +466,9 @@ export function subagentParams(type: SubagentType, given: Readonly<Record<string
   return checkedCall.params as SubagentParams;
 }
 
-// DECISION GATE: Scout tier: the supervisor (a session caller) picks mini, small or big for a type that allows it (`mayPickTier`: a plain scout); a factory agent's scout and every explainer pick none and run on their role's tier
-/** The tier `tier` a scout of `type` and a `caller` runs on; undefined: its role's. */
-export function scoutTier(caller: AgentCaller["kind"], tier: unknown, type: SubagentType): Tier | undefined {
-  if (tier === undefined) return undefined;
-  if (!SUBAGENTS[type].mayPickTier) throw new FactoryError("refused", `type ${type} runs on the ${type} role's tier: give no tier`);
-  if (caller !== "session") throw new FactoryError("refused", `a ${caller}'s ${type} runs on the ${type} role's tier: only the supervisor picks a tier`);
-  if (!SUPERVISOR_SCOUT_TIERS.includes(tier as never)) throw new FactoryError("invalid", `scouts.start: tier must be one of ${SUPERVISOR_SCOUT_TIERS.join(", ")}`);
-  return tier as Tier;
-}
-
 async function scoutAgent(repo: string, waveOverrides: WaveOverrides | null, role: SubagentType, tier: Tier | undefined): Promise<AgentLaunch> {
   const settings = resolveSettings([waveOverrides ?? (await loadSettings(repo))]);
-  // DECISION GATE: Scout model: factory, the supervisor's tier, else the calling wave's overrides, else the repo's tier of the scout's role
+  // DECISION GATE: Scout model: factory, the caller's tier, else the calling wave's overrides, else the repo's tier of the scout's role
   const launchTier = tier ?? roleTier(settings, role);
   return { tier: launchTier, model: settings.models[launchTier], thinking: null };
 }
@@ -511,7 +504,7 @@ async function runningScoutOn(mapStore: string, { type, task, answer, params }: 
 
 /**
  * `repo`: the primary checkout of `dir`. `waveOverrides`: the settings of the wave whose models it runs on, null: the repository's.
- * `params`: those the agent and its record are given; `writes` as given. `tier`: the supervisor's pick (`scoutTier`); absent: the role's.
+ * `params`: those the agent and its record are given; `writes` as given. `tier`: the caller's pick; absent: the role's.
  * `commit`: a commit of `repo` the scout explores instead of the state of `dir`. `answer`: the name of a contract in
  * `AGENT_CONTRACTS` whose value the scout hands over beside its report.
  */

@@ -41,7 +41,8 @@ export const PROMPT_REVIEWER = protocolText("reviewer");
 export const PROMPT_ARCHITECT = protocolText("architect");
 export const PROMPT_COMMITTER = protocolText("committer");
 export const PROMPT_SCOUT = protocolText("scout");
-export const PROMPT_EXPLAINER = protocolText("explainer");
+/** For a scout that may write the map. */
+export const PROMPT_SCOUT_NOTES = protocolText("scout-notes");
 
 /** The folder of a task's worktree for the coder's scratch and probe files; git ignores all of it. */
 export const SCRATCH_FOLDER = ".factory-scratch";
@@ -78,11 +79,22 @@ export const SCOUT_REPORT_HEAD_COUNT = 2;
 /** The report's last section, appended by the scout runner from its written log, never asked of the model. */
 export const SCOUT_MEMORY_SECTION = "MEMORY";
 
+const BRIEF_REPORT_WORDS = "about 300 words in all";
+const NORMAL_REPORT_WORDS = "about 800 words in all";
+const FULL_REPORT_BUDGET = "Full: the complete report, untruncated: every answer, fact and file the concern needs.";
+
 /** The report budget of each scout length: it follows the questions, so `PROMPT_SCOUT` stays a shared cache prefix. */
 export const SCOUT_REPORT_BUDGETS: Record<ScoutLength, string> = {
-  brief: "Brief: RESULT in at most three sentences, each answer in at most two lines, each later section at most five items, the most important first; about 300 words in all.",
-  normal: "Normal: RESULT in at most five sentences, each answer in a short paragraph, in the later sections only the items the caller needs; about 800 words in all.",
-  full: "Full: the complete report, untruncated: every answer, fact and file the concern needs.",
+  brief: `Brief: RESULT in at most three sentences, each answer in at most two lines, each later section at most five items, the most important first; ${BRIEF_REPORT_WORDS}.`,
+  normal: `Normal: RESULT in at most five sentences, each answer in a short paragraph, in the later sections only the items the caller needs; ${NORMAL_REPORT_WORDS}.`,
+  full: FULL_REPORT_BUDGET,
+};
+
+/** The same for a report in a form of its caller's: the length alone, as the usual sections are not asked for. */
+export const SCOUT_FORM_REPORT_BUDGETS: Record<ScoutLength, string> = {
+  brief: `Brief: ${BRIEF_REPORT_WORDS}.`,
+  normal: `Normal: ${NORMAL_REPORT_WORDS}.`,
+  full: FULL_REPORT_BUDGET,
 };
 
 /** The scout's closing line, the last part of its first message. */

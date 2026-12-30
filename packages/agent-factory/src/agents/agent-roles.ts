@@ -6,7 +6,8 @@
  * - A row's `findingCategories` are its role's own, beside the repository's: the factory owns how its agents report
  * - A row's `system` is what follows the role's definition (`agents/<role>.md`, `agent-definitions.ts`), which `compose`
  *   puts before it: the role's protocol, then the shared fragments it gets. An engine thread gets the whole composed
- *   prompt and these rows' tools (`thread-agent.ts`): a row is the one list of a role's tools, on Pi and on a thread
+ *   prompt and these rows' tools (`thread-agent.ts`): a row is the one list of a role's tools, on Pi and on a thread;
+ *   a launch may withhold some of them, which leaves out the parts about them (`neededTool`)
  * - A read-only role's built-in tools are its definition's. Its `otherTools` is a getter: a definition is read when
  *   its role's tools are asked for, never while a module loads, so no code of module scope may read `otherTools`
  * - Imports only `node:`, `prompts.ts`, `agent-definitions.ts`, `settings.ts` (the agent configuration) and types: the
@@ -27,7 +28,6 @@ import {
   PROMPT_CONTRACTS,
   PROMPT_EFFORT,
   PROMPT_EVERY_TASK,
-  PROMPT_EXPLAINER,
   PROMPT_FAST_LANE,
   PROMPT_GOAL_LINKS,
   PROMPT_HAND_OVER,
@@ -37,6 +37,7 @@ import {
   PROMPT_READ_ONLY_SHELL,
   PROMPT_REVIEWER,
   PROMPT_SCOUT,
+  PROMPT_SCOUT_NOTES,
   PROMPT_TASK_AGENT,
   SCOUT_BRIEF_INSTRUCTION,
 } from "./prompts.ts";
@@ -77,7 +78,7 @@ const MAP_INDEX: ContextPart = { input: "mapIndex", heading: "## The map's index
 const TASK_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of your directories" };
 const GOAL_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of the goal's directories" };
 const ROLE_PROMPT: ContextPart = { input: "rolePrompt" };
-const WRITER_INSTRUCTIONS: ContextPart = { input: "writerInstructions", heading: "## The repository's instructions for file notes" };
+const WRITER_INSTRUCTIONS: ContextPart = { input: "writerInstructions", heading: "## The repository's instructions for file notes", neededTool: "map_write" };
 
 const TASK_FIRST: readonly ContextPart[] = [MAP_INDEX, TASK_MAP_VIEWS, MAP_READ_LINE, { input: "contracts" }, { input: "request", heading: "## Your task" }, CODER_REQUEST_LINE];
 const READ_ONLY_SHELL: readonly ContextPart[] = [PROMPT_READ_ONLY_SHELL, PROMPT_NO_FULL_SUITES];
@@ -99,14 +100,6 @@ const SCOUT_TOOLS = {
   factoryTools: ["git", "map_read", "map_write", "report_finding", "submit_report"],
   get otherTools(): string[] {
     return agentDefinition("scout").layers.tools;
-  },
-} satisfies RoleTools;
-// No report_finding and no map_write: what it finds is its report
-const EXPLAINER_TOOLS = {
-  actions: [],
-  factoryTools: ["git", "map_read", "submit_report"],
-  get otherTools(): string[] {
-    return agentDefinition("explainer").layers.tools;
   },
 } satisfies RoleTools;
 // It reads every wave; its other task and wave actions act on its own wave only (`factory-tool.ts`)
@@ -183,14 +176,14 @@ export const ROLES = {
     planValue: AGENT_VALUE.reviewPlan,
   },
   scout: {
-    system: [PROMPT_SCOUT, PROMPT_MAP, ...READ_ONLY_SHELL, PROMPT_HAND_OVER, REPOSITORY_RULES],
+    system: [PROMPT_SCOUT, { text: PROMPT_SCOUT_NOTES, neededTool: "map_write" }, PROMPT_MAP, ...READ_ONLY_SHELL, PROMPT_HAND_OVER, REPOSITORY_RULES],
     firstMessages: {
       scout: [
         MAP_INDEX,
         TASK_MAP_VIEWS,
         MAP_READ_LINE,
         WRITER_INSTRUCTIONS,
-        { input: "paths" },
+        { input: "paths", neededTool: "map_write" },
         { input: "concern", heading: "## Concern" },
         { input: "questions", heading: "## Questions" },
         { input: "budget", heading: "## Report budget" },
@@ -198,20 +191,6 @@ export const ROLES = {
       ],
     },
     tools: SCOUT_TOOLS,
-    planValue: AGENT_VALUE.scoutPlan,
-  },
-  explainer: {
-    system: [PROMPT_EXPLAINER, PROMPT_MAP, ...READ_ONLY_SHELL, PROMPT_HAND_OVER, REPOSITORY_RULES],
-    firstMessages: {
-      explainer: [
-        MAP_INDEX,
-        TASK_MAP_VIEWS,
-        MAP_READ_LINE,
-        { input: "concern", heading: "## Concern" },
-        { input: "questions", heading: "## Questions" },
-      ],
-    },
-    tools: EXPLAINER_TOOLS,
     planValue: AGENT_VALUE.scoutPlan,
   },
   orchestrator: {
@@ -275,7 +254,7 @@ export const ROLES = {
 export type AgentRole = keyof typeof ROLES;
 export const AGENT_ROLES = Object.keys(ROLES) as AgentRole[];
 /** The roles that no longer run, for readers of stored records alone: those keep the names as they were written. */
-export const FORMER_AGENT_ROLES = ["planner"] as const;
+export const FORMER_AGENT_ROLES = ["planner", "explainer"] as const;
 
 /** One launch context: a role, or a role's message kind where its first message differs. */
 export type ContextRole = { [Role in AgentRole]: keyof (typeof ROLES)[Role]["firstMessages"] & string }[AgentRole];
@@ -347,9 +326,9 @@ export const SUPERVISOR_UNLISTED: ReadonlySet<string> = new Set([
   ...["open", "sync", "land", "review", "commitMessage", "changelog", "rename", "release"].map((name) => `workspaces.${name}`),
 ]);
 
-/** The factory tools a thread of `role` is granted from the tool server. */
-export function threadServerTools(role: AgentRole): string[] {
-  return ROLES[role].tools.factoryTools;
+/** The factory tools a thread of `role` is granted from the tool server, less those its launch withholds. */
+export function threadServerTools(role: AgentRole, withheldTools: readonly string[] = []): string[] {
+  return ROLES[role].tools.factoryTools.filter((tool) => !withheldTools.includes(tool));
 }
 
 /** The tools and `factory` actions a role may use. */

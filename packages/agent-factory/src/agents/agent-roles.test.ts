@@ -17,7 +17,6 @@ const TODAYS_TOOLS: Record<string, string[]> = {
   orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "intercom", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
   architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "intercom", "architect_done"],
   committer: ["read", "grep", "find", "ls", "commit_message"],
-  explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read", "submit_report"],
 };
 const EDITING_ROLES = ["coder", "documenter"];
 const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done", "commit_message"];
