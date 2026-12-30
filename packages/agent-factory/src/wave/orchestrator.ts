@@ -1,7 +1,7 @@
 /**
  * A wave's orchestrator: turns the wave's goal into its contracts and tasks. One session per orchestrated wave, stored in the
  * wave's own directory (`orchestratorHome`), with the map of its goal (`goalMap`): the index of directories ends its system
- * prompt, views of the goal's directories, some of them reduced, go into the brief; resumed for every turn on that wave. The
+ * prompt, the views the goal starts from (its `reads`, else what its text names) go into the brief; resumed for every turn on that wave. The
  * wave's runner calls its turns one after another; the sessions of a plan's waves run side by side, each turn in a reading folder
  * of its own at the tip of the wave's central branch as the turn starts (detached), released at the turn's end.
  * - Launched like the reviewer (`withRoleSlot`, `runRoleChild`): its tools are the role's (`agents/agent-roles.ts`), its values name
@@ -235,7 +235,7 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
   const header = [
     `# Wave ${fold.tag}: ${fold.title}`,
     "",
-    `The code is in ${folder} (the wave's central branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: views of your goal's directories follow the goal, some of them reduced (\`map_read\` gives a directory's files and interfaces).`,
+    `The code is in ${folder} (the wave's central branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: the views your goal starts from follow the goal (\`map_read\` gives more, such as interfaces).`,
     ...(await waveContractLines(fold)),
     ...upstreamLines(fold, earlierWaves),
   ];
@@ -566,7 +566,7 @@ async function runRecorded(fold: WaveFold & { plan: string }, { kind, reason }: 
 
 /**
  * One turn of the wave's orchestrator in its session, in a reading folder at the tip of the wave's central branch; `prompt` gets the session's
- * folder and the map of the goal at the wave's base; `reason`: what woke it; `subject`: what it works on, recorded in its
+ * folder and the map of the goal at that tip; `reason`: what woke it; `subject`: what it works on, recorded in its
  * `orchestrator_launch`; `standstill`: the one its prompt tells of; `disputed`: the ids of the findings it rules on. Its `kind` decides what it hands over (`turnHandOver`).
  * Null when cut short; `PoolsUnreachableError` before it starts when only the message pools cannot be reached.
  */
@@ -600,7 +600,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const handOver = turnHandOver(turn.kind, turn.disputed ?? [], { wave: fold.id, plan: fold.plan }, (closing) => void (recorded = closing));
     const takeMessages = async () => (isForDisputeAlone ? null : takeNewMessages(fold.id, poolMessages, deps.log));
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
-      const map = await goalMap(folder, fold.goal ?? "", fold.base, { includesInterfaces: false });
+      const map = await goalMap(folder, fold.goal ?? "", { reads: fold.reads });
       const turnPrompt = await turn.prompt(folder, map);
       const closingLines = canClose(turn.kind) ? ["", await decisionKeysLine(fold)] : [];
       const prompt = [...sinceLastTurn({ ...untold, handoffs: toldReports }, poolMessages), turnPrompt.text, ...closingLines].join("\n");

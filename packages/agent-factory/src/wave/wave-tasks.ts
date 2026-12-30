@@ -3,6 +3,8 @@
  * (`standstillOf`, the one place that decides it), the order left when one is cancelled, and the checks of the task specs
  * and of the order a wave declares, adds or changes. Pure: reads nothing from disk.
  */
+import type { Reads } from "agent-definitions/contracts";
+import { requireReads } from "../agents/reads.ts";
 import { type Standstill, STANDSTILL_CAUSES, type StandstillCause, type State, type TaskRole, type TaskView, type Tier, type WaveStage } from "../answers.ts";
 import { isEngineBlock, isFinal } from "../task/state.ts";
 import { requireCommitTitle } from "../task/commitmsg.ts";
@@ -232,13 +234,13 @@ export function requireFileList(files: readonly string[], where: string): void {
 }
 
 /** A task spec in the shape of the actions' `WAVE_TASK_ITEM`. */
-type TaskSpec = Record<string, unknown> & { key: string; title: string; after?: string[]; model?: Tier; role?: TaskRole; files?: string[]; review?: boolean };
+type TaskSpec = Record<string, unknown> & { key: string; title: string; after?: string[]; model?: Tier; role?: TaskRole; files?: string[]; reads?: Reads; review?: boolean };
 
 /**
  * Checks the task specs a wave adds against the keys it has, for what `WAVE_TASK_ITEM` cannot say (an action's schema
  * checked their shape, or the factory built them): at least one, unique key of `[A-Za-z0-9._-]+`, a commit title, a
- * body (`checkTaskBody`), no blank path, `after` naming keys of the wave (existing or added), no cycle. Gives each a new
- * task id. Throws a `FactoryError` `invalid`.
+ * body (`checkTaskBody`), no blank path, no repeated path in `reads`, `after` naming keys of the wave (existing or
+ * added), no cycle. Gives each a new task id. Throws a `FactoryError` `invalid`.
  *
  * Parameters
  * ----------
@@ -253,17 +255,23 @@ export function validateTaskSpecs(raw: unknown, existing: readonly { key: string
   const keys = new Set(existing.map((task) => task.key));
   const specs: WaveTaskEntry[] = [];
   for (const [index, item] of given.entries()) {
-    const { key, title, after = [], model, role, files, review } = item;
+    const { key, title, after = [], model, role, files, reads, review } = item;
     if (!TASK_KEY.test(key)) throw invalid(`tasks[${index}].key must be a string of A-Z a-z 0-9 . _ -`);
     if (keys.has(key)) throw invalid(`task key ${key} is not unique in the wave`);
     if (source === "action") requireCommitTitle(`tasks[${index}].title`, title);
     const body = checkTaskBody(item, `tasks[${index}]`);
     if (files !== undefined) requireFileList(files, `tasks[${index}].files`);
+    if (reads !== undefined) requireReads(reads, `tasks[${index}].reads`);
     keys.add(key);
-    specs.push({ key, title, ...body, after: [...new Set(after)], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), ...(review === undefined ? {} : { review }), id: crypto.randomUUID() });
+    specs.push({ key, title, ...body, after: [...new Set(after)], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), ...(reads?.length ? { reads } : {}), ...(review === undefined ? {} : { review }), id: crypto.randomUUID() });
   }
   checkTaskGraph([...specs, ...existing]);
   return specs;
+}
+
+/** Every path the tasks name, in `files` and in `reads`. */
+export function taskPaths(tasks: readonly { files?: readonly string[]; reads?: Reads }[]): string[] {
+  return tasks.flatMap(({ files = [], reads = [] }) => [...files, ...reads.map(({ path }) => path)]);
 }
 
 type FilesTask = { key: string; after?: readonly string[]; files?: readonly string[] };

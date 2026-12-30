@@ -1,8 +1,9 @@
 /** The architect's turn (`architect.ts`) and its tools in the role child's extension, over the fixture of `core-test-kit.ts`. */
 import { describe, expect, spyOn } from "bun:test";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { SessionId } from "harness-bridge";
+import { repoStoreName, writeOverview } from "memory-store/repo-map";
 import { recordSessionThread } from "../agents/agent-runs.ts";
 import { pendingMessages } from "../agents/message-client.ts";
 import { postAddress } from "../agents/messages.ts";
@@ -60,6 +61,34 @@ async function architect(plan: Plan, reportChanges: (turn: string) => Promise<vo
 const ends = async (plan: Plan) => (await readArchitectLog(plan.store)).filter((event) => event.kind === "end");
 
 describe("runArchitect", () => {
+  test("its system prompt holds the reduced view of every directory, its brief none", async () => {
+    const plan = await plannedPlan();
+    const directories = ["src", "src/pi"];
+    for (const directory of directories) {
+      mkdirSync(join(plan.repo, directory), { recursive: true });
+      writeFileSync(join(plan.repo, directory, "code.ts"), "/** Code. */\n");
+    }
+    git(plan.repo, "add", "-A");
+    git(plan.repo, "commit", "-qm", "code");
+    const { branch } = (await readPlanState(plan.store))!;
+    git(plan.repo, "update-ref", `refs/heads/${branch}`, "HEAD");
+    const overviewOf = (directory: string) => `OVERVIEW-TEXT of ${directory}`;
+    for (const directory of directories) {
+      const parts = { summary: directory, description: overviewOf(directory) };
+      await writeOverview({ store: await repoStoreName(plan.repo), repositoryDir: plan.repo, directory, base: null, author: { role: "scout", id: "s1" }, parts });
+    }
+
+    await architect(plan);
+
+    const turn = (await readArchitectLog(plan.store)).findLast((event): event is Turn => event.kind === "turn")!;
+    const turnFile = (name: string) => readFileSync(join(architectDir(plan.store), turn.id, name), "utf8");
+    const systemPrompt = turnFile("system-prompt.md");
+    for (const directory of directories) expect(systemPrompt).toContain(overviewOf(directory));
+    expect(systemPrompt).toContain("## The map's index");
+    expect(systemPrompt).not.toContain("code.ts");
+    for (const absent of ["OVERVIEW-TEXT", "## The map's index"]) expect(turnFile("brief.md")).not.toContain(absent);
+  });
+
   test("briefs the architect with the plan and its contracts on its tier's model; a turn without a result fails and keeps the earlier done turn", async () => {
     const plan = await plannedPlan();
     const earlierTurn = crypto.randomUUID();
@@ -80,7 +109,7 @@ describe("runArchitect", () => {
     for (const part of ["THE PLAN DOCUMENT", "core rules hold"]) expect(brief).toContain(part);
     expect(brief).not.toContain("a.txt");
     expect(brief).not.toContain("## The reading lists of the waves not started");
-    const architectOrder = ["## The map's index", "## The plan\n", "## The plan's contracts", "# Architecting the plan", "The code is in"].map((part) => brief.indexOf(part));
+    const architectOrder = ["## The plan\n", "## The plan's contracts", "# Architecting the plan", "The code is in"].map((part) => brief.indexOf(part));
     expect(architectOrder.every((index, at) => index >= 0 && (at === 0 || index > architectOrder[at - 1]!))).toBe(true);
 
     const rpc = noted<{ type: string; provider?: string; modelId?: string; level?: string }>("rpc");

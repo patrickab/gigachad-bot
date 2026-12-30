@@ -1,5 +1,6 @@
 /** The hand-over tools of the agent tool table as an architect's and a coder's thread call them, against stores of the case's own. */
 import { beforeEach, expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ARCHITECT_DONE, CODER_DONE, WAVE_CHANGELOG, type AgentContract, type ArchitectDone } from "agent-definitions/contracts";
 import type { SessionId } from "harness-bridge";
@@ -9,6 +10,8 @@ import { handOverRefusals, openHandOver, readHandOver } from "../agents/hand-ove
 import { writeThreadRecord } from "../agents/thread-launch.ts";
 import type { ThreadRecord } from "../agents/tool-server.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
+import { git } from "../base/base-test-kit.ts";
+import { appendPlanEvent } from "../plan/plan-state.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { AGENT_TOOLS } from "./agent-tools.ts";
 
@@ -46,7 +49,27 @@ test("an architect's call that passes the check is stored", async () => {
   expect(await read()).toMatchObject({ kind: "accepted", value: DONE });
 });
 
+/** A plan store whose central branch holds `a.txt` and, unlike the checkout, `central.txt`. */
+async function declarePlanStore(store: string): Promise<void> {
+  git(repo, "switch", "--quiet", "-c", "central");
+  writeFileSync(join(repo, "central.txt"), "central\n");
+  git(repo, "add", "central.txt");
+  git(repo, "commit", "--quiet", "-m", "central");
+  git(repo, "switch", "--quiet", "-");
+  await appendPlanEvent(store, { kind: "declared", repo, planName: "plan", branch: "central", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
+}
+
+const reading = (...paths: string[]) => ({ ...DONE, specifications: [{ specification: "specification-1", provides: [], consumes: [], reads: paths.map((path) => ({ path })) }] });
+
+test("an architect's call is stored and names the paths of reads the plan's central branch lacks", async () => {
+  await declarePlanStore("app/plan");
+  const answer = await call(reading("a.txt", "central.txt", "later/"));
+  expect(answer).toMatchObject({ isError: false, text: expect.stringContaining("count as new: later/") });
+  expect(await read()).toMatchObject({ kind: "accepted", value: reading("a.txt", "central.txt", "later/") });
+});
+
 test.each([
+  { fault: "a repeated path of reads", params: reading("a.txt", "a.txt"), place: "specifications[0].reads[1].path repeats a.txt", counted: { malformed: 0, refused: 1 } },
   { fault: "a wrong field", params: { ...DONE, proposals: "drop beta" }, place: "proposals", counted: { malformed: 1, refused: 0 } },
   { fault: "an unknown contract", params: consuming("no-such-contract"), place: "no-such-contract", counted: { malformed: 0, refused: 1 } },
 ])("an architect's call with $fault is refused with the place", async ({ params, place, counted }) => {

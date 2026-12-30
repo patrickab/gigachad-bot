@@ -343,6 +343,21 @@ test("the brief puts the parts shared by the plan's waves first and the wave's o
   for (const text of ["OWN-GOAL", `The wave serves the specifications: ${goal}`, "## What runs now", "## The plan's scouts", "The wave's own contract"]) expect(brief.indexOf(text)).toBeGreaterThan(waveStart);
 }, 30_000);
 
+test("the brief holds the views of the wave's reads as the central branch's tip has them", async () => {
+  const { id, repo } = await orchestrateableWave("GOAL", [], undefined, undefined, undefined, "plan/w1", ["src/app"]);
+  const planned = await plannedWave(id);
+  const secondId = crypto.randomUUID();
+  const reads = [{ path: "src/app/" }, { path: "late.ts" }];
+  await createWave({ ...planned, reads, id: secondId, tag: "plan/w2", origin: null, createdAt: new Date().toISOString(), overrides: {} });
+  writeFileSync(join(repo, "late.ts"), "/** LATE-HEADER */\n");
+  git(repo, "add", "late.ts");
+  git(repo, "commit", "-qm", "late");
+  git(repo, "update-ref", `refs/heads/${planned.branch}`, "HEAD");
+  await orchestrate(secondId, repo);
+  const brief = briefOf(secondId);
+  for (const text of ["# src/app/", "LATE-HEADER"]) expect(brief).toContain(text);
+}, 30_000);
+
 /** Declares the plan `planName` of `repo`, its central branch at main's tip; answers its store. */
 async function declaredPlan(repo: string, planName: string): Promise<string> {
   const store = `${basename(repo)}/${planName}`;

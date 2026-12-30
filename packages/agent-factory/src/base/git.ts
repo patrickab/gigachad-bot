@@ -459,6 +459,16 @@ export async function treeDiff(exec: Exec, root: string, base: string, tree: str
   return { base, paths, patch: source + locks };
 }
 
+/** The file sections of a `git diff` patch with the path each names (`diff --git a/<path> b/<path>`), in order. */
+export function patchSections(patch: string): { path: string; text: string }[] {
+  const parts = patch.split(/^(?=diff --git )/m).filter((part) => part !== "");
+  return parts.map((text) => {
+    const [head = ""] = text.split("\n", 1);
+    const match = / b\/(.*)$/.exec(head);
+    return { path: match?.[1] ?? "", text };
+  });
+}
+
 /** The paths that differ between `base` and `tree`, in git's (byte-sorted) order. A rename lists both of its paths. */
 export async function diffPaths(exec: Exec, root: string, base: string, tree: string): Promise<string[]> {
   return nulList(await git(exec, root, ["diff", "--no-renames", "--name-only", "-z", base, tree]));

@@ -21,6 +21,7 @@ import { readScout, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts"
 import type { Settings, State } from "../answers.ts";
 import { type Task } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
+import type { Reads } from "agent-definitions/contracts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 import { readMapUse } from "../agents/map-use.ts";
@@ -34,7 +35,8 @@ const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-ops-test-")));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const settings: Settings = { branch: "main", maxRounds: 3 };
-const payload = (overrides: Partial<Settings> = {}, agents: TaskAgents = TASK_AGENTS) => JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { ...settings, ...overrides }, agents });
+const payload = (overrides: Partial<Settings> = {}, agents: TaskAgents = TASK_AGENTS, reads?: Reads) =>
+  JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { ...settings, ...overrides }, agents, reads });
 
 let counter = 0;
 /** The running case's plain folder. */
@@ -147,7 +149,7 @@ describe("startTask", () => {
       const pi = fake(worktree);
       pi.deps.sessionId = () => session;
       pi.deps.taskRecord = taskRecord;
-      expect(await startTask(pi.deps, payload())).toEqual({ ok: true });
+      expect(await startTask(pi.deps, payload({}, TASK_AGENTS, [{ path: "factory.yaml" }]))).toEqual({ ok: true });
       expect(pi.userMessages).toHaveLength(1);
     };
     const deliveriesOf = async (session: string) => (await readMapUse(null)).filter((use) => use.session === session);

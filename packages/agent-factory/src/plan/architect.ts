@@ -24,6 +24,7 @@
  *   directory per turn (its fresh session and `brief.md`), `lock` and `runner.log`
  * - Every append to a log rewrites the empty marker `architects/<store URI-encoded>.changed`: the notifier watches
  *   `architectsDir()` alone, so one watch hears every store
+ * - The map (the index and every directory's reduced view) stands in its system prompt: the read tool would cut it in `brief.md`
  * - A turn runs in a reading folder at the tip of the plan's central branch (detached), released after the turn
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -34,7 +35,7 @@ import { planRecordOf } from "./plan-store.ts";
 import { readPlanState } from "./plan-state.ts";
 import { type Job, type JobKind, planJobRecords, startJob } from "../base/job.ts";
 import { compose } from "../agents/context-launcher.ts";
-import { deliveredUses, goalMap } from "../agents/context-map.ts";
+import { deliveredUses, wholeMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
 import { ARCHITECT_DONE, type ArchitectDone, type LandingCommit } from "agent-definitions/contracts";
 import { record } from "memory-store";
@@ -122,13 +123,10 @@ async function contractsSection(store: string): Promise<string[]> {
   return texts.flat();
 }
 
-/** The architect's brief in `worktree`; the views its map holds are recorded for the session `sessionId`. */
-async function architectBrief(input: ArchitectInput, worktree: string, sessionId: string): Promise<ComposedPrompt> {
-  const map = await goalMap(worktree, input.planDocument);
-  await recordMapUse(input.plan, deliveredUses(map.delivered, { role: "architect", session: sessionId, run: input.plan }));
+/** The architect's brief in `worktree`. */
+async function architectBrief(input: ArchitectInput, worktree: string): Promise<ComposedPrompt> {
   const context = await compose("architect", {
     root: worktree,
-    ...map.inputs,
     planDocument: input.planDocument,
     planContracts: (await contractsSection(input.plan)).join("\n").trim(),
     openGraph: input.openGraph,
@@ -187,10 +185,12 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
   const slotRequest = { repo: input.repo, commit: tip, owner: { kind: "plan" as const, id: input.plan }, child: false, cancelled: () => false };
   const run = await withRoleSlot(slotRequest, async (slot) => {
     const briefFile = join(dir, "brief.md");
-    const brief = await architectBrief(input, slot.dir, turn);
+    const brief = await architectBrief(input, slot.dir);
     await writeFile(briefFile, brief.text);
+    const map = await wholeMap(slot.dir);
+    await recordMapUse(input.plan, deliveredUses(map.delivered, { role: "architect", session: turn, run: input.plan }));
     const prompt = `The plan needs your architecture: its brief is in ${briefFile}, read it with the read tool.`;
-    const launch = { slot, dir, sessionId: turn, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, handOver: { contract: ARCHITECT_DONE, expect: "required" as const } };
+    const launch = { slot, systemMap: map.inputs, dir, sessionId: turn, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, handOver: { contract: ARCHITECT_DONE, expect: "required" as const } };
     await appendArchitectEvent(input.plan, { kind: "launch", id: turn, agent });
     return await runRoleChild("architect", launch);
   });

@@ -13,7 +13,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { choice, line, Log, record } from "memory-store";
-import type { FileState, MapDetail } from "memory-store/repo-map";
+import type { FileState, MapDetail, MapViewEntry } from "memory-store/repo-map";
 import type { AgentRole } from "./agent-roles.ts";
 import { factoryHome } from "../base/home.ts";
 import { logFailedWrite, utcDay } from "../base/run-facts.ts";
@@ -38,6 +38,18 @@ export type MapUser = { role: AgentRole | "supervisor"; session: string; run: st
 
 /** The folder or file a use shows: its full repository-relative path ("" = the root); `level` null: written before levels were recorded. */
 export type MapUseTarget = { target: "directory" | "file"; path: string; level: MapUseLevel | null; state: MapTextState };
+
+/** The directory or file `entry` shows at `level`, none for an unknown one; a test path has no state, as the map keeps no text of it. */
+export function shownTargets(entry: MapViewEntry, level: MapDetail): MapUseTarget[] {
+  const { path } = entry;
+  switch (entry.kind) {
+    case "directory": return [{ target: "directory", path, level, state: mapTextState(entry.state) }];
+    case "file": return [{ target: "file", path, level, state: mapTextState(entry.status.state) }];
+    case "test-directory": return [{ target: "directory", path, level, state: null }];
+    case "test-file": return [{ target: "file", path, level, state: null }];
+    case "unknown": return [];
+  }
+}
 
 export type MapUse =
   | ({ kind: "delivered" | "read" } & MapUser & MapUseTarget)

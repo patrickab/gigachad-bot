@@ -52,6 +52,8 @@ export {
   findingRuling,
   findingToSettle,
   isRejecting,
+  readEntry,
+  reads,
   readSeverity,
   severity,
   type EarlierFinding,
@@ -59,6 +61,7 @@ export {
   type FindingAnswer,
   type FindingRuling,
   type FindingToSettle,
+  type Reads,
   type Severity,
 } from "./shapes.ts";
 export { SUBMIT_REPORT, type SubmitReport } from "./submit-report.ts";

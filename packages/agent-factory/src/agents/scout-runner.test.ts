@@ -195,11 +195,12 @@ test("the brief of a scout sent into another repository holds its task, question
   expect(text).toContain(SCOUT_REPORT_BUDGETS.brief);
 });
 
-test("the first message of a scout with writes holds the whole overview of a directory it may write", async () => {
+test("the first message of a scout holds the views of its reads beside each overview it may write, that one with the version a write names", async () => {
   const repo = makeRepo();
-  mkdirSync(join(repo, "src"));
+  for (const directory of ["src", "lib"]) mkdirSync(join(repo, directory));
   writeFileSync(join(repo, "src", "a.ts"), "/** A. */\n");
-  git(repo, "add", "src");
+  writeFileSync(join(repo, "lib", "read.ts"), "/** READ-HEADER */\n");
+  git(repo, "add", "src", "lib");
   git(repo, "commit", "-qm", "src");
   const parts = { summary: "Sources.", boundaries: ["BOUNDARY"], whereToChange: [{ change: "CHANGE", paths: ["src/a.ts"] }] };
   const written = await writeOverview({ store: basename(repo), repositoryDir: repo, directory: "src", base: null, author: { role: "scout", id: "earlier" }, parts });
@@ -207,10 +208,12 @@ test("the first message of a scout with writes holds the whole overview of a dir
   git(repo, "add", "src");
   git(repo, "commit", "-qm", "added");
 
-  const { text } = await scoutBrief({ ...declarationIn(repo), params: { questions: ["QUESTION"], writes: ["src"], length: "brief" } }, repo);
+  const params = { questions: ["QUESTION"], writes: ["src"], reads: [{ path: "lib/read.ts" }], length: "brief" as const };
+  const { text, delivered } = await scoutBrief({ ...declarationIn(repo), params }, repo);
 
   expect(written.ok).toBe(true);
-  for (const shown of [written.ok ? written.overview.version : "", "src/added.ts", "BOUNDARY", "CHANGE: `src/a.ts`"]) expect(text).toContain(shown);
+  for (const shown of [written.ok ? written.overview.version : "", "src/added.ts", "BOUNDARY", "CHANGE: `src/a.ts`", "READ-HEADER"]) expect(text).toContain(shown);
+  expect(delivered.map(({ target, path, level }) => [target, path, level])).toEqual([["directory", "src", "reduced"], ["file", "lib/read.ts", "reduced"]]);
 });
 
 test.each([

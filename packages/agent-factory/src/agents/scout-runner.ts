@@ -6,7 +6,7 @@
  * - The scout runs as its declaration's role: the role table picks its tools and the parts of its brief. One that judges findings
  *   (its named contract is `finding_outcomes`) writes nothing: it is offered neither `map_write` nor `report_finding` nor told of them (`withheldTools`)
  * - Its main runs through `runJob` (`base/job.ts`): a thrown error records `failed`, the snapshot ref is deleted, then the job module gives the lock up
- * - The brief is the first message itself and holds whole each overview the scout may write; `prompt.md` keeps it for the record; the scout's fixed prompt is its system
+ * - The brief is the first message itself and holds each overview the scout may write with the version a write names; `prompt.md` keeps it for the record; the scout's fixed prompt is its system
  *   prompt (its definition and protocol, `compose`)
  * - A report form of its caller's (`params.form`) stands in the brief beside the budget, which then bounds the length alone
  * - Its run facts carry its caller's wave (a task caller's: the task record's, null once the task is gone) and the
@@ -59,18 +59,18 @@ function reportBudget({ length, form }: ScoutParams): string {
 }
 
 /**
- * The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the directories it may write (the index of
- * directories and their reduced views at its declaration's commit, an overview it may write whole), concern, numbered questions and the report
+ * The scout's brief: the parts of the declaration that its role's first message names, filled with the map at its declaration's commit (the index, the
+ * directories it may write and its `reads`), concern, numbered questions and the report
  * budget of its length with the caller's report form; and the map views it delivered.
  */
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: MapUseTarget[] }> {
-  const { writes } = declaration.params;
+  const { writes, reads } = declaration.params;
   const questions = declaration.params.questions.map((question, index) => `${index + 1}. ${question}`).join("\n");
   const overviews = writes.length === 0 ? "no overview" : `only the overviews of: ${writes.map(mapEntryName).join(", ")}`;
   const paths = (await isAtNamedCommit(root, declaration.id))
     ? `You write the notes your concern asks for and ${overviews}. Your folder holds commit ${declaration.commit}; your map tools read and write the map at it.`
     : `You write the note of every file you read, wherever it lies, and ${overviews}. Your folder holds your caller's folder as it is, with its uncommitted and new files; your map tools read and write the map at commit ${declaration.commit}, which may lack files git does not track there.`;
-  const map = await taskMap(root, writes, declaration.commit, writes);
+  const map = await taskMap(root, writes, { reads, commit: declaration.commit });
   const inputs = { ...map.inputs, paths, concern: declaration.concern, questions, budget: reportBudget(declaration.params) };
   return { ...composedPrompt(await compose(scoutRole(declaration), { root, withheldTools: withheldTools(declaration), ...inputs })), delivered: map.delivered };
 }

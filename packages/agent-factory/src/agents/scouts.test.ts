@@ -123,7 +123,7 @@ describe("scouts.start", () => {
     ["an empty task", { type: "scout", task: " " }, "invalid", ["task"]],
     ["no task", { type: "scout" }, "invalid", ["task"]],
     ["a type that no longer runs", { type: "explainer", task: "a" }, "invalid", ["type", "scout"]],
-    ["an unknown parameter", { type: "scout", task: "a", params: { depth: 1 } }, "invalid", ["params.depth", "questions, length, form, writes, wait, repo"]],
+    ["an unknown parameter", { type: "scout", task: "a", params: { depth: 1 } }, "invalid", ["params.depth", "questions, length, form, writes, reads, wait, repo"]],
     ["a blank form", { type: "scout", task: "a", params: { form: "  \n " } }, "invalid", ["params.form"]],
     ["an unknown length", { type: "scout", task: "a", params: { length: "huge" } }, "invalid", ["params.length", "brief", "normal", "full"]],
     ["questions that are no list", { type: "scout", task: "a", params: { questions: "why?" } }, "invalid", ["params.questions", "array"]],

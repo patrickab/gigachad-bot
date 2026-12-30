@@ -13,6 +13,7 @@
  */
 import { appendFile, mkdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import type { Reads } from "agent-definitions/contracts";
 import { compose } from "../agents/context-launcher.ts";
 import type { ContextPartRecord } from "../agents/agent-contexts.ts";
 import { taskMap } from "../agents/context-map.ts";
@@ -114,11 +115,11 @@ export async function createWorktree(exec: Exec, repo: string, name: string, bas
 }
 
 /**
- * The coder's first message (`context-launcher.ts`): the map of the task's files, its contracts, the request under
+ * The coder's first message (`context-launcher.ts`): the map of the task's files and `reads`, its contracts, the request under
  * `## Your task`, and the map views it delivered. Built in the coder's session, so the map never goes into the task record.
  */
 export async function coderFirstMessage(payload: StartPayload, cwd: string): Promise<{ text: string; parts: ContextPartRecord[]; delivered: MapUseTarget[] }> {
-  const map = await taskMap(cwd, payload.files ?? []);
+  const map = await taskMap(cwd, payload.files ?? [], { reads: payload.reads });
   const composed = await compose(payload.role ?? "coder", { root: cwd, lane: payload.settings.lane, ...map.inputs, contracts: payload.prefix, request: payload.request });
   return { text: composed.first, parts: composed.parts.filter((part) => !part.stable), delivered: map.delivered };
 }
@@ -175,6 +176,8 @@ export interface LaunchInput {
   contracts?: { prefix: string; stamps: Record<string, ContractStamp> };
   /** A wave task's files: the coder's first message maps their directories. */
   files?: readonly string[];
+  /** What the coder should know beside its files. */
+  reads?: Reads;
   /**
    * Checked once the task's branch on the target `branch` exists, right before the record
    * is written; a throw undoes the start. `tasks.start` checks there again that no open wave owns the branch (a `waves.start` racing it).
@@ -214,6 +217,7 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
     agents,
     ...(input.contracts === undefined ? {} : { prefix: input.contracts.prefix }),
     ...(input.files?.length ? { files: [...input.files] } : {}),
+    ...(input.reads?.length ? { reads: input.reads } : {}),
     ...(input.mergesIn === undefined ? {} : { mergesIn: input.mergesIn }),
     ...(input.plan ? { plan: input.plan } : {}),
     ...(input.role === undefined ? {} : { role: input.role }),

@@ -6,6 +6,7 @@
  *   hunk at its lines, a line only when it alone is too long
  * - Read by `read_diff` (`reviewer.ts`), `tasks.diff`, `tasks.get` (`textPage`) and `map_read` (`blocksPage`)
  */
+import { patchSections } from "../base/git.ts";
 import { FactoryError, plural } from "../base/util.ts";
 
 /** What one tool answer may hold, with room for the lines around it. */
@@ -20,16 +21,6 @@ const FRAME_BYTES = 500;
 const LARGEST_BLOCKS_NAMED = 5;
 
 const bytes = (text: string): number => Buffer.byteLength(text, "utf8");
-
-/** The file sections of a `git diff` patch with the path each names (`diff --git a/<path> b/<path>`), in order. */
-export function sections(patch: string): { path: string; text: string }[] {
-  const parts = patch.split(/^(?=diff --git )/m).filter((part) => part !== "");
-  return parts.map((text) => {
-    const [head = ""] = text.split("\n", 1);
-    const match = / b\/(.*)$/.exec(head);
-    return { path: match?.[1] ?? "", text };
-  });
-}
 
 /** Whether `path` is one of `paths` or lies in one of them. */
 function wanted(path: string, paths: readonly string[]): boolean {
@@ -97,7 +88,7 @@ function partsOf(patch: string, firstTaken: number): Part[] {
     part.files.push(path);
     left -= size;
   };
-  for (const { path, text } of sections(patch)) {
+  for (const { path, text } of patchSections(patch)) {
     const continued = `[${path}, continued]\n`;
     if (bytes(text) <= room) put(path, text);
     else split(text, room - bytes(continued)).forEach((piece, index) => put(path, index === 0 ? piece : continued + piece));
@@ -125,7 +116,7 @@ function fileList(paths: readonly string[], parts: readonly Part[], counts: Read
 
 /** `+3 -1` per path, counted from the patch's hunks. */
 function lineCounts(patch: string): Map<string, string> {
-  return new Map(sections(patch).map(({ path, text }) => {
+  return new Map(patchSections(patch).map(({ path, text }) => {
     const hunks = text.slice(Math.max(0, text.search(/^@@ /m))).split("\n");
     const count = (sign: string) => (text.search(/^@@ /m) === -1 ? 0 : hunks.filter((line) => line.startsWith(sign)).length);
     return [path, `+${count("+")} -${count("-")}`];
@@ -155,7 +146,7 @@ export function diffPage(diff: { paths: readonly string[]; patch: string }, { pa
     const changed = fileList(diff.paths, [], new Map()).trimEnd();
     return isNarrowed ? `None of ${paths.join(", ").slice(0, 1_000)} changed. ${changed}` : "Nothing changed.";
   }
-  const patch = isNarrowed ? sections(diff.patch).filter((section) => wanted(section.path, paths)).map((section) => section.text).join("") : diff.patch;
+  const patch = isNarrowed ? patchSections(diff.patch).filter((section) => wanted(section.path, paths)).map((section) => section.text).join("") : diff.patch;
   const counts = lineCounts(patch);
   // Its size depends on the part numbers, which depend on its size: reserve the widest it can get
   const reserved = Math.min(LIST_MAX_BYTES + 200, bytes(fileList(chosen, [], counts)) + chosen.length * NOT_IN_PATCH.length);

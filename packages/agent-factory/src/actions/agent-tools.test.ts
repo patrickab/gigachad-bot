@@ -105,7 +105,7 @@ describe("role tools", () => {
     try {
       const orchestrator: Orchestrator = {
         run: (name, params, cwd) => call(env, name, params, cwd),
-        check: async (params) => HAND_OVER_CHECKS.get("orchestration_done")!(params, { values: env, given: null }),
+        check: async (params) => void (await HAND_OVER_CHECKS.get("orchestration_done")!(params, { values: env, given: null })),
         close: (params) => recordOrchestration(params as OrchestrationDone, { wave: id, plan: store }),
       };
       await body(orchestrator, root, id);

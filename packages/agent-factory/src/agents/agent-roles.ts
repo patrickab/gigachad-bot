@@ -74,8 +74,9 @@ export interface RoleRow {
 
 const REPOSITORY_RULES: ContextPart = { file: ["AGENTS.md", "CLAUDE.md"], heading: "## The repository's rules ({file})" };
 const MAP_INDEX: ContextPart = { input: "mapIndex", heading: "## The map's index" };
-const TASK_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of your directories" };
-const GOAL_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of the goal's directories" };
+const TASK_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of the directories and files you start with" };
+const GOAL_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of the directories and files your goal starts from" };
+const WHOLE_MAP_VIEWS: ContextPart = { input: "mapViews", heading: "## The map of every directory" };
 const ROLE_PROMPT: ContextPart = { input: "rolePrompt" };
 const WRITER_INSTRUCTIONS: ContextPart = { input: "writerInstructions", heading: "## The repository's instructions for file notes", neededTool: "map_write" };
 
@@ -221,12 +222,9 @@ export const ROLES = {
     planValue: AGENT_VALUE.orchestratorPlan,
   },
   architect: {
-    system: [PROMPT_ARCHITECT, PROMPT_CONTRACTS, PROMPT_EFFORT, ...READ_ONLY_SHELL, PROMPT_GOAL_LINKS, PROMPT_HAND_OVER, ROLE_PROMPT, REPOSITORY_RULES],
+    system: [PROMPT_ARCHITECT, PROMPT_CONTRACTS, PROMPT_EFFORT, ...READ_ONLY_SHELL, PROMPT_GOAL_LINKS, PROMPT_HAND_OVER, ROLE_PROMPT, REPOSITORY_RULES, PROMPT_MAP, MAP_INDEX, WHOLE_MAP_VIEWS, MAP_READ_LINE],
     firstMessages: {
       architect: [
-        MAP_INDEX,
-        GOAL_MAP_VIEWS,
-        MAP_READ_LINE,
         { input: "planDocument", heading: "## The plan" },
         { input: "planContracts", heading: "## The plan's contracts" },
         { input: "openGraph", heading: "## The graph of open plans" },
