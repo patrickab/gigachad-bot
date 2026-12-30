@@ -17,6 +17,7 @@ import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
 import { createTaskSession } from "../pi/task-session.ts";
 import { taskChangedPath, writeTask, type TaskRecord } from "./tasks.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
 import { assignAgentValues, copyRepoTemplate, git, GIT_ENV, restoreEnv, until } from "../base/base-test-kit.ts";
 import { TASK_AGENTS } from "./core-test-kit.ts";
 import { readScout, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
@@ -340,6 +341,26 @@ describe("hooks.after_land at a task's merge", () => {
     expect(state).toBe("done");
     expect(hooks).toHaveLength(1);
     expect(hooks[0]).toMatchObject({ branch: "main", commit: git(repo, "rev-parse", "main"), plan: null });
+  });
+
+  test("a lone task's landing records its task and session as the coder", async () => {
+    const taskRecord = { id: "lone-task", sessionId: "lone-session", origin: null } as TaskRecord;
+    await mergeWithLandHook(null, async () => taskRecord);
+    expect(await readLandedCommit(repo, git(repo, "rev-parse", "main"))).toMatchObject({ kind: "task", target: "main", coders: [{ task: "lone-task", session: "lone-session" }] });
+  });
+
+  test("a lone task whose landed commit cannot be recorded ends done, saying why", async () => {
+    // In an agent dir of this test's own: the folder where the record's file belongs.
+    const agentDir = process.env.PI_CODING_AGENT_DIR;
+    process.env.PI_CODING_AGENT_DIR = join(dir, "agent");
+    try {
+      mkdirSync(join(dir, "agent", "factory", "landed-commits.jsonl"), { recursive: true });
+      const { state, reason } = await mergeWithLandHook(null);
+      expect(state).toBe("done");
+      expect(reason).toContain("is not recorded");
+    } finally {
+      process.env.PI_CODING_AGENT_DIR = agentDir;
+    }
   });
 
   test("a lone task whose record cannot be read is still published, naming no session, and says why", async () => {

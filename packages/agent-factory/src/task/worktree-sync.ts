@@ -16,7 +16,7 @@ import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { git, isAncestor, primaryCheckout, stackInHistory } from "../base/git.ts";
-import type { Exec } from "../base/run.ts";
+import { LANDED_HISTORY_MERGE, type Exec } from "../base/run.ts";
 import { errorText, ifMissing, isRecord, writeAtomic } from "../base/util.ts";
 import { affectedFiles, changedFiles, syncMessage, syncWorktree, targetGate, touchedFiles, type SyncRecords } from "../central-worktree/central.ts";
 import type { Task } from "./state.ts";
@@ -89,7 +89,7 @@ function headConflictMessage(mainBranch: string, tip: string, files: readonly st
   return [
     `Commit ${tip} of ${mainBranch} conflicts with your branch's commits, so it was not synced into your worktree. Conflicting files:`,
     ...files.map((file) => `- ${file}`),
-    `Bring it in now: commit your uncommitted work, run \`git merge ${tip}\`, resolve each conflict keeping what both sides meant, \`git add\` the files and \`git commit --no-edit\`. Never commit a conflict marker. Then go on with your task.`,
+    `Bring it in now: commit your uncommitted work, run \`${LANDED_HISTORY_MERGE} ${tip}\`, resolve each conflict keeping what both sides meant, \`git add\` the files and \`git commit --no-edit\`. Never commit a conflict marker. Then go on with your task.`,
   ].join("\n");
 }
 

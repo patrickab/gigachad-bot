@@ -60,7 +60,7 @@ import { type FailedGateRun, type MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync, type ProofView, type SyncConflict } from "../central-worktree/central.ts";
 import { configConflictText, ProtectedConflictError } from "../wave/wave-fixes.ts";
-import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
+import { servesGoals, upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
 import { waveAuthors } from "../wave/wave-views.ts";
@@ -185,8 +185,7 @@ function goalShares(waves: readonly WaveFile[]): WaveFile[][] {
   const shares: WaveFile[][] = [];
   const aheadOfGoals: WaveFile[] = [];
   for (const wave of waves) {
-    const isServingGoal = (wave.fold.specifications ?? []).length > 0;
-    if (isServingGoal) shares.push(shares.length === 0 ? [wave, ...aheadOfGoals] : [wave]);
+    if (servesGoals(wave.fold)) shares.push(shares.length === 0 ? [wave, ...aheadOfGoals] : [wave]);
     else (shares.at(-1) ?? aheadOfGoals).push(wave);
   }
   return shares;
@@ -207,10 +206,13 @@ const idsOf = (waves: readonly WaveFile[]): string[] => waves.map((wave) => wave
 
 const goalsOf = (waves: readonly WaveFile[]): string[] => [...new Set(waves.flatMap((wave) => wave.fold.specifications ?? []))];
 
-/** The commits the wave's merge brought to the plan's branch, oldest first, without merges. */
-async function originalsOf(repo: string, { fold }: WaveFile): Promise<string[]> {
+/**
+ * The commits the wave's merge brought to the plan's branch that the target lacked at `onto`, oldest first, without
+ * merges. A wave linked to another plan's goal also brought that goal's commits, which landed before.
+ */
+async function originalsOf(repo: string, onto: string, { fold }: WaveFile): Promise<string[]> {
   if (fold.merge === null) return [];
-  const log = await git(runCommand, repo, ["rev-list", "--reverse", "--topo-order", "--no-merges", `${fold.merge.from}..${fold.merge.to}`]);
+  const log = await git(runCommand, repo, ["rev-list", "--reverse", "--topo-order", "--no-merges", `${fold.merge.from}..${fold.merge.to}`, `^${onto}`]);
   return log.split("\n").filter((commit) => commit !== "");
 }
 
@@ -218,7 +220,8 @@ async function originalsOf(repo: string, { fold }: WaveFile): Promise<string[]> 
 async function landedCommitRecords(plan: PlanState, waves: readonly WaveFile[], { commit, newlyCovered, goalCommits = [] }: LandingIntent): Promise<Omit<LandedCommit, "at">[]> {
   const covered = waves.filter((wave) => wave.fold.stage === "merged" && newlyCovered.includes(wave.declaration.id));
   // The factory's git shows the branch that landed as the commit's last parent, so this range holds the waves' merges.
-  const landedWaves = await inMergeOrder(plan.repo, { onto: `${commit}^1`, tip: commit }, covered);
+  const onto = `${commit}^1`;
+  const landedWaves = await inMergeOrder(plan.repo, { onto, tip: commit }, covered);
   const landing = { repo: await primaryRepo(plan.repo), target: plan.target, plan: plan.plan };
   const goalRecords = goalCommits.map(async (goal): Promise<Omit<LandedCommit, "at">> => {
     const share = goal.waves.map((id) => landedWaves.find((wave) => wave.declaration.id === id)!);
@@ -226,7 +229,7 @@ async function landedCommitRecords(plan: PlanState, waves: readonly WaveFile[], 
     const authors = await Promise.all(share.map(waveAuthors));
     const orchestrator = authors.find((author) => author.orchestrator !== null)?.orchestrator ?? null;
     const coders = authors.flatMap((author) => author.coders);
-    const originals = (await Promise.all(inOrder.map((wave) => originalsOf(plan.repo, wave)))).flat();
+    const originals = (await Promise.all(inOrder.map((wave) => originalsOf(plan.repo, onto, wave)))).flat();
     return { ...landing, commit: goal.commit, kind: "goal", waves: goal.waves, goals: goalsOf(share), orchestrator, coders, originals };
   });
   const planRecord: Omit<LandedCommit, "at"> = { ...landing, commit, kind: "plan", waves: idsOf(landedWaves), goals: goalsOf(landedWaves), orchestrator: null, coders: [], originals: [] };

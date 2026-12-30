@@ -36,7 +36,7 @@ import { join } from "node:path";
 import { isRejecting, SEVERITIES, type Finding } from "agent-definitions/contracts";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
-import { git, isAncestor, treeDiff, worktreeChanges } from "../base/git.ts";
+import { git, isAncestor, isCommitPresent, treeDiff, worktreeChanges } from "../base/git.ts";
 import { sessionEntries } from "../agents/agent-runs.ts";
 import { cleanUpCentral, followLanding, landCentral, ownChangeBase, ownChangeBaseSince, recordedTargetGate, tipOf, type CentralBranch, type CentralSource, type SyncConflict } from "../central-worktree/central.ts";
 import type { CommitMessage } from "../task/commitmsg.ts";
@@ -427,7 +427,8 @@ export const landingCommitPath = (id: string): string => join(waveDir(id), "land
 /** The landed commit of the wave that an earlier runner left without its `merge` event; null when none reached the target. */
 async function findLanding({ id, repo, target }: WaveFold): Promise<string | null> {
   const commit = await ifMissing(readFile(landingCommitPath(id), "utf8"), null);
-  if (commit === null) return null;
+  // A commit the repository no longer holds, pruned after a refused move, is on no target.
+  if (commit === null || !(await isCommitPresent(runner.cleanup, repo, commit))) return null;
   return (await isAncestor(runner.cleanup, repo, commit, `refs/heads/${target}`)) ? commit : null;
 }
 

@@ -3,7 +3,7 @@
  * its commits, and how one whose process was killed is finished, over real git repos.
  */
 import { describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expectError, factoryGit, git, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, fakeRecord, PLAN_COMMIT, recordById, stateEntry, TASK_ENTRY, useCoreFixture } from "../task/core-test-kit.ts";
@@ -652,6 +652,19 @@ describe("plans.finish on a landing stop", () => {
     const cards = (await readWave(wave)).events.filter((event) => event.kind === "note" && event.by === "plan");
     expect(cards).toHaveLength(1);
   }, 60_000);
+
+  test("a landing whose commits cannot be recorded still lands, its note saying so", async () => {
+    const repo = await registeredRepo();
+    const { plan } = await approvedPlanStore(repo);
+    const { id: wave } = await mergedWave(plan, "w1", { goal: "specification-1" });
+    mkdirSync(join(factoryHome(), "landed-commits.jsonl"), { recursive: true });
+
+    const { commit: landed } = await finish(plan);
+
+    expect(headOf(plan, plan.target)).toBe(landed);
+    const notes = (await readWave(wave)).events.filter((event) => event.kind === "note" && event.by === "plan");
+    expect(notes).toEqual([expect.objectContaining({ text: expect.stringContaining("recording who made its commits failed") })]);
+  });
 
   test("a wave declared while a landing runs leaves the plan not landed, and the next landing covers it", async () => {
     const repo = await registeredRepo();

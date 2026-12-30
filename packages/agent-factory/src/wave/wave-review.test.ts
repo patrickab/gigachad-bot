@@ -15,6 +15,7 @@ import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wa
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
 import { landingCommitPath, waveCommitMessage, waveCommitsRef } from "./wave-review.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
 import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, declaration, eachWave, expectLandedAsOne, forgetLanding, getWave, goalWave, REVIEWER, sessionPath, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { handOverEntry } from "../task/core-test-kit.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
@@ -602,6 +603,8 @@ describe("the message of the commit a wave leaves", () => {
     await runWave(WAVE());
     expect((await getWave()).stage).toBe("merged");
     expect(messageOf(repo)).toBe(`${COMMIT.title}\n\n${COMMIT.body}\n\n${BULLETS}`);
+    // A plan's wave is recorded by its plan's landing only.
+    expect(await readLandedCommit(repo, git(repo, "rev-parse", "main"))).toBeNull();
   }, 30_000);
 
   test("of a wave without a goal is its title and its coders' changes", async () => {
@@ -963,18 +966,30 @@ test("a merge whose earlier landing cannot be looked up does not land a second t
   forgetLanding();
   const landed = git(repo, "rev-parse", "main");
   git(repo, "branch", BRANCH, waveCommitsRef({ id: WAVE(), tag: TAG }));
-  writeFileSync(landingCommitPath(WAVE()), "d".repeat(40));
+  // Without its target branch git cannot tell whether the landing reached it.
+  git(repo, "branch", "-m", "main", "moved");
 
   await runWave(WAVE());
+  git(repo, "branch", "-m", "moved", "main");
 
   const blocked = await getWave();
   expect([blocked.stage, blocked.reason, blocked.detail]).toEqual(["blocked", "infra", expect.stringContaining("earlier landing")]);
   expect(git(repo, "rev-parse", "main")).toBe(landed);
 
-  writeFileSync(landingCommitPath(WAVE()), landed);
   await callAction("waves.retry", { id: WAVE() });
   await until(async () => (await getWave()).stage === "merged", 20_000);
   expect(git(repo, "rev-parse", "main")).toBe(landed);
+  expectLandedAsOne(repo, "init");
+}, 30_000);
+
+test("a recorded landing commit the repository no longer holds is no earlier landing: the wave lands", async () => {
+  const repo = await waveRepo();
+  await approveBranch(repo);
+  writeFileSync(landingCommitPath(WAVE()), "d".repeat(40));
+
+  await runWave(WAVE());
+
+  expect((await getWave()).stage).toBe("merged");
   expectLandedAsOne(repo, "init");
 }, 30_000);
 

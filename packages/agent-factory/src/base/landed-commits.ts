@@ -26,7 +26,7 @@ export interface LandedCommit {
   goals: string[];
   /** Session id of the orchestrator of the first of `waves` that has one; null for kind plan and where there was none. */
   orchestrator: string | null;
-  /** Who wrote the change: the merged tasks of `waves` with their session ids; the task itself; the workspace's sessions with `task: null`. Empty for kind plan. */
+  /** Who wrote the change: the merged tasks of `waves` with their session ids; the task itself; the workspace's recorded `thread` with `task: null`, none when it has no thread. Empty for kind plan. */
   coders: { task: string | null; session: string }[];
   /** Full hashes of the original commits behind it, oldest first, without merges; empty for plan, task and workspace. They are reachable locally through `refs/factory/landed/` (contract landed-history). */
   originals: string[];

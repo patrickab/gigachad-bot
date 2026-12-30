@@ -18,6 +18,7 @@ import { callAction } from "../actions/namespaces.ts";
 import { deliveryRecordsDir, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
 import { lockHeld } from "../base/lock.ts";
 import { factoryHome } from "../base/home.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
 import { fakePiEngine, git, until } from "../base/base-test-kit.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
@@ -175,6 +176,22 @@ test(
 );
 
 test(
+  "a landing whose commit cannot be recorded is landed and its detail says so",
+  async () => {
+    const repo = await registeredRepo();
+    const workspace = await openAgreed(repo);
+    writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+    mkdirSync(join(factoryHome(), "landed-commits.jsonl"), { recursive: true });
+
+    const landed = await land(workspace);
+
+    expect(landed).toMatchObject({ state: "landed", lastLand: { ok: true, commit: git(repo, "rev-parse", "main") } });
+    expect(landed.lastLand?.detail).toContain("is not recorded");
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
   "a failed hooks.after_land is among the ended hooks of the workspace's thread",
   async () => {
     const thread = "asking-thread";
@@ -207,6 +224,7 @@ test(
     await callAction("workspaces.changelog", { id: asked.id, thread });
     writeFileSync(join(asked.path!, "c.txt"), "c\n");
     expect(await land(asked)).toMatchObject({ state: "landed" });
+    expect(await readLandedCommit(repo, git(repo, "rev-parse", "main"))).toMatchObject({ kind: "workspace", target: "main", coders: [{ task: null, session: thread }] });
 
     expect(await readDeliveryRecord(thread)).toMatchObject({ session: thread, pid: process.pid });
   },

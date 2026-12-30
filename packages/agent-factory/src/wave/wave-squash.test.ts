@@ -4,10 +4,12 @@
  * whose final review is recorded as approved.
  */
 import { describe, expect } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { appendWaveEvent, readWave } from "./wave-store.ts";
 import { readLandedCommit } from "../base/landed-commits.ts";
+import { factoryHome } from "../base/home.ts";
+import { orchestratorHome } from "./orchestrator-session.ts";
 import { factoryGit, git } from "../base/base-test-kit.ts";
 import { runWave } from "./wave-runner.ts";
 import { waveCommitsRef } from "./wave-review.ts";
@@ -84,6 +86,28 @@ describe("a wave without a plan lands as one commit", () => {
       await expectLanded(repo, init, ["feat: add b", "feat: add c"]);
     });
   }
+
+  test("the record of a wave that had an orchestrator names its session", async () => {
+    const repo = await waveRepo();
+    await appendWaveEvent(WAVE(), { kind: "orchestrator_launch", agent: { tier: "big", model: "x/o", thinking: null } });
+    await approveBranch(repo);
+
+    expect(await runWave(WAVE())).toBe(0);
+
+    expect(await readLandedCommit(repo, git(repo, "rev-parse", "main"))).toMatchObject({ orchestrator: orchestratorHome(WAVE()).sessionId });
+  });
+
+  test("a wave whose record cannot be written stays merged and tells the supervisor", async () => {
+    const repo = await waveRepo();
+    mkdirSync(join(factoryHome(), "landed-commits.jsonl"), { recursive: true });
+    await approveBranch(repo);
+
+    expect(await runWave(WAVE())).toBe(0);
+
+    expect((await getWave()).stage).toBe("merged");
+    const notes = (await readWave(WAVE())).events.filter((event) => event.kind === "note");
+    expect(notes).toContainEqual(expect.objectContaining({ text: expect.stringContaining("is not recorded") }));
+  });
 
   test("the target moved between the merge gates and the move: merged in again, then one entry on the new tip", async () => {
     // The gate commits to main on its first three runs: the review's and the merge's first two.

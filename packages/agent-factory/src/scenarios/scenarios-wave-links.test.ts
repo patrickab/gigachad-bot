@@ -6,6 +6,7 @@
  */
 import { expect } from "bun:test";
 import { listWaves } from "../wave/wave-store.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
 import { addGoal, addRecord, addsOneTask, CLOSING, isAskedForWaveTexts, isClosingAnswer, orchestratedWaveTitle, scenario, verdict, WAVE_COMMIT_TITLE, WAVE_TEXTS, waveTitled, write, type Script } from "./scenario-kit.ts";
@@ -98,6 +99,9 @@ scenario(
     // The dependent is the only goal of its plan, so its commit is the one below that plan's merge commit.
     const dependentCommit = `${second.landed!.commit}^2`;
     expect(c.git("show", `${dependentCommit}^:shared.txt`)).toBe("one");
+    // Its record names its own wave's commit, not the upstream's, which its wave also brought to its plan.
+    const { originals } = (await readLandedCommit(c.repo, c.git("rev-parse", dependentCommit)))!;
+    expect(originals.map((original) => c.git("show", `${original}:shared.txt`))).toEqual(["one, extended"]);
     expect(["shared.txt", "slow.txt"].map((path) => c.git("show", `main:${path}`))).toEqual(["one, extended", "slow"]);
     // No wave met a conflict, nor did a fix wave or task have to resolve one.
     const waves = await listWaves({ repo: c.repo });

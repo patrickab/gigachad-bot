@@ -112,7 +112,7 @@ export const PLANS = namespace({
       summary: "Land a finished plan's central branch on its target, after merging the target into it",
       help: [
         "- Call once the owner approved the merge",
-        "- Brings the target into the central branch first (fast-forward or one merge commit), proves that tip green, then lands it on the target as a merge commit: a moved target is merged in, nothing is rebased; autostash of a dirty checkout",
+        "- Brings the target into the central branch first (fast-forward or one merge commit), proves that tip green, then lands it on the target as one commit per merged wave with a goal below a merge commit (one commit alone without such a wave), so the branch's own commits do not show in the target's plain history: a moved target is merged in, nothing is rebased; autostash of a dirty checkout",
         "- The store and the central worktree stay",
         "- Answers {plan, branch, target, commit, alreadyLanded, push}; alreadyLanded: the target held the tip, nothing ran; push: what the push of the target to its upstream did (pushed, not pushed: no upstream, push refused: git's error line), null with push: false; a refused push also comes as a notice",
         "- Answers {plan, branch, target, commit, proof} while the proof of commit (the synced tip) runs: the plan lands by itself once it passes",
