@@ -211,6 +211,23 @@ def test_a_conflict_in_a_file_whose_name_is_not_utf_8_counts_as_unmerged(clone):
     assert _unmerged(clone.repository, "conflicting") == {"conflicting"}
 
 
+@pytest.mark.parametrize(("has_landed_ref", "unmerged"), [(True, set()), (False, {"landed"})])
+def test_a_branch_under_a_landed_ref_counts_as_merged_after_its_lines_changed(clone, has_landed_ref, unmerged):
+    repository = clone.repository
+    git(repository, "checkout", "-q", "-b", "landed")
+    _commit(repository, "readme.md", "work\n")
+    git(repository, "checkout", "-q", "dev")
+    _commit(repository, "readme.md", "work\n")
+    git(repository, "commit", "-q", "--amend", "-m", "landing")  # else both commits could be one and the same
+    if has_landed_ref:
+        parents = ("-p", "dev^", "-p", "landed")
+        replacement = git(repository, "commit-tree", "dev^{tree}", *parents, "-m", "landing")
+        git(repository, "update-ref", f"refs/factory/landed/{git(repository, 'rev-parse', 'dev')}", replacement)
+    _commit(repository, "readme.md", "changed since\n")
+
+    assert _unmerged(repository, "landed") == unmerged
+
+
 def test_a_merge_check_that_times_out_counts_as_unmerged_until_git_answers(clone, monkeypatch):
     git(clone.repository, "checkout", "-q", "-b", "squashed")
     _commit(clone.repository, "new.md", "work\n")

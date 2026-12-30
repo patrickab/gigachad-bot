@@ -8,7 +8,7 @@ import { supervisorBrainstormTool } from "./brainstorm-session.ts";
 import { ANSWER_VERSIONS, BRAINSTORM_RECORDS, type BrainstormSlimAnswer } from "../answers.ts";
 import { brainstormSession, brainstormStore, findBrainstorm, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
-import { caseSerial, caseTests, expectError, failure, git } from "../base/base-test-kit.ts";
+import { caseSerial, caseTests, expectError, factoryGit, failure, git } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { commit } from "../wave/wave-test-kit.ts";
 import { appendArchitectEvent } from "../plan/architect.ts";
@@ -466,7 +466,7 @@ test("a dependent wave's slots see the built-on repository's merged commit read-
   await mergeAndLand(waveB.id, await commitOnPlanCentral(secondStore, "dependent"));
   expect([await isPlanLanded(firstStore), await isPlanLanded(secondStore)]).toEqual([true, true]);
   const [firstTarget, secondTarget] = [(await readPlanState(firstStore))!.landed!.target, (await readPlanState(secondStore))!.landed!.target];
-  expect(git(first, "merge-base", merged.to, firstTarget)).toBe(merged.to);
+  expect(factoryGit(first, "merge-base", merged.to, firstTarget)).toBe(merged.to);
   expect(git(second, "show", `${secondTarget}:dependent.txt`)).toBe("dependent");
 });
 

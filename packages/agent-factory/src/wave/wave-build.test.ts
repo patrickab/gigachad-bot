@@ -10,7 +10,7 @@ import type { WaveChangelog } from "agent-definitions/contracts";
 import { NO_USAGE } from "../base/util.ts";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
-import { git, noted, until } from "../base/base-test-kit.ts";
+import { factoryGit, git, noted, until } from "../base/base-test-kit.ts";
 import { pokeWave, wavePokePath, appendWaveEvent, appendWaveEvents, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
 import * as waveStore from "./wave-store.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
@@ -639,11 +639,13 @@ describe("a wave that comes after another and builds on its branch", () => {
     return { repo, upstream };
   }
 
-  /** The upstream lands as a wave does: a merge commit of its last commit, which its ref keeps; its branch is gone. */
+  /** The upstream lands as a wave does: one commit, which only the factory's git shows as the merge of its last one; its branch is gone. */
   async function landUpstream(repo: string, upstream: string): Promise<void> {
     const from = git(repo, "rev-parse", "main");
     git(repo, "update-ref", UPSTREAM_REF, UPSTREAM);
-    git(repo, "merge", "--quiet", "--no-ff", "-m", "feat: wave p0", UPSTREAM);
+    git(repo, "merge", "--quiet", "--squash", UPSTREAM);
+    git(repo, "commit", "--quiet", "--allow-empty", "-m", "feat: wave p0");
+    factoryGit(repo, "replace", "--graft", "HEAD", from, UPSTREAM);
     git(repo, "branch", "-D", UPSTREAM);
     await appendWaveEvents(upstream, [{ kind: "merge", from, to: git(repo, "rev-parse", "main"), ref: UPSTREAM_REF }, { kind: "stage", stage: "merged", reason: null }]);
   }
