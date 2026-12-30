@@ -9,7 +9,6 @@ import { lockFile, unlockFile } from "../base/lock.ts";
 import { proofsDir } from "../central-worktree/central.ts";
 import { appendArchitectEvent, architectsDir } from "../plan/architect.ts";
 import { markBrainstormSession, openBrainstorm } from "../plan/brainstorm.ts";
-import { appendPlannerEvent, plannerJob, plannersDir, type PlannerEnd } from "../plan/planner.ts";
 import { landHooksDir } from "../task/land-hook.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
@@ -93,46 +92,8 @@ test("a test the coder of a task outside waves repeats is told once, from the re
   }
 });
 
-/** A planner run of `ORIGIN` on a repository of its own, ended by `end` if given. */
-async function plannerRunOn(name: string, end?: PlannerEnd): Promise<string> {
-  const repo = join(caseDir, name);
-  await appendPlannerEvent(repo, { kind: "run", id: `run-${name}`, plans: [], request: null, origin: ORIGIN });
-  if (end !== undefined) await appendPlannerEvent(repo, { kind: "end", id: `run-${name}`, ...end });
-  return repo;
-}
-
-test("the session that started a planner run is told its end once; while it runs, the work stays open", async () => {
-  const goalConflicts = [{ goals: ["goal-a", "goal-b"], conflict: "one removes what the other extends" }];
-  await plannerRunOn("done", { state: "done", result: { summary: "unlinked two goals", proposals: [], goal_conflicts: goalConflicts } });
-  await plannerRunOn("failed", { state: "failed", error: "no reading folder" });
-  await plannerRunOn("interrupted");
-  const { lock } = plannerJob.files(await plannerRunOn("running"));
-  await lockFile(lock, "held by the test");
-
-  expect((await lookAt(BLOCKED_AT, null, { origin: "session-b" })).notices).toEqual([]);
-  const look = await lookAt(BLOCKED_AT);
-  const told = new Map(look.notices.map((notice) => [notice.key, notice]));
-  expect([...told.keys()].toSorted()).toEqual(["planner:run-done", "planner:run-failed", "planner:run-interrupted"]);
-  expect(told.get("planner:run-done")!.brief).toContain("one removes what the other extends");
-  expect(told.get("planner:run-failed")!.brief).toContain("no reading folder");
-  expect(look.hasOpenWork).toBe(true);
-  expect((await lookAt(BLOCKED_AT + 1)).notices).toEqual([]);
-});
-
-test("a session that looks after another started a run in the repository still hears of its own", async () => {
-  const goalConflicts = [{ goals: ["goal-a", "goal-b"], conflict: "one removes what the other extends" }];
-  const repo = await plannerRunOn("done", { state: "done", result: { summary: "unlinked two goals", proposals: [], goal_conflicts: goalConflicts } });
-  await appendPlannerEvent(repo, { kind: "run", id: "run-cut-off", plans: [], request: null, origin: ORIGIN });
-  await appendPlannerEvent(repo, { kind: "run", id: "run-of-b", plans: [], request: null, origin: "session-b" });
-  await lockFile(plannerJob.files(repo).lock, "held by the test");
-
-  const { notices } = await lookAt(BLOCKED_AT);
-  expect(notices.map((notice) => notice.key).toSorted()).toEqual(["planner:run-cut-off", "planner:run-done"]);
-  expect(notices.find((notice) => notice.key === "planner:run-done")!.brief).toContain("one removes what the other extends");
-});
-
 const CREATED_AT = "2026-01-01T00:00:00.000Z";
-const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir(), plannersDir()];
+const sharedDirs = () => [tasksDir(), wavesDir(), proofsDir(), landHooksDir(), architectsDir()];
 const watchedSharedDirs = async (repo: string | null = null) => {
   const { watch } = await lookAt(BLOCKED_AT, repo);
   return sharedDirs().filter((dir) => watch.dirs.includes(dir));
@@ -155,7 +116,6 @@ const kindsOfWork: [string, (origin: string) => Promise<unknown>][] = [
     },
   ],
   ["plan turn", (origin) => appendArchitectEvent("app/plan-watch", { kind: "turn", id: taskId(1), origin })],
-  ["planner run", (origin) => appendPlannerEvent(caseDir, { kind: "run", id: taskId(1), plans: [], request: null, origin })],
 ];
 
 /** A queued scout `origin` started, asked for an answer of `answerContract` if given. Answers its directory. */

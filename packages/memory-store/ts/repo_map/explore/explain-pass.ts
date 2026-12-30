@@ -196,7 +196,7 @@ function recordedPass(
       const run: ExplainerRun = { exploration, kind: "explain", ids: [...findingIds], commit };
       const brief = await explainerBrief(run, { root: store.root });
       const reasons = new Map([...missedBefore, ...refusedBefore]);
-      return { task: [brief, ...retryLines(findingIds, reasons)].join("\n"), answer: FINDING_OUTCOMES, role: "explainer" };
+      return { task: [brief, ...retryLines(findingIds, reasons)].join("\n"), answer: FINDING_OUTCOMES, tier: "big" };
     },
     jobOf: (findingIds) => ({ kind: "explain", findingIds: [...findingIds], commit }),
     accept: (job, given, scoutId) =>

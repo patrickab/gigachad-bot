@@ -205,7 +205,7 @@ export type TaskRole = (typeof TASK_ROLES)[number];
 /** The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's: gigachad runs small one-shot chores on it. */
 export const TIERS = ["cheap", "mini", "small", "big", "huge"] as const;
 export type Tier = (typeof TIERS)[number];
-export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect", "explainer"] as const;
+export const MODEL_ROLES = ["coder", "reviewer", "orchestrator", "scout", "architect"] as const;
 export type ModelRole = (typeof MODEL_ROLES)[number];
 export type TierModels = Record<Tier, string>;
 export type Roles = { coder: Tier[] } & Record<Exclude<ModelRole, "coder">, Tier>;
@@ -258,12 +258,13 @@ export interface WaveFinding {
 }
 export type ScoutState = "queued" | "running" | "done" | "failed" | "cancelled";
 export const FINAL_SCOUT_STATES: readonly ScoutState[] = ["done", "failed", "cancelled"];
-/** Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for a planner, its repository's primary checkout (null for a caller without one: the CLI). */
+/** Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for `planner`, a former role in stored records only, its repository's primary checkout (null for a caller without one: the CLI). */
 export type AgentCaller = { kind: "task" | "wave" | "plan" | "session" | "workspace" | "planner"; id: string | null };
 /** A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. */
 export interface ScoutView {
   id: string;
-  role: Extract<ModelRole, "scout" | "explainer">;
+  /** `explainer`: a former role, in stored records only. */
+  role: Extract<ModelRole, "scout"> | "explainer";
   caller: AgentCaller;
   /** The primary checkout of the folder it explores. */
   repo: string;
@@ -669,8 +670,20 @@ export interface ArchitectView {
   /** Oldest first. */
   turns: ArchitectTurnView[];
 }
-/** `specifications`: a done turn's contracts per specification, else empty. */
-export type ArchitectTurnView = { id: string; at: string; origin: string | null; state: "running" | "done" | "failed" | "interrupted"; error: string | null; specifications: SpecificationContracts[] };
+/**
+ * What a done turn handed over, else empty lists: `specifications`: the contracts per specification; `proposals`: what the
+ * architect may not do itself; `goalConflicts`: goals that contradict each other, by their ids, for the owner.
+ */
+export type ArchitectTurnView = {
+  id: string;
+  at: string;
+  origin: string | null;
+  state: "running" | "done" | "failed" | "interrupted";
+  error: string | null;
+  specifications: SpecificationContracts[];
+  proposals: string[];
+  goalConflicts: { goals: string[]; conflict: string }[];
+};
 /** One brainstorm specification of the plan, as stored on its record; ids `specification-<n>`. */
 export interface PlanSpecification {
   id: string;
@@ -724,7 +737,7 @@ export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
 
 // Views
 
-export type AgentType = ModelRole | TaskRole | "committer" | "planner";
+export type AgentType = ModelRole | TaskRole | "committer" | "planner" | "explainer";
 
 /** What opened a task's round. */
 export const ROUND_TRIGGERS = ["start", "gates", "review", "protected", "message", "retry", "conflict", "tests", "map"] as const;

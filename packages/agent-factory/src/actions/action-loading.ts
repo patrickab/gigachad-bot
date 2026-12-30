@@ -34,7 +34,6 @@ export const NAMESPACE_LOADERS = [
   { prefixes: ["insights"], load: async () => (await import("./actions-insights.ts")).INSIGHTS },
   { prefixes: ["map"], load: async () => (await import("./actions-map.ts")).MAP },
   { prefixes: ["notices"], load: async () => (await import("./actions-notices.ts")).NOTICES },
-  { prefixes: ["planner"], load: async () => (await import("./actions-planner.ts")).PLANNER },
   { prefixes: ["plans", "points"], load: async () => (await import("./actions-plans.ts")).PLANS },
   { prefixes: ["release"], load: async () => (await import("./actions-release.ts")).RELEASE },
   { prefixes: ["reviews"], load: async () => (await import("./actions-reviews.ts")).REVIEWS },

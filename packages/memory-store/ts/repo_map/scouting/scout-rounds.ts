@@ -14,8 +14,9 @@ const UNKNOWN_SCOUT_CODE = "not_found";
 
 /** What one scout is asked for. `task` says nothing of the form of a typed answer, `answer` is that answer's contract. */
 export type ScoutRequest = { task: string; answer?: AgentContract<unknown> } & (
-  | { role?: "scout"; writes?: string[] }
-  | { role: "explainer" }
+  | { tier?: undefined; writes?: string[] }
+  // A scout that judges findings: it writes nothing to the map and reports in full
+  | { tier: "big" }
 );
 
 /** What a pass supplies to run its scouts. */
@@ -72,7 +73,8 @@ interface FactoryAnswer {
 }
 
 interface ScoutStartParams {
-  type: NonNullable<ScoutRequest["role"]>;
+  type: "scout";
+  tier?: "big";
   task: string;
   /** The name of a contract. */
   answer?: string;
@@ -152,7 +154,7 @@ async function runScout(pass: ScoutPass, paths: readonly string[], request: Scou
 function startParamsOf(request: ScoutRequest, repositoryDir: string): ScoutStartParams {
   const { task } = request;
   const answer = request.answer?.name;
-  if (request.role === "explainer") return { type: "explainer", task, answer, params: { repo: repositoryDir } };
+  if (request.tier === "big") return { type: "scout", tier: request.tier, task, answer, params: { repo: repositoryDir } };
   return { type: "scout", task, answer, params: { repo: repositoryDir, length: "brief", writes: request.writes } };
 }
 

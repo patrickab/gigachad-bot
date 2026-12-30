@@ -83,12 +83,12 @@ test("counts an answer asked for again, a refused one and a malformed review for
 });
 
 test("counts a turn with a recorded fact once, as the fact says", async () => {
-  const session = await storeAgent("planner", [{ time: at(1), result: ANSWERED }, { time: at(10), result: ANSWERED }]);
-  await recordRunFact({ fact: "hand_over", at: at(2), agent: "planner:p", role: "planner", wave: null, plan: null, session, path: "tool", expect: "required", outcome: "accepted", wasMissing: true, malformed: 0, refused: 0 });
+  const session = await storeAgent("architect", [{ time: at(1), result: ANSWERED }, { time: at(10), result: ANSWERED }]);
+  await recordRunFact({ fact: "hand_over", at: at(2), agent: "architect:p", role: "architect", wave: null, plan: null, session, path: "tool", expect: "required", outcome: "accepted", wasMissing: true, malformed: 0, refused: 0 });
 
   const { handOvers } = await qualityBaseline(WINDOW, engine);
 
-  expect(handOvers.planner).toEqual({
+  expect(handOvers.architect).toEqual({
     tool: { ...NO_MISTAKES, expected: 1, accepted: 1, missing: 1 },
     text: { ...NO_MISTAKES, expected: 1, accepted: 1 },
     recorded: 1,
@@ -117,7 +117,7 @@ test("a count the stored data cannot tell is null", async () => {
   await storeAgent("scout", [{ time: at(1), result: failedBy("output_invalid") }]);
   await storeAgent("architect", [{ time: at(1), result: ANSWERED }, refusal(at(2)), refusal(at(3))]);
   await storeAgent("coder", [{ time: at(1), result: { status: "completed", usage: null } }]);
-  await storeAgent("explainer", null);
+  await storeAgent("reviewer", null);
 
   const { handOvers } = await qualityBaseline(WINDOW, engine);
 
@@ -125,7 +125,7 @@ test("a count the stored data cannot tell is null", async () => {
   expect(handOvers.scout).toMatchObject({ text: { expected: 2, accepted: null, missing: 0, malformed: 1, refused: 0, failed: null }, undecidable: 1 });
   expect(handOvers.architect?.text).toEqual({ expected: 1, accepted: null, missing: 0, malformed: 0, refused: null, failed: null });
   expect(handOvers.coder?.text).toEqual(allUnknown);
-  expect(handOvers.explainer?.text).toEqual(allUnknown);
+  expect(handOvers.reviewer?.text).toEqual(allUnknown);
 });
 
 test("cost per task leaves out a task one of whose agents has an unknown cost", async () => {

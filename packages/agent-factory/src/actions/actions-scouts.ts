@@ -1,7 +1,7 @@
 /**
  * The scouts namespace: `scouts.start` and `scouts.get` over the scout domain (`scouts.ts`), and the notice of an ended scout.
- * - The supervisor's notice carries only the report's head (RESULT, ANSWERS; section names from `prompts.ts`, MEMORY among the later ones);
- *   `scouts.get` and a waited `scouts.start` answer the whole report
+ * - The supervisor's notice carries only the report's head (RESULT, ANSWERS; section names from `prompts.ts`, MEMORY among the later ones),
+ *   a report in a form of its caller's whole; `scouts.get` and a waited `scouts.start` answer the whole report
  * - `wait` on either action is the same wait (`waitForScout`): one process holds it until the scout ended. An ended scout's
  *   report answered to the session that started it claims its notice (`claimWaitedNotice`), so it is not delivered again
  * - `scouts.start` finds the scout's caller, plan and wave overrides (`scoutCallerOf`, `wave/scout-caller.ts`) and hands them to `sendScout`
@@ -16,7 +16,7 @@ import { claimNotices } from "../notify/notified.ts";
 import { scoutNoticeKey, type Notice } from "../notify/notify.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_HEAD_COUNT, SCOUT_REPORT_SECTIONS } from "../agents/prompts.ts";
 import { describeSubagentsOrFault, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
-import { realPath, scoutDirOf, scoutTier, scoutView, sendScout, subagentParams, waitForScout, type ScoutView } from "../agents/scouts.ts";
+import { realPath, scoutDirOf, scoutView, sendScout, subagentParams, waitForScout, type ScoutView } from "../agents/scouts.ts";
 import { scoutCallerOf } from "../wave/scout-caller.ts";
 import { FactoryError, nonEmpty, short } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -44,15 +44,17 @@ function reportHead(report: string): string {
   return hasHead ? lines.slice(0, firstLater).join("\n").trimEnd() : report;
 }
 
-/** The supervisor's notice of an ended scout: the report's head as text, its `report` row names the file for the rest. */
+/** The supervisor's notice of an ended scout: the report as text, one with the usual sections cut to its head; its `report` row names the file. */
 function scoutNotice(scout: ScoutView): Notice | null {
   if (scout.caller.kind !== "session" || scout.caller.id === null) return null;
   const ended = FINAL_SCOUT_STATES.includes(scout.state);
   if (!ended && !scout.interrupted) return null;
   const title = scoutEndTitle(scout);
-  const headOnly = { ...scout, report: scout.report === null ? null : reportHead(scout.report) };
-  // The report's head is the answer the supervisor started the scout for: it reaches the model whole.
-  return notice(scoutNoticeKey(scout.id), scout.caller.id, title, () => scoutCard(headOnly, title), { withText: true });
+  // A form of the caller's has no later sections: a line of it that reads like one is part of the answer.
+  const isCut = scout.report !== null && scout.form === undefined;
+  const shown = isCut ? { ...scout, report: reportHead(scout.report!) } : scout;
+  // The report shown is the answer the supervisor started the scout for: it reaches the model whole.
+  return notice(scoutNoticeKey(scout.id), scout.caller.id, title, () => scoutCard(shown, title), { withText: true });
 }
 
 /** Claims the notice of a waited scout when the call answers its report to the session the notice is for. */
@@ -66,25 +68,25 @@ export const SCOUTS = namespace({
   name: "scouts",
   actions: {
     "scouts.start": action({
-      summary: "Send a read-only agent (a scout or an explainer) that does one task and returns one report",
+      summary: "Send a read-only agent (a scout) that does one task and returns one report",
       help: () => [
         describeSubagentsOrFault(),
         "Rules:",
-        "- It runs in the caller's working directory (or `params.repo`) on the tier of its type's role: scout small, explainer big by default",
-        "- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest",
+        "- It runs in the caller's working directory (or `params.repo`) on the `tier` you give, else on that of its type's role: small by default",
+        "- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest; a report in its `params.form` it carries whole",
         "- At most four scouts of one caller run at once; more queue",
         "- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked",
         "- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done",
         "- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same",
         "- Answers `{scout, timedOut, joined}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`",
-        "- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
+        "- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one; refused when a scout starts a scout, or when the directory has no commit",
       ].join("\n"),
       params: {
         ...SUBAGENT_START_PARAMS,
         answer: opt(str({ description: "The name of a contract in AGENT_CONTRACTS: the agent hands over a value of its schema beside the report" })),
       },
       mutates: true,
-      run: async ({ type, tier: givenTier, answer, ...call }, context) => {
+      run: async ({ type, tier, answer, ...call }, context) => {
         const { cwd, env, origin, signal } = context;
         if (process.env[AGENT_VALUE.scoutId] !== undefined) throw new FactoryError("refused", "a scout starts no scout");
         const task = nonEmpty(call.task)?.trim();
@@ -92,7 +94,6 @@ export const SCOUTS = namespace({
         const { wait, repo: givenRepo, ...params } = subagentParams(type, call.params);
         const dir = realPath(givenRepo === undefined ? (cwd ?? process.cwd()) : repoPath(givenRepo, cwd));
         const { caller, plan, waveOverrides } = await scoutCallerOf(dir, origin);
-        const tier = scoutTier(caller.kind, givenTier, type);
         const repo = await primaryOf(dir, undefined);
         const sent = await sendScout({ type, task, params, answer, caller, plan, repo, waveOverrides, dir, tier }, env);
         if (wait !== true) return { scout: await scoutView(sent.dir), timedOut: false, joined: sent.joined };

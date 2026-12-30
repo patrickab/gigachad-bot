@@ -24,15 +24,28 @@ async function brainstormOf(repoParam: string | undefined, cwd: string | undefin
   return requireBrainstorm(await primaryOf(repoParam as string, cwd));
 }
 
-/** The notice of a plan's ended latest architect turn, to the session it ran for; none while it runs. */
+/**
+ * The notice of a plan's ended latest architect turn, to the session it ran for; none while it runs. A done turn's one
+ * line grows by its proposals and goal conflicts, whole; a conflict needs an answer, as the owner decides it.
+ */
 function architectNotice(view: PlanView): Notice[] {
   const turn = view.architect?.turns.at(-1);
   if (turn === undefined || turn.origin === null || turn.state === "running") return [];
   const key = `architect:${view.plan}:${turn.id}`;
   if (turn.state === "done") {
     const title = `the architect of ${view.plan} wrote the contracts`;
-    const rows = turn.specifications.map(({ specification, provides, consumes }) => ({ label: specification, text: `provides ${provides.join(", ") || "none"} · consumes ${consumes.join(", ") || "none"}` }));
-    return [lineNotice(key, turn.origin, title, () => card("action", "quiet", title, rows.length > 0 ? { rows } : {}))];
+    const contractRows = turn.specifications.map(({ specification, provides, consumes }) => ({ label: specification, text: `provides ${provides.join(", ") || "none"} · consumes ${consumes.join(", ") || "none"}` }));
+    const contracts = contractRows.length > 0 ? { rows: contractRows } : {};
+    const { proposals, goalConflicts } = turn;
+    if (proposals.length === 0 && goalConflicts.length === 0) return [lineNotice(key, turn.origin, title, () => card("action", "quiet", title, contracts))];
+
+    const needsAnswer = goalConflicts.length > 0;
+    const text = [
+      ...proposals.map((proposal) => `proposal: ${proposal}`),
+      ...goalConflicts.map(({ goals, conflict }) => `goal conflict (${goals.join(", ")}): ${conflict}`),
+      ...(needsAnswer ? ["The owner decides a goal conflict: put it to the owner."] : []),
+    ].join("\n");
+    return [{ ...notice(key, turn.origin, title, () => card("action", needsAnswer ? "attention" : "quiet", title, { ...contracts, text }), { withText: true }), needsAnswer }];
   }
   const title = `the architect of ${view.plan} ${turn.state}`;
   const next = { label: "next", text: "write the plan record or one of its specifications (brainstorm) to retry" };

@@ -6,6 +6,7 @@ import type { AgentRole } from "../agents/agent-roles.ts";
 import { recordAgentLaunch, type AgentCaller } from "../agents/agent-runs.ts";
 import { answeredMessages } from "../agents/thread-transcript.ts";
 import { coldResumes, readColdResumes, recordColdResumes } from "./cold-resumes.ts";
+import { memoryStoreRoot } from "../base/store.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import type { OrchestratorTurn, WaveEvent, WaveFile } from "../wave/wave-record.ts";
 
@@ -98,6 +99,16 @@ describe("coldResumes", () => {
     const entries = [header, request("a1", 1, { cacheWrite: 1000 }), user("u2", 70), request("a2", 71, { cacheWrite: 1000 })];
     expect(coldResumes(entries, "orchestrator", launches).map((resume) => resume.cause)).toEqual([cause]);
   });
+});
+
+test.each(["planner", "explainer"])("a stored record of the role %s, which no longer runs, still reads", async (role) => {
+  const store = "repo/former";
+  const dir = join(memoryStoreRoot(), store, "run");
+  await mkdir(dir, { recursive: true });
+  const stored = { seq: 1, at: time(0), by: "factory", op: "add", id: "cold_resume-1", data: { key: "s0/a2", role, sessionId: "s0", entry: "a2" } };
+  await writeFile(join(dir, "cold-resumes.jsonl"), `${JSON.stringify(stored)}\n`);
+
+  expect(await readColdResumes(store)).toMatchObject([{ key: "s0/a2", role }]);
 });
 
 test("recordColdResumes records the cold resumes of every session the plan's agent records name, each with its record's role", async () => {

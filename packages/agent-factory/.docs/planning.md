@@ -226,7 +226,7 @@ The factory then merges the target into the plan's branch, proves the result wit
 `plans.start` without a plan starts and wakes whatever is due. The factory calls it after each landing and change of links; gigachad's backend also calls it every 5 minutes.
 
 - It catches up missed starts, waiting waves and held landings, and finishes landings that were cut off. Repeated or simultaneous calls start nothing twice
-- An architect whose process died is started again; after three times in a row the plan reads `stuck`
+- An architect whose process died is started again, after the agent it left at work has lost its tools and been ended; after three times in a row the plan reads `stuck`
 - A failed landing is not repeated by it: it is tried again when a wave of the plan ends, or by `plans.finish`
 
 ## When plans change
@@ -266,9 +266,8 @@ Who may change what. The factory knows the caller's role from its session, not f
 | `graph.apply` by | Links of | Moves |
 |---|---|---|
 | supervisor | any goal of an open plan | any goal that has not started |
-| architect | goals of its own plan | none |
+| architect | goals of its own plan, started or not; goals of another open plan that have not started | none |
 | orchestrator | goals its own wave serves | none |
-| planner | goals that have not started | goals that have not started |
 
 - The goal that *waits* decides whose link it is. The one it needs may have started and may be in any open plan
 - A supervisor can also edit `after` of a specification with its `brainstorm` tool; the same faults are refused
@@ -279,8 +278,7 @@ Who may change what. The factory knows the caller's role from its session, not f
 |---|---|
 | **Owner** | What is wanted: ideas, decisions, specifications, goals that contradict each other. Approves plans |
 | **Supervisor** | Runs plans for the owner: records plans and approvals, sets links, changes contracts, answers questions, declares or corrects waves, retries and cancels. All of it is recorded |
-| **Architect** | Optional, once per plan and repository, after the approval and before the waves: writes the contracts between the goals and sets the links of its plan's goals |
-| **Planner** | Optional, one at a time per repository: reduces the links between open plans |
+| **Architect** | [Optional](#the-architect), once per plan and repository, after the approval and before the waves: writes the contracts between the goals and sets links, also between goals of other open plans |
 | **Orchestrator** | One per wave with a goal: tasks, their order and contracts; links of its own goals when it finds a real need. Answers its coders; rules on a blocked task or a rejected wave twice, then the supervisor does |
 | **Coder, documenter** | The change itself; may ask and leave notes |
 | **Reviewer** | Approves or rejects, never edits |
@@ -288,15 +286,24 @@ Who may change what. The factory knows the caller's role from its session, not f
 
 - **Contract**: a written agreement on an interface, stored with the plan. Two waves that both build against a contract need no link, which is the cheapest way to make work parallel. A change of a contract reaches every open wave that lists it
 
-### The planner
+### The architect
 
-It reads the graph, the goals of the asked plans and the code, and removes, adds and moves so that more is built at the same time. A supervisor calls it (`planner.start`, `planner.get`) when several open plans block each other. Nothing starts it by itself, and nothing waits for it.
+**When a plan gets one**: the supervisor decides, with `architect: yes` on the plan record. The default is `no`, and nothing turns it on by itself. What the owner says wins over these rules:
 
-- **It works on its own**: it asks nobody, and changes the graph directly with `graph.apply`
-- **Each supervisor of a changed plan is told** by one message of the repository pool with the changes, their reasons and how to object, also after a run that failed. After a run whose process died this may be missing
-- **It only proposes** what it may not do, e.g. splitting a goal, and names goals that contradict each other for the owner
-- **Its end** is told to the session that started it; a start from the command line tells nobody
-- **A run** is a fresh session on the model tier of the architect, in a copy of the branch checked out in the repository. It must not change code: a run that does counts as failed
+| Work | What plans it |
+|---|---|
+| a plan with several goals, or whose goals share interfaces, or that overlaps with another open plan | an architect |
+| a plan with one clear goal | no architect: its orchestrator alone |
+| a tiny change | no plan: a single task in the fast lane (`tasks.start`) |
+
+The supervisor writes why, with or without an architect, as the `reason` of that write of the plan record.
+
+- **What it does**: writes the contracts between the plan's goals and sets links ([who may change what](#reading-and-changing-the-graph)). It moves no goal
+- **What it only hands over**: `proposals` for what it may not do, e.g. splitting or moving a goal, and `goal_conflicts`, goals that contradict each other, which the owner decides. The notice of its turn holds both; with a conflict it needs an answer
+- **Architects of different plans may run at once.** What keeps them apart is the batch of `graph.apply`: it is refused as `stale:` when a goal it names was written after its `revision`, so of two batches on one revision that touch the same goal exactly one is written. There is no queue of architects
+- **Other plans are told**: after each turn, done or failed, the supervisor of every other open plan whose goals' links the turn changed gets one message in the pool `repository/<repo>`
+  - Per goal the net change of the turn, the reasons, and how to object: `graph.apply` itself, or `intercom` to the supervisor of the architect's plan, who is also the sender
+  - A supervisor that cannot be told is logged; the others are still told and the turn ends
 
 ## Messages
 
@@ -306,7 +313,7 @@ A plan's agents see the graph, but not the intentions behind another wave or pla
 |---|---|---|
 | `orchestrator/<wave>` | a wave's orchestrator and its supervisor | decisions the goal and contracts leave open, changed requirements |
 | `plan/<plan record id>` | the orchestrators of the plan's waves and of the waves linked with them | interfaces, shared files, timing |
-| `repository/<repo>` | the supervisors of the live plans and the planner | what concerns several plans |
+| `repository/<repo>` | the supervisors of the live plans | what concerns several plans |
 | `coder/<wave>/<key>`, `coder/<task>` | one coder (or documenter) and its **partner**: the wave's orchestrator, else whoever supervises | what the coder's request leaves open, and what it passes on |
 | `wave/<wave>` | the wave's coders until their task is final or dropped (one that waits, is blocked or is under review reads a message with its next run) and its running reviewers; reviewers also see the orchestrator | names, shared files and facts between tasks, what a reviewer cannot tell from the diff |
 | `architect/<plan store>` | a plan's running architect and its supervisor | what the specifications leave open |
@@ -326,7 +333,6 @@ What a message sets off:
 | an orchestrator | Any message starts a turn while its wave orchestrates or builds, except one that came back more than a day after it was sent; in another stage it waits for the next turn. A turn gets everything waiting at its start, and what arrives meanwhile between its steps, so several messages cost one turn |
 | a reviewer or an architect | Goes into its running turn |
 | a supervisor | A turn in its session, at once or when that session can take it. Until then the message waits |
-| the planner | Nothing: it reads its messages at its next run, and they count as read once that run succeeded |
 
 - **A question carries what the asker does meanwhile** (`default`). Only a coder asking its partner and an orchestrator asking its supervisor may leave it out: then the coder's task pauses, or the wave rests once nothing else can go on, until the answer
 - **The orchestrator's question is also the wave's notice**: the supervisor answers with `waves.message`, as the owner does from the app. The question's text names that call with the question's id, a coder's names `tasks.message`: a chat that owns a plan need not hold the factory's `intercom`

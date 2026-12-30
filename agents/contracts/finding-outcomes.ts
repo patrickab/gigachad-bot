@@ -1,4 +1,4 @@
-/** What an explainer answers with: what became of each finding it checked, with its rating and explanation. */
+/** What a scout that judges findings answers with: what became of each finding it checked, with its rating and explanation. */
 import { arr, int, nullable, obj, oneOf, opt, type Schema, type Static } from "harness-bridge/schema";
 import type { AgentContract } from "./contract.ts";
 import { filledText, IMPACTS } from "./shapes.ts";

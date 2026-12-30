@@ -114,6 +114,14 @@ test("roleModel: defaults < stored < overrides per name; a coder's tier must be 
   expect(() => roleModel(resolveSettings([{ roles: { coder: ["big"] } }]), "coder", "small")).toThrow(FactoryError);
 });
 
+test("settings stored with a wave or task that name a tier of the former role explainer resolve as the others in them say; a committed one is refused", () => {
+  const stored = { models: { big: "s/big" }, roles: { scout: "big", explainer: "huge" } } as StoredSettings;
+
+  expect(roleModel(resolveSettings([stored]), "scout")).toBe("s/big");
+  expect(roleModel(resolveSettings([{ roles: { scout: "small" } }, stored]), "scout")).toBe("s/big");
+  expect(() => checkSettings(stored)).toThrow("explainer");
+});
+
 test("taskCoderTier: a tasks.start tier is one of its role's tiers, roles.coder aside; mini is no role's tier", () => {
   const resolved = resolveSettings([{ models: { mini: "s/mini", small: "s/small", big: "s/big", huge: "s/huge" }, roles: { coder: ["small", "big"] } }]);
   const cases: [TaskRole, Tier, string | null][] = [

@@ -9,7 +9,7 @@
  *   started and holds one. A session without a thread record is a coder in a Pi of its own when a task names it, else a
  *   supervisor
  * Consumes the plan records (`brainstorm.ts`), the plan stores and their waves, the thread and task records. Provides the
- * message pools (`message-kinds.ts`, `coder-kind.ts`), the planner's report and the takeover of older messages (`notify/`) their recipients.
+ * message pools (`message-kinds.ts`, `coder-kind.ts`), the report of an architect's changes and the takeover of older messages (`notify/`) their recipients.
  */
 import type { SessionId } from "harness-bridge";
 import type { Item } from "memory-store";
@@ -27,13 +27,11 @@ import { listWavesByStore, planNameOf, readWave } from "../wave/wave-store.ts";
 import { findBrainstorm, sessionsOf, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
 import { planStatusOf } from "./plan-standing.ts";
 import { readPlanState } from "./plan-state.ts";
-import { readPlannerRun } from "./planner.ts";
 
 /** What a session is for the pools; null: an agent without a seat. */
 export type SeatHolder =
   | { role: "supervisor" }
   | { role: "orchestrator"; wave: string }
-  | { role: "planner"; repo: string }
   | { role: "coder"; task: TaskRecord }
   | { role: "reviewer"; wave: string }
   | { role: "architect"; store: string }
@@ -57,12 +55,6 @@ export async function seatHolder(session: SessionId): Promise<SeatHolder> {
   if (role === "orchestrator" && wave !== undefined) {
     const { dir, sessionId } = orchestratorHome(wave);
     return (await isReplaced(session, { dir, id: sessionId })) ? null : { role, wave };
-  }
-  const repo = values[AGENT_VALUE.plannerRepo];
-  if (role === "planner" && repo !== undefined) {
-    const run = await readPlannerRun(repo);
-    const isCurrentRun = run?.id === values[AGENT_VALUE.plannerRun] && run?.endedAt === null;
-    return isCurrentRun ? { role, repo } : null;
   }
   const reviewedWave = values[AGENT_VALUE.reviewWave];
   if (role === "reviewer" && reviewedWave !== undefined) return { role, wave: reviewedWave };
