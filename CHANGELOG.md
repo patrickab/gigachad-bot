@@ -2,6 +2,18 @@
 
 # 2026-12-30
 
+## fix(factory): let a promotion's scenarios see git history as others do
+
+*Interactive session*
+
+- New factory versions go live by themselves again after a landing: the end-to-end tests no longer fail during the switch
+
+<details><summary>What changed</summary>
+
+- The test set-up of the agent factory removes `GIT_REPLACE_REF_BASE`, so the scenarios see the same git history during a promotion as when run by hand
+
+</details>
+
 ## feat(factory): commit messages say what changed and why, written by who did it
 
 *Brainstorm plan factory-context-and-history*

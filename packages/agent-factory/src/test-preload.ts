@@ -21,6 +21,8 @@
  * - A short wait for an engine service that may be starting (`FACTORY_ENGINE_WAIT_MS`): tests start theirs before they connect
  * - No factory role variables: a test starts as no factory role, so a run from an agent's session inherits none (its
  *   own tests set the ones they need)
+ * - Git reads the plain history (no `GIT_REPLACE_REF_BASE`): a promotion runs the scenarios as a command of the factory,
+ *   whose git also sees the original commits of a landed branch (`LANDED_HISTORY_ENV`), and a test checks what others see
  * - Every test runs as if inside a booked command (`FACTORY_SLOT_HELD` set, `FACTORY_TEST_JOBS` not), whether or not the
  *   run itself is one: the commands it starts book, measure and wait for nothing. A test that needs a real booking deletes
  *   `FACTORY_SLOT_HELD` in its environment. A runner a test starts inherits no booking: it books in the factory home of
@@ -62,6 +64,7 @@ process.env.FACTORY_MACHINE_SAMPLER = "off";
 process.env.FACTORY_ENGINE_WAIT_MS = "300";
 process.env.FACTORY_SLOT_HELD = "1";
 delete process.env.FACTORY_TEST_JOBS;
+delete process.env.GIT_REPLACE_REF_BASE;
 Object.assign(process.env, { GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "maintenance.auto", GIT_CONFIG_VALUE_0: "false" });
 process.env.PATH = `${bin}:${process.env.PATH ?? ""}`;
 process.env.PI_CODING_AGENT_DIR = join(runFolder, "agent");
