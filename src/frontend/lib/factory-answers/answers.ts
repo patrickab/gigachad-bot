@@ -4,13 +4,14 @@
  * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `scouts.get`, `release.status`, `release.promote`,
  * `figures.export`, `reviews.findings`, `reviews.texts` and the resolved settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
  * Their one home: the factory's modules import them from here.
+ * - Also the check of a commit title, so that a client's form refuses the titles the factory refuses
  * - A closed set: it imports only `generated-answers.ts`, the types that have a schema in `answer-schemas.ts`, so a client
  *   type-checks it without Bun, node or Pi types (`answers.test.ts`)
  * - Sample answers: `agent-factory/answer-samples`
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
-import type { EarlierFinding, Finding, FindingRuling, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
+import { COMMIT_TITLE_MAX_CHARS, type EarlierFinding, type Finding, type FindingRuling, type Severity, type WorkGraph, type WorkNode, type WorkspaceView } from "./generated-answers.ts";
 
 export type * from "./generated-answers.ts";
 
@@ -197,8 +198,6 @@ export interface NoteData {
   /** `left` only: the id of the listed point the task does not fix. */
   point?: string;
 }
-/** A conventional commit subject: the form the title of a task or wave must have. */
-export const COMMIT_TITLE_RE = /^(feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert)(\([^)]+\))?!?: .+/;
 /** Which system prompt a task's agent starts with; absent: coder. */
 export const TASK_ROLES = ["coder", "documenter"] as const;
 export type TaskRole = (typeof TASK_ROLES)[number];
@@ -697,6 +696,51 @@ export type PlanAnswer = { version: number; plan: string; standing: Pick<WorkNod
 
 export const BRAINSTORM_RECORDS = ["idea", "question", "decision", "plan", "specification", "point", "feedback"] as const;
 export type BrainstormRecordName = (typeof BRAINSTORM_RECORDS)[number];
+
+// Commit titles: here so that a client's form refuses exactly what the factory refuses
+
+/** A conventional commit subject: the form the title of a task or wave must have. */
+export const COMMIT_TITLE_RE = /^(feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert)(\([^)]+\))?!?: .+/;
+
+/** Control characters but the newline (tab included); a NUL cannot even pass as an argument. */
+export const CONTROL_CHAR_RE = /[\u0000-\u0009\u000b-\u001f\u007f]/;
+
+const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+/** A shortened ID: it holds a digit, so no word reads as one. */
+const ID_PREFIX = "(?=[a-f]*[0-9])[0-9a-f]{8}\\b";
+/** `<name>/<name>`; a file or a deeper path is none. */
+const TAG = "[\\w@+-]+/[\\w@+-]+(?![\\w@+/-]|\\.\\w)";
+const FACTORY_ID_PATTERNS = [
+  new RegExp(`\\b(?:${BRAINSTORM_RECORDS.join("|")})-\\d+\\b`, "i"),
+  new RegExp(`\\b${UUID}\\b`, "i"),
+  new RegExp(`\\b(?:wave|goal|plan|task|session)\\s+(?:${ID_PREFIX}|${TAG})`, "i"),
+  /\breview round \d+/i,
+];
+const TRAILER_RE = /^(?:Wave|Plan|Commits):/m;
+
+/** One fault per kind of factory ID or trailer `text` holds: a repository's history names none. */
+export function factoryIdFaults(text: string): string[] {
+  const ids = FACTORY_ID_PATTERNS.flatMap((pattern) => pattern.exec(text)?.[0] ?? []);
+  const faults = ids.map((id) => `holds ${JSON.stringify(id)}, an ID of the factory: say what changed in words a reader of the history knows`);
+  const trailer = TRAILER_RE.exec(text)?.[0];
+  if (trailer !== undefined) faults.push(`holds the trailer "${trailer}": leave the line out`);
+  return faults;
+}
+
+/** The faults of length and characters, which a title of any form has to be free of. */
+export function titleLimitFaults(title: string): string[] {
+  const faults: string[] = [];
+  if (title.length > COMMIT_TITLE_MAX_CHARS) faults.push(`${title.length} characters, at most ${COMMIT_TITLE_MAX_CHARS} are taken: shorten it`);
+  if (title.includes("\n") || CONTROL_CHAR_RE.test(title)) faults.push("holds a line break or another control character: write one plain line");
+  return faults;
+}
+
+/** Every fault of a commit title, [] for none. */
+export function commitTitleFaults(title: string): string[] {
+  const faults = [...titleLimitFaults(title), ...factoryIdFaults(title)];
+  if (!COMMIT_TITLE_RE.test(title)) faults.unshift(`${JSON.stringify(title)} is no conventional commit title: write it like "feat(scope): summary"`);
+  return faults;
+}
 export type BrainstormLog = { seq: number; items: BrainstormItem[] };
 export type BrainstormLook = { repo: string; store: string; logs: Record<BrainstormRecordName, BrainstormLog> };
 export type GraphNodeKind = BrainstormRecordName | "wave" | "task" | "agent";

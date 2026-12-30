@@ -132,6 +132,20 @@ describe("NewTaskDialog", () => {
     expect(start).toBeDisabled()
   })
 
+  it.each([
+    ["is longer than a commit title", `feat(factory): ${"x".repeat(65)}`, /80 characters, at most 72/],
+    ["holds an ID of the factory", "fix: what plan-12 left open", /"plan-12", an ID of the factory/],
+  ])("does not start a task whose title %s, and says why", async (_case, refused, reason) => {
+    const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
+    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
+    fill(view)
+
+    fireEvent.change(view.getByLabelText("Title"), { target: { value: refused } })
+
+    expect(view.getByRole("button", { name: "Start" })).toBeDisabled()
+    expect(view.getByLabelText("Title")).toHaveAccessibleDescription(reason)
+  })
+
   it("starts only a task whose title is a conventional commit subject", async () => {
     const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
     await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())

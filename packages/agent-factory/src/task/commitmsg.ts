@@ -12,26 +12,12 @@
 
 import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, type CommitMessage, type LandingCommit } from "agent-definitions/contracts";
 import { entryText } from "memory-store/changelog";
-import { BRAINSTORM_RECORDS, COMMIT_TITLE_RE } from "../answers.ts";
+import { COMMIT_TITLE_RE, commitTitleFaults, CONTROL_CHAR_RE, factoryIdFaults, titleLimitFaults } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 
+export { commitTitleFaults };
 export { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, type CommitMessage, type LandingCommit };
 
-/** Control characters but the newline (tab included); a NUL cannot even pass as an argument. */
-const CONTROL_CHAR_RE = /[\u0000-\u0009\u000b-\u001f\u007f]/;
-
-const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-/** A shortened ID: it holds a digit, so no word reads as one. */
-const ID_PREFIX = "(?=[a-f]*[0-9])[0-9a-f]{8}\\b";
-/** `<name>/<name>`; a file or a deeper path is none. */
-const TAG = "[\\w@+-]+/[\\w@+-]+(?![\\w@+/-]|\\.\\w)";
-const FACTORY_ID_PATTERNS = [
-  new RegExp(`\\b(?:${BRAINSTORM_RECORDS.join("|")})-\\d+\\b`, "i"),
-  new RegExp(`\\b${UUID}\\b`, "i"),
-  new RegExp(`\\b(?:wave|goal|plan|task|session)\\s+(?:${ID_PREFIX}|${TAG})`, "i"),
-  /\breview round \d+/i,
-];
-const TRAILER_RE = /^(?:Wave|Plan|Commits):/m;
 const BULLET_LINE_RE = /^\s*[-*+]\s/m;
 
 export function isConventionalTitle(title: string): boolean {
@@ -43,26 +29,10 @@ export function requireConventionalTitle(what: string, title: string): void {
   if (!isConventionalTitle(title)) throw new FactoryError("invalid", `${what} must be a conventional commit subject like "feat(scope): text" or "fix: text", not ${JSON.stringify(title)}`);
 }
 
-/** One fault per kind of factory ID or trailer `text` holds: a repository's history names none. */
-function factoryIdFaults(text: string): string[] {
-  const ids = FACTORY_ID_PATTERNS.flatMap((pattern) => pattern.exec(text)?.[0] ?? []);
-  const faults = ids.map((id) => `holds ${JSON.stringify(id)}, an ID of the factory: say what changed in words a reader of the history knows`);
-  const trailer = TRAILER_RE.exec(text)?.[0];
-  if (trailer !== undefined) faults.push(`holds the trailer "${trailer}": leave the line out`);
-  return faults;
-}
-
 const prefixed = (field: string, faults: string[]): string[] => faults.map((fault) => `${field}: ${fault}`);
 
 function refuseFaults(faults: string[]): void {
   if (faults.length > 0) throw new FactoryError("invalid", faults.join("; "));
-}
-
-/** Every fault of a commit title, [] for none. */
-export function commitTitleFaults(title: string): string[] {
-  const faults = [...titleLimitFaults(title), ...factoryIdFaults(title)];
-  if (!isConventionalTitle(title)) faults.unshift(`${JSON.stringify(title)} is no conventional commit title: write it like "feat(scope): summary"`);
-  return faults;
 }
 
 export function isCommitTitle(title: string): boolean {
@@ -122,13 +92,6 @@ export function changelogText(message: CommitMessage): string {
 const linesOf = (body: string): string[] => (body === "" ? [] : body.trimEnd().split("\n"));
 
 const faultsFound = (checks: [boolean, string][]): string[] => checks.flatMap(([isFaulty, fault]) => (isFaulty ? [fault] : []));
-
-function titleLimitFaults(title: string): string[] {
-  return faultsFound([
-    [title.length > COMMIT_TITLE_MAX_CHARS, `${title.length} characters, at most ${COMMIT_TITLE_MAX_CHARS} are taken: shorten it`],
-    [title.includes("\n") || CONTROL_CHAR_RE.test(title), "holds a line break or another control character: write one plain line"],
-  ]);
-}
 
 function bodyLimitFaults(body: string): string[] {
   const lineCount = linesOf(body).length;
