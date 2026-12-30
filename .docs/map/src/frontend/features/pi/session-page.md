@@ -10,7 +10,7 @@
 
 | Name                                                         | Description |
 | ------------------------------------------------------------ | --- |
-| [`BriefingPanel.tsx`](session-page/BriefingPanel.tsx.md)     | What an unfolded briefing shows: the newest report and the open decisions. A picked option waits as a chip in the… |
+| [`BriefingPanel.tsx`](session-page/BriefingPanel.tsx.md)     | What an unfolded briefing shows, looking like an answer of the chat: the newest report and the open decisions. A picked… |
 | [`Orchestrators.tsx`](session-page/Orchestrators.tsx.md)     | The running orchestrators of a session: one row per wave, headed by the specification it builds and unfolding to its… |
 | [`SessionBriefing.tsx`](session-page/SessionBriefing.tsx.md) | The button on a session's composer that unfolds its latest report and open decisions above it. |
 | [`SessionLog.tsx`](session-page/SessionLog.tsx.md)           | Shows one session's history: its reports, answered decisions and landings by day, newest first. |
@@ -34,6 +34,7 @@
 - [`src/frontend/lib/client/`](../../lib/client.md)
 - [`src/frontend/lib/domain/`](../../lib/domain.md)
 - [`src/frontend/lib/factory-answers/`](../../lib/factory-answers.md)
+- [`src/frontend/packages/chat-ui/src/`](../../packages/chat-ui/src.md)
 
 ## Imported by
 

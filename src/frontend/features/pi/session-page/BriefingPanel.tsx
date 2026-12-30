@@ -1,7 +1,8 @@
-// What an unfolded briefing shows: the newest report and the open decisions. A picked option waits as a chip in the composer.
+// What an unfolded briefing shows, looking like an answer of the chat: the newest report and the open decisions. A picked option waits as a chip in the composer.
 "use client"
 
 import type { ReactNode } from "react"
+import { TurnCard, TurnSurface } from "@gigachad/chat-ui"
 import { History } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -46,23 +47,27 @@ export function BriefingPanel({ threadId, brainstormRef }: { threadId: string; b
   const { brainstorm } = useBrainstorm(isLinked ? brainstormRef : null, null)
   const latest = log?.entries.at(0)
   return (
-    <section aria-label="Briefing" className="pointer-events-auto overflow-clip rounded-[var(--gc-turn-radius)] border border-composer-line bg-composer py-3.5 shadow-[var(--shadow-composer)]">
-      {/* Off the edge, so the round corners do not cut its scrollbar */}
-      <div className="mr-1.5 max-h-[55vh] overflow-y-auto pl-6 pr-4.5">
-        <ErrorText>{error}</ErrorText>
-        {!log && !error && <Spinner label="Loading the briefing" />}
-        {latest && (
-          <div className="flex items-start justify-between gap-3">
-            <h2 className="text-pretty text-sm font-medium leading-snug text-ink">{latest.status}</h2>
-            {row && <IconButton icon={History} label="Session log" className={cn(LIBRARY_ICON_CLASS, "-mr-1 -mt-1 shrink-0")} onClick={() => showSessionLog(row)} />}
+    <section aria-label="Briefing" className="pointer-events-auto [&_.gc-turn]:m-0! [&_.gc-turn-surface]:mt-(--gc-turn-inset-margin)!">
+      <TurnCard expanded>
+        <TurnSurface>
+          {/* Off the edge, so the round corners do not cut its scrollbar */}
+          <div className="my-3.5 mr-1.5 max-h-[55vh] overflow-y-auto pl-(--gc-turn-pad) pr-4.5">
+            <ErrorText>{error}</ErrorText>
+            {!log && !error && <Spinner label="Loading the briefing" />}
+            {latest && (
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="gc-markdown text-pretty font-semibold">{latest.status}</h2>
+                {row && <IconButton icon={History} label="Session log" className={cn(LIBRARY_ICON_CLASS, "-mr-1 -mt-1 shrink-0")} onClick={() => showSessionLog(row)} />}
+              </div>
+            )}
+            {latest?.done && <div className="mt-1"><LaTeXMarkdown content={latest.done} /></div>}
+            {open.map((decision) => (
+              <Decision key={decision.code} decision={decision} threadId={threadId}
+                link={decision.about && <RecordLink id={decision.about} title={titleOf(brainstorm, decision.about)} brainstormRef={brainstormRef} threadId={threadId} />} />
+            ))}
           </div>
-        )}
-        {latest?.done && <div className="mt-1 text-sm text-ink-muted"><LaTeXMarkdown content={latest.done} compact /></div>}
-        {open.map((decision) => (
-          <Decision key={decision.code} decision={decision} threadId={threadId}
-            link={decision.about && <RecordLink id={decision.about} title={titleOf(brainstorm, decision.about)} brainstormRef={brainstormRef} threadId={threadId} />} />
-        ))}
-      </div>
+        </TurnSurface>
+      </TurnCard>
     </section>
   )
 }

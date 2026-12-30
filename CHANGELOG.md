@@ -2,6 +2,20 @@
 
 # 2026-12-30
 
+## fix(pi): make the briefing look like an answer card
+
+*Interactive session*
+
+- **Briefing:** looks like an answer card: same fill, font, text size and text colour, with no bright white titles or options any more
+- **Phone:** its briefing uses the same text style
+
+<details><summary>What changed</summary>
+
+- `BriefingPanel.tsx` is built from chat-ui's `TurnCard` and `TurnSurface`
+- `DecisionCard.tsx` and the phone's `ThreadBriefing.tsx` use the `gc-markdown` text class
+
+</details>
+
 ## feat(perf): record every tool call and clean old sessions
 
 *Interactive session*

@@ -49,6 +49,7 @@ Facts:
 - [`src/frontend/features/editor/diff/review.ts`](../../../features/editor/diff/review.ts.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../../features/pi/ThreadTranscript.tsx.md)
+- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../../../features/pi/session-page/BriefingPanel.tsx.md)
 - [`src/frontend/features/workbench/quote.ts`](../../../features/workbench/quote.ts.md)
 - [`src/frontend/lib/answerSegments.ts`](../../../lib/answerSegments.ts.md)
 
@@ -58,11 +59,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`fenceCode`](fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×7 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
 | [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
+| [`TurnSurface`](Turn.tsx.md#interface-TurnSurface) | re-export | ×3 | ×8 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`handleListKey`](listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`CodeBlockProps`](CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`PREVIEW_HEAD_CHARS`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
+| [`TurnCard`](Turn.tsx.md#interface-TurnCard) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`TurnPreview`](Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
-| [`TurnSurface`](Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`previewHead`](previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`CopyAction`](Turn.tsx.md#interface-CopyAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`DiagramFrameProps`](diagramFrame.ts.md#interface-DiagramFrameProps) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/diagramFrame.ts | `src/frontend/packages/chat-ui/src/index.ts:4` |
@@ -71,7 +73,6 @@ Facts:
 | [`MermaidDiagram`](MermaidDiagram.tsx.md#interface-MermaidDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MermaidDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`TextEdit`](listEditing.ts.md#interface-TextEdit) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`TurnAction`](Turn.tsx.md#interface-TurnAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
-| [`TurnCard`](Turn.tsx.md#interface-TurnCard) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`TurnHeader`](Turn.tsx.md#interface-TurnHeader) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`TurnRegion`](Turn.tsx.md#interface-TurnRegion) | re-export | ×1 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`drawDiagramForPrint`](diagramPrint.ts.md#interface-drawDiagramForPrint) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/diagramPrint.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
@@ -95,6 +96,12 @@ Defined in [`src/frontend/packages/chat-ui/src/fenceCode.ts`](fenceCode.ts.md#in
 
 Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md#interface-CodeBlock)
 
+<a id="interface-TurnSurface"></a>
+
+**`TurnSurface`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×3 files · ×8 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnSurface)
+
 <a id="interface-handleListKey"></a>
 
 **`handleListKey`** · `src/frontend/packages/chat-ui/src/index.ts:3` · re-export · ×3 files · ×3 uses
@@ -113,17 +120,17 @@ Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md#
 
 Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS)
 
+<a id="interface-TurnCard"></a>
+
+**`TurnCard`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×2 files · ×4 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnCard)
+
 <a id="interface-TurnPreview"></a>
 
 **`TurnPreview`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×2 files · ×4 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnPreview)
-
-<a id="interface-TurnSurface"></a>
-
-**`TurnSurface`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×2 files · ×6 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnSurface)
 
 <a id="interface-previewHead"></a>
 
@@ -172,12 +179,6 @@ Defined in [`src/frontend/packages/chat-ui/src/listEditing.ts`](listEditing.ts.m
 **`TurnAction`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnAction)
-
-<a id="interface-TurnCard"></a>
-
-**`TurnCard`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×2 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](Turn.tsx.md#interface-TurnCard)
 
 <a id="interface-TurnHeader"></a>
 

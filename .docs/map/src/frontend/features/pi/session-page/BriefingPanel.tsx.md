@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/session-page/BriefingPanel.tsx`
 
-What an unfolded briefing shows: the newest report and the open decisions. A picked option waits as a chip in the…
+What an unfolded briefing shows, looking like an answer of the chat: the newest report and the open decisions. A picked…
 
 ## Directory
 
@@ -32,6 +32,7 @@ What an unfolded briefing shows: the newest report and the open decisions. A pic
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
+- [`src/frontend/packages/chat-ui/src/index.ts`](../../../packages/chat-ui/src/index.ts.md)
 
 ## Imported by
 
@@ -41,11 +42,11 @@ What an unfolded briefing shows: the newest report and the open decisions. A pic
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BriefingPanel`](#interface-BriefingPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/BriefingPanel.tsx:40-68` |
+| [`BriefingPanel`](#interface-BriefingPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/BriefingPanel.tsx:41-73` |
 
 <a id="interface-BriefingPanel"></a>
 
-**`BriefingPanel`** · `src/frontend/features/pi/session-page/BriefingPanel.tsx:40-68` · function · ×0 files · ×0 uses
+**`BriefingPanel`** · `src/frontend/features/pi/session-page/BriefingPanel.tsx:41-73` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BriefingPanel({ threadId, brainstormRef }: { threadId: string; brainstormRef: BrainstormRef })

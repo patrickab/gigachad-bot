@@ -1,4 +1,5 @@
 // A decision a session's agent left to the user: its question, what to know, the options to pick from and the folded recommendation.
+// Its text looks like an answer of the chat (`gc-markdown`).
 "use client"
 
 import type { KeyboardEvent, ReactNode } from "react"
@@ -22,21 +23,21 @@ export function DecisionCard({ decision, isPicked, onPick, link, touch = false }
   const { code, question, background, options, recommendation } = decision
   return (
     <article aria-label={`${code} ${question}`} className="pt-5">
-      <h3 className="text-pretty text-sm font-medium leading-snug text-ink"><span className="mr-2 text-ink-muted">{code}</span>{question}</h3>
+      <h3 className="gc-markdown text-pretty font-semibold"><span className="mr-2 font-normal">{code}</span>{question}</h3>
       {link}
-      <div className="mt-1 text-sm text-ink-muted"><LaTeXMarkdown content={background} compact /></div>
+      <div className="mt-1"><LaTeXMarkdown content={background} /></div>
       {options.length > 0 && (
         <ul className="-mx-2 mt-1.5">
           {options.map((option, index) => (
             <li key={option}>
               <Option isPicked={isPicked(index)} onPick={() => onPick(index)} touch={touch}>
-                <span className="shrink-0 text-ink-muted">{optionCode(index)}</span>{option}
+                <span className="shrink-0">{optionCode(index)}</span>{option}
               </Option>
             </li>
           ))}
         </ul>
       )}
-      {recommendation && <Disclosure summary="Recommendation" className="mt-1" contentClassName="pb-1 text-sm text-ink-muted"><LaTeXMarkdown content={recommendation} compact /></Disclosure>}
+      {recommendation && <Disclosure summary="Recommendation" className="mt-1" contentClassName="pb-1"><LaTeXMarkdown content={recommendation} /></Disclosure>}
     </article>
   )
 }
@@ -53,7 +54,7 @@ function Option({ isPicked, onPick, touch, children }: { isPicked: boolean; onPi
   }
   return (
     <div role="button" tabIndex={0} aria-pressed={isPicked} onClick={pickUnlessSelecting} onKeyDown={pickByKey}
-      className={cn("flex w-full cursor-pointer gap-2 rounded-md px-2 py-1 text-sm leading-snug text-ink transition-colors hover:bg-hover", touch && "min-h-11 items-center", isPicked && "bg-hover font-medium")}>
+      className={cn("gc-markdown flex w-full cursor-pointer gap-2 rounded-md px-2 py-1 transition-colors hover:bg-hover", touch && "min-h-11 items-center", isPicked && "bg-hover font-medium")}>
       {children}
     </div>
   )

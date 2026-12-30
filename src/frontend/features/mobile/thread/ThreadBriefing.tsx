@@ -44,8 +44,8 @@ function BriefingDetails({ threadId }: { threadId: string }) {
   return (
     <div className="max-h-[45dvh] overflow-y-auto pb-2">
       <ErrorText>{error}</ErrorText>
-      {latest && <h2 className="text-pretty text-sm font-medium leading-snug text-ink">{latest.status}</h2>}
-      {latest?.done && <div className="mt-1 text-sm text-ink-muted"><LaTeXMarkdown content={latest.done} compact /></div>}
+      {latest && <h2 className="gc-markdown text-pretty font-semibold">{latest.status}</h2>}
+      {latest?.done && <div className="mt-1"><LaTeXMarkdown content={latest.done} /></div>}
       {open.map((decision) => (
         <DecisionCard key={decision.code} decision={decision} touch isPicked={(index) => lines.includes(answerLine(decision, index))}
           onPick={(index) => updateDraft(draftKey, { text: withPickedOption(text, decision, index) })} />

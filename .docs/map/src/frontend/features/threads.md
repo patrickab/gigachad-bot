@@ -88,7 +88,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×4 | ×5 | Every harness with the state of the read; `isSettled` once it answered or failed. | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×4 | ×4 |  | `src/frontend/features/threads/useThread.ts:106-109` |
 | [`useBriefings`](threads/threadWorkspace.ts.md#interface-useBriefings) | function | ×3 | ×3 | The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until… | `src/frontend/features/threads/threadWorkspace.ts:43-46` |
-| [`DecisionCard`](threads/DecisionCard.tsx.md#interface-DecisionCard) | function | ×2 | ×2 |  | `src/frontend/features/threads/DecisionCard.tsx:21-42` |
+| [`DecisionCard`](threads/DecisionCard.tsx.md#interface-DecisionCard) | function | ×2 | ×2 |  | `src/frontend/features/threads/DecisionCard.tsx:22-43` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×2 |  | `src/frontend/features/threads/renderers.ts:6` |
 | [`PendingMessages`](threads/PendingMessages.tsx.md#interface-PendingMessages) | function | ×2 | ×2 |  | `src/frontend/features/threads/PendingMessages.tsx:26-90` |
 | [`WorkspaceSteps`](threads/WorkspaceSteps.tsx.md#interface-WorkspaceSteps) | function | ×2 | ×2 |  | `src/frontend/features/threads/WorkspaceSteps.tsx:38-86` |
@@ -240,7 +240,7 @@ export function useBriefings(isActive = true): Readonly<Record<string, Briefing>
 
 The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until read.
 
-**`DecisionCard`** · `src/frontend/features/threads/DecisionCard.tsx:21-42` · function · ×2 files · ×2 uses
+**`DecisionCard`** · `src/frontend/features/threads/DecisionCard.tsx:22-43` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DecisionCard({ decision, isPicked, onPick, link, touch = false }: DecisionCardProps)
