@@ -45,8 +45,9 @@ export interface PipelineSteps {
   /** The test files the task's wave names for it now; none outside a wave. */
   testFiles(): Promise<string[]>;
   /**
-   * Carries the notes of moved files among the changed `paths`, then answers which of them are code files without a header
-   * comment in the task worktree as it is now; none once the task had its `map` round.
+   * Carries the notes of moved files among the changed `paths` and the overviews of renamed folders above them, then answers
+   * which of the paths are code files without a header comment in the task worktree as it is now; none once the task had its
+   * `map` round.
    */
   headerlessFiles(paths: string[]): Promise<string[]>;
 }

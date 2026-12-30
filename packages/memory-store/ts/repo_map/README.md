@@ -187,9 +187,8 @@ An overview follows a renamed directory (`ts/folder-moves.ts`, `ts/pages/overvie
   - A gone directory's successor is the one directory that the commit in which it vanished renamed its files to; files that left it earlier do not count
   - A chain of renames is followed; the newest earlier path that has an overview log and is no directory of the tree counts
   - Read from the first-parent history of the read's commit, else of HEAD: a rename that is not committed yet carries nothing
-- Not carried:
-  - Several directories were renamed into one
-  - `a/b` was moved to `c/d` while `a` held nothing but `b`: both `a` and `a/b` then lead to `c/d`
+  - A parent emptied because its only subfolder was renamed has no successor: `a/b` to `c/d` carries `a/b` to `c/d`
+- Not carried: several directories were renamed into one
 - What a reader sees: the overview marked with `carriedFrom` (the earlier path), its where-to-change paths under the new one, and stale reasons against the new directory
 - Stored under the new path only by `confirmOverview`, or by `writeOverview` with the carried version as `base` (`base: null` is refused as `stale_base`); the log under the earlier path stays as it is
 - Cost: a read that has a directory without overview, in a store with a log of a directory outside the tree, goes through git's history (about 0.4 s in gigachad-bot), once per process and commit
@@ -434,7 +433,7 @@ const header = read.headers.get("ts/git.ts");                        // null wit
 - A `readMapViews` call with several requests opens what they need together; with a full directory that is the whole map
 - `readMapViews` always reads the module tree; a test view reads the header comments of the test files it names, no log
 
-- Every file, every directory: of the read's tree; the overview log of a directory outside it is never opened
+- Every file, every directory: of the read's tree; the overview log of a directory outside it is opened only when a directory of the tree without an overview was renamed from it (see Moved directories)
 - A read that opens note logs also opens every note log stored under a path outside the tree when one of its files has no note of its own
 - A full view of a small directory therefore costs a read of the whole map: its importers can be anywhere
 

@@ -4,13 +4,15 @@
  * the task session of a Pi process (`pi/task-session.ts`) with a fake `pi` that writes the session file as Pi does.
  */
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { readDirectories, writeOverview } from "memory-store/repo-map";
+import { snapshotCommit } from "../base/git.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { landHooksDir, type LandHook } from "./land-hook.ts";
 import { applyReviewed, askSupervisor, cancelTask, endRound, finishMerge, openRun, newTaskSession, pipelineSteps, record, resumeAnswered, resumeTask, routeMessage, startTask, type CoderMessage, type OpsDeps } from "./ops.ts";
-import { CommandRunner, timedOut } from "../base/run.ts";
+import { CommandRunner, runCommand, timedOut } from "../base/run.ts";
 import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
 import { createTaskSession } from "../pi/task-session.ts";
@@ -187,6 +189,37 @@ describe("the main checkout check", () => {
     writeFileSync(join(repo, "misplaced.txt"), "misplaced work\n");
 
     expect((await steps.mainCheckoutChanges()).sort()).toEqual(["misplaced.txt", "tracked.txt"]);
+  });
+});
+
+describe("the header check", () => {
+  beforeEach(createRepo);
+
+  test("stores and logs the overview of a renamed folder also after the task had its header round", async () => {
+    mkdirSync(join(repo, "src"));
+    writeFileSync(join(repo, "src", "a.ts"), "/** A. */\nexport const a = 1;\n");
+    git(repo, "add", "src");
+    git(repo, "commit", "--quiet", "-m", "sources");
+    const store = basename(repo);
+    await writeOverview({ store, repositoryDir: repo, directory: "src", base: null, author: { role: "coder", id: "earlier" }, parts: { summary: "The sources." } });
+    const worktree = addTaskWorktree();
+    renameSync(join(worktree, "src"), join(worktree, "moved"));
+    const pi = fake(worktree);
+    pi.deps.sessionId = () => "header-check";
+    pi.deps.taskRecord = async () => ({ id: "task-1", plan: null }) as TaskRecord;
+    pi.holdTask("running");
+    record(pi.deps, "factory-round", { round: 2, trigger: "map" });
+
+    const steps = pipelineSteps(pi.deps, pi.deps.session.snapshot!.task, await loadTaskFiles(runCommand, repo, "main"), false);
+    expect(await steps.headerlessFiles(["moved/a.ts"])).toEqual([]);
+
+    const commit = await snapshotCommit(runCommand, worktree, "after the check");
+    const { directories } = await readDirectories(worktree, { store, commit });
+    const moved = directories.find((directory) => directory.path === "moved")?.overview;
+    expect(moved).toBeDefined();
+    expect(moved?.carriedFrom).toBeUndefined();
+    const logged = (await readMapUse(null)).filter((use) => use.session === "header-check");
+    expect(logged).toEqual([expect.objectContaining({ kind: "write", directory: "moved", outcome: "confirm" })]);
   });
 });
 

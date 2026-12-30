@@ -107,10 +107,32 @@ function renamesOfGoneDirectories(
     for (const [directory, targets] of targetsByDirectory) {
       vanished.add(directory);
       const [target] = targets;
-      if (targets.size === 1) renamedTo.set(directory, target!);
+      const isRenamed = targets.size === 1 && !isOnlyEmptiedBySubfolder(directory, target!, removedPaths, targetsByDirectory);
+      if (isRenamed) renamedTo.set(directory, target!);
     }
   }
   return renamedTo;
+}
+
+/** Whether all a commit moved out of `directory` lay in one subfolder that went to `target`: that subfolder was renamed, not `directory`. */
+function isOnlyEmptiedBySubfolder(
+  directory: DirectoryPath,
+  target: DirectoryPath,
+  removedPaths: readonly RemovedPath[],
+  targetsByDirectory: ReadonlyMap<DirectoryPath, ReadonlySet<DirectoryPath>>,
+): boolean {
+  const movedPaths = removedPaths.filter(({ path, movedTo }) => movedTo !== null && isBelow(directory, path));
+  // undefined stands for a file of `directory` itself
+  const subfolders = new Set(
+    movedPaths.map(({ path }) => {
+      const holding = directoriesHolding(path);
+      return holding[holding.indexOf(directory) + 1];
+    }),
+  );
+  const [subfolder] = subfolders;
+  if (subfolders.size !== 1 || subfolder === undefined) return false;
+  const subfolderTargets = targetsByDirectory.get(subfolder);
+  return subfolderTargets?.size === 1 && subfolderTargets.has(target);
 }
 
 async function readHistory(repositoryDir: string, commit: string): Promise<{ presentDirectories: Set<DirectoryPath>; commits: RemovedPath[][] }> {
