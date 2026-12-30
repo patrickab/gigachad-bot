@@ -72,7 +72,7 @@ factory plans.report '{"plan":"gigachad-bot/factory-lean"}' --json | jq -c '{cos
 - Cache writes per turn of an orchestrator: 22k, 9k before. Why is not settled: expired caches and large sync notices are guesses
 - Cache share: coder 95 %, reviewer 97 %, orchestrator 86 % (92 % before)
 - Median peak context: orchestrator 217k tokens (128k before), reviewer 145k (48k), coder 115k (55k)
-- Map at launch: 7.2k tokens for every role since agents start with directories only. Before, the index with files was about 249,000 characters for an orchestrator (*one-off*)
+- Map at launch (characters / 4, this repository with 281 mapped folders, *one-off*): index 9.5k for every role; with the views, coder of 11 files 30k, orchestrator 17k, scout of 8 folders 16k, reviewer 34k (12 files) to 98k (105 files), architect 126k
 - `factory-lean`: 7 expired orchestrator caches cost $5.40 of $87
 
-**Code** (`packages/agent-factory/`): `src/agents/context-launcher.ts` and `agent-roles.ts` (what a role gets, in which order), `src/agents/prompts.ts`, `protocol/` and `agents/<role>.md` at the repository's root (the texts), `src/agents/context-map.ts` (map), `src/stats/cold-resumes.ts`. The owner's prompt files per role: `prompts` in `~/.pi/agent/factory/agents.yaml`
+**Code** (`packages/agent-factory/`; what each role gets of the map: `.docs/initial_context.md`): `src/agents/context-launcher.ts` and `agent-roles.ts` (what a role gets, in which order), `src/agents/prompts.ts`, `protocol/` and `agents/<role>.md` at the repository's root (the texts), `src/agents/context-map.ts` (map), `src/stats/cold-resumes.ts`. The owner's prompt files per role: `prompts` in `~/.pi/agent/factory/agents.yaml`
