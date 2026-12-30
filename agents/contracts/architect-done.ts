@@ -1,5 +1,6 @@
-/** What the architect ends its turn with: its decisions and, per specification of the plan, the contracts it provides and consumes. */
-import { arr, obj, str, type Static } from "harness-bridge/schema";
+/** What the architect ends its turn with: its decisions, per specification of the plan the contracts it provides and consumes, and the plan's commit message. */
+import { arr, obj, opt, str, type Static } from "harness-bridge/schema";
+import { LANDING_COMMIT } from "./commit-message.ts";
 import type { AgentContract } from "./contract.ts";
 import { decision } from "./shapes.ts";
 
@@ -15,6 +16,7 @@ const ARCHITECT_DONE_SCHEMA = obj({
   specifications: arr(obj({ specification: str({ description: "The specification's id (`specification-<n>`)" }), provides: CONTRACT_NAMES, consumes: CONTRACT_NAMES }), {
     description: "Every specification of the plan, with the names of the contracts it provides and consumes",
   }),
+  commit: opt(LANDING_COMMIT),
 });
 
 export type ArchitectDone = Static<typeof ARCHITECT_DONE_SCHEMA>;

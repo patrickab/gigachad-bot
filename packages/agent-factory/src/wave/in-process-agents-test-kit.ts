@@ -11,12 +11,13 @@
  * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
  *   effect of `contract_write`, applies its `changes` with `graph.apply` as its thread's record names it, and hands over
  *   `done` through the real `architect_done` tool; a list gives the calls of one turn, noting each refusal as
- *   `architect_refused`. Without `done` it calls nothing, also when it is asked for it
+ *   `architect_refused`. A call without its own `commit` hands over a played one. Without `done` it calls nothing, also when it is asked for it
  * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands over
  *   `done` through the real `planner_done` tool; without `done` it calls nothing, also when it is asked for it
  * - An orchestrator hands over `$FAKE_ORCHESTRATION`, a summary or JSON, through the real tools.
  *   Its closing holds one decision and an incomplete plan unless the knob names its own; a JSON list gives
- *   one per turn (the last repeats), null for none. A changelog turn hands over the knob's `entry`, nothing without one
+ *   one per turn (the last repeats), null for none. A changelog turn hands over the knob's `entry` with its `commit`
+ *   or a played one, nothing without an `entry`
  * - A turn on disputed findings rules on each as `$FAKE_RULING` says, `waive` or `uphold`, and hands over nothing without it
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
  * - The message pools are held in the test process, with the factory's real kinds over a store per test (`useInProcessPools`);
@@ -66,6 +67,7 @@ const VERDICT_FINDINGS: Record<string, Json[]> = {
 export const FAKE_PI_MODEL_ID = "fake/echo";
 const CLOSING_LISTS = ["deviations", "owner_changes", "follow_ups", "limits"];
 const NO_OUTPUT = "the played agent gave no structured output";
+const PLAYED_COMMIT = { title: "feat(played): land what the agents built", body: "The repository lacked the change. The agents built it." };
 
 type Values = Record<string, string | undefined>;
 
@@ -293,7 +295,7 @@ async function playArchitect(thread: SessionId, workspace: string, prompt: strin
   for (const { name, op } of contracts) await writePlanContract(values[AGENT_VALUE.architectPlan]!, name, op);
   if (changes !== undefined) await applyGraphAs(thread, changes);
   for (const call of [done].flat()) {
-    const answer = await callHandOverTool("architect_done", thread, workspace, call);
+    const answer = await callHandOverTool("architect_done", thread, workspace, { commit: PLAYED_COMMIT, ...(call as Record<string, Json>) });
     if (answer.isError) note("architect_refused", answer.text);
   }
   return { result: { status: "completed", usage: USAGE }, text: "done" };
@@ -362,7 +364,7 @@ function orchestratorParams(name: string, orchestration: string | undefined): Js
   const turnIndex = noted<{ role: string }>("reviewed").filter(({ role }) => role === "orchestrator").length - 1;
   const given = (Array.isArray(played) ? played[Math.min(turnIndex, played.length - 1)] : played) as Record<string, Json> | null;
   if (given === null) return undefined;
-  if (name === WAVE_CHANGELOG.name) return given.entry === undefined ? undefined : { entry: given.entry };
+  if (name === WAVE_CHANGELOG.name) return given.entry === undefined ? undefined : { entry: given.entry, commit: given.commit ?? PLAYED_COMMIT };
   return closingParams(given);
 }
 

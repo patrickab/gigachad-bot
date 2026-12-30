@@ -1,10 +1,28 @@
 /** What a coder or documenter ends its work with: what it did and what is left, for its orchestrator, code and the next reviewer. */
 import { arr, obj, opt, str, type Static } from "harness-bridge/schema";
+import { CHANGELOG_FORMAT, COMMIT_TITLE_RULE, HISTORY_VOICE } from "./commit-message.ts";
 import type { AgentContract } from "./contract.ts";
 import { findingAnswer } from "./shapes.ts";
 
 const CODER_DONE_SCHEMA = obj({
   done: str({ description: "What you changed and achieved, with the relevant numbers; your orchestrator reads it" }),
+  changes: opt(
+    arr(str(), {
+      description:
+        "The bullets of your commit message, one each without the leading `- `: what changed, and why where that is not obvious to a reader of the history. " +
+        `They describe the task's whole change, also after a fix round, and replace your earlier list; [] when the task changed nothing. ${HISTORY_VOICE}`,
+    }),
+  ),
+  title: opt(
+    str({
+      description: `The title of your commit, when the task's title is no commit title or the task has merged before. ${COMMIT_TITLE_RULE}`,
+    }),
+  ),
+  changelog: opt(
+    str({
+      description: `The changelog entry, only for a task outside a wave in a repository that keeps a changelog. ${HISTORY_VOICE}. As markdown:\n${CHANGELOG_FORMAT}`,
+    }),
+  ),
   found: opt(arr(str(), {
       description:
         "What the request did not say, one each: what you found, and the decisions you took yourself, each with the alternative you rejected; " +

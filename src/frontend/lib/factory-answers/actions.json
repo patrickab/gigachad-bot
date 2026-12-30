@@ -808,7 +808,7 @@
               },
               "title": {
                 "type": "string",
-                "description": "A conventional commit title"
+                "description": "Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
               },
               "after": {
                 "type": "array",
@@ -1077,7 +1077,7 @@
               },
               "title": {
                 "type": "string",
-                "description": "A conventional commit title"
+                "description": "Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), one line of at most 72 characters without control characters. Good: `fix(repo-map): show the overview that best matches the current code`. Bad: `fix: findings of the wave's review round 1` (says nothing), `fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)"
               },
               "after": {
                 "type": "array",

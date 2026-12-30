@@ -1,4 +1,4 @@
-/** The commit message of a change, as its coder or a committer hands it over, with the limits its receiver holds it to. */
+/** The commit messages agents hand over, of a change and of a landed goal or plan, with what their writers are told and the limits their receivers hold them to. */
 import { obj, opt, str, type Static } from "harness-bridge/schema";
 import type { AgentContract } from "./contract.ts";
 
@@ -14,12 +14,34 @@ export const CHANGELOG_FORMAT =
   "- a table or a ```mermaid diagram only when it replaces text\n" +
   "- no headings, no commit title";
 
+/** The instruction for everyone who writes a commit title. */
+export const COMMIT_TITLE_RULE =
+  "Write the title for a reader who sees this commit for the first time: they know the codebase and its concepts, but not this task, plan or review. " +
+  "They must understand what changed without opening the diff: name the part and the new behaviour, one idea per title. " +
+  "A conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), " +
+  `one line of at most ${COMMIT_TITLE_MAX_CHARS} characters without control characters. ` +
+  "Good: `fix(repo-map): show the overview that best matches the current code`. " +
+  "Bad: `fix: findings of the wave's review round 1` (says nothing), " +
+  "`fix(repo-map): a tree shows the overview written for the code closest to its own, and another branch's write refuses none` (too dense)";
+
+/** For every text of a message that lands in a repository's history. */
+export const HISTORY_VOICE = "Write it as if a person had written it: no names or IDs of waves, goals, plans, sessions or review rounds";
+
+/** The message of the one commit that lands a goal or a plan. */
+export const LANDING_COMMIT = obj(
+  {
+    title: str({ description: COMMIT_TITLE_RULE }),
+    body: str({
+      description: `2 to 5 concise sentences for a reader of the history: the problem, the solution, the result, and rejected alternatives where they matter; no bullets. ${HISTORY_VOICE}`,
+    }),
+  },
+  { description: "The commit message of what lands" },
+);
+
+export type LandingCommit = Static<typeof LANDING_COMMIT>;
+
 const COMMIT_MESSAGE_SCHEMA = obj({
-  title: str({
-    description:
-      "The commit's title: a conventional commit title (`type(scope): summary`, type one of feat, fix, refactor, perf, docs, test, chore, build, ci, style, revert), " +
-      `one line of at most ${COMMIT_TITLE_MAX_CHARS} characters without control characters`,
-  }),
+  title: str({ description: COMMIT_TITLE_RULE }),
   body: str({
     description:
       'The commit\'s body: one `- ` bullet line per notable change and nothing else, "" for none. ' +
