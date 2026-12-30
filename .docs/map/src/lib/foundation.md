@@ -78,8 +78,8 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×18 | ×26 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
 | [`GitError`](foundation/git.py.md#interface-GitError) | class | ×13 | ×20 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
 | [`ContractModel`](foundation/upstream.py.md#interface-ContractModel) | class | ×12 | ×148 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
+| [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×11 | ×11 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 | [`git_text`](foundation/git.py.md#interface-git_text) | function | ×10 | ×23 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
-| [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×10 | ×10 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 | [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×6 | ×6 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
 | [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×5 | ×6 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:32-38` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | The MIME type *path*'s suffix stands for, plain text for an unknown one. | `src/lib/foundation/mime.py:9-18` |
@@ -190,6 +190,16 @@ class ContractModel(BaseModel)
 
 A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields.
 
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×11 files · ×11 uses
+
+```python
+def write_atomically(path: Path, content: bytes, *, mode: int | None = None) -> None
+```
+
+Replace *path*, whose directory must exist, with *content*.
+
+*mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
+
 **`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×10 files · ×23 uses
 
 ```python
@@ -203,16 +213,6 @@ def git_text(
 ```
 
 What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError.
-
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×10 files · ×10 uses
-
-```python
-def write_atomically(path: Path, content: bytes, *, mode: int | None = None) -> None
-```
-
-Replace *path*, whose directory must exist, with *content*.
-
-*mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
 
 **`machine_settings`** · `src/lib/foundation/machine_settings.py:40-43` · function · ×6 files · ×6 uses
 

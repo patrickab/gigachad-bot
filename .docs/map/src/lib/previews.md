@@ -39,23 +39,23 @@ Changes made by agents have to be tried in a running app without touching the us
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewError`](previews/preview_runtime.py.md#interface-PreviewError) | class | ×6 | ×6 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:78-79` |
+| [`PreviewError`](previews/preview_runtime.py.md#interface-PreviewError) | class | ×6 | ×6 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:75-76` |
 | [`WorkspacePreview`](previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×2 | ×5 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:66-77` |
 | [`COPY_ACTIONS`](previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:41` |
 | [`FACTORY_CLI`](previews/preview_plans.py.md#interface-FACTORY_CLI) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:37` |
 | [`FedFolders`](previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview keeps what it is fed. | `src/lib/previews/preview_plans.py:60-90` |
-| [`NoFreePreviewPort`](previews/preview_runtime.py.md#interface-NoFreePreviewPort) | class | ×1 | ×1 | Every port of `PREVIEW_PORTS` is held or listened on. | `src/lib/previews/preview_runtime.py:82-83` |
-| [`Preview`](previews/preview_runtime.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/previews/preview_runtime.py:100-105` |
-| [`PreviewNotConfigured`](previews/preview_runtime.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The folder's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:86-87` |
+| [`NoFreePreviewPort`](previews/preview_runtime.py.md#interface-NoFreePreviewPort) | class | ×1 | ×1 | Every port of `PREVIEW_PORTS` is held or listened on. | `src/lib/previews/preview_runtime.py:79-80` |
+| [`Preview`](previews/preview_runtime.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/previews/preview_runtime.py:97-102` |
+| [`PreviewNotConfigured`](previews/preview_runtime.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The folder's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:83-84` |
 | [`StandInScope`](previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:94-121` |
 | [`bun_program`](previews/preview_plans.py.md#interface-bun_program) | function | ×1 | ×1 | The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give. | `src/lib/previews/preview_plans.py:226-231` |
 | [`get_preview`](previews/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/previews/factory_preview.py:146-153` |
 | [`install_stand_in`](previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Put a stand-in before the factory's CLI *command* that shows and lets change only what *scope* allows. | `src/lib/previews/preview_plans.py:234-267` |
 | [`remove_fed_data`](previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote. | `src/lib/previews/preview_plans.py:176-184` |
 | [`start_preview`](previews/factory_preview.py.md#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once. | `src/lib/previews/factory_preview.py:48-64` |
-| [`stop_preview`](previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview under state key *key* and remove its database and directory. Nothing to stop is fine. | `src/lib/previews/preview_runtime.py:398-415` |
+| [`stop_preview`](previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview under state key *key* and remove its database and directory. Nothing to stop is fine. | `src/lib/previews/preview_runtime.py:396-413` |
 
-**`PreviewError`** · `src/lib/previews/preview_runtime.py:78-79` · class · ×6 files · ×6 uses
+**`PreviewError`** · `src/lib/previews/preview_runtime.py:75-76` · class · ×6 files · ×6 uses
 
 ```python
 class PreviewError(RuntimeError)
@@ -91,7 +91,7 @@ class FedFolders
 
 Where a preview keeps what it is fed.
 
-**`NoFreePreviewPort`** · `src/lib/previews/preview_runtime.py:82-83` · class · ×1 files · ×1 uses
+**`NoFreePreviewPort`** · `src/lib/previews/preview_runtime.py:79-80` · class · ×1 files · ×1 uses
 
 ```python
 class NoFreePreviewPort(PreviewError)
@@ -99,7 +99,7 @@ class NoFreePreviewPort(PreviewError)
 
 Every port of `PREVIEW_PORTS` is held or listened on.
 
-**`Preview`** · `src/lib/previews/preview_runtime.py:100-105` · class · ×1 files · ×4 uses
+**`Preview`** · `src/lib/previews/preview_runtime.py:97-102` · class · ×1 files · ×4 uses
 
 ```python
 class Preview(BaseModel)
@@ -107,7 +107,7 @@ class Preview(BaseModel)
 
 A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail.
 
-**`PreviewNotConfigured`** · `src/lib/previews/preview_runtime.py:86-87` · class · ×1 files · ×1 uses
+**`PreviewNotConfigured`** · `src/lib/previews/preview_runtime.py:83-84` · class · ×1 files · ×1 uses
 
 ```python
 class PreviewNotConfigured(LookupError)
@@ -185,7 +185,7 @@ Start the preview of *task* in a fresh export of its code and answer `starting` 
 A preview that already starts or serves is answered as it is, a failed one is started again.
 `PreviewNotConfigured` without a `preview` section, `PreviewError` when anything else keeps it from starting.
 
-**`stop_preview`** · `src/lib/previews/preview_runtime.py:398-415` · function · ×1 files · ×1 uses
+**`stop_preview`** · `src/lib/previews/preview_runtime.py:396-413` · function · ×1 files · ×1 uses
 
 ```python
 def stop_preview(key: str) -> None

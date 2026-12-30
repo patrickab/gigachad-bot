@@ -2,6 +2,25 @@
 
 # 2026-12-30
 
+## feat(perf): record every tool call and clean old sessions
+
+*Interactive session*
+
+- Every tool call of every agent is now recorded for good: tool, agent role, duration, size, failure and estimated cost, including past sessions
+- Old tool output can be deleted from session files: from finished factory agents once a factory analysis has looked at it, from every session after a month without use
+- Agents whose wave, task or workspace is still open keep everything they read
+- Messages, short commands and the summaries of pruned output always stay
+- The factory analysis now also judges tool calls and looks for oddities before anything is deleted
+
+<details><summary>What changed</summary>
+
+- `perf/tool_calls.py` records the calls with the hourly export, figures and texts in separate tables
+- `uv run python -m perf.session_cleanup` counts what would go, `--delete` removes it
+- `skills/analyze-factory` has the new tables and a section on tool calls
+- Stored records stay complete when a session is cleaned later
+
+</details>
+
 ## feat(pi): calm the chat: card-wide briefing and no prune traces
 
 *Interactive session*

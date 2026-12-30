@@ -90,7 +90,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ChatCleanup`](lib/assistant/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 |  | `src/lib/assistant/chat_cleanup.py:13-31` |
 | [`ChatStore`](lib/content/chat_store.py.md#interface-ChatStore) | class | ×3 | ×16 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:83-566` |
 | [`PluginNotFound`](lib/host_programs/plugins.py.md#interface-PluginNotFound) | class | ×3 | ×4 | No such plugin, or it has no page. | `src/lib/host_programs/plugins.py:48-49` |
-| [`PreviewError`](lib/previews/preview_runtime.py.md#interface-PreviewError) | class | ×3 | ×3 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:78-79` |
+| [`PreviewError`](lib/previews/preview_runtime.py.md#interface-PreviewError) | class | ×3 | ×3 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:75-76` |
 | [`References`](lib/content/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/content/references.py:272-463` |
 | [`Relocate`](lib/content/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/content/document_service.py:44` |
 | [`TextMergeConflict`](lib/foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
@@ -143,6 +143,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`WorkspaceBusy`](lib/threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:118-122` |
 | [`database_url`](lib/storage/db_schema.py.md#interface-database_url) | function | ×2 | ×2 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:48-55` |
 | [`document_folder`](lib/content/workbench.py.md#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
+| [`factory_call`](lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×2 | ×3 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
 | [`forwardable_headers`](lib/foundation/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×2 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`git_text`](lib/foundation/git.py.md#interface-git_text) | function | ×2 | ×4 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`is_neovim_installed`](lib/host_programs/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | Whether `nvim` is on PATH and the user has a config for it. | `src/lib/host_programs/neovim_session.py:46-49` |
@@ -157,6 +158,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`task_diff`](lib/factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last; a diff over `MAX_PATCH_CHARS` leaves out whole files. | `src/lib/factory_client/factory_task_code.py:183-199` |
 | [`under`](lib/content/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/content/document_service.py:63-65` |
 | [`upgrade`](lib/storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
+| [`write_atomically`](lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×2 | ×2 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 | [`Access`](lib/content/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/content/share_links.py:29` |
 | [`AccountUnknown`](lib/machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:93-94` |
 | [`Action`](../perf/recorder.py.md#interface-Action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:12` |
@@ -240,8 +242,8 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`PluginHost`](lib/host_programs/plugins.py.md#interface-PluginHost) | class | ×1 | ×1 | Runs the servers of the plugins in use. Lives on the event loop. | `src/lib/host_programs/plugins.py:312-446` |
 | [`PluginPage`](lib/host_programs/plugins.py.md#interface-PluginPage) | class | ×1 | ×2 |  | `src/lib/host_programs/plugins.py:68-71` |
 | [`PostgresKeyRelocator`](lib/content/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Moves single documents of one user together with every stored reference to them. | `src/lib/content/project_rename.py:317-372` |
-| [`Preview`](lib/previews/preview_runtime.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/previews/preview_runtime.py:100-105` |
-| [`PreviewNotConfigured`](lib/previews/preview_runtime.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The folder's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:86-87` |
+| [`Preview`](lib/previews/preview_runtime.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/previews/preview_runtime.py:97-102` |
+| [`PreviewNotConfigured`](lib/previews/preview_runtime.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The folder's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:83-84` |
 | [`ProfileUnavailable`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable) | re-export | ×1 | ×1 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:33` |
 | [`ProfileUnavailable`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable) | class | ×1 | ×1 | Anthropic did not say whose login this is. | `src/lib/machine_sync/login_sync.py:119-120` |
 | [`ProjectNotFound`](lib/content/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/content/document_service.py:55-56` |
@@ -317,7 +319,6 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`decision_changes`](lib/threads/decisions.py.md#interface-decision_changes) | function | ×1 | ×1 | One item per change of the decided list from now on, on any backend worker. | `src/lib/threads/decisions.py:116-118` |
 | [`document_meta`](lib/content/document_library.py.md#interface-document_meta) | function | ×1 | ×2 | Path, name and MIME type of the document at the storage key or absolute *path*. | `src/lib/content/document_library.py:10-13` |
 | [`factory_actions`](lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:95-100` |
-| [`factory_call`](lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
 | [`factory_home`](lib/factory_client/factory_changes.py.md#interface-factory_home) | function | ×1 | ×2 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
 | [`find_grant`](lib/content/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/content/share_links.py:134-147` |
 | [`finding_answers`](lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
@@ -364,7 +365,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`split_source_path`](lib/content/architecture_workspace.py.md#interface-split_source_path) | function | ×1 | ×1 | The project and workspace-relative path in `graph/&lt;slug>/&lt;relative>.c4`, None for any other path. | `src/lib/content/architecture_workspace.py:53-57` |
 | [`start_preview`](lib/previews/factory_preview.py.md#interface-start_preview) | function | ×1 | ×1 | Start the preview of *task* in a fresh export of its code and answer `starting` at once. | `src/lib/previews/factory_preview.py:48-64` |
 | [`start_recording`](../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:25` |
-| [`stop_preview`](lib/previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview under state key *key* and remove its database and directory. Nothing to stop is fine. | `src/lib/previews/preview_runtime.py:398-415` |
+| [`stop_preview`](lib/previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview under state key *key* and remove its database and directory. Nothing to stop is fine. | `src/lib/previews/preview_runtime.py:396-413` |
 | [`stop_recording`](../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:26` |
 | [`stored_findings`](lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
 | [`stream_chat_with_tools`](lib/assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream the events of a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:227-241` |
@@ -375,7 +376,6 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`thread_changes`](lib/threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Yields the ids given to `announce_change` from now on, of every user and by any worker. | `src/lib/threads/thread_owners.py:84-87` |
 | [`walk_files`](lib/host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield the listed files at any depth below *base*. | `src/lib/host_files/file_walk.py:148-155` |
 | [`with_packed_points`](lib/content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A smaller copy of *document* whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:368-379` |
-| [`write_atomically`](lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×1 | ×1 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 
 **`FileRoots`** · `src/lib/host_files/file_roots.py:69-292` · class · ×16 files · ×75 uses
 
@@ -578,7 +578,7 @@ class PluginNotFound(LookupError)
 
 No such plugin, or it has no page.
 
-**`PreviewError`** · `src/lib/previews/preview_runtime.py:78-79` · class · ×3 files · ×3 uses
+**`PreviewError`** · `src/lib/previews/preview_runtime.py:75-76` · class · ×3 files · ×3 uses
 
 ```python
 class PreviewError(RuntimeError)
@@ -958,6 +958,14 @@ def document_folder(root: Path, kind: Kind, slug: str, stem: str) -> Path
 
 The folder of document *stem* of project *slug*, ValueError when either cannot name a folder.
 
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×2 files · ×3 uses
+
+```python
+async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
+```
+
+The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
+
 **`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×2 files · ×2 uses
 
 ```python
@@ -1081,6 +1089,16 @@ def upgrade(url: str) -> list[str]
 Apply all pending steps or none, return their names.
 
 RuntimeError when an applied one was edited, or the database misses steps the base replaced.
+
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×2 files · ×2 uses
+
+```python
+def write_atomically(path: Path, content: bytes, *, mode: int | None = None) -> None
+```
+
+Replace *path*, whose directory must exist, with *content*.
+
+*mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
 
 **`Access`** · `src/lib/content/share_links.py:29` · constant · ×1 files · ×3 uses
 
@@ -1687,7 +1705,7 @@ class PostgresKeyRelocator
 
 Moves single documents of one user together with every stored reference to them.
 
-**`Preview`** · `src/lib/previews/preview_runtime.py:100-105` · class · ×1 files · ×4 uses
+**`Preview`** · `src/lib/previews/preview_runtime.py:97-102` · class · ×1 files · ×4 uses
 
 ```python
 class Preview(BaseModel)
@@ -1695,7 +1713,7 @@ class Preview(BaseModel)
 
 A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail.
 
-**`PreviewNotConfigured`** · `src/lib/previews/preview_runtime.py:86-87` · class · ×1 files · ×1 uses
+**`PreviewNotConfigured`** · `src/lib/previews/preview_runtime.py:83-84` · class · ×1 files · ×1 uses
 
 ```python
 class PreviewNotConfigured(LookupError)
@@ -2287,14 +2305,6 @@ async def factory_actions() -> dict[str, Any]
 
 Each action by name: its summary, the JSON schema of its params and whether it changes anything.
 
-**`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×1 files · ×1 uses
-
-```python
-async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
-```
-
-The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
-
 **`factory_home`** · `src/lib/factory_client/factory_changes.py:110-112` · function · ×1 files · ×2 uses
 
 ```python
@@ -2667,7 +2677,7 @@ A preview that already starts or serves is answered as it is, a failed one is st
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-start_recording)
 
-**`stop_preview`** · `src/lib/previews/preview_runtime.py:398-415` · function · ×1 files · ×1 uses
+**`stop_preview`** · `src/lib/previews/preview_runtime.py:396-413` · function · ×1 files · ×1 uses
 
 ```python
 def stop_preview(key: str) -> None
@@ -2760,13 +2770,3 @@ A smaller copy of *document* whose strokes hold `packedPoints` in place of `poin
 
 - `packedPoints` is flat: x and y in hundredths, pressure in thousandths, each as the step from the point before
 - A stroke with finer points than that keeps `points`
-
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×1 files · ×1 uses
-
-```python
-def write_atomically(path: Path, content: bytes, *, mode: int | None = None) -> None
-```
-
-Replace *path*, whose directory must exist, with *content*.
-
-*mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.

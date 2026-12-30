@@ -28,6 +28,7 @@ Facts:
 ## Imported by
 
 - [`factory/preview_seed.py`](../factory/preview_seed.py.md)
+- [`perf/tool_calls.py`](../perf/tool_calls.py.md)
 - [`src/backend/identity.py`](backend/identity.py.md)
 - [`src/backend/preview_gate.py`](backend/preview_gate.py.md)
 - [`src/backend/routes/chat.py`](backend/routes/chat.py.md)
@@ -73,31 +74,32 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×8 | ×11 |  | `src/config.py:18-19` |
-| [`state_dir`](#interface-state_dir) | function | ×7 | ×9 |  | `src/config.py:14-15` |
-| [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×3 | ×3 |  | `src/config.py:61` |
-| [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×3 | ×7 |  | `src/config.py:11` |
-| [`is_preview`](#interface-is_preview) | function | ×3 | ×5 |  | `src/config.py:49-50` |
-| [`is_production`](#interface-is_production) | function | ×3 | ×4 |  | `src/config.py:26-27` |
-| [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 |  | `src/config.py:22-23` |
-| [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×5 |  | `src/config.py:7` |
-| [`is_development`](#interface-is_development) | function | ×2 | ×2 |  | `src/config.py:30-31` |
-| [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:46` |
-| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:78` |
-| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:70` |
-| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×1 | ×2 |  | `src/config.py:74` |
-| [`TEMPLATES`](#interface-TEMPLATES) | constant | ×1 | ×1 |  | `src/config.py:9` |
-| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:72` |
-| [`WORKBENCH`](#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:8` |
-| [`allowed_logins`](#interface-allowed_logins) | function | ×1 | ×1 | The Tailscale logins without host access that may use the app, in lower case; empty when unset. | `src/config.py:39-42` |
-| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 |  | `src/config.py:64-66` |
-| [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, None when threads are not restricted. | `src/config.py:53-56` |
-| [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:34-36` |
-| [`DATA_ROOT`](#interface-DATA_ROOT) | constant | ×0 | ×0 |  | `src/config.py:6` |
+| [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×8 | ×11 |  | `src/config.py:19-20` |
+| [`state_dir`](#interface-state_dir) | function | ×7 | ×9 |  | `src/config.py:15-16` |
+| [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×3 | ×3 |  | `src/config.py:72` |
+| [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×3 | ×7 |  | `src/config.py:12` |
+| [`is_preview`](#interface-is_preview) | function | ×3 | ×5 |  | `src/config.py:60-61` |
+| [`is_production`](#interface-is_production) | function | ×3 | ×4 |  | `src/config.py:37-38` |
+| [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 |  | `src/config.py:33-34` |
+| [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×5 |  | `src/config.py:8` |
+| [`is_development`](#interface-is_development) | function | ×2 | ×2 |  | `src/config.py:41-42` |
+| [`user_pi_agent_dir`](#interface-user_pi_agent_dir) | function | ×2 | ×3 | The user's own agent folder, also for a process that an agent session started. | `src/config.py:28-30` |
+| [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:57` |
+| [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:89` |
+| [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:81` |
+| [`OLLAMA_BASE_URL`](#interface-OLLAMA_BASE_URL) | constant | ×1 | ×2 |  | `src/config.py:85` |
+| [`TEMPLATES`](#interface-TEMPLATES) | constant | ×1 | ×1 |  | `src/config.py:10` |
+| [`TEST_MODEL`](#interface-TEST_MODEL) | constant | ×1 | ×1 |  | `src/config.py:83` |
+| [`WORKBENCH`](#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:9` |
+| [`allowed_logins`](#interface-allowed_logins) | function | ×1 | ×1 | The Tailscale logins without host access that may use the app, in lower case; empty when unset. | `src/config.py:50-53` |
+| [`is_cors_unsafe_for_production`](#interface-is_cors_unsafe_for_production) | function | ×1 | ×1 |  | `src/config.py:75-77` |
+| [`own_threads_file`](#interface-own_threads_file) | function | ×1 | ×1 | The JSON list of the threads a preview may change, None when threads are not restricted. | `src/config.py:64-67` |
+| [`session_owner_login`](#interface-session_owner_login) | function | ×1 | ×1 | The `users.tailscale_login` whose user the session sweep adopts for; None when unset or empty. | `src/config.py:45-47` |
+| [`DATA_ROOT`](#interface-DATA_ROOT) | constant | ×0 | ×0 |  | `src/config.py:7` |
 
 <a id="interface-pi_agent_dir"></a>
 
-**`pi_agent_dir`** · `src/config.py:18-19` · function · ×8 files · ×11 uses
+**`pi_agent_dir`** · `src/config.py:19-20` · function · ×8 files · ×11 uses
 
 ```python
 def pi_agent_dir() -> Path
@@ -105,7 +107,7 @@ def pi_agent_dir() -> Path
 
 <a id="interface-state_dir"></a>
 
-**`state_dir`** · `src/config.py:14-15` · function · ×7 files · ×9 uses
+**`state_dir`** · `src/config.py:15-16` · function · ×7 files · ×9 uses
 
 ```python
 def state_dir() -> Path
@@ -113,7 +115,7 @@ def state_dir() -> Path
 
 <a id="interface-APP_ORIGINS"></a>
 
-**`APP_ORIGINS`** · `src/config.py:61` · constant · ×3 files · ×3 uses
+**`APP_ORIGINS`** · `src/config.py:72` · constant · ×3 files · ×3 uses
 
 ```python
 APP_ORIGINS
@@ -121,7 +123,7 @@ APP_ORIGINS
 
 <a id="interface-CORS_ORIGINS"></a>
 
-**`CORS_ORIGINS`** · `src/config.py:11` · constant · ×3 files · ×7 uses
+**`CORS_ORIGINS`** · `src/config.py:12` · constant · ×3 files · ×7 uses
 
 ```python
 CORS_ORIGINS
@@ -129,7 +131,7 @@ CORS_ORIGINS
 
 <a id="interface-is_preview"></a>
 
-**`is_preview`** · `src/config.py:49-50` · function · ×3 files · ×5 uses
+**`is_preview`** · `src/config.py:60-61` · function · ×3 files · ×5 uses
 
 ```python
 def is_preview() -> bool
@@ -137,7 +139,7 @@ def is_preview() -> bool
 
 <a id="interface-is_production"></a>
 
-**`is_production`** · `src/config.py:26-27` · function · ×3 files · ×4 uses
+**`is_production`** · `src/config.py:37-38` · function · ×3 files · ×4 uses
 
 ```python
 def is_production() -> bool
@@ -145,7 +147,7 @@ def is_production() -> bool
 
 <a id="interface-memory_store_root"></a>
 
-**`memory_store_root`** · `src/config.py:22-23` · function · ×3 files · ×3 uses
+**`memory_store_root`** · `src/config.py:33-34` · function · ×3 files · ×3 uses
 
 ```python
 def memory_store_root() -> Path
@@ -153,7 +155,7 @@ def memory_store_root() -> Path
 
 <a id="interface-DOCUMENTS"></a>
 
-**`DOCUMENTS`** · `src/config.py:7` · constant · ×2 files · ×5 uses
+**`DOCUMENTS`** · `src/config.py:8` · constant · ×2 files · ×5 uses
 
 ```python
 DOCUMENTS
@@ -161,15 +163,25 @@ DOCUMENTS
 
 <a id="interface-is_development"></a>
 
-**`is_development`** · `src/config.py:30-31` · function · ×2 files · ×2 uses
+**`is_development`** · `src/config.py:41-42` · function · ×2 files · ×2 uses
 
 ```python
 def is_development() -> bool
 ```
 
+<a id="interface-user_pi_agent_dir"></a>
+
+**`user_pi_agent_dir`** · `src/config.py:28-30` · function · ×2 files · ×3 uses
+
+```python
+def user_pi_agent_dir() -> Path
+```
+
+The user's own agent folder, also for a process that an agent session started.
+
 <a id="interface-FACTORY_SANDBOX_VARIABLE"></a>
 
-**`FACTORY_SANDBOX_VARIABLE`** · `src/config.py:46` · constant · ×1 files · ×1 uses
+**`FACTORY_SANDBOX_VARIABLE`** · `src/config.py:57` · constant · ×1 files · ×1 uses
 
 ```python
 FACTORY_SANDBOX_VARIABLE
@@ -177,7 +189,7 @@ FACTORY_SANDBOX_VARIABLE
 
 <a id="interface-MINERU_SERVER_URL"></a>
 
-**`MINERU_SERVER_URL`** · `src/config.py:78` · constant · ×1 files · ×2 uses
+**`MINERU_SERVER_URL`** · `src/config.py:89` · constant · ×1 files · ×2 uses
 
 ```python
 MINERU_SERVER_URL
@@ -185,7 +197,7 @@ MINERU_SERVER_URL
 
 <a id="interface-MODEL_DEFAULT_KEYS"></a>
 
-**`MODEL_DEFAULT_KEYS`** · `src/config.py:70` · constant · ×1 files · ×1 uses
+**`MODEL_DEFAULT_KEYS`** · `src/config.py:81` · constant · ×1 files · ×1 uses
 
 ```python
 MODEL_DEFAULT_KEYS
@@ -193,7 +205,7 @@ MODEL_DEFAULT_KEYS
 
 <a id="interface-OLLAMA_BASE_URL"></a>
 
-**`OLLAMA_BASE_URL`** · `src/config.py:74` · constant · ×1 files · ×2 uses
+**`OLLAMA_BASE_URL`** · `src/config.py:85` · constant · ×1 files · ×2 uses
 
 ```python
 OLLAMA_BASE_URL
@@ -201,7 +213,7 @@ OLLAMA_BASE_URL
 
 <a id="interface-TEMPLATES"></a>
 
-**`TEMPLATES`** · `src/config.py:9` · constant · ×1 files · ×1 uses
+**`TEMPLATES`** · `src/config.py:10` · constant · ×1 files · ×1 uses
 
 ```python
 TEMPLATES
@@ -209,7 +221,7 @@ TEMPLATES
 
 <a id="interface-TEST_MODEL"></a>
 
-**`TEST_MODEL`** · `src/config.py:72` · constant · ×1 files · ×1 uses
+**`TEST_MODEL`** · `src/config.py:83` · constant · ×1 files · ×1 uses
 
 ```python
 TEST_MODEL
@@ -217,7 +229,7 @@ TEST_MODEL
 
 <a id="interface-WORKBENCH"></a>
 
-**`WORKBENCH`** · `src/config.py:8` · constant · ×1 files · ×1 uses
+**`WORKBENCH`** · `src/config.py:9` · constant · ×1 files · ×1 uses
 
 ```python
 WORKBENCH
@@ -225,7 +237,7 @@ WORKBENCH
 
 <a id="interface-allowed_logins"></a>
 
-**`allowed_logins`** · `src/config.py:39-42` · function · ×1 files · ×1 uses
+**`allowed_logins`** · `src/config.py:50-53` · function · ×1 files · ×1 uses
 
 ```python
 def allowed_logins() -> frozenset[str]
@@ -235,7 +247,7 @@ The Tailscale logins without host access that may use the app, in lower case; em
 
 <a id="interface-is_cors_unsafe_for_production"></a>
 
-**`is_cors_unsafe_for_production`** · `src/config.py:64-66` · function · ×1 files · ×1 uses
+**`is_cors_unsafe_for_production`** · `src/config.py:75-77` · function · ×1 files · ×1 uses
 
 ```python
 def is_cors_unsafe_for_production() -> bool
@@ -243,7 +255,7 @@ def is_cors_unsafe_for_production() -> bool
 
 <a id="interface-own_threads_file"></a>
 
-**`own_threads_file`** · `src/config.py:53-56` · function · ×1 files · ×1 uses
+**`own_threads_file`** · `src/config.py:64-67` · function · ×1 files · ×1 uses
 
 ```python
 def own_threads_file() -> Path | None
@@ -253,7 +265,7 @@ The JSON list of the threads a preview may change, None when threads are not res
 
 <a id="interface-session_owner_login"></a>
 
-**`session_owner_login`** · `src/config.py:34-36` · function · ×1 files · ×1 uses
+**`session_owner_login`** · `src/config.py:45-47` · function · ×1 files · ×1 uses
 
 ```python
 def session_owner_login() -> str | None
@@ -263,7 +275,7 @@ The `users.tailscale_login` whose user the session sweep adopts for; None when u
 
 <a id="interface-DATA_ROOT"></a>
 
-**`DATA_ROOT`** · `src/config.py:6` · constant · ×0 files · ×0 uses
+**`DATA_ROOT`** · `src/config.py:7` · constant · ×0 files · ×0 uses
 
 ```python
 DATA_ROOT

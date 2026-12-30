@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import re
 
 DATA_ROOT = Path(os.environ.get("GIGACHAD_BASE_DIR", "~/Nextcloud/linux")).expanduser()
 DOCUMENTS = DATA_ROOT / "Documents"
@@ -17,6 +18,16 @@ def state_dir() -> Path:
 
 def pi_agent_dir() -> Path:
     return Path(os.environ.get("PI_CODING_AGENT_DIR") or "~/.pi/agent").expanduser()
+
+
+# What harness-bridge appends to the user's agent folder for the private one of an agent session, which holds no
+# engine, packages or sessions.
+_SESSION_AGENT_FOLDER = re.compile(r"/harness-bridge/launch/[^/]+/agent/?$")
+
+
+def user_pi_agent_dir() -> Path:
+    """The user's own agent folder, also for a process that an agent session started."""
+    return Path(_SESSION_AGENT_FOLDER.sub("", str(pi_agent_dir())))
 
 
 def memory_store_root() -> Path:

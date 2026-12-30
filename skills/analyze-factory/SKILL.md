@@ -15,11 +15,12 @@ These steps hold for a round, an evaluation of the area as a whole such as a wee
 
 1. At the start: read [open-measurements.md](open-measurements.md)
 2. Answer each entry that is answerable by now, and close it with its result and verdict
-3. At the end: add there what a later round has to measure. The report holds no list of its own for the next round, it links there
+3. Judge the tool calls as [sections/tools.md](sections/tools.md) says. The report gets the heading `## Tool calls`, also when nothing was odd: the clean-up of old tool output waits for it
+4. At the end: add there what a later round has to measure. The report holds no list of its own for the next round, it links there
 
 ## Get the data
 
-The figures lie on this machine as Parquet, one row per finished wave, task, agent, review, gate run and message, kept for good (`perf/README.md`, "Factory records"). So do the prompts, patches and findings of reviews and the translations of them. Start at the root of a gigachad-bot checkout: bring them up to date, see what space they take, then what stands out.
+The figures lie on this machine as Parquet, one row per finished wave, task, agent, review, gate run and message and per tool call of any session, kept for good (`perf/README.md`, "Factory records"). So do the prompts, patches and findings of reviews and the translations of them. Start at the root of a gigachad-bot checkout: bring them up to date, see what space they take, then what stands out.
 
 ```bash
 uv run python -m perf.factory_export
@@ -34,7 +35,7 @@ factory insights | sed '/^By role:/,$d'     # totals and what stands out
 
 - A line `Skipped ...` names what this run left as it was, such as an action the installed factory release does not know. Those records then end at their `newest_at`. By hand it always skips `workspace_rounds` and `translations`, unless `GIGACHAD_DATABASE_URL` is set: the backend's hourly export stores them
 - `bytes_per_week` is null for a table that reaches back less than 4 weeks: the sum then leaves its growth out
-- Run each `python` block of the sections the same way: in that heredoc, after `from frames import *`. [frames.py](frames.py) gives `waves`, `tasks`, `agents`, `reviews`, `gates` and `messages` with the `period` of their wave, and `periodMerged`, the merged tasks of that period. `allReviews` and `findings` are for [sections/reviews.md](sections/reviews.md)
+- Run each `python` block of the sections the same way: in that heredoc, after `from frames import *`. [frames.py](frames.py) gives `waves`, `tasks`, `agents`, `reviews`, `gates` and `messages` with the `period` of their wave, and `periodMerged`, the merged tasks of that period. `allReviews` and `findings` are for [sections/reviews.md](sections/reviews.md), the lazy `toolCalls` and `toolCallTexts` for [sections/tools.md](sections/tools.md)
 - The columns are declared in `perf/factory_records.py` and `perf/review_records.py`, their meaning in `packages/agent-factory/src/answers.ts`
 - The records also grow in git, which `sizes` does not see: every state of the code a review judged is kept by a ref. Run this in each repository the factory reviews. It prints the number of kept states, then what git holds for them alone, compressed:
 
@@ -73,7 +74,7 @@ Which agent read which folder or file of the repository map, at which level, in 
 |---|---|
 | Cost rose, which role or model costs most | [sections/cost.md](sections/cost.md) |
 | Prompt size, map, cache, context that grows | [sections/context.md](sections/context.md) |
-| Tool calls: count, size, failures | [sections/tools.md](sections/tools.md) |
+| Tool calls: cost, size, duration, failures, repeats | [sections/tools.md](sections/tools.md) |
 | Rounds, rejections, discarded work, quality | [sections/rework.md](sections/rework.md) |
 | Whether reviews find what matters and their translations are right, what is kept to run them again | [sections/reviews.md](sections/reviews.md) |
 | Orchestrators: share, wake-ups, relays | [sections/orchestration.md](sections/orchestration.md) |
@@ -91,6 +92,7 @@ Which agent read which folder or file of the repository map, at which level, in 
 - **Gate runs outside waves.** `gates` holds the runs `insights` counts: those of waves with run facts and of plans. `scan(GATES)` also has those of neither and of running waves. `aborted` is a killed run or a broken environment, not a failure
 - **Waves differ in their work.** Compare at least 30 waves a side and say what kind of tasks each side held. Split by model where both sides have it. After a model switch they do not: then model and time cannot be told apart, say so
 - **`master` is not what runs.** Run `factory release.status` inside the repository: it names the running release and since when. Every promotion resets that time, so for an older change take the first wave it launched: `factory insights '{"split":"<commit>"}'` prints it
+- **Old sessions lost their tool output** ([perf/README.md](../../perf/README.md#removing-old-tool-output)): what was asked and why a call failed is in `toolCallTexts`, the output itself is gone
 - **Costs are computed** from the prices per token the sessions recorded, not from a bill. Tokens of tool arguments and results are estimates (characters / 4)
 
 ## From a commit or a line to its agents

@@ -2,7 +2,8 @@
 
 - Consumes the factory's actions `figures.export`, `reviews.findings` and `reviews.texts` through
   `lib.factory_client.factory_cli`, and the workspace reviews in the database of `GIGACHAD_DATABASE_URL`
-- Says in one line what it skips: without a factory, an action its release lacks or a database
+- Has `perf.tool_calls` record the tool calls of the sessions that changed since the last run
+- Says in one line what it skips: without a factory, an action its release lacks, a database or sessions
 - A failing part leaves its stored records whole and the other parts their turn; the run then exits non-zero with every
   cause on stderr
 """
@@ -26,6 +27,7 @@ from psycopg.rows import DictRow, dict_row
 
 from perf.factory_records import AGENTS, GATES, MESSAGES, REVIEWS, TASKS, WAVES, Table, root_dir, scan, upsert
 from perf.review_records import REVIEW_FINDINGS, REVIEW_TEXTS, TRANSLATIONS, WORKSPACE_REVIEWS, WORKSPACE_ROUNDS
+from perf.tool_calls import NoSessionsFolder, record_tool_calls
 
 # The app's packages lie in `src/`, which `python -m` from the root does not search.
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -98,6 +100,8 @@ async def export_records(is_full: bool) -> None:
     except FactoryCliMissing as missing:
         print(f"Skipped the factory's records: {missing}")
     _export_from_database(failures)
+    with _collecting(failures):
+        _record_tool_calls(is_full)
     if failures:
         raise ExceptionGroup("Parts of the factory export failed", failures)
 
@@ -195,10 +199,20 @@ def _store_figures(answer: FiguresAnswer) -> None:
             print(f"Skipped {table.name}: the installed factory does not answer them")
             continue
         rows = [row | {"at": ended_at_of[table.name](row)} for row in answer.rows[table.name]]
-        frames.append((table, _frame(table, rows, answer.release)))
+        frame = _frame(table, rows, answer.release)
+        frames.append((table, _without_shrunk_agents(frame) if table is AGENTS else frame))
 
     for table, frame in frames:
         _write(table, frame)
+
+
+def _without_shrunk_agents(agents: pl.DataFrame) -> pl.DataFrame:
+    """Leave out the agents whose tools read less than stored: `perf.session_cleanup` emptied the session since."""
+    tool_tokens = pl.col("figures").struct.field("tools").list.eval(pl.element().struct.field("inTokens")).list.sum()
+    stored_tokens = scan(AGENTS).select(*AGENTS.key, storedTokens=tool_tokens).collect()
+    is_shrunk = pl.col("storedTokens") > tool_tokens.fill_null(0)
+    compared = agents.join(stored_tokens, on=AGENTS.key, how="left", maintain_order="left")
+    return compared.filter(~is_shrunk.fill_null(False)).select(agents.columns)
 
 
 async def _export_findings(since: datetime | None) -> None:
@@ -222,6 +236,15 @@ async def _export_texts(figures: FiguresAnswer) -> None:
             return
         rows = [text | {"at": ended_at[text["id"]]} for text in answer.lists["texts"]]
         _write(REVIEW_TEXTS, _frame(REVIEW_TEXTS, rows, answer.release))
+
+
+def _record_tool_calls(is_full: bool) -> None:
+    try:
+        session_count = record_tool_calls(is_full)
+    except NoSessionsFolder as missing:
+        print(f"Skipped tool calls: {missing}", file=sys.stderr)
+    else:
+        print(f"tool calls: {session_count} changed sessions read")
 
 
 def _export_from_database(failures: list[Exception]) -> None:

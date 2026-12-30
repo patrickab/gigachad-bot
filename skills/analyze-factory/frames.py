@@ -4,6 +4,7 @@
   `periodMerged`, the merged tasks of that period
 - Loads `allReviews`, the reviews a reviewer ran for a task, wave or workspace, and `findings`, each with its `outcome`
 - Loads `messages`, those between agents, with the `tag` and `period` of their wave where they have one
+- Gives `toolCalls`, one row per tool call of every Pi session with its own `period`, and `toolCallTexts`; lazy, as they are large
 - `field` names a value inside nested columns
 """
 
@@ -13,6 +14,7 @@ import polars as pl
 
 from perf.factory_records import AGENTS, GATES, MESSAGES, REVIEWS, TASKS, WAVES, scan
 from perf.review_records import WORKSPACE_REVIEWS, finding_outcomes
+from perf.tool_calls import TOOL_CALL_TEXTS, TOOL_CALLS
 
 RECENT_FROM = datetime.now(UTC) - timedelta(days=7)
 BEFORE_FROM = RECENT_FROM - timedelta(days=28)
@@ -97,3 +99,17 @@ findings = (
     .join(allReviews.lazy().select("kind", "model", "thinking", review="id"), on="review", how="left")
     .collect()
 )
+
+_called_at = pl.col("at")
+toolCalls = (
+    scan(TOOL_CALLS)
+    # The session a copied call was made in has it too.
+    .filter(~pl.col("isCopied"))
+    .with_columns(
+        # The same tool is `map_read` in one engine and `mcp__factory__map_read` in another.
+        tool=pl.col("tool").str.replace(r"^mcp__[a-z]+__", ""),
+        cost=pl.col("outputCost").fill_null(0) + pl.col("contextCost").fill_null(0),
+        period=pl.when(_called_at >= RECENT_FROM).then(pl.lit("recent")).when(_called_at >= BEFORE_FROM).then(pl.lit("before")),
+    )
+)
+toolCallTexts = scan(TOOL_CALL_TEXTS)

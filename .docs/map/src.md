@@ -48,7 +48,9 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`factory_call`](src/lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×2 | ×3 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
 | [`git_text`](src/lib/foundation/git.py.md#interface-git_text) | function | ×2 | ×4 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
+| [`write_atomically`](src/lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×2 | ×2 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 | [`COPY_ACTIONS`](src/lib/previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:41` |
 | [`ChatStore`](src/lib/content/chat_store.py.md#interface-ChatStore) | class | ×1 | ×1 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:83-566` |
 | [`FACTORY_CLI`](src/lib/previews/preview_plans.py.md#interface-FACTORY_CLI) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:37` |
@@ -64,12 +66,11 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`StandInScope`](src/lib/previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:94-121` |
 | [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | The threads one user owns. | `src/lib/threads/thread_owners.py:108-238` |
 | [`UserScope`](src/lib/storage/changes.py.md#interface-UserScope) | class | ×1 | ×4 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
-| [`WORKBENCH`](src/config.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:8` |
+| [`WORKBENCH`](src/config.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:9` |
 | [`bun_program`](src/lib/previews/preview_plans.py.md#interface-bun_program) | function | ×1 | ×1 | The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give. | `src/lib/previews/preview_plans.py:226-231` |
 | [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:48-55` |
 | [`document_folder`](src/lib/content/workbench.py.md#interface-document_folder) | function | ×1 | ×1 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
 | [`factory_actions`](src/lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:95-100` |
-| [`factory_call`](src/lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
 | [`finding_answers`](src/lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
 | [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`install_stand_in`](src/lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Put a stand-in before the factory's CLI *command* that shows and lets change only what *scope* allows. | `src/lib/previews/preview_plans.py:234-267` |
@@ -78,7 +79,15 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`resolve_user`](src/lib/storage/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`. | `src/lib/storage/identity_store.py:16-47` |
 | [`stored_findings`](src/lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
 | [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
-| [`write_atomically`](src/lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×1 | ×1 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
+| [`user_pi_agent_dir`](src/config.py.md#interface-user_pi_agent_dir) | function | ×1 | ×2 | The user's own agent folder, also for a process that an agent session started. | `src/config.py:28-30` |
+
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×2 files · ×3 uses
+
+```python
+async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
+```
+
+The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
 
 **`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×2 files · ×4 uses
 
@@ -93,6 +102,16 @@ def git_text(
 ```
 
 What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError.
+
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×2 files · ×2 uses
+
+```python
+def write_atomically(path: Path, content: bytes, *, mode: int | None = None) -> None
+```
+
+Replace *path*, whose directory must exist, with *content*.
+
+*mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
 
 **`COPY_ACTIONS`** · `src/lib/previews/preview_plans.py:41` · constant · ×1 files · ×1 uses
 
@@ -225,7 +244,7 @@ class UserScope
 
 The user, and the device they act from, that database access is limited to.
 
-**`WORKBENCH`** · `src/config.py:8` · constant · ×1 files · ×1 uses
+**`WORKBENCH`** · `src/config.py:9` · constant · ×1 files · ×1 uses
 
 ```python
 WORKBENCH
@@ -262,14 +281,6 @@ async def factory_actions() -> dict[str, Any]
 ```
 
 Each action by name: its summary, the JSON schema of its params and whether it changes anything.
-
-**`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×1 files · ×1 uses
-
-```python
-async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
-```
-
-The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
 
 **`finding_answers`** · `src/lib/threads/workspace_reviews.py:282-299` · function · ×1 files · ×1 uses
 
@@ -335,12 +346,10 @@ Apply all pending steps or none, return their names.
 
 RuntimeError when an applied one was edited, or the database misses steps the base replaced.
 
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×1 files · ×1 uses
+**`user_pi_agent_dir`** · `src/config.py:28-30` · function · ×1 files · ×2 uses
 
 ```python
-def write_atomically(path: Path, content: bytes, *, mode: int | None = None) -> None
+def user_pi_agent_dir() -> Path
 ```
 
-Replace *path*, whose directory must exist, with *content*.
-
-*mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
+The user's own agent folder, also for a process that an agent session started.

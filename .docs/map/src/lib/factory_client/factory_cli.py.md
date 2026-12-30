@@ -31,6 +31,7 @@ Facts:
 ## Imported by
 
 - [`perf/factory_export.py`](../../../perf/factory_export.py.md)
+- [`perf/session_cleanup.py`](../../../perf/session_cleanup.py.md)
 - [`src/backend/routes/factory.py`](../../backend/routes/factory.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/lib/factory_client/factory_workspaces.py`](factory_workspaces.py.md)
@@ -48,8 +49,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryCallError`](#interface-FactoryCallError) | class | ×7 | ×11 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
 | [`FactoryCliMissing`](#interface-FactoryCliMissing) | class | ×6 | ×7 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
+| [`factory_call`](#interface-factory_call) | function | ×3 | ×5 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
 | [`factory_actions`](#interface-factory_actions) | function | ×2 | ×2 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:95-100` |
-| [`factory_call`](#interface-factory_call) | function | ×2 | ×3 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
 | [`validated`](#interface-validated) | function | ×1 | ×1 | The factory's *answer* as *model*. | `src/lib/factory_client/factory_cli.py:52-57` |
 | [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:21` |
 | [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:19` |
@@ -80,6 +81,16 @@ class FactoryCliMissing(RuntimeError)
 
 No factory CLI could be started.
 
+<a id="interface-factory_call"></a>
+
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×3 files · ×5 uses
+
+```python
+async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
+```
+
+The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
+
 <a id="interface-factory_actions"></a>
 
 **`factory_actions`** · `src/lib/factory_client/factory_cli.py:95-100` · function · ×2 files · ×2 uses
@@ -89,16 +100,6 @@ async def factory_actions() -> dict[str, Any]
 ```
 
 Each action by name: its summary, the JSON schema of its params and whether it changes anything.
-
-<a id="interface-factory_call"></a>
-
-**`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×2 files · ×3 uses
-
-```python
-async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
-```
-
-The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
 
 <a id="interface-validated"></a>
 

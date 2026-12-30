@@ -46,7 +46,9 @@ Apart from these records, what the factory did and what its reviews read and sai
 | [`report.py`](perf/report.py.md)                   | Command that reports where the app's time goes, ranking bottlenecks from the performance records. |
 | [`report_parts.py`](perf/report_parts.py.md)       | Shared rules of the performance reports: which records count, what they are compared with and how they print. |
 | [`review_records.py`](perf/review_records.py.md)   | Declares the lasting tables of code reviews and their translations, and tells what became of each finding. |
+| [`session_cleanup.py`](perf/session_cleanup.py.md) | `python -m perf.session_cleanup [--delete]` removes old tool output from Pi's session files; without the flag it only… |
 | [`store.py`](perf/store.py.md)                     | Reads the stored performance records and daily summaries as polars frames, raw and compacted alike. |
+| [`tool_calls.py`](perf/tool_calls.py.md)           | Records every tool call of every Pi session for good, so the sessions may lose their tool output later. |
 | [`tsconfig.json`](perf/tsconfig.json.md)           | TypeScript type-check settings for the TypeScript files directly in `perf/`. |
 
 ## Entry points
@@ -58,6 +60,7 @@ Apart from these records, what the factory did and what its reviews read and sai
 
 ## Imports from
 
+- [`src/`](src.md)
 - [`src/lib/factory_client/`](src/lib/factory_client.md)
 - [`src/lib/foundation/`](src/lib/foundation.md)
 - [`src/lib/storage/`](src/lib/storage.md)
@@ -90,13 +93,15 @@ Apart from these records, what the factory did and what its reviews read and sai
 | [`PerfRecord`](perf/recorder.py.md#interface-PerfRecord) | class | ×1 | ×0 | One line of a raw file. `ms` and `bytes` are sums when `count` is given; `ms` leaves out awaited model time. | `perf/recorder.py:43-56` |
 | [`REVIEWS`](perf/factory_records.py.md#interface-REVIEWS) | constant | ×1 | ×2 |  | `perf/factory_records.py:255-285` |
 | [`TASKS`](perf/factory_records.py.md#interface-TASKS) | constant | ×1 | ×2 |  | `perf/factory_records.py:206-229` |
+| [`TOOL_CALLS`](perf/tool_calls.py.md#interface-TOOL_CALLS) | constant | ×1 | ×1 |  | `perf/tool_calls.py:47-78` |
+| [`TOOL_CALL_TEXTS`](perf/tool_calls.py.md#interface-TOOL_CALL_TEXTS) | constant | ×1 | ×1 |  | `perf/tool_calls.py:79-85` |
 | [`WAVES`](perf/factory_records.py.md#interface-WAVES) | constant | ×1 | ×1 |  | `perf/factory_records.py:173-205` |
 | [`WORKSPACE_REVIEWS`](perf/review_records.py.md#interface-WORKSPACE_REVIEWS) | constant | ×1 | ×1 |  | `perf/review_records.py:14-24` |
 | [`current_trace`](perf/recorder.py.md#interface-current_trace) | function | ×1 | ×0 | The trace of the enclosing action, also in a thread `asyncio.to_thread` started. | `perf/recorder.py:355-358` |
 | [`finding_outcomes`](perf/review_records.py.md#interface-finding_outcomes) | function | ×1 | ×1 | Tell for each row of `REVIEW_FINDINGS` what was last said of it; what nobody said is null. | `perf/review_records.py:109-146` |
 | [`measure`](perf/recorder.py.md#interface-measure) | function | ×1 | ×0 | Record how long the block takes; what it puts into the yielded dict joins *detail*. | `perf/recorder.py:317-331` |
 | [`model_wait`](perf/recorder.py.md#interface-model_wait) | function | ×1 | ×0 | `measure` a wait for a model and count it as model time of the enclosing action; *area* starts with `model.`. | `perf/recorder.py:335-339` |
-| [`scan`](perf/factory_records.py.md#interface-scan) | function | ×1 | ×9 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:335-347` |
+| [`scan`](perf/factory_records.py.md#interface-scan) | function | ×1 | ×11 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:335-347` |
 
 **`record`** · `perf/recorder.py:275-306` · function · ×4 files · ×5 uses
 
@@ -241,6 +246,18 @@ REVIEWS
 TASKS
 ```
 
+**`TOOL_CALLS`** · `perf/tool_calls.py:47-78` · constant · ×1 files · ×1 uses
+
+```python
+TOOL_CALLS
+```
+
+**`TOOL_CALL_TEXTS`** · `perf/tool_calls.py:79-85` · constant · ×1 files · ×1 uses
+
+```python
+TOOL_CALL_TEXTS
+```
+
 **`WAVES`** · `perf/factory_records.py:173-205` · constant · ×1 files · ×1 uses
 
 ```python
@@ -291,7 +308,7 @@ def model_wait(area: str, name: str) -> Iterator[None]
 
 `measure` a wait for a model and count it as model time of the enclosing action; *area* starts with `model.`.
 
-**`scan`** · `perf/factory_records.py:335-347` · function · ×1 files · ×9 uses
+**`scan`** · `perf/factory_records.py:335-347` · function · ×1 files · ×11 uses
 
 ```python
 def scan(table: Table) -> pl.LazyFrame

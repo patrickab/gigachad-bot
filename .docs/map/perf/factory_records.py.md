@@ -37,23 +37,24 @@ Facts:
 
 - [`perf/factory_export.py`](factory_export.py.md)
 - [`perf/review_records.py`](review_records.py.md)
+- [`perf/tool_calls.py`](tool_calls.py.md)
 - [`skills/analyze-factory/frames.py`](../skills/analyze-factory/frames.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`scan`](#interface-scan) | function | ×4 | ×20 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:335-347` |
 | [`REVIEWS`](#interface-REVIEWS) | constant | ×3 | ×6 |  | `perf/factory_records.py:255-285` |
-| [`scan`](#interface-scan) | function | ×3 | ×16 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:335-347` |
-| [`AGENTS`](#interface-AGENTS) | constant | ×2 | ×3 |  | `perf/factory_records.py:230-254` |
+| [`Table`](#interface-Table) | class | ×3 | ×10 | A kind of record. | `perf/factory_records.py:51-89` |
+| [`AGENTS`](#interface-AGENTS) | constant | ×2 | ×7 |  | `perf/factory_records.py:230-254` |
 | [`GATES`](#interface-GATES) | constant | ×2 | ×3 |  | `perf/factory_records.py:286-309` |
 | [`MESSAGES`](#interface-MESSAGES) | constant | ×2 | ×4 |  | `perf/factory_records.py:310-332` |
 | [`TASKS`](#interface-TASKS) | constant | ×2 | ×4 |  | `perf/factory_records.py:206-229` |
-| [`Table`](#interface-Table) | class | ×2 | ×8 | A kind of record. | `perf/factory_records.py:51-89` |
 | [`WAVES`](#interface-WAVES) | constant | ×2 | ×5 |  | `perf/factory_records.py:173-205` |
+| [`root_dir`](#interface-root_dir) | function | ×2 | ×4 | Return the folder all records and their export's state lie in. | `perf/factory_records.py:382-386` |
+| [`upsert`](#interface-upsert) | function | ×2 | ×2 | Store `rows`, each replacing the stored row of its key as a whole, in one step for readers and after a crash. | `perf/factory_records.py:350-367` |
 | [`TIME`](#interface-TIME) | constant | ×1 | ×2 |  | `perf/factory_records.py:92` |
-| [`root_dir`](#interface-root_dir) | function | ×1 | ×1 | Return the folder all records and their export's state lie in. | `perf/factory_records.py:382-386` |
-| [`upsert`](#interface-upsert) | function | ×1 | ×1 | Store `rows`, each replacing the stored row of its key as a whole, in one step for readers and after a crash. | `perf/factory_records.py:350-367` |
 | [`CODER_FIGURES`](#interface-CODER_FIGURES) | constant | ×0 | ×0 |  | `perf/factory_records.py:146-154` |
 | [`CODER_FLOW`](#interface-CODER_FLOW) | constant | ×0 | ×0 |  | `perf/factory_records.py:97-99` |
 | [`CODER_TIME`](#interface-CODER_TIME) | constant | ×0 | ×0 |  | `perf/factory_records.py:136-145` |
@@ -75,17 +76,9 @@ Facts:
 | [`WAKE_UPS`](#interface-WAKE_UPS) | constant | ×0 | ×0 |  | `perf/factory_records.py:95` |
 | [`sizes`](#interface-sizes) | function | ×0 | ×0 | Describe every table found on disk, by name; `bytes_per_week` is null for one younger than `GROWTH_WEEKS`. | `perf/factory_records.py:370-379` |
 
-<a id="interface-REVIEWS"></a>
-
-**`REVIEWS`** · `perf/factory_records.py:255-285` · constant · ×3 files · ×6 uses
-
-```python
-REVIEWS
-```
-
 <a id="interface-scan"></a>
 
-**`scan`** · `perf/factory_records.py:335-347` · function · ×3 files · ×16 uses
+**`scan`** · `perf/factory_records.py:335-347` · function · ×4 files · ×20 uses
 
 ```python
 def scan(table: Table) -> pl.LazyFrame
@@ -95,9 +88,44 @@ Read all rows ever stored, one per key; a column or struct field never stored is
 
 The rows are those stored now; of a table split by day, those stored when the query runs.
 
+<a id="interface-REVIEWS"></a>
+
+**`REVIEWS`** · `perf/factory_records.py:255-285` · constant · ×3 files · ×6 uses
+
+```python
+REVIEWS
+```
+
+<a id="interface-Table"></a>
+
+**`Table`** · `perf/factory_records.py:51-89` · class · ×3 files · ×10 uses
+
+```python
+class Table
+```
+
+A kind of record.
+
+Attributes
+----------
+name : str
+    Lower case letters and underscores, unique over all tables.
+schema : pl.Schema
+    The columns of its rows without `COMMON_COLUMNS`. It may grow by new columns and struct fields; any other
+    change, also of `key`, needs a migration of the stored file.
+key : tuple[str, ...]
+    The columns that identify a row.
+holds_text : bool
+    True -> may hold prompts, code or answers, kept in a folder apart
+    False -> ids, tags, numbers, times and flags only
+is_split_by_day : bool
+    True -> rows are stored apart per UTC day of `at`, for a table too large to rewrite whole. The `at` of a stored
+    key must never change, and an `upsert` is all or nothing per day only
+    False -> one file, an `upsert` is all or nothing
+
 <a id="interface-AGENTS"></a>
 
-**`AGENTS`** · `perf/factory_records.py:230-254` · constant · ×2 files · ×3 uses
+**`AGENTS`** · `perf/factory_records.py:230-254` · constant · ×2 files · ×7 uses
 
 ```python
 AGENTS
@@ -127,33 +155,6 @@ MESSAGES
 TASKS
 ```
 
-<a id="interface-Table"></a>
-
-**`Table`** · `perf/factory_records.py:51-89` · class · ×2 files · ×8 uses
-
-```python
-class Table
-```
-
-A kind of record.
-
-Attributes
-----------
-name : str
-    Lower case letters and underscores, unique over all tables.
-schema : pl.Schema
-    The columns of its rows without `COMMON_COLUMNS`. It may grow by new columns and struct fields; any other
-    change, also of `key`, needs a migration of the stored file.
-key : tuple[str, ...]
-    The columns that identify a row.
-holds_text : bool
-    True -> may hold prompts, code or answers, kept in a folder apart
-    False -> ids, tags, numbers, times and flags only
-is_split_by_day : bool
-    True -> rows are stored apart per UTC day of `at`, for a table too large to rewrite whole. The `at` of a stored
-    key must never change, and an `upsert` is all or nothing per day only
-    False -> one file, an `upsert` is all or nothing
-
 <a id="interface-WAVES"></a>
 
 **`WAVES`** · `perf/factory_records.py:173-205` · constant · ×2 files · ×5 uses
@@ -162,17 +163,9 @@ is_split_by_day : bool
 WAVES
 ```
 
-<a id="interface-TIME"></a>
-
-**`TIME`** · `perf/factory_records.py:92` · constant · ×1 files · ×2 uses
-
-```python
-TIME
-```
-
 <a id="interface-root_dir"></a>
 
-**`root_dir`** · `perf/factory_records.py:382-386` · function · ×1 files · ×1 uses
+**`root_dir`** · `perf/factory_records.py:382-386` · function · ×2 files · ×4 uses
 
 ```python
 def root_dir() -> Path
@@ -182,7 +175,7 @@ Return the folder all records and their export's state lie in.
 
 <a id="interface-upsert"></a>
 
-**`upsert`** · `perf/factory_records.py:350-367` · function · ×1 files · ×1 uses
+**`upsert`** · `perf/factory_records.py:350-367` · function · ×2 files · ×2 uses
 
 ```python
 def upsert(table: Table, rows: pl.DataFrame) -> None
@@ -192,6 +185,14 @@ Store `rows`, each replacing the stored row of its key as a whole, in one step f
 
 Raises ValueError and stores nothing when `rows` do not fit the table or the stored rows have another type.
 In a table split by day, the one step and the check of stored types hold for each day by itself.
+
+<a id="interface-TIME"></a>
+
+**`TIME`** · `perf/factory_records.py:92` · constant · ×1 files · ×2 uses
+
+```python
+TIME
+```
 
 <a id="interface-CODER_FIGURES"></a>
 

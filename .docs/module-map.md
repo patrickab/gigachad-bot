@@ -1026,7 +1026,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       ├── 2026-12-28-0805-analysis.md       Dated analysis of the agent factory's cost, run time and failures, with the faults found and their evidence.
 │   │       └── 2026-12-28-0805-optimization.md   Dated outcome of an agent factory round: the fixes built, the figure each should move and what stays open.
 │   ├── review_records.py                         Declares the lasting tables of code reviews and their translations, and tells what became of each finding.
+│   ├── session_cleanup.py                        `python -m perf.session_cleanup [--delete]` removes old tool output from Pi's session files; without the flag it only…
 │   ├── store.py                                  Reads the stored performance records and daily summaries as polars frames, raw and compacted alike.
+│   ├── tool_calls.py                             Records every tool call of every Pi session for good, so the sessions may lose their tool output later.
 │   └── tsconfig.json                             TypeScript type-check settings for the TypeScript files directly in `perf/`.
 ├── pi-extensions/                                Add-ons for Pi, the coding agent program: open files an agent changed, and wake terminal Pi on tool events.
 │   ├── README.md                                 Guide to the repository's Pi extensions, mainly how to connect terminal Pi to gigachad's tool server.

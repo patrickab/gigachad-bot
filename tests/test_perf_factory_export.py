@@ -215,6 +215,20 @@ def test_an_answer_of_another_release_brings_an_export_of_everything(factory: Fa
     assert [sorted(params) for params in factory.asked()] == [["from"]]
 
 
+def test_an_agent_whose_session_was_emptied_keeps_its_stored_figures(factory: Factory) -> None:
+    export_successfully()
+    before = stored_rows()[AGENTS.name]
+    emptied = json.loads(json.dumps(SAMPLE))
+    for agent in emptied[AGENTS.name]:
+        for tool in (agent["figures"] or {}).get("tools", []):
+            tool["inTokens"] = 0
+    factory.answers(emptied)
+
+    export_successfully("--all")
+
+    assert_frame_equal(stored_rows()[AGENTS.name], before)
+
+
 def assert_skipped(run: subprocess.CompletedProcess[str]) -> None:
     assert run.returncode == 0, run.stderr
     factory_lines = [line for line in run.stdout.splitlines() if "GIGACHAD_DATABASE_URL" not in line]

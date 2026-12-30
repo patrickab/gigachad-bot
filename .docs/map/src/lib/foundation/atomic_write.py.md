@@ -27,6 +27,7 @@ Facts:
 ## Imported by
 
 - [`perf/factory_export.py`](../../../perf/factory_export.py.md)
+- [`perf/tool_calls.py`](../../../perf/tool_calls.py.md)
 - [`src/lib/content/architecture_workspace.py`](../content/architecture_workspace.py.md)
 - [`src/lib/host_files/disk_files.py`](../host_files/disk_files.py.md)
 - [`src/lib/host_files/file_roots.py`](../host_files/file_roots.py.md)
@@ -41,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`write_atomically`](#interface-write_atomically) | function | ×10 | ×10 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
+| [`write_atomically`](#interface-write_atomically) | function | ×11 | ×11 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 
 <a id="interface-write_atomically"></a>
 
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×10 files · ×10 uses
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×11 files · ×11 uses
 
 ```python
 def write_atomically(path: Path, content: bytes, *, mode: int | None = None) -> None

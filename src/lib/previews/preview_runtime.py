@@ -29,7 +29,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 import yaml
 
-from config import FACTORY_SANDBOX_VARIABLE, state_dir
+from config import FACTORY_SANDBOX_VARIABLE, state_dir, user_pi_agent_dir
 from lib.foundation.addresses import PREVIEW_PORTS, address, tailnet_port
 from lib.foundation.atomic_write import write_atomically
 from lib.foundation.file_lock import path_lock
@@ -65,9 +65,6 @@ DATABASE_CONNECT_TIMEOUT_SECONDS = 10
 REVIEW_KEY_PREFIX = "review-"
 # What may stand in a state key, which names a directory and a database.
 PREVIEW_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
-# What harness-bridge appends to the user's agent folder for the private one of an agent session, which holds no
-# engine, packages or sessions: a preview started from such a session shares the user's folder instead.
-_SESSION_AGENT_FOLDER = re.compile(r"/harness-bridge/launch/[^/]+/agent/?$")
 _PLACEHOLDER = re.compile(r"\{(port\.[^{}\s]+|repo_path|worktree_path|database_url|data_dir|user)\}")
 # Readiness requests go straight to loopback, whatever proxy the backend's environment names.
 DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -357,7 +354,8 @@ def process_environment(config: PreviewConfig, values: dict[str, str]) -> dict[s
     """All a preview's process gets: few inherited variables, a small pool and the section's `env`."""
     environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
     if "PI_CODING_AGENT_DIR" in environment:
-        environment["PI_CODING_AGENT_DIR"] = _SESSION_AGENT_FOLDER.sub("", environment["PI_CODING_AGENT_DIR"])
+        # A preview started from an agent session shares the user's folder, not the session's private one.
+        environment["PI_CODING_AGENT_DIR"] = str(user_pi_agent_dir())
     environment["PATH"] = os.pathsep.join([f"{values['data_dir']}/{STAND_IN_FOLDER}", environment.get("PATH", os.defpath)])
     environment.update(POOL_ENVIRONMENT)
     if "repo_path" in values:

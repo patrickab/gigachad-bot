@@ -169,6 +169,38 @@ Reviews are kept to be judged and run again. The tables are declared in `perf.re
   - Declare another table `is_split_by_day` only when it grows as fast and the `at` of a stored key never changes
 - A text is fetched once; a finding, round or translation is written again only when it changed
 
+### Tool calls
+
+One row per tool call of every Pi session on this machine, those of the factory's agents and the user's alike. Declared in `perf.tool_calls`, which tells what each column means; how to analyze them: [skills/analyze-factory/sections/tools.md](../skills/analyze-factory/sections/tools.md).
+
+| Table | Holds |
+|---|---|
+| `TOOL_CALLS` | who called what with which model, outcome, duration, sizes, how long the result stayed in context, estimated cost |
+| `TOOL_CALL_TEXTS` | the arguments and, of a failed call, its text, each up to 2,000 characters. It **contains commands and code** |
+
+- The hourly export reads the sessions that changed since the last run; `--all` reads every session (36 s for 8,690 sessions on 2026-12-30)
+- 338,288 calls took 13 MB of figures and 48 MB of texts then
+- Sizes and costs are estimates, see the module's head
+
+### Removing old tool output
+
+`uv run python -m perf.session_cleanup` counts what it would remove from Pi's session files, with `--delete` it removes it **for good**. No service runs it: a scheduled task of the user does.
+
+| Session | Emptied when | Failed calls |
+|---|---|---|
+| of the factory's agents | it last changed before the newest report in `perf/reports/factory/` with the heading `## Tool calls` | keep their output |
+| any, also the user's | it was idle for 30 days | lose it too |
+
+- The first rule leaves out:
+  - a session whose id stands in that section of a report
+  - a session of a wave, task or workspace the factory still has open. The clean-up asks the factory and stops before it removes anything when that fails
+  - every architect's: a plan may give it another turn long after
+- What stays: messages, reasoning, the tree, every call's name and success, arguments up to 200 characters, summaries of pruned output. The session still opens and resumes
+- What goes: results with their images and diffs, long arguments, pi-context-prune's copies of results and the refs to them in summaries. After 30 idle days also the results of background jobs and long values that `codemode` scripts stored. A single `t3` in running text stays: it may be a name
+- Every call is stored in `TOOL_CALLS` first. A stored agent's figures are never replaced by the smaller ones of its emptied session, nor a stored call by what that session still tells: `toolOutputRemovedAt` in the session's header separates the calls before the clean-up from later ones
+- Its file is replaced as a whole and keeps its time; one that changes meanwhile is left alone. A session that cannot be processed is named at the end, with a non-zero exit
+- pi-context-prune hides a pruned result only while its index has an entry for it: empty such an entry, never delete it
+
 ## Reports over time
 
 - `perf/reports/` holds what the scheduled performance rounds measured and changed, `perf/reports/factory/` the same for the agent factory's cost and run time
