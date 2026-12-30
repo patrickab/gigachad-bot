@@ -102,7 +102,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×103 | ×328 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](components/ui/ErrorText.tsx.md#interface-ErrorText) | function | ×102 | ×326 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`LaTeXMarkdown`](components/content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×46 | ×75 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
 | [`IconButton`](components/ui/IconButton.tsx.md#interface-IconButton) | function | ×41 | ×84 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 | [`StatusDot`](components/ui/StatusDot.tsx.md#interface-StatusDot) | function | ×31 | ×40 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
@@ -120,9 +120,9 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`FileLinks`](components/content/markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×16 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:8` |
 | [`FileLinks`](components/content/markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×9 | ×16 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:5-9` |
 | [`InTopBar`](components/ui/top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×9 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:49-52` |
+| [`MenuPopover`](components/ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×9 | ×18 | A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger. | `src/frontend/components/ui/MenuPopover.tsx:104-149` |
 | [`InlineConfirm`](components/ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×8 | ×10 |  | `src/frontend/components/ui/InlineConfirm.tsx:9-31` |
 | [`LIBRARY_ICON_CLASS`](components/ui/Library.tsx.md#interface-LIBRARY_ICON_CLASS) | constant | ×8 | ×19 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
-| [`MenuPopover`](components/ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×8 | ×16 | A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger. | `src/frontend/components/ui/MenuPopover.tsx:104-149` |
 | [`PlotElement`](components/content/PlotElement.tsx.md#interface-PlotElement) | constant | ×8 | ×10 | Memoized: a canvas renders its plots anew on every frame of a pan or zoom | `src/frontend/components/content/PlotElement.tsx:106-258` |
 | [`FileTreeItem`](components/ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:47-101` |
 | [`LibraryNote`](components/ui/Library.tsx.md#interface-LibraryNote) | function | ×7 | ×24 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
@@ -289,6 +289,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`readPdfPassage`](components/content/pdf/pdfPassages.ts.md#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:33-38` |
 | [`returnView`](components/ui/snap-view/openViews.ts.md#interface-returnView) | function | ×2 | ×3 | Give the view back to the tab that owns it, which shows it in full again. | `src/frontend/components/ui/snap-view/openViews.ts:228-230` |
 | [`roundedPageClip`](components/ui/top-bar/TopBarFit.tsx.md#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` |
+| [`surfaceClass`](components/ui/PillPopover.tsx.md#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:16` |
 | [`textStartPx`](components/ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×2 | ×8 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:34` |
 | [`toggleMode`](components/ui/snap-view/sidebarTools.ts.md#interface-toggleMode) | function | ×2 | ×2 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes. | `src/frontend/components/ui/snap-view/sidebarTools.ts:221-227` |
 | [`useAltKeyPicker`](components/ui/CommandPicker.tsx.md#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker` that Alt+`key` toggles in the active tab, except from a terminal. Another tab coming… | `src/frontend/components/ui/CommandPicker.tsx:463-476` |
@@ -422,7 +423,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`watchOpenViews`](components/ui/snap-view/openViews.ts.md#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:275-293` |
 | [`wholeWords`](components/content/passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:65-72` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×103 files · ×328 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×102 files · ×326 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -574,6 +575,21 @@ export function InTopBar({ name, children }: { name: TopBarSlotName; children: R
 
 Renders `children` into the `name` slot, or nothing while that slot is not mounted.
 
+**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:104-149` · function · ×9 files · ×18 uses
+
+```tsx
+export function MenuPopover({ trigger, children, className }: {
+  trigger: (open: boolean, toggle: () => void) => ReactNode
+  children: (open: boolean, close: () => void) => ReactNode
+  className?: string
+})
+```
+
+A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger.
+
+- `children` renders the menu as one element placed `absolute` next to the trigger; it still gets `true` while the closed menu fades out
+- A downward menu without room below in its scroll container or the viewport opens upward instead
+
 **`InlineConfirm`** · `src/frontend/components/ui/InlineConfirm.tsx:9-31` · function · ×8 files · ×10 uses
 
 ```tsx
@@ -592,21 +608,6 @@ export const LIBRARY_ICON_CLASS
 ```
 
 Icon buttons on a card or a section's row.
-
-**`MenuPopover`** · `src/frontend/components/ui/MenuPopover.tsx:104-149` · function · ×8 files · ×16 uses
-
-```tsx
-export function MenuPopover({ trigger, children, className }: {
-  trigger: (open: boolean, toggle: () => void) => ReactNode
-  children: (open: boolean, close: () => void) => ReactNode
-  className?: string
-})
-```
-
-A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger.
-
-- `children` renders the menu as one element placed `absolute` next to the trigger; it still gets `true` while the closed menu fades out
-- A downward menu without room below in its scroll container or the viewport opens upward instead
 
 **`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:106-258` · constant · ×8 files · ×10 uses
 
@@ -1975,6 +1976,14 @@ export function roundedPageClip(width: string, { roundBottom = true, radius = "v
 ```
 
 `clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners.
+
+**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:16` · constant · ×2 files · ×2 uses
+
+```tsx
+export const surfaceClass
+```
+
+Raised card look shared by the panel and anything shown beside it.
 
 **`textStartPx`** · `src/frontend/components/ui/TreeGuides.tsx:34` · constant · ×2 files · ×8 uses
 

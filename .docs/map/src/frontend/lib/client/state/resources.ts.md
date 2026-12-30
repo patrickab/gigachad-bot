@@ -73,11 +73,12 @@ Facts:
 | [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×3 | ×6 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:23` |
 | [`agentsResource`](#interface-agentsResource) | constant | ×3 | ×3 | The agents a new thread can start with, whose files the owner edits outside the app. | `src/frontend/lib/client/state/resources.ts:77` |
 | [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×8 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:161-164` |
-| [`claudeApiKeysResource`](#interface-claudeApiKeysResource) | constant | ×3 | ×4 | The API credits of the Claude accounts, spent once all subscriptions are used up. Host-access logins only. | `src/frontend/lib/client/state/resources.ts:112` |
+| [`claudeApiKeysResource`](#interface-claudeApiKeysResource) | constant | ×3 | ×5 | The API credits of the Claude accounts, spent once all subscriptions are used up. Host-access logins only. | `src/frontend/lib/client/state/resources.ts:112` |
 | [`promptsResource`](#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:80` |
 | [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the projects, the document lists, the file mounts and the chat histories current with changes made on any device,… | `src/frontend/lib/client/state/resources.ts:244-310` |
 | [`allDocumentsResource`](#interface-allDocumentsResource) | constant | ×2 | ×2 | Every document any project references, the document picker's global list. | `src/frontend/lib/client/state/resources.ts:139` |
 | [`backendConfigResource`](#interface-backendConfigResource) | constant | ×2 | ×3 | The backend's config for this login: default models, host access, Neovim, the animated background. | `src/frontend/lib/client/state/resources.ts:26` |
+| [`claudeAccountsResource`](#interface-claudeAccountsResource) | constant | ×2 | ×4 | The Claude subscriptions Pi can use; a switch on another host shows with the next read. | `src/frontend/lib/client/state/resources.ts:109` |
 | [`fileRootsEnabledResource`](#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:89` |
 | [`hostsResource`](#interface-hostsResource) | constant | ×2 | ×2 | The hosts of the network; each read asks them again whether they answer. | `src/frontend/lib/client/state/resources.ts:120` |
 | [`piCatalogResource`](#interface-piCatalogResource) | constant | ×2 | ×2 | Models the Pi gateway serves, with each one's context window and thinking ladder. | `src/frontend/lib/client/state/resources.ts:74` |
@@ -86,7 +87,6 @@ Facts:
 | [`refreshRootTree`](#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:192-194` |
 | [`revalidateMounts`](#interface-revalidateMounts) | function | ×2 | ×2 | Read every loaded mount tree and every mount's loaded worktrees again. | `src/frontend/lib/client/state/resources.ts:215-217` |
 | [`chatToolsResource`](#interface-chatToolsResource) | constant | ×1 | ×1 | The names of the tools a chat may enable. | `src/frontend/lib/client/state/resources.ts:69` |
-| [`claudeAccountsResource`](#interface-claudeAccountsResource) | constant | ×1 | ×3 | The Claude subscriptions Pi can use; a switch on another host shows with the next read. | `src/frontend/lib/client/state/resources.ts:109` |
 | [`forgetProjectDocuments`](#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:186-189` |
 | [`historiesResource`](#interface-historiesResource) | constant | ×1 | ×2 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:167-170` |
 | [`loadBackendConfigAtStart`](#interface-loadBackendConfigAtStart) | function | ×1 | ×1 | Load the config for a page without a `SettingsProvider`, again until it is read; a refused login (401, 403) is not… | `src/frontend/lib/client/state/resources.ts:37-66` |
@@ -190,7 +190,7 @@ A project's architecture workspace by slug, read after the change feed holds its
 
 <a id="interface-claudeApiKeysResource"></a>
 
-**`claudeApiKeysResource`** · `src/frontend/lib/client/state/resources.ts:112` · constant · ×3 files · ×4 uses
+**`claudeApiKeysResource`** · `src/frontend/lib/client/state/resources.ts:112` · constant · ×3 files · ×5 uses
 
 ```ts
 export const claudeApiKeysResource: Resource<ApiCredit[]>
@@ -237,6 +237,16 @@ export const backendConfigResource
 ```
 
 The backend's config for this login: default models, host access, Neovim, the animated background.
+
+<a id="interface-claudeAccountsResource"></a>
+
+**`claudeAccountsResource`** · `src/frontend/lib/client/state/resources.ts:109` · constant · ×2 files · ×4 uses
+
+```ts
+export const claudeAccountsResource: Resource<ClaudeAccounts>
+```
+
+The Claude subscriptions Pi can use; a switch on another host shows with the next read.
 
 <a id="interface-fileRootsEnabledResource"></a>
 
@@ -317,16 +327,6 @@ export const chatToolsResource
 ```
 
 The names of the tools a chat may enable.
-
-<a id="interface-claudeAccountsResource"></a>
-
-**`claudeAccountsResource`** · `src/frontend/lib/client/state/resources.ts:109` · constant · ×1 files · ×3 uses
-
-```ts
-export const claudeAccountsResource: Resource<ClaudeAccounts>
-```
-
-The Claude subscriptions Pi can use; a switch on another host shows with the next read.
 
 <a id="interface-forgetProjectDocuments"></a>
 

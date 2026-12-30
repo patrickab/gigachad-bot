@@ -32,14 +32,16 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
 - [`src/frontend/components/ui/Meter.tsx`](../../components/ui/Meter.tsx.md)
+- [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/features/navigation/ClaudeAccounts.tsx`](ClaudeAccounts.tsx.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](SidebarContext.tsx.md)
 - [`src/frontend/features/navigation/UsageDashboard.tsx`](UsageDashboard.tsx.md)
 - [`src/frontend/features/navigation/formatReset.ts`](formatReset.ts.md)
+- [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
+- [`src/frontend/hooks/useOutsidePress.ts`](../../hooks/useOutsidePress.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -57,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Shows what `ProviderUsagePoll` loads. | `src/frontend/features/navigation/ProviderUsage.tsx:128-178` |
-| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:120-125` |
+| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Shows what `ProviderUsagePoll` loads. | `src/frontend/features/navigation/ProviderUsage.tsx:158-202` |
+| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:150-155` |
 
 <a id="interface-ProviderUsage"></a>
 
-**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:128-178` · function · ×1 files · ×1 uses
+**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:158-202` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsage()
@@ -72,7 +74,7 @@ Shows what `ProviderUsagePoll` loads.
 
 <a id="interface-ProviderUsagePoll"></a>
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:120-125` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:150-155` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()

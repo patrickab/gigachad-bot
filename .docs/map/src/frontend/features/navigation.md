@@ -80,7 +80,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×3 | ×3 |  | `src/frontend/features/navigation/SidebarContext.tsx:141-143` |
 | [`BranchProvider`](navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 |  | `src/frontend/features/navigation/BranchContext.tsx:40-100` |
 | [`ITEM_KINDS`](navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/itemKinds.ts:33-87` |
-| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:120-125` |
+| [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:150-155` |
 | [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). | `src/frontend/features/navigation/Sidebar.tsx:33-62` |
 | [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:91-139` |
 | [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:187-492` |
@@ -114,7 +114,7 @@ export function BranchProvider({ onFileClick, onHistoriesMoved, children }: {
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>
 ```
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:120-125` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:150-155` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()

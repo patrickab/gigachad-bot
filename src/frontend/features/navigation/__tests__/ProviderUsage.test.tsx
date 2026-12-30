@@ -1,7 +1,7 @@
 // The sidebar's usage section with the app shell's poll: a meter per limit the provider reports, refreshing by hand,
 // and the Claude accounts beside Anthropic's name.
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { ProviderUsage, ProviderUsagePoll } from "@/features/navigation/ProviderUsage"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 
@@ -47,13 +47,13 @@ describe("ProviderUsage", () => {
 
     fireEvent.click(usage)
     expect(view.queryByText("ollama")).not.toBeInTheDocument()
-    const mistral = view.getByRole("button", { name: "mistral" })
-    expect(mistral.closest("div.relative")).toHaveTextContent("month5%api100%")
-    expect(view.queryByText("in 15d")).not.toBeInTheDocument()
+    const mistral = within(view.getByRole("group", { name: "mistral" })).getByRole("button")
+    expect(mistral).toHaveTextContent("month5%api100%")
+    expect(view.queryByText("resets in 15d")).not.toBeInTheDocument()
 
     expect(view.container.querySelector("[style*=width]")).not.toBeNull()
     fireEvent.click(mistral)
-    expect(view.getAllByText("in 15d")).toHaveLength(2)
+    expect(view.getAllByText("resets in 15d")).toHaveLength(2)
   })
 
   it("gives each limit its own meter, none for a 5-hour limit the plan lacks", async () => {
@@ -88,6 +88,56 @@ describe("ProviderUsage", () => {
   })
 })
 
+describe("details card", () => {
+  // jsdom has no PointerEvent: without it the meters never see which pointer entered
+  beforeEach(() => vi.stubGlobal("PointerEvent", class extends MouseEvent {
+    pointerType: string
+    constructor(type: string, init: PointerEventInit = {}) { super(type, init); this.pointerType = init.pointerType ?? "" }
+  }))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  async function openMeters() {
+    const view = renderApp()
+    fireEvent.click(await view.findByText("Usage"))
+    return { view, meters: within(view.getByRole("group", { name: "anthropic" })).getByRole("button") }
+  }
+  const wait = (milliseconds: number) => act(() => { vi.advanceTimersByTime(milliseconds) })
+
+  it("opens under a resting mouse only, and closes when it leaves", async () => {
+    const { view, meters } = await openMeters()
+    vi.useFakeTimers()
+
+    fireEvent.pointerEnter(meters, { pointerType: "touch" })
+    wait(1000)
+    expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
+
+    fireEvent.pointerEnter(meters, { pointerType: "mouse" })
+    wait(100)
+    fireEvent.pointerLeave(meters, { pointerType: "mouse" })
+    wait(1000)
+    expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
+
+    fireEvent.pointerEnter(meters, { pointerType: "mouse" })
+    wait(100)
+    expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
+    wait(1000)
+    expect(view.getByRole("tooltip")).toHaveTextContent("resets in 30m")
+    fireEvent.pointerLeave(meters, { pointerType: "mouse" })
+    expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
+  })
+
+  it("closes on Escape", async () => {
+    const { view, meters } = await openMeters()
+    fireEvent.click(meters)
+    expect(view.getByRole("tooltip")).toBeVisible()
+    fireEvent.keyDown(meters, { key: "Escape" })
+    expect(view.queryByRole("tooltip")).not.toBeInTheDocument()
+  })
+})
+
 describe("Claude accounts", () => {
   let active: string | null
   let others: string[]
@@ -104,10 +154,12 @@ describe("Claude accounts", () => {
     api.startSignIn.mockReset()
   })
 
+  const openMenu = (view: ReturnType<typeof render>) => fireEvent.click(view.getByRole("button", { name: /^Claude accounts/ }))
+
   async function openAccounts() {
     const view = renderApp()
     fireEvent.click(await view.findByText("Usage"))
-    fireEvent.click(view.getByRole("button", { name: "Claude accounts" }))
+    openMenu(view)
     return view
   }
 
@@ -115,12 +167,11 @@ describe("Claude accounts", () => {
     login.hostAccess = false
     const view = renderApp()
     fireEvent.click(await view.findByText("Usage"))
-    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
-    expect(view.queryByRole("button", { name: "Claude accounts" })).not.toBeInTheDocument()
+    expect(view.queryByRole("button", { name: /^Claude accounts/ })).not.toBeInTheDocument()
     expect(api.fetchClaudeAccounts).not.toHaveBeenCalled()
   })
 
-  const claudeLimits = (view: ReturnType<typeof render>) => view.getByRole("button", { name: "anthropic" }).closest("div.relative")?.querySelector("ul.mt-0\\.5")
+  const claudeLimits = (view: ReturnType<typeof render>) => within(view.getByRole("group", { name: "anthropic" })).getByRole("button", { name: /%/ })
   const credit = { account: "me@example.com", key_ending: "wxyz", monthly_usd: 200, renewal_day: 27, spent_usd: 50, renews_at: new Date(Date.now() + 86_400_000).toISOString(), is_exhausted: false }
 
   it("take an API key each, whose credits become a limit of their own", async () => {
@@ -138,7 +189,7 @@ describe("Claude accounts", () => {
     await waitFor(() => expect(view.queryByRole("dialog")).not.toBeInTheDocument())
     expect(api.saveClaudeApiKey).toHaveBeenCalledWith("me@example.com", "sk-ant-api03-test", 200, 27)
     await waitFor(() => expect(claudeLimits(view)).toHaveTextContent("api25%"))
-    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    fireEvent.click(claudeLimits(view))
     expect(view.getByText("API: about $50.00 of $200 spent")).toBeVisible()
   })
 
@@ -179,7 +230,42 @@ describe("Claude accounts", () => {
     fireEvent.click(await view.findByRole("button", { name: "Use team@example.com" }))
 
     expect(await view.findByRole("alert")).toHaveTextContent("add the account again")
-    expect(view.getByText("me@example.com").closest("[aria-current]")).not.toBeNull()
+    expect(view.container.querySelector("[aria-current]")).toHaveTextContent("me@example.com")
+  })
+
+  it("shows a failed switch in a menu that was closed meanwhile, and allows no second one until then", async () => {
+    const change = Promise.withResolvers<void>()
+    api.switchClaudeAccount.mockReturnValue(change.promise)
+    const view = await openAccounts()
+    fireEvent.click(await view.findByRole("button", { name: "Use team@example.com" }))
+    openMenu(view)
+    expect(view.queryByRole("button", { name: "Use team@example.com" })).not.toBeInTheDocument()
+    openMenu(view)
+    expect(view.getByRole("button", { name: "Use team@example.com" })).toBeDisabled()
+    openMenu(view)
+
+    await act(async () => { change.reject(new Error("add the account again")) })
+    openMenu(view)
+    expect(view.getByRole("alert")).toHaveTextContent("add the account again")
+  })
+
+  it("names the account Pi switched to by itself, with the usage that is now its own", async () => {
+    const view = renderApp()
+    fireEvent.click(await view.findByText("Usage"))
+    expect(await view.findByRole("button", { name: "Claude accounts: me@example.com" })).toBeVisible();
+
+    [active, others] = ["team@example.com", ["me@example.com"]]
+    api.fetchProviderUsage.mockResolvedValue({ reports: [{ provider: "anthropic", no_limits: false, windows: [{ id: "5h", percent: 3, resets_in_minutes: 290 }] }] })
+    fireEvent.click(view.getByRole("button", { name: "Refresh usage" }))
+    expect(await view.findByRole("button", { name: "Claude accounts: team@example.com" })).toBeVisible()
+  })
+
+  it("keep their API credits in sight while Anthropic's usage is unavailable", async () => {
+    api.fetchProviderUsage.mockResolvedValue({ reports: [{ provider: "anthropic", no_limits: false, unavailable: true, windows: [] }] })
+    api.fetchClaudeApiKeys.mockResolvedValue([credit])
+    const view = renderApp()
+    fireEvent.click(await view.findByText("Usage"))
+    expect(await view.findByText("25%")).toBeVisible()
   })
 
   it("spends a banked reset of the account in use only after asking", async () => {
@@ -188,7 +274,7 @@ describe("Claude accounts", () => {
     api.resetProviderUsage.mockReset().mockResolvedValue("reset")
     const view = renderApp()
     fireEvent.click(await view.findByText("Usage"))
-    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    openMenu(view)
     fireEvent.click(await view.findByRole("button", { name: /Use full reset/ }))
     expect(api.resetProviderUsage).not.toHaveBeenCalled()
 
@@ -206,7 +292,7 @@ describe("Claude accounts", () => {
       .mockImplementationOnce(async () => { api.fetchProviderUsage.mockResolvedValue(report()); return "reset" })
     const view = renderApp()
     fireEvent.click(await view.findByText("Usage"))
-    fireEvent.click(view.getByRole("button", { name: "anthropic" }))
+    openMenu(view)
     const spend = async () => {
       fireEvent.click(await view.findByRole("button", { name: /Use full reset/ }))
       fireEvent.click(view.getByRole("button", { name: "Yes" }))
@@ -247,27 +333,31 @@ describe("Claude accounts", () => {
 
   it("closes the dialog once the account is added", async () => {
     api.startSignIn.mockImplementation(async () => {
-      others = ["new@example.com", "team@example.com"]
+      active = "new@example.com"
       return { state: "done" }
     })
+    active = null
     const view = await openAccounts()
     fireEvent.click(await view.findByRole("button", { name: "Add account" }))
-    expect(await view.findByRole("button", { name: "Use new@example.com" })).toBeVisible()
-    expect(api.startSignIn).toHaveBeenCalledWith("claude:account", "browser")
-    expect(view.queryByRole("dialog")).not.toBeInTheDocument()
+    await waitFor(() => expect(api.startSignIn).toHaveBeenCalledWith("claude:account", "browser"))
+    await waitFor(() => expect(view.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(await view.findByRole("button", { name: "Claude accounts: new@example.com" })).toBeVisible()
+    expect(api.fetchProviderUsage).toHaveBeenLastCalledWith(true)
   })
 
   it("lists an account whose sign-in was done only after the dialog closed", async () => {
     const signIn = Promise.withResolvers<{ state: "done" }>()
     api.startSignIn.mockReturnValue(signIn.promise)
+    active = null
     const view = await openAccounts()
     fireEvent.click(await view.findByRole("button", { name: "Add account" }))
     await waitFor(() => expect(api.startSignIn).toHaveBeenCalled())
     fireEvent.keyDown(document, { key: "Escape" })
     await waitFor(() => expect(view.queryByRole("dialog")).not.toBeInTheDocument())
 
-    others = ["new@example.com", "team@example.com"]
+    active = "new@example.com"
     signIn.resolve({ state: "done" })
-    expect(await view.findByRole("button", { name: "Use new@example.com" })).toBeVisible()
+    expect(await view.findByRole("button", { name: "Claude accounts: new@example.com" })).toBeVisible()
+    expect(api.fetchProviderUsage).toHaveBeenLastCalledWith(true)
   })
 })

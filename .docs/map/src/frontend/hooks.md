@@ -148,16 +148,16 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×41 | ×76 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
+| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×38 | ×64 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
-| [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×32 | ×36 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×31 | ×38 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×21 | ×24 | Current time in ms, renewed every `intervalMs` while `active`. | `src/frontend/hooks/useNowMs.ts:7-15` |
-| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×20 | ×33 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
+| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×20 | ×32 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes. | `src/frontend/hooks/useResetOnChange.ts:7-13` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×12 | ×13 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×12 | ×14 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
-| [`useQuietResource`](hooks/useResource.ts.md#interface-useQuietResource) | function | ×10 | ×14 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
+| [`useQuietResource`](hooks/useResource.ts.md#interface-useQuietResource) | function | ×11 | ×16 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
 | [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×10 | ×12 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:13-26` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×8 | ×8 | `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:47-49` |
@@ -168,6 +168,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`OutgoingText`](hooks/useOutgoing.ts.md#interface-OutgoingText) | interface | ×5 | ×6 |  | `src/frontend/hooks/useOutgoing.ts:12-15` |
 | [`useFileOpening`](hooks/useFileOpening.ts.md#interface-useFileOpening) | function | ×5 | ×6 |  | `src/frontend/hooks/useFileOpening.ts:7-12` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes: absolute paths on disk or… | `src/frontend/hooks/useFollowFiles.ts:14-33` |
+| [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×5 | ×5 | Call `onOutside` on a press outside `ref` while `active`. | `src/frontend/hooks/useOutsidePress.ts:8-16` |
 | [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×5 | ×5 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`usePaletteKey`](hooks/usePaletteKey.ts.md#interface-usePaletteKey) | function | ×5 | ×6 | A key that changes with the custom theme, once its colors rest rather than on every step of a slider. | `src/frontend/hooks/usePaletteKey.ts:13-15` |
 | [`usePlainKeys`](hooks/usePlainKeys.ts.md#interface-usePlainKeys) | function | ×5 | ×5 | Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to… | `src/frontend/hooks/usePlainKeys.ts:16-26` |
@@ -178,7 +179,6 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`TEXT_CODEC`](hooks/useRootFileDocument.ts.md#interface-TEXT_CODEC) | constant | ×4 | ×4 |  | `src/frontend/hooks/useRootFileDocument.ts:17` |
 | [`useDebouncedSearch`](hooks/useDebouncedSearch.ts.md#interface-useDebouncedSearch) | function | ×4 | ×4 | Hits of `query` (used as given), asked once typing pauses `SEARCH_DELAY_MS`; a blank query asks nothing. `hits` is null… | `src/frontend/hooks/useDebouncedSearch.ts:13-27` |
 | [`useDebouncedValue`](hooks/useDebouncedValue.ts.md#interface-useDebouncedValue) | function | ×4 | ×4 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:7-14` |
-| [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a press outside `ref` while `active`. | `src/frontend/hooks/useOutsidePress.ts:8-16` |
 | [`useStoredJson`](hooks/useStoredJson.ts.md#interface-useStoredJson) | function | ×4 | ×5 | JSON value under `key` in `localStorage`, kept in sync across components and tabs. | `src/frontend/hooks/useStoredJson.ts:24-31` |
 | [`useTwoFingerGesture`](hooks/useTwoFingerGesture.ts.md#interface-useTwoFingerGesture) | function | ×4 | ×4 |  | `src/frontend/hooks/useTwoFingerGesture.ts:19-87` |
 | [`isRefusedOverStored`](hooks/useRootFileDocument.ts.md#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:40-42` |
@@ -229,6 +229,14 @@ export function useEventListener<K extends keyof WindowEventMap>(target: "window
 
 Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element mounted when listening starts.
 
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×38 files · ×40 uses
+
+```ts
+export function useEscapeLayer(onEscape: () => void, active = true)
+```
+
+Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
+
 **`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×38 files · ×64 uses
 
 ```ts
@@ -236,14 +244,6 @@ export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, s
 ```
 
 `select` must return a primitive or a reference the value holds, never a new object.
-
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×37 files · ×39 uses
-
-```ts
-export function useEscapeLayer(onEscape: () => void, active = true)
-```
-
-Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
 
 **`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×32 files · ×36 uses
 
@@ -274,7 +274,7 @@ export function useNowMs(intervalMs = 60_000, active = true): number
 
 Current time in ms, renewed every `intervalMs` while `active`.
 
-**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:64-83` · function · ×20 files · ×33 uses
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:64-83` · function · ×20 files · ×32 uses
 
 ```ts
 export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
@@ -310,7 +310,7 @@ Run `load` at once and then every `intervalMs`, never twice at the same time.
 - `load` gets a signal that aborts when polling stops, so a late result can be dropped
 - `load` may be an inline closure: the latest one is called
 
-**`useQuietResource`** · `src/frontend/hooks/useResource.ts:59-61` · function · ×10 files · ×14 uses
+**`useQuietResource`** · `src/frontend/hooks/useResource.ts:59-61` · function · ×11 files · ×16 uses
 
 ```ts
 export function useQuietResource<T>(resource: Resource<T>, enabled = true): T | undefined
@@ -405,6 +405,18 @@ Call `onChange` with the path of every file in `files`, or inside `folders`, tha
 - A folder also reports its own path, once it is watched and once per reconnect
 - A change made by this device can report too, so compare what is read with what is shown
 
+**`useOutsidePress`** · `src/frontend/hooks/useOutsidePress.ts:8-16` · function · ×5 files · ×5 uses
+
+```ts
+export function useOutsidePress(
+  ref: RefObject<HTMLElement | null>,
+  onOutside: () => void,
+  { active = true }: { active?: boolean } = {},
+)
+```
+
+Call `onOutside` on a press outside `ref` while `active`.
+
 **`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×5 files · ×5 uses
 
 ```ts
@@ -481,18 +493,6 @@ export function useDebouncedValue<T>(value: T, delayMs: number): T
 ```
 
 `value` once it has stayed unchanged for `delayMs`.
-
-**`useOutsidePress`** · `src/frontend/hooks/useOutsidePress.ts:8-16` · function · ×4 files · ×4 uses
-
-```ts
-export function useOutsidePress(
-  ref: RefObject<HTMLElement | null>,
-  onOutside: () => void,
-  { active = true }: { active?: boolean } = {},
-)
-```
-
-Call `onOutside` on a press outside `ref` while `active`.
 
 **`useStoredJson`** · `src/frontend/hooks/useStoredJson.ts:24-31` · function · ×4 files · ×5 uses
 

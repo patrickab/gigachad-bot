@@ -90,7 +90,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`loadChatHistory`](api/chat.ts.md#interface-loadChatHistory) | function | ×4 | ×6 |  | `src/frontend/lib/client/api/chat.ts:47-51` |
 | [`mediaSource`](api/uploads.ts.md#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:56-59` |
 | [`uploadFile`](api/uploads.ts.md#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:72-78` |
-| [`ApiCredit`](api/system.ts.md#interface-ApiCredit) | type | ×3 | ×4 |  | `src/frontend/lib/client/api/system.ts:37` |
+| [`ApiCredit`](api/system.ts.md#interface-ApiCredit) | type | ×3 | ×6 |  | `src/frontend/lib/client/api/system.ts:37` |
 | [`FindingRef`](api/findings.ts.md#interface-FindingRef) | type | ×3 | ×21 |  | `src/frontend/lib/client/api/findings.ts:8` |
 | [`FindingsPanel`](api/findings.ts.md#interface-FindingsPanel) | type | ×3 | ×11 |  | `src/frontend/lib/client/api/findings.ts:6` |
 | [`Login`](api/logins.ts.md#interface-Login) | type | ×3 | ×7 |  | `src/frontend/lib/client/api/logins.ts:6` |
@@ -177,7 +177,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`StoreItemKind`](api/library.ts.md#interface-StoreItemKind) | type | ×1 | ×2 |  | `src/frontend/lib/client/api/library.ts:9` |
 | [`ThreadItemsRange`](api/threads.ts.md#interface-ThreadItemsRange) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`ThreadItemsRange`](api/threads.ts.md#interface-ThreadItemsRange) | interface | ×1 | ×1 | Which part of a transcript to read: the newest page, or the one before item `before`; it reaches back to item `since`,… | `src/frontend/lib/client/api/threads.ts:80-84` |
-| [`UsageReset`](api/system.ts.md#interface-UsageReset) | type | ×1 | ×3 |  | `src/frontend/lib/client/api/system.ts:19` |
+| [`UsageReset`](api/system.ts.md#interface-UsageReset) | type | ×1 | ×4 |  | `src/frontend/lib/client/api/system.ts:19` |
 | [`ZettelkastenNote`](api/zettelkasten.ts.md#interface-ZettelkastenNote) | type | ×1 | ×1 | A note with its Markdown text. | `src/frontend/lib/client/api/zettelkasten.ts:8` |
 | [`addDocument`](api/documents.ts.md#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:30-32` |
 | [`addProjectCard`](api/projects.ts.md#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:39-42` |
@@ -528,7 +528,7 @@ The source to show an attachment from: the uploaded file while this page has it,
 export async function uploadFile(chatId: string, file: File, slug: string | null = null, overwrite = false): Promise<Attachment>
 ```
 
-**`ApiCredit`** · `src/frontend/lib/client/api/system.ts:37` · type · ×3 files · ×4 uses
+**`ApiCredit`** · `src/frontend/lib/client/api/system.ts:37` · type · ×3 files · ×6 uses
 
 ```ts
 export type ApiCredit
@@ -1115,7 +1115,7 @@ export interface ThreadItemsRange
 
 Which part of a transcript to read: the newest page, or the one before item `before`; it reaches back to item `since`, or with `whole` to the first.
 
-**`UsageReset`** · `src/frontend/lib/client/api/system.ts:19` · type · ×1 files · ×3 uses
+**`UsageReset`** · `src/frontend/lib/client/api/system.ts:19` · type · ×1 files · ×4 uses
 
 ```ts
 export type UsageReset

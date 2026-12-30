@@ -23,16 +23,17 @@ Facts:
 - [`src/frontend/components/ui/MenuPopover.tsx`](../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/components/ui/StyledSelect.tsx`](../components/ui/StyledSelect.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](../features/editor/canvas/ink/InkTools.tsx.md)
+- [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useOutsidePress`](#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a press outside `ref` while `active`. | `src/frontend/hooks/useOutsidePress.ts:8-16` |
+| [`useOutsidePress`](#interface-useOutsidePress) | function | ×5 | ×5 | Call `onOutside` on a press outside `ref` while `active`. | `src/frontend/hooks/useOutsidePress.ts:8-16` |
 
 <a id="interface-useOutsidePress"></a>
 
-**`useOutsidePress`** · `src/frontend/hooks/useOutsidePress.ts:8-16` · function · ×4 files · ×4 uses
+**`useOutsidePress`** · `src/frontend/hooks/useOutsidePress.ts:8-16` · function · ×5 files · ×5 uses
 
 ```ts
 export function useOutsidePress(

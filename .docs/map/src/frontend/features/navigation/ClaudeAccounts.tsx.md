@@ -31,6 +31,8 @@ Facts:
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/InlineConfirm.tsx`](../../components/ui/InlineConfirm.tsx.md)
+- [`src/frontend/components/ui/MenuPopover.tsx`](../../components/ui/MenuPopover.tsx.md)
+- [`src/frontend/components/ui/PillPopover.tsx`](../../components/ui/PillPopover.tsx.md)
 - [`src/frontend/features/navigation/ClaudeApiKeyDialog.tsx`](ClaudeApiKeyDialog.tsx.md)
 - [`src/frontend/features/navigation/formatReset.ts`](formatReset.ts.md)
 - [`src/frontend/features/sign-in/SignInDialog.tsx`](../sign-in/SignInDialog.tsx.md)
@@ -46,40 +48,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ClaudeAccounts`](#interface-ClaudeAccounts) | function | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:100-165` |
-| [`ClaudeResets`](#interface-ClaudeResets) | function | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:75-82` |
-| [`ResetOutcome`](#interface-ResetOutcome) | type | ×1 | ×1 | What spending a reset came to, or why it failed. The parent shows it, as the reset and its row may be gone by then. | `src/frontend/features/navigation/ClaudeAccounts.tsx:30` |
-| [`minutesUntil`](#interface-minutesUntil) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:35` |
+| [`ClaudeAccountMenu`](#interface-ClaudeAccountMenu) | function | ×1 | ×2 | `children` (the provider's name) with the account in use beside it, which opens the menu of accounts and banked resets.… | `src/frontend/features/navigation/ClaudeAccounts.tsx:164-207` |
+| [`minutesUntil`](#interface-minutesUntil) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:37` |
 
-<a id="interface-ClaudeAccounts"></a>
+<a id="interface-ClaudeAccountMenu"></a>
 
-**`ClaudeAccounts`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:100-165` · function · ×1 files · ×1 uses
+**`ClaudeAccountMenu`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:164-207` · function · ×1 files · ×2 uses
 
 ```tsx
-export function ClaudeAccounts()
+export function ClaudeAccountMenu({ resets, children }: { resets: UsageReset[]; children: ReactNode })
 ```
 
-<a id="interface-ClaudeResets"></a>
-
-**`ClaudeResets`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:75-82` · function · ×1 files · ×1 uses
-
-```tsx
-export function ClaudeResets({ resets, onOutcome }: { resets: UsageReset[]; onOutcome: (outcome?: ResetOutcome) => void })
-```
-
-<a id="interface-ResetOutcome"></a>
-
-**`ResetOutcome`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:30` · type · ×1 files · ×1 uses
-
-```tsx
-export type ResetOutcome
-```
-
-What spending a reset came to, or why it failed. The parent shows it, as the reset and its row may be gone by then.
+`children` (the provider's name) with the account in use beside it, which opens the menu of accounts and banked resets. Its owner keeps the accounts and keys loaded.
 
 <a id="interface-minutesUntil"></a>
 
-**`minutesUntil`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:35` · constant · ×1 files · ×1 uses
+**`minutesUntil`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:37` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const minutesUntil

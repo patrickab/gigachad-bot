@@ -50,7 +50,7 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
 - A shortcut of a single key without a modifier goes through `usePlainKeys`. Taken: `f` click hints, `t` terminal; in a session `d` diff, `i` findings, `b` the agent's browser, `p` preview, and `r`, `m` while the workspace popover is open.
 - Alt and a letter works from anywhere, also while typing: `a` sessions, `b` the briefing of the session in front, `c` chats, `p` factory, `i` findings, `m` memory, `z` zettelkasten, `t` new tab, `w` close tab, `d` project dashboard, `v` factory cards, `s`, `o`, `x`, `r` for files and documents; in a workbench `1` chat, `2` document, `3` editor, `4` puts the chat away or brings it back; beside a Markdown file only `2`, which hides and shows it.
 - Keep accessible labels and meaningful errors, they are not instructional hints.
-- No hover tooltips, except on rendered markdown and the composer's send button (it names the send keys).
+- No hover tooltips, except on rendered markdown, the composer's send button (it names the send keys) and, approved by the user, the sidebar's usage meters (a card with the reset times and API credits, on touch by a tap).
 - While the backend is unreachable, the composer refuses sends and new uploads and says so in a status line above the draft. One failing live stream does not block it. The sidebar foot and the mobile header show the state of the live streams.
 
 ## Custom theme

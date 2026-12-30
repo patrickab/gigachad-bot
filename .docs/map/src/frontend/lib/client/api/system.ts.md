@@ -34,7 +34,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ApiCredit`](#interface-ApiCredit) | type | ×3 | ×4 |  | `src/frontend/lib/client/api/system.ts:37` |
+| [`ApiCredit`](#interface-ApiCredit) | type | ×3 | ×6 |  | `src/frontend/lib/client/api/system.ts:37` |
 | [`UserSettingsData`](#interface-UserSettingsData) | type | ×3 | ×24 |  | `src/frontend/lib/client/api/system.ts:83` |
 | [`HostChoice`](#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:115` |
 | [`MachineStatus`](#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:114` |
@@ -42,7 +42,7 @@ Facts:
 | [`hostKey`](#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:118` |
 | [`ClaudeAccounts`](#interface-ClaudeAccounts) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:12` |
 | [`Machine`](#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:113` |
-| [`UsageReset`](#interface-UsageReset) | type | ×1 | ×3 |  | `src/frontend/lib/client/api/system.ts:19` |
+| [`UsageReset`](#interface-UsageReset) | type | ×1 | ×4 |  | `src/frontend/lib/client/api/system.ts:19` |
 | [`createOCRStream`](#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:95-100` |
 | [`fetchBackendConfig`](#interface-fetchBackendConfig) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:65-67` |
 | [`fetchClaudeAccounts`](#interface-fetchClaudeAccounts) | function | ×1 | ×1 | The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only. | `src/frontend/lib/client/api/system.ts:15-17` |
@@ -67,7 +67,7 @@ Facts:
 
 <a id="interface-ApiCredit"></a>
 
-**`ApiCredit`** · `src/frontend/lib/client/api/system.ts:37` · type · ×3 files · ×4 uses
+**`ApiCredit`** · `src/frontend/lib/client/api/system.ts:37` · type · ×3 files · ×6 uses
 
 ```ts
 export type ApiCredit
@@ -135,7 +135,7 @@ export type Machine
 
 <a id="interface-UsageReset"></a>
 
-**`UsageReset`** · `src/frontend/lib/client/api/system.ts:19` · type · ×1 files · ×3 uses
+**`UsageReset`** · `src/frontend/lib/client/api/system.ts:19` · type · ×1 files · ×4 uses
 
 ```ts
 export type UsageReset

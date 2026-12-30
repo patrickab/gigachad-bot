@@ -111,7 +111,7 @@ Facts:
 | [`ModelDefaults`](#interface-ModelDefaults) | type | ×4 | ×11 |  | `src/frontend/lib/domain/types.ts:142` |
 | [`PiCatalog`](#interface-PiCatalog) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:146` |
 | [`PiView`](#interface-PiView) | type | ×3 | ×4 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:158-161` |
-| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×7 |  | `src/frontend/lib/domain/types.ts:150` |
+| [`ProviderUsageReport`](#interface-ProviderUsageReport) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:150` |
 | [`PromptMeta`](#interface-PromptMeta) | type | ×2 | ×3 |  | `src/frontend/lib/domain/types.ts:152` |
 | [`BackendConfig`](#interface-BackendConfig) | type | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:148` |
 | [`ReasoningLevels`](#interface-ReasoningLevels) | type | ×1 | ×1 | Ordered `reasoning_effort` values the model accepts, `none` = off, empty = can't reason. | `src/frontend/lib/domain/types.ts:140` |
@@ -222,7 +222,7 @@ until its first message creates one.
 
 <a id="interface-ProviderUsageReport"></a>
 
-**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:150` · type · ×3 files · ×7 uses
+**`ProviderUsageReport`** · `src/frontend/lib/domain/types.ts:150` · type · ×3 files · ×8 uses
 
 ```ts
 export type ProviderUsageReport

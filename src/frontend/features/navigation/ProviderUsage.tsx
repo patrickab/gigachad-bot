@@ -2,20 +2,23 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useState, useSyncExternalStore, type ReactNode } from "react"
-import { BarChart3, RefreshCw, UserRound, Zap } from "lucide-react"
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react"
+import { createPortal } from "react-dom"
+import { BarChart3, RefreshCw } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { Meter } from "@/components/ui/Meter"
+import { surfaceClass } from "@/components/ui/PillPopover"
 import { cn } from "@/lib/utils"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
+import { useEscapeLayer } from "@/hooks/useEscapeLayer"
+import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { usePolling } from "@/hooks/usePolling"
 import { isUnwatched } from "@/lib/perf/requestHeaders"
 import { useQuietResource } from "@/hooks/useResource"
-import { ErrorText } from "@/components/ui/ErrorText"
-import { claudeApiKeysResource, providerUsageResource, refreshProviderUsage, type ApiCredit } from "@/lib/client"
+import { claudeAccountsResource, claudeApiKeysResource, providerUsageResource, refreshProviderUsage, type ApiCredit } from "@/lib/client"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 import { useHostAccess } from "@/contexts/SettingsContext"
-import { ClaudeAccounts, ClaudeResets, minutesUntil, type ResetOutcome } from "./ClaudeAccounts"
+import { ClaudeAccountMenu, minutesUntil } from "./ClaudeAccounts"
 import { formatReset } from "./formatReset"
 import { useSidebar } from "./SidebarContext"
 
@@ -27,6 +30,8 @@ const LazyUsageDashboard = dynamic(
 const REFRESH_INTERVAL_MS = 5 * 60_000
 const HIGH_USAGE_PERCENT = 100
 
+const HEADER_ACTION_CLASS = "absolute top-0.5 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/usage:opacity-100 disabled:opacity-100 [@media(hover:none)]:opacity-100"
+
 /** Shown while Pi has no Claude login, so the owner can still choose or add an account. */
 const NO_CLAUDE_LOGIN: ProviderUsageReport = { provider: "anthropic", no_limits: true, windows: [] }
 
@@ -34,34 +39,81 @@ const isHigh = (percent: number) => percent >= HIGH_USAGE_PERCENT
 
 const windowLabel = (percent: number) => cn("tabular-nums", isHigh(Math.round(percent)) && "text-danger")
 
-/** One provider's row with a line per limit. Opened it adds the reset times and `children`; `nested` always shows, below the name and its `actions`. */
-function AccountRow({ report, actions, nested, children }: { report: ProviderUsageReport; actions?: ReactNode; nested?: ReactNode; children?: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  // The name's button is stretched over the whole row, as `actions` could not be buttons inside it
-  return <div>
-    <div className="group/row relative rounded-md px-2 py-0.5 text-xs">
-      <div className="flex items-center gap-1">
-        <button
-          onClick={() => setOpen((value) => !value)} aria-expanded={open}
-          className="min-w-0 truncate text-left text-ink-muted hover:text-ink after:absolute after:inset-0 after:rounded-md"
-        >
-          {report.provider}
-        </button>
-        {actions && <span className="relative z-10 flex shrink-0 items-center">{actions}</span>}
-        {report.unavailable && <span className="ml-auto text-[11px] text-ink-faint">unavailable</span>}
-      </div>
-      {nested && <div className="relative z-10 -mx-2 mb-1 mt-1.5">{nested}</div>}
-      {!report.unavailable && <ul className="mt-0.5 text-[10px] leading-[0.875rem] text-ink-faint">
-        {/* Fixed widths line up the limits of all providers */}
-        {report.windows.map((window) => <li key={window.id} className={cn("grid items-center gap-x-2", open ? "grid-cols-[1fr_1.75rem_1.5rem_2.75rem]" : "grid-cols-[1fr_1.75rem_1.5rem]")}>
-          <Meter percent={window.percent} />
-          <span className="whitespace-nowrap text-right">{window.id}</span>
-          <span className={cn("text-right text-ink-subtle", windowLabel(window.percent))}>{Math.round(window.percent)}%</span>
-          {open && <span className="whitespace-nowrap text-right">{window.resets_in_minutes != null && `in ${formatReset(window.resets_in_minutes)}`}</span>}
-        </li>)}
-      </ul>}
-    </div>
-    {open && children}
+const CARD_DELAY_MS = 300
+const CARD_GAP_PX = 6
+
+type CardPlace = { left: number; bottom: number; width: number }
+
+const creditText = (credit: ApiCredit) => credit.is_exhausted
+  ? "API credits used up or key refused"
+  : `API: about $${credit.spent_usd.toFixed(2)} of $${credit.monthly_usd} spent`
+
+/** A provider's meters. Hovering or tapping them shows a card above the row with the reset times and API credits. */
+function Limits({ report, credits, rowRef }: { report: ProviderUsageReport; credits: readonly ApiCredit[]; rowRef: RefObject<HTMLDivElement | null> }) {
+  const metersRef = useRef<HTMLButtonElement>(null)
+  const showTimer = useRef<number | undefined>(undefined)
+  const [place, setPlace] = useState<CardPlace | null>(null)
+  const cardId = useId()
+  const resetting = report.windows.filter((window) => window.resets_in_minutes != null)
+  const hasDetails = resetting.length + credits.length > 0
+
+  const show = () => {
+    const row = rowRef.current?.getBoundingClientRect()
+    if (row && hasDetails) setPlace({ left: row.left, bottom: window.innerHeight - row.top + CARD_GAP_PX, width: row.width })
+  }
+  const hide = useCallback(() => {
+    window.clearTimeout(showTimer.current)
+    setPlace(null)
+  }, [])
+  useOutsidePress(metersRef, hide, { active: place !== null })
+  useEscapeLayer(hide, place !== null)
+  useEffect(() => () => window.clearTimeout(showTimer.current), [])
+
+  return <>
+    <button
+      ref={metersRef} aria-expanded={place !== null} aria-describedby={place ? cardId : undefined}
+      onPointerEnter={(event) => { if (event.pointerType === "mouse") showTimer.current = window.setTimeout(show, CARD_DELAY_MS) }}
+      onPointerLeave={(event) => { if (event.pointerType === "mouse") hide() }}
+      onBlur={hide}
+      onClick={() => {
+        window.clearTimeout(showTimer.current)
+        if (place) hide()
+        else show()
+      }}
+      className="mt-0.5 block w-full rounded text-left text-[10px] leading-[0.875rem] text-ink-faint"
+    >
+      {/* Fixed widths line up the limits of all providers */}
+      {report.windows.map((window) => <span key={window.id} className="grid grid-cols-[1fr_1.75rem_1.5rem] items-center gap-x-2">
+        <Meter percent={window.percent} />
+        <span className="whitespace-nowrap text-right">{window.id}</span>
+        <span className={cn("text-right text-ink-subtle", windowLabel(window.percent))}>{Math.round(window.percent)}%</span>
+      </span>)}
+    </button>
+    {/* User-approved exception to the UI guide's "No hover tooltips": the reset times would crowd the meters */}
+    {place && hasDetails && createPortal(
+      <div id={cardId} role="tooltip" style={place} className={cn(surfaceClass, "motion-fade-in pointer-events-none fixed z-[80] space-y-0.5 px-3 py-2 text-[11px] text-ink-muted")}>
+        {resetting.map((window) => <div key={window.id} className="flex justify-between gap-3">
+          <span className="text-ink-faint">{window.id}</span>
+          <span className="tabular-nums">resets in {formatReset(window.resets_in_minutes!)}</span>
+        </div>)}
+        {credits.map((credit) => <div key={credit.account} className="truncate text-ink-faint">
+          {creditText(credit)}{credits.length > 1 && ` · ${credit.account}`}
+        </div>)}
+      </div>,
+      document.body,
+    )}
+  </>
+}
+
+/** One provider's name with a line per limit. `header` replaces the plain name. */
+function ProviderRow({ report, header, credits = [] }: { report: ProviderUsageReport; header?: ReactNode; credits?: readonly ApiCredit[] }) {
+  const rowRef = useRef<HTMLDivElement>(null)
+  return <div ref={rowRef} role="group" aria-label={report.provider} className="px-2 py-0.5 text-xs">
+    {header ?? <div className="flex items-center gap-2">
+      <span className="min-w-0 truncate text-ink-muted">{report.provider}</span>
+      {report.unavailable && <span className="ml-auto text-[11px] text-ink-faint">unavailable</span>}
+    </div>}
+    {report.windows.length > 0 && <Limits report={report} credits={credits} rowRef={rowRef} />}
   </div>
 }
 
@@ -73,42 +125,20 @@ function creditWindow(credits: readonly ApiCredit[]): ProviderUsageReport["windo
   return { id: "api", percent: Math.min(100, (100 * spent) / monthly), resets_in_minutes: Math.min(...renewals) }
 }
 
-function CreditLines({ credits }: { credits: readonly ApiCredit[] }) {
-  return <ul className="mb-1 px-2 text-[10px] text-ink-faint">
-    {credits.map((credit) => <li key={credit.account} className="truncate">
-      {credit.is_exhausted ? "API credits used up or key refused" : `API: about $${credit.spent_usd.toFixed(2)} of $${credit.monthly_usd} spent`}
-      {credits.length > 1 && ` · ${credit.account}`}
-    </li>)}
-  </ul>
-}
-
-/** Anthropic's row for the owner, with the Claude accounts and their resets. */
+/** Anthropic's row for the owner: the account in use stands beside the name and opens the menu of accounts. */
 function ClaudeRow({ report }: { report: ProviderUsageReport }) {
-  const [choosing, setChoosing] = useState(false)
-  // Held here, as the spent reset and its row may leave the report
-  const [outcome, setOutcome] = useState<ResetOutcome>()
   const credits = useQuietResource(claudeApiKeysResource, false) ?? []
-  usePolling(() => claudeApiKeysResource.load(), { intervalMs: REFRESH_INTERVAL_MS })
-  return <AccountRow
+  // Pi switches accounts by itself: read anew with every report, so the name fits the meters below it
+  usePolling(async () => { await Promise.allSettled([claudeAccountsResource.load(), claudeApiKeysResource.load()]) },
+    { intervalMs: REFRESH_INTERVAL_MS, restartKey: JSON.stringify(report) })
+  return <ProviderRow
     report={credits.length ? { ...report, windows: [...report.windows, creditWindow(credits)] } : report}
-    actions={<>
-      <button
-        aria-label="Claude accounts" aria-expanded={choosing} onClick={() => setChoosing((value) => !value)}
-        className={cn("rounded p-0.5 transition-opacity hover:text-ink", choosing
-          ? "text-ink"
-          : "text-ink-faint opacity-0 focus-visible:opacity-100 group-hover/row:opacity-100 [@media(hover:none)]:opacity-100")}
-      >
-        <UserRound className="h-3 w-3" />
-      </button>
-      {report.resets && <Zap aria-label="Limit reset available" className="h-3 w-3 text-ink" />}
-    </>}
-    nested={choosing && <ClaudeAccounts />}
-  >
-    {credits.length > 0 && <CreditLines credits={credits} />}
-    {report.resets && <ClaudeResets resets={report.resets} onOutcome={setOutcome} />}
-    {outcome?.failed && <ErrorText className="mb-1 px-2 text-[10px]">{outcome.text}</ErrorText>}
-    {outcome && !outcome.failed && <p role="status" className="mb-1 px-2 text-[10px] text-ink-faint">{outcome.text}</p>}
-  </AccountRow>
+    credits={credits}
+    header={<ClaudeAccountMenu resets={report.resets ?? []}>
+      <span className="shrink-0 text-ink-muted">{report.provider}</span>
+      {report.unavailable && <span className="shrink-0 text-[11px] text-ink-faint">unavailable</span>}
+    </ClaudeAccountMenu>}
+  />
 }
 
 const subscribeNothing = () => () => {}
@@ -146,25 +176,19 @@ export function ProviderUsage() {
   if (!isShown || (!failed && reports?.length === 0)) return null
 
   return <section aria-label="Provider usage" className="motion-fade-in group/usage mx-2 shrink-0 border-t border-divider/50 py-1">
-    <div className="relative flex h-6 items-center px-2">
+    <div className="relative flex h-6 items-center gap-2 px-2 text-xs">
       <button
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-w-0 flex-1 items-center justify-between gap-2 text-xs text-ink-subtle hover:text-ink"
+        className="flex min-w-0 flex-1 items-center justify-between gap-2 text-ink-subtle hover:text-ink"
       >
         <span className="font-medium">Usage</span>
         {(failed || reports == null) && <span className="text-ink-faint">{failed ? "unavailable" : "…"}</span>}
       </button>
-      <button
-        aria-label="Refresh usage" disabled={loading} onClick={() => void refresh()}
-        className="absolute left-12 top-0.5 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/usage:opacity-100 disabled:opacity-100"
-      >
+      <button aria-label="Refresh usage" disabled={loading} onClick={() => void refresh()} className={cn(HEADER_ACTION_CLASS, "left-12")}>
         <RefreshCw className={cn("h-3 w-3", loading && "animate-spin motion-reduce:animate-none")} />
       </button>
-      <button
-        aria-label="Usage dashboard" onClick={() => setDashboard(true)}
-        className="absolute left-[4.25rem] top-0.5 rounded p-1 text-ink-faint opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/usage:opacity-100"
-      >
+      <button aria-label="Usage dashboard" onClick={() => setDashboard(true)} className={cn(HEADER_ACTION_CLASS, "left-[4.25rem]")}>
         <BarChart3 className="h-3 w-3" />
       </button>
     </div>
@@ -173,6 +197,6 @@ export function ProviderUsage() {
     </FloatingWindow>}
     {open && <div className="max-h-48 space-y-1.5 overflow-y-auto">{(reports ?? []).map((report) => hostAccess && report.provider === "anthropic"
       ? <ClaudeRow key={report.provider} report={report} />
-      : <AccountRow key={report.provider} report={report} />)}</div>}
+      : <ProviderRow key={report.provider} report={report} />)}</div>}
   </section>
 }

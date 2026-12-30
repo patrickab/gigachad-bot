@@ -2,6 +2,15 @@
 
 # 2026-12-31
 
+## feat(sidebar): show usage as names and bars, details on demand
+
+*Interactive session*
+
+- The Usage panel in the sidebar is calmer: only provider names and their bars remain
+- Hover over the bars, or tap them, to see when each limit resets and your API credits
+- The Claude account in use stands beside "anthropic" and follows when gigachad switches accounts by itself
+- Click that account to switch, add or remove accounts, manage API keys or spend a saved limit reset
+
 ## feat(threads): add child sessions, limit resumes and preview picking
 
 *Interactive session*
