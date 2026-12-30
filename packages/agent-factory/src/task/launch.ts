@@ -15,7 +15,8 @@ import { appendFile, mkdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { compose } from "../agents/context-launcher.ts";
 import type { ContextPartRecord } from "../agents/agent-contexts.ts";
-import { taskMap, type DeliveredOverview } from "../agents/context-map.ts";
+import { taskMap } from "../agents/context-map.ts";
+import type { MapUseTarget } from "../agents/map-use.ts";
 import type { Settings, State, StoredSettings, TaskRole, ThinkingLevel, Tier } from "../answers.ts";
 import { git, mergeTrees, primaryCheckout, removeWorktree, worktreePath } from "../base/git.ts";
 import { inboxReadPath, lastFactoryState, readFactoryStates, readInboxOffset, takeInboxLine, withdrawInboxLine } from "./session-inbox.ts";
@@ -114,9 +115,9 @@ export async function createWorktree(exec: Exec, repo: string, name: string, bas
 
 /**
  * The coder's first message (`context-launcher.ts`): the map of the task's files, its contracts, the request under
- * `## Your task`, and the overviews it delivered. Built in the coder's session, so the map never goes into the task record.
+ * `## Your task`, and the map views it delivered. Built in the coder's session, so the map never goes into the task record.
  */
-export async function coderFirstMessage(payload: StartPayload, cwd: string): Promise<{ text: string; parts: ContextPartRecord[]; delivered: DeliveredOverview[] }> {
+export async function coderFirstMessage(payload: StartPayload, cwd: string): Promise<{ text: string; parts: ContextPartRecord[]; delivered: MapUseTarget[] }> {
   const map = await taskMap(cwd, payload.files ?? []);
   const composed = await compose(payload.role ?? "coder", { root: cwd, lane: payload.settings.lane, ...map.inputs, contracts: payload.prefix, request: payload.request });
   return { text: composed.first, parts: composed.parts.filter((part) => !part.stable), delivered: map.delivered };

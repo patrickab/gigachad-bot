@@ -1,10 +1,10 @@
 /**
- * Renders the repository index, map views, overviews and file usages as compact markdown for agents and people.
- * Imports and use counts are left out.
+ * Renders the repository index, map views, overviews and file usages as compact markdown for agents and people. A view
+ * shows what it holds, whatever its level; a line that names a directory shows its folder ID, except in an overview alone.
  */
 
 import { type TreeNode, renderTree } from "../../plugin-kit.ts";
-import { renderNote, stateMarker } from "../notes/render.ts";
+import { renderNote, renderWrittenNote, stateMarker } from "../notes/render.ts";
 import type { FileInterface } from "../notes/types.ts";
 import { isTestFile } from "../module-map/tree.ts";
 import { changeRowLine } from "../pages/page.ts";
@@ -14,6 +14,7 @@ import type { ExportUsage, FileUsage } from "../usage.ts";
 import type {
   DirectoryFull,
   DirectoryMapView,
+  DirectoryReference,
   DirectoryState,
   FileMapView,
   IndexDirectory,
@@ -58,8 +59,10 @@ function fileLabel(name: string, file: IndexFile): string {
   return `${labelled(name, fileDescriptor(file))}${entrySuffix(file)}`;
 }
 
-function directoryLabel(name: string, directory: IndexDirectory): string {
-  return labelled(name, directoryDescriptor(directory));
+const withId = (name: string, id: string): string => `${name} [${id}]`;
+
+function directoryLabel(directory: IndexDirectory): string {
+  return labelled(directoryAddress(directory), directoryDescriptor(directory));
 }
 
 function lastSegment(path: string): string {
@@ -68,6 +71,10 @@ function lastSegment(path: string): string {
 
 function directoryName(directory: DirectoryPath): string {
   return directory === ROOT_DIRECTORY ? ROOT_TITLE : `${directory}/`;
+}
+
+function directoryAddress({ path, id }: DirectoryReference): string {
+  return withId(directoryName(path), id);
 }
 
 /** `path` relative to the directory `top`, "" for `top` itself. */
@@ -85,8 +92,8 @@ function fileNode(file: IndexFile, top: DirectoryPath): TreeNode {
 }
 
 function indexNodes(directory: IndexDirectory, top: DirectoryPath): TreeNode[] {
-  const label = directory.path === top ? directoryName(top) : `${lastSegment(directory.path)}/`;
-  const directoryNode = { path: pathBelow(top, directory.path), label, descriptor: directoryDescriptor(directory) };
+  const name = directory.path === top ? directoryName(top) : `${lastSegment(directory.path)}/`;
+  const directoryNode = { path: pathBelow(top, directory.path), label: withId(name, directory.id), descriptor: directoryDescriptor(directory) };
   return [directoryNode, ...(directory.files ?? []).map((file) => fileNode(file, top))];
 }
 
@@ -132,15 +139,13 @@ function interfaceSection(heading: string, interfaces: readonly FileInterface[] 
 }
 
 function renderFileView(view: FileMapView): string {
-  const lines = view.full !== undefined ? [renderNote(view.full).trimEnd()] : fileViewLines(view);
-  lines.push(...interfaceSection("## Interfaces", view.interfaces));
-  return lines.join("\n");
+  const heading = `# ${fileLabel(withId(view.path, view.directoryId), view)}`;
+  return [heading, ...fileTextLines(view), ...interfaceSection("## Interfaces", view.interfaces)].join("\n");
 }
 
-function fileViewLines(view: FileMapView): string[] {
-  const lines = [`# ${fileLabel(view.path, view)}`];
-  if (view.description !== undefined) lines.push(view.description === null ? "No note." : view.description);
-  return lines;
+function fileTextLines({ full, status, note, carriedFrom }: FileMapView): string[] {
+  if (full !== undefined) return [renderNote(full)];
+  return note === undefined ? [] : [renderWrittenNote({ status, note, carriedFrom })];
 }
 
 function staleItem(reason: StaleReason): string {
@@ -153,11 +158,13 @@ function listSection(heading: string, items: string[]): string[] {
 
 function overviewLines(overview: Overview | null): string[] {
   if (overview === null) return ["No overview."];
-  const { version, author, time, stale, parts } = overview;
+  const { version, author, time, stale, parts, carriedFrom } = overview;
   const versionLine = `Version \`${version}\` by ${author.role} ${author.id} at ${time}`;
+  const carriedLines = carriedFrom === undefined ? [] : [`Carried from \`${carriedFrom}\`: the directory was renamed; a confirm stores the overview under its new path`];
   const staleLines = stale.length === 0 ? [] : ["Stale, written for other code (an earlier state or another branch). This tree differs from it in:", ...stale.map((reason) => `- ${staleItem(reason)}`)];
   return [
     versionLine,
+    ...carriedLines,
     ...staleLines,
     ...(parts.description === "" ? [] : ["", parts.description]),
     ...listSection("Boundaries", parts.boundaries),
@@ -170,22 +177,28 @@ export function renderOverview(directory: DirectoryPath, overview: Overview): st
   return `${[title, ...overviewLines(overview)].join("\n")}\n`;
 }
 
-function directoryFullLines(full: DirectoryFull, testDirectories: readonly string[] = []): string[] {
+const fileRows = (files: readonly IndexFile[]): string[] => files.map((file) => fileLabel(file.path, file));
+
+function directoryFullLines(full: DirectoryFull, testDirectories: readonly DirectoryReference[] = []): string[] {
   return [
     ...overviewLines(full.overview),
-    ...listSection("Subdirectories", full.subdirectories.map((child) => directoryLabel(`${child.path}/`, child))),
-    ...listSection("Files", full.files.map((file) => fileLabel(file.path, file))),
-    ...listSection("Test directories (left out of the map by rule, without notes)", testDirectories.map(directoryName)),
+    ...listSection("Subdirectories", full.subdirectories.map(directoryLabel)),
+    ...listSection("Files", fileRows(full.files)),
+    ...listSection("Test directories (left out of the map by rule, without notes)", testDirectories.map(directoryAddress)),
     ...listSection("Entry points", full.entryPoints),
+    ...listSection("Imports from", full.importsFrom.map(directoryAddress)),
+    ...listSection("Imported by", full.importedBy.map(directoryAddress)),
   ];
 }
 
+function directoryTextLines({ full, overview, files = [], testDirectories }: DirectoryMapView): string[] {
+  if (full !== undefined) return directoryFullLines(full, testDirectories);
+  if (overview === undefined) return fileRows(files).map((row) => `- ${row}`);
+  return [...overviewLines(overview), ...listSection("Files", fileRows(files))];
+}
+
 function renderDirectoryView(view: DirectoryMapView): string {
-  const lines = [`# ${directoryLabel(directoryName(view.path), view)}`];
-  if (view.full !== undefined) lines.push(...directoryFullLines(view.full, view.testDirectories));
-  else if (view.description !== undefined) lines.push(view.description ?? "No overview.");
-  lines.push(...interfaceSection("Interfaces:", view.interfaces));
-  return lines.join("\n");
+  return [`# ${directoryLabel(view)}`, ...directoryTextLines(view), ...interfaceSection("Interfaces:", view.interfaces)].join("\n");
 }
 
 function testFileLabel(file: TestDirectoryFile): string {
@@ -193,12 +206,13 @@ function testFileLabel(file: TestDirectoryFile): string {
 }
 
 function renderTestFileView(view: TestFileView): string {
-  return [`# ${testFileLabel(view)}`, "Test file: the map leaves tests out by rule, so it holds no note of it."].join("\n");
+  const heading = `# ${labelled(withId(view.path, view.directoryId), view.summary ?? "")}`;
+  return [heading, "Test file: the map leaves tests out by rule, so it holds no note of it."].join("\n");
 }
 
 function renderTestDirectoryView(view: TestDirectoryView): string {
   return [
-    `# ${directoryName(view.path)}`,
+    `# ${directoryAddress(view)}`,
     "Test directory: the map leaves tests out by rule, so it holds no overview or notes of them.",
     ...listSection("Shared helpers", view.helpers.map(testFileLabel)),
     "",

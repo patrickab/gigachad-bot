@@ -3,11 +3,9 @@
  *
  * A damaged log fails with `store_malformed`; a read creates nothing.
  */
-import { readdir } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
-import { Log, ifMissing, line, lines, record, text, type Action, type Item } from "../../plugin-kit.ts";
-import { recordFileRead } from "../file-reads.ts";
-import { appendToStoreLog, readStoreLog, type ResolvedStore } from "../store.ts";
+import { join } from "node:path";
+import { Log, line, lines, record, text, type Action, type Item } from "../../plugin-kit.ts";
+import { appendToStoreLog, LOG_EXTENSION, readStoreLog, storeLogNames, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
 import { NOTE_LISTS } from "./render.ts";
 import type { ContentHash, FileNote } from "./types.ts";
@@ -35,7 +33,6 @@ export interface NoteAppend {
 }
 
 const NOTES_DIRECTORY = "notes";
-const LOG_EXTENSION = ".jsonl";
 
 const NOTE_TEXT_PARTS = ["summary", "description", ...NOTE_LISTS.map(([, list]) => list), "entry"] as const;
 
@@ -110,7 +107,7 @@ export function noteContentOf({ note }: StoredNote): NoteContent {
 
 const CONFIRMATION_TEXT = Object.fromEntries(NOTE_TEXT_PARTS.map((part) => [part, null]));
 
-function isSameText(first: NoteContent, second: NoteContent): boolean {
+export function isSameText(first: NoteContent, second: NoteContent): boolean {
   return NOTE_TEXT_PARTS.every((part) => JSON.stringify(first[part]) === JSON.stringify(second[part]));
 }
 
@@ -150,22 +147,9 @@ export async function latestNotes(store: ResolvedStore, paths: readonly string[]
   return notesForContents(await versionsOfNotes(store, paths), new Map());
 }
 
-/** Every path a note is stored under. */
-async function notedPaths(store: ResolvedStore): Promise<string[]> {
-  const notesDirectory = join(store.directory, NOTES_DIRECTORY);
-  recordFileRead(notesDirectory);
-  const entries = await ifMissing(readdir(notesDirectory, { recursive: true, withFileTypes: true }), []);
-  const directories = entries.filter((entry) => entry.isDirectory());
-  for (const directory of directories) recordFileRead(join(directory.parentPath, directory.name));
-  const logEntries = entries.filter((entry) => entry.isFile() && entry.name.endsWith(LOG_EXTENSION));
-  return logEntries
-    .map((entry) => relative(notesDirectory, join(entry.parentPath, entry.name)).split(sep).join("/"))
-    .map((logPath) => logPath.slice(0, -LOG_EXTENSION.length));
-}
-
 /** The latest version of every note stored under a path not in `files`. */
 export async function orphanNotes(store: ResolvedStore, files: ReadonlySet<string>): Promise<StoredNote[]> {
-  const loggedPaths = await notedPaths(store);
+  const loggedPaths = await storeLogNames(store, NOTES_DIRECTORY);
   const orphanPaths = loggedPaths.filter((path) => !files.has(path)).sort();
   const latestOfOrphans = await latestNotes(store, orphanPaths);
   return [...latestOfOrphans.values()];

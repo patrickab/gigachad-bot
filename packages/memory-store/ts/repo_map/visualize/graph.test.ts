@@ -23,9 +23,9 @@ const snapshot: RepositorySnapshot = {
     fileView("src/lib/c.ts", ["src/lib/b.ts"], ["src/a.ts"]),
   ],
   directories: [
-    { path: "", overview: null },
-    { path: "src", overview: overview("About src.", "More lines.") },
-    { path: "src/lib", overview: overview("About lib.", "", [{ kind: "file_added", path: "src/lib/c.ts" }]) },
+    { path: "", id: "e", overview: null },
+    { path: "src", id: "2", overview: overview("About src.", "More lines.") },
+    { path: "src/lib", id: "a", overview: overview("About lib.", "", [{ kind: "file_added", path: "src/lib/c.ts" }]) },
   ],
   interfaces: [],
   diagnostics: { parseErrorFiles: [] },
@@ -134,9 +134,9 @@ test("graphOf gives another document when only a note's text changes", () => {
 });
 
 test("viewRequestOf asks for the full view of a file, a directory and the root by node id", () => {
-  expect(viewRequestOf("src/a.ts")).toEqual({ files: ["src/a.ts"], detail: "full" });
-  expect(viewRequestOf("src/lib/")).toEqual({ directories: ["src/lib"], detail: "full" });
-  expect(viewRequestOf("/")).toEqual({ directories: [""], detail: "full" });
+  expect(viewRequestOf("src/a.ts")).toEqual({ kind: "file", path: "src/a.ts", detail: "full" });
+  expect(viewRequestOf("src/lib/")).toEqual({ kind: "directory", path: "src/lib", detail: "full" });
+  expect(viewRequestOf("/")).toEqual({ kind: "directory", path: "", detail: "full" });
 });
 
 function createCommittedRepository(): string {
@@ -169,7 +169,7 @@ test("a directory has the summary of the map views, its page holds the whole ove
 
   const reader = createRepositoryReader(store.root);
   const graph = (await reader.graph("repo")).graph!;
-  const [view] = await readMapViews(repositoryDir, { directories: ["src"], detail: "summary" }, store);
+  const [view] = await readMapViews(repositoryDir, [{ kind: "directory", path: "src", detail: "short" }], store);
   const page = await reader.page("repo", "src/");
   const searchIndex = await reader.searchIndex("repo");
 

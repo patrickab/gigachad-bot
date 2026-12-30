@@ -5,14 +5,24 @@
 import { languageOf } from "../analysis/index.ts";
 import { paragraphLine } from "../module-map/module-lines.ts";
 import { isTestFile, type ModuleTree } from "../module-map/tree.ts";
-import { noteStates, readHeaders, readNotesWithInterfaces } from "../notes/read.ts";
-import { readDirectories, readModuleTree, readRepository } from "../notes/snapshot.ts";
-import type { FileEntry, FileInterface, FileView, NoteRead, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
+import { noteStates, readContentHashes, readHeaders, readNotesWithInterfaces } from "../notes/read.ts";
+import { folderIdsOfTree, readDirectories, readModuleTree, readRepository } from "../notes/snapshot.ts";
+import type {
+  ContentHash,
+  DirectoryView,
+  FileEntry,
+  FileInterface,
+  FileView,
+  NoteRead,
+  NotesReadOptions,
+  RepositorySnapshot,
+} from "../notes/types.ts";
 import { compareCodeUnits, directoriesAbove, isBelow, parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import type { DirectoryPath, Overview } from "../types.ts";
 import type {
   DirectoryFull,
   DirectoryMapView,
+  DirectoryReference,
   DirectoryState,
   FileMapView,
   IndexDirectory,
@@ -27,6 +37,8 @@ import type {
 } from "./types.ts";
 
 type DirectoriesOnly = Pick<RepositorySnapshot, "directories">;
+type DirectoriesAndFiles = DirectoriesOnly & { files: readonly FileEntry[] };
+type TreeOptions = NotesReadOptions & { tree: ModuleTree };
 
 export async function readRepositoryIndex(
   repositoryDir: string,
@@ -37,62 +49,93 @@ export async function readRepositoryIndex(
   return repositoryIndexOf(await readRepository(repositoryDir, readOptions), { files });
 }
 
-/** One entry per requested path, in request order. */
-export async function readMapViews(repositoryDir: string, request: MapViewRequest, options: NotesReadOptions = {}): Promise<MapViewEntry[]> {
-  const entries = await readMappedViews(repositoryDir, request, options);
-  return withTestViews(repositoryDir, request, entries, options);
-}
-
-/** The views of what the map holds; every other path is unknown. */
-async function readMappedViews(repositoryDir: string, request: MapViewRequest, options: NotesReadOptions): Promise<MapViewEntry[]> {
-  if ("directories" in request) return readDirectoryViews(repositoryDir, request.directories, request.detail, options);
-  if (request.detail === "full") return readFullFileViews(repositoryDir, request.files, options);
-  return readFileViews(repositoryDir, request.files, request.detail, options);
-}
-
-async function readDirectoryViews(
+/** One entry per request, in request order, all from one tree; only a `full` request costs the analysis of the whole tree. */
+export async function readMapViews(
   repositoryDir: string,
-  directories: string[],
-  detail: MapDetail,
-  options: NotesReadOptions,
+  requests: readonly MapViewRequest[],
+  options: NotesReadOptions = {},
 ): Promise<MapViewEntry[]> {
-  if (detail === "full") {
+  const tree = await readModuleTree(repositoryDir, options.commit);
+  const treeOptions = { ...options, tree };
+  const folderIds = folderIdsOfTree(tree);
+  const mappedRequests = mappedRequestsOf(requests, tree);
+  const read = await readRequested(repositoryDir, mappedRequests, treeOptions);
+  const testTree = testTreeOf(tree);
+  const testViewOf = await readTestViewer(repositoryDir, requests, testTree, folderIds, treeOptions);
+
+  return requests.map((request) => {
+    if (!mappedRequests.has(request)) return testViewOf(request);
+    if (request.kind === "file") return requestedFileViewOf(read, request, folderIds.get(parentDirectoryOf(request.path))!);
+    // `readRequested` answers a full request with the whole snapshot
+    const view = directoryMapViewOf(read.map as RepositorySnapshot, request.path, request.detail);
+    const isFullDirectory = view.kind === "directory" && request.detail === "full";
+    return isFullDirectory ? withTestDirectoriesNamed(view, testTree, folderIds) : view;
+  });
+}
+
+/** Those of `requests` whose path is a file or directory of the map. */
+function mappedRequestsOf(requests: readonly MapViewRequest[], { paths }: ModuleTree): ReadonlySet<MapViewRequest> {
+  const treePaths = new Set(paths);
+  const isMapped = ({ kind, path }: MapViewRequest): boolean => {
+    if (kind === "directory") return path === ROOT_DIRECTORY || treePaths.has(`${path}/`);
+    return !path.endsWith("/") && treePaths.has(path);
+  };
+  return new Set(requests.filter(isMapped));
+}
+
+/** What the views of some requests are computed from. */
+interface RequestedRead {
+  /** The whole snapshot when a directory is requested at full, else the directories and files the requests need. */
+  map: RepositorySnapshot | DirectoriesAndFiles;
+  /** Holds every file requested at full. */
+  noteReads: ReadonlyMap<string, NoteRead>;
+  /** Holds every row of the files requested at full. */
+  interfaces: readonly FileInterface[];
+}
+
+/** The cheapest read that answers all of `requests`, whose paths the map holds. */
+async function readRequested(repositoryDir: string, requests: ReadonlySet<MapViewRequest>, options: TreeOptions): Promise<RequestedRead> {
+  const directoryRequests = [...requests].filter(({ kind }) => kind === "directory");
+  const fileRequests = [...requests].filter(({ kind }) => kind === "file");
+  const fullFiles = fileRequests.filter(({ detail }) => detail === "full").map(({ path }) => path);
+
+  if (directoryRequests.some(({ detail }) => detail === "full")) {
     const snapshot = await readRepository(repositoryDir, options);
-    return directories.map((directory) => directoryMapViewOf(snapshot, directory, detail));
+    const contentHashes = await readContentHashes(repositoryDir, fullFiles, options);
+    return { map: snapshot, noteReads: noteReadsOf(snapshot, contentHashes), interfaces: snapshot.interfaces };
   }
-  const read = await readDirectories(repositoryDir, options);
-  return directories.map((directory) => directoryMapViewOf(read, directory, detail));
+
+  const directories = directoryRequests.length === 0 ? [] : (await readDirectories(repositoryDir, options)).directories;
+  const filePaths = [...fileRequests.map(({ path }) => path), ...filesOfShortDirectories(directoryRequests, options.tree)];
+  if (fullFiles.length === 0) {
+    const files = filePaths.length === 0 ? [] : await noteStates(repositoryDir, filePaths, options);
+    return { map: { directories, files }, noteReads: new Map(), interfaces: [] };
+  }
+  const { notes, interfaces } = await readNotesWithInterfaces(repositoryDir, filePaths, options);
+  return { map: { directories, files: [...notes.values()] }, noteReads: notes, interfaces };
 }
 
-async function readFullFileViews(repositoryDir: string, paths: string[], options: NotesReadOptions): Promise<MapViewEntry[]> {
-  const { notes, interfaces } = await readNotesWithInterfaces(repositoryDir, paths, options);
-  return paths.map((path) => {
-    const noteRead = notes.get(path);
-    return noteRead === undefined ? unknownPath(path) : fullFileMapViewOf(noteRead, interfaces);
-  });
+function noteReadsOf(snapshot: RepositorySnapshot, contentHashes: ReadonlyMap<string, ContentHash | null>): Map<string, NoteRead> {
+  const files = snapshot.files.filter(({ path }) => contentHashes.has(path));
+  return new Map(files.map((file) => [file.path, { ...file, contentHash: contentHashes.get(file.path)! }] as const));
 }
 
-export function fullFileMapViewOf(noteRead: NoteRead, interfaces: readonly FileInterface[]): FileMapView {
-  return { ...fileMapViewOf(noteRead, "description"), full: noteRead, interfaces: interfacesOfFile(interfaces, noteRead.path) };
+function filesOfShortDirectories(directoryRequests: readonly MapViewRequest[], { paths }: ModuleTree): string[] {
+  const shortDirectories = new Set(directoryRequests.filter(({ detail }) => detail === "short").map(({ path }) => path));
+  return paths.filter((path) => !path.endsWith("/") && shortDirectories.has(parentDirectoryOf(path)));
 }
 
-async function readFileViews(
-  repositoryDir: string,
-  paths: string[],
-  detail: Exclude<MapDetail, "full">,
-  options: NotesReadOptions): Promise<MapViewEntry[]> {
-  const entries = await noteStates(repositoryDir, paths, options);
-  const entriesByPath = new Map(entries.map((entry) => [entry.path, entry] as const));
-  return paths.map((path) => {
-    const entry = entriesByPath.get(path);
-    return entry === undefined ? unknownPath(path) : fileMapViewOf(entry, detail);
-  });
+function requestedFileViewOf({ map, noteReads, interfaces }: RequestedRead, { path, detail }: MapViewRequest, directoryId: string): FileMapView {
+  if (detail === "full") return { ...fullFileViewOf(noteReads.get(path)!, interfaces), directoryId };
+  const entry = map.files.find((file) => file.path === path)!;
+  const view: FileMapView = { kind: "file", ...indexFileOf(entry), directoryId };
+  if (detail === "short") return view;
+  const { note, carriedFrom } = entry;
+  return carriedFrom === undefined ? { ...view, note } : { ...view, note, carriedFrom };
 }
 
-function fileMapViewOf(entry: FileEntry, detail: Exclude<MapDetail, "full">): FileMapView {
-  const view: FileMapView = { kind: "file", ...indexFileOf(entry) };
-  if (detail === "summary") return view;
-  return { ...view, description: entry.note?.description ?? null };
+export function fullFileViewOf(noteRead: NoteRead, interfaces: readonly FileInterface[]): Omit<FileMapView, "directoryId"> {
+  return { kind: "file", ...indexFileOf(noteRead), full: noteRead, interfaces: interfacesOfFile(interfaces, noteRead.path) };
 }
 
 /** The test files a tree leaves out of the map and the folders left out that hold some, both sorted. */
@@ -108,60 +151,42 @@ function testTreeOf({ excluded }: ModuleTree): TestTree {
   return { files: new Set(files), directories: new Set(directoriesOfFiles.sort()) };
 }
 
-/** `entries` with a view of each unknown test path, and the test directories of each directory read at full. */
-async function withTestViews(
+/** Answers a request for a path the map does not hold: the view of a test path, else unknown. Reads what `requests` need for it. */
+async function readTestViewer(
   repositoryDir: string,
-  request: MapViewRequest,
-  entries: MapViewEntry[],
-  options: NotesReadOptions,
-): Promise<MapViewEntry[]> {
-  const isFullDirectoryRead = "directories" in request && request.detail === "full";
-  const isAnyPathUnknown = entries.some((entry) => entry.kind === "unknown");
-  if (!isFullDirectoryRead && !isAnyPathUnknown) return entries;
-  const testTree = testTreeOf(await readModuleTree(repositoryDir, options.commit));
-  if ("files" in request) return withTestFileViews(repositoryDir, entries, testTree, options);
-  return withTestDirectoryViews(repositoryDir, entries, testTree, request.detail, options);
-}
-
-async function withTestFileViews(
-  repositoryDir: string,
-  entries: MapViewEntry[],
+  requests: readonly MapViewRequest[],
   testTree: TestTree,
-  options: NotesReadOptions,
-): Promise<MapViewEntry[]> {
-  const isTestFileEntry = (entry: MapViewEntry) => entry.kind === "unknown" && testTree.files.has(entry.path);
-  const paths = entries.filter(isTestFileEntry).map((entry) => entry.path);
-  const describe = await readTestFileDescriber(repositoryDir, paths, options);
-  return entries.map((entry) => (isTestFileEntry(entry) ? { kind: "test-file", ...describe(entry.path) } : entry));
-}
+  folderIds: ReadonlyMap<DirectoryPath, string>,
+  options: TreeOptions,
+): Promise<(request: MapViewRequest) => MapViewEntry> {
+  const listedFiles = requests.flatMap((request) => testFilesListedFor(request, testTree));
+  const describe = await readTestFileDescriber(repositoryDir, listedFiles, options);
 
-async function withTestDirectoryViews(
-  repositoryDir: string,
-  entries: MapViewEntry[],
-  testTree: TestTree,
-  detail: MapDetail,
-  options: NotesReadOptions,
-): Promise<MapViewEntry[]> {
-  const isTestDirectoryEntry = (entry: MapViewEntry) => entry.kind === "unknown" && testTree.directories.has(entry.path);
-  const contents = new Map(
-    entries.filter(isTestDirectoryEntry).map((entry) => [entry.path, testDirectoryContentsOf(testTree, entry.path)] as const),
-  );
-  const listedPaths = [...contents.values()].flatMap(({ helpers, ownFiles }) => (detail === "full" ? [...helpers, ...ownFiles] : helpers));
-  const describe = await readTestFileDescriber(repositoryDir, listedPaths, options);
-
-  return entries.map((entry): MapViewEntry => {
-    if (entry.kind === "directory" && detail === "full") return withTestDirectoriesNamed(entry, testTree);
-    const content = contents.get(entry.path);
-    if (content === undefined) return entry;
-    const { helpers, ownFiles, testFileCount } = content;
-    const view: TestDirectoryView = { kind: "test-directory", path: entry.path, helpers: helpers.map(describe), testFileCount };
+  return ({ kind, path, detail }) => {
+    if (kind === "file") {
+      if (!testTree.files.has(path)) return unknownPath(path);
+      return { kind: "test-file", ...describe(path), directoryId: folderIds.get(parentDirectoryOf(path))! };
+    }
+    if (!testTree.directories.has(path)) return unknownPath(path);
+    const { helpers, ownFiles, testFileCount } = testDirectoryContentsOf(testTree, path);
+    const id = folderIds.get(path)!;
+    const view: TestDirectoryView = { kind: "test-directory", path, id, helpers: helpers.map(describe), testFileCount };
     return detail === "full" ? { ...view, testFiles: ownFiles.map(describe) } : view;
-  });
+  };
 }
 
-function withTestDirectoriesNamed(view: DirectoryMapView, testTree: TestTree): DirectoryMapView {
-  const testDirectories = [...testTree.directories].filter((directory) => parentDirectoryOf(directory) === view.path);
-  return testDirectories.length === 0 ? view : { ...view, testDirectories };
+/** The test files whose header lines the view of `request` shows. */
+function testFilesListedFor({ kind, path, detail }: MapViewRequest, testTree: TestTree): string[] {
+  if (kind === "file") return testTree.files.has(path) ? [path] : [];
+  if (!testTree.directories.has(path)) return [];
+  const { helpers, ownFiles } = testDirectoryContentsOf(testTree, path);
+  return detail === "full" ? [...helpers, ...ownFiles] : helpers;
+}
+
+function withTestDirectoriesNamed(view: DirectoryMapView, testTree: TestTree, folderIds: ReadonlyMap<DirectoryPath, string>): DirectoryMapView {
+  const paths = [...testTree.directories].filter((directory) => parentDirectoryOf(directory) === view.path);
+  if (paths.length === 0) return view;
+  return { ...view, testDirectories: paths.map((path) => ({ path, id: folderIds.get(path)! })) };
 }
 
 function testDirectoryContentsOf(testTree: TestTree, directory: DirectoryPath) {
@@ -184,7 +209,7 @@ async function readTestFileDescriber(
   paths: string[],
   options: NotesReadOptions,
 ): Promise<(path: string) => TestDirectoryFile> {
-  const headers = await readHeaders(repositoryDir, { ...options, tree: { paths, excluded: [] } });
+  const headers = paths.length === 0 ? new Map<string, string | null>() : await readHeaders(repositoryDir, { ...options, tree: { paths, excluded: [] } });
   return (path) => {
     const header = headers.get(path) ?? null;
     return { path, summary: header === null ? null : paragraphLine(header) };
@@ -200,7 +225,7 @@ export function repositoryIndexOf(read: DirectoriesOnly, options: { files: false
 export function repositoryIndexOf(snapshot: RepositorySnapshot, options: { files: boolean }): RepositoryIndex;
 export function repositoryIndexOf(read: DirectoriesOnly, options: { files: boolean }): RepositoryIndex {
   const directories = read.directories.map((directory): IndexDirectory => {
-    const indexDirectory = indexDirectoryOf(directory.path, directory.overview);
+    const indexDirectory = indexDirectoryOf(directory);
     if (!options.files) return indexDirectory;
     return { ...indexDirectory, files: ownFilesOf(read as RepositorySnapshot, directory.path).map(indexFileOf) };
   });
@@ -212,23 +237,18 @@ export function subtreeIndexOf(index: RepositoryIndex, directory: DirectoryPath)
   return directories.length === 0 ? unknownPath(directory) : { directories };
 }
 
-export function directoryMapViewOf(
-  read: DirectoriesOnly,
-  directory: string,
-  detail: Exclude<MapDetail, "full">,
-): DirectoryMapView | UnknownMapPath;
+export function directoryMapViewOf(read: DirectoriesOnly, directory: string, detail: "reduced"): DirectoryMapView | UnknownMapPath;
 export function directoryMapViewOf(snapshot: RepositorySnapshot, directory: string, detail: MapDetail): DirectoryMapView | UnknownMapPath;
 export function directoryMapViewOf(read: DirectoriesOnly, directory: string, detail: MapDetail): DirectoryMapView | UnknownMapPath {
   const directoryView = read.directories.find((candidate) => candidate.path === directory);
   if (directoryView === undefined) return unknownPath(directory);
   const { overview } = directoryView;
-  const view: DirectoryMapView = { kind: "directory", ...indexDirectoryOf(directory, overview) };
-  if (detail === "summary") return view;
-  const description = overview?.parts.description ?? null;
-  if (detail === "description") return { ...view, description };
+  const view: DirectoryMapView = { kind: "directory", ...indexDirectoryOf(directoryView) };
+  if (detail === "reduced") return { ...view, overview };
   const snapshot = read as RepositorySnapshot;
+  if (detail === "short") return { ...view, files: ownFilesOf(snapshot, directory).map(indexFileOf) };
   const full = directoryFullOf(snapshot, directory, overview);
-  return { ...view, description, full, interfaces: interfacesOfDirectory(snapshot.interfaces, directory) };
+  return { ...view, full, interfaces: interfacesOfDirectory(snapshot.interfaces, directory) };
 }
 
 /** Most imported first, then by name. */
@@ -265,7 +285,7 @@ function compareInterfaces(left: FileInterface, right: FileInterface): number {
 function directoryFullOf(snapshot: RepositorySnapshot, directory: DirectoryPath, overview: Overview | null): DirectoryFull {
   const subdirectories = snapshot.directories
     .filter((candidate) => candidate.path !== ROOT_DIRECTORY && parentDirectoryOf(candidate.path) === directory)
-    .map((child) => indexDirectoryOf(child.path, child.overview));
+    .map(indexDirectoryOf);
   const ownFiles = ownFilesOf(snapshot, directory);
   const entryPoints = ownFiles.filter((file) => file.note?.entry !== undefined).map((file) => file.path);
   const subtreeFiles = snapshot.files.filter((file) => isBelow(directory, file.path));
@@ -274,18 +294,20 @@ function directoryFullOf(snapshot: RepositorySnapshot, directory: DirectoryPath,
     subdirectories,
     files: ownFiles.map(indexFileOf),
     entryPoints,
-    importsFrom: outsideDirectoriesOf(subtreeFiles.flatMap((file) => file.imports), directory),
-    importedBy: outsideDirectoriesOf(subtreeFiles.flatMap((file) => file.importedBy), directory),
+    importsFrom: outsideDirectoriesOf(snapshot, subtreeFiles.flatMap((file) => file.imports), directory),
+    importedBy: outsideDirectoriesOf(snapshot, subtreeFiles.flatMap((file) => file.importedBy), directory),
   };
 }
 
-function outsideDirectoriesOf(paths: readonly string[], directory: DirectoryPath): DirectoryPath[] {
-  const outsidePaths = paths.filter((path) => !isBelow(directory, path));
-  return [...new Set(outsidePaths.map(parentDirectoryOf))].sort();
+/** The directories directly holding those of `files` that lie outside `directory`, in the snapshot's order. */
+function outsideDirectoriesOf(snapshot: DirectoriesOnly, files: readonly string[], directory: DirectoryPath): DirectoryReference[] {
+  const outsideFiles = files.filter((path) => !isBelow(directory, path));
+  const outsideDirectories = new Set(outsideFiles.map(parentDirectoryOf));
+  return snapshot.directories.filter(({ path }) => outsideDirectories.has(path)).map(({ path, id }) => ({ path, id }));
 }
 
-function indexDirectoryOf(path: DirectoryPath, overview: Overview | null): IndexDirectory {
-  return { path, state: directoryStateOf(overview), summary: overview?.parts.summary ?? null };
+function indexDirectoryOf({ path, id, overview }: DirectoryView): IndexDirectory {
+  return { path, id, state: directoryStateOf(overview), summary: overview?.parts.summary ?? null };
 }
 
 function indexFileOf(entry: FileEntry): IndexFile {

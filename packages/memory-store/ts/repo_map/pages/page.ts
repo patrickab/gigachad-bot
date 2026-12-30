@@ -23,7 +23,7 @@ import {
 import {
   appendConfirm,
   appendOverview,
-  overviewVersions,
+  overviewVersionsInTree,
   versionForBaseline,
   type AppendResult,
   type Baseline,
@@ -142,12 +142,6 @@ export function overviewsForTree(
   return overviews;
 }
 
-/** The overviews shown for a directory and everything below it, at its commit. */
-async function overviewsAt({ directory, tree, headers }: DirectoryAt, store: ResolvedStore): Promise<Map<DirectoryPath, StoredOverview>> {
-  const versionsByDirectory = await overviewVersions(store, directoriesFrom(tree, directory));
-  return overviewsForTree(tree, headers, versionsByDirectory);
-}
-
 function overviewOf(stored: StoredOverview, pageBaselineNow: Baseline): Overview {
   return {
     text: renderPartsText(stored.parts),
@@ -155,6 +149,7 @@ function overviewOf(stored: StoredOverview, pageBaselineNow: Baseline): Overview
     version: stored.version,
     author: stored.author,
     time: stored.time,
+    ...(stored.carriedFrom === undefined ? {} : { carriedFrom: stored.carriedFrom }),
     stale: staleReasons(stored.baseline, pageBaselineNow),
   };
 }
@@ -277,10 +272,13 @@ async function storeVersion(
   directoryAt: DirectoryAt,
   append: (store: ResolvedStore, version: VersionAppend) => Promise<AppendResult>,
 ): Promise<WriteResult> {
-  const { directory, base, author } = request;
-  const store = await resolveStore(request.repositoryDir, { store: request.store, root: request.root });
-  const baseline = baselineOf(directoryAt, await overviewsAt(directoryAt, store));
-  const result = await append(store, { directory, base, author, baseline });
+  const { repositoryDir, directory, base, author } = request;
+  const { tree, headers, commit } = directoryAt;
+  const store = await resolveStore(repositoryDir, { store: request.store, root: request.root });
+  const versionsByDirectory = await overviewVersionsInTree(repositoryDir, store, tree, directoriesFrom(tree, directory), commit);
+  const baseline = baselineOf(directoryAt, overviewsForTree(tree, headers, versionsByDirectory));
+  const shownVersions = versionsByDirectory.get(directory);
+  const result = await append(store, { directory, base, author, baseline, shownVersions });
   if (!result.ok) return { ok: false, reason: "stale_base", current: overviewOf(result.current, baseline) };
   return { ok: true, overview: overviewOf(result.stored, baseline) };
 }

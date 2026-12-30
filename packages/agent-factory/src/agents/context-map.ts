@@ -3,11 +3,11 @@
  * they deliver for the map-use log (`deliveredUses`, `map-use.ts`; the index counts as no delivery):
  * - `goalMap` (orchestrator, architect): the index of directories only, and views chosen by the goal; its
  *   `full` views hold the interface lists unless the caller leaves them out, as the orchestrator does:
- *   - findings named by number with file evidence: `description` views, within a token budget, of the directories named
+ *   - findings named by number with file evidence: `reduced` views, within a token budget, of the directories named
  *     outside the Constraints sections, then of the evidence
- *   - else `full` views of the directories named outside Constraints, `description` views of those only named there
+ *   - else `full` views of the directories named outside Constraints, `reduced` views of those only named there
  * - `goalNamesMapDirectory`: whether a goal names any directory, Constraints included; the orchestrator's model tier depends on it
- * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `description` views of the task's
+ * - `taskMap` (coder, documenter, reviewer, scout): the index of directories only, the `reduced` views of the task's
  *   directories, and the repository owner's writer instructions for file notes (only the scout's context takes them);
  *   an overview a scout may write is shown whole, with the version a write names
  * - A map or instructions that cannot be read never fail a launch: the part names the error
@@ -39,14 +39,12 @@ import {
 } from "memory-store/repo-map";
 import type { MapAgentView, MapPartKind, MapViewPart, MapViewRole } from "../answers.ts";
 import { estimatedTokens } from "./agent-contexts.ts";
-import type { AgentRole } from "./agent-roles.ts";
 import type { ContextInput } from "./context-launcher.ts";
-import { directoryOverviewState, type MapUse, type OverviewState } from "./map-use.ts";
+import { mapTextState, type MapUse, type MapUser, type MapUseTarget } from "./map-use.ts";
 import { errorText } from "../base/util.ts";
 
-export type DeliveredOverview = { directory: string; overview: OverviewState };
-/** The map parts of a launch context and the overviews they hold. */
-export type MapContext = { inputs: Partial<Record<ContextInput, string>>; delivered: DeliveredOverview[] };
+/** The map parts of a launch context and the views they hold. */
+export type MapContext = { inputs: Partial<Record<ContextInput, string>>; delivered: MapUseTarget[] };
 
 const ROOT_DIRECTORY: DirectoryPath = "";
 /** The most the views of a goal with findings take together. */
@@ -59,8 +57,8 @@ const CONSTRAINTS_HEADING = /^#{1,6}[ \t]+Constraints[ \t]*$/im;
 const FINDING_LOG = /[\w.-]+\/explorations\/[\w.-]*[\w-]/;
 
 /** The `delivered` lines of a launch context's map, for `recordMapUse`. */
-export function deliveredUses(delivered: readonly DeliveredOverview[], role: AgentRole, session: string): MapUse[] {
-  return delivered.map((overview) => ({ kind: "delivered", role, session, ...overview }));
+export function deliveredUses(delivered: readonly MapUseTarget[], user: MapUser): MapUse[] {
+  return delivered.map((view) => ({ kind: "delivered", ...user, ...view }));
 }
 
 type MapReadOptions = StoreOptions & { commit: string };
@@ -81,9 +79,9 @@ function nearestMapDirectory(directory: DirectoryPath, mapDirectories: ReadonlyS
   return candidate;
 }
 
-/** The `description` views of `directories`, each a directory of `read`. */
-function descriptionViewsOf(read: Pick<DirectoriesRead, "directories">, directories: readonly DirectoryPath[]): DirectoryMapView[] {
-  return directories.map((directory) => directoryMapViewOf(read, directory, "description") as DirectoryMapView);
+/** The `reduced` views of `directories`, each a directory of `read`. */
+function reducedViewsOf(read: Pick<DirectoriesRead, "directories">, directories: readonly DirectoryPath[]): DirectoryMapView[] {
+  return directories.map((directory) => directoryMapViewOf(read, directory, "reduced") as DirectoryMapView);
 }
 
 /** The `full` views of `directories`, each a directory of `snapshot`. */
@@ -93,12 +91,16 @@ function fullViewsOf(snapshot: RepositorySnapshot, directories: readonly Directo
 
 const withoutInterfaceLists = (views: readonly DirectoryMapView[]): DirectoryMapView[] => views.map((view) => ({ ...view, interfaces: undefined }));
 
-/** The index and the views rendered, with the overviews the views deliver. */
+/** What a launch context delivers with `view`; one shown without its interface lists counts as full. */
+function deliveredView({ path, state, full }: DirectoryMapView): MapUseTarget {
+  return { target: "directory", path, level: full === undefined ? "reduced" : "full", state: mapTextState(state) };
+}
+
+/** The index and the views rendered, with what the views deliver. */
 function mapContext(index: RepositoryIndex, views: DirectoryMapView[], mapViews = renderMapViews(views)): MapContext {
   const mapIndex = renderRepositoryIndex(index);
   if (views.length === 0) return { inputs: { mapIndex }, delivered: [] };
-  const delivered = views.map((view) => ({ directory: view.path, overview: directoryOverviewState(view.state) }));
-  return { inputs: { mapIndex, mapViews }, delivered };
+  return { inputs: { mapIndex, mapViews }, delivered: views.map(deliveredView) };
 }
 
 /** The `views` rendered; a directory of `writableDirectories` that has an overview shows it as a refused write does. */
@@ -127,7 +129,7 @@ async function writerInstructionsInput(dir: string): Promise<string | undefined>
 
 /**
  * The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories
- * and the `description` views of the task's directories; and the writer instructions.
+ * and the `reduced` views of the task's directories; and the writer instructions.
  * - A path's directory: itself when it ends in `/` or is a directory, else its dirname; then its nearest ancestor that
  *   is a directory of the map, so a folder the task creates counts as its existing parent
  * - `writableDirectories` (a scout's): their overviews are shown whole, with version and stale reasons
@@ -153,7 +155,7 @@ async function taskDirectoriesMap(
       return nearestMapDirectory(isDirectory ? trimmed : parentOf(trimmed), mapDirectories);
     };
     const taskDirectories = paths.length === 0 ? [ROOT_DIRECTORY] : [...new Set(paths.map(taskDirectory))];
-    const views = descriptionViewsOf(read, taskDirectories);
+    const views = reducedViewsOf(read, taskDirectories);
     return mapContext(repositoryIndexOf(read, { files: false }), views, renderTaskViews(read, views, writableDirectories));
   } catch (error) {
     return unreadableMap(error);
@@ -186,7 +188,7 @@ export async function agentMapView(dir: string, role: MapViewRole): Promise<MapA
     } else {
       const read = await readDirectories(dir, options);
       index = repositoryIndexOf(read, { files: false });
-      views = descriptionViewsOf(read, directoryPathsOf(read));
+      views = reducedViewsOf(read, directoryPathsOf(read));
     }
   } catch (error) {
     const note = `No map: it could not be read (${errorText(error)}).`;
@@ -267,10 +269,10 @@ function goalViews(snapshot: RepositorySnapshot, goal: string, findings: readonl
   const evidenced = evidenceDirectories(snapshot, findings);
   if (evidenced.length > 0) {
     const directories = [...new Set([...namedOutsideConstraints, ...evidenced])];
-    return viewsWithinBudget(descriptionViewsOf(snapshot, directories), FINDING_VIEWS_MAX_TOKENS);
+    return viewsWithinBudget(reducedViewsOf(snapshot, directories), FINDING_VIEWS_MAX_TOKENS);
   }
   const namedOnlyInConstraints = goalDirectories(snapshot, goal).filter((directory) => !namedOutsideConstraints.includes(directory));
-  return [...fullViewsOf(snapshot, namedOutsideConstraints), ...descriptionViewsOf(snapshot, namedOnlyInConstraints)];
+  return [...fullViewsOf(snapshot, namedOutsideConstraints), ...reducedViewsOf(snapshot, namedOnlyInConstraints)];
 }
 
 /**

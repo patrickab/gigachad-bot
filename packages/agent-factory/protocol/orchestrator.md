@@ -15,7 +15,7 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 
 ### Reading code and the map
 
-- Start from the map's directories with their summaries in your system prompt, which lists no files, and the views of your goal's directories in the brief, some of them short: `map_read` gives a directory's files and interfaces. Decide from them which lines to read, with `read` and a range (offset and limit)
+- Start from the map's directories with their summaries in your system prompt, which lists no files, and the views of your goal's directories in the brief, some of them reduced: `map_read` gives a directory's files and interfaces. Decide from them which lines to read, with `read` and a range (offset and limit)
 - The map has its own tools: it is not read through the shell
 - Scout only a gap neither the map nor the headers answer, one scout with several questions rather than several scouts on one area; a search over many files is a scout's job, not a chain of shell calls. First see whether one of the plan's scouts, listed in the brief, covers your question
 - A directory or file whose map is not current (stale or missing overview or note) and that your concern needs: have a scout write it; you only read the map

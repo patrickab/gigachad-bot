@@ -8,6 +8,7 @@ import { cacheEntriesDirectory } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
 import { noteStates, readCurrentBaselines, readNote, readNotes } from "./read.ts";
 import { readRepository } from "./snapshot.ts";
+import { confirmNotes } from "./write.ts";
 import type { FileEntry, FileState } from "./types.ts";
 
 afterEach(cleanUpTestWorld);
@@ -310,6 +311,21 @@ describe("carry-over of a moved file's note", () => {
     }
   });
 
+  test.each([{ confirmed: false }, { confirmed: true }])("a file renamed twice keeps its note (confirmed in between: $confirmed)", async ({ confirmed }) => {
+    const world = createWorld({ "first.ts": MOVED_CONTENT });
+    await noteFiles(world, "first.ts");
+    git(world.repositoryDir, "mv", "first.ts", "second.ts");
+    commitAll(world.repositoryDir, "first rename");
+    if (confirmed) {
+      await confirmNotes({ repositoryDir: world.repositoryDir, root: world.root, paths: ["second.ts"], author: { role: "coder", id: "c-1" } });
+    }
+    git(world.repositoryDir, "mv", "second.ts", "third.ts");
+    commitAll(world.repositoryDir, "second rename");
+
+    const entry = await carriedEntryOf(world, "third.ts");
+    expect(entry).toMatchObject({ status: { state: "current" }, summary: "Note of first.ts.", carriedFrom: confirmed ? "second.ts" : "first.ts" });
+  });
+
   const notCarried: [string, (world: TestWorld) => Promise<void>][] = [
     [
       "the content differs by one byte",
@@ -336,7 +352,7 @@ describe("carry-over of a moved file's note", () => {
       },
     ],
     [
-      "two notes under paths outside the tree have that baseline content",
+      "two notes with different texts under paths outside the tree have that baseline content",
       async (world) => {
         writeRepositoryFile(world.repositoryDir, "twin.ts", MOVED_CONTENT);
         commitAll(world.repositoryDir, "twin");

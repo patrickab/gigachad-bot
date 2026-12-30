@@ -3,6 +3,7 @@
  * (`agents/tool-server-runner.ts`) serves it and `agent-call.ts` runs one of its tools for a thread.
  * - A tool reads its agent values (`agent-values.ts`) from the thread record at each call; `cwd` and `sessionId` come
  *   from the call, never from the model. A tool several roles share tells them apart by `AGENT_VALUE.agentRole`
+ * - The map tools log the thread record's factory session, not the call's engine id
  * - A throw inside a tool is an `isError` result naming the tool
  * - `report_finding` is listed with the categories of the thread's record, which its calls are checked against
  *   (`plan/report-finding.ts`)
@@ -135,7 +136,7 @@ async function mapWriteContext(call: AgentToolCall): Promise<MapToolContext> {
   return task === null ? scoutMapContext(call) : taskMapContext(task, call.cwd, call.sessionId);
 }
 
-/** `map_read`'s context: a coder's or a scout's own, the orchestrator's worktree or the architect's cwd at their HEAD. */
+/** `map_read`'s context: a coder's or a scout's own, the orchestrator's worktree or the reviewer's or architect's cwd at their HEAD. */
 async function mapReadContext(call: AgentToolCall): Promise<MapToolContext> {
   const task = await threadTask();
   if (task !== null) return taskMapContext(task, call.cwd, call.sessionId);
@@ -147,11 +148,22 @@ async function mapReadContext(call: AgentToolCall): Promise<MapToolContext> {
     const agent = { role, author: { role, id: orchestratorIds.wave }, plan: orchestratorIds.plan, session };
     return mapToolContext(worktree, await headCommit(worktree), agent);
   }
+  if (role === "reviewer") {
+    // A workspace's review belongs to no wave
+    const id = agentValue(AGENT_VALUE.reviewWave) || requiredAgentValue(AGENT_VALUE.reviewWorkspace);
+    return mapToolContext(call.cwd, await headCommit(call.cwd), { role, author: { role, id }, plan: reviewerIds.plan, session });
+  }
   if (role === "architect") {
     const store = architectStore();
     return mapToolContext(call.cwd, await headCommit(call.cwd), { role, author: { role, id: store }, plan: store, session });
   }
-  throw new FactoryError("refused", "map_read runs only in a coder, a scout, an orchestrator or an architect");
+  throw new FactoryError("refused", "map_read runs only in a coder, a scout, a reviewer, an orchestrator or an architect");
+}
+
+/** The call with the agent's factory session for the engine's thread id; a thread of an older release records none. */
+async function inFactorySession(call: AgentToolCall): Promise<AgentToolCall> {
+  const record = await readThreadRecord(call.sessionId);
+  return { ...call, sessionId: record?.session?.id ?? call.sessionId };
 }
 
 function mapTool<Params extends Record<string, unknown>>(name: string, { run, ...definition }: MapTool<Params, MapToolContext>, context: (call: AgentToolCall) => Promise<MapToolContext>): AgentTool {
@@ -159,7 +171,7 @@ function mapTool<Params extends Record<string, unknown>>(name: string, { run, ..
     name,
     ...definition,
     async execute(params: Params, call) {
-      const result = await run(params, await context(call));
+      const result = await run(params, await context(await inFactorySession(call)));
       return { text: result.content.map((part) => part.text).join("\n"), isError: result.isError === true };
     },
   };

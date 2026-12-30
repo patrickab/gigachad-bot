@@ -140,7 +140,7 @@ ${list(overviews)}
 - Work page by page, the notes first, then the overviews, the deepest directory first
 - See what changed with your git tool, one file or directory at a time: \`git diff ${base} ${tip} -- <path>\`; read the source only where the diff does not settle whether the page still holds
 - A page marked (other code) was written for other code than this change started from, so the diff does not settle it: check its whole text against the source at ${tip} before confirming or rewriting it
-- A note: read it with map_read, whose content hash a write needs
+- A note: read it with map_read at \`detail\` full, the only level that shows the content hash a write needs
 - An overview: it stands whole in this message, with its version (the \`base\` of a write) and the stale reasons that name the diffs to look at; do not read it with map_read
 - Confirm a page with map_write when it still holds, else rewrite it
 - A write of an overview is refused only when one for the same code was written meanwhile: go on from the one the refusal answers

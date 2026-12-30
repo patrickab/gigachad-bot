@@ -345,6 +345,63 @@ function commitWrite(world: World, path: string, content: string): string {
   return commitAll(world.repositoryDir, `write ${path}`);
 }
 
+describe("a carried overview", () => {
+  /** `ts` and `ts/sub` with overviews, then renamed to `lib`; answers what `lib` shows. */
+  async function createRenamedWorld(): Promise<{ world: World; carried: Overview }> {
+    const world = createWorld();
+    await writeFirst(world, "ts/sub", "Gamma folder.");
+    await write(world, { directory: "ts", base: null, parts: { summary: "The sources.", whereToChange: [{ change: "Beta", paths: ["ts/b.ts"] }] } });
+    git(world.repositoryDir, "mv", "ts", "lib");
+    writeRepositoryFile(world.repositoryDir, ".repomapignore", "lib/gen/\n");
+    commitAll(world.repositoryDir, "rename");
+    const carried = (await shownOverview(world, "lib"))!;
+    expect(carried).toMatchObject({ carriedFrom: "ts", stale: [] });
+    return { world, carried };
+  }
+
+  const logOf = (world: World, directory: string): string => readFileSync(join(world.storeRoot, STORE, "overviews", `${directory}.jsonl`), "utf8");
+  const movedRows = [{ change: "Beta", paths: ["lib/b.ts"] }];
+
+  test.each([
+    {
+      name: "confirmed",
+      store: (world: World, base: string) => confirm(world, { directory: "lib", base, author: scout }),
+      parts: { summary: "The sources.", whereToChange: movedRows },
+    },
+    {
+      name: "replaced",
+      store: (world: World, base: string) => write(world, { directory: "lib", base, author: scout, parts: { summary: "The library." } }),
+      parts: { summary: "The library.", whereToChange: [] },
+    },
+  ])("is $name by its version and stored under the new path, the earlier log unchanged", async ({ store, parts }) => {
+    const { world, carried } = await createRenamedWorld();
+    const earlierLog = logOf(world, "ts");
+
+    const stored = writtenOf(await store(world, carried.version));
+
+    expect(stored).toMatchObject({ author: scout, stale: [], parts });
+    expect("carriedFrom" in stored).toBe(false);
+    expect(await shownOverview(world, "lib")).toEqual(stored);
+    expect(logOf(world, "lib")).toContain(stored.version);
+    expect(logOf(world, "ts")).toBe(earlierLog);
+  });
+
+  test("keeps its parent current when it is confirmed", async () => {
+    const { world } = await createRenamedWorld();
+    const carriedChild = await shownOverview(world, "lib/sub");
+    writtenOf(await confirm(world, { directory: "lib/sub", base: carriedChild!.version }));
+
+    expect(await shownOverview(world, "lib")).toMatchObject({ carriedFrom: "ts", stale: [] });
+  });
+
+  test("is answered to a writer that names none of its versions, and nothing is stored", async () => {
+    const { world, carried } = await createRenamedWorld();
+
+    expect(await write(world, { directory: "lib", base: null, parts: { summary: "Unread." } })).toEqual({ ok: false, reason: "stale_base", current: carried });
+    expect(await shownOverview(world, "lib")).toEqual(carried);
+  });
+});
+
 describe("overviews and notes", () => {
   test("writing or replacing a note leaves the overview's stale reasons as they were", async () => {
     const world = createWorld();

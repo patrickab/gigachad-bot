@@ -56,6 +56,8 @@ export interface Overview {
   time: string;
   /** Empty = current; order: by path, then kind. */
   stale: StaleReason[];
+  /** Present for a renamed directory that shows the overview of its earlier path: that path. */
+  carriedFrom?: DirectoryPath;
 }
 
 export interface PageFile {

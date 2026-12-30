@@ -50,6 +50,23 @@ factory insights | sed '/^By role:/,$d'     # totals and what stands out
 - **recent** is the waves begun in the last 7 days, **before** the 28 days ahead of them. What stands out compares the two and names the figure that moved, never the cause
 - One wave or plan: `factory insights '{"wave":"<plan>/<specification>"}'`, `factory plans.report '{"plan":"<repo>/<plan>"}'`. Their text is short enough to read whole
 
+## The map-use log
+
+Which agent read which folder or file of the repository map, at which level, in which run, and what its brief already held. It is not among the records above: the factory writes it as JSON lines while agents run, one line per folder or file. The command that reads all files at once is in [sections/context.md](sections/context.md).
+
+| Work | File |
+|---|---|
+| With a plan that has a store folder | `<memory store>/<repo>/<plan>/run/map-use.jsonl`, the store being `$MEMORY_STORE_ROOT`, else `~/.pi/memory_store` |
+| Everything else | `~/.pi/agent/factory/map-use/<UTC day>.jsonl` |
+
+- A line: `at`, `by` (the role, or `supervisor`) and `data`
+- `data.kind`: `delivered` (the launch context held the view) or `read` (loaded with `map_read`). `write` and `note` lines record writes to the map
+- `data.target` (`directory` or `file`), `data.path` (from the repository root, `""` is the root), `data.state` of the shown text (`current`, `check`, `stale`, `none`)
+- `data.level`: `short` (one line for a file, a folder with one line per own file), `reduced` (all written text), `full` (plus imports and interfaces), `usage` (who uses an export, which tests load a file)
+- `data.session` is the agent's own, as in `agents`. `data.run` is what it works for: the task (coder, documenter), the wave (orchestrator, reviewer), the workspace (its reviewer), the scout (scout, explainer), the planner's run, the plan's store (architect), `""` for a supervisor
+- The index of all folders has no line; read with its files, it is one `short` line for the folder it starts at. A `map_read` answer in parts has its lines for the first part, an unknown path none
+- Lines of older releases hold `data.directory` and `data.overview` instead of `target`, `path` and `state`, and no level or run
+
 ## Pick the section
 
 | The concern | Section |

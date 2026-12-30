@@ -3,7 +3,7 @@
  * Directory paths are repo-map's: "" is the root, no trailing "/".
  */
 import { directoryMapViewOf, readRepository, renderMapViews } from "../index.ts";
-import type { DirectoryMapView, DirectoryView, FileView, RepositorySnapshot } from "../index.ts";
+import type { DirectoryView, FileView, RepositorySnapshot } from "../index.ts";
 import { NOTE_LISTS } from "../notes/render.ts";
 import { parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 
@@ -38,29 +38,22 @@ function subdirectoryLines(subdirectories: readonly DirectoryView[]): string[] {
   });
 }
 
-function importLines(view: DirectoryMapView, ownFiles: readonly FileView[]): string[] {
-  const prefix = view.path === ROOT_DIRECTORY ? "" : `${view.path}/`;
-  const label = (path: string) => (path === ROOT_DIRECTORY ? "./" : `${path}/`);
+function innerImportLines(directoryPath: string, ownFiles: readonly FileView[]): string[] {
+  const prefix = directoryPath === ROOT_DIRECTORY ? "" : `${directoryPath}/`;
   const innerImports = ownFiles.flatMap((file) => {
     const targets = file.imports.filter((path) => path.startsWith(prefix)).map((path) => path.slice(prefix.length));
     return targets.length === 0 ? [] : [`${file.path.slice(prefix.length)} -> ${targets.join(", ")}`];
   });
-  const sections = [
-    ...noteSection("Imports from", (view.full?.importsFrom ?? []).map(label)),
-    ...noteSection("Imported by", (view.full?.importedBy ?? []).map(label)),
-    ...noteSection("Imports of its own files inside the directory", innerImports),
-  ];
-  return sections.length === 0 ? [] : ["", ...sections];
+  return innerImports.length === 0 ? [] : ["", ...noteSection("Imports of its own files inside the directory", innerImports)];
 }
 
-/** What repo-map's rendering of a directory leaves out: its imports, note parts and subdirectory descriptions. */
-function detailText(snapshot: RepositorySnapshot, view: DirectoryMapView): string {
-  const directoryPath = view.path;
+/** What repo-map's rendering of a directory leaves out: imports inside it, its files' notes and subdirectory descriptions. */
+function detailText(snapshot: RepositorySnapshot, directoryPath: string): string {
   const ownFiles = snapshot.files.filter((file) => parentDirectoryOf(file.path) === directoryPath);
   const subdirectories = snapshot.directories.filter(
     (directory) => directory.path !== ROOT_DIRECTORY && parentDirectoryOf(directory.path) === directoryPath,
   );
-  return [...importLines(view, ownFiles), ...fileNoteLines(ownFiles), ...subdirectoryLines(subdirectories)].join("\n");
+  return [...innerImportLines(directoryPath, ownFiles), ...fileNoteLines(ownFiles), ...subdirectoryLines(subdirectories)].join("\n");
 }
 
 /** Maps each directory to its view text. */
@@ -74,7 +67,7 @@ export async function readDirectoryViewTexts(
     const view = directoryMapViewOf(snapshot, directory, "full");
     if (view.kind !== "directory") throw new Error(`Not a directory of the map: "${view.path}"`);
     const renderedView = renderMapViews([view]);
-    viewTexts.set(view.path, `${renderedView}${detailText(snapshot, view)}\n`);
+    viewTexts.set(view.path, `${renderedView}${detailText(snapshot, view.path)}\n`);
   }
   return viewTexts;
 }

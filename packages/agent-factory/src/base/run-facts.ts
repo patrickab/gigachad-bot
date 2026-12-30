@@ -164,7 +164,7 @@ const samplesDir = () => join(machineFactsDir(), "samples");
 const scopeFile = (dir: string, wave: string | null) => (wave === null ? join(dir, "unscoped.jsonl") : join(dir, "waves", `${wave}.jsonl`));
 const planFile = (plan: string) => join(factsDir(), "plans", `${plan}.jsonl`);
 const sessionWaveFile = (session: string) => join(factsDir(), "sessions", session);
-const utcDay = (at: string) => new Date(at).toISOString().slice(0, "YYYY-MM-DD".length);
+export const utcDay = (at: string) => new Date(at).toISOString().slice(0, "YYYY-MM-DD".length);
 
 /** The name of this machine on every fact it writes. */
 export function machineName(): string {
@@ -191,11 +191,12 @@ export async function appendToolFailure(store: string | null, failure: { tool: s
   await log.add(failure, by);
 }
 
-async function logFailedWrite(action: string, error: unknown): Promise<void> {
+/** Reports that `tool` could not write its `action` line; never throws. */
+export async function logFailedWrite(tool: string, action: string, error: unknown): Promise<void> {
   try {
-    await appendToolFailure(null, { tool: "run-facts", action, error: errorText(error), agent: "" }, "factory");
+    await appendToolFailure(null, { tool, action, error: errorText(error), agent: "" }, "factory");
   } catch (logError) {
-    console.error("factory: recording a run fact failed", error, logError);
+    console.error(`factory: recording a line of ${tool} failed`, error, logError);
   }
 }
 
@@ -279,7 +280,7 @@ export async function recordRunFact(input: RunFactInput): Promise<void> {
   try {
     await storeFact({ ...input, machine: input.machine ?? machineName() });
   } catch (error) {
-    await logFailedWrite(input.fact, error);
+    await logFailedWrite("run-facts", input.fact, error);
   }
 }
 

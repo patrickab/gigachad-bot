@@ -1,20 +1,22 @@
 /**
  * The map tools of every agent over the `repo-map` package: `map_read` and `map_write`.
- * - `map_read`: without a path the repository index (`files: true` adds each directory's files); a list of `directories`
- *   or of `files` answers their views at the context's commit (default detail: full for one path, description for several);
- *   one directory with `files` true or false answers the index of its subtree, with or without files;
- *   a test file or test directory has a view of its own, also for one directory with `files`; an unknown path is
- *   answered as unknown in its entry and fails nothing else; a long answer comes in parts (`diff-pages.ts`)
+ * - `map_read`: without a path the repository index (`files: true` adds each directory's files); `directories`, a list of
+ *   `files` or both answer their views at the context's commit and the `detail` the call must name; one directory with
+ *   `files` true or false answers the index of its subtree, with or without files
+ * - A test file or test directory has a view of its own, also for one directory with `files`
+ * - Every path may be a folder ID or `<ID>/<file name>` (`resolveMapAddresses`); one that is unknown, moved or ambiguous
+ *   is answered in its own entry and fails nothing else. The log holds full paths
+ * - A long answer comes in parts, the first with the size of the whole and its largest views (`diff-pages.ts`)
  * - `detail: "usage"`, for a list of `files` only: who uses each export and which tests load the file, at the commit
- * - A supervisor session gets `map_read` only (`SUPERVISOR_MAP_READ`): its cwd's checkout at HEAD, nothing logged
+ * - A supervisor session gets `map_read` only (`SUPERVISOR_MAP_READ`): its cwd's checkout at HEAD
  * - `map_write`: a structured overview (or its confirm), a file note, a batch of notes or a confirm of notes; notes are
  *   checked against the working tree of `cwd`
  * - A batch checks its notes against one read of the working tree: a refused entry never blocks the others, a failed
  *   read refuses them all
  * - The store, the commit and the author come from the caller's context, never from the model; the rules are the package's
  *   (`NOTE_READER_GUIDANCE`, `NOTE_WRITER_GUIDANCE`, `OVERVIEW_WRITER_GUIDANCE` embedded unchanged)
- * - Map-use log (`map-use.ts`): one `read` line per found directory of a directories read (index and file reads log
- *   nothing) and a line per write, also a refused one
+ * - Map-use log (`map-use.ts`): one `read` line per directory or file found, with the level shown (`usage` included), one
+ *   for an index with files, none for an index of directories alone; and a line per write, also a refused one
  * - A task's context (`taskMapContext`) reads and checks at a snapshot of its worktree: a coder never commits, and an
  *   overview written against the snapshot is current once the same content merges
  * - A scout's accepted writes (`scoutDir` in the context) are appended to its written log
@@ -35,6 +37,7 @@ import {
   renderMapViews,
   renderOverview,
   renderRepositoryIndex,
+  resolveMapAddresses,
   subtreeIndexOf,
   headCommit,
   repoStoreName,
@@ -42,16 +45,18 @@ import {
   writeNotes,
   writeOverview,
   type Author,
+  type MapAddress,
   type MapDetail,
+  type MapViewEntry,
   type MapViewRequest,
   type WriteResult,
 } from "memory-store/repo-map";
-import { directoryOverviewState, recordMapUse, type MapUse, type NoteOutcome } from "../agents/map-use.ts";
+import { mapTextState, recordMapUse, type MapUse, type MapUser, type MapUseTarget, type NoteOutcome } from "../agents/map-use.ts";
 import type { AgentRole } from "../agents/agent-roles.ts";
 import { directoryPath, writtenLog } from "../agents/scouts.ts";
 import { snapshotCommit } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { textPage } from "../task/diff-pages.ts";
+import { blocksPage, type AnswerBlock } from "../task/diff-pages.ts";
 import type { TaskRecord } from "../task/tasks.ts";
 import { toolError, toolText } from "./factory-call.ts";
 
@@ -93,23 +98,23 @@ const lines = (description: string) => arr(str(), { description: `${description}
 /** The most notes one `map_write` batch takes. */
 const MAX_BATCH_NOTES = 150;
 
-const MAP_DETAILS = ["summary", "description", "full"] as const satisfies readonly MapDetail[];
-/** `usage` is a detail of the tool alone, never a default. */
+const MAP_DETAILS = ["short", "reduced", "full"] as const satisfies readonly MapDetail[];
+/** `usage` is a detail of the tool alone: no level of a view. */
 const READ_DETAILS = [...MAP_DETAILS, "usage"] as const;
 const READ_PARAMS = obj({
-  directories: opt(arr(str(), { description: `Directories (${DIRECTORY_HINT}): their views`, minItems: 1 })),
+  directories: opt(arr(str(), { description: `Directories, each by path (${DIRECTORY_HINT}) or ID`, minItems: 1 })),
   files: opt(
     union([arr(str(), { minItems: 1 }), bool()], {
-      description: `A list of files (${FILE_HINT}): their views, a file's full view holds the content hash a note write passes back; \`true\` without \`directories\`: the index with each directory's files; \`true\` or \`false\` with one directory: the index of everything below it, with or without files`,
+      description: `A list of files, each by path (${FILE_HINT}) or \`<ID>/<file name>\`; or true/false: an index with or without files`,
     }),
   ),
-  detail: opt(oneOf(READ_DETAILS, { description: "Views: summary, description or full; default full for one path, description for several" })),
+  detail: opt(oneOf(READ_DETAILS, { description: "Required with a list of `directories` or `files`, never with an index" })),
   part: opt(int({ minimum: 1, description: "Which part of a long answer; default 1" })),
 });
 type ReadParams = Static<typeof READ_PARAMS>;
 const NOTE_REQUIRED_FIELDS = {
   file: str({ description: `Note: the file (${FILE_HINT})` }),
-  contentHash: str({ description: "Note: the content hash map_read gave for the file" }),
+  contentHash: str({ description: "Note: the content hash map_read shows for the file at full" }),
   summary: str({ description: "Note and overview: one line" }),
   description: str({ description: "Note: what the file does and why it exists; overview: what the directory is for and how its parts connect" }),
   consumes: lines("Note: what the file takes"),
@@ -165,44 +170,123 @@ function writeModeOf(params: WriteParams): WriteMode | undefined {
   return (Object.keys(WRITE_MODES) as WriteMode[]).find((mode) => isModeOf(WRITE_MODES[mode]));
 }
 
-/** `map_read` at `location`; a directories read is logged for `reader`, nothing for null. */
-async function readMap(params: ReadParams, location: MapLocation, reader: MapAgent | null): Promise<MapToolResult> {
-  const { store, cwd, commit } = location;
-  const { directories, files, detail, part = 1 } = params;
-  const fileList = Array.isArray(files) ? files : undefined;
-  if (directories !== undefined && fileList !== undefined) return toolError("map_read: give `directories` or `files`, not both");
+/** What a read answers: its text in blocks, and the directories and files it shows, for the log. */
+type MapAnswer = { blocks: AnswerBlock[]; shown: MapUseTarget[] };
+type UnresolvedAddress = Exclude<MapAddress, { state: "found" }>;
+
+const fileListOf = ({ files }: ReadParams): string[] | undefined => (Array.isArray(files) ? files : undefined);
+const isIndexRead = (params: ReadParams): boolean => fileListOf(params) === undefined && (params.directories === undefined || params.files !== undefined);
+
+/** Why the read `params` is refused, or null when it can be answered. */
+function readRefusal(params: ReadParams): string | null {
+  const { directories, detail } = params;
   if (detail === "usage") {
-    if (fileList === undefined) return toolError("map_read: `detail` usage needs a list of `files`, only a file has exports with users");
-    const usages = await readFileUsages(cwd, fileList, { store, commit });
-    return toolText(textPage(renderFileUsages(fileList, usages), part));
+    const isFilesOnly = directories === undefined && fileListOf(params) !== undefined;
+    return isFilesOnly ? null : "`detail` usage takes a list of `files` alone, only a file has exports with users";
   }
-  const isIndexRead = fileList === undefined && (directories === undefined || files !== undefined);
-  if (isIndexRead) {
-    if (detail !== undefined) return toolError("map_read: `detail` needs `directories` or a list of `files`, the index has none");
-    if (directories !== undefined && directories.length > 1) return toolError("map_read: `files` true or false takes one directory");
-    const index = await readRepositoryIndex(cwd, { store, commit, files: files === true });
-    const directory = directoryPath(directories?.[0] ?? "");
-    const subtree = subtreeIndexOf(index, directory);
-    if (!("kind" in subtree)) return toolText(textPage(renderRepositoryIndex(subtree), part));
+  if (!isIndexRead(params)) return detail === undefined ? `views need \`detail\`: ${MAP_DETAILS.join(", ")}, or usage for \`files\` alone` : null;
+  if (detail !== undefined) return "`detail` needs `directories` or a list of `files`, the index has none";
+  return directories !== undefined && directories.length > 1 ? "`files` true or false takes one directory" : null;
+}
+
+const resolveAddresses = ({ cwd, commit }: MapLocation, addresses: readonly string[]): Promise<MapAddress[]> =>
+  resolveMapAddresses(cwd, addresses.map(directoryPath), { commit });
+
+const directoryList = (directories: readonly string[]): string =>
+  directories.map((directory) => (directory === "" ? directoryName(directory) : `${directory}/`)).join(", ");
+
+/** The entry of an address that names no path of the tree. */
+function unresolvedBlock(unresolved: UnresolvedAddress): AnswerBlock {
+  const name = unresolved.address;
+  switch (unresolved.state) {
+    case "unknown": return { name, text: renderMapViews([{ kind: "unknown", path: name }]) };
+    case "ambiguous": return { name, text: `# ${name} — ambiguous: the ID of several directories, now or earlier: ${directoryList(unresolved.candidates)}. Name one by its full path\n` };
+    case "moved": {
+      const { from, to } = unresolved;
+      const place = to.length === 0 ? "with all its files" : `its files are now in ${directoryList(to)}`;
+      return { name, text: `# ${name} — moved: ${directoryList([from])} is gone from the tree, ${place}\n` };
+    }
+  }
+}
+
+/** The directory or file `entry` shows at `level`, none for an unknown one; a test path has no state, as the map keeps no text of it. */
+function shownTargets(entry: MapViewEntry, level: MapDetail): MapUseTarget[] {
+  const { path } = entry;
+  switch (entry.kind) {
+    case "directory": return [{ target: "directory", path, level, state: mapTextState(entry.state) }];
+    case "file": return [{ target: "file", path, level, state: mapTextState(entry.status.state) }];
+    case "test-directory": return [{ target: "directory", path, level, state: null }];
+    case "test-file": return [{ target: "file", path, level, state: null }];
+    case "unknown": return [];
+  }
+}
+
+function viewsAnswer(entries: readonly MapViewEntry[], level: MapDetail): MapAnswer {
+  const blocks = entries.map((entry) => ({ name: directoryName(entry.path), text: renderMapViews([entry]) }));
+  return { blocks, shown: entries.flatMap((entry) => shownTargets(entry, level)) };
+}
+
+/** The views of `directories`, then of `files`; an address that names no path has its entry in its place. */
+async function readViews(directories: readonly string[], files: readonly string[], detail: MapDetail, location: MapLocation): Promise<MapAnswer> {
+  const { store, cwd, commit } = location;
+  const addresses = await resolveAddresses(location, [...directories, ...files]);
+  const kindAt = (index: number): MapViewRequest["kind"] => (index < directories.length ? "directory" : "file");
+  const requests = addresses.flatMap((address, index): MapViewRequest[] =>
+    address.state === "found" ? [{ kind: kindAt(index), path: address.path, detail }] : [],
+  );
+  const views = viewsAnswer(await readMapViews(cwd, requests, { store, commit }), detail);
+  const foundBlocks = views.blocks.values();
+  const blocks = addresses.map((address) => (address.state === "found" ? foundBlocks.next().value! : unresolvedBlock(address)));
+  return { blocks, shown: views.shown };
+}
+
+/** The usage of `files`, then an entry per address that names no path. */
+async function readUsage(files: readonly string[], location: MapLocation): Promise<MapAnswer> {
+  const { store, cwd, commit } = location;
+  const addresses = await resolveAddresses(location, files);
+  const paths = addresses.flatMap((address) => (address.state === "found" ? [address.path] : []));
+  const unresolved = addresses.flatMap((address) => (address.state === "found" ? [] : [unresolvedBlock(address)]));
+  if (paths.length === 0) return { blocks: unresolved, shown: [] };
+  const usages = await readFileUsages(cwd, paths, { store, commit });
+  const shown = [...usages.keys()].map((path): MapUseTarget => ({ target: "file", path, level: "usage", state: null }));
+  return { blocks: [{ name: "usage", text: renderFileUsages(paths, usages) }, ...unresolved], shown };
+}
+
+/** The index of the directory at `address` and everything below it. */
+async function readIndex(address: string, withFiles: boolean, location: MapLocation): Promise<MapAnswer> {
+  const { store, cwd, commit } = location;
+  const resolved = (await resolveAddresses(location, [address]))[0]!;
+  if (resolved.state !== "found") return { blocks: [unresolvedBlock(resolved)], shown: [] };
+  const directory = resolved.path;
+  const subtree = subtreeIndexOf(await readRepositoryIndex(cwd, { store, commit, files: withFiles }), directory);
+  if ("kind" in subtree) {
     // A directory the index lacks may hold tests, which have a view of their own
-    const request: MapViewRequest = { directories: [directory], detail: files ? "full" : "description" };
-    const entries = await readMapViews(cwd, request, { store, commit });
-    return toolText(textPage(renderMapViews(entries), part));
+    const testDetail = withFiles ? "full" : "reduced";
+    return viewsAnswer(await readMapViews(cwd, [{ kind: "directory", path: directory, detail: testDetail }], { store, commit }), testDetail);
   }
-  const paths = directories?.map(directoryPath) ?? fileList!;
-  const viewDetail = detail ?? (paths.length === 1 ? "full" : "description");
-  const request: MapViewRequest = directories !== undefined ? { directories: paths, detail: viewDetail } : { files: paths, detail: viewDetail };
-  const entries = await readMapViews(cwd, request, { store, commit });
-  const text = textPage(renderMapViews(entries), part);
+  const start = subtree.directories.find(({ path }) => path === directory);
+  const shown: MapUseTarget = { target: "directory", path: directory, level: "short", state: mapTextState(start?.state ?? "unexplored") };
+  return { blocks: [{ name: "index", text: renderRepositoryIndex(subtree) }], shown: withFiles ? [shown] : [] };
+}
+
+function readAnswer(params: ReadParams, location: MapLocation): Promise<MapAnswer> {
+  const { directories = [], files, detail } = params;
+  const fileList = fileListOf(params) ?? [];
+  if (detail === "usage") return readUsage(fileList, location);
+  if (detail === undefined) return readIndex(directories[0] ?? "", files === true, location);
+  return readViews(directories, fileList, detail, location);
+}
+
+/** `map_read` at `location`, logged for `reader` in the log of `plan`. */
+async function readMap(params: ReadParams, location: MapLocation, reader: MapUser, plan: string | null): Promise<MapToolResult> {
+  const refusal = readRefusal(params);
+  if (refusal !== null) return toolError(`map_read: ${refusal}`);
+  const { part = 1 } = params;
+  const { blocks, shown } = await readAnswer(params, location);
+  const page = blocksPage(blocks, part);
   // Further parts belong to the read the first part logged
-  if (reader !== null && part === 1) {
-    const { role, session, plan } = reader;
-    const reads = entries.flatMap((entry) =>
-      entry.kind === "directory" ? [{ kind: "read" as const, role, session, directory: entry.path, overview: directoryOverviewState(entry.state) }] : [],
-    );
-    await recordMapUse(plan, reads);
-  }
-  return toolText(text);
+  if (part === 1) await recordMapUse(plan, shown.map((target) => ({ kind: "read", ...reader, ...target })));
+  return toolText(page);
 }
 
 async function writeMap(params: WriteParams, context: MapToolContext): Promise<MapToolResult> {
@@ -321,14 +405,16 @@ async function confirmFileNotes(paths: string[], context: MapToolContext): Promi
 const MAP_READ: MapToolDefinition<ReadParams> = {
   label: "Map read",
   description: `Read the repository's map.
-- Without params: the repository index, every directory with its summary; \`files: true\` adds each directory's files
-- One directory in \`directories\` with \`files\` true or false: everything nested below it, as an index of directories with or without their files
-- \`directories\` or \`files\` (a list, never both): their views at \`detail\` summary, description or full; default full for one path, description for several
-  - A directory's full view: its overview with version and stale reasons, its own files with their states, direct subdirectories, entry points and imports
-  - A file's full view: its note with the content hash a note write passes back
-  - An unknown path is answered as unknown in its entry
-- \`detail: "usage"\` with a list of \`files\`: who uses each export, production and tests apart, and which tests load the file; test files and test folders can be read too
-- A long answer comes in parts and its last line names those left: overviews and file lists come before interfaces, so read on only for what you still need
+- Without params: the index of all directories, one line each; \`files: true\` adds their files
+- One directory with \`files\` true or false: the index of everything below it
+- \`directories\`, a list of \`files\` or both in one call: their views, all at the \`detail\` you choose. Take the smallest that answers you
+  - short: one line per file; for a directory its line and one per own file. To find where something is
+  - reduced: all written text: purpose, rules, facts, a directory's boundaries and where to change what. To understand it
+  - full: also imports, importers and interfaces, a directory's subdirectories and files, a file's content hash. To code against it or write its note
+  - usage, for \`files\` alone: who uses each export, production and tests apart, and which tests load the file. Before you change an export
+- An ID stands in brackets after a directory's path or name and is short for its full path. It is for this tool only and can change: write full paths everywhere else
+- Test files and test directories can be read too. A path or ID that is unknown, moved or ambiguous is answered in its own entry
+- A long answer comes in parts. The first starts with the size of the whole and its largest views: take those at a smaller level, or read on only for what you still need
 
 ${NOTE_READER_GUIDANCE}`,
   promptSnippet: "Read the repository's map: the index, or the views of directories or files",
@@ -337,7 +423,7 @@ ${NOTE_READER_GUIDANCE}`,
 
 /** The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too. */
 export const MAP_TOOL_SPECS = {
-  map_read: { ...MAP_READ, run: (params, context) => readMap(params, context, context) } satisfies MapTool<ReadParams, MapToolContext>,
+  map_read: { ...MAP_READ, run: (params, context) => readMap(params, context, { role: context.role, session: context.session, run: context.author.id }, context.plan) } satisfies MapTool<ReadParams, MapToolContext>,
   map_write: {
     label: "Map write",
     description: `Write the repository's map, in exactly one mode; a refused call writes nothing.
@@ -359,5 +445,8 @@ ${NOTE_WRITER_GUIDANCE}`,
   } satisfies MapTool<WriteParams, MapToolContext>,
 };
 
-/** A supervisor session's read-only `map_read`: no plan, so nothing is logged. */
-export const SUPERVISOR_MAP_READ: MapTool<ReadParams, MapLocation> = { ...MAP_READ, run: (params, location) => readMap(params, location, null) };
+/** The read-only `map_read` of the supervisor session `session`, which works for no plan or run. */
+export const SUPERVISOR_MAP_READ: MapTool<ReadParams, MapLocation & { session: string }> = {
+  ...MAP_READ,
+  run: (params, location) => readMap(params, location, { role: "supervisor", session: location.session, run: "" }, null),
+};

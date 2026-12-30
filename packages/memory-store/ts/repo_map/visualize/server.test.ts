@@ -3,7 +3,7 @@ import { afterEach, expect, spyOn, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { connect, type AddressInfo } from "node:net";
-import { readMapViews, resolveStore, type KnownRepository } from "../index.ts";
+import { readMapViews, resolveStore, type KnownRepository, type MapViewEntry } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile, writeTestNote } from "../module-map/test-support.ts";
 import { FILE_TIME_STEP_MS } from "../file-reads.ts";
 import * as snapshotModule from "../notes/snapshot.ts";
@@ -321,20 +321,37 @@ function writeNoteOfB(repositoryDir: string, root: string, summary: string, desc
   return writeTestNote(repositoryDir, "src/b.ts", { summary, description }, { store: "alpha", root });
 }
 
-test("/api/page answers the full view of a file, a directory and the root", async () => {
+/** The page the viewer answers for `view`: the same without folder IDs. */
+function pageWithoutFolderIds(view: MapViewEntry | undefined): NodePage {
+  if (view?.kind === "file") {
+    const { directoryId: _directoryId, ...page } = view;
+    return page;
+  }
+  if (view?.kind !== "directory" || view.full === undefined) throw new Error("expected a full view of a mapped path");
+  const { id: _id, full, ...page } = view;
+  const subdirectories = full.subdirectories.map(({ path, state, summary }) => ({ path, state, summary }));
+  const pathsOf = (directories: readonly { path: string }[]) => directories.map(({ path }) => path);
+  return { ...page, full: { ...full, subdirectories, importsFrom: pathsOf(full.importsFrom), importedBy: pathsOf(full.importedBy) } };
+}
+
+test("/api/page answers the full view of a file, a directory and the root, without folder IDs", async () => {
   const root = createTemporaryDirectory();
   const alphaDir = await createRecordedRepository(root, "alpha");
   const viewer = await startTestViewer(root);
   const options = { store: "alpha", root };
 
-  const [fileView] = await readMapViews(alphaDir, { files: ["src/b.ts"], detail: "full" }, options);
-  const [directoryView, rootView] = await readMapViews(alphaDir, { directories: ["src", ""], detail: "full" }, options);
+  const requests = [
+    { kind: "file", path: "src/b.ts", detail: "full" },
+    { kind: "directory", path: "src", detail: "full" },
+    { kind: "directory", path: "", detail: "full" },
+  ] as const;
+  const [fileView, directoryView, rootView] = await readMapViews(alphaDir, requests, options);
 
   const filePage = await fetchPage(viewer, "alpha", "src/b.ts");
-  expect(filePage).toEqual(fileView as NodePage);
+  expect(filePage).toEqual(pageWithoutFolderIds(fileView));
   expect(filePage).toHaveProperty("full");
-  expect(await fetchPage(viewer, "alpha", "src/")).toEqual(directoryView as NodePage);
-  expect(await fetchPage(viewer, "alpha", "/")).toEqual(rootView as NodePage);
+  expect(await fetchPage(viewer, "alpha", "src/")).toEqual(pageWithoutFolderIds(directoryView));
+  expect(await fetchPage(viewer, "alpha", "/")).toEqual(pageWithoutFolderIds(rootView));
 });
 
 test("/api/page and /api/search-index refuse a missing parameter, an unknown repository and an unknown node with 404", async () => {
@@ -407,8 +424,8 @@ test("a page asked again of an unchanged repository is answered without a read; 
   const viewer = await startTestViewer(root);
   const repositoryReads = spyOn(snapshotModule, "readRepository");
   const expectedPage = async (): Promise<NodePage> => {
-    const [fileView] = await readMapViews(alphaDir, { files: ["src/b.ts"], detail: "full" }, { store: "alpha", root });
-    return fileView as NodePage;
+    const [fileView] = await readMapViews(alphaDir, [{ kind: "file", path: "src/b.ts", detail: "full" }], { store: "alpha", root });
+    return pageWithoutFolderIds(fileView);
   };
 
   // A snapshot of files written this moment is not kept

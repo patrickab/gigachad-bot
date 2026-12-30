@@ -4,7 +4,8 @@
  * - A coder's round asks `headerlessFiles` (`pipeline.ts`), which opens no map store
  * - The wave's map update asks `staleMapPages` and `pagesWrittenForOtherCode`; stale overviews and notes return no task
  *   and refuse no task's merge
- * - `confirmCarriedNotes` runs after each coder turn (`ops.ts`)
+ * - `confirmCarriedNotes` and `confirmCarriedOverviews` run after each coder turn (`ops.ts`); only an overview that is
+ *   not stale is confirmed
  * - A path that is no file of the module tree (deleted, a test file, ignored) is never headerless
  * - A stale overview counts only for reasons on a path of the change or a directory holding one
  * - A directory with no overview or absent at the commit is no gap
@@ -13,7 +14,7 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { confirmNotes, noteStates, readDirectories, readHeaders, type Author, type DirectoryPath, type StaleReason, type StoreOptions } from "memory-store/repo-map";
+import { confirmNotes, confirmOverview, noteStates, readDirectories, readHeaders, type Author, type DirectoryPath, type StaleReason, type StoreOptions } from "memory-store/repo-map";
 
 /** Extensions of the files a header comment is asked for; markup, docs and data files never. */
 const CODE_EXTENSIONS = new Set(["ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "sh", "go", "rs", "java", "kt", "c", "h", "cpp", "hpp", "cs", "swift", "rb", "php", "lua", "sql", "css", "scss"]);
@@ -30,7 +31,7 @@ const parentOf = (path: string): DirectoryPath => path.split("/").slice(0, -1).j
 const isInside = (path: string, directory: DirectoryPath): boolean => directory === "" || path.startsWith(`${directory}/`);
 
 /** The directories holding `paths` and every ancestor of them, the root included. */
-function directoriesAbove(paths: string[]): Set<DirectoryPath> {
+function directoriesAbove(paths: readonly string[]): Set<DirectoryPath> {
   const directories = new Set<DirectoryPath>([""]);
   for (const path of paths) {
     for (let directory = parentOf(path); directory !== ""; directory = parentOf(directory)) directories.add(directory);
@@ -58,6 +59,25 @@ export async function confirmCarriedNotes(repositoryDir: string, paths: readonly
   if (carried.length === 0) return [];
   const confirmed = await confirmNotes({ repositoryDir, paths: carried, author, ...storeOptions });
   return confirmed.map((entry) => entry.path);
+}
+
+/**
+ * Store under its new path the overview each directory holding one of `paths` carries from a renamed one, if it still
+ * holds at `options.commit`; the confirmed directories.
+ */
+export async function confirmCarriedOverviews(repositoryDir: string, paths: readonly string[], options: StoreOptions & { commit: string; author: Author }): Promise<DirectoryPath[]> {
+  const { author, ...readOptions } = options;
+  const { directories } = await readDirectories(repositoryDir, readOptions);
+  const changedDirectories = directoriesAbove(paths);
+
+  const confirmed: DirectoryPath[] = [];
+  for (const { path, overview } of directories) {
+    const isCurrentCarried = overview?.carriedFrom !== undefined && overview.stale.length === 0;
+    if (!changedDirectories.has(path) || !isCurrentCarried) continue;
+    const result = await confirmOverview({ repositoryDir, directory: path, base: overview.version, author, ...readOptions });
+    if (result.ok) confirmed.push(path);
+  }
+  return confirmed;
 }
 
 /**

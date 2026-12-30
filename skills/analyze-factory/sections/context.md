@@ -17,6 +17,37 @@ print(agents.drop_nulls(["period", "figures"]).group_by("role", "period").agg(
     writes_per_turn=field("figures.input.cacheWrite").sum() / field("figures.turns").sum(),
 ).sort("role", "period"))
 ```
+```python
+# Who held or read which folder or file, at which level, in which run: the map-use log (SKILL.md), all files at once
+import os
+from pathlib import Path
+
+stores = Path(os.environ.get("MEMORY_STORE_ROOT") or Path.home() / ".pi/memory_store")
+agent_dir = Path(os.environ.get("PI_CODING_AGENT_DIR") or Path.home() / ".pi/agent")
+files = [*stores.glob("*/*/run/map-use.jsonl"), *(agent_dir / "factory/map-use").glob("*.jsonl")]
+names = ["kind", "session", "run", "target", "path", "level", "state", "directory", "overview"]
+schema = {"at": pl.String, "by": pl.String, "data": pl.Struct(dict.fromkeys(names, pl.String))}
+is_old = pl.col("target").is_null()  # an older release: a folder, no level, no run
+uses = (
+    pl.scan_ndjson(files, schema=schema, include_file_paths="file").collect().unnest("data")
+    .filter(pl.col("kind").is_in(["delivered", "read"]))
+    .with_columns(
+        role="by",
+        plan=pl.col("file").str.extract(r"([^/]+/[^/]+)/run/map-use\.jsonl$"),  # null: a day file
+        target=pl.when(is_old).then(pl.lit("directory")).otherwise("target"),
+        path=pl.when(is_old).then("directory").otherwise("path"),
+        state=pl.when(is_old).then("overview").otherwise("state"),
+        level=pl.col("level").fill_null("unknown"),
+    )
+    .select("at", "plan", "run", "role", "session", "kind", "target", "path", "level", "state")
+    .sort("at")
+)
+# Per role: entries held at the start (delivered) and loaded with map_read (read), by level
+print(uses.group_by("role", "kind", "target", "level").len().sort("role", "kind", "target", "level"))
+# One run, agent by agent. Name a task, wave, workspace or scout id; here the newest run the log knows
+run = uses.filter(pl.col("run") != "")["run"].tail(1).to_list()
+print(uses.filter(pl.col("run").is_in(run)).sort("role", "session", "at").select("run", "role", "session", "kind", "target", "path", "level", "state"))
+```
 ```bash
 # What a role gets of the map at launch
 factory map.agentView '{"repo":"'$HOME'/git/gigachad-bot","role":"coder"}' --json | jq -c '{alwaysTokens, onDemandTokens, always: [.parts[] | select(.kind == "always") | {name, tokens}]}'
@@ -28,12 +59,14 @@ factory plans.report '{"plan":"gigachad-bot/factory-lean"}' --json | jq -c '{cos
 - The system prompt is sent on every launch of every agent: a line removed there counts more than one in a brief
 - A falling cache share: something early in the context changes between turns, or the cache expired while the agent waited (`coldResumes`)
 - A high peak with few turns: large tool results, `tools.md`. A high peak with many turns: the agent never drops what it finished
+- A `read` of a path the same session already held as `delivered`: the same level or a lower one is a wasted call, a higher one says the brief held too little
 
 **Misleads**
 - `uncached` in the text is nearly 0 and leaves out **cache writes**, which cost more than plain input. Use the cache writes of the second command
 - The launch context covers all time, also launches before a prompt changed. For now, filter `agents` by `startedAt`
 - `onDemandTokens` of the map view is every directory together. No agent loads that
 - The launch figures are characters, the map view's are tokens (characters / 4)
+- The map-use log counts views, not their size. `unknown` is a line of an older release: it holds no run, and by role it is comparable with no level
 
 **Baselines** (recent waves)
 - Cache writes per turn of an orchestrator: 22k, 9k before. Why is not settled: expired caches and large sync notices are guesses

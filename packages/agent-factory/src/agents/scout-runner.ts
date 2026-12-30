@@ -18,8 +18,8 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { compose } from "./context-launcher.ts";
-import { deliveredUses, taskMap, type DeliveredOverview } from "./context-map.ts";
-import { recordMapUse } from "./map-use.ts";
+import { deliveredUses, taskMap } from "./context-map.ts";
+import { recordMapUse, type MapUseTarget } from "./map-use.ts";
 import { SCOUT_FORM_REPORT_BUDGETS, SCOUT_MEMORY_SECTION, SCOUT_REPORT_BUDGETS } from "./prompts.ts";
 import type { SubagentType } from "./subagents.ts";
 import { callerKey, type AgentCaller } from "./agent-runs.ts";
@@ -60,10 +60,10 @@ function reportBudget({ length, form }: ScoutParams): string {
 
 /**
  * The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the directories it may write (the index of
- * directories and their description views at its declaration's commit, an overview it may write whole), concern, numbered questions and the report
- * budget of its length with the caller's report form; and the overviews it delivered.
+ * directories and their reduced views at its declaration's commit, an overview it may write whole), concern, numbered questions and the report
+ * budget of its length with the caller's report form; and the map views it delivered.
  */
-export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }> {
+export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: MapUseTarget[] }> {
   const { writes } = declaration.params;
   const questions = declaration.params.questions.map((question, index) => `${index + 1}. ${question}`).join("\n");
   const overviews = writes.length === 0 ? "no overview" : `only the overviews of: ${writes.map(mapEntryName).join(", ")}`;
@@ -139,7 +139,7 @@ async function main(dir: string): Promise<void> {
       const brief = await scoutBrief(declaration, slot.dir);
       const sessionId = crypto.randomUUID();
       await writeFile(join(dir, "prompt.md"), brief.text);
-      await recordMapUse(declaration.plan, deliveredUses(brief.delivered, role, sessionId));
+      await recordMapUse(declaration.plan, deliveredUses(brief.delivered, { role, session: sessionId, run: declaration.id }));
       return runRoleChild(role, {
         slot,
         dir: join(dir, "session"),
