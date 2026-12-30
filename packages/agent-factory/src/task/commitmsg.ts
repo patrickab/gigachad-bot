@@ -1,13 +1,13 @@
 /**
  * The commit messages of tasks, goals and plans: builds them and refuses what a commit may not carry, without Pi, git or I/O.
  *
- * - A task's coder gives the bullets of its commit with `coder_done`, and the title where the task's own is no commit
- *   title (`taskCommitMessage`); without them the task title is used (`commitMessageFallback`)
- * - A message handed over with the tool `commit_message` is held to the rules of `requireCommitMessage`; its body may be empty
- * - Its changelog entry goes to the changelog, never into the commit. A missing entry falls back to the body's bullets
- *   (`changelogText`)
- * - The message of a workspace's landing, stored (`workspaces.commitMessage`) or asked of its thread, is only checked for what a commit takes
- *   (`agreedCommitMessage`), by the same limits and without the factory's own IDs
+ * - A task: its coder gives the bullets with `coder_done`, and the title where the task's own is no commit title, both
+ *   checked on arrival (`changesFaults`, `commitTitleFaults`) and composed later (`storedCommitMessage`); without them
+ *   the task title stands alone (`commitMessageFallback`)
+ * - A goal or a plan: its orchestrator or architect hands over title and sentences (`requireLandingCommit`)
+ * - A workspace's landing: the stored message (`workspaces.commitMessage`), else its thread's answer to the schema
+ *   `COMMIT_MESSAGE`; only what a commit takes is checked and factory IDs are refused (`agreedCommitMessage`)
+ * - A changelog entry goes to the changelog, never into the commit; without one the body stands in (`changelogText`)
  */
 
 import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, type CommitMessage, type LandingCommit } from "agent-definitions/contracts";
@@ -90,15 +90,9 @@ export function changesFaults(changes: readonly string[]): string[] {
   return [...bulletFaults, ...prefixed("body", bodyLimitFaults(changesBody(changes)))];
 }
 
-/** `taskCommitMessage` of a stored hand-over, which was checked when it was accepted: refuses nothing. */
+/** A task's message: its title and one `- ` line per change. Refuses nothing: a hand-over is checked when it is accepted. */
 export function storedCommitMessage(title: string, changes: readonly string[], changelog = ""): CommitMessage {
   return handedOverMessage({ title, body: changesBody(changes), changelog });
-}
-
-/** A task's message: its title and one `- ` line per change. Throws `invalid`, naming the faulty bullet. */
-export function taskCommitMessage(title: string, changes: readonly string[], changelog?: string): CommitMessage {
-  refuseFaults([...prefixed("title", commitTitleFaults(title)), ...changesFaults(changes)]);
-  return storedCommitMessage(title, changes, changelog);
 }
 
 /** Throws `invalid` for a goal's or plan's message a commit may not carry; `where` names the field, e.g. `commit`. */
@@ -148,15 +142,6 @@ function bodyLimitFaults(body: string): string[] {
 /** The limits of every commit message, whoever wrote it, that `title` and `body` break: one text per fault. */
 function limitFaults(title: string, body: string): string[] {
   return [...prefixed("title", titleLimitFaults(title)), ...prefixed("body", bodyLimitFaults(body))];
-}
-
-/** Refuses a handed-over message that a commit may not carry, naming every fault. */
-export function requireCommitMessage({ title, body }: CommitMessage): void {
-  const isBullet = (line: string) => line.startsWith("- ") && line.trimEnd().length > 2;
-  const faults = limitFaults(title, body);
-  if (!isConventionalTitle(title)) faults.unshift('title: no conventional commit title like "feat(scope): summary"');
-  if (!linesOf(body).every(isBullet)) faults.push('body: every line must be a "- " bullet with text, or the body ""');
-  refuseFaults(faults);
 }
 
 /**

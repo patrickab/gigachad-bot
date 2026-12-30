@@ -20,7 +20,7 @@ const TODAYS_TOOLS: Record<string, string[]> = {
   explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read", "submit_report"],
 };
 const EDITING_ROLES = ["coder", "documenter"];
-const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done", "commit_message"];
+const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done"];
 const PI_TOOLS = ["read", "grep", "find", "ls", "bash", "edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", "agent_browser", ...READING_TOOLS];
 const NEVER_FOR_READERS = ["edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", ...HIDDEN_TOOLS, "agent_browser"];
 const LOADED = [...new Set([...Object.values(TODAYS_TOOLS).flat(), ...EDITING_FACTORY_TOOLS, ...PI_TOOLS, ...HIDDEN_TOOLS, "user_tool", "brainstorm"])];

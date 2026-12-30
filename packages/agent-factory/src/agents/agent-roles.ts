@@ -91,7 +91,7 @@ const TASK_READS = ["tasks.get", "tasks.diff", "waves.get"] as const;
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
   actions: [...TASK_READS] as const,
-  factoryTools: ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done", "commit_message"],
+  factoryTools: ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = {

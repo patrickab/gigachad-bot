@@ -3,25 +3,18 @@ import { expect, test } from "bun:test";
 import {
   agreedCommitMessage,
   changelogText,
+  changesFaults,
   commitText,
   COMMIT_BODY_MAX_CHARS,
   COMMIT_BODY_MAX_LINES,
   COMMIT_TITLE_MAX_CHARS,
   handedOverMessage,
   isCommitTitle,
-  requireCommitMessage,
   requireLandingCommit,
-  taskCommitMessage,
+  storedCommitMessage,
 } from "./commitmsg.ts";
 
 const bullets = (count: number) => Array.from({ length: count }, () => "- x").join("\n");
-
-test.each([
-  ["bullets", { title: "feat(ui)!: a", body: "- b\n- c" }],
-  ["an empty body", { title: "feat: a", body: "" }],
-])("a handed-over message passes: %s", (_case, message) => {
-  expect(() => requireCommitMessage(message)).not.toThrow();
-});
 
 test.each([
   ["a title at the limit", { title: "feat: ".padEnd(COMMIT_TITLE_MAX_CHARS, "x"), body: "" }, null],
@@ -32,23 +25,10 @@ test.each([
   ["a body of as many characters as are taken", { title: "feat: a", body: "- ".padEnd(COMMIT_BODY_MAX_CHARS, "x") }, null],
   ["a body of too many characters", { title: "feat: a", body: "- ".padEnd(COMMIT_BODY_MAX_CHARS + 1, "x") }, "body"],
   ["a control character in the body", { title: "feat: a", body: "- b\tc" }, "body"],
-])("a handed-over and an agreed message have the same limits: %s", (_case, message, field) => {
-  for (const check of [() => requireCommitMessage(message), () => agreedCommitMessage(commitText(message))]) {
-    if (field === null) expect(check).not.toThrow();
-    else expect(check).toThrow(expect.objectContaining({ code: "invalid", message: expect.stringContaining(`${field}:`) }));
-  }
-});
-
-test.each([
-  ["an unconventional title", { title: "Add a button", body: "" }, "title"],
-  ["a title of two lines", { title: "feat: a\nb", body: "" }, "title"],
-  ["prose in the body", { title: "feat: a", body: "prose" }, "body"],
-])("a handed-over message is refused: %s", (_case, message, field) => {
-  expect(() => requireCommitMessage(message)).toThrow(expect.objectContaining({ code: "invalid", message: expect.stringContaining(`${field}:`) }));
-});
-
-test("every fault of a handed-over message is named", () => {
-  expect(() => requireCommitMessage({ title: "Add", body: "prose" })).toThrow(/title:.*body:/);
+])("an agreed message is held to the limits of a commit: %s", (_case, message, field) => {
+  const check = () => agreedCommitMessage(commitText(message));
+  if (field === null) expect(check).not.toThrow();
+  else expect(check).toThrow(expect.objectContaining({ code: "invalid", message: expect.stringContaining(`${field}:`) }));
 });
 
 test("an agreed message is kept as given, whatever its form", () => {
@@ -103,8 +83,8 @@ test.each([
 });
 
 test("a task's message holds its title, one bullet per change and its changelog entry", () => {
-  expect(taskCommitMessage("feat: a", ["add b", "drop c, unused"], "- you see b")).toEqual({ title: "feat: a", body: "- add b\n- drop c, unused", changelog: "- you see b" });
-  expect(taskCommitMessage("feat: a", [])).toEqual({ title: "feat: a", body: "" });
+  expect(storedCommitMessage("feat: a", ["add b", "drop c, unused"], "- you see b")).toEqual({ title: "feat: a", body: "- add b\n- drop c, unused", changelog: "- you see b" });
+  expect(storedCommitMessage("feat: a", [])).toEqual({ title: "feat: a", body: "" });
 });
 
 test.each([
@@ -113,7 +93,14 @@ test.each([
   ["with its own bullet mark", "- add b"],
   ["with a factory ID", "add what plan-12 asks"],
 ])("a task's change is refused by its place: %s", (_case, change) => {
-  expect(() => taskCommitMessage("feat: a", ["add a", change])).toThrow(invalid("changes[1]"));
+  expect(changesFaults(["add a", change])).toEqual([expect.stringContaining("changes[1]:")]);
+});
+
+test.each([
+  ["as many as are taken", COMMIT_BODY_MAX_LINES, []],
+  ["too many", COMMIT_BODY_MAX_LINES + 1, [expect.stringContaining("body:")]],
+])("a task's changes are held to the limits of a body: %s", (_case, count, faults) => {
+  expect(changesFaults(Array.from({ length: count }, () => "x"))).toEqual(faults);
 });
 
 test("an agreed message names no factory ID", () => {

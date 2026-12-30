@@ -1,4 +1,8 @@
-/** The commit messages agents hand over, of a change and of a landed goal or plan, with what their writers are told and the limits their receivers hold them to. */
+/**
+ * The commit messages agents write, with what their writers are told and the limits their receivers hold them to. A
+ * task's coder gives its title and bullets with `coder_done`, a goal's orchestrator or a plan's architect gives
+ * `LANDING_COMMIT`, and a chat's thread answers the schema of `COMMIT_MESSAGE` at its landing.
+ */
 import { obj, opt, str, type Static } from "harness-bridge/schema";
 import type { AgentContract } from "./contract.ts";
 
@@ -58,6 +62,7 @@ const COMMIT_MESSAGE_SCHEMA = obj({
 
 export type CommitMessage = Static<typeof COMMIT_MESSAGE_SCHEMA>;
 
+/** No agent is given its tool; it stays a contract for the older threads that hold it. */
 export const COMMIT_MESSAGE: AgentContract<CommitMessage> = {
   name: "commit_message",
   description: "Hand over the commit message of the change. Call it when you are asked for the message.",
