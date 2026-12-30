@@ -1,17 +1,17 @@
 // One agent thread's live state, shared by every view of it: read when the first view attaches, then kept current by the
 // thread socket. After its last view left it stays live for a while, so going back to it shows it at once.
 import {
-  ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadContextUsage, fetchThreadHistory, fetchThreadItems, fetchThreadPending,
+  ApiError, fetchThread, fetchThreadContextUsage, fetchThreadHistory, fetchThreadItems, fetchThreadPending,
   fetchThreadToolStatus, fetchThreadUiParts, type ThreadItemsRange,
 } from "../api"
 import type {
-  Checkpoint, EngineEvent, NoticeAction, NoticeLevel, PendingMessage, ThreadItem, ThreadSummary, ToolNotice, ToolStatusLine, TranscriptItem, UiPart,
+  EngineEvent, NoticeAction, NoticeLevel, PendingMessage, ThreadItem, ThreadSummary, ToolNotice, ToolStatusLine, TranscriptItem, UiPart,
 } from "@/lib/domain/threads"
 import { createStore, type Store } from "@/lib/store"
 import { isHidden, onForeground, scheduleFrame } from "../setup"
 import type { ConnectionState } from "../streams/connection"
 import { subscribeThread } from "../streams/threadSocket"
-import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withLiveProgress, withEarlierItems, withToolStatusLines, withUiParts } from "./transcript"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withLiveProgress, withEarlierItems, withToolStatusLines, withUiParts } from "./transcript"
 import type { ThreadState } from "./threadTypes"
 import { countEndedTurn, markUsageReconnected, threadUsageResource } from "./threadUsage"
 
@@ -48,7 +48,7 @@ export interface LiveThread {
   loadEarlier: () => Promise<void>
   /** Read the rest of the transcript shortly, once the app is in view; a failure stays silent. Returns the stop. */
   loadInBackground: () => () => void
-  /** Read summary, items and checkpoints again while held; resolves once read (or failed into `error`). */
+  /** Read summary and items again while held; resolves once read (or failed into `error`). */
   reread: () => Promise<void>
 }
 
@@ -119,10 +119,6 @@ function isTransientFailure(error: unknown): boolean {
   return error instanceof ApiError ? error.status >= 500 : error instanceof TypeError
 }
 
-function readCheckpoints(threadId: string): Promise<Checkpoint[]> {
-  return readUnlessUnsupported(() => fetchThreadCheckpoints(threadId))
-}
-
 function readPending(threadId: string): Promise<PendingMessage[]> {
   return readUnlessUnsupported(() => fetchThreadPending(threadId))
 }
@@ -170,7 +166,6 @@ function createLiveThread(threadId: string): LiveThread {
   /** Each counts the reads of its kind: the answer of an outdated one is dropped. */
   let reloadGeneration = 0
   let summaryGeneration = 0
-  let checkpointGeneration = 0
   let uiPartsGeneration = 0
   let toolStatusGeneration = 0
   let historyGeneration = 0
@@ -224,7 +219,6 @@ function createLiveThread(threadId: string): LiveThread {
     pendingEvents = []
     const hasTurnEnded = events.some((event) => event.type === "turn.ended")
     update({ thread: applyThreadEvents(store.get().thread, threadId, events), ...(hasTurnEnded && { revision: store.get().revision + 1 }) })
-    if (hasTurnEnded) refreshCheckpoints()
   }
 
   /** What a reload reads: at least everything loaded so far, on the first load the newest page. */
@@ -237,12 +231,12 @@ function createLiveThread(threadId: string): LiveThread {
 
   const readThread = async () => {
     // Else shown only from the next turn on. A harness without the capability shows none
-    const [summary, { items, earlier }, checkpoints, pending, contextUsage] = await Promise.all([
-      fetchThread(threadId), fetchThreadItems(threadId, rangeToReload()), readCheckpoints(threadId), readPending(threadId),
+    const [summary, { items, earlier }, pending, contextUsage] = await Promise.all([
+      fetchThread(threadId), fetchThreadItems(threadId, rangeToReload()), readPending(threadId),
       fetchThreadContextUsage(threadId).catch(() => null),
     ])
     const historyItems = await historyOf(summary)
-    const thread = loadThreadState(threadId, items, summary.status, checkpoints, earlier ? [] : historyItems)
+    const thread = loadThreadState(threadId, items, summary.status, earlier ? [] : historyItems)
     return { summary, thread: { ...thread, earlier, pending, contextUsage }, historyItems }
   }
 
@@ -265,7 +259,6 @@ function createLiveThread(threadId: string): LiveThread {
   /** One attempt of a reload. Events that arrive meanwhile are held and applied to its answer, so none is lost or doubled. */
   const load = (): Promise<void> => {
     const generation = ++reloadGeneration
-    checkpointGeneration += 1
     restRead = null
     cancelFlush?.()
     cancelFlush = null
@@ -387,17 +380,6 @@ function createLiveThread(threadId: string): LiveThread {
     )
   }
 
-  const refreshCheckpoints = () => {
-    const generation = ++checkpointGeneration
-    readCheckpoints(threadId).then(
-      (checkpoints) => {
-        if (generation !== checkpointGeneration) return
-        update({ thread: withCheckpoints(store.get().thread, threadId, checkpoints) })
-      },
-      (error: unknown) => { if (generation === checkpointGeneration) update({ error: messageOf(error) }) },
-    )
-  }
-
   const refreshUiParts = () => {
     const generation = ++uiPartsGeneration
     fetchThreadUiParts(threadId).then(
@@ -487,7 +469,6 @@ function createLiveThread(threadId: string): LiveThread {
     resetReloadRetry()
     reloadGeneration += 1
     summaryGeneration += 1
-    checkpointGeneration += 1
     uiPartsGeneration += 1
     toolStatusGeneration += 1
     historyGeneration += 1

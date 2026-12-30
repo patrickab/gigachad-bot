@@ -1,6 +1,18 @@
 # `src/frontend/features/pi/session-page/Orchestrators.tsx`
 
-The running orchestrators of a session: one row per wave, headed by the specification it builds and unfolding to its…
+The running orchestrators of a session: one row per wave, unfolding to the specification it builds.
+
+An orchestrator is the factory agent that runs a wave of coding tasks. The rows stand at the top of the session's log.
+
+Consumes:
+- The session's wave rows, its plan cards and brainstorm
+
+Provides:
+- Per running wave: status dot, progress, and buttons that open the orchestrator's page and the plan
+
+Facts:
+- Finished waves are left out, and nothing renders without a running one
+- The orchestrator button exists only where an agent window host does
 
 ## Directory
 

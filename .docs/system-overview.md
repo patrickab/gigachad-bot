@@ -76,7 +76,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 7. Ask for the next change in the same thread: the agent requests a worktree by itself, ends its turn and goes on there with the task. After a merge that is a fresh workspace, after a merge that failed for good the one still open. When none can be opened, the thread tells you.
 
 - While the agent runs you can steer it, queue a follow-up for after the turn, or interrupt. The engine holds both until the agent reads them, so you can still edit or remove them, and several steers reach the agent as one message.
-- Fork a thread at any turn, or edit a turn to rewind there. Rewinding restores the files.
+- Go back to any turn of a thread, which removes every later one, or edit a turn to replace it and what follows. The files keep their changes.
 - `/` lists the session's commands, `$` your own skills (`$<name>`, at the start of a message). A skill costs no context until you call it.
 - `/btw` asks a side question without touching the thread. `!` runs a shell command and shows the agent its output, `!!` keeps it to yourself.
 - Select a passage of an answer to comment on it or ask about it. Comments stay highlighted, collect above the composer and go out with your next message. A question is answered at the passage, outside the thread. Plain chats take comments only.
@@ -84,6 +84,9 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - Take over the agent's browser from the Browser panel when it is stuck, for example at a login.
 - Pi sessions started in a terminal appear as threads on their own.
 - Runs continue without an open tab and across restarts of the app.
+- Point at the preview: the button in its bar lets you click an element, which goes into the composer as a chip. The agent gets its selector, text, component names and place, you write what should change. Not on the phone.
+- A thread stopped by a used-up usage limit goes on by itself once there is quota again, by a reset or another account. It says so above the composer. A message of yours or archiving it ends the wait.
+- Ask for parallel work and the agent starts child sessions, at most four at a time: ordinary threads with their own worktree that you can open and steer. It is woken with their results and merges their branches into its own. That needs a repository that gives sessions worktrees.
 
 ## Scheduled tasks
 

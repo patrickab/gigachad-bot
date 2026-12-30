@@ -1,10 +1,11 @@
-// Fork and edit of a thread's settled turns, each rejecting with a message to show the user.
-// - Fork opens a new thread that branches off after the turn
-// - Edit removes the turn and every later one, then sends the new text with the prompt's images. It is offered only on a harness with
-//   `checkpoints` and restores the workspace's files only on one with `fileRestore`
+// Going back to a settled turn and editing one, each rejecting with a message to show the user.
+// - Going back removes every later turn from the same thread and leaves the workspace's files as they are
+// - Edit removes the turn and every later one, then sends the new text with the prompt's images
+//   and restores the workspace's files on a harness with `fileRestore`
+// - Both are offered only on a harness with `checkpoints`
 // - Each handler rejects with an Error carrying the Pi tab's turn-error wording; the thread view shows it as its error notice
 import { useMemo } from "react"
-import { ApiError, fetchBytes, type CheckpointId, type OutgoingImage, type ThreadImage } from "@/lib/client"
+import { ApiError, fetchBytes, type OutgoingImage, type ThreadImage } from "@/lib/client"
 import type { Capability } from "@/lib/domain/threads"
 import { blobToDataUrl, describeError } from "@/lib/utils"
 import { useThreadActions, useThreadCapabilities, type ThreadActions } from "@/features/threads/useThread"
@@ -41,15 +42,11 @@ function turnOf(prompt: UserItem) {
   return prompt.turnId
 }
 
-function turnActions(actions: ThreadActions, openThread: (threadId: string) => void, capabilities: ReadonlySet<Capability>): ThreadTurnActions {
-  const onFork = (checkpointId: CheckpointId) => asTurnAction(async () => {
-    const forked = await actions.fork(checkpointId)
-    openThread(forked.threadId)
-  })
-  if (!capabilities.has("checkpoints")) return { onFork }
+function turnActions(actions: ThreadActions, capabilities: ReadonlySet<Capability>): ThreadTurnActions {
+  if (!capabilities.has("checkpoints")) return {}
 
   return {
-    onFork,
+    onRemoveFrom: (prompt) => asTurnAction(async () => { await actions.removeTurn(turnOf(prompt), { restoreFiles: false }) }),
     onEdit: (prompt, text) => asTurnAction(async () => {
       // Read before the removal, which drops them with the turn
       const images = await Promise.all(prompt.images.map(outgoingImage))
@@ -59,9 +56,8 @@ function turnActions(actions: ThreadActions, openThread: (threadId: string) => v
   }
 }
 
-/** `openThread` opens a thread in the current tab's place. */
-export function useThreadTurnActions(threadId: string, openThread: (threadId: string) => void): ThreadTurnActions {
+export function useThreadTurnActions(threadId: string): ThreadTurnActions {
   const actions = useThreadActions(threadId)
   const capabilities = useThreadCapabilities(threadId)
-  return useMemo(() => turnActions(actions, openThread, capabilities), [actions, openThread, capabilities])
+  return useMemo(() => turnActions(actions, capabilities), [actions, capabilities])
 }

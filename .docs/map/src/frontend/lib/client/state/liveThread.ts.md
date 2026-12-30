@@ -69,10 +69,10 @@ Facts:
 | [`liveThread`](#interface-liveThread) | function | ×18 | ×23 |  | `src/frontend/lib/client/state/liveThread.ts:87-94` |
 | [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:19-24` |
 | [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:43-53` |
-| [`seedThreadSummary`](#interface-seedThreadSummary) | function | ×1 | ×2 | Show `summary`, e.g. of a thread just created, for its thread until the first read answers. | `src/frontend/lib/client/state/liveThread.ts:97-100` |
+| [`seedThreadSummary`](#interface-seedThreadSummary) | function | ×1 | ×1 | Show `summary`, e.g. of a thread just created, for its thread until the first read answers. | `src/frontend/lib/client/state/liveThread.ts:97-100` |
 | [`NOTICE_DURATION_MS`](#interface-NOTICE_DURATION_MS) | constant | ×0 | ×0 |  | `src/frontend/lib/client/state/liveThread.ts:65` |
 | [`dropRestingThreads`](#interface-dropRestingThreads) | function | ×0 | ×0 | Empty every thread that is kept live without a view. | `src/frontend/lib/client/state/liveThread.ts:83-85` |
-| [`errorLine`](#interface-errorLine) | function | ×0 | ×0 | A failure as one short line, as the thread shows `error`. | `src/frontend/lib/client/state/liveThread.ts:155-158` |
+| [`errorLine`](#interface-errorLine) | function | ×0 | ×0 | A failure as one short line, as the thread shows `error`. | `src/frontend/lib/client/state/liveThread.ts:151-154` |
 
 <a id="interface-LiveThreadState"></a>
 
@@ -110,7 +110,7 @@ export interface LiveThread
 
 <a id="interface-seedThreadSummary"></a>
 
-**`seedThreadSummary`** · `src/frontend/lib/client/state/liveThread.ts:97-100` · function · ×1 files · ×2 uses
+**`seedThreadSummary`** · `src/frontend/lib/client/state/liveThread.ts:97-100` · function · ×1 files · ×1 uses
 
 ```ts
 export function seedThreadSummary(summary: ThreadSummary): void
@@ -138,7 +138,7 @@ Empty every thread that is kept live without a view.
 
 <a id="interface-errorLine"></a>
 
-**`errorLine`** · `src/frontend/lib/client/state/liveThread.ts:155-158` · function · ×0 files · ×0 uses
+**`errorLine`** · `src/frontend/lib/client/state/liveThread.ts:151-154` · function · ×0 files · ×0 uses
 
 ```ts
 export function errorLine(message: string): string

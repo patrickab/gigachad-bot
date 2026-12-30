@@ -168,7 +168,6 @@ function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatState; m
           repo={thread.cwd}
           slots={slots}
           modelProps={modelProps}
-          openThread={chat.select}
           insertion={insertion}
           onInserted={onInserted}
           outgoing={outgoing}

@@ -335,14 +335,14 @@ Facts:
 | [`callFactory`](api/factory.ts.md#interface-callFactory) | re-export | ×22 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:9` |
 | [`LiveThreadState`](state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×19 | ×63 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`liveThread`](state/liveThread.ts.md#interface-liveThread) | re-export | ×17 | ×22 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
-| [`ThreadItem`](../domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×50 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
+| [`ThreadItem`](../domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×49 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`fileViewerRawUrl`](urls.ts.md#interface-fileViewerRawUrl) | re-export | ×12 | ×15 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:4` |
 | [`SessionRow`](state/sessionRows.ts.md#interface-SessionRow) | re-export | ×11 | ×50 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`loadFileViewerText`](api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×19 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:9` |
-| [`ThreadSummary`](../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×13 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`FACTORY_VIEWS`](state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×7 | ×12 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:22` |
 | [`ModelRef`](../domain/threads.ts.md#interface-ModelRef) | re-export | ×7 | ×17 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`TakenBackMessage`](../domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×7 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
+| [`ThreadSummary`](../domain/threads.ts.md#interface-ThreadSummary) | re-export | ×7 | ×12 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`Transcript`](state/threadTypes.ts.md#interface-Transcript) | re-export | ×7 | ×10 | from src/frontend/lib/client/state/threadTypes.ts | `src/frontend/lib/client/index.ts:29` |
 | [`projectDocumentsResource`](state/resources.ts.md#interface-projectDocumentsResource) | re-export | ×7 | ×7 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
 | [`refresh`](state/resource.ts.md#interface-refresh) | re-export | ×7 | ×7 | from src/frontend/lib/client/state/resource.ts | `src/frontend/lib/client/index.ts:25` |
@@ -373,7 +373,6 @@ Facts:
 | [`rootTreeResource`](state/resources.ts.md#interface-rootTreeResource) | re-export | ×4 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
 | [`syncCursorReady`](streams/changes.ts.md#interface-syncCursorReady) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/changes.ts | `src/frontend/lib/client/index.ts:12` |
 | [`uploadFile`](api/uploads.ts.md#interface-uploadFile) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:9` |
-| [`CheckpointId`](../domain/threads.ts.md#interface-CheckpointId) | re-export | ×3 | ×4 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
 | [`FindingRef`](api/findings.ts.md#interface-FindingRef) | re-export | ×3 | ×21 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:9` |
 | [`FindingsPanel`](api/findings.ts.md#interface-FindingsPanel) | re-export | ×3 | ×11 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:9` |
 | [`Harness`](../domain/threads.ts.md#interface-Harness) | re-export | ×3 | ×5 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
@@ -614,7 +613,6 @@ Facts:
 | [`findSlideEnd`](api/latex.ts.md#interface-findSlideEnd) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:9` |
 | [`findSynctexView`](api/latex.ts.md#interface-findSynctexView) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/index.ts:9` |
 | [`forgetProjectDocuments`](state/resources.ts.md#interface-forgetProjectDocuments) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
-| [`forkListedThread`](state/threadLists.ts.md#interface-forkListedThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/threadLists.ts | `src/frontend/lib/client/index.ts:28` |
 | [`getFactoryPreview`](api/factory.ts.md#interface-getFactoryPreview) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:9` |
 | [`getFactoryTaskDiff`](api/factory.ts.md#interface-getFactoryTaskDiff) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:9` |
 | [`heldFactoryAnswers`](state/factoryReads.ts.md#interface-heldFactoryAnswers) | re-export | ×1 | ×1 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
@@ -775,7 +773,7 @@ Defined in [`src/frontend/lib/client/state/liveThread.ts`](state/liveThread.ts.m
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×13 files · ×50 uses
+**`ThreadItem`** · `src/frontend/lib/client/index.ts:29` · re-export · ×13 files · ×49 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadItem)
 
@@ -797,12 +795,6 @@ Defined in [`src/frontend/lib/client/state/sessionRows.ts`](state/sessionRows.ts
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](api/fileroots.ts.md#interface-loadFileViewerText)
 
-<a id="interface-ThreadSummary"></a>
-
-**`ThreadSummary`** · `src/frontend/lib/client/index.ts:29` · re-export · ×8 files · ×13 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadSummary)
-
 <a id="interface-FACTORY_VIEWS"></a>
 
 **`FACTORY_VIEWS`** · `src/frontend/lib/client/index.ts:22` · re-export · ×7 files · ×12 uses
@@ -820,6 +812,12 @@ Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interf
 **`TakenBackMessage`** · `src/frontend/lib/client/index.ts:29` · re-export · ×7 files · ×8 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-TakenBackMessage)
+
+<a id="interface-ThreadSummary"></a>
+
+**`ThreadSummary`** · `src/frontend/lib/client/index.ts:29` · re-export · ×7 files · ×12 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-ThreadSummary)
 
 <a id="interface-Transcript"></a>
 
@@ -1000,12 +998,6 @@ Defined in [`src/frontend/lib/client/streams/changes.ts`](streams/changes.ts.md#
 **`uploadFile`** · `src/frontend/lib/client/index.ts:9` · re-export · ×4 files · ×5 uses
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](api/uploads.ts.md#interface-uploadFile)
-
-<a id="interface-CheckpointId"></a>
-
-**`CheckpointId`** · `src/frontend/lib/client/index.ts:29` · re-export · ×3 files · ×4 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](../domain/threads.ts.md#interface-CheckpointId)
 
 <a id="interface-FindingRef"></a>
 
@@ -2446,12 +2438,6 @@ Defined in [`src/frontend/lib/client/api/latex.ts`](api/latex.ts.md#interface-fi
 **`forgetProjectDocuments`** · `src/frontend/lib/client/index.ts:26` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/state/resources.ts`](state/resources.ts.md#interface-forgetProjectDocuments)
-
-<a id="interface-forkListedThread"></a>
-
-**`forkListedThread`** · `src/frontend/lib/client/index.ts:28` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/state/threadLists.ts`](state/threadLists.ts.md#interface-forkListedThread)
 
 <a id="interface-getFactoryPreview"></a>
 

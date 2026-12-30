@@ -30,6 +30,7 @@ Facts:
 - [`src/backend/routes/pi.py`](../../backend/routes/pi.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
+- [`src/lib/threads/child_sessions.py`](child_sessions.py.md)
 - [`src/lib/threads/factory_sessions.py`](factory_sessions.py.md)
 - [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/user_threads.py`](user_threads.py.md)
@@ -38,7 +39,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadImports`](#interface-ThreadImports) | class | ×6 | ×11 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
+| [`ThreadImports`](#interface-ThreadImports) | class | ×7 | ×12 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
 | [`ImportedThread`](#interface-ImportedThread) | class | ×1 | ×3 | One import. | `src/lib/threads/thread_imports.py:33-57` |
 | [`terminal_sessions`](#interface-terminal_sessions) | function | ×1 | ×1 | The session files under *roots* that a user ran in a terminal, newest first. | `src/lib/threads/thread_imports.py:101-104` |
 | [`HISTORY_ITEM_PREFIX`](#interface-HISTORY_ITEM_PREFIX) | constant | ×0 | ×0 |  | `src/lib/threads/thread_imports.py:24` |
@@ -52,7 +53,7 @@ Facts:
 
 <a id="interface-ThreadImports"></a>
 
-**`ThreadImports`** · `src/lib/threads/thread_imports.py:60-93` · class · ×6 files · ×11 uses
+**`ThreadImports`** · `src/lib/threads/thread_imports.py:60-93` · class · ×7 files · ×12 uses
 
 ```python
 class ThreadImports

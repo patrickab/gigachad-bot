@@ -71,6 +71,7 @@ Facts:
 - [`src/frontend/features/memory/MemoryLibrary.tsx`](../features/memory/MemoryLibrary.tsx.md)
 - [`src/frontend/features/mobile/thread/ShownView.tsx`](../features/mobile/thread/ShownView.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../features/mobile/ui.tsx.md)
+- [`src/frontend/features/pi/ThreadPreviewPanel.tsx`](../features/pi/ThreadPreviewPanel.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionBriefing.tsx`](../features/pi/session-page/SessionBriefing.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../features/settings/ModelSettingsPanel.tsx.md)
@@ -81,13 +82,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×36 | ×38 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
 | [`useMenuEscapeLayer`](#interface-useMenuEscapeLayer) | function | ×2 | ×2 | `useEscapeLayer` for a menu made of `boxes`: an Escape pressed inside one of them is left to the key handlers there. | `src/frontend/hooks/useEscapeLayer.ts:68-72` |
 | [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×1 | ×1 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:63-65` |
 
 <a id="interface-useEscapeLayer"></a>
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×36 files · ×38 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×37 files · ×39 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)

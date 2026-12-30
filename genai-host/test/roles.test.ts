@@ -20,11 +20,12 @@ const FINDING_TOOL = "report_finding";
 const USER_MEMORY_TOOLS = ["memory_tree", "memory_read", "memory_remember", "memory_edit"];
 // Only coding works in a workspace of its own, which these review, merge and open again.
 const WORKSPACE_TOOLS = ["review_fix_merge", "report_fixes", "merge_now", "hold_merge", "resume_merge", "request_worktree"];
+const CHILD_SESSION_TOOLS = ["start_child_session", "message_child_session", "list_child_sessions"];
 const USER_MEMORY_EXTENSION = resolve(import.meta.dir, "../extensions/user-memory.ts");
 const ZETTELKASTEN_EXTENSION = resolve(import.meta.dir, "../extensions/zettelkasten.ts");
 // Only threads started in the app's composer, which are coding ones, write notes for the user.
 const ZETTELKASTEN_TOOLS = ["zettelkasten_search", "zettelkasten_write"];
-const CODING_ONLY_TOOLS = [...WORKSPACE_TOOLS, ...USER_MEMORY_TOOLS, ...ZETTELKASTEN_TOOLS, FINDING_TOOL];
+const CODING_ONLY_TOOLS = [...WORKSPACE_TOOLS, ...CHILD_SESSION_TOOLS, ...USER_MEMORY_TOOLS, ...ZETTELKASTEN_TOOLS, FINDING_TOOL];
 const FACTORY_TOOLS = ["factory", "brainstorm", "intercom"];
 const FACTORY_EXTENSION = "~/.pi/agent/factory/releases/current/src/pi/index.ts";
 const GLOBAL_PLACE_FILE = `---\nharness:\n  ${PI_HARNESS}:\n    extensions:\n      - ${FACTORY_EXTENSION}\n---\n`;
@@ -89,7 +90,7 @@ describe("role files", () => {
     expect(role.mcpServers).toEqual([]);
   });
 
-  test("Supervisor and the workbench roles lack the workspace, memory, zettelkasten and finding tools and the user memory extension without a hide list for them, and coding has them", async () => {
+  test("Supervisor and the workbench roles lack the workspace, child session, memory, zettelkasten and finding tools and the user memory extension without a hide list for them, and coding has them", async () => {
     const rolesWithCodingOnlyItems: string[] = [];
     for (const fileName of threadRoleFiles) {
       const { serverTools, definition, provenance } = await resolveRole(fileName.replace(".role.md", ""));
@@ -104,7 +105,7 @@ describe("role files", () => {
     expect(rolesWithCodingOnlyItems).toEqual(["coding.role.md"]);
   });
 
-  test("coding is the base role plus its workspace, the LaTeX guide, the workspace, memory, zettelkasten and finding tools and the user memory and zettelkasten extensions", async () => {
+  test("coding is the base role plus its workspace, the LaTeX guide, the workspace, child session, memory, zettelkasten and finding tools and the user memory and zettelkasten extensions", async () => {
     const base = setupOf(await resolveRole("thread"));
     const baseExtras = base.definition.extras as PiExtras;
     const extensions = [...baseExtras.extensions, relative(ROLES_DIR, USER_MEMORY_EXTENSION), relative(ROLES_DIR, ZETTELKASTEN_EXTENSION)];

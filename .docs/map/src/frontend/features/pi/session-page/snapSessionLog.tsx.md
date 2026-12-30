@@ -1,12 +1,15 @@
 # `src/frontend/features/pi/session-page/snapSessionLog.tsx`
 
-Registers the session log as a view that opens beside the tab.
+Registers a session's work and log as views that open beside the chat.
+
+One view holds a picked session's log, the other follows the session in front as the factory mode's companion.
 
 Consumes:
-- The snap view system
+- The snap view system and the thread in front
 
 Provides:
 - Opening the log of a session by its row's key and title
+- A companion view that shows the front session's log, or says that no session is open
 - The log loads lazily and reads only while its view is shown
 
 ## Directory

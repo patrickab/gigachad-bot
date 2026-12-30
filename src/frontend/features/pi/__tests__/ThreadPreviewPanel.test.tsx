@@ -28,6 +28,7 @@ let threadCount = 0
 let threadId = ""
 /** The page the agent's browser shows. */
 let agentPage = "about:blank"
+const onPicked = vi.fn()
 const readPage = vi.fn<() => Promise<BrowserPageCopy | null>>()
 
 function answer(state: ThreadWorkspaceState) {
@@ -37,7 +38,7 @@ function answer(state: ThreadWorkspaceState) {
 }
 
 function ThreadPreviewHarness({ id }: { id: string }) {
-  const { panel, button, pageButton } = useThreadPreview(id)
+  const { panel, button, pageButton } = useThreadPreview(id, onPicked)
   return <>{button}{pageButton(agentPage, readPage)}{panel}</>
 }
 
@@ -370,6 +371,18 @@ describe("useThreadPreview", () => {
     renderThreadTab()
     await screen.findByTitle("Workspace preview")
     expect(screen.getByLabelText("Preview error")).toHaveTextContent("Segmentation fault")
+  })
+
+  it("ends pointing at an element with an Escape pressed in the app", async () => {
+    answer({ workspace: OPEN_WORKSPACE, preview: preview() })
+    renderThreadTab()
+    const post = vi.spyOn((await screen.findByTitle<HTMLIFrameElement>("Workspace preview")).contentWindow!, "postMessage").mockImplementation(() => {})
+    fireEvent.click(screen.getByRole("button", { name: "Point at an element for the agent" }))
+    expect(post).toHaveBeenLastCalledWith({ type: "gigachad.pick-start" }, "http://preview.test")
+
+    fireEvent.keyDown(document.body, { key: "Escape" })
+
+    expect(post).toHaveBeenLastCalledWith({ type: "gigachad.pick-stop" }, "http://preview.test")
   })
 
   it("offers open as app only when the preview is an app", async () => {

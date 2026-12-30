@@ -490,13 +490,18 @@ async def test_a_running_threads_turn_is_not_awaited(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("thread_status", "turn", "turn_status"),
-    [("idle", "t1", "completed"), ("idle", "t3", "interrupted"), ("failed", "t4", "failed")],
+    ("thread_status", "turn", "outcome"),
+    [
+        ("idle", "t1", engine.TurnOutcome("completed")),
+        ("idle", "t3", engine.TurnOutcome("interrupted")),
+        ("failed", "t4", engine.TurnOutcome("failed", "boom")),
+    ],
+    ids=["completed", "interrupted", "failed"],
 )
-async def test_an_ended_turns_outcome_is_read_without_the_transcript(monkeypatch, thread_status, turn, turn_status):
+async def test_an_ended_turns_outcome_is_read_without_the_transcript(monkeypatch, thread_status, turn, outcome):
     fake = _turn_engine(monkeypatch, status=thread_status)
 
-    assert await engine.turn_outcome(THREAD_ID, turn) == engine.TurnOutcome(turn_status)
+    assert await engine.turn_outcome(THREAD_ID, turn) == outcome
     assert fake.args_of("transcript") == []
 
 

@@ -6,7 +6,7 @@ import { FakeSocket } from "@/__tests__/fakeSocket"
 import { AT, threadSummary } from "@/__tests__/threadFixtures"
 import { dropRestingThreads } from "@/lib/client"
 import type {
-  Checkpoint, ContextBreakdown, EngineEvent, Harness, OpenSecretRequest, PendingMessage, ThreadClientFrame, ThreadDefaults,
+  ContextBreakdown, EngineEvent, Harness, OpenSecretRequest, PendingMessage, ThreadClientFrame, ThreadDefaults,
   ThreadServerFrame, ThreadSummary, ThreadUsage, ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
 
@@ -74,7 +74,6 @@ export interface FakeThread {
   items: TranscriptItem[]
   /** `GET /items` answers the newest this many items unless asked for more; absent: all. */
   pageSize?: number
-  checkpoints?: Checkpoint[]
   /** null: the harness has neither steer nor queue (409). */
   pending?: PendingMessage[] | null
   toolStatus?: ToolStatusLine[]
@@ -189,7 +188,6 @@ function threadRoute(thread: FakeThread, route: string, { method, query, body }:
     case "/context-breakdown": return thread.contextBreakdown ? json(thread.contextBreakdown) : UNSUPPORTED()
     case "": return json(thread.summary)
     case "/items": return itemsAnswer(thread, new URLSearchParams(query))
-    case "/checkpoints": return json(thread.checkpoints ?? [])
     case "/ui-parts": return json({ parts: thread.uiParts ?? [] })
     case "/side-questions": return json([])
     case "/commands": return json([])

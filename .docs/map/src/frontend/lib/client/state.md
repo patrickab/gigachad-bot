@@ -42,7 +42,7 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`threadLists.ts`](state/threadLists.ts.md)           | Shares the catalogue of agent engines and their models with all views, and starts or forks agent threads. |
 | [`threadTypes.ts`](state/threadTypes.ts.md)           | Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread. |
 | [`threadUsage.ts`](state/threadUsage.ts.md)           | Shares an agent thread's token and cost sums between views and adds each ended turn to them. |
-| [`threadWorkspace.ts`](state/threadWorkspace.ts.md)   | Shares and polls the state of an agent thread's code workspace and preview while a view watches it. |
+| [`threadWorkspace.ts`](state/threadWorkspace.ts.md)   | Holds the browser's shared state of threads' work: workspaces, unmerged work, working subagents and reports. |
 | [`transcript.ts`](state/transcript.ts.md)             | Turns the agent engine's items and events into the transcript the thread views show. |
 
 ## Imports from
@@ -135,7 +135,6 @@ A view subscribes to a value, which is read over HTTP and cached in module memor
 | [`claudeAccountsResource`](state/resources.ts.md#interface-claudeAccountsResource) | constant | ×1 | ×3 | The Claude subscriptions Pi can use; a switch on another host shows with the next read. | `src/frontend/lib/client/state/resources.ts:109` |
 | [`createResource`](state/resource.ts.md#interface-createResource) | function | ×1 | ×1 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:50-181` |
 | [`forgetProjectDocuments`](state/resources.ts.md#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:186-189` |
-| [`forkListedThread`](state/threadLists.ts.md#interface-forkListedThread) | function | ×1 | ×1 | A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:18-22` |
 | [`heldFactoryAnswers`](state/factoryReads.ts.md#interface-heldFactoryAnswers) | function | ×1 | ×1 | The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. | `src/frontend/lib/client/state/factoryReads.ts:193-196` |
 | [`historiesResource`](state/resources.ts.md#interface-historiesResource) | constant | ×1 | ×2 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:167-170` |
 | [`holdsUnmergedWork`](state/threadWorkspace.ts.md#interface-holdsUnmergedWork) | function | ×1 | ×1 | Whether the thread's workspace holds work not merged yet, read anew. After a failed or slow read the last answer… | `src/frontend/lib/client/state/threadWorkspace.ts:39-42` |
@@ -699,14 +698,6 @@ export function forgetProjectDocuments(slug: string): void
 ```
 
 Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away.
-
-**`forkListedThread`** · `src/frontend/lib/client/state/threadLists.ts:18-22` · function · ×1 files · ×1 uses
-
-```ts
-export async function forkListedThread(threadId: string, checkpointId: CheckpointId): Promise<ThreadSummary>
-```
-
-A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user.
 
 **`heldFactoryAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:193-196` · function · ×1 files · ×1 uses
 

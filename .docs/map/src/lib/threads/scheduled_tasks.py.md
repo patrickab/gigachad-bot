@@ -50,9 +50,9 @@ Facts:
 | [`ScheduledTasks`](#interface-ScheduledTasks) | class | ×2 | ×5 |  | `src/lib/threads/scheduled_tasks.py:233-366` |
 | [`TaskDefinition`](#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:74-82` |
 | [`ClaimedRun`](#interface-ClaimedRun) | class | ×1 | ×8 | A run recorded as `starting`, which only its claimer starts. | `src/lib/threads/scheduled_tasks.py:108-115` |
-| [`PROMPT_MAX_LENGTH`](#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:33` |
+| [`PROMPT_MAX_LENGTH`](#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×3 |  | `src/lib/threads/scheduled_tasks.py:33` |
 | [`Schedule`](#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:61-71` |
-| [`TITLE_MAX_LENGTH`](#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:32` |
+| [`TITLE_MAX_LENGTH`](#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×2 |  | `src/lib/threads/scheduled_tasks.py:32` |
 | [`TaskNotFound`](#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:53-54` |
 | [`TaskRefused`](#interface-TaskRefused) | class | ×1 | ×1 | The task cannot be as asked; the message says why. | `src/lib/threads/scheduled_tasks.py:49-50` |
 | [`TaskRun`](#interface-TaskRun) | class | ×1 | ×1 | `thread_id` is None until the run reached a thread. | `src/lib/threads/scheduled_tasks.py:85-94` |
@@ -113,7 +113,7 @@ A run recorded as `starting`, which only its claimer starts.
 
 <a id="interface-PROMPT_MAX_LENGTH"></a>
 
-**`PROMPT_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:33` · constant · ×1 files · ×1 uses
+**`PROMPT_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:33` · constant · ×1 files · ×3 uses
 
 ```python
 PROMPT_MAX_LENGTH
@@ -133,7 +133,7 @@ Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offse
 
 <a id="interface-TITLE_MAX_LENGTH"></a>
 
-**`TITLE_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:32` · constant · ×1 files · ×1 uses
+**`TITLE_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:32` · constant · ×1 files · ×2 uses
 
 ```python
 TITLE_MAX_LENGTH

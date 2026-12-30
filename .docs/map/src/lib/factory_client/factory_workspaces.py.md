@@ -51,6 +51,7 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
+- [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/lib/previews/preview_cleanup.py`](../previews/preview_cleanup.py.md)
 - [`src/lib/threads/review_translations.py`](../threads/review_translations.py.md)
 - [`src/lib/threads/spare_threads.py`](../threads/spare_threads.py.md)
@@ -63,9 +64,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`FactoryBusy`](#interface-FactoryBusy) | class | ×3 | ×4 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:87-88` |
 | [`WorkspaceConflict`](#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch, as the browser gets them. | `src/lib/factory_client/factory_workspaces.py:91-95` |
 | [`WorkspaceReview`](#interface-WorkspaceReview) | class | ×3 | ×9 | The workspace's review: running, or done with its verdict and findings. | `src/lib/factory_client/factory_workspaces.py:141-173` |
-| [`FactoryBusy`](#interface-FactoryBusy) | class | ×2 | ×3 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:87-88` |
 | [`LANDABLE_STATES`](#interface-LANDABLE_STATES) | constant | ×2 | ×2 |  | `src/lib/factory_client/factory_workspaces.py:42` |
 | [`UnknownToFactory`](#interface-UnknownToFactory) | class | ×2 | ×5 | The factory knows no such repository, target branch or workspace. | `src/lib/factory_client/factory_workspaces.py:75-76` |
 | [`WorkspaceFinding`](#interface-WorkspaceFinding) | class | ×2 | ×14 | A finding of a workspace's review; `file` is empty when an older factory's line named none. | `src/lib/factory_client/factory_workspaces.py:117-138` |
@@ -98,6 +99,16 @@ Facts:
 | [`store_changelog`](#interface-store_changelog) | function | ×0 | ×0 | Store the next landing's changelog entry, or the thread the factory asks for a missing one. | `src/lib/factory_client/factory_workspaces.py:237-241` |
 | [`sync_workspace`](#interface-sync_workspace) | function | ×0 | ×0 | Merge the target into the worktree and return the conflict that is left. | `src/lib/factory_client/factory_workspaces.py:213-215` |
 
+<a id="interface-FactoryBusy"></a>
+
+**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:87-88` · class · ×3 files · ×4 uses
+
+```python
+class FactoryBusy(FactoryCallError)
+```
+
+No free slot, or a session's turn still holds the workspace.
+
 <a id="interface-WorkspaceConflict"></a>
 
 **`WorkspaceConflict`** · `src/lib/factory_client/factory_workspaces.py:91-95` · class · ×3 files · ×7 uses
@@ -120,16 +131,6 @@ The workspace's review: running, or done with its verdict and findings.
 
 - `failure`: why a done review failed; nothing was judged then, so it has no verdict and no findings
 - `has_brief`: the agent's brief went with it
-
-<a id="interface-FactoryBusy"></a>
-
-**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:87-88` · class · ×2 files · ×3 uses
-
-```python
-class FactoryBusy(FactoryCallError)
-```
-
-No free slot, or a session's turn still holds the workspace.
 
 <a id="interface-LANDABLE_STATES"></a>
 

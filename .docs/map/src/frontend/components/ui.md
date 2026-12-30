@@ -161,7 +161,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×106 | ×336 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×44 | ×89 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
+| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×44 | ×90 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×31 | ×40 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×16 | ×36 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
@@ -220,7 +220,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`useShownContent`](ui/snap-view/content.ts.md#interface-useShownContent) | function | ×4 | ×4 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:29-32` |
 | [`useTopBarFit`](ui/top-bar/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19-21` |
 | [`COMPOSER_ICON_BUTTON`](ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×3 | ×3 |  | `src/frontend/components/ui/ComposerMicButton.tsx:8` |
-| [`ConfirmDialog`](ui/Dialog.tsx.md#interface-ConfirmDialog) | function | ×3 | ×3 |  | `src/frontend/components/ui/Dialog.tsx:12-44` |
+| [`ConfirmDialog`](ui/Dialog.tsx.md#interface-ConfirmDialog) | function | ×3 | ×4 |  | `src/frontend/components/ui/Dialog.tsx:12-44` |
 | [`EditorPage`](ui/EditorPage.tsx.md#interface-EditorPage) | function | ×3 | ×6 |  | `src/frontend/components/ui/EditorPage.tsx:12-34` |
 | [`EditorProperty`](ui/EditorPage.tsx.md#interface-EditorProperty) | function | ×3 | ×26 |  | `src/frontend/components/ui/EditorPage.tsx:36-43` |
 | [`ElevatedContainer`](ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×3 | ×8 |  | `src/frontend/components/ui/ElevatedContainer.tsx:22-43` |
@@ -405,7 +405,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
 ```
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×44 files · ×89 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×44 files · ×90 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)
@@ -931,7 +931,7 @@ export function useTopBarFit(): TopBarFit | null
 export const COMPOSER_ICON_BUTTON
 ```
 
-**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:12-44` · function · ×3 files · ×3 uses
+**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:12-44` · function · ×3 files · ×4 uses
 
 ```tsx
 export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {

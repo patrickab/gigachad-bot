@@ -65,20 +65,20 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×75 |  | `src/lib/host_files/file_roots.py:69-292` |
-| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×51 |  | `src/lib/storage/postgres_pool.py:105-118` |
+| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×54 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×8 | ×27 | One user's binary assets. | `src/lib/storage/asset_store.py:45-173` |
-| [`ThreadOwners`](lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×11 | The threads one user owns. | `src/lib/threads/thread_owners.py:108-238` |
+| [`ThreadOwners`](lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×11 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
 | [`DataStore`](lib/storage/data_store.py.md#interface-DataStore) | class | ×6 | ×29 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
 | [`InvalidStorageKey`](lib/storage/data_store.py.md#interface-InvalidStorageKey) | class | ×6 | ×7 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:33-34` |
 | [`StorageNotFoundError`](lib/storage/data_store.py.md#interface-StorageNotFoundError) | class | ×6 | ×11 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
 | [`UpstreamRequestFailed`](lib/foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×6 | ×7 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
 | [`DiskFiles`](lib/host_files/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×11 |  | `src/lib/host_files/disk_files.py:44-86` |
 | [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×5 | ×6 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
-| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×10 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
+| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×11 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`ArchitectureStore`](lib/content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | The architecture workspace at one location of *files*. | `src/lib/content/architecture_workspace.py:154-241` |
-| [`ContractModel`](lib/foundation/upstream.py.md#interface-ContractModel) | class | ×4 | ×59 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
+| [`ContractModel`](lib/foundation/upstream.py.md#interface-ContractModel) | class | ×4 | ×61 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`ModelProviderStore`](lib/model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:135-191` |
 | [`ThreadImports`](lib/threads/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×5 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
 | [`UpstreamContractError`](lib/foundation/upstream.py.md#interface-UpstreamContractError) | class | ×4 | ×6 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
@@ -95,10 +95,10 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`Relocate`](lib/content/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/content/document_service.py:44` |
 | [`TextMergeConflict`](lib/foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
 | [`TextMergeError`](lib/foundation/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
-| [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×10 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
+| [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×11 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
 | [`record`](../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:153-156` |
-| [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:97-98` |
+| [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:98-99` |
 | [`ArchitectureNotFound`](lib/content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:49-50` |
 | [`Asset`](lib/storage/asset_store.py.md#interface-Asset) | class | ×2 | ×3 |  | `src/lib/storage/asset_store.py:34-42` |
 | [`AttachResult`](lib/content/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/content/attachments.py:40-50` |
@@ -106,8 +106,8 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`DiffStart`](lib/factory_client/factory_task_code.py.md#interface-DiffStart) | unknown | ×2 | ×3 |  | `src/lib/factory_client/factory_task_code.py` |
 | [`DocumentNameConflict`](lib/content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:51-52` |
 | [`DocumentNotFound`](lib/content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:47-48` |
-| [`FactoryCallError`](lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×2 | ×2 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
-| [`FactoryCliMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×2 | ×3 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
+| [`FactoryCallError`](lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×2 | ×3 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
+| [`FactoryCliMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×2 | ×4 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
 | [`FactoryTaskRef`](lib/factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×4 | What locates a task's code. | `src/lib/factory_client/factory_task_code.py:22-29` |
 | [`FollowUpPending`](lib/threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×4 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:42-46` |
 | [`KernelRef`](lib/host_programs/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/host_programs/jupyter.py:127-129` |
@@ -160,7 +160,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`upgrade`](lib/storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
 | [`write_atomically`](lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×2 | ×2 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 | [`Access`](lib/content/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/content/share_links.py:29` |
-| [`AccountUnknown`](lib/machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:93-94` |
+| [`AccountUnknown`](lib/machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:94-95` |
 | [`Action`](../perf/recorder.py.md#interface-Action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:12` |
 | [`AgentRef`](lib/threads/thread_configs.py.md#interface-AgentRef) | class | ×1 | ×2 | An agent in one version; None stands for whatever version is current. | `src/lib/threads/thread_configs.py:62-72` |
 | [`AgentSandboxRunnerAdapter`](lib/assistant/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Runs scripts side by side, those beyond `_MAX_PARALLEL_SCRIPTS` once an earlier one ends. | `src/lib/assistant/agent_sandbox_adapter.py:23-37` |
@@ -182,7 +182,9 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ChatUploads`](lib/content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that leaves the chat's folder raises `InvalidStorageKey`. | `src/lib/content/attachments.py:132-243` |
 | [`CheckoutReport`](lib/host_files/checkout_watch.py.md#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:45-55` |
 | [`CheckoutWatcher`](lib/host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Watches a set of checkouts and tells *on_report* about each by the path the caller gave. | `src/lib/host_files/checkout_watch.py:256-299` |
-| [`ClaudeAccounts`](lib/machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:74-76` |
+| [`ChildRefused`](lib/threads/child_sessions.py.md#interface-ChildRefused) | class | ×1 | ×1 | The session cannot start or message this child. | `src/lib/threads/child_sessions.py:60-61` |
+| [`ChildSession`](lib/threads/child_sessions.py.md#interface-ChildSession) | class | ×1 | ×1 |  | `src/lib/threads/child_sessions.py:64-69` |
+| [`ClaudeAccounts`](lib/machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:75-77` |
 | [`ClipboardError`](lib/host_programs/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/host_programs/neovim_session.py:78-79` |
 | [`DecidedEntry`](lib/threads/decisions.py.md#interface-DecidedEntry) | class | ×1 | ×3 |  | `src/lib/threads/decisions.py:87-94` |
 | [`DetailValue`](lib/foundation/perf.py.md#interface-DetailValue) | re-export | ×1 | ×12 |  | `src/lib/foundation/perf.py:11-28` |
@@ -194,6 +196,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`Entity`](lib/content/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:27` |
 | [`Entry`](lib/storage/data_store.py.md#interface-Entry) | class | ×1 | ×2 | A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write. | `src/lib/storage/data_store.py:49-56` |
 | [`FACTORY_CLI`](lib/previews/preview_plans.py.md#interface-FACTORY_CLI) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:37` |
+| [`FactoryBusy`](lib/factory_client/factory_workspaces.py.md#interface-FactoryBusy) | class | ×1 | ×1 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:87-88` |
 | [`FactoryChanges`](lib/factory_client/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | One watch of the factory's state for all listeners, running while there is one. | `src/lib/factory_client/factory_changes.py:265-386` |
 | [`FedFolders`](lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview keeps what it is fed. | `src/lib/previews/preview_plans.py:60-90` |
 | [`FigureNotDrawable`](lib/assistant/plot_image.py.md#interface-FigureNotDrawable) | class | ×1 | ×1 | Plotly itself fails on the figure, so the user would see no plot either. The message is for the script's author. | `src/lib/assistant/plot_image.py:78-79` |
@@ -234,7 +237,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`PDFS`](lib/storage/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage/storage_namespace.py:19` |
 | [`PLOTLY_MEDIA_TYPE`](lib/assistant/sandbox_files.py.md#interface-PLOTLY_MEDIA_TYPE) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_files.py:17` |
 | [`PREVIEW_PORTS`](lib/foundation/addresses.py.md#interface-PREVIEW_PORTS) | constant | ×1 | ×1 |  | `src/lib/foundation/addresses.py:30` |
-| [`PROMPT_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:33` |
+| [`PROMPT_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×3 |  | `src/lib/threads/scheduled_tasks.py:33` |
 | [`ParentDiverged`](lib/content/chat_store.py.md#interface-ParentDiverged) | class | ×1 | ×1 | The parent chat gained pairs after the branch point, so a merge would interleave histories. | `src/lib/content/chat_store.py:32-33` |
 | [`PathNotAllowed`](lib/threads/workbench_chats.py.md#interface-PathNotAllowed) | class | ×1 | ×1 | The path lies outside the user's file roots. | `src/lib/threads/workbench_chats.py:35-36` |
 | [`PlotFailed`](lib/assistant/plots.py.md#interface-PlotFailed) | class | ×1 | ×1 | The script failed or left no figure. The message tells its author why. | `src/lib/assistant/plots.py:102-103` |
@@ -244,7 +247,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`PostgresKeyRelocator`](lib/content/project_rename.py.md#interface-PostgresKeyRelocator) | class | ×1 | ×1 | Moves single documents of one user together with every stored reference to them. | `src/lib/content/project_rename.py:317-372` |
 | [`Preview`](lib/previews/preview_runtime.py.md#interface-Preview) | class | ×1 | ×4 | A task's preview as the browser sees it. `url` is on the preview gate, `error` ends with a log tail. | `src/lib/previews/preview_runtime.py:97-102` |
 | [`PreviewNotConfigured`](lib/previews/preview_runtime.py.md#interface-PreviewNotConfigured) | class | ×1 | ×1 | The folder's `factory.yaml` has no `preview` section. | `src/lib/previews/preview_runtime.py:83-84` |
-| [`ProfileUnavailable`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable) | re-export | ×1 | ×1 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:33` |
+| [`ProfileUnavailable`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable) | re-export | ×1 | ×1 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:34` |
 | [`ProfileUnavailable`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable) | class | ×1 | ×1 | Anthropic did not say whose login this is. | `src/lib/machine_sync/login_sync.py:119-120` |
 | [`ProjectNotFound`](lib/content/document_service.py.md#interface-ProjectNotFound) | class | ×1 | ×1 | A project scope names a project the catalog does not have. | `src/lib/content/document_service.py:55-56` |
 | [`PromptNameConflict`](lib/model_access/prompt_store.py.md#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/model_access/prompt_store.py:65-66` |
@@ -279,7 +282,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`StoreItemDetail`](lib/model_access/generated_models.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:155-169` |
 | [`StoreItemPage`](lib/model_access/generated_models.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:172-175` |
 | [`THUMBNAIL_MIME`](lib/model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:172` |
-| [`TITLE_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:32` |
+| [`TITLE_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×2 |  | `src/lib/threads/scheduled_tasks.py:32` |
 | [`TaskDiffBase`](lib/factory_client/generated_models.py.md#interface-TaskDiffBase) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:253-255` |
 | [`TaskLocation`](lib/factory_client/generated_models.py.md#interface-TaskLocation) | class | ×1 | ×2 | Where a task's code is, of the answer of `tasks.get`. | `src/lib/factory_client/generated_models.py:240-250` |
 | [`TaskNotFound`](lib/threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:53-54` |
@@ -323,7 +326,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`find_grant`](lib/content/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/content/share_links.py:134-147` |
 | [`finding_answers`](lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
 | [`folders_shown`](lib/host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | The folders a tree lists: *expanded* ones and the folders directly in them, all in *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:55-66` |
-| [`forget_report`](lib/model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:225-228` |
+| [`forget_report`](lib/model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:233-236` |
 | [`get_preview`](lib/previews/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/previews/factory_preview.py:146-153` |
 | [`head_cursor`](lib/storage/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | The user's highest sequence number, 0 before their first change. | `src/lib/storage/changes.py:91-94` |
 | [`holds_root_document`](lib/host_files/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 |  | `src/lib/host_files/latex.py:394-395` |
@@ -344,12 +347,12 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`prepare_search`](lib/host_files/file_search.py.md#interface-prepare_search) | function | ×1 | ×1 | List the files now, so that the first search need not wait for it. | `src/lib/host_files/file_search.py:67-69` |
 | [`project_folder`](lib/host_files/project_folder.py.md#interface-project_folder) | function | ×1 | ×1 |  | `src/lib/host_files/project_folder.py:22-25` |
 | [`project_states`](lib/content/project_store.py.md#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, across all users but *except_user*. | `src/lib/content/project_store.py:74-82` |
-| [`provider_usage`](lib/model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider with a login; *refresh* reads it anew instead of up to a minute old. | `src/lib/model_access/provider_usage.py:231-271` |
+| [`provider_usage`](lib/model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider with a login; *refresh* reads it anew instead of up to a minute old. | `src/lib/model_access/provider_usage.py:239-279` |
 | [`providers_for_ui`](lib/model_access/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | *providers* plus OpenAI when `OPENAI_API_KEY` is set, and in a preview the factory's models. | `src/lib/model_access/model_provider_store.py:32-37` |
 | [`read_text`](lib/storage/data_store.py.md#interface-read_text) | function | ×1 | ×1 |  | `src/lib/storage/data_store.py:120-122` |
 | [`read_text_or_none`](lib/content/attachments.py.md#interface-read_text_or_none) | function | ×1 | ×1 | None when *path* is not UTF-8. | `src/lib/content/attachments.py:61-66` |
 | [`receive`](lib/machine_sync/settings_sync.py.md#interface-receive) | function | ×1 | ×1 | Take over what another host has newer, return what this one has newer. | `src/lib/machine_sync/settings_sync.py:274-280` |
-| [`redeem_reset`](lib/model_access/provider_usage.py.md#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:170-190` |
+| [`redeem_reset`](lib/model_access/provider_usage.py.md#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:178-198` |
 | [`remove_fed_data`](lib/previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote. | `src/lib/previews/preview_plans.py:176-184` |
 | [`render_theme_css`](lib/host_files/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS that overrides the app's own color variables, None when there is no usable palette file. | `src/lib/host_files/os_theme.py:12-24` |
 | [`repository_top`](lib/foundation/git.py.md#interface-repository_top) | function | ×1 | ×1 | The top of the work tree that holds *directory*, None outside one. | `src/lib/foundation/git.py:178-183` |
@@ -383,7 +386,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 class FileRoots
 ```
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×13 files · ×51 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×13 files · ×54 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -413,7 +416,7 @@ class AssetStore
 
 One user's binary assets.
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:108-238` · class · ×7 files · ×11 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×7 files · ×11 uses
 
 ```python
 class ThreadOwners
@@ -470,7 +473,7 @@ class GitError(RuntimeError)
 
 A git command failed, with git's own message (or the timeout/OS error).
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×10 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×11 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -486,7 +489,7 @@ class ArchitectureStore
 
 The architecture workspace at one location of *files*.
 
-**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×4 files · ×59 uses
+**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×4 files · ×61 uses
 
 ```python
 class ContractModel(BaseModel)
@@ -616,7 +619,7 @@ class TextMergeError(RuntimeError)
 
 `git` is missing or `git merge-file` failed.
 
-**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×3 files · ×10 uses
+**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×3 files · ×11 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -636,7 +639,7 @@ def stop_owned() -> list[int]
 
 SIGKILL what still runs of this process's marked children and their descendants, return their pids.
 
-**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:97-98` · class · ×2 files · ×2 uses
+**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:98-99` · class · ×2 files · ×2 uses
 
 ```python
 class AccountRefused(Exception)
@@ -688,7 +691,7 @@ class DocumentNotFound(Exception)
 
 The document is unknown, outside the scope it was named in, or not stored.
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×2 files · ×2 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×2 files · ×3 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -698,7 +701,7 @@ The factory refused an action or gave no answer.
 
 `detail` is the core's hint, if any: `{"force": true}` when the parameter `force` would allow a refused removal.
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×2 files · ×3 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×2 files · ×4 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)
@@ -1106,7 +1109,7 @@ Replace *path*, whose directory must exist, with *content*.
 Access
 ```
 
-**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:93-94` · class · ×1 files · ×1 uses
+**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:94-95` · class · ×1 files · ×1 uses
 
 ```python
 class AccountUnknown(Exception)
@@ -1274,7 +1277,21 @@ class CheckoutWatcher
 
 Watches a set of checkouts and tells *on_report* about each by the path the caller gave.
 
-**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:74-76` · class · ×1 files · ×1 uses
+**`ChildRefused`** · `src/lib/threads/child_sessions.py:60-61` · class · ×1 files · ×1 uses
+
+```python
+class ChildRefused(Exception)
+```
+
+The session cannot start or message this child.
+
+**`ChildSession`** · `src/lib/threads/child_sessions.py:64-69` · class · ×1 files · ×1 uses
+
+```python
+class ChildSession(ContractModel)
+```
+
+**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:75-77` · class · ×1 files · ×1 uses
 
 ```python
 class ClaudeAccounts(BaseModel)
@@ -1353,6 +1370,14 @@ A stored file or directory. A directory has neither size, revision nor `modified
 ```python
 FACTORY_CLI
 ```
+
+**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:87-88` · class · ×1 files · ×1 uses
+
+```python
+class FactoryBusy(FactoryCallError)
+```
+
+No free slot, or a session's turn still holds the workspace.
 
 **`FactoryChanges`** · `src/lib/factory_client/factory_changes.py:265-386` · class · ×1 files · ×3 uses
 
@@ -1643,7 +1668,7 @@ PLOTLY_MEDIA_TYPE
 PREVIEW_PORTS
 ```
 
-**`PROMPT_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:33` · constant · ×1 files · ×1 uses
+**`PROMPT_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:33` · constant · ×1 files · ×3 uses
 
 ```python
 PROMPT_MAX_LENGTH
@@ -1721,7 +1746,7 @@ class PreviewNotConfigured(LookupError)
 
 The folder's `factory.yaml` has no `preview` section.
 
-**`ProfileUnavailable`** · `src/lib/machine_sync/claude_accounts.py:33` · re-export · ×1 files · ×1 uses
+**`ProfileUnavailable`** · `src/lib/machine_sync/claude_accounts.py:34` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/lib/machine_sync/login_sync.py`](lib/machine_sync/login_sync.py.md#interface-ProfileUnavailable)
 
@@ -2004,7 +2029,7 @@ class StoreItemPage(ContractModel)
 THUMBNAIL_MIME
 ```
 
-**`TITLE_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:32` · constant · ×1 files · ×1 uses
+**`TITLE_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:32` · constant · ×1 files · ×2 uses
 
 ```python
 TITLE_MAX_LENGTH
@@ -2337,7 +2362,7 @@ def folders_shown(expanded: Iterable[str], whole: Iterable[str]) -> Callable[[st
 
 The folders a tree lists: *expanded* ones and the folders directly in them, all in *whole* ones, and the way to both.
 
-**`forget_report`** · `src/lib/model_access/provider_usage.py:225-228` · function · ×1 files · ×1 uses
+**`forget_report`** · `src/lib/model_access/provider_usage.py:233-236` · function · ×1 files · ×1 uses
 
 ```python
 def forget_report(provider: str) -> None
@@ -2503,7 +2528,7 @@ def project_states(pool: ConnectionPool, slugs: list[str], *, except_user: UUID 
 
 `(slug, state)` of the projects in *slugs*, across all users but *except_user*.
 
-**`provider_usage`** · `src/lib/model_access/provider_usage.py:231-271` · function · ×1 files · ×1 uses
+**`provider_usage`** · `src/lib/model_access/provider_usage.py:239-279` · function · ×1 files · ×1 uses
 
 ```python
 def provider_usage(refresh: bool = False) -> dict[str, Any]
@@ -2544,7 +2569,7 @@ def receive(pool: ConnectionPool, user_id: UUID, incoming: Changes) -> Changes
 
 Take over what another host has newer, return what this one has newer.
 
-**`redeem_reset`** · `src/lib/model_access/provider_usage.py:170-190` · function · ×1 files · ×1 uses
+**`redeem_reset`** · `src/lib/model_access/provider_usage.py:178-198` · function · ×1 files · ×1 uses
 
 ```python
 def redeem_reset(grant_id: str, request_id: str) -> str

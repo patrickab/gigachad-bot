@@ -79,7 +79,7 @@ describe("whether the lead is owed", () => {
     ["a thread the file moved away from", [userItem], [], movedFrom(THREAD_ID), true],
     ["a thread when only another thread was moved from", [userItem], [], movedFrom("other"), false],
   ])("%s", (_case, items, history, chat, expected) => {
-    const transcript = loadThreadState(THREAD_ID, items, "idle", [], history).transcript
+    const transcript = loadThreadState(THREAD_ID, items, "idle", history).transcript
     expect(isLeadOwed(chat, holdsUserMessage(transcript.items))).toBe(expected)
   })
 })

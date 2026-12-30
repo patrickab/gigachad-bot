@@ -6,6 +6,7 @@ import { AppPreviewFrame } from "@/components/content/AppPreviewFrame"
 import { PRIMARY_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { WorkspacePreview } from "@/lib/domain/threads"
+import { usePreviewPick, type PickedElement, type PickRequest } from "./previewPick"
 import type { PageCopy, PreviewStart } from "./useWorkspacePreview"
 
 /** The preview gate's page that writes a copied `sessionStorage`, which only a page of the gate's origin can, and then goes on to the preview. */
@@ -21,6 +22,8 @@ export interface PreviewActions extends PreviewStart {
   revealKey: string | null
   /** Null when the repo does not offer the preview as the app. */
   openApp: (() => void) | null
+  /** Hand an element the user pointed at to the composer. */
+  onPicked: (element: PickedElement) => void
 }
 
 export interface PreviewProps {
@@ -41,7 +44,7 @@ export function isFramed(preview: WorkspacePreview): boolean {
 }
 
 /** The frame at `url`, first loaded with the state of `copy`. */
-function PreviewFrame({ url, copy }: { url: string; copy: PageCopy | null }) {
+function PreviewFrame({ url, copy, pick }: { url: string; copy: PageCopy | null; pick: PickRequest | null }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [src, setSrc] = useState(() => (copy && !copy.isTaken ? new URL(COPY_PATH, url).href : url))
   // Listening before the frame can load, so its first message is never missed
@@ -64,11 +67,12 @@ function PreviewFrame({ url, copy }: { url: string; copy: PageCopy | null }) {
       window.removeEventListener("message", hand)
     }
   }, [copy, url])
+  usePreviewPick(frame, url, pick)
   return <AppPreviewFrame ref={frame} title="Workspace preview" src={src} />
 }
 
-/** A new `reloadRound` loads the frame again. */
-export function PreviewBody({ preview, actions, reloadRound = 0 }: { preview: WorkspacePreview; actions: PreviewStart; reloadRound?: number }) {
+/** A new `reloadRound` loads the frame again; with `pick` the user points at an element of the page. */
+export function PreviewBody({ preview, actions, reloadRound = 0, pick = null }: { preview: WorkspacePreview; actions: PreviewStart; reloadRound?: number; pick?: PickRequest | null }) {
   if (preview.state === "starting") {
     return (
       <Centered>
@@ -105,7 +109,7 @@ export function PreviewBody({ preview, actions, reloadRound = 0 }: { preview: Wo
           <pre aria-label="Preview error" className={ERROR_LOG_CLASS}>{preview.error}</pre>
         </details>
       )}
-      <PreviewFrame key={`${preview.url}#${reloadRound}`} url={preview.url} copy={actions.pageCopy} />
+      <PreviewFrame key={`${preview.url}#${reloadRound}`} url={preview.url} copy={actions.pageCopy} pick={pick} />
     </div>
   )
 }

@@ -64,7 +64,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`PostgresProjectRenamer`](src/lib/content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×1 | Renames projects of one user. | `src/lib/content/project_rename.py:235-314` |
 | [`ProjectStore`](src/lib/content/project_store.py.md#interface-ProjectStore) | class | ×1 | ×1 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
 | [`StandInScope`](src/lib/previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:94-121` |
-| [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | The threads one user owns. | `src/lib/threads/thread_owners.py:108-238` |
+| [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
 | [`UserScope`](src/lib/storage/changes.py.md#interface-UserScope) | class | ×1 | ×4 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
 | [`WORKBENCH`](src/config.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:9` |
 | [`bun_program`](src/lib/previews/preview_plans.py.md#interface-bun_program) | function | ×1 | ×1 | The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give. | `src/lib/previews/preview_plans.py:226-231` |
@@ -228,7 +228,7 @@ allows_approval : bool
 notice : str
     Why every other change is refused, as the user reads it.
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:108-238` · class · ×1 files · ×1 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×1 files · ×1 uses
 
 ```python
 class ThreadOwners

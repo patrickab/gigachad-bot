@@ -33,6 +33,7 @@ Facts:
 
 - [`src/backend/routes/models.py`](../../backend/routes/models.py.md)
 - [`src/lib/machine_sync/claude_accounts.py`](../machine_sync/claude_accounts.py.md)
+- [`src/lib/threads/limit_resumes.py`](../threads/limit_resumes.py.md)
 
 ## Interfaces
 
@@ -40,14 +41,15 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`UsageReset`](#interface-UsageReset) | class | ×1 | ×1 |  | `src/lib/model_access/provider_usage.py:39-43` |
 | [`UsageUnavailable`](#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:86-87` |
-| [`forget_report`](#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:225-228` |
-| [`provider_usage`](#interface-provider_usage) | function | ×1 | ×1 | Usage per provider with a login; *refresh* reads it anew instead of up to a minute old. | `src/lib/model_access/provider_usage.py:231-271` |
-| [`redeem_reset`](#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:170-190` |
+| [`forget_report`](#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:233-236` |
+| [`provider_usage`](#interface-provider_usage) | function | ×1 | ×1 | Usage per provider with a login; *refresh* reads it anew instead of up to a minute old. | `src/lib/model_access/provider_usage.py:239-279` |
+| [`redeem_reset`](#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:178-198` |
 | [`UsageBody`](#interface-UsageBody) | class | ×0 | ×0 |  | `src/lib/model_access/provider_usage.py:53-54` |
 | [`UsageLimit`](#interface-UsageLimit) | class | ×0 | ×0 |  | `src/lib/model_access/provider_usage.py:32-36` |
 | [`UsageReport`](#interface-UsageReport) | class | ×0 | ×0 |  | `src/lib/model_access/provider_usage.py:46-50` |
 | [`UsageWindow`](#interface-UsageWindow) | constant | ×0 | ×0 |  | `src/lib/model_access/provider_usage.py:28` |
-| [`provider_reports`](#interface-provider_reports) | function | ×0 | ×0 | One report per configured provider: its worst limit per window, `unavailable` when its endpoint refused. | `src/lib/model_access/provider_usage.py:209-222` |
+| [`has_window`](#interface-has_window) | function | ×0 | ×0 | Whether *provider*'s login has a limit over *window*, as last reported. Raises `UsageUnavailable` as `used_up_until`… | `src/lib/model_access/provider_usage.py:170-175` |
+| [`provider_reports`](#interface-provider_reports) | function | ×0 | ×0 | One report per configured provider: its worst limit per window, `unavailable` when its endpoint refused. | `src/lib/model_access/provider_usage.py:217-230` |
 | [`used_up_until`](#interface-used_up_until) | function | ×0 | ×0 | When *provider*'s login can be used again, None while it can. Limits of a single model do not count. | `src/lib/model_access/provider_usage.py:152-167` |
 
 <a id="interface-UsageReset"></a>
@@ -70,7 +72,7 @@ The quota could not be read.
 
 <a id="interface-forget_report"></a>
 
-**`forget_report`** · `src/lib/model_access/provider_usage.py:225-228` · function · ×1 files · ×1 uses
+**`forget_report`** · `src/lib/model_access/provider_usage.py:233-236` · function · ×1 files · ×1 uses
 
 ```python
 def forget_report(provider: str) -> None
@@ -80,7 +82,7 @@ Stop answering the last good report of *provider*, whose quota has changed since
 
 <a id="interface-provider_usage"></a>
 
-**`provider_usage`** · `src/lib/model_access/provider_usage.py:231-271` · function · ×1 files · ×1 uses
+**`provider_usage`** · `src/lib/model_access/provider_usage.py:239-279` · function · ×1 files · ×1 uses
 
 ```python
 def provider_usage(refresh: bool = False) -> dict[str, Any]
@@ -93,7 +95,7 @@ While a quota cannot be read, the last good report of the same login stands in f
 
 <a id="interface-redeem_reset"></a>
 
-**`redeem_reset`** · `src/lib/model_access/provider_usage.py:170-190` · function · ×1 files · ×1 uses
+**`redeem_reset`** · `src/lib/model_access/provider_usage.py:178-198` · function · ×1 files · ×1 uses
 
 ```python
 def redeem_reset(grant_id: str, request_id: str) -> str
@@ -135,9 +137,19 @@ class UsageReport(ContractModel)
 UsageWindow
 ```
 
+<a id="interface-has_window"></a>
+
+**`has_window`** · `src/lib/model_access/provider_usage.py:170-175` · function · ×0 files · ×0 uses
+
+```python
+def has_window(provider: str, window: UsageWindow) -> bool
+```
+
+Whether *provider*'s login has a limit over *window*, as last reported. Raises `UsageUnavailable` as `used_up_until` does.
+
 <a id="interface-provider_reports"></a>
 
-**`provider_reports`** · `src/lib/model_access/provider_usage.py:209-222` · function · ×0 files · ×0 uses
+**`provider_reports`** · `src/lib/model_access/provider_usage.py:217-230` · function · ×0 files · ×0 uses
 
 ```python
 def provider_reports(usage: UsageBody, now: float) -> list[dict[str, Any]]

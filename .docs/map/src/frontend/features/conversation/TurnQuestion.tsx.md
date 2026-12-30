@@ -46,28 +46,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnAnswer`](#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer with copy and, with `onBranch`, branch actions; a `live` turn has none. | `src/frontend/features/conversation/TurnQuestion.tsx:100-119` |
+| [`TurnAnswer`](#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer with copy and, when given, branch and go-back actions; a `live` turn has none. | `src/frontend/features/conversation/TurnQuestion.tsx:127-150` |
 | [`TurnEditsPaused`](#interface-TurnEditsPaused) | constant | ×2 | ×4 | True while no turn may offer its edit, e.g. as a reply streams. A context: a settled turn's props stay as they are when… | `src/frontend/features/conversation/TurnQuestion.tsx:12` |
 | [`TurnQuestion`](#interface-TurnQuestion) | function | ×2 | ×4 | A turn's question with its edit action, offered with `onEdit` while the turn is not `live`. An edit that removes later… | `src/frontend/features/conversation/TurnQuestion.tsx:43-97` |
 
 <a id="interface-TurnAnswer"></a>
 
-**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:100-119` · function · ×2 files · ×4 uses
+**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:127-150` · function · ×2 files · ×4 uses
 
 ```tsx
-export function TurnAnswer({ text, live = false, onBranch, branchLabel, tail, children }: {
+export function TurnAnswer({ text, live = false, onBranch, branchLabel = "Branch from this point", onRemoveLater, laterTurns, tail, children }: {
   /** What copy copies. */
   text: string
   live?: boolean
   onBranch?: () => void
-  /** The branch action's name, e.g. "Branch session from this point". */
-  branchLabel: string
+  /** The branch action's name. */
+  branchLabel?: string
+  /** Runs once the user confirmed to remove the `laterTurns()` turns after this one. */
+  onRemoveLater?: () => void
+  laterTurns?: () => number
   tail?: "text" | "activity"
   children: ReactNode
 })
 ```
 
-A turn's answer with copy and, with `onBranch`, branch actions; a `live` turn has none.
+A turn's answer with copy and, when given, branch and go-back actions; a `live` turn has none.
 
 <a id="interface-TurnEditsPaused"></a>
 

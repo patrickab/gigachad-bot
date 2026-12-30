@@ -29,9 +29,11 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | Name                                                                      | Description |
 | ------------------------------------------------------------------------- | --- |
 | [`__init__.py`](threads/__init__.py.md)                                   | Empty file that makes the agent threads folder a Python package. |
+| [`child_sessions.py`](threads/child_sessions.py.md)                       | Sessions an agent session starts to work for it, each an ordinary thread of the user in its own worktree. |
 | [`decisions.py`](threads/decisions.py.md)                                 | Lists the decisions factory supervisors took for the owner and sends the owner's correction back to them. |
 | [`engine.py`](threads/engine.py.md)                                       | The backend's one client of the agent engine, which it reaches through genai-host. |
 | [`factory_sessions.py`](threads/factory_sessions.py.md)                   | A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app. |
+| [`limit_resumes.py`](threads/limit_resumes.py.md)                         | Lets the user's threads go on by themselves after a usage limit stopped them. |
 | [`own_threads.py`](threads/own_threads.py.md)                             | Keeps a preview of the app from changing agent threads it did not create itself. |
 | [`pi_pastes.py`](threads/pi_pastes.py.md)                                 | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
 | [`pyproject.toml`](threads/pyproject.toml.md)                             | Manifest declaring the dependencies of the backend's agent threads package. |
@@ -79,11 +81,11 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×11 | The threads one user owns. | `src/lib/threads/thread_owners.py:108-238` |
-| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×10 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
+| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×11 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
+| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×11 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`ThreadImports`](threads/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×5 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
 | [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×5 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
-| [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×10 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
+| [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×11 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
 | [`FollowUpPending`](threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×4 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:42-46` |
 | [`NoThreadWorkspace`](threads/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×6 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:79-80` |
 | [`NoticeLevel`](threads/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:29` |
@@ -105,6 +107,8 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`ChatFileNotFound`](threads/workbench_chats.py.md#interface-ChatFileNotFound) | class | ×1 | ×1 | No file or stored canvas lives at the path. | `src/lib/threads/workbench_chats.py:39-40` |
 | [`ChatList`](threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link, and those of its threads that still exist and are not archived, in link order. | `src/lib/threads/workbench_chats.py:74-78` |
 | [`ChatThreadNotFound`](threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:43-44` |
+| [`ChildRefused`](threads/child_sessions.py.md#interface-ChildRefused) | class | ×1 | ×1 | The session cannot start or message this child. | `src/lib/threads/child_sessions.py:60-61` |
+| [`ChildSession`](threads/child_sessions.py.md#interface-ChildSession) | class | ×1 | ×1 |  | `src/lib/threads/child_sessions.py:64-69` |
 | [`DecidedEntry`](threads/decisions.py.md#interface-DecidedEntry) | class | ×1 | ×3 |  | `src/lib/threads/decisions.py:87-94` |
 | [`Deviations`](threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:36-59` |
 | [`DisputeUndecided`](threads/workspace_reviews.py.md#interface-DisputeUndecided) | class | ×1 | ×1 | The user has not decided yet on rejections the reviewer did not accept; the message names their findings. | `src/lib/threads/workspace_reviews.py:47-54` |
@@ -120,7 +124,7 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`OpenedChat`](threads/workbench_chats.py.md#interface-OpenedChat) | class | ×1 | ×1 | The opened chat of a file. Only a PDF has `pdf_text`, only LaTeX has `templates`, the folder of the template sets. | `src/lib/threads/workbench_chats.py:63-71` |
 | [`OutcomeState`](threads/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:41` |
 | [`OverruleRequest`](threads/decisions.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/threads/decisions.py:69-77` |
-| [`PROMPT_MAX_LENGTH`](threads/scheduled_tasks.py.md#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:33` |
+| [`PROMPT_MAX_LENGTH`](threads/scheduled_tasks.py.md#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×3 |  | `src/lib/threads/scheduled_tasks.py:33` |
 | [`PathNotAllowed`](threads/workbench_chats.py.md#interface-PathNotAllowed) | class | ×1 | ×1 | The path lies outside the user's file roots. | `src/lib/threads/workbench_chats.py:35-36` |
 | [`ReviewLimitReached`](threads/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/threads/thread_workspaces.py:133-139` |
 | [`Schedule`](threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:61-71` |
@@ -133,7 +137,7 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`SessionReport`](threads/session_log.py.md#interface-SessionReport) | class | ×1 | ×1 | One report: where the session stands, what got done since the last one and which decisions opened or closed. | `src/lib/threads/session_log.py:52-58` |
 | [`SessionsAtWork`](threads/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:125-130` |
 | [`StatusLine`](threads/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:33-37` |
-| [`TITLE_MAX_LENGTH`](threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:32` |
+| [`TITLE_MAX_LENGTH`](threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×2 |  | `src/lib/threads/scheduled_tasks.py:32` |
 | [`TaskNotFound`](threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:53-54` |
 | [`TaskRefused`](threads/scheduled_tasks.py.md#interface-TaskRefused) | class | ×1 | ×1 | The task cannot be as asked; the message says why. | `src/lib/threads/scheduled_tasks.py:49-50` |
 | [`TaskRun`](threads/scheduled_tasks.py.md#interface-TaskRun) | class | ×1 | ×1 | `thread_id` is None until the run reached a thread. | `src/lib/threads/scheduled_tasks.py:85-94` |
@@ -148,7 +152,7 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`stored_findings`](threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
 | [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Yields the ids given to `announce_change` from now on, of every user and by any worker. | `src/lib/threads/thread_owners.py:84-87` |
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:108-238` · class · ×7 files · ×11 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×7 files · ×11 uses
 
 ```python
 class ThreadOwners
@@ -156,7 +160,7 @@ class ThreadOwners
 
 The threads one user owns.
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×10 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×11 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -180,7 +184,7 @@ def is_foreign_thread(thread_id: str) -> bool
 
 Whether this backend is a preview that did not create the thread; also when it cannot tell.
 
-**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×3 files · ×10 uses
+**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×3 files · ×11 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -348,6 +352,20 @@ class ChatThreadNotFound(Exception)
 
 The thread asked for by id is not the user's, or the engine lost it.
 
+**`ChildRefused`** · `src/lib/threads/child_sessions.py:60-61` · class · ×1 files · ×1 uses
+
+```python
+class ChildRefused(Exception)
+```
+
+The session cannot start or message this child.
+
+**`ChildSession`** · `src/lib/threads/child_sessions.py:64-69` · class · ×1 files · ×1 uses
+
+```python
+class ChildSession(ContractModel)
+```
+
 **`DecidedEntry`** · `src/lib/threads/decisions.py:87-94` · class · ×1 files · ×3 uses
 
 ```python
@@ -461,7 +479,7 @@ OutcomeState
 class OverruleRequest(_Request)
 ```
 
-**`PROMPT_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:33` · constant · ×1 files · ×1 uses
+**`PROMPT_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:33` · constant · ×1 files · ×3 uses
 
 ```python
 PROMPT_MAX_LENGTH
@@ -559,7 +577,7 @@ Sessions work in the worktree that was to be released; the message names them.
 class StatusLine
 ```
 
-**`TITLE_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:32` · constant · ×1 files · ×1 uses
+**`TITLE_MAX_LENGTH`** · `src/lib/threads/scheduled_tasks.py:32` · constant · ×1 files · ×2 uses
 
 ```python
 TITLE_MAX_LENGTH

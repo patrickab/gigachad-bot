@@ -71,6 +71,7 @@ Facts:
 - [`src/lib/previews/app_slots.py`](../previews/app_slots.py.md)
 - [`src/lib/previews/factory_preview.py`](../previews/factory_preview.py.md)
 - [`src/lib/previews/preview_plans.py`](../previews/preview_plans.py.md)
+- [`src/lib/threads/child_sessions.py`](../threads/child_sessions.py.md)
 - [`src/lib/threads/review_translations.py`](../threads/review_translations.py.md)
 - [`src/lib/threads/spare_threads.py`](../threads/spare_threads.py.md)
 - [`src/lib/threads/thread_workspaces.py`](../threads/thread_workspaces.py.md)
@@ -83,7 +84,7 @@ Facts:
 | [`GitError`](#interface-GitError) | class | ×14 | ×28 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
 | [`git_text`](#interface-git_text) | function | ×11 | ×24 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`run_git`](#interface-run_git) | function | ×6 | ×10 | Run git in *directory*, with *env* added to the inherited environment. | `src/lib/foundation/git.py:39-59` |
-| [`main_checkout`](#interface-main_checkout) | function | ×4 | ×6 | The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree. | `src/lib/foundation/git.py:121-132` |
+| [`main_checkout`](#interface-main_checkout) | function | ×5 | ×7 | The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree. | `src/lib/foundation/git.py:121-132` |
 | [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×4 | ×4 | `main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir. | `src/lib/foundation/git.py:139-164` |
 | [`git_ok`](#interface-git_ok) | function | ×3 | ×3 |  | `src/lib/foundation/git.py:113-118` |
 | [`repository_top`](#interface-repository_top) | function | ×2 | ×4 | The top of the work tree that holds *directory*, None outside one. | `src/lib/foundation/git.py:178-183` |
@@ -139,7 +140,7 @@ Run git in *directory*, with *env* added to the inherited environment.
 
 <a id="interface-main_checkout"></a>
 
-**`main_checkout`** · `src/lib/foundation/git.py:121-132` · function · ×4 files · ×6 uses
+**`main_checkout`** · `src/lib/foundation/git.py:121-132` · function · ×5 files · ×7 uses
 
 ```python
 def main_checkout(directory: Path) -> Path | None

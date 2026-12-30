@@ -2,7 +2,7 @@
 
 The sidebar's inbox: agent sessions that need attention or are recent, grouped, with log, rename and archive.
 
-It brings the sessions that need attention to the front of the sidebar without a search. A click opens the session's thread, and the composer steps through sessions in the same order.
+It brings the sessions that need attention to the front of the sidebar without a search. A press opens the session's thread; a press on the session in front toggles its factory view.
 
 Consumes:
 - The grouping rules and session statuses of `inboxGroups.ts`
@@ -12,10 +12,10 @@ Consumes:
 Provides:
 - An inbox grouped into Needs you, Running, Pinned and Recent that renders only its confirm dialog while no session is due and no error is shown
 - Per row: open the session's log, rename, archive
-- The same rows in the same order, read from what is already held, for stepping to the next or previous session
+- The same rows in the same order, read from what is already held, for stepping between sessions
 
 Invariants:
-- A session being archived is hidden at once and released when the list reports it archived or the archiving fails, so one restored later shows again
+- A session being archived is hidden at once (one with unmerged work after the user confirmed) and released when the list reports it archived or archiving fails
 
 State:
 - The sessions being archived and the row being renamed, in the component
@@ -23,10 +23,8 @@ State:
 
 Facts:
 - Every listed row watches its thread's workspace, so rows with a workspace poll on their own
+- `inboxOrder` builds the status from held values separately from `useInboxSessions`: a new status input must be added to both
 - A row being renamed keeps its group, else its remount would lose the typed text
-- Within a group the order is the session list's own
-- Archiving a session with unmerged work asks first
-- A supervisor session, one that started a wave, gets a larger dot
 
 ## Directory
 

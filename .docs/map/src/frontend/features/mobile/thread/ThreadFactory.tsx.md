@@ -8,6 +8,10 @@ Consumes:
 Provides:
 - Agents at work first, then open waves, then finished ones
 
+Facts:
+- Finished waves are listed, finished agents are not: only `activeAgents` is handed in
+- An agent row shows its name and one-line description and opens nothing
+
 ## Directory
 
 - [`src/frontend/features/mobile/thread/`](../thread.md)

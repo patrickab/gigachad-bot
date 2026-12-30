@@ -1,11 +1,11 @@
 // The engine-neutral thread model that every agent view renders. Views import thread types from here, not the wire types.
 import type {
-  Checkpoint, ContextUsage, DialogRequest, Json, PendingMessage, ThreadImage, ThreadActivity, ThreadItem, ThreadStatus, ToolStatusLine,
+  ContextUsage, DialogRequest, Json, PendingMessage, ThreadImage, ThreadActivity, ThreadItem, ThreadStatus, ToolStatusLine,
   TurnId, UiPart,
 } from "@/lib/domain/threads"
 
 export type {
-  Capability, Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Cursor, Harness, ImportedFrom, Json, Model, ModelRef,
+  Capability, ContextBreakdown, ContextUsage, Cursor, Harness, ImportedFrom, Json, Model, ModelRef,
   NestedToolCall, NoticeAction, NoticeLevel, OutgoingImage, PendingMessage, SendMode, SkillSummary, TakenBackMessage, ThinkingLevel, ThreadActivity, ThreadCommand, ThreadContextFold, ThreadId, ThreadImage, ThreadItem,
   ThreadSearchResult, ThreadStatus, ThreadSummary, ThreadUsage, ToolResult, ToolStatusLine, TurnId, UiPart,
 } from "@/lib/domain/threads"
@@ -38,8 +38,6 @@ export interface ThreadState {
   contextUsage: ContextUsage | null
   /** Per `callId` (the agent's own calls and nested ones) the raw call, result and nested calls seen so far: any may arrive or change first. */
   toolCalls: ReadonlyMap<string, ToolCallPair>
-  /** The thread's checkpoints, oldest first; they set the items' `checkpointId`. */
-  checkpoints: Checkpoint[]
   /** Per `itemId` the engine turn the item belongs to. */
   itemTurns: ReadonlyMap<string, TurnId>
   /** Per `itemId` the ISO time of the engine item (a merged tool item: the call's); places time-ordered UI-only parts. */

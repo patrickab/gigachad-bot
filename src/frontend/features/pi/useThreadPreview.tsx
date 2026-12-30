@@ -21,7 +21,7 @@ function isPanelOpen(preview: WorkspacePreview, control: PreviewControl): boolea
   return (preview.state !== "stopped" && !control.isClosed) || control.isStarting || control.error !== ""
 }
 
-function ThreadPreviewTab({ threadId, control }: { threadId: string; control: PreviewControl }) {
+function ThreadPreviewTab({ threadId, control, onPicked }: { threadId: string; control: PreviewControl; onPicked: PreviewActions["onPicked"] }) {
   const isActive = useTabActive()
   const [isAppOpen, setAppOpen] = useState(false)
   const { preview } = useWorkspacePreview(threadId, isActive && !control.isClosed)
@@ -36,6 +36,7 @@ function ThreadPreviewTab({ threadId, control }: { threadId: string; control: Pr
     revealKey: control.openCount > 0 ? String(control.openCount) : null,
     pageCopy: control.pageCopy,
     openApp: preview.app ? () => setAppOpen(true) : null,
+    onPicked,
   }
   return (
     <>
@@ -96,15 +97,15 @@ export interface ThreadPreview {
   pageButton: PageButton
 }
 
-/** The thread's preview; every part shows nothing for a thread without one. */
-export function useThreadPreview(threadId: string): ThreadPreview {
+/** The thread's preview; every part shows nothing for a thread without one. `onPicked` stays the same between renders. */
+export function useThreadPreview(threadId: string, onPicked: PreviewActions["onPicked"]): ThreadPreview {
   const control = usePreviewControl(threadId)
   return useMemo(() => ({
     panel: <>
       <PreviewLauncher threadId={threadId} control={control} />
-      <ThreadPreviewTab threadId={threadId} control={control} />
+      <ThreadPreviewTab threadId={threadId} control={control} onPicked={onPicked} />
     </>,
     button: <PreviewButton threadId={threadId} control={control} />,
     pageButton: (agentPage, readPage) => <OpenPageButton threadId={threadId} control={control} agentPage={agentPage} readPage={readPage} />,
-  }), [threadId, control])
+  }), [threadId, control, onPicked])
 }

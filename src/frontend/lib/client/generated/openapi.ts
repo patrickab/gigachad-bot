@@ -4704,6 +4704,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/tools/threads/{thread_id}/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Children */
+        get: operations["get_children_api_internal_tools_threads__thread_id__children_get"];
+        put?: never;
+        /**
+         * Post Child
+         * @description Start a child session of the thread; its thread id.
+         */
+        post: operations["post_child_api_internal_tools_threads__thread_id__children_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/children/{child_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Child Message */
+        post: operations["post_child_message_api_internal_tools_threads__thread_id__children__child_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/internal/tools/claude-accounts": {
         parameters: {
             query?: never;
@@ -5545,6 +5583,34 @@ export interface components {
             turn: string;
             /** At */
             at: string;
+        };
+        /** ChildMessage */
+        ChildMessage: {
+            /** Text */
+            text: string;
+        };
+        /** ChildSession */
+        ChildSession: {
+            /** Threadid */
+            threadId: string;
+            /** Title */
+            title: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "idle" | "running" | "waiting" | "failed";
+            /** Isawaited */
+            isAwaited: boolean;
+        };
+        /** ChildStart */
+        ChildStart: {
+            /** Title */
+            title: string;
+            /** Task */
+            task: string;
+            /** Model */
+            model?: string | null;
         };
         /** ClaudeAccountChoice */
         ClaudeAccountChoice: {
@@ -19246,6 +19312,112 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_children_api_internal_tools_threads__thread_id__children_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildSession"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_child_api_internal_tools_threads__thread_id__children_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_child_message_api_internal_tools_threads__thread_id__children__child_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildMessage"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

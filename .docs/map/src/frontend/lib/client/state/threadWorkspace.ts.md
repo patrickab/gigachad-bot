@@ -1,29 +1,26 @@
 # `src/frontend/lib/client/state/threadWorkspace.ts`
 
-Shares and polls the state of an agent thread's code workspace and preview while a view watches it.
+Holds the browser's shared state of threads' work: workspaces, unmerged work, working subagents and reports.
 
-No event tells when a landing, review or preview start progresses, so the state is polled. All views of a thread share one read and one poll; the ids of threads with unmerged work are a second shared value.
+No event tells when a landing, review or preview start progresses, so a watched thread's workspace is polled, one poll for all its views. The other values are plain shared reads that their users refresh.
 
 Consumes:
-- The thread workspace route and the unmerged-threads route
+- The thread workspace, unmerged-threads, subagent-threads and briefings routes
 
 Provides:
-- One shared workspace state per thread, which a mutation's answer can replace
-- A poll that runs while at least one caller watches; every new watcher reads at once
-- The ids of threads with unmerged work and of threads whose subagents still work, and a fresh check of one thread's unmerged work that falls back to the last answer after 3 s
-
-Invariants:
-- The poll waits for a read under way and aborts it only when it is older than the hung-request bound, or on a slow host no answer would ever arrive
+- One shared workspace state per thread, polled while at least one caller watches; every new watcher reads at once
+- The ids of threads with unmerged work, the ids of threads whose subagents still work, and each thread's briefing
+- A fresh check of one thread's unmerged work that falls back to the last answer after 3 s
 
 State:
 - One poll with its watcher count per watched thread, in module memory
 
 Facts:
-- The poll is per thread, one request each: every 2 s while a landing, review, review summary, full test run, follow-up or preview start is under way, else every 10 s, also after a failed first read
-- A thread without a workspace is read when a watch starts, but not polled, so only a new watch notices one created later
+- The subagents value holds ids only and has no poll here: `useSessionStatuses` loads it every 10 s
+- The workspace poll runs every 2 s while a landing, review, review summary, full test run, follow-up or preview start is under way, else every 10 s, also after a failed first read
+- A thread read as without a workspace is not polled, so only a new watch notices one created later
 - A landed or released workspace is still polled every 10 s, because the next message replaces it
 - An unchanged answer notifies nobody, so the poll schedules its next read itself
-- Visibility is not considered here: the React binding stops watching while the page is hidden or the tab is behind another
 
 ## Directory
 

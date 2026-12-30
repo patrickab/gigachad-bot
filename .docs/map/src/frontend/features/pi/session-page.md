@@ -11,12 +11,12 @@
 | Name                                                         | Description |
 | ------------------------------------------------------------ | --- |
 | [`BriefingPanel.tsx`](session-page/BriefingPanel.tsx.md)     | What an unfolded briefing shows, looking like an answer of the chat: the newest report and the open decisions. A picked… |
-| [`Orchestrators.tsx`](session-page/Orchestrators.tsx.md)     | The running orchestrators of a session: one row per wave, headed by the specification it builds and unfolding to its… |
+| [`Orchestrators.tsx`](session-page/Orchestrators.tsx.md)     | The running orchestrators of a session: one row per wave, unfolding to the specification it builds. |
 | [`SessionBriefing.tsx`](session-page/SessionBriefing.tsx.md) | The button on a session's composer that unfolds its latest report and open decisions above it. |
-| [`SessionLog.tsx`](session-page/SessionLog.tsx.md)           | Shows one session's history: its reports, answered decisions and landings by day, newest first. |
+| [`SessionLog.tsx`](session-page/SessionLog.tsx.md)           | Shows what one session works on and did: running orchestrators, then reports, decisions and landings by day. |
 | [`openBriefings.ts`](session-page/openBriefings.ts.md)       | Holds which sessions have their briefing unfolded above the composer. |
 | [`sessionLog.ts`](session-page/sessionLog.ts.md)             | Sorts a session's reports, decisions and landings into days, and builds the chip that answers a decision. |
-| [`snapSessionLog.tsx`](session-page/snapSessionLog.tsx.md)   | Registers the session log as a view that opens beside the tab. |
+| [`snapSessionLog.tsx`](session-page/snapSessionLog.tsx.md)   | Registers a session's work and log as views that open beside the chat. |
 
 ## Imports from
 

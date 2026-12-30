@@ -37,6 +37,7 @@ The frontend reaches stored data, host files, agents and the agent factory throu
 | [`machine_samples.py`](backend/machine_samples.py.md)   | Samples what the whole machine is doing every few seconds, so that slow moments can be explained. |
 | [`plugin_service.py`](backend/plugin_service.py.md)     | Separate process that runs the servers of project plugins for all backend workers. |
 | [`preview_gate.py`](backend/preview_gate.py.md)         | Access gate in front of factory previews: lets only logins with host access reach a preview's running app. |
+| [`preview_picker.js`](backend/preview_picker.js.md)     | Lets the user point at an element of a framed preview: the gate adds this script to the pages it serves into the app's… |
 | [`request_records.py`](backend/request_records.py.md)   | Records how the backend performs and runs the hourly jobs that compact and export the stored records. |
 | [`reverse_proxy.py`](backend/reverse_proxy.py.md)       | Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser. |
 | [`server.py`](backend/server.py.md)                     | The backend application: puts together all routes, browser access rules, background services and the built web app. |

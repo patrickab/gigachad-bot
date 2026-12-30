@@ -29,19 +29,30 @@ Facts:
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
+- [`src/lib/threads/limit_resumes.py`](limit_resumes.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ThreadToolStatus`](#interface-ThreadToolStatus) | class | ×3 | ×7 | Status lines and notices of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_tool_status.py:50-96` |
 | [`NoticeLevel`](#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:29` |
-| [`ThreadToolStatus`](#interface-ThreadToolStatus) | class | ×2 | ×5 | Status lines and notices of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_tool_status.py:50-96` |
 | [`ToolNotice`](#interface-ToolNotice) | class | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:41-47` |
 | [`StatusLine`](#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:33-37` |
 | [`CHANGES_CHANNEL`](#interface-CHANGES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:23` |
 | [`MAX_NOTICE_PAYLOAD_BYTES`](#interface-MAX_NOTICE_PAYLOAD_BYTES) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:27` |
 | [`MAX_NOTICE_TEXT_CHARS`](#interface-MAX_NOTICE_TEXT_CHARS) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:25` |
 | [`NOTICES_CHANNEL`](#interface-NOTICES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:24` |
+
+<a id="interface-ThreadToolStatus"></a>
+
+**`ThreadToolStatus`** · `src/lib/threads/thread_tool_status.py:50-96` · class · ×3 files · ×7 uses
+
+```python
+class ThreadToolStatus
+```
+
+Status lines and notices of every thread; whether the user owns the thread is for the caller to check.
 
 <a id="interface-NoticeLevel"></a>
 
@@ -50,16 +61,6 @@ Facts:
 ```python
 NoticeLevel
 ```
-
-<a id="interface-ThreadToolStatus"></a>
-
-**`ThreadToolStatus`** · `src/lib/threads/thread_tool_status.py:50-96` · class · ×2 files · ×5 uses
-
-```python
-class ThreadToolStatus
-```
-
-Status lines and notices of every thread; whether the user owns the thread is for the caller to check.
 
 <a id="interface-ToolNotice"></a>
 

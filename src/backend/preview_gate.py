@@ -10,6 +10,7 @@ Run: `uvicorn backend.preview_gate:app --app-dir src --host 127.0.0.1 --port 301
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import json
+from pathlib import Path
 import re
 from urllib.parse import urlsplit
 
@@ -39,14 +40,9 @@ _WEBSOCKET_HANDSHAKE_HEADERS = frozenset(
 _POLICY_VIOLATION = 1008
 _UPSTREAM_ERROR = 1011
 
-COPY_PATH = "/preview-copy"
-# Lets the app open a preview as a copy of the agent's browser: it takes the address and `sessionStorage` from the app's message.
 # The app is a listed origin, one on this host name (production's address is not listed here), or a loopback one while the
-# list is `*`. No other site may plant state in a preview
-_COPY_PAGE = """<!doctype html>
-<meta charset="utf-8">
-<title>Opening the page</title>
-<script>
+# list is `*`. No other site may plant state in a preview or read from it
+_IS_APP = """
 const trustedOrigins = __TRUSTED_ORIGINS__
 const isLoopbackTrusted = trustedOrigins.includes("*")
 function isApp(origin) {
@@ -55,6 +51,15 @@ function isApp(origin) {
   const { hostname } = new URL(origin)
   return hostname === location.hostname || (isLoopbackTrusted && ["localhost", "127.0.0.1", "[::1]"].includes(hostname))
 }
+"""
+
+COPY_PATH = "/preview-copy"
+# Lets the app open a preview as a copy of the agent's browser: it takes the address and `sessionStorage` from the app's message
+_COPY_PAGE = """<!doctype html>
+<meta charset="utf-8">
+<title>Opening the page</title>
+<script>
+__IS_APP__
 addEventListener("message", ({ source, origin, data }) => {
   if (source !== parent || !isApp(origin) || data?.type !== "gigachad.preview-copy" || !URL.canParse(data.url)) return
   const page = new URL(data.url)
@@ -71,6 +76,11 @@ addEventListener("message", ({ source, origin, data }) => {
 parent.postMessage({ type: "gigachad.preview-copy-ready" }, "*")
 </script>
 """
+
+PICKER_PATH = "/preview-picker.js"
+_PICKER = (Path(__file__).parent / "preview_picker.js").read_text()
+# After the document's end, where the parser still runs it and no page has to be searched for a place
+_PICKER_TAG = f'<script src="{PICKER_PATH}"></script>'.encode()
 
 # None is the real network
 _transport: httpx.AsyncBaseTransport | None = None
@@ -122,14 +132,39 @@ def _upstream_headers(connection: HTTPConnection, authority: str, dropped: froze
     return headers
 
 
+def _with_app_check(source: str) -> str:
+    # A `<` in a listed origin could end the script
+    origins = json.dumps([*APP_ORIGINS, *CORS_ORIGINS]).replace("<", "\\u003c")
+    return source.replace("__IS_APP__", _IS_APP.replace("__TRUSTED_ORIGINS__", origins))
+
+
 async def copy_page(request: Request) -> Response:
     if not is_allowed(request):
         return PlainTextResponse(f"{host_denied('Factory previews')}\n", status_code=403)
     if not is_trusted_request(request):
         return PlainTextResponse("Cross-site request refused\n", status_code=403)
-    # A `<` in a listed origin could end the script
-    origins = json.dumps([*APP_ORIGINS, *CORS_ORIGINS]).replace("<", "\\u003c")
-    return HTMLResponse(_COPY_PAGE.replace("__TRUSTED_ORIGINS__", origins), headers={"cache-control": "no-store"})
+    return HTMLResponse(_with_app_check(_COPY_PAGE), headers={"cache-control": "no-store"})
+
+
+async def picker_script(request: Request) -> Response:
+    if not is_allowed(request):
+        return PlainTextResponse(f"{host_denied('Factory previews')}\n", status_code=403)
+    return Response(_with_app_check(_PICKER), media_type="text/javascript", headers={"cache-control": "no-store"})
+
+
+def _is_framed_page(request: Request) -> bool:
+    return request.method == "GET" and request.headers.get("sec-fetch-dest") == "iframe"
+
+
+def _can_take_picker(upstream: httpx.Response) -> bool:
+    is_html = upstream.headers.get("content-type", "").startswith("text/html")
+    return is_html and "content-encoding" not in upstream.headers
+
+
+async def _with_picker(page: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
+    async for chunk in page:
+        yield chunk
+    yield _PICKER_TAG
 
 
 async def proxy(request: Request) -> Response:
@@ -142,14 +177,23 @@ async def proxy(request: Request) -> Response:
         return PlainTextResponse("No preview at this path\n", status_code=404)
     authority, path = target
     client: httpx.AsyncClient = request.app.state.client
+    is_framed_page = _is_framed_page(request)
+    # The picker can only follow an uncompressed page
+    dropped = frozenset({"accept-encoding"}) if is_framed_page else frozenset()
     upstream_request = client.build_request(
-        request.method, f"http://{authority}{path}", headers=_upstream_headers(request, authority), content=request.stream()
+        request.method, f"http://{authority}{path}", headers=_upstream_headers(request, authority, dropped), content=request.stream()
     )
+    if is_framed_page:
+        upstream_request.headers["accept-encoding"] = "identity"
     try:
         upstream = await client.send(upstream_request, stream=True)
     except httpx.HTTPError as exc:
         return PlainTextResponse(f"The preview does not answer: {exc}\n", status_code=502)
-    return streaming_response(upstream)
+    if not is_framed_page or not _can_take_picker(upstream):
+        return streaming_response(upstream)
+    response = streaming_response(upstream, drop=lambda name: name == "content-length")
+    response.body_iterator = _with_picker(upstream.aiter_raw())
+    return response
 
 
 async def proxy_websocket(websocket: WebSocket) -> None:
@@ -183,6 +227,7 @@ async def lifespan(app: Starlette) -> AsyncIterator[None]:
 app = Starlette(
     routes=[
         Route(COPY_PATH, copy_page),
+        Route(PICKER_PATH, picker_script),
         Route("/{path:path}", proxy, methods=METHODS),
         WebSocketRoute("/{path:path}", proxy_websocket),
     ],

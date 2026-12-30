@@ -592,6 +592,7 @@ class Quota:
         self.setup = setup
         self.ends: dict[str, datetime] = {}
         self.label: str | None = None
+        self.with_session_window: set[str] = set()
         self.cached: provider_usage.UsageBody | None = None
         self.is_refused = False
 
@@ -599,16 +600,20 @@ class Quota:
         if self.is_refused:
             return provider_usage.UsageBody.model_validate({"reports": [{"provider": "anthropic"}]})
         if refresh or self.cached is None:
-            end = self.ends.get(self.setup.read()["anthropic"].removeprefix("access-"))
+            name = self.setup.read()["anthropic"].removeprefix("access-")
+            end = self.ends.get(name)
             limit = {"window": "7d", "usedPercent": 100 if end else 40, "resetsAt": end.isoformat() if end else None}
-            report = {"provider": "anthropic", "limits": [limit | {"label": self.label}]}
+            session = [{"window": "5h", "usedPercent": 10, "resetsAt": None}] if name in self.with_session_window else []
+            report = {"provider": "anthropic", "limits": [limit | {"label": self.label}, *session]}
             self.cached = provider_usage.UsageBody.model_validate({"reports": [report]})
         return self.cached
 
 
 @pytest.fixture
-def quota(setup: Setup, monkeypatch: pytest.MonkeyPatch) -> Quota:
+def quota(setup: Setup, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch) -> Quota:
     made = Quota(setup)
+    with postgres_pool.connection() as connection:
+        connection.execute("DELETE FROM claude_account_limits")
     monkeypatch.setattr(provider_usage, "_fetch", made.fetch)
     return made
 
@@ -641,6 +646,32 @@ def test_a_used_up_account_is_left_for_one_with_room(setup: Setup, quota: Quota,
     assert _look(watch, quota) == "access-b"
 
     watch._rests_until["a"] = now  # its reset has come
+    del quota.ends["a"]
+    assert _look(watch, quota) == "access-a"
+
+
+def test_accounts_with_a_5h_window_are_used_before_weekly_ones_and_again_after_their_reset(
+    setup: Setup, quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b"), "anthropic@c": _login("c")})
+    quota.with_session_window = {"a", "c"}
+    with postgres_pool.connection() as connection:
+        connection.execute("INSERT INTO claude_account_limits VALUES ('b', false, NULL), ('c', true, NULL)")
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    now = datetime.now(UTC)
+
+    quota.ends = {"a": now + timedelta(hours=2)}
+    assert _look(watch, quota) == "access-c"
+    quota.ends["c"] = now + timedelta(hours=4)
+    assert _look(watch, quota) == "access-b"
+    assert _look(watch, quota) == "access-b"
+
+    # A restarted backend knows the resets still ahead
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    assert _look(watch, quota) == "access-b"
+    assert watch._rests_until.keys() == {"a", "c"}
+
+    watch._rests_until["a"] = now
     del quota.ends["a"]
     assert _look(watch, quota) == "access-a"
 

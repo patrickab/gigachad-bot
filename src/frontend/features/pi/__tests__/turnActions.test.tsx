@@ -1,4 +1,4 @@
-// Tests of the fork and edit actions of a thread's turns, with the backend faked.
+// Tests of the go-back and edit actions of a thread's turns, with the backend faked.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
@@ -22,20 +22,22 @@ function promptWithImage(id: string, turn: string, text: string): TranscriptItem
 
 function ThreadTurns({ threadId }: { threadId: string }) {
   const transcript = useThreadSelector(threadId, (state) => state.thread.transcript)
-  const turnActions = useThreadTurnActions(threadId, vi.fn())
+  const turnActions = useThreadTurnActions(threadId)
   return <ThreadTranscript transcript={transcript} fileLinks={fileLinks} turnActions={turnActions} />
 }
 
-/** The transcript of thread `t1` with three settled turns, its harness having `capabilities`. */
-async function renderThread(capabilities: Capability[]) {
+const THREE_TURNS: TranscriptItem[] = [
+  promptWithImage("u1", "turn-1", "first"), assistantItem("a1", "turn-1", "one"),
+  userItem("u2", "turn-2", "second"), assistantItem("a2", "turn-2", "two"),
+  userItem("u3", "turn-3", "third"), assistantItem("a3", "turn-3", "three"),
+]
+
+/** The transcript of thread `t1` with settled turns, its harness having `capabilities`. */
+async function renderThread(capabilities: Capability[], items = THREE_TURNS) {
   backend.harnesses = [harnessWith(capabilities)]
   backend.threads.set("t1", {
     summary: threadSummary("t1"),
-    items: [
-      promptWithImage("u1", "turn-1", "first"), assistantItem("a1", "turn-1", "one"),
-      userItem("u2", "turn-2", "second"), assistantItem("a2", "turn-2", "two"),
-      userItem("u3", "turn-3", "third"), assistantItem("a3", "turn-3", "three"),
-    ],
+    items,
   })
   render(<ThreadTurns threadId="t1" />)
   socket()
@@ -43,12 +45,21 @@ async function renderThread(capabilities: Capability[]) {
   await waitFor(() => expect(screen.getAllByText(/first|second|third/).length).toBeGreaterThan(0))
 }
 
-/** The actions of the turn that `promptId` opened, its card opened when collapsed. */
-function questionActions(promptId: string, prompt: string) {
+const GO_BACK = "Go back to this point"
+
+/** The turn that `promptId` opened, its card opened when collapsed. */
+function turnElement(promptId: string, prompt: string) {
   const header = screen.queryByRole("button", { name: prompt })
   if (header) fireEvent.click(header)
-  const turn = document.querySelector<HTMLElement>(`[data-turn-key="${promptId}"]`)!
-  return within(turn).getByRole("group", { name: "Question actions" })
+  return within(document.querySelector<HTMLElement>(`[data-turn-key="${promptId}"]`)!)
+}
+
+function questionActions(promptId: string, prompt: string) {
+  return turnElement(promptId, prompt).getByRole("group", { name: "Question actions" })
+}
+
+async function pressGoBack(promptId: string, prompt: string) {
+  fireEvent.click(await waitFor(() => turnElement(promptId, prompt).getByRole("button", { name: GO_BACK })))
 }
 
 /** Presses the action `label` once the capabilities offer it. */
@@ -97,6 +108,47 @@ describe("thread turn actions", () => {
     expect(removedBeforeSent).toBe(true)
     expect(bodiesOf("POST", "/threads")).toEqual([])
   })
+
+  it("goes back to a turn in the same thread by removing every later turn but no file change, once confirmed", async () => {
+    await renderThread(["checkpoints", "fileRestore"])
+
+    await pressGoBack("u1", "first")
+    expect(screen.getByText(/removes the 2 later turns from this session/)).toBeTruthy()
+    expect(bodiesOf("POST", "/threads/t1/remove-turn")).toEqual([])
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Remove" })) })
+
+    await waitFor(() => expect(bodiesOf("POST", "/threads/t1/remove-turn")).toEqual([{ turn: "turn-2", restoreFiles: false }]))
+    expect(bodiesOf("POST", "/threads/t1/fork")).toEqual([])
+  })
+
+  it("offers no way back to the last turn, which has none after it", async () => {
+    await renderThread(["checkpoints"])
+    await waitFor(() => expect(turnElement("u2", "second").getByRole("button", { name: GO_BACK })).toBeTruthy())
+
+    expect(turnElement("u3", "third").queryByRole("button", { name: GO_BACK })).toBeNull()
+  })
+
+  it("offers no way back into a turn that a later prompt steered, which would be removed whole", async () => {
+    await renderThread(["checkpoints"], [
+      userItem("u1", "turn-1", "first"), assistantItem("a1", "turn-1", "one"),
+      userItem("u2", "turn-1", "second"), assistantItem("a2", "turn-1", "two"),
+      userItem("u3", "turn-2", "third"), assistantItem("a3", "turn-2", "three"),
+    ])
+    await waitFor(() => expect(turnElement("u2", "second").getByRole("button", { name: GO_BACK })).toBeTruthy())
+
+    expect(turnElement("u1", "first").queryByRole("button", { name: GO_BACK })).toBeNull()
+  })
+
+  it("offers no way back when the next prompt steered a turn that a wake had started in the same card", async () => {
+    await renderThread(["checkpoints"], [
+      userItem("u1", "turn-1", "first"), assistantItem("a1", "turn-1", "one"), assistantItem("a2", "turn-2", "woken"),
+      userItem("u2", "turn-2", "second"), assistantItem("a3", "turn-2", "two"),
+      userItem("u3", "turn-3", "third"), assistantItem("a4", "turn-3", "three"),
+    ])
+    await waitFor(() => expect(turnElement("u2", "second").getByRole("button", { name: GO_BACK })).toBeTruthy())
+
+    expect(turnElement("u1", "first").queryByRole("button", { name: GO_BACK })).toBeNull()
+  })
 })
 
 describe("useThreadTurnActions", () => {
@@ -109,7 +161,7 @@ describe("useThreadTurnActions", () => {
       summary: threadSummary("t1"),
       items: [userItem("u1", "turn-1", "first"), assistantItem("a1", "turn-1", "one"), userItem("u2", "turn-2", "second"), assistantItem("a2", "turn-2", "two")],
     })
-    const { result } = renderHook(() => ({ actions: useThreadTurnActions("t1", vi.fn()), capabilities: useThreadCapabilities("t1") }))
+    const { result } = renderHook(() => ({ actions: useThreadTurnActions("t1"), capabilities: useThreadCapabilities("t1") }))
     socket()
     await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
     await waitFor(() => expect(bodiesOf("GET", "/threads/t1/items")).toHaveLength(1))
@@ -137,9 +189,9 @@ describe("useThreadTurnActions", () => {
     expect(removeBodies).toEqual([{ turn: "turn-1", restoreFiles: false }])
   })
 
-  it("offers only fork when the harness has no checkpoints", async () => {
+  it("offers nothing when the harness has no checkpoints", async () => {
     const currentActions = await turnActionsWith(["fileRestore"])
 
-    expect(Object.keys(currentActions())).toEqual(["onFork"])
+    expect(currentActions()).toEqual({})
   })
 })

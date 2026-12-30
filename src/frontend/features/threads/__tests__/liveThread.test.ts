@@ -1,24 +1,19 @@
-// An open thread as its views see it: loading, resting after the last view closed, checkpoints, revision and removed turns.
+// An open thread as its views see it: loading, resting after the last view closed, revision and removed turns.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { addThread, backend, holdAnswers, installFakeThreadBackend, resetFakeThreadBackend, socket, threadReads } from "@/__tests__/threadBackend"
 import { assistantItem, AT, userItem } from "@/__tests__/threadFixtures"
-import type { Checkpoint } from "@/lib/domain/threads"
 import { errorLine, liveThread, type LiveThreadState } from "@/lib/client"
 import { useThreadActions, useThreadSelector, useWholeTranscript } from "../useThread"
 
 const user = (id: string, turn: string) => userItem(id, turn, id)
 const assistant = (id: string, turn: string) => assistantItem(id, turn, id)
 
-function checkpoint(turn: string): Checkpoint {
-  return { id: `cp-${turn}`, turn, at: AT }
-}
-
 const transcriptOf = (state: LiveThreadState) => state.thread.transcript
 
-function checkpointIdsOf(view: { current: ReturnType<typeof transcriptOf> }) {
+function itemIdsOf(view: { current: ReturnType<typeof transcriptOf> }) {
   const { items, streaming } = view.current
-  return [...items, ...(streaming ? [streaming] : [])].map((item) => [item.itemId, item.checkpointId])
+  return [...items, ...(streaming ? [streaming] : [])].map((item) => item.itemId)
 }
 
 const unmounts: (() => void)[] = []
@@ -107,36 +102,18 @@ describe("going back to a thread", () => {
   })
 })
 
-describe("a live thread's checkpoints", () => {
-  it("gives the new turn's items their checkpointId once turn.ended arrives", async () => {
-    const thread = addThread("te", { items: [user("u1", "t1")], checkpoints: [checkpoint("t1")] })
-    const view = mountThread("te")
-    await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"]]))
-
-    socket().emit("te", { type: "turn.started", turn: "t2" })
-    socket().emit("te", { type: "item.added", item: user("u2", "t2") })
-    socket().emit("te", { type: "item.added", item: assistant("a2", "t2") })
-    await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"], ["u2", undefined], ["a2", undefined]]))
-
-    thread.checkpoints!.push(checkpoint("t2"))
-    socket().emit("te", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })
-
-    await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"], ["u2", "cp-t2"], ["a2", "cp-t2"]]))
-  })
-})
-
 describe("a live thread's revision", () => {
   it("goes up on load and on turn.ended, not on other events", async () => {
-    addThread("rv", { items: [user("u1", "t1")], checkpoints: [checkpoint("t1")] })
+    addThread("rv", { items: [user("u1", "t1")] })
     const view = mountThread("rv")
     const revision = () => liveThread("rv").store.get().revision
-    await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"]]))
+    await vi.waitFor(() => expect(itemIdsOf(view)).toEqual(["u1"]))
     const loadedRevision = revision()
     expect(loadedRevision).toBeGreaterThan(0)
 
     socket().emit("rv", { type: "turn.started", turn: "t2" })
     socket().emit("rv", { type: "item.added", item: assistant("a2", "t2") })
-    await vi.waitFor(() => expect(checkpointIdsOf(view).map(([itemId]) => itemId)).toContain("a2"))
+    await vi.waitFor(() => expect(itemIdsOf(view)).toContain("a2"))
     expect(revision()).toBe(loadedRevision)
 
     socket().emit("rv", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })

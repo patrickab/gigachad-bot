@@ -39,6 +39,7 @@ import { useThreadBrowser } from "./useThreadBrowser"
 import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
 import { useThreadWork } from "./useThreadWork"
 import { PublishFrontThread } from "./frontThread"
+import { pickedElementChip, type PickedElement } from "./previewPick"
 import { findingsView } from "./findings/snapFindingsView"
 import { toggleMode } from "@/components/ui/snap-view/sidebarTools"
 import { usePlainKeys } from "@/hooks/usePlainKeys"
@@ -143,7 +144,6 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carrie
         modelProps={modelProps}
         firstSubmit={started?.threadId === threadId ? started.submit : null}
         onFirstSubmitted={clearFirstSubmit}
-        openThread={openThread}
       />
     )
   }
@@ -161,31 +161,31 @@ function ThreadTabView({ threadId, ...props }: Omit<ThreadViewProps, "contextBre
   return <MemoizedThreadView threadId={threadId} contextBreakdown={contextBreakdown} search={search} {...props} />
 }
 
-/** A thread with the Pi tab's top bar, composer row and side panels. `openThread` puts a thread a turn action opened in its place. */
-export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, openThread, insertion, onInserted, ...fileChat }: {
+/** A thread with the Pi tab's top bar, composer row and side panels. */
+export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = null, onFirstSubmitted, insertion, onInserted, ...fileChat }: {
   threadId: string
   repo: string
   slots: PiTopBarSlots
   modelProps: PiCatalogProps
   firstSubmit?: PiSubmit | null
   onFirstSubmitted?: () => void
-  openThread: (threadId: string) => void
 } & Pick<ThreadViewProps, "insertion" | "onInserted" | "outgoing" | "lead" | "onLeadSent">) {
   useEffect(loadMarkdownRenderer, []) // while the transcript is on its way
   const cwd = useThreadSelector(threadId, selectCwd)
   useTabWorkingDirectory(cwd ?? undefined)
   const onShell = useThreadShell(threadId)
-  const turnActions = useThreadTurnActions(threadId, openThread)
+  const turnActions = useThreadTurnActions(threadId)
   const sideQuestion = useThreadSideQuestion(threadId)
   const factory = useThreadWork(threadId)
   // The factory names a brainstorm only for a planning session; any other names records of its repository's
   const brainstormRef = useMemo(() => factory.brainstorm ?? { repo, store: repo }, [factory.brainstorm, repo])
   const workspace = useThreadWorkspace(threadId)
-  const preview = useThreadPreview(threadId)
+  // A Fix from the findings or an element of the preview takes the composer first, the owner's `insertion` waits meanwhile
+  const [panelInsertion, setPanelInsertion] = useState<PiInsertion | null>(null)
+  const insertFix = useCallback((text: string) => setPanelInsertion({ id: Date.now(), text }), [])
+  const insertPicked = useCallback((element: PickedElement) => setPanelInsertion({ id: Date.now(), ...pickedElementChip(element) }), [])
+  const preview = useThreadPreview(threadId, insertPicked)
   const browser = useThreadBrowser(threadId, preview.pageButton)
-  // A Fix from the findings takes the composer first, the owner's `insertion` waits meanwhile
-  const [fixInsertion, setFixInsertion] = useState<PiInsertion | null>(null)
-  const insertFix = useCallback((text: string) => setFixInsertion({ id: Date.now(), text }), [])
   const repositories = usePiRepositories()
   usePlainKeys({ i: () => toggleMode(findingsView) })
   return (
@@ -204,8 +204,8 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         onShell={onShell}
         onSideQuestion={sideQuestion.onSideQuestion}
         turnActions={turnActions}
-        insertion={fixInsertion ?? insertion}
-        onInserted={fixInsertion ? () => setFixInsertion(null) : onInserted}
+        insertion={panelInsertion ?? insertion}
+        onInserted={panelInsertion ? () => setPanelInsertion(null) : onInserted}
         {...fileChat}
         aside={<>{sideQuestion.panel}{browser}{preview.panel}{workspace.panel}<PublishFrontThread threadId={threadId} repo={repo} insert={insertFix} /></>}
       />

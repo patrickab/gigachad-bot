@@ -42,7 +42,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`relay_until_first_ends`](#interface-relay_until_first_ends) | function | ×3 | ×3 | Run *relays* until the first one ends or fails, then cancel the others and wait for all of them. | `src/backend/reverse_proxy.py:43-51` |
 | [`relay_websocket`](#interface-relay_websocket) | function | ×3 | ×3 | Accept *websocket* and relay both ways until either side closes, then close both. | `src/backend/reverse_proxy.py:54-65` |
-| [`streaming_response`](#interface-streaming_response) | function | ×3 | ×3 | Relay the open *upstream* answer unbuffered, without the headers whose lowercase name *drop* refuses. | `src/backend/reverse_proxy.py:68-77` |
+| [`streaming_response`](#interface-streaming_response) | function | ×3 | ×4 | Relay the open *upstream* answer unbuffered, without the headers whose lowercase name *drop* refuses. | `src/backend/reverse_proxy.py:68-77` |
 | [`PROXIED_METHODS`](#interface-PROXIED_METHODS) | constant | ×2 | ×2 |  | `src/backend/reverse_proxy.py:19` |
 | [`has_body`](#interface-has_body) | function | ×2 | ×2 |  | `src/backend/reverse_proxy.py:22-23` |
 | [`LOGIN_HEADER`](#interface-LOGIN_HEADER) | constant | ×1 | ×2 |  | `src/backend/reverse_proxy.py:17` |
@@ -70,7 +70,7 @@ Accept *websocket* and relay both ways until either side closes, then close both
 
 <a id="interface-streaming_response"></a>
 
-**`streaming_response`** · `src/backend/reverse_proxy.py:68-77` · function · ×3 files · ×3 uses
+**`streaming_response`** · `src/backend/reverse_proxy.py:68-77` · function · ×3 files · ×4 uses
 
 ```python
 def streaming_response(upstream: httpx.Response, drop: Callable[[str], bool] | None = None) -> StreamingResponse

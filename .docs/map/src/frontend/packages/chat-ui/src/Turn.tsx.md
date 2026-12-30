@@ -45,7 +45,7 @@ Facts:
 | [`TurnPreview`](#interface-TurnPreview) | function | ×3 | ×4 | Collapsed answer: one row per tool, then the answer in a scrollable surface. A click in it does not expand the card. | `src/frontend/packages/chat-ui/src/Turn.tsx:48-69` |
 | [`CopyAction`](#interface-CopyAction) | function | ×2 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:140-150` |
 | [`ForkAction`](#interface-ForkAction) | function | ×2 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:152-154` |
-| [`TurnAction`](#interface-TurnAction) | function | ×2 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` |
+| [`TurnAction`](#interface-TurnAction) | function | ×2 | ×2 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` |
 | [`TurnHeader`](#interface-TurnHeader) | function | ×2 | ×1 | Header of a collapsed turn, a click expands it. | `src/frontend/packages/chat-ui/src/Turn.tsx:37-45` |
 | [`TurnRegion`](#interface-TurnRegion) | function | ×2 | ×4 | Content and hover actions for one side of a turn. | `src/frontend/packages/chat-ui/src/Turn.tsx:77-115` |
 | [`TurnPreviewTool`](#interface-TurnPreviewTool) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:14-19` |
@@ -105,7 +105,7 @@ export function ForkAction({ label, onFork }: { label: string; onFork: () => voi
 
 <a id="interface-TurnAction"></a>
 
-**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` · function · ×2 files · ×1 uses
+**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TurnAction({ label, icon, onClick, tone }: {

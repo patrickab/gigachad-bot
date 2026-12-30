@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest"
 import type { EngineEvent, Json, TranscriptItem, UiPart } from "@/lib/domain/threads"
 import type { ThreadItem, ThreadState } from "../threadTypes"
-import { applyThreadEvents, emptyThreadState, loadThreadState, withCheckpoints, withLiveProgress, withUiParts } from "../transcript"
+import { applyThreadEvents, emptyThreadState, loadThreadState, withLiveProgress, withUiParts } from "../transcript"
 
 const THREAD = "t1"
 const base = { turn: "turn-1", at: "2026-01-01T00:00:00Z" }
@@ -290,41 +290,6 @@ describe("harness-neutral items", () => {
   })
 })
 
-describe("checkpoints", () => {
-  const checkpoint = { id: "cp1", turn: "turn-1", at: base.at }
-  const items: TranscriptItem[] = [
-    { ...base, id: "u1", type: "user", content: [{ type: "text", text: "one" }] },
-    { ...base, id: "c1", type: "tool_call", callId: "k1", name: "bash", input: {} },
-    { ...base, turn: "turn-2", id: "r1", type: "tool_result", callId: "k1", output: "ok", isError: false },
-    { ...base, turn: "turn-2", id: "u2", type: "user", content: [{ type: "text", text: "two" }] },
-  ]
-
-  function checkpointIds(state: ReturnType<typeof loadThreadState>) {
-    return state.transcript.items.map((item) => [item.itemId, item.checkpointId])
-  }
-
-  it("gives items the checkpoint whose turn equals theirs, none while their turn has none", () => {
-    const state = loadThreadState(THREAD, items, "idle", [checkpoint])
-
-    expect(checkpointIds(state)).toEqual([["u1", "cp1"], ["c1", "cp1"], ["u2", undefined]])
-    expect(state.transcript.items[2]).not.toHaveProperty("checkpointId")
-  })
-
-  it("sets and drops checkpointIds when the checkpoints are replaced, also on items added by events", () => {
-    const loaded = loadThreadState(THREAD, items, "idle", [checkpoint])
-    const running = applyThreadEvents(loaded, THREAD, [
-      itemEvent("item.added", { ...base, turn: "turn-2", id: "a2", type: "assistant", text: "done" }),
-    ])
-    expect(running.transcript.items.at(-1)).not.toHaveProperty("checkpointId")
-
-    const ended = withCheckpoints(running, THREAD, [checkpoint, { id: "cp2", turn: "turn-2", at: base.at }])
-    expect(checkpointIds(ended)).toEqual([["u1", "cp1"], ["c1", "cp1"], ["u2", "cp2"], ["a2", "cp2"]])
-
-    const rewound = withCheckpoints(ended, THREAD, [])
-    expect(checkpointIds(rewound).every(([, checkpointId]) => checkpointId === undefined)).toBe(true)
-  })
-})
-
 describe("applying events", () => {
   it("replaces items by id on item.updated and on a re-delivered item.added", () => {
     const loaded = loadThreadState(THREAD, [{ ...base, id: "u", type: "user", content: [{ type: "text", text: "hi" }] }], "idle")
@@ -342,7 +307,7 @@ describe("applying events", () => {
   it("replaces a re-delivered item behind an imported history", () => {
     const history: ThreadItem[] = [{ kind: "assistant", itemId: "history:1", text: "old" }]
     const settled: TranscriptItem = { ...base, id: "a1", type: "assistant", text: "first" }
-    const loaded = loadThreadState(THREAD, [settled, { ...base, id: "a2", type: "assistant", text: "second" }], "idle", [], history)
+    const loaded = loadThreadState(THREAD, [settled, { ...base, id: "a2", type: "assistant", text: "second" }], "idle", history)
 
     const state = applyThreadEvents(loaded, THREAD, [itemEvent("item.added", { ...settled, text: "first again" })])
 
@@ -403,11 +368,6 @@ describe("identity of the items", () => {
     {
       change: "an update of a settled item",
       apply: (state) => applyThreadEvents(state, THREAD, [itemEvent("item.updated", prompt("go on"))]),
-      changedIndex: 0,
-    },
-    {
-      change: "a new checkpoint",
-      apply: (state) => withCheckpoints(state, THREAD, [{ id: "cp1", turn: "turn-1", at: base.at }]),
       changedIndex: 0,
     },
     { change: "an exit no longer paired", apply: (state) => withUiParts(state, THREAD, []), changedIndex: 1 },

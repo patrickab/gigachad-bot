@@ -64,16 +64,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](#interface-useThreadSelector) | function | ×17 | ×66 | Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes. | `src/frontend/features/threads/useThread.ts:90-95` |
-| [`useThreadActions`](#interface-useThreadActions) | function | ×5 | ×5 |  | `src/frontend/features/threads/useThread.ts:106-109` |
-| [`useThreadCapabilities`](#interface-useThreadCapabilities) | function | ×2 | ×2 | What the thread's harness can do, empty until known. Features gate on it, never on a harness name. | `src/frontend/features/threads/useThread.ts:115-122` |
+| [`useThreadSelector`](#interface-useThreadSelector) | function | ×17 | ×66 | Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes. | `src/frontend/features/threads/useThread.ts:87-92` |
+| [`useThreadActions`](#interface-useThreadActions) | function | ×5 | ×5 |  | `src/frontend/features/threads/useThread.ts:103-106` |
+| [`useThreadCapabilities`](#interface-useThreadCapabilities) | function | ×2 | ×2 | What the thread's harness can do, empty until known. Features gate on it, never on a harness name. | `src/frontend/features/threads/useThread.ts:112-119` |
 | [`useThreadConfiguration`](#interface-useThreadConfiguration) | function | ×2 | ×2 | The thread's configuration, not kept live: read on mount and by `readAgain`, undefined until read. | `src/frontend/features/threads/useThread.ts:14-17` |
-| [`useWholeTranscript`](#interface-useWholeTranscript) | function | ×2 | ×2 | Load the rest of the transcript in the background while `isShown`; answers whether some of it is still missing. | `src/frontend/features/threads/useThread.ts:100-104` |
-| [`ThreadActions`](#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:19-34` |
+| [`useWholeTranscript`](#interface-useWholeTranscript) | function | ×2 | ×2 | Load the rest of the transcript in the background while `isShown`; answers whether some of it is still missing. | `src/frontend/features/threads/useThread.ts:97-101` |
+| [`ThreadActions`](#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:19-32` |
 
 <a id="interface-useThreadSelector"></a>
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:90-95` · function · ×17 files · ×66 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:87-92` · function · ×17 files · ×66 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T
@@ -85,7 +85,7 @@ Hold `threadId` live while mounted and re-render only when what `select` picks o
 
 <a id="interface-useThreadActions"></a>
 
-**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:106-109` · function · ×5 files · ×5 uses
+**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:103-106` · function · ×5 files · ×5 uses
 
 ```ts
 export function useThreadActions(threadId: string): ThreadActions
@@ -93,7 +93,7 @@ export function useThreadActions(threadId: string): ThreadActions
 
 <a id="interface-useThreadCapabilities"></a>
 
-**`useThreadCapabilities`** · `src/frontend/features/threads/useThread.ts:115-122` · function · ×2 files · ×2 uses
+**`useThreadCapabilities`** · `src/frontend/features/threads/useThread.ts:112-119` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadCapabilities(threadId: string): ReadonlySet<Capability>
@@ -113,7 +113,7 @@ The thread's configuration, not kept live: read on mount and by `readAgain`, und
 
 <a id="interface-useWholeTranscript"></a>
 
-**`useWholeTranscript`** · `src/frontend/features/threads/useThread.ts:100-104` · function · ×2 files · ×2 uses
+**`useWholeTranscript`** · `src/frontend/features/threads/useThread.ts:97-101` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWholeTranscript(threadId: string, isShown = true): boolean
@@ -123,7 +123,7 @@ Load the rest of the transcript in the background while `isShown`; answers wheth
 
 <a id="interface-ThreadActions"></a>
 
-**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:19-34` · interface · ×1 files · ×1 uses
+**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:19-32` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadActions

@@ -77,7 +77,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×16 | ×65 | Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes. | `src/frontend/features/threads/useThread.ts:90-95` |
+| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×16 | ×65 | Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes. | `src/frontend/features/threads/useThread.ts:87-92` |
 | [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×13 | ×15 | The host's checkouts, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:19-21` |
 | [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×13 | ×15 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
 | [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×11 | ×12 | The checkout a session ran in, itself or in one of its worktrees; the deepest one, so `~` never shadows `~/git/x`. | `src/frontend/features/threads/sessionCheckouts.ts:24-33` |
@@ -86,7 +86,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`piSessionFolder`](threads/sessionCheckouts.ts.md#interface-piSessionFolder) | function | ×4 | ×5 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/threads/sessionCheckouts.ts:50-53` |
 | [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×4 | ×4 | The dot of a session at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:76-95` |
 | [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×4 | ×5 | Every harness with the state of the read; `isSettled` once it answered or failed. | `src/frontend/features/threads/threadLists.ts:13-16` |
-| [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×4 | ×4 |  | `src/frontend/features/threads/useThread.ts:106-109` |
+| [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×4 | ×4 |  | `src/frontend/features/threads/useThread.ts:103-106` |
 | [`useBriefings`](threads/threadWorkspace.ts.md#interface-useBriefings) | function | ×3 | ×3 | The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until… | `src/frontend/features/threads/threadWorkspace.ts:43-46` |
 | [`DecisionCard`](threads/DecisionCard.tsx.md#interface-DecisionCard) | function | ×2 | ×2 |  | `src/frontend/features/threads/DecisionCard.tsx:22-43` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×2 |  | `src/frontend/features/threads/renderers.ts:6` |
@@ -103,12 +103,12 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`unmergedWarning`](threads/threadWorkspace.ts.md#interface-unmergedWarning) | function | ×2 | ×3 | What to tell the user before the thread is archived or deleted, null without unmerged work. | `src/frontend/features/threads/threadWorkspace.ts:49-53` |
 | [`usePiRepositoriesRead`](threads/sessionCheckouts.ts.md#interface-usePiRepositoriesRead) | function | ×2 | ×2 | The host's checkouts, empty until read; `isSettled` once a read answered or failed. | `src/frontend/features/threads/sessionCheckouts.ts:13-16` |
 | [`useThreadBranches`](threads/useThreadBranches.ts.md#interface-useThreadBranches) | function | ×2 | ×2 | Branches change behind an open screen: after a refused start, `readAgain`. | `src/frontend/features/threads/useThreadBranches.ts:9-12` |
-| [`useThreadCapabilities`](threads/useThread.ts.md#interface-useThreadCapabilities) | function | ×2 | ×2 | What the thread's harness can do, empty until known. Features gate on it, never on a harness name. | `src/frontend/features/threads/useThread.ts:115-122` |
+| [`useThreadCapabilities`](threads/useThread.ts.md#interface-useThreadCapabilities) | function | ×2 | ×2 | What the thread's harness can do, empty until known. Features gate on it, never on a harness name. | `src/frontend/features/threads/useThread.ts:112-119` |
 | [`useThreadConfiguration`](threads/useThread.ts.md#interface-useThreadConfiguration) | function | ×2 | ×2 | The thread's configuration, not kept live: read on mount and by `readAgain`, undefined until read. | `src/frontend/features/threads/useThread.ts:14-17` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:237-245` |
 | [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:18-73` |
 | [`useThreadSessionStatus`](threads/threadSessions.ts.md#interface-useThreadSessionStatus) | function | ×2 | ×2 | The status of thread `threadId`, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:25-30` |
-| [`useWholeTranscript`](threads/useThread.ts.md#interface-useWholeTranscript) | function | ×2 | ×2 | Load the rest of the transcript in the background while `isShown`; answers whether some of it is still missing. | `src/frontend/features/threads/useThread.ts:100-104` |
+| [`useWholeTranscript`](threads/useThread.ts.md#interface-useWholeTranscript) | function | ×2 | ×2 | Load the rest of the transcript in the background while `isShown`; answers whether some of it is still missing. | `src/frontend/features/threads/useThread.ts:97-101` |
 | [`workspaceJob`](threads/threadWorkspace.ts.md#interface-workspaceJob) | function | ×2 | ×2 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:56-60` |
 | [`workspaceStatus`](threads/threadWorkspace.ts.md#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the user must know first. | `src/frontend/features/threads/threadWorkspace.ts:101-111` |
 | [`workspaceSteps`](threads/mergeSteps.ts.md#interface-workspaceSteps) | function | ×2 | ×2 | Empty before the first review or merge. `isAgentWorking` tells a fix under way from one still awaited. | `src/frontend/features/threads/mergeSteps.ts:108-127` |
@@ -118,7 +118,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`SecretRequestCard`](threads/SecretRequestCard.tsx.md#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:14-72` |
 | [`SessionStatusMark`](threads/threadSessions.ts.md#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot. | `src/frontend/features/threads/threadSessions.ts:39-45` |
 | [`SkillBlock`](threads/skillText.ts.md#interface-SkillBlock) | interface | ×1 | ×1 |  | `src/frontend/features/threads/skillText.ts:3-8` |
-| [`ThreadActions`](threads/useThread.ts.md#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:19-34` |
+| [`ThreadActions`](threads/useThread.ts.md#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:19-32` |
 | [`TimeLeft`](threads/WorkspaceProgress.tsx.md#interface-TimeLeft) | function | ×1 | ×1 | The time left, kept current; nothing while unknown. | `src/frontend/features/threads/WorkspaceProgress.tsx:123-126` |
 | [`UiPartItem`](threads/renderers.ts.md#interface-UiPartItem) | type | ×1 | ×1 |  | `src/frontend/features/threads/renderers.ts:7` |
 | [`compactAfterTurn`](threads/useThreadFollowUps.ts.md#interface-compactAfterTurn) | function | ×1 | ×1 | Compact the thread once no turn is in progress, as compacting aborts one. A later call replaces one still waiting. | `src/frontend/features/threads/useThreadFollowUps.ts:210-228` |
@@ -148,7 +148,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`withPickedOption`](threads/decisionAnswers.ts.md#interface-withPickedOption) | function | ×1 | ×1 | `draft` with `decision` answered by the option at `index`, in place of another answer; without one when that option… | `src/frontend/features/threads/decisionAnswers.ts:22-26` |
 | [`withoutAnswer`](threads/decisionAnswers.ts.md#interface-withoutAnswer) | function | ×1 | ×1 | `draft` without its lines that answer `decision`; unchanged when it has none. | `src/frontend/features/threads/decisionAnswers.ts:15-19` |
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:90-95` · function · ×16 files · ×65 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:87-92` · function · ×16 files · ×65 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T
@@ -226,7 +226,7 @@ export function useHarnessCatalog(): { harnesses: Harness[]; isSettled: boolean 
 
 Every harness with the state of the read; `isSettled` once it answered or failed.
 
-**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:106-109` · function · ×4 files · ×4 uses
+**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:103-106` · function · ×4 files · ×4 uses
 
 ```ts
 export function useThreadActions(threadId: string): ThreadActions
@@ -350,7 +350,7 @@ export function useThreadBranches(cwd: string | null): { branches: ThreadBranche
 
 Branches change behind an open screen: after a refused start, `readAgain`.
 
-**`useThreadCapabilities`** · `src/frontend/features/threads/useThread.ts:115-122` · function · ×2 files · ×2 uses
+**`useThreadCapabilities`** · `src/frontend/features/threads/useThread.ts:112-119` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadCapabilities(threadId: string): ReadonlySet<Capability>
@@ -388,7 +388,7 @@ export function useThreadSessionStatus(threadId: string | null): SessionStatus
 
 The status of thread `threadId`, idle and read for null or a thread not listed.
 
-**`useWholeTranscript`** · `src/frontend/features/threads/useThread.ts:100-104` · function · ×2 files · ×2 uses
+**`useWholeTranscript`** · `src/frontend/features/threads/useThread.ts:97-101` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWholeTranscript(threadId: string, isShown = true): boolean
@@ -462,7 +462,7 @@ A session's dot.
 export interface SkillBlock
 ```
 
-**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:19-34` · interface · ×1 files · ×1 uses
+**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:19-32` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadActions

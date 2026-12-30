@@ -51,6 +51,7 @@ Facts:
 - [`src/lib/assistant/plots.py`](../../lib/assistant/plots.py.md)
 - [`src/lib/content/project_store.py`](../../lib/content/project_store.py.md)
 - [`src/lib/factory_client/factory_cli.py`](../../lib/factory_client/factory_cli.py.md)
+- [`src/lib/factory_client/factory_workspaces.py`](../../lib/factory_client/factory_workspaces.py.md)
 - [`src/lib/factory_client/generated_models.py`](../../lib/factory_client/generated_models.py.md)
 - [`src/lib/foundation/git.py`](../../lib/foundation/git.py.md)
 - [`src/lib/foundation/upstream.py`](../../lib/foundation/upstream.py.md)
@@ -63,6 +64,7 @@ Facts:
 - [`src/lib/model_access/genai_host.py`](../../lib/model_access/genai_host.py.md)
 - [`src/lib/previews/workspace_preview.py`](../../lib/previews/workspace_preview.py.md)
 - [`src/lib/storage/postgres_pool.py`](../../lib/storage/postgres_pool.py.md)
+- [`src/lib/threads/child_sessions.py`](../../lib/threads/child_sessions.py.md)
 - [`src/lib/threads/engine.py`](../../lib/threads/engine.py.md)
 - [`src/lib/threads/scheduled_tasks.py`](../../lib/threads/scheduled_tasks.py.md)
 - [`src/lib/threads/secret_allow_list.py`](../../lib/threads/secret_allow_list.py.md)
@@ -84,80 +86,86 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AnsweredFinding`](#interface-AnsweredFinding) | class | ×0 | ×0 | What the agent made of the finding of this id, and what holds now or why not. | `src/backend/routes/tool_server.py:230-233` |
-| [`ClaudeCredit`](#interface-ClaudeCredit) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:600-601` |
-| [`ClaudeSpend`](#interface-ClaudeSpend) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:610-615` |
-| [`CommandAction`](#interface-CommandAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:141-145` |
-| [`DEFAULT_REQUEST_TIMEOUT_SECONDS`](#interface-DEFAULT_REQUEST_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:73` |
-| [`FixReportBody`](#interface-FixReportBody) | class | ×0 | ×0 | What the agent made of its latest review's findings, and what the user decided on them. | `src/backend/routes/tool_server.py:262-267` |
-| [`NO_WORKTREE_NEEDED`](#interface-NO_WORKTREE_NEEDED) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:81` |
-| [`NoticeItem`](#interface-NoticeItem) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:154-159` |
-| [`PlotImage`](#interface-PlotImage) | class | ×0 | ×0 | A PNG in base64, and a sentence on each thing a reader could not read in it. | `src/backend/routes/tool_server.py:463-467` |
-| [`PlotImageRequest`](#interface-PlotImageRequest) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:459-460` |
-| [`PlotScript`](#interface-PlotScript) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:448-449` |
-| [`PluginAction`](#interface-PluginAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:375-378` |
-| [`PluginCall`](#interface-PluginCall) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:393-397` |
-| [`PluginCallResult`](#interface-PluginCallResult) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:400-401` |
-| [`PreviewOpenBody`](#interface-PreviewOpenBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:301-302` |
-| [`PreviewOpened`](#interface-PreviewOpened) | class | ×0 | ×0 | Why the preview at the address does not answer; null when it does or no preview has the address. | `src/backend/routes/tool_server.py:305-308` |
-| [`RequestedSchedule`](#interface-RequestedSchedule) | class | ×0 | ×0 | A `Schedule` whose timezone may be left out for the one the task has. | `src/backend/routes/tool_server.py:484-494` |
-| [`ResolveByHandle`](#interface-ResolveByHandle) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:118-122` |
-| [`ResolveByName`](#interface-ResolveByName) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:112-115` |
-| [`ResolvedSecret`](#interface-ResolvedSecret) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:125-126` |
-| [`SecretNames`](#interface-SecretNames) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:108-109` |
-| [`SecretRequestAnswer`](#interface-SecretRequestAnswer) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:103-105` |
-| [`SecretRequestBody`](#interface-SecretRequestBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:97-100` |
-| [`StartedReview`](#interface-StartedReview) | class | ×0 | ×0 | The review's number since the user last had a say, of the `limit` the agent may start until then. | `src/backend/routes/tool_server.py:244-248` |
-| [`StatusItem`](#interface-StatusItem) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:134-138` |
-| [`TaskRequest`](#interface-TaskRequest) | class | ×0 | ×0 | A new task or a change of one, in which a field left out stays as it is. | `src/backend/routes/tool_server.py:497-509` |
-| [`ThreadItemBody`](#interface-ThreadItemBody) | class | ×0 | ×0 | harness-bridge's `ThreadItemPart`, of which `session` is ignored. | `src/backend/routes/tool_server.py:162-166` |
-| [`ToolServerOrigin`](#interface-ToolServerOrigin) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:129-131` |
-| [`UNAUTHORIZED`](#interface-UNAUTHORIZED) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:74` |
-| [`UrlAction`](#interface-UrlAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:148-151` |
-| [`UserRuling`](#interface-UserRuling) | class | ×0 | ×0 | What the user decided on the finding of this id: whether it has to be fixed, and why. | `src/backend/routes/tool_server.py:236-241` |
-| [`WORKSPACE_REFUSALS`](#interface-WORKSPACE_REFUSALS) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:75-80` |
-| [`WidgetView`](#interface-WidgetView) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:192-195` |
-| [`WorkspaceMergeBody`](#interface-WorkspaceMergeBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:220-221` |
-| [`WorkspacePlugin`](#interface-WorkspacePlugin) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:381-386` |
-| [`WorkspacePlugins`](#interface-WorkspacePlugins) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:389-390` |
-| [`WorkspaceReviewBody`](#interface-WorkspaceReviewBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:224-227` |
-| [`WorktreeRequestBody`](#interface-WorktreeRequestBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:323-324` |
-| [`get_claude_credit`](#interface-get_claude_credit) | function | ×0 | ×0 | Whether a call that reached the limit would get an API key now. | `src/backend/routes/tool_server.py:605-607` |
-| [`get_plugin_actions`](#interface-get_plugin_actions) | function | ×0 | ×0 | The plugins a thread in *workspace* can use with their actions, for which it starts their servers. | `src/backend/routes/tool_server.py:422-434` |
-| [`get_plugins`](#interface-get_plugins) | function | ×0 | ×0 | The plugins a thread in *workspace* can use, without their actions; runs none of their code. | `src/backend/routes/tool_server.py:414-418` |
-| [`get_scheduled_tasks`](#interface-get_scheduled_tasks) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:539-540` |
-| [`get_secret_names`](#interface-get_secret_names) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:353-355` |
-| [`get_thread_config`](#interface-get_thread_config) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:335-339` |
-| [`get_widget`](#interface-get_widget) | function | ×0 | ×0 | The newest version of a page the thread's agent showed. | `src/backend/routes/tool_server.py:199-204` |
-| [`post_claude_account`](#interface-post_claude_account) | function | ×0 | ×0 | Add a further Claude subscription: `{login}`, a credential as in Pi's `auth.json`. | `src/backend/routes/tool_server.py:583-588` |
-| [`post_claude_relief`](#interface-post_claude_relief) | function | ×0 | ×0 | How a call that reached the limit of Pi's Claude login goes on; may hold an API key. | `src/backend/routes/tool_server.py:592-597` |
-| [`post_claude_spend`](#interface-post_claude_spend) | function | ×0 | ×0 | Record what a call on an API key cost. | `src/backend/routes/tool_server.py:619-625` |
-| [`post_open_preview`](#interface-post_open_preview) | function | ×0 | ×0 | Start the thread's app preview when the address is its own, and answer once it is reachable. | `src/backend/routes/tool_server.py:312-320` |
-| [`post_plot`](#interface-post_plot) | function | ×0 | ×0 | The Plotly figure the script draws. | `src/backend/routes/tool_server.py:453-456` |
-| [`post_plot_image`](#interface-post_plot_image) | function | ×0 | ×0 | The figure as an image; 422 when Plotly fails on it, 503 when no image can be drawn here. | `src/backend/routes/tool_server.py:471-475` |
-| [`post_plugin_call`](#interface-post_plugin_call) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:438-445` |
-| [`post_resolve`](#interface-post_resolve) | function | ×0 | ×0 | The value of a secret on the owner's allow list, or of the thread's answered request. | `src/backend/routes/tool_server.py:359-372` |
-| [`post_runner`](#interface-post_runner) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:479-481` |
-| [`post_scheduled_task`](#interface-post_scheduled_task) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:544-552` |
-| [`post_secret_request`](#interface-post_secret_request) | function | ×0 | ×0 | Ask the user for a secret and answer once the request is settled or timed out. | `src/backend/routes/tool_server.py:170-175` |
-| [`post_session_report`](#interface-post_session_report) | function | ×0 | ×0 | Append the agent's report to its session's log; 409 when it settles a decision never asked. | `src/backend/routes/tool_server.py:186-189` |
-| [`post_task_change`](#interface-post_task_change) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:556-572` |
-| [`post_task_deletion`](#interface-post_task_deletion) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:576-579` |
-| [`post_thread_config`](#interface-post_thread_config) | function | ×0 | ×0 | Store the configuration of a thread that has none; 409 when it has one, which stays unchanged. | `src/backend/routes/tool_server.py:343-349` |
-| [`post_thread_item`](#interface-post_thread_item) | function | ×0 | ×0 | Set or clear a tool server's status line, or show its notice once. | `src/backend/routes/tool_server.py:208-217` |
-| [`post_ui_part`](#interface-post_ui_part) | function | ×0 | ×0 | Show the user a tool call's output in the thread: harness-bridge's `UiOnlyPart`, its `session` and `role` ignored. | `src/backend/routes/tool_server.py:179-182` |
-| [`post_workspace_fixes`](#interface-post_workspace_fixes) | function | ×0 | ×0 | Store the answers and rulings, for the user's view of the review and for the next reviewer. | `src/backend/routes/tool_server.py:271-276` |
-| [`post_workspace_hold`](#interface-post_workspace_hold) | function | ×0 | ×0 | Hold the merge that is to follow by itself. | `src/backend/routes/tool_server.py:288-291` |
-| [`post_workspace_merge`](#interface-post_workspace_merge) | function | ×0 | ×0 | Merge the workspace without review and gates as soon as every session in it is idle. | `src/backend/routes/tool_server.py:280-284` |
-| [`post_workspace_resume`](#interface-post_workspace_resume) | function | ×0 | ×0 | Let the held merge follow the running review again. | `src/backend/routes/tool_server.py:295-298` |
-| [`post_workspace_review`](#interface-post_workspace_review) | function | ×0 | ×0 | Start a review of the thread's workspace; the agent gets its result, and the merge follows by itself. | `src/backend/routes/tool_server.py:252-259` |
-| [`post_worktree_request`](#interface-post_worktree_request) | function | ×0 | ×0 | Have an agent that may only read go on with `task` in a worktree once its turn ended. | `src/backend/routes/tool_server.py:328-331` |
-| [`require_genai_host_token`](#interface-require_genai_host_token) | function | ×0 | ×0 | Answer 401 to any other caller, and to everyone while there is no token file. | `src/backend/routes/tool_server.py:84-91` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:94` |
+| [`AnsweredFinding`](#interface-AnsweredFinding) | class | ×0 | ×0 | What the agent made of the finding of this id, and what holds now or why not. | `src/backend/routes/tool_server.py:232-235` |
+| [`CHILD_REFUSALS`](#interface-CHILD_REFUSALS) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:584-588` |
+| [`ChildMessage`](#interface-ChildMessage) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:597-598` |
+| [`ChildStart`](#interface-ChildStart) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:591-594` |
+| [`ClaudeCredit`](#interface-ClaudeCredit) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:637-638` |
+| [`ClaudeSpend`](#interface-ClaudeSpend) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:647-652` |
+| [`CommandAction`](#interface-CommandAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:143-147` |
+| [`DEFAULT_REQUEST_TIMEOUT_SECONDS`](#interface-DEFAULT_REQUEST_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:75` |
+| [`FixReportBody`](#interface-FixReportBody) | class | ×0 | ×0 | What the agent made of its latest review's findings, and what the user decided on them. | `src/backend/routes/tool_server.py:264-269` |
+| [`NO_WORKTREE_NEEDED`](#interface-NO_WORKTREE_NEEDED) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:83` |
+| [`NoticeItem`](#interface-NoticeItem) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:156-161` |
+| [`PlotImage`](#interface-PlotImage) | class | ×0 | ×0 | A PNG in base64, and a sentence on each thing a reader could not read in it. | `src/backend/routes/tool_server.py:465-469` |
+| [`PlotImageRequest`](#interface-PlotImageRequest) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:461-462` |
+| [`PlotScript`](#interface-PlotScript) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:450-451` |
+| [`PluginAction`](#interface-PluginAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:377-380` |
+| [`PluginCall`](#interface-PluginCall) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:395-399` |
+| [`PluginCallResult`](#interface-PluginCallResult) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:402-403` |
+| [`PreviewOpenBody`](#interface-PreviewOpenBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:303-304` |
+| [`PreviewOpened`](#interface-PreviewOpened) | class | ×0 | ×0 | Why the preview at the address does not answer; null when it does or no preview has the address. | `src/backend/routes/tool_server.py:307-310` |
+| [`RequestedSchedule`](#interface-RequestedSchedule) | class | ×0 | ×0 | A `Schedule` whose timezone may be left out for the one the task has. | `src/backend/routes/tool_server.py:486-496` |
+| [`ResolveByHandle`](#interface-ResolveByHandle) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:120-124` |
+| [`ResolveByName`](#interface-ResolveByName) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:114-117` |
+| [`ResolvedSecret`](#interface-ResolvedSecret) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:127-128` |
+| [`SecretNames`](#interface-SecretNames) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:110-111` |
+| [`SecretRequestAnswer`](#interface-SecretRequestAnswer) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:105-107` |
+| [`SecretRequestBody`](#interface-SecretRequestBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:99-102` |
+| [`StartedReview`](#interface-StartedReview) | class | ×0 | ×0 | The review's number since the user last had a say, of the `limit` the agent may start until then. | `src/backend/routes/tool_server.py:246-250` |
+| [`StatusItem`](#interface-StatusItem) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:136-140` |
+| [`TaskRequest`](#interface-TaskRequest) | class | ×0 | ×0 | A new task or a change of one, in which a field left out stays as it is. | `src/backend/routes/tool_server.py:499-511` |
+| [`ThreadItemBody`](#interface-ThreadItemBody) | class | ×0 | ×0 | harness-bridge's `ThreadItemPart`, of which `session` is ignored. | `src/backend/routes/tool_server.py:164-168` |
+| [`ToolServerOrigin`](#interface-ToolServerOrigin) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:131-133` |
+| [`UNAUTHORIZED`](#interface-UNAUTHORIZED) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:76` |
+| [`UrlAction`](#interface-UrlAction) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:150-153` |
+| [`UserRuling`](#interface-UserRuling) | class | ×0 | ×0 | What the user decided on the finding of this id: whether it has to be fixed, and why. | `src/backend/routes/tool_server.py:238-243` |
+| [`WORKSPACE_REFUSALS`](#interface-WORKSPACE_REFUSALS) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:77-82` |
+| [`WidgetView`](#interface-WidgetView) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:194-197` |
+| [`WorkspaceMergeBody`](#interface-WorkspaceMergeBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:222-223` |
+| [`WorkspacePlugin`](#interface-WorkspacePlugin) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:383-388` |
+| [`WorkspacePlugins`](#interface-WorkspacePlugins) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:391-392` |
+| [`WorkspaceReviewBody`](#interface-WorkspaceReviewBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:226-229` |
+| [`WorktreeRequestBody`](#interface-WorktreeRequestBody) | class | ×0 | ×0 |  | `src/backend/routes/tool_server.py:325-326` |
+| [`get_children`](#interface-get_children) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:602-603` |
+| [`get_claude_credit`](#interface-get_claude_credit) | function | ×0 | ×0 | Whether a call that reached the limit would get an API key now. | `src/backend/routes/tool_server.py:642-644` |
+| [`get_plugin_actions`](#interface-get_plugin_actions) | function | ×0 | ×0 | The plugins a thread in *workspace* can use with their actions, for which it starts their servers. | `src/backend/routes/tool_server.py:424-436` |
+| [`get_plugins`](#interface-get_plugins) | function | ×0 | ×0 | The plugins a thread in *workspace* can use, without their actions; runs none of their code. | `src/backend/routes/tool_server.py:416-420` |
+| [`get_scheduled_tasks`](#interface-get_scheduled_tasks) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:541-542` |
+| [`get_secret_names`](#interface-get_secret_names) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:355-357` |
+| [`get_thread_config`](#interface-get_thread_config) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:337-341` |
+| [`get_widget`](#interface-get_widget) | function | ×0 | ×0 | The newest version of a page the thread's agent showed. | `src/backend/routes/tool_server.py:201-206` |
+| [`post_child`](#interface-post_child) | function | ×0 | ×0 | Start a child session of the thread; its thread id. | `src/backend/routes/tool_server.py:607-610` |
+| [`post_child_message`](#interface-post_child_message) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:614-616` |
+| [`post_claude_account`](#interface-post_claude_account) | function | ×0 | ×0 | Add a further Claude subscription: `{login}`, a credential as in Pi's `auth.json`. | `src/backend/routes/tool_server.py:620-625` |
+| [`post_claude_relief`](#interface-post_claude_relief) | function | ×0 | ×0 | How a call that reached the limit of Pi's Claude login goes on; may hold an API key. | `src/backend/routes/tool_server.py:629-634` |
+| [`post_claude_spend`](#interface-post_claude_spend) | function | ×0 | ×0 | Record what a call on an API key cost. | `src/backend/routes/tool_server.py:656-662` |
+| [`post_open_preview`](#interface-post_open_preview) | function | ×0 | ×0 | Start the thread's app preview when the address is its own, and answer once it is reachable. | `src/backend/routes/tool_server.py:314-322` |
+| [`post_plot`](#interface-post_plot) | function | ×0 | ×0 | The Plotly figure the script draws. | `src/backend/routes/tool_server.py:455-458` |
+| [`post_plot_image`](#interface-post_plot_image) | function | ×0 | ×0 | The figure as an image; 422 when Plotly fails on it, 503 when no image can be drawn here. | `src/backend/routes/tool_server.py:473-477` |
+| [`post_plugin_call`](#interface-post_plugin_call) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:440-447` |
+| [`post_resolve`](#interface-post_resolve) | function | ×0 | ×0 | The value of a secret on the owner's allow list, or of the thread's answered request. | `src/backend/routes/tool_server.py:361-374` |
+| [`post_runner`](#interface-post_runner) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:481-483` |
+| [`post_scheduled_task`](#interface-post_scheduled_task) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:546-554` |
+| [`post_secret_request`](#interface-post_secret_request) | function | ×0 | ×0 | Ask the user for a secret and answer once the request is settled or timed out. | `src/backend/routes/tool_server.py:172-177` |
+| [`post_session_report`](#interface-post_session_report) | function | ×0 | ×0 | Append the agent's report to its session's log; 409 when it settles a decision never asked. | `src/backend/routes/tool_server.py:188-191` |
+| [`post_task_change`](#interface-post_task_change) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:558-574` |
+| [`post_task_deletion`](#interface-post_task_deletion) | function | ×0 | ×0 |  | `src/backend/routes/tool_server.py:578-581` |
+| [`post_thread_config`](#interface-post_thread_config) | function | ×0 | ×0 | Store the configuration of a thread that has none; 409 when it has one, which stays unchanged. | `src/backend/routes/tool_server.py:345-351` |
+| [`post_thread_item`](#interface-post_thread_item) | function | ×0 | ×0 | Set or clear a tool server's status line, or show its notice once. | `src/backend/routes/tool_server.py:210-219` |
+| [`post_ui_part`](#interface-post_ui_part) | function | ×0 | ×0 | Show the user a tool call's output in the thread: harness-bridge's `UiOnlyPart`, its `session` and `role` ignored. | `src/backend/routes/tool_server.py:181-184` |
+| [`post_workspace_fixes`](#interface-post_workspace_fixes) | function | ×0 | ×0 | Store the answers and rulings, for the user's view of the review and for the next reviewer. | `src/backend/routes/tool_server.py:273-278` |
+| [`post_workspace_hold`](#interface-post_workspace_hold) | function | ×0 | ×0 | Hold the merge that is to follow by itself. | `src/backend/routes/tool_server.py:290-293` |
+| [`post_workspace_merge`](#interface-post_workspace_merge) | function | ×0 | ×0 | Merge the workspace without review and gates as soon as every session in it is idle. | `src/backend/routes/tool_server.py:282-286` |
+| [`post_workspace_resume`](#interface-post_workspace_resume) | function | ×0 | ×0 | Let the held merge follow the running review again. | `src/backend/routes/tool_server.py:297-300` |
+| [`post_workspace_review`](#interface-post_workspace_review) | function | ×0 | ×0 | Start a review of the thread's workspace; the agent gets its result, and the merge follows by itself. | `src/backend/routes/tool_server.py:254-261` |
+| [`post_worktree_request`](#interface-post_worktree_request) | function | ×0 | ×0 | Have an agent that may only read go on with `task` in a worktree once its turn ended. | `src/backend/routes/tool_server.py:330-333` |
+| [`require_genai_host_token`](#interface-require_genai_host_token) | function | ×0 | ×0 | Answer 401 to any other caller, and to everyone while there is no token file. | `src/backend/routes/tool_server.py:86-93` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/tool_server.py:96` |
 
 <a id="interface-AnsweredFinding"></a>
 
-**`AnsweredFinding`** · `src/backend/routes/tool_server.py:230-233` · class · ×0 files · ×0 uses
+**`AnsweredFinding`** · `src/backend/routes/tool_server.py:232-235` · class · ×0 files · ×0 uses
 
 ```python
 class AnsweredFinding(FindingAnswer)
@@ -165,9 +173,33 @@ class AnsweredFinding(FindingAnswer)
 
 What the agent made of the finding of this id, and what holds now or why not.
 
+<a id="interface-CHILD_REFUSALS"></a>
+
+**`CHILD_REFUSALS`** · `src/backend/routes/tool_server.py:584-588` · constant · ×0 files · ×0 uses
+
+```python
+CHILD_REFUSALS
+```
+
+<a id="interface-ChildMessage"></a>
+
+**`ChildMessage`** · `src/backend/routes/tool_server.py:597-598` · class · ×0 files · ×0 uses
+
+```python
+class ChildMessage(ContractModel)
+```
+
+<a id="interface-ChildStart"></a>
+
+**`ChildStart`** · `src/backend/routes/tool_server.py:591-594` · class · ×0 files · ×0 uses
+
+```python
+class ChildStart(ContractModel)
+```
+
 <a id="interface-ClaudeCredit"></a>
 
-**`ClaudeCredit`** · `src/backend/routes/tool_server.py:600-601` · class · ×0 files · ×0 uses
+**`ClaudeCredit`** · `src/backend/routes/tool_server.py:637-638` · class · ×0 files · ×0 uses
 
 ```python
 class ClaudeCredit(BaseModel)
@@ -175,7 +207,7 @@ class ClaudeCredit(BaseModel)
 
 <a id="interface-ClaudeSpend"></a>
 
-**`ClaudeSpend`** · `src/backend/routes/tool_server.py:610-615` · class · ×0 files · ×0 uses
+**`ClaudeSpend`** · `src/backend/routes/tool_server.py:647-652` · class · ×0 files · ×0 uses
 
 ```python
 class ClaudeSpend(BaseModel)
@@ -183,7 +215,7 @@ class ClaudeSpend(BaseModel)
 
 <a id="interface-CommandAction"></a>
 
-**`CommandAction`** · `src/backend/routes/tool_server.py:141-145` · class · ×0 files · ×0 uses
+**`CommandAction`** · `src/backend/routes/tool_server.py:143-147` · class · ×0 files · ×0 uses
 
 ```python
 class CommandAction(ContractModel)
@@ -191,7 +223,7 @@ class CommandAction(ContractModel)
 
 <a id="interface-DEFAULT_REQUEST_TIMEOUT_SECONDS"></a>
 
-**`DEFAULT_REQUEST_TIMEOUT_SECONDS`** · `src/backend/routes/tool_server.py:73` · constant · ×0 files · ×0 uses
+**`DEFAULT_REQUEST_TIMEOUT_SECONDS`** · `src/backend/routes/tool_server.py:75` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_REQUEST_TIMEOUT_SECONDS
@@ -199,7 +231,7 @@ DEFAULT_REQUEST_TIMEOUT_SECONDS
 
 <a id="interface-FixReportBody"></a>
 
-**`FixReportBody`** · `src/backend/routes/tool_server.py:262-267` · class · ×0 files · ×0 uses
+**`FixReportBody`** · `src/backend/routes/tool_server.py:264-269` · class · ×0 files · ×0 uses
 
 ```python
 class FixReportBody(ContractModel)
@@ -209,7 +241,7 @@ What the agent made of its latest review's findings, and what the user decided o
 
 <a id="interface-NO_WORKTREE_NEEDED"></a>
 
-**`NO_WORKTREE_NEEDED`** · `src/backend/routes/tool_server.py:81` · constant · ×0 files · ×0 uses
+**`NO_WORKTREE_NEEDED`** · `src/backend/routes/tool_server.py:83` · constant · ×0 files · ×0 uses
 
 ```python
 NO_WORKTREE_NEEDED
@@ -217,7 +249,7 @@ NO_WORKTREE_NEEDED
 
 <a id="interface-NoticeItem"></a>
 
-**`NoticeItem`** · `src/backend/routes/tool_server.py:154-159` · class · ×0 files · ×0 uses
+**`NoticeItem`** · `src/backend/routes/tool_server.py:156-161` · class · ×0 files · ×0 uses
 
 ```python
 class NoticeItem(ContractModel)
@@ -225,7 +257,7 @@ class NoticeItem(ContractModel)
 
 <a id="interface-PlotImage"></a>
 
-**`PlotImage`** · `src/backend/routes/tool_server.py:463-467` · class · ×0 files · ×0 uses
+**`PlotImage`** · `src/backend/routes/tool_server.py:465-469` · class · ×0 files · ×0 uses
 
 ```python
 class PlotImage(ContractModel)
@@ -235,7 +267,7 @@ A PNG in base64, and a sentence on each thing a reader could not read in it.
 
 <a id="interface-PlotImageRequest"></a>
 
-**`PlotImageRequest`** · `src/backend/routes/tool_server.py:459-460` · class · ×0 files · ×0 uses
+**`PlotImageRequest`** · `src/backend/routes/tool_server.py:461-462` · class · ×0 files · ×0 uses
 
 ```python
 class PlotImageRequest(ContractModel)
@@ -243,7 +275,7 @@ class PlotImageRequest(ContractModel)
 
 <a id="interface-PlotScript"></a>
 
-**`PlotScript`** · `src/backend/routes/tool_server.py:448-449` · class · ×0 files · ×0 uses
+**`PlotScript`** · `src/backend/routes/tool_server.py:450-451` · class · ×0 files · ×0 uses
 
 ```python
 class PlotScript(ContractModel)
@@ -251,7 +283,7 @@ class PlotScript(ContractModel)
 
 <a id="interface-PluginAction"></a>
 
-**`PluginAction`** · `src/backend/routes/tool_server.py:375-378` · class · ×0 files · ×0 uses
+**`PluginAction`** · `src/backend/routes/tool_server.py:377-380` · class · ×0 files · ×0 uses
 
 ```python
 class PluginAction(ContractModel)
@@ -259,7 +291,7 @@ class PluginAction(ContractModel)
 
 <a id="interface-PluginCall"></a>
 
-**`PluginCall`** · `src/backend/routes/tool_server.py:393-397` · class · ×0 files · ×0 uses
+**`PluginCall`** · `src/backend/routes/tool_server.py:395-399` · class · ×0 files · ×0 uses
 
 ```python
 class PluginCall(ContractModel)
@@ -267,7 +299,7 @@ class PluginCall(ContractModel)
 
 <a id="interface-PluginCallResult"></a>
 
-**`PluginCallResult`** · `src/backend/routes/tool_server.py:400-401` · class · ×0 files · ×0 uses
+**`PluginCallResult`** · `src/backend/routes/tool_server.py:402-403` · class · ×0 files · ×0 uses
 
 ```python
 class PluginCallResult(ContractModel)
@@ -275,7 +307,7 @@ class PluginCallResult(ContractModel)
 
 <a id="interface-PreviewOpenBody"></a>
 
-**`PreviewOpenBody`** · `src/backend/routes/tool_server.py:301-302` · class · ×0 files · ×0 uses
+**`PreviewOpenBody`** · `src/backend/routes/tool_server.py:303-304` · class · ×0 files · ×0 uses
 
 ```python
 class PreviewOpenBody(ContractModel)
@@ -283,7 +315,7 @@ class PreviewOpenBody(ContractModel)
 
 <a id="interface-PreviewOpened"></a>
 
-**`PreviewOpened`** · `src/backend/routes/tool_server.py:305-308` · class · ×0 files · ×0 uses
+**`PreviewOpened`** · `src/backend/routes/tool_server.py:307-310` · class · ×0 files · ×0 uses
 
 ```python
 class PreviewOpened(ContractModel)
@@ -293,7 +325,7 @@ Why the preview at the address does not answer; null when it does or no preview 
 
 <a id="interface-RequestedSchedule"></a>
 
-**`RequestedSchedule`** · `src/backend/routes/tool_server.py:484-494` · class · ×0 files · ×0 uses
+**`RequestedSchedule`** · `src/backend/routes/tool_server.py:486-496` · class · ×0 files · ×0 uses
 
 ```python
 class RequestedSchedule(ContractModel)
@@ -303,7 +335,7 @@ A `Schedule` whose timezone may be left out for the one the task has.
 
 <a id="interface-ResolveByHandle"></a>
 
-**`ResolveByHandle`** · `src/backend/routes/tool_server.py:118-122` · class · ×0 files · ×0 uses
+**`ResolveByHandle`** · `src/backend/routes/tool_server.py:120-124` · class · ×0 files · ×0 uses
 
 ```python
 class ResolveByHandle(ContractModel)
@@ -311,7 +343,7 @@ class ResolveByHandle(ContractModel)
 
 <a id="interface-ResolveByName"></a>
 
-**`ResolveByName`** · `src/backend/routes/tool_server.py:112-115` · class · ×0 files · ×0 uses
+**`ResolveByName`** · `src/backend/routes/tool_server.py:114-117` · class · ×0 files · ×0 uses
 
 ```python
 class ResolveByName(ContractModel)
@@ -319,7 +351,7 @@ class ResolveByName(ContractModel)
 
 <a id="interface-ResolvedSecret"></a>
 
-**`ResolvedSecret`** · `src/backend/routes/tool_server.py:125-126` · class · ×0 files · ×0 uses
+**`ResolvedSecret`** · `src/backend/routes/tool_server.py:127-128` · class · ×0 files · ×0 uses
 
 ```python
 class ResolvedSecret(ContractModel)
@@ -327,7 +359,7 @@ class ResolvedSecret(ContractModel)
 
 <a id="interface-SecretNames"></a>
 
-**`SecretNames`** · `src/backend/routes/tool_server.py:108-109` · class · ×0 files · ×0 uses
+**`SecretNames`** · `src/backend/routes/tool_server.py:110-111` · class · ×0 files · ×0 uses
 
 ```python
 class SecretNames(ContractModel)
@@ -335,7 +367,7 @@ class SecretNames(ContractModel)
 
 <a id="interface-SecretRequestAnswer"></a>
 
-**`SecretRequestAnswer`** · `src/backend/routes/tool_server.py:103-105` · class · ×0 files · ×0 uses
+**`SecretRequestAnswer`** · `src/backend/routes/tool_server.py:105-107` · class · ×0 files · ×0 uses
 
 ```python
 class SecretRequestAnswer(ContractModel)
@@ -343,7 +375,7 @@ class SecretRequestAnswer(ContractModel)
 
 <a id="interface-SecretRequestBody"></a>
 
-**`SecretRequestBody`** · `src/backend/routes/tool_server.py:97-100` · class · ×0 files · ×0 uses
+**`SecretRequestBody`** · `src/backend/routes/tool_server.py:99-102` · class · ×0 files · ×0 uses
 
 ```python
 class SecretRequestBody(ContractModel)
@@ -351,7 +383,7 @@ class SecretRequestBody(ContractModel)
 
 <a id="interface-StartedReview"></a>
 
-**`StartedReview`** · `src/backend/routes/tool_server.py:244-248` · class · ×0 files · ×0 uses
+**`StartedReview`** · `src/backend/routes/tool_server.py:246-250` · class · ×0 files · ×0 uses
 
 ```python
 class StartedReview(ContractModel)
@@ -361,7 +393,7 @@ The review's number since the user last had a say, of the `limit` the agent may 
 
 <a id="interface-StatusItem"></a>
 
-**`StatusItem`** · `src/backend/routes/tool_server.py:134-138` · class · ×0 files · ×0 uses
+**`StatusItem`** · `src/backend/routes/tool_server.py:136-140` · class · ×0 files · ×0 uses
 
 ```python
 class StatusItem(ContractModel)
@@ -369,7 +401,7 @@ class StatusItem(ContractModel)
 
 <a id="interface-TaskRequest"></a>
 
-**`TaskRequest`** · `src/backend/routes/tool_server.py:497-509` · class · ×0 files · ×0 uses
+**`TaskRequest`** · `src/backend/routes/tool_server.py:499-511` · class · ×0 files · ×0 uses
 
 ```python
 class TaskRequest(ContractModel)
@@ -382,7 +414,7 @@ repository.
 
 <a id="interface-ThreadItemBody"></a>
 
-**`ThreadItemBody`** · `src/backend/routes/tool_server.py:162-166` · class · ×0 files · ×0 uses
+**`ThreadItemBody`** · `src/backend/routes/tool_server.py:164-168` · class · ×0 files · ×0 uses
 
 ```python
 class ThreadItemBody(ContractModel)
@@ -392,7 +424,7 @@ harness-bridge's `ThreadItemPart`, of which `session` is ignored.
 
 <a id="interface-ToolServerOrigin"></a>
 
-**`ToolServerOrigin`** · `src/backend/routes/tool_server.py:129-131` · class · ×0 files · ×0 uses
+**`ToolServerOrigin`** · `src/backend/routes/tool_server.py:131-133` · class · ×0 files · ×0 uses
 
 ```python
 class ToolServerOrigin(ContractModel)
@@ -400,7 +432,7 @@ class ToolServerOrigin(ContractModel)
 
 <a id="interface-UNAUTHORIZED"></a>
 
-**`UNAUTHORIZED`** · `src/backend/routes/tool_server.py:74` · constant · ×0 files · ×0 uses
+**`UNAUTHORIZED`** · `src/backend/routes/tool_server.py:76` · constant · ×0 files · ×0 uses
 
 ```python
 UNAUTHORIZED
@@ -408,7 +440,7 @@ UNAUTHORIZED
 
 <a id="interface-UrlAction"></a>
 
-**`UrlAction`** · `src/backend/routes/tool_server.py:148-151` · class · ×0 files · ×0 uses
+**`UrlAction`** · `src/backend/routes/tool_server.py:150-153` · class · ×0 files · ×0 uses
 
 ```python
 class UrlAction(ContractModel)
@@ -416,7 +448,7 @@ class UrlAction(ContractModel)
 
 <a id="interface-UserRuling"></a>
 
-**`UserRuling`** · `src/backend/routes/tool_server.py:236-241` · class · ×0 files · ×0 uses
+**`UserRuling`** · `src/backend/routes/tool_server.py:238-243` · class · ×0 files · ×0 uses
 
 ```python
 class UserRuling(ContractModel)
@@ -426,7 +458,7 @@ What the user decided on the finding of this id: whether it has to be fixed, and
 
 <a id="interface-WORKSPACE_REFUSALS"></a>
 
-**`WORKSPACE_REFUSALS`** · `src/backend/routes/tool_server.py:75-80` · constant · ×0 files · ×0 uses
+**`WORKSPACE_REFUSALS`** · `src/backend/routes/tool_server.py:77-82` · constant · ×0 files · ×0 uses
 
 ```python
 WORKSPACE_REFUSALS
@@ -434,7 +466,7 @@ WORKSPACE_REFUSALS
 
 <a id="interface-WidgetView"></a>
 
-**`WidgetView`** · `src/backend/routes/tool_server.py:192-195` · class · ×0 files · ×0 uses
+**`WidgetView`** · `src/backend/routes/tool_server.py:194-197` · class · ×0 files · ×0 uses
 
 ```python
 class WidgetView(ContractModel)
@@ -442,7 +474,7 @@ class WidgetView(ContractModel)
 
 <a id="interface-WorkspaceMergeBody"></a>
 
-**`WorkspaceMergeBody`** · `src/backend/routes/tool_server.py:220-221` · class · ×0 files · ×0 uses
+**`WorkspaceMergeBody`** · `src/backend/routes/tool_server.py:222-223` · class · ×0 files · ×0 uses
 
 ```python
 class WorkspaceMergeBody(ContractModel)
@@ -450,7 +482,7 @@ class WorkspaceMergeBody(ContractModel)
 
 <a id="interface-WorkspacePlugin"></a>
 
-**`WorkspacePlugin`** · `src/backend/routes/tool_server.py:381-386` · class · ×0 files · ×0 uses
+**`WorkspacePlugin`** · `src/backend/routes/tool_server.py:383-388` · class · ×0 files · ×0 uses
 
 ```python
 class WorkspacePlugin(ContractModel)
@@ -458,7 +490,7 @@ class WorkspacePlugin(ContractModel)
 
 <a id="interface-WorkspacePlugins"></a>
 
-**`WorkspacePlugins`** · `src/backend/routes/tool_server.py:389-390` · class · ×0 files · ×0 uses
+**`WorkspacePlugins`** · `src/backend/routes/tool_server.py:391-392` · class · ×0 files · ×0 uses
 
 ```python
 class WorkspacePlugins(ContractModel)
@@ -466,7 +498,7 @@ class WorkspacePlugins(ContractModel)
 
 <a id="interface-WorkspaceReviewBody"></a>
 
-**`WorkspaceReviewBody`** · `src/backend/routes/tool_server.py:224-227` · class · ×0 files · ×0 uses
+**`WorkspaceReviewBody`** · `src/backend/routes/tool_server.py:226-229` · class · ×0 files · ×0 uses
 
 ```python
 class WorkspaceReviewBody(WorkspaceMergeBody)
@@ -474,15 +506,23 @@ class WorkspaceReviewBody(WorkspaceMergeBody)
 
 <a id="interface-WorktreeRequestBody"></a>
 
-**`WorktreeRequestBody`** · `src/backend/routes/tool_server.py:323-324` · class · ×0 files · ×0 uses
+**`WorktreeRequestBody`** · `src/backend/routes/tool_server.py:325-326` · class · ×0 files · ×0 uses
 
 ```python
 class WorktreeRequestBody(ContractModel)
 ```
 
+<a id="interface-get_children"></a>
+
+**`get_children`** · `src/backend/routes/tool_server.py:602-603` · function · ×0 files · ×0 uses
+
+```python
+async def get_children(thread_id: str) -> list[ChildSession]
+```
+
 <a id="interface-get_claude_credit"></a>
 
-**`get_claude_credit`** · `src/backend/routes/tool_server.py:605-607` · function · ×0 files · ×0 uses
+**`get_claude_credit`** · `src/backend/routes/tool_server.py:642-644` · function · ×0 files · ×0 uses
 
 ```python
 def get_claude_credit() -> ClaudeCredit
@@ -492,7 +532,7 @@ Whether a call that reached the limit would get an API key now.
 
 <a id="interface-get_plugin_actions"></a>
 
-**`get_plugin_actions`** · `src/backend/routes/tool_server.py:422-434` · function · ×0 files · ×0 uses
+**`get_plugin_actions`** · `src/backend/routes/tool_server.py:424-436` · function · ×0 files · ×0 uses
 
 ```python
 async def get_plugin_actions(workspace: str) -> WorkspacePlugins
@@ -502,7 +542,7 @@ The plugins a thread in *workspace* can use with their actions, for which it sta
 
 <a id="interface-get_plugins"></a>
 
-**`get_plugins`** · `src/backend/routes/tool_server.py:414-418` · function · ×0 files · ×0 uses
+**`get_plugins`** · `src/backend/routes/tool_server.py:416-420` · function · ×0 files · ×0 uses
 
 ```python
 def get_plugins(workspace: str) -> WorkspacePlugins
@@ -512,7 +552,7 @@ The plugins a thread in *workspace* can use, without their actions; runs none of
 
 <a id="interface-get_scheduled_tasks"></a>
 
-**`get_scheduled_tasks`** · `src/backend/routes/tool_server.py:539-540` · function · ×0 files · ×0 uses
+**`get_scheduled_tasks`** · `src/backend/routes/tool_server.py:541-542` · function · ×0 files · ×0 uses
 
 ```python
 async def get_scheduled_tasks(thread_id: str) -> list[ScheduledTask]
@@ -520,7 +560,7 @@ async def get_scheduled_tasks(thread_id: str) -> list[ScheduledTask]
 
 <a id="interface-get_secret_names"></a>
 
-**`get_secret_names`** · `src/backend/routes/tool_server.py:353-355` · function · ×0 files · ×0 uses
+**`get_secret_names`** · `src/backend/routes/tool_server.py:355-357` · function · ×0 files · ×0 uses
 
 ```python
 async def get_secret_names() -> SecretNames
@@ -528,7 +568,7 @@ async def get_secret_names() -> SecretNames
 
 <a id="interface-get_thread_config"></a>
 
-**`get_thread_config`** · `src/backend/routes/tool_server.py:335-339` · function · ×0 files · ×0 uses
+**`get_thread_config`** · `src/backend/routes/tool_server.py:337-341` · function · ×0 files · ×0 uses
 
 ```python
 async def get_thread_config(thread_id: str, configs: Configs) -> ThreadConfig
@@ -536,7 +576,7 @@ async def get_thread_config(thread_id: str, configs: Configs) -> ThreadConfig
 
 <a id="interface-get_widget"></a>
 
-**`get_widget`** · `src/backend/routes/tool_server.py:199-204` · function · ×0 files · ×0 uses
+**`get_widget`** · `src/backend/routes/tool_server.py:201-206` · function · ×0 files · ×0 uses
 
 ```python
 async def get_widget(thread_id: str, widget_id: str, ui_parts: UiParts) -> WidgetView
@@ -544,9 +584,27 @@ async def get_widget(thread_id: str, widget_id: str, ui_parts: UiParts) -> Widge
 
 The newest version of a page the thread's agent showed.
 
+<a id="interface-post_child"></a>
+
+**`post_child`** · `src/backend/routes/tool_server.py:607-610` · function · ×0 files · ×0 uses
+
+```python
+async def post_child(thread_id: str, body: ChildStart) -> str
+```
+
+Start a child session of the thread; its thread id.
+
+<a id="interface-post_child_message"></a>
+
+**`post_child_message`** · `src/backend/routes/tool_server.py:614-616` · function · ×0 files · ×0 uses
+
+```python
+async def post_child_message(thread_id: str, child_id: str, body: ChildMessage) -> None
+```
+
 <a id="interface-post_claude_account"></a>
 
-**`post_claude_account`** · `src/backend/routes/tool_server.py:583-588` · function · ×0 files · ×0 uses
+**`post_claude_account`** · `src/backend/routes/tool_server.py:620-625` · function · ×0 files · ×0 uses
 
 ```python
 def post_claude_account(body: Annotated[object, Body()] = None) -> None
@@ -556,7 +614,7 @@ Add a further Claude subscription: `{login}`, a credential as in Pi's `auth.json
 
 <a id="interface-post_claude_relief"></a>
 
-**`post_claude_relief`** · `src/backend/routes/tool_server.py:592-597` · function · ×0 files · ×0 uses
+**`post_claude_relief`** · `src/backend/routes/tool_server.py:629-634` · function · ×0 files · ×0 uses
 
 ```python
 async def post_claude_relief(response: Response) -> claude_accounts.Relief
@@ -566,7 +624,7 @@ How a call that reached the limit of Pi's Claude login goes on; may hold an API 
 
 <a id="interface-post_claude_spend"></a>
 
-**`post_claude_spend`** · `src/backend/routes/tool_server.py:619-625` · function · ×0 files · ×0 uses
+**`post_claude_spend`** · `src/backend/routes/tool_server.py:656-662` · function · ×0 files · ×0 uses
 
 ```python
 def post_claude_spend(body: ClaudeSpend) -> None
@@ -576,7 +634,7 @@ Record what a call on an API key cost.
 
 <a id="interface-post_open_preview"></a>
 
-**`post_open_preview`** · `src/backend/routes/tool_server.py:312-320` · function · ×0 files · ×0 uses
+**`post_open_preview`** · `src/backend/routes/tool_server.py:314-322` · function · ×0 files · ×0 uses
 
 ```python
 async def post_open_preview(thread_id: str, body: PreviewOpenBody) -> PreviewOpened
@@ -586,7 +644,7 @@ Start the thread's app preview when the address is its own, and answer once it i
 
 <a id="interface-post_plot"></a>
 
-**`post_plot`** · `src/backend/routes/tool_server.py:453-456` · function · ×0 files · ×0 uses
+**`post_plot`** · `src/backend/routes/tool_server.py:455-458` · function · ×0 files · ×0 uses
 
 ```python
 async def post_plot(body: PlotScript, runner: Annotated[SandboxRunner, Depends(get_sandbox_runner)]) -> dict[str, JsonValue]
@@ -596,7 +654,7 @@ The Plotly figure the script draws.
 
 <a id="interface-post_plot_image"></a>
 
-**`post_plot_image`** · `src/backend/routes/tool_server.py:471-475` · function · ×0 files · ×0 uses
+**`post_plot_image`** · `src/backend/routes/tool_server.py:473-477` · function · ×0 files · ×0 uses
 
 ```python
 async def post_plot_image(body: PlotImageRequest) -> PlotImage
@@ -606,7 +664,7 @@ The figure as an image; 422 when Plotly fails on it, 503 when no image can be dr
 
 <a id="interface-post_plugin_call"></a>
 
-**`post_plugin_call`** · `src/backend/routes/tool_server.py:438-445` · function · ×0 files · ×0 uses
+**`post_plugin_call`** · `src/backend/routes/tool_server.py:440-447` · function · ×0 files · ×0 uses
 
 ```python
 async def post_plugin_call(body: PluginCall) -> PluginCallResult
@@ -614,7 +672,7 @@ async def post_plugin_call(body: PluginCall) -> PluginCallResult
 
 <a id="interface-post_resolve"></a>
 
-**`post_resolve`** · `src/backend/routes/tool_server.py:359-372` · function · ×0 files · ×0 uses
+**`post_resolve`** · `src/backend/routes/tool_server.py:361-374` · function · ×0 files · ×0 uses
 
 ```python
 async def post_resolve(body: ResolveByName | ResolveByHandle, secrets: Secrets) -> ResolvedSecret
@@ -624,7 +682,7 @@ The value of a secret on the owner's allow list, or of the thread's answered req
 
 <a id="interface-post_runner"></a>
 
-**`post_runner`** · `src/backend/routes/tool_server.py:479-481` · function · ×0 files · ×0 uses
+**`post_runner`** · `src/backend/routes/tool_server.py:481-483` · function · ×0 files · ×0 uses
 
 ```python
 async def post_runner(body: RunnerRequest) -> Runner
@@ -632,7 +690,7 @@ async def post_runner(body: RunnerRequest) -> Runner
 
 <a id="interface-post_scheduled_task"></a>
 
-**`post_scheduled_task`** · `src/backend/routes/tool_server.py:544-552` · function · ×0 files · ×0 uses
+**`post_scheduled_task`** · `src/backend/routes/tool_server.py:546-554` · function · ×0 files · ×0 uses
 
 ```python
 async def post_scheduled_task(thread_id: str, body: TaskRequest) -> ScheduledTask
@@ -640,7 +698,7 @@ async def post_scheduled_task(thread_id: str, body: TaskRequest) -> ScheduledTas
 
 <a id="interface-post_secret_request"></a>
 
-**`post_secret_request`** · `src/backend/routes/tool_server.py:170-175` · function · ×0 files · ×0 uses
+**`post_secret_request`** · `src/backend/routes/tool_server.py:172-177` · function · ×0 files · ×0 uses
 
 ```python
 async def post_secret_request(thread_id: str, body: SecretRequestBody, secrets: Secrets) -> SecretRequestAnswer
@@ -650,7 +708,7 @@ Ask the user for a secret and answer once the request is settled or timed out.
 
 <a id="interface-post_session_report"></a>
 
-**`post_session_report`** · `src/backend/routes/tool_server.py:186-189` · function · ×0 files · ×0 uses
+**`post_session_report`** · `src/backend/routes/tool_server.py:188-191` · function · ×0 files · ×0 uses
 
 ```python
 async def post_session_report(thread_id: str, report: SessionReport, logs: Logs) -> None
@@ -660,7 +718,7 @@ Append the agent's report to its session's log; 409 when it settles a decision n
 
 <a id="interface-post_task_change"></a>
 
-**`post_task_change`** · `src/backend/routes/tool_server.py:556-572` · function · ×0 files · ×0 uses
+**`post_task_change`** · `src/backend/routes/tool_server.py:558-574` · function · ×0 files · ×0 uses
 
 ```python
 async def post_task_change(thread_id: str, task_id: uuid.UUID, body: TaskRequest) -> ScheduledTask
@@ -668,7 +726,7 @@ async def post_task_change(thread_id: str, task_id: uuid.UUID, body: TaskRequest
 
 <a id="interface-post_task_deletion"></a>
 
-**`post_task_deletion`** · `src/backend/routes/tool_server.py:576-579` · function · ×0 files · ×0 uses
+**`post_task_deletion`** · `src/backend/routes/tool_server.py:578-581` · function · ×0 files · ×0 uses
 
 ```python
 async def post_task_deletion(thread_id: str, task_id: uuid.UUID) -> None
@@ -676,7 +734,7 @@ async def post_task_deletion(thread_id: str, task_id: uuid.UUID) -> None
 
 <a id="interface-post_thread_config"></a>
 
-**`post_thread_config`** · `src/backend/routes/tool_server.py:343-349` · function · ×0 files · ×0 uses
+**`post_thread_config`** · `src/backend/routes/tool_server.py:345-351` · function · ×0 files · ×0 uses
 
 ```python
 async def post_thread_config(thread_id: str, body: ThreadConfig, configs: Configs) -> ThreadConfig
@@ -686,7 +744,7 @@ Store the configuration of a thread that has none; 409 when it has one, which st
 
 <a id="interface-post_thread_item"></a>
 
-**`post_thread_item`** · `src/backend/routes/tool_server.py:208-217` · function · ×0 files · ×0 uses
+**`post_thread_item`** · `src/backend/routes/tool_server.py:210-219` · function · ×0 files · ×0 uses
 
 ```python
 async def post_thread_item(thread_id: str, body: ThreadItemBody, tool_status: ToolStatus) -> None
@@ -696,7 +754,7 @@ Set or clear a tool server's status line, or show its notice once.
 
 <a id="interface-post_ui_part"></a>
 
-**`post_ui_part`** · `src/backend/routes/tool_server.py:179-182` · function · ×0 files · ×0 uses
+**`post_ui_part`** · `src/backend/routes/tool_server.py:181-184` · function · ×0 files · ×0 uses
 
 ```python
 async def post_ui_part(thread_id: str, part: UiPart, ui_parts: UiParts) -> None
@@ -706,7 +764,7 @@ Show the user a tool call's output in the thread: harness-bridge's `UiOnlyPart`,
 
 <a id="interface-post_workspace_fixes"></a>
 
-**`post_workspace_fixes`** · `src/backend/routes/tool_server.py:271-276` · function · ×0 files · ×0 uses
+**`post_workspace_fixes`** · `src/backend/routes/tool_server.py:273-278` · function · ×0 files · ×0 uses
 
 ```python
 async def post_workspace_fixes(thread_id: str, body: FixReportBody) -> None
@@ -716,7 +774,7 @@ Store the answers and rulings, for the user's view of the review and for the nex
 
 <a id="interface-post_workspace_hold"></a>
 
-**`post_workspace_hold`** · `src/backend/routes/tool_server.py:288-291` · function · ×0 files · ×0 uses
+**`post_workspace_hold`** · `src/backend/routes/tool_server.py:290-293` · function · ×0 files · ×0 uses
 
 ```python
 async def post_workspace_hold(thread_id: str) -> None
@@ -726,7 +784,7 @@ Hold the merge that is to follow by itself.
 
 <a id="interface-post_workspace_merge"></a>
 
-**`post_workspace_merge`** · `src/backend/routes/tool_server.py:280-284` · function · ×0 files · ×0 uses
+**`post_workspace_merge`** · `src/backend/routes/tool_server.py:282-286` · function · ×0 files · ×0 uses
 
 ```python
 async def post_workspace_merge(thread_id: str, body: WorkspaceMergeBody | None = None) -> None
@@ -736,7 +794,7 @@ Merge the workspace without review and gates as soon as every session in it is i
 
 <a id="interface-post_workspace_resume"></a>
 
-**`post_workspace_resume`** · `src/backend/routes/tool_server.py:295-298` · function · ×0 files · ×0 uses
+**`post_workspace_resume`** · `src/backend/routes/tool_server.py:297-300` · function · ×0 files · ×0 uses
 
 ```python
 async def post_workspace_resume(thread_id: str) -> None
@@ -746,7 +804,7 @@ Let the held merge follow the running review again.
 
 <a id="interface-post_workspace_review"></a>
 
-**`post_workspace_review`** · `src/backend/routes/tool_server.py:252-259` · function · ×0 files · ×0 uses
+**`post_workspace_review`** · `src/backend/routes/tool_server.py:254-261` · function · ×0 files · ×0 uses
 
 ```python
 async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> StartedReview
@@ -756,7 +814,7 @@ Start a review of the thread's workspace; the agent gets its result, and the mer
 
 <a id="interface-post_worktree_request"></a>
 
-**`post_worktree_request`** · `src/backend/routes/tool_server.py:328-331` · function · ×0 files · ×0 uses
+**`post_worktree_request`** · `src/backend/routes/tool_server.py:330-333` · function · ×0 files · ×0 uses
 
 ```python
 async def post_worktree_request(thread_id: str, body: WorktreeRequestBody) -> None
@@ -766,7 +824,7 @@ Have an agent that may only read go on with `task` in a worktree once its turn e
 
 <a id="interface-require_genai_host_token"></a>
 
-**`require_genai_host_token`** · `src/backend/routes/tool_server.py:84-91` · function · ×0 files · ×0 uses
+**`require_genai_host_token`** · `src/backend/routes/tool_server.py:86-93` · function · ×0 files · ×0 uses
 
 ```python
 def require_genai_host_token(authorization: Annotated[str | None, Header()] = None) -> None
@@ -776,7 +834,7 @@ Answer 401 to any other caller, and to everyone while there is no token file.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/tool_server.py:94` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/tool_server.py:96` · constant · ×0 files · ×0 uses
 
 ```python
 router

@@ -76,13 +76,15 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×19 | ×33 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
 | [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
 | [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×18 | ×26 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
+| [`ContractModel`](foundation/upstream.py.md#interface-ContractModel) | class | ×13 | ×151 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`GitError`](foundation/git.py.md#interface-GitError) | class | ×13 | ×20 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
-| [`ContractModel`](foundation/upstream.py.md#interface-ContractModel) | class | ×12 | ×148 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×11 | ×11 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 | [`git_text`](foundation/git.py.md#interface-git_text) | function | ×10 | ×23 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×6 | ×6 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
 | [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×5 | ×6 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:32-38` |
+| [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×5 | ×7 | The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree. | `src/lib/foundation/git.py:121-132` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | The MIME type *path*'s suffix stands for, plain text for an unknown one. | `src/lib/foundation/mime.py:9-18` |
+| [`repeat`](foundation/background.py.md#interface-repeat) | function | ×5 | ×6 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
 | [`run_git`](foundation/git.py.md#interface-run_git) | function | ×5 | ×8 | Run git in *directory*, with *env* added to the inherited environment. | `src/lib/foundation/git.py:39-59` |
 | [`user_program_environment`](foundation/process_owner.py.md#interface-user_program_environment) | function | ×5 | ×6 | This process's environment without `BACKEND_ONLY_ENV` and without its virtualenv on PATH. | `src/lib/foundation/process_owner.py:76-81` |
 | [`validate_answer`](foundation/upstream.py.md#interface-validate_answer) | function | ×5 | ×6 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:99-109` |
@@ -90,7 +92,6 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`MachineSettingsUnavailable`](foundation/machine_settings.py.md#interface-MachineSettingsUnavailable) | class | ×4 | ×4 | The settings could not be read, e.g. without `bun` on PATH. Nothing is known about the machine file. | `src/lib/foundation/machine_settings.py:17-18` |
 | [`TextMergeError`](foundation/text_merge.py.md#interface-TextMergeError) | class | ×4 | ×5 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
 | [`address`](foundation/addresses.py.md#interface-address) | function | ×4 | ×4 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:33-35` |
-| [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×4 | ×6 | The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree. | `src/lib/foundation/git.py:121-132` |
 | [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:92-94` |
 | [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:58-60` |
 | [`TextMergeConflict`](foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
@@ -103,11 +104,11 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`process_stat`](foundation/process_owner.py.md#interface-process_stat) | function | ×3 | ×7 | The `ProcessStat` of *pid*, None when there is no such process. | `src/lib/foundation/process_owner.py:56-67` |
 | [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×3 | ×3 | `main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir. | `src/lib/foundation/git.py:139-164` |
-| [`repeat`](foundation/background.py.md#interface-repeat) | function | ×3 | ×4 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
 | [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:153-156` |
 | [`text_over`](foundation/text_merge.py.md#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:26-36` |
 | [`unreachable`](foundation/upstream.py.md#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:86-91` |
 | [`AnswerModel`](foundation/upstream.py.md#interface-AnswerModel) | class | ×2 | ×36 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:39-48` |
+| [`FailureLog`](foundation/background.py.md#interface-FailureLog) | class | ×2 | ×3 | Warns of a subject's failure once, until it changes or a success follows. | `src/lib/foundation/background.py:33-48` |
 | [`IMAGE_SUFFIXES`](foundation/mime.py.md#interface-IMAGE_SUFFIXES) | constant | ×2 | ×2 |  | `src/lib/foundation/mime.py:6` |
 | [`LANDED_HISTORY_MERGE`](foundation/git_worktree.py.md#interface-LANDED_HISTORY_MERGE) | constant | ×2 | ×2 |  | `src/lib/foundation/git_worktree.py:32` |
 | [`PREVIEW_PORTS`](foundation/addresses.py.md#interface-PREVIEW_PORTS) | constant | ×2 | ×5 |  | `src/lib/foundation/addresses.py:30` |
@@ -174,6 +175,14 @@ class UpstreamContractError(Exception)
 
 The upstream service answered in an unknown shape.
 
+**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×13 files · ×151 uses
+
+```python
+class ContractModel(BaseModel)
+```
+
+A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields.
+
 **`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×13 files · ×20 uses
 
 ```python
@@ -181,14 +190,6 @@ class GitError(RuntimeError)
 ```
 
 A git command failed, with git's own message (or the timeout/OS error).
-
-**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×12 files · ×148 uses
-
-```python
-class ContractModel(BaseModel)
-```
-
-A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields.
 
 **`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×11 files · ×11 uses
 
@@ -230,6 +231,16 @@ async def async_file_lock(name: str, poll_seconds: float = _POLL_SECONDS) -> Asy
 
 Hold the lock *name* without blocking the event loop while another holds it.
 
+**`main_checkout`** · `src/lib/foundation/git.py:121-132` · function · ×5 files · ×7 uses
+
+```python
+def main_checkout(directory: Path) -> Path | None
+```
+
+The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree.
+
+A repository without a `.git` folder (bare clone, separate git dir) has no such clone: the worktree's own top answers.
+
 **`mime_for`** · `src/lib/foundation/mime.py:9-18` · function · ×5 files · ×13 uses
 
 ```python
@@ -237,6 +248,18 @@ def mime_for(path: str | Path) -> str
 ```
 
 The MIME type *path*'s suffix stands for, plain text for an unknown one.
+
+**`repeat`** · `src/lib/foundation/background.py:15-30` · function · ×5 files · ×6 uses
+
+```python
+async def repeat(
+    run: Callable[[], Awaitable[object]], every_seconds: float, failure_message: str, retry_seconds: float | None = None
+) -> None
+```
+
+Run now and *every_seconds* after each run's end, until cancelled.
+
+A run that fails is logged with *failure_message*; the next one then comes after *retry_seconds*, if given.
 
 **`run_git`** · `src/lib/foundation/git.py:39-59` · function · ×5 files · ×8 uses
 
@@ -304,16 +327,6 @@ def address(section: str, entry: str) -> Address
 ```
 
 The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`.
-
-**`main_checkout`** · `src/lib/foundation/git.py:121-132` · function · ×4 files · ×6 uses
-
-```python
-def main_checkout(directory: Path) -> Path | None
-```
-
-The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree.
-
-A repository without a `.git` folder (bare clone, separate git dir) has no such clone: the worktree's own top answers.
 
 **`owned_environment`** · `src/lib/foundation/process_owner.py:92-94` · function · ×4 files · ×4 uses
 
@@ -409,18 +422,6 @@ def remembered_main_checkout(directory: Path) -> Path | None
 
 A later change of `core.bare` or `core.worktree` goes unnoticed.
 
-**`repeat`** · `src/lib/foundation/background.py:15-30` · function · ×3 files · ×4 uses
-
-```python
-async def repeat(
-    run: Callable[[], Awaitable[object]], every_seconds: float, failure_message: str, retry_seconds: float | None = None
-) -> None
-```
-
-Run now and *every_seconds* after each run's end, until cancelled.
-
-A run that fails is logged with *failure_message*; the next one then comes after *retry_seconds*, if given.
-
 **`stop_owned`** · `src/lib/foundation/process_owner.py:153-156` · function · ×3 files · ×3 uses
 
 ```python
@@ -455,6 +456,14 @@ class AnswerModel(BaseModel)
 ```
 
 An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields.
+
+**`FailureLog`** · `src/lib/foundation/background.py:33-48` · class · ×2 files · ×3 uses
+
+```python
+class FailureLog
+```
+
+Warns of a subject's failure once, until it changes or a success follows.
 
 **`IMAGE_SUFFIXES`** · `src/lib/foundation/mime.py:6` · constant · ×2 files · ×2 uses
 

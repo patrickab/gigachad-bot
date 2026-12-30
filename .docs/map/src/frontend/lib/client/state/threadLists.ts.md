@@ -38,7 +38,6 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`createThread`](#interface-createThread) | function | ×2 | ×2 | Start a thread, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:11-15` |
 | [`harnessesResource`](#interface-harnessesResource) | constant | ×2 | ×3 | Every harness and its models: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/lib/client/state/threadLists.ts:8` |
-| [`forkListedThread`](#interface-forkListedThread) | function | ×1 | ×1 | A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user. | `src/frontend/lib/client/state/threadLists.ts:18-22` |
 
 <a id="interface-createThread"></a>
 
@@ -59,13 +58,3 @@ export const harnessesResource
 ```
 
 Every harness and its models: feeds the model picker, `capabilities` gate optional controls.
-
-<a id="interface-forkListedThread"></a>
-
-**`forkListedThread`** · `src/frontend/lib/client/state/threadLists.ts:18-22` · function · ×1 files · ×1 uses
-
-```ts
-export async function forkListedThread(threadId: string, checkpointId: CheckpointId): Promise<ThreadSummary>
-```
-
-A new thread holding `threadId`'s transcript up to the checkpoint, registered to the current user.

@@ -21,7 +21,6 @@ const api = vi.hoisted(() => ({
   fetchThread: vi.fn<(threadId: string) => Promise<ThreadSummary>>(),
   fetchThreadItems: vi.fn<(threadId: string) => Promise<{ items: TranscriptItem[]; earlier: { before: string; toolNames: string[] } | null }>>(),
   fetchThreadHistory: vi.fn<(threadId: string) => Promise<{ items: ThreadItem[] }>>(),
-  fetchThreadCheckpoints: vi.fn(async () => []),
   fetchThreadPending: vi.fn(async () => []),
   fetchThreadContextUsage: vi.fn(async () => null),
   fetchThreadUiParts: vi.fn(async () => []),

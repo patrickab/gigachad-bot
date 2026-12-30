@@ -167,6 +167,14 @@ def used_up_until(provider: str, refresh: bool = False) -> datetime | None:
     return max((end for end in ends if end > now), default=None)
 
 
+def has_window(provider: str, window: UsageWindow) -> bool:
+    """Whether *provider*'s login has a limit over *window*, as last reported. Raises `UsageUnavailable` as `used_up_until` does."""
+    limits = [limit for report in _fetch(refresh=False).reports if report.provider == provider for limit in report.limits or []]
+    if not limits:
+        raise UsageUnavailable(f"{provider} did not tell its quota")
+    return any(limit.window == window and not limit.label for limit in limits)
+
+
 def redeem_reset(grant_id: str, request_id: str) -> str:
     """Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...).
 

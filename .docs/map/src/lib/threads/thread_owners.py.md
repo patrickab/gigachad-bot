@@ -38,8 +38,10 @@ Facts:
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
+- [`src/lib/threads/child_sessions.py`](child_sessions.py.md)
 - [`src/lib/threads/decisions.py`](decisions.py.md)
 - [`src/lib/threads/factory_sessions.py`](factory_sessions.py.md)
+- [`src/lib/threads/limit_resumes.py`](limit_resumes.py.md)
 - [`src/lib/threads/scheduled_tasks.py`](scheduled_tasks.py.md)
 - [`src/lib/threads/session_log.py`](session_log.py.md)
 - [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
@@ -56,8 +58,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×12 | ×17 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
-| [`ThreadOwners`](#interface-ThreadOwners) | class | ×12 | ×30 | The threads one user owns. | `src/lib/threads/thread_owners.py:108-238` |
+| [`ThreadOwners`](#interface-ThreadOwners) | class | ×13 | ×31 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
+| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×12 | ×18 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`SparePlace`](#interface-SparePlace) | class | ×2 | ×6 | What a spare thread was started for, in the order of its columns; '' stands for no branch or agent. | `src/lib/threads/thread_owners.py:68-75` |
 | [`announce_change`](#interface-announce_change) | function | ×2 | ×4 | Tell every worker that the thread's entry in the lists changed, once *connection*'s transaction commits. | `src/lib/threads/thread_owners.py:78-80` |
 | [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The threads the backends of this host created; `OSError` when their file exists but cannot be read. | `src/lib/threads/thread_owners.py:45-50` |
@@ -65,28 +67,29 @@ Facts:
 | [`CHANGES_CHANNEL`](#interface-CHANGES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_owners.py:35` |
 | [`CREATED_THREADS_FILE`](#interface-CREATED_THREADS_FILE) | constant | ×0 | ×0 |  | `src/lib/threads/thread_owners.py:36` |
 | [`created_threads_path`](#interface-created_threads_path) | function | ×0 | ×0 | The file with the id of every thread a backend of this host created. | `src/lib/threads/thread_owners.py:40-42` |
+| [`listed_of_everyone`](#interface-listed_of_everyone) | function | ×0 | ×0 | Every user's threads that lists show, newest first. | `src/lib/threads/thread_owners.py:99-103` |
 | [`owner_of`](#interface-owner_of) | function | ×0 | ×0 | The user who owns the thread; `ThreadNotOwned` when nobody does. | `src/lib/threads/thread_owners.py:90-96` |
-| [`side_questions_among`](#interface-side_questions_among) | function | ×0 | ×0 | Those of *thread_ids* that are side questions, of any user. | `src/lib/threads/thread_owners.py:99-105` |
-
-<a id="interface-ThreadNotOwned"></a>
-
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×12 files · ×17 uses
-
-```python
-class ThreadNotOwned(LookupError)
-```
-
-The user does not own the thread, or no such thread is registered.
+| [`side_questions_among`](#interface-side_questions_among) | function | ×0 | ×0 | Those of *thread_ids* that are side questions, of any user. | `src/lib/threads/thread_owners.py:106-112` |
 
 <a id="interface-ThreadOwners"></a>
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:108-238` · class · ×12 files · ×30 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×13 files · ×31 uses
 
 ```python
 class ThreadOwners
 ```
 
 The threads one user owns.
+
+<a id="interface-ThreadNotOwned"></a>
+
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×12 files · ×18 uses
+
+```python
+class ThreadNotOwned(LookupError)
+```
+
+The user does not own the thread, or no such thread is registered.
 
 <a id="interface-SparePlace"></a>
 
@@ -154,6 +157,16 @@ def created_threads_path() -> Path
 
 The file with the id of every thread a backend of this host created.
 
+<a id="interface-listed_of_everyone"></a>
+
+**`listed_of_everyone`** · `src/lib/threads/thread_owners.py:99-103` · function · ×0 files · ×0 uses
+
+```python
+def listed_of_everyone(pool: ConnectionPool) -> list[str]
+```
+
+Every user's threads that lists show, newest first.
+
 <a id="interface-owner_of"></a>
 
 **`owner_of`** · `src/lib/threads/thread_owners.py:90-96` · function · ×0 files · ×0 uses
@@ -166,7 +179,7 @@ The user who owns the thread; `ThreadNotOwned` when nobody does.
 
 <a id="interface-side_questions_among"></a>
 
-**`side_questions_among`** · `src/lib/threads/thread_owners.py:99-105` · function · ×0 files · ×0 uses
+**`side_questions_among`** · `src/lib/threads/thread_owners.py:106-112` · function · ×0 files · ×0 uses
 
 ```python
 def side_questions_among(pool: ConnectionPool, thread_ids: list[str]) -> set[str]

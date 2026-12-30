@@ -100,7 +100,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`TextHighlight`](conversation/useTextHighlights.ts.md#interface-TextHighlight) | interface | ×2 | ×3 | A query painted in a conversation: every hit in the tagged texts, the shown one apart. | `src/frontend/features/conversation/useTextHighlights.ts:12-21` |
 | [`ToolCallRow`](conversation/tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/tools/ToolCallRow.tsx:170-257` |
 | [`ToolRowFrame`](conversation/tools/ToolRowFrame.tsx.md#interface-ToolRowFrame) | function | ×2 | ×4 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` |
-| [`TurnAnswer`](conversation/TurnQuestion.tsx.md#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer with copy and, with `onBranch`, branch actions; a `live` turn has none. | `src/frontend/features/conversation/TurnQuestion.tsx:100-119` |
+| [`TurnAnswer`](conversation/TurnQuestion.tsx.md#interface-TurnAnswer) | function | ×2 | ×4 | A turn's answer with copy and, when given, branch and go-back actions; a `live` turn has none. | `src/frontend/features/conversation/TurnQuestion.tsx:127-150` |
 | [`TurnQuestion`](conversation/TurnQuestion.tsx.md#interface-TurnQuestion) | function | ×2 | ×4 | A turn's question with its edit action, offered with `onEdit` while the turn is not `live`. An edit that removes later… | `src/frontend/features/conversation/TurnQuestion.tsx:43-97` |
 | [`appendComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×2 | ×2 |  | `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` |
 | [`composerDraftText`](conversation/composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×2 | ×2 | The message the composer of `draftKey` would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:58-61` |
@@ -339,22 +339,25 @@ export const ToolCallRow
 export function ToolRowFrame({ run, streaming = false, icon: Icon, category, name, preview, onPreviewClick, stages, trailing, open, onOpenChange, children }: ToolRowFrameProps)
 ```
 
-**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:100-119` · function · ×2 files · ×4 uses
+**`TurnAnswer`** · `src/frontend/features/conversation/TurnQuestion.tsx:127-150` · function · ×2 files · ×4 uses
 
 ```tsx
-export function TurnAnswer({ text, live = false, onBranch, branchLabel, tail, children }: {
+export function TurnAnswer({ text, live = false, onBranch, branchLabel = "Branch from this point", onRemoveLater, laterTurns, tail, children }: {
   /** What copy copies. */
   text: string
   live?: boolean
   onBranch?: () => void
-  /** The branch action's name, e.g. "Branch session from this point". */
-  branchLabel: string
+  /** The branch action's name. */
+  branchLabel?: string
+  /** Runs once the user confirmed to remove the `laterTurns()` turns after this one. */
+  onRemoveLater?: () => void
+  laterTurns?: () => number
   tail?: "text" | "activity"
   children: ReactNode
 })
 ```
 
-A turn's answer with copy and, with `onBranch`, branch actions; a `live` turn has none.
+A turn's answer with copy and, when given, branch and go-back actions; a `live` turn has none.
 
 **`TurnQuestion`** · `src/frontend/features/conversation/TurnQuestion.tsx:43-97` · function · ×2 files · ×4 uses
 

@@ -95,7 +95,6 @@ Facts:
 | [`fetchProviderUsage`](system.ts.md#interface-fetchProviderUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/system.ts | `src/frontend/lib/client/api/index.ts:4` |
 | [`fetchReasoningLevels`](models.ts.md#interface-fetchReasoningLevels) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/models.ts | `src/frontend/lib/client/api/index.ts:3` |
 | [`fetchThread`](threads.ts.md#interface-fetchThread) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
-| [`fetchThreadCheckpoints`](threads.ts.md#interface-fetchThreadCheckpoints) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreadContextUsage`](threads.ts.md#interface-fetchThreadContextUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreadPending`](threads.ts.md#interface-fetchThreadPending) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreadToolStatus`](threads.ts.md#interface-fetchThreadToolStatus) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
@@ -105,7 +104,6 @@ Facts:
 | [`fetchWorktrees`](git.ts.md#interface-fetchWorktrees) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/api/index.ts:11` |
 | [`fileRootTree`](fileroots.ts.md#interface-fileRootTree) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`fileRootsEnabled`](fileroots.ts.md#interface-fileRootsEnabled) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:9` |
-| [`forkThread`](threads.ts.md#interface-forkThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`listAllDocuments`](documents.ts.md#interface-listAllDocuments) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:14` |
 | [`listChatHistories`](chat.ts.md#interface-listChatHistories) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`listNotes`](documents.ts.md#interface-listNotes) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/api/index.ts:14` |
@@ -303,12 +301,6 @@ Defined in [`src/frontend/lib/client/api/models.ts`](models.ts.md#interface-fetc
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThread)
 
-<a id="interface-fetchThreadCheckpoints"></a>
-
-**`fetchThreadCheckpoints`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-fetchThreadCheckpoints)
-
 <a id="interface-fetchThreadContextUsage"></a>
 
 **`fetchThreadContextUsage`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×1 uses
@@ -362,12 +354,6 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interfac
 **`fileRootsEnabled`** · `src/frontend/lib/client/api/index.ts:9` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interface-fileRootsEnabled)
-
-<a id="interface-forkThread"></a>
-
-**`forkThread`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×1 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-forkThread)
 
 <a id="interface-listAllDocuments"></a>
 

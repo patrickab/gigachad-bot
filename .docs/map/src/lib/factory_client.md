@@ -53,14 +53,14 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×5 | ×5 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
-| [`FactoryCliMissing`](factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×5 | ×6 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
+| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×5 | ×6 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
+| [`FactoryCliMissing`](factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×5 | ×7 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
+| [`FactoryBusy`](factory_client/factory_workspaces.py.md#interface-FactoryBusy) | class | ×3 | ×4 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:87-88` |
 | [`FactoryTaskRef`](factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×3 | ×9 | What locates a task's code. | `src/lib/factory_client/factory_task_code.py:22-29` |
 | [`TaskCodeUnavailable`](factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×3 | ×4 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:32-33` |
 | [`WorkspaceConflict`](factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch, as the browser gets them. | `src/lib/factory_client/factory_workspaces.py:91-95` |
 | [`WorkspaceReview`](factory_client/factory_workspaces.py.md#interface-WorkspaceReview) | class | ×3 | ×9 | The workspace's review: running, or done with its verdict and findings. | `src/lib/factory_client/factory_workspaces.py:141-173` |
 | [`DiffStart`](factory_client/factory_task_code.py.md#interface-DiffStart) | unknown | ×2 | ×3 |  | `src/lib/factory_client/factory_task_code.py` |
-| [`FactoryBusy`](factory_client/factory_workspaces.py.md#interface-FactoryBusy) | class | ×2 | ×3 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:87-88` |
 | [`FindingAnswer`](factory_client/generated_models.py.md#interface-FindingAnswer) | class | ×2 | ×5 |  | `src/lib/factory_client/generated_models.py:284-290` |
 | [`FindingRuling`](factory_client/generated_models.py.md#interface-FindingRuling) | class | ×2 | ×2 |  | `src/lib/factory_client/generated_models.py:300-306` |
 | [`FindingTranslation`](factory_client/generated_models.py.md#interface-FindingTranslation) | class | ×2 | ×6 |  | `src/lib/factory_client/generated_models.py:331-335` |
@@ -103,7 +103,7 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`supervisor_session_ids`](factory_client/factory_supervisors.py.md#interface-supervisor_session_ids) | function | ×1 | ×1 |  | `src/lib/factory_client/factory_supervisors.py:19-22` |
 | [`task_folder`](factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now: its worktree, or the repository's checkout once it merged. | `src/lib/factory_client/factory_task_code.py:77-84` |
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×5 files · ×5 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×5 files · ×6 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -113,13 +113,21 @@ The factory refused an action or gave no answer.
 
 `detail` is the core's hint, if any: `{"force": true}` when the parameter `force` would allow a refused removal.
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×5 files · ×6 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×5 files · ×7 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)
 ```
 
 No factory CLI could be started.
+
+**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:87-88` · class · ×3 files · ×4 uses
+
+```python
+class FactoryBusy(FactoryCallError)
+```
+
+No free slot, or a session's turn still holds the workspace.
 
 **`FactoryTaskRef`** · `src/lib/factory_client/factory_task_code.py:22-29` · class · ×3 files · ×9 uses
 
@@ -157,14 +165,6 @@ The workspace's review: running, or done with its verdict and findings.
 - `has_brief`: the agent's brief went with it
 
 **`DiffStart`** · `src/lib/factory_client/factory_task_code.py` · unknown · ×2 files · ×3 uses
-
-**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:87-88` · class · ×2 files · ×3 uses
-
-```python
-class FactoryBusy(FactoryCallError)
-```
-
-No free slot, or a session's turn still holds the workspace.
 
 **`FindingAnswer`** · `src/lib/factory_client/generated_models.py:284-290` · class · ×2 files · ×5 uses
 

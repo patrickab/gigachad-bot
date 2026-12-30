@@ -1,11 +1,11 @@
 # `src/frontend/features/pi/PiTopBar.tsx`
 
-Header controls of an agent thread: harness, model and thinking pickers, context use, cost and running agents
+Header controls of an agent thread: model and thinking pickers, context use, running factory agents, composer cost.
 
 A thread's settings and readouts appear in the tab's top bar, or in a compact bar when the thread sits in a side panel. This file holds both forms, the rules for which models a session may pick, and the repository label at the composer that opens the repository's docs.
 
 Consumes:
-- The session's or thread's header: model, thinking levels, context use and active factory agents
+- The session's header: model, thinking levels, context use and active factory agents
 - The user's model catalog and the app's model dropdown
 - The thread's usage for cost and cached share
 - The tab bar's slot elements, into which the tab's controls render as portals
@@ -17,20 +17,16 @@ Provides:
 - The composer's cost readout and repository label
 
 Invariants:
-- A model that a session reaches through the app's own gateway has the same catalog name as the direct one, and the session's own provider wins when both exist
 - Selecting a model the session does not offer does nothing
-- Nothing is shown for figures not yet reported, except context use reported without a token count or share, which shows as `?`
 
 State:
 - The models a user keeps per single-provider harness, in the per-user `harness_models` setting
 
 Facts:
-- A harness counts as single-provider when all its models name it as their provider; it then gets one tab and its own Manage models
-- With nothing kept yet, a single-provider harness offers all its models; once the user has dropped every one, its list is empty
-- The model dropdown stays available without models while a harness choice exists, so a person can still switch away
-- The running-agent count is the number of agent rows passed in, and shows also before the session reports any stats
-- Cost in brackets is that of the factory agents: left out below half a cent or when null, and absent in docked threads
+- The running-agents popover lists only the agents handed in as active: a finished factory agent is not in it
+- The running-agent count shows also before the session reports any stats
 - Active agents open as a list only with an agent window host; otherwise only the count shows
+- A harness counts as single-provider when all its models name it as their provider
 - The repository label is a button only when the repository has a docs folder
 
 ## Directory

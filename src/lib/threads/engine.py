@@ -332,6 +332,8 @@ TurnStatus = Literal["completed", "interrupted", "failed"]
 @dataclass(frozen=True)
 class TurnOutcome:
     status: TurnStatus
+    # Why it failed
+    message: str | None = None
 
 
 class _InjectResult(ContractModel):
@@ -347,6 +349,7 @@ class SentOnce(ContractModel):
 
 class _TurnResult(ContractModel):
     status: TurnStatus
+    message: str | None = None
 
 
 def _error(code: object, message: str, capability: object = None, status: int | None = None) -> Exception:
@@ -901,7 +904,7 @@ async def turn_outcome(thread_id: ThreadId, turn_id: str) -> TurnOutcome | None:
             result = await _call_as(_TurnResult, "awaitTurn", turn_id)
     except TimeoutError:
         return None
-    return TurnOutcome(status=result.status)
+    return TurnOutcome(status=result.status, message=result.message)
 
 
 async def interrupt(thread_id: ThreadId) -> None:

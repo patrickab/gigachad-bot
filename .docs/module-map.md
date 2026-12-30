@@ -94,7 +94,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0060_drop_decision_asks.sql           Schema step that drops the unused table of agents' questions to the owner, if it holds none.
 │       ├── 0061_drop_decided_entries.sql         Schema step that drops the unused table of decisions agents took for the owner, if it holds none.
 │       ├── 0062_drop_unused_factory_parts.sql    Schema step that removes unused factory tables, if empty, and database columns nothing reads or writes.
-│       └── 0063_thread_log_entries.sql           What a session's agent told the user about its work, one row per report; the newest row heads the session's briefing.…
+│       ├── 0063_thread_log_entries.sql           What a session's agent told the user about its work, one row per report; the newest row heads the session's briefing.…
+│       ├── 0064_claude_account_limits.sql        What the limit watch learned of each Claude account while Pi used it: Anthropic tells only the quota of the account in…
+│       ├── 0065_thread_limit_waits.sql           Threads whose last turn failed on a used-up usage limit and that go on by themselves once there is quota again. Written…
+│       └── 0066_child_sessions.sql               Sessions an agent session started to work for it. Written only by `threads/child_sessions.py`.
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-backup.service               systemd service that runs one backup of production's database, started by its weekly timer.
@@ -173,6 +176,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── browserStream.ts                  WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back.
 │   │   │   ├── chatTools.ts                      Lets chat completions call a small set of the app's agent tools without an agent thread.
 │   │   │   ├── childEnv.ts                       Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own.
+│   │   │   ├── childSessions.ts                  The tools with which a session starts child sessions, messages and lists them; the backend runs them and wakes the…
 │   │   │   ├── deps.ts                           Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
 │   │   │   ├── edits.ts                          Applies an agent's exact text replacements to a text it wrote earlier, so it need not send the whole text again.
 │   │   │   ├── findings.ts                       The agent tool by which a thread's agent reports a problem it noticed, stored with the repository's findings.
@@ -1101,6 +1105,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── machine_samples.py                    Samples what the whole machine is doing every few seconds, so that slow moments can be explained.
 │   │   ├── plugin_service.py                     Separate process that runs the servers of project plugins for all backend workers.
 │   │   ├── preview_gate.py                       Access gate in front of factory previews: lets only logins with host access reach a preview's running app.
+│   │   ├── preview_picker.js                     Lets the user point at an element of a framed preview: the gate adds this script to the pages it serves into the app's…
 │   │   ├── request_records.py                    Records how the backend performs and runs the hourly jobs that compact and export the stored records.
 │   │   ├── reverse_proxy.py                      Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser.
 │   │   ├── routes/                               The backend's web API: HTTP, live-stream and WebSocket addresses the app calls, one file per topic.
@@ -1915,7 +1920,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── PiSearchBar.tsx               Small bar above a thread's transcript for stepping through search hits and clearing the search
 │   │   │   │   ├── PiSessionPicker.tsx           The Alt+A panel to find, preview, pin, open, archive and delete the user's coding-agent sessions
 │   │   │   │   ├── PiTab.tsx                     The coding-agent tab: shows one agent thread with all its panels, or the start screen that creates a new one
-│   │   │   │   ├── PiTopBar.tsx                  Header controls of an agent thread: harness, model and thinking pickers, context use, cost and running agents
+│   │   │   │   ├── PiTopBar.tsx                  Header controls of an agent thread: model and thinking pickers, context use, running factory agents, composer cost.
 │   │   │   │   ├── PiWorkspacePicker.tsx         Project dropdown of an empty chat's composer: picks the folder in which the first message starts an agent thread.
 │   │   │   │   ├── PreviewAppView.tsx            Full-window view of a thread workspace's live preview, with a slim bar that leads back to gigachad.
 │   │   │   │   ├── PreviewBody.tsx               Draws a session's app preview, as a sandboxed frame or as its starting, stopped or failed state.
@@ -1956,18 +1961,19 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── notifications.ts              Decides when desktop notifications tell the user that an agent thread finished, failed or waits for an answer
 │   │   │   │   ├── openFile.tsx                  Opens the file an agent thread's `/files` command picked, and shows it as a transcript row.
 │   │   │   │   ├── piModels.ts                   Translates a model's name between the harness's form, Pi's provider and id, and catalogue selectors.
+│   │   │   │   ├── previewPick.ts                Pointing at an element of the preview: asks the picker script the preview gate adds to a framed page…
 │   │   │   │   ├── projectThread.ts              Tells a project-wide mode, such as the factory, which agent thread it works with.
 │   │   │   │   ├── renderers.ts                  Lets a feature register its own card for a Pi extension's custom messages or for a tool call in the transcript.
 │   │   │   │   ├── repoWiki.ts                   Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
 │   │   │   │   ├── searchFocus.ts                Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.
 │   │   │   │   ├── session-page/                 ?
 │   │   │   │   │   ├── BriefingPanel.tsx         What an unfolded briefing shows, looking like an answer of the chat: the newest report and the open decisions. A picked…
-│   │   │   │   │   ├── Orchestrators.tsx         The running orchestrators of a session: one row per wave, headed by the specification it builds and unfolding to its…
+│   │   │   │   │   ├── Orchestrators.tsx         The running orchestrators of a session: one row per wave, unfolding to the specification it builds.
 │   │   │   │   │   ├── SessionBriefing.tsx       The button on a session's composer that unfolds its latest report and open decisions above it.
-│   │   │   │   │   ├── SessionLog.tsx            Shows one session's history: its reports, answered decisions and landings by day, newest first.
+│   │   │   │   │   ├── SessionLog.tsx            Shows what one session works on and did: running orchestrators, then reports, decisions and landings by day.
 │   │   │   │   │   ├── openBriefings.ts          Holds which sessions have their briefing unfolded above the composer.
 │   │   │   │   │   ├── sessionLog.ts             Sorts a session's reports, decisions and landings into days, and builds the chip that answers a decision.
-│   │   │   │   │   └── snapSessionLog.tsx        Registers the session log as a view that opens beside the tab.
+│   │   │   │   │   └── snapSessionLog.tsx        Registers a session's work and log as views that open beside the chat.
 │   │   │   │   ├── types.ts                      Defines the shapes of Pi's custom messages, commands, models and blocking dialogs as the Pi tab reads them.
 │   │   │   │   ├── usePiSidebar.tsx              Builds the sidebar's Sessions folders with status, pins and deletes, and says what deleting a session does
 │   │   │   │   ├── useSkillCommands.ts           Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library.
@@ -2153,7 +2159,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── schedules.ts              Backend calls to manage the user's scheduled tasks, which run an agent at set times.
 │   │   │   │   │   ├── shareLinks.ts             Backend calls to create, check, revoke and open share links for documents and canvases.
 │   │   │   │   │   ├── system.ts                 Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy.
-│   │   │   │   │   ├── threadWorkspace.ts        Backend calls to review, land, rename, preview and diff the code workspace of an agent thread.
+│   │   │   │   │   ├── threadWorkspace.ts        Backend calls for a thread's code workspace and preview, and the lists of threads with unmerged work or subagents.
 │   │   │   │   │   ├── threads.ts                Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests.
 │   │   │   │   │   ├── uploads.ts                Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again.
 │   │   │   │   │   ├── workbench.ts              Backend calls that prepare a file for the workbench editor and open the agent chat attached to it.
@@ -2179,7 +2185,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── threadLists.ts            Shares the catalogue of agent engines and their models with all views, and starts or forks agent threads.
 │   │   │   │   │   ├── threadTypes.ts            Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread.
 │   │   │   │   │   ├── threadUsage.ts            Shares an agent thread's token and cost sums between views and adds each ended turn to them.
-│   │   │   │   │   ├── threadWorkspace.ts        Shares and polls the state of an agent thread's code workspace and preview while a view watches it.
+│   │   │   │   │   ├── threadWorkspace.ts        Holds the browser's shared state of threads' work: workspaces, unmerged work, working subagents and reports.
 │   │   │   │   │   └── transcript.ts             Turns the agent engine's items and events into the transcript the thread views show.
 │   │   │   │   ├── streams/                      The frontend's live connections to the backend, which report changes and agent activity as they happen.
 │   │   │   │   │   ├── canvas.ts                 Streams the accepted edits of canvases to their editors, without gaps after a reconnect.
@@ -2470,9 +2476,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   └── user_settings.py                  Defines and stores the settings that follow a user to every device, such as theme, last model and enabled tools.
 │       └── threads/                              Manages agent threads: who owns them, how they are started and configured, their workspaces and chats beside files.
 │           ├── __init__.py                       Empty file that makes the agent threads folder a Python package.
+│           ├── child_sessions.py                 Sessions an agent session starts to work for it, each an ordinary thread of the user in its own worktree.
 │           ├── decisions.py                      Lists the decisions factory supervisors took for the owner and sends the owner's correction back to them.
 │           ├── engine.py                         The backend's one client of the agent engine, which it reaches through genai-host.
 │           ├── factory_sessions.py               A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app.
+│           ├── limit_resumes.py                  Lets the user's threads go on by themselves after a usage limit stopped them.
 │           ├── own_threads.py                    Keeps a preview of the app from changing agent threads it did not create itself.
 │           ├── pi_pastes.py                      Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
 │           ├── pyproject.toml                    Manifest declaring the dependencies of the backend's agent threads package.

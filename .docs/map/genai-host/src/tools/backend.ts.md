@@ -41,6 +41,7 @@ Facts:
 - [`genai-host/src/gateway/completionBridge.ts`](../gateway/completionBridge.ts.md)
 - [`genai-host/src/server.ts`](../server.ts.md)
 - [`genai-host/src/tools/browser.ts`](browser.ts.md)
+- [`genai-host/src/tools/childSessions.ts`](childSessions.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 - [`genai-host/src/tools/host.ts`](host.ts.md)
 - [`genai-host/src/tools/plot.ts`](plot.ts.md)
@@ -54,7 +55,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`threadPath`](#interface-threadPath) | function | ×8 | ×16 |  | `genai-host/src/tools/backend.ts:68-70` |
+| [`threadPath`](#interface-threadPath) | function | ×9 | ×17 |  | `genai-host/src/tools/backend.ts:68-70` |
 | [`BackendError`](#interface-BackendError) | class | ×7 | ×13 | A backend answer other than success; `detail` is the backend's text without the route. | `genai-host/src/tools/backend.ts:18-26` |
 | [`BackendRequest`](#interface-BackendRequest) | type | ×5 | ×7 | Calls `path` below `/api/internal/tools` and answers its JSON, unchecked against `Answer`, undefined for no content.… | `genai-host/src/tools/backend.ts:37-41` |
 | [`createBackendRequest`](#interface-createBackendRequest) | function | ×3 | ×3 |  | `genai-host/src/tools/backend.ts:43-57` |
@@ -65,7 +66,7 @@ Facts:
 
 <a id="interface-threadPath"></a>
 
-**`threadPath`** · `genai-host/src/tools/backend.ts:68-70` · function · ×8 files · ×16 uses
+**`threadPath`** · `genai-host/src/tools/backend.ts:68-70` · function · ×9 files · ×17 uses
 
 ```ts
 export function threadPath(threadId: string, route: string): string

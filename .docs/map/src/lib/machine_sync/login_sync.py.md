@@ -61,7 +61,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`LoginsUnreadable`](#interface-LoginsUnreadable) | class | ×3 | ×5 | `auth.json` holds no JSON object right now. | `src/lib/machine_sync/login_sync.py:115-116` |
 | [`ProfileUnavailable`](#interface-ProfileUnavailable) | class | ×2 | ×9 | Anthropic did not say whose login this is. | `src/lib/machine_sync/login_sync.py:119-120` |
-| [`CLAUDE`](#interface-CLAUDE) | constant | ×1 | ×17 |  | `src/lib/machine_sync/login_sync.py:43` |
+| [`CLAUDE`](#interface-CLAUDE) | constant | ×1 | ×18 |  | `src/lib/machine_sync/login_sync.py:43` |
 | [`CLAUDE_RETRY_SECONDS`](#interface-CLAUDE_RETRY_SECONDS) | constant | ×1 | ×1 |  | `src/lib/machine_sync/login_sync.py:61` |
 | [`LOOK_SECONDS`](#interface-LOOK_SECONDS) | constant | ×1 | ×1 |  | `src/lib/machine_sync/login_sync.py:50` |
 | [`OAuthLogin`](#interface-OAuthLogin) | class | ×1 | ×7 |  | `src/lib/machine_sync/login_sync.py:74-78` |
@@ -112,7 +112,7 @@ Anthropic did not say whose login this is.
 
 <a id="interface-CLAUDE"></a>
 
-**`CLAUDE`** · `src/lib/machine_sync/login_sync.py:43` · constant · ×1 files · ×17 uses
+**`CLAUDE`** · `src/lib/machine_sync/login_sync.py:43` · constant · ×1 files · ×18 uses
 
 ```python
 CLAUDE

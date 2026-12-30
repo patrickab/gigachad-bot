@@ -37,16 +37,16 @@ The user runs the app on several hosts of one private network. This package exch
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AccountRefused`](machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:97-98` |
+| [`AccountRefused`](machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:98-99` |
 | [`LoginsUnreadable`](machine_sync/login_sync.py.md#interface-LoginsUnreadable) | class | ×2 | ×2 | `auth.json` holds no JSON object right now. | `src/lib/machine_sync/login_sync.py:115-116` |
 | [`MachinesFileInvalid`](machine_sync/machines.py.md#interface-MachinesFileInvalid) | class | ×2 | ×4 |  | `src/lib/machine_sync/machines.py:80-81` |
-| [`AccountUnknown`](machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:93-94` |
-| [`ClaudeAccounts`](machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:74-76` |
+| [`AccountUnknown`](machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:94-95` |
+| [`ClaudeAccounts`](machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:75-77` |
 | [`HostChoice`](machine_sync/machines.py.md#interface-HostChoice) | class | ×1 | ×1 | A host the composer lists. `origin` is where its gigachad answers, None while it does not. | `src/lib/machine_sync/machines.py:153-159` |
 | [`Machine`](machine_sync/machines.py.md#interface-Machine) | class | ×1 | ×3 | A machine of the user. A `host` runs gigachad itself, a `workhorse` only takes jobs. | `src/lib/machine_sync/machines.py:92-115` |
 | [`MachineStatus`](machine_sync/machines.py.md#interface-MachineStatus) | class | ×1 | ×1 | What a machine reported just now; with a `problem` it takes no work and the rest is unknown or partial. | `src/lib/machine_sync/machines.py:127-140` |
 | [`NoRunner`](machine_sync/machines.py.md#interface-NoRunner) | class | ×1 | ×1 | No machine can take the task; the message says why for each. | `src/lib/machine_sync/machines.py:84-85` |
-| [`ProfileUnavailable`](machine_sync/login_sync.py.md#interface-ProfileUnavailable) | re-export | ×1 | ×1 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:33` |
+| [`ProfileUnavailable`](machine_sync/login_sync.py.md#interface-ProfileUnavailable) | re-export | ×1 | ×1 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:34` |
 | [`ProfileUnavailable`](machine_sync/login_sync.py.md#interface-ProfileUnavailable) | class | ×1 | ×1 | Anthropic did not say whose login this is. | `src/lib/machine_sync/login_sync.py:119-120` |
 | [`Runner`](machine_sync/machines.py.md#interface-Runner) | class | ×1 | ×1 | A reserved place on a machine: the session to run the job in. | `src/lib/machine_sync/machines.py:162-170` |
 | [`RunnerRequest`](machine_sync/machines.py.md#interface-RunnerRequest) | class | ×1 | ×1 | What a job needs. `machine` is an id or an unambiguous name, and the only way to one with preference `manual`. | `src/lib/machine_sync/machines.py:143-150` |
@@ -54,7 +54,7 @@ The user runs the app on several hosts of one private network. This package exch
 | [`receive`](machine_sync/settings_sync.py.md#interface-receive) | function | ×1 | ×1 | Take over what another host has newer, return what this one has newer. | `src/lib/machine_sync/settings_sync.py:274-280` |
 | [`request_runner`](machine_sync/machines.py.md#interface-request_runner) | function | ×1 | ×1 | Reserve a place on the best machine for *request*. Raises `NoRunner`. | `src/lib/machine_sync/machines.py:235-269` |
 
-**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:97-98` · class · ×2 files · ×2 uses
+**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:98-99` · class · ×2 files · ×2 uses
 
 ```python
 class AccountRefused(Exception)
@@ -76,7 +76,7 @@ class LoginsUnreadable(Exception)
 class MachinesFileInvalid(Exception)
 ```
 
-**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:93-94` · class · ×1 files · ×1 uses
+**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:94-95` · class · ×1 files · ×1 uses
 
 ```python
 class AccountUnknown(Exception)
@@ -84,7 +84,7 @@ class AccountUnknown(Exception)
 
 No parked login has this name.
 
-**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:74-76` · class · ×1 files · ×1 uses
+**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:75-77` · class · ×1 files · ×1 uses
 
 ```python
 class ClaudeAccounts(BaseModel)
@@ -122,7 +122,7 @@ class NoRunner(Exception)
 
 No machine can take the task; the message says why for each.
 
-**`ProfileUnavailable`** · `src/lib/machine_sync/claude_accounts.py:33` · re-export · ×1 files · ×1 uses
+**`ProfileUnavailable`** · `src/lib/machine_sync/claude_accounts.py:34` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/lib/machine_sync/login_sync.py`](machine_sync/login_sync.py.md#interface-ProfileUnavailable)
 

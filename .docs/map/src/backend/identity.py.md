@@ -78,7 +78,7 @@ Facts:
 | [`RequestIdentity`](#interface-RequestIdentity) | class | ×14 | ×24 |  | `src/backend/identity.py:31-35` |
 | [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×1 | ×2 |  | `src/backend/identity.py:26` |
 | [`has_host_access`](#interface-has_host_access) | function | ×1 | ×1 | Whether the login acts as the host user: the development login always, others when granted. | `src/backend/identity.py:62-64` |
-| [`host_denied`](#interface-host_denied) | function | ×1 | ×2 |  | `src/backend/identity.py:92-93` |
+| [`host_denied`](#interface-host_denied) | function | ×1 | ×3 |  | `src/backend/identity.py:92-93` |
 | [`request_login`](#interface-request_login) | function | ×1 | ×1 | The Tailscale login, else the development login when the `Host` header names localhost. | `src/backend/identity.py:43-48` |
 | [`HOST_CAPABILITY`](#interface-HOST_CAPABILITY) | constant | ×0 | ×0 |  | `src/backend/identity.py:25` |
 | [`LOGIN_NOT_APPROVED`](#interface-LOGIN_NOT_APPROVED) | constant | ×0 | ×0 |  | `src/backend/identity.py:27` |
@@ -138,7 +138,7 @@ Whether the login acts as the host user: the development login always, others wh
 
 <a id="interface-host_denied"></a>
 
-**`host_denied`** · `src/backend/identity.py:92-93` · function · ×1 files · ×2 uses
+**`host_denied`** · `src/backend/identity.py:92-93` · function · ×1 files · ×3 uses
 
 ```python
 def host_denied(feature: str) -> str

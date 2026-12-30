@@ -24,6 +24,7 @@ from lib.assistant.plot_image import FigureNotDrawable, PlotImageFailed
 from lib.assistant.plots import PlotFailed
 from lib.content.project_store import project_states
 from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
+from lib.factory_client.factory_workspaces import FactoryBusy
 from lib.factory_client.generated_models import FindingAnswer, FindingRuling
 from lib.foundation.git import main_checkout, repository_top
 from lib.foundation.upstream import ContractModel
@@ -36,7 +37,8 @@ from lib.machine_sync.machines import MachinesFileInvalid, NoRunner, Runner, Run
 from lib.model_access import genai_host
 from lib.previews import workspace_preview
 from lib.storage.postgres_pool import get_postgres_pool
-from lib.threads import engine, secret_allow_list, thread_owners, thread_workspaces
+from lib.threads import child_sessions, engine, secret_allow_list, thread_owners, thread_workspaces
+from lib.threads.child_sessions import ChildRefused, ChildSession
 from lib.threads.scheduled_tasks import (
     PROMPT_MAX_LENGTH,
     TITLE_MAX_LENGTH,
@@ -577,6 +579,41 @@ async def post_task_deletion(thread_id: str, task_id: uuid.UUID) -> None:
     tasks = await _tasks_of(thread_id)
     with http_errors(*TASK_REFUSALS):
         await asyncio.to_thread(tasks.delete, task_id)
+
+
+CHILD_REFUSALS = (
+    ((ChildRefused, FactoryBusy, FactoryCallError, WorkspaceEnded), 409, None),
+    (ThreadNotOwned, 404, "This session is no gigachad thread: it can start no child sessions."),
+    (FactoryCliMissing, 503, None),
+)
+
+
+class ChildStart(ContractModel):
+    title: str = Field(min_length=1, max_length=TITLE_MAX_LENGTH)
+    task: str = Field(min_length=1, max_length=PROMPT_MAX_LENGTH)
+    model: str | None = None
+
+
+class ChildMessage(ContractModel):
+    text: str = Field(min_length=1, max_length=PROMPT_MAX_LENGTH)
+
+
+@router.get("/threads/{thread_id}/children")
+async def get_children(thread_id: str) -> list[ChildSession]:
+    return await child_sessions.listed(get_postgres_pool(), thread_id)
+
+
+@router.post("/threads/{thread_id}/children")
+async def post_child(thread_id: str, body: ChildStart) -> str:
+    """Start a child session of the thread; its thread id."""
+    with http_errors(*CHILD_REFUSALS):
+        return await child_sessions.start(get_postgres_pool(), thread_id, body.title, body.task, body.model)
+
+
+@router.post("/threads/{thread_id}/children/{child_id}/messages", status_code=204)
+async def post_child_message(thread_id: str, child_id: str, body: ChildMessage) -> None:
+    with http_errors(*CHILD_REFUSALS):
+        await child_sessions.message(get_postgres_pool(), thread_id, child_id, body.text)
 
 
 @router.post("/claude-accounts", status_code=204)

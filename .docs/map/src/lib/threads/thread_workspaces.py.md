@@ -65,7 +65,9 @@ Facts:
 - [`src/backend/routes/thread_workspace.py`](../../backend/routes/thread_workspace.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
+- [`src/lib/threads/child_sessions.py`](child_sessions.py.md)
 - [`src/lib/threads/decisions.py`](decisions.py.md)
+- [`src/lib/threads/limit_resumes.py`](limit_resumes.py.md)
 - [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_sends.py`](thread_sends.py.md)
 - [`src/lib/threads/user_threads.py`](user_threads.py.md)
@@ -75,14 +77,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceEnded`](#interface-WorkspaceEnded) | class | ×4 | ×11 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
+| [`WorkspaceEnded`](#interface-WorkspaceEnded) | class | ×5 | ×13 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
+| [`SessionBusy`](#interface-SessionBusy) | class | ×3 | ×3 | The same works in a moment, once the session has moved or its running turn ended. | `src/lib/threads/thread_workspaces.py:94-95` |
 | [`TurnPlace`](#interface-TurnPlace) | class | ×3 | ×7 | Where a thread's turn runs: in the worktree of *workspace*, or reading the repository's main checkout. | `src/lib/threads/thread_workspaces.py:211-224` |
+| [`MessageAlreadySent`](#interface-MessageAlreadySent) | class | ×2 | ×2 | The thread holds a message with this key: the send is a repeat and must change nothing. | `src/lib/threads/thread_workspaces.py:98-99` |
 | [`NoThreadWorkspace`](#interface-NoThreadWorkspace) | class | ×2 | ×6 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:79-80` |
-| [`SessionBusy`](#interface-SessionBusy) | class | ×2 | ×2 | The same works in a moment, once the session has moved or its running turn ended. | `src/lib/threads/thread_workspaces.py:94-95` |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | class | ×2 | ×8 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:185-207` |
 | [`WorkspaceBusy`](#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:118-122` |
 | [`MAX_REVIEWS`](#interface-MAX_REVIEWS) | constant | ×1 | ×7 |  | `src/lib/threads/thread_workspaces.py:64` |
-| [`MessageAlreadySent`](#interface-MessageAlreadySent) | class | ×1 | ×1 | The thread holds a message with this key: the send is a repeat and must change nothing. | `src/lib/threads/thread_workspaces.py:98-99` |
+| [`MergeUnderway`](#interface-MergeUnderway) | class | ×1 | ×1 | A turn started now would lose its folder to the merge. | `src/lib/threads/thread_workspaces.py:87-91` |
 | [`NoHeldMerge`](#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/threads/thread_workspaces.py:149-156` |
 | [`NoMergePending`](#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/threads/thread_workspaces.py:142-146` |
 | [`NotReading`](#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:102-108` |
@@ -93,7 +96,6 @@ Facts:
 | [`WorkspaceConflict`](../factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | re-export | ×1 | ×1 | from src/lib/factory_client/factory_workspaces.py | `src/lib/threads/thread_workspaces.py:34` |
 | [`FolderNote`](#interface-FolderNote) | class | ×0 | ×0 | What the agent is told of the folder its turn runs in, and the line the user sees for it. | `src/lib/threads/thread_workspaces.py:625-629` |
 | [`FollowUp`](#interface-FollowUp) | class | ×0 | ×0 | What the backend does next by itself: `merge` once no session works in the worktree, or `fix` a failed landing. | `src/lib/threads/thread_workspaces.py:172-182` |
-| [`MergeUnderway`](#interface-MergeUnderway) | class | ×0 | ×0 | A turn started now would lose its folder to the merge. | `src/lib/threads/thread_workspaces.py:87-91` |
 | [`NOTICE_TOOL`](#interface-NOTICE_TOOL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_workspaces.py:61` |
 | [`OTHER_WORKTREES_WARNING`](#interface-OTHER_WORKTREES_WARNING) | constant | ×0 | ×0 |  | `src/lib/threads/thread_workspaces.py:671-674` |
 | [`OUTDATED_TOLD_PLACE`](#interface-OUTDATED_TOLD_PLACE) | constant | ×0 | ×0 |  | `src/lib/threads/thread_workspaces.py:74` |
@@ -151,13 +153,23 @@ Facts:
 
 <a id="interface-WorkspaceEnded"></a>
 
-**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×4 files · ×11 uses
+**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×5 files · ×13 uses
 
 ```python
 class WorkspaceEnded(Exception)
 ```
 
 No turn or `!` command can start in the thread now; the message says why.
+
+<a id="interface-SessionBusy"></a>
+
+**`SessionBusy`** · `src/lib/threads/thread_workspaces.py:94-95` · class · ×3 files · ×3 uses
+
+```python
+class SessionBusy(WorkspaceEnded)
+```
+
+The same works in a moment, once the session has moved or its running turn ended.
 
 <a id="interface-TurnPlace"></a>
 
@@ -173,6 +185,16 @@ Where a thread's turn runs: in the worktree of *workspace*, or reading the repos
 - `is_moved_back`: the session was reading until now
 - `request`: the agent's worktree request this turn carries out
 
+<a id="interface-MessageAlreadySent"></a>
+
+**`MessageAlreadySent`** · `src/lib/threads/thread_workspaces.py:98-99` · class · ×2 files · ×2 uses
+
+```python
+class MessageAlreadySent(Exception)
+```
+
+The thread holds a message with this key: the send is a repeat and must change nothing.
+
 <a id="interface-NoThreadWorkspace"></a>
 
 **`NoThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:79-80` · class · ×2 files · ×6 uses
@@ -182,16 +204,6 @@ class NoThreadWorkspace(Exception)
 ```
 
 The thread works in no workspace.
-
-<a id="interface-SessionBusy"></a>
-
-**`SessionBusy`** · `src/lib/threads/thread_workspaces.py:94-95` · class · ×2 files · ×2 uses
-
-```python
-class SessionBusy(WorkspaceEnded)
-```
-
-The same works in a moment, once the session has moved or its running turn ended.
 
 <a id="interface-ThreadWorkspace"></a>
 
@@ -228,15 +240,15 @@ The workspace's state allows no review or merge now; the message names the state
 MAX_REVIEWS
 ```
 
-<a id="interface-MessageAlreadySent"></a>
+<a id="interface-MergeUnderway"></a>
 
-**`MessageAlreadySent`** · `src/lib/threads/thread_workspaces.py:98-99` · class · ×1 files · ×1 uses
+**`MergeUnderway`** · `src/lib/threads/thread_workspaces.py:87-91` · class · ×1 files · ×1 uses
 
 ```python
-class MessageAlreadySent(Exception)
+class MergeUnderway(WorkspaceEnded)
 ```
 
-The thread holds a message with this key: the send is a repeat and must change nothing.
+A turn started now would lose its folder to the merge.
 
 <a id="interface-NoHeldMerge"></a>
 
@@ -334,16 +346,6 @@ What the backend does next by itself: `merge` once no session works in the workt
 
 - `attempt`: which fix this is, from 1 to `max_attempts`; None for a merge
 - `waits_for`: the sessions that work in the worktree now, the asking one included; empty before `as_shown`
-
-<a id="interface-MergeUnderway"></a>
-
-**`MergeUnderway`** · `src/lib/threads/thread_workspaces.py:87-91` · class · ×0 files · ×0 uses
-
-```python
-class MergeUnderway(WorkspaceEnded)
-```
-
-A turn started now would lose its folder to the merge.
 
 <a id="interface-NOTICE_TOOL"></a>
 

@@ -272,8 +272,7 @@ function setUpPage() {
 /** A Pi tab on running thread `threadId`, loaded; answers its unmount. */
 async function mountTab(threadId: string, { items, uiParts }: BenchmarkTranscript): Promise<() => void> {
   const settledTurns = [...new Set(items.map(({ turn }) => turn))].slice(0, -1)
-  const checkpoints = settledTurns.map((turn) => ({ id: `checkpoint-${turn}`, turn, at: items[0].at }))
-  backend.threads.set(threadId, { summary: threadSummary(threadId, { status: "running" }), items, checkpoints, uiParts })
+  backend.threads.set(threadId, { summary: threadSummary(threadId, { status: "running" }), items, uiParts })
   const page = document.body.appendChild(document.createElement("div"))
   const slotOf = () => document.body.appendChild(document.createElement("div"))
   const slots = { thinking: slotOf(), model: slotOf(), usage: slotOf(), brainstorm: null, panels: null }

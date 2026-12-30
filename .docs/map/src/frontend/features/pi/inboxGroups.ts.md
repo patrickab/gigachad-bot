@@ -3,16 +3,16 @@
 Decides which sessions the sidebar inbox lists and in which group each stands.
 
 Consumes:
-- Session rows and statuses, workspaces, unmerged threads, briefings (polled every 5 s) and supervised factory work
+- Session rows and statuses (the subagents flag among them), held workspaces, unmerged threads, briefings and supervised factory work
 
 Provides:
 - The groups Needs you, Running, Pinned and Recent and the reason line of a session that needs the user
 - Every session with its full status
 
 Facts:
-- Needs you: waiting for an answer, or, when not running, a failed turn, failed merge or open decision
-- Factory waves and subagents count as Running, after an open decision or failure
-- Listed when pinned, waiting, unread, under way, with a failed merge, open decisions or unmerged work, or updated within the last hour
+- Needs you: waiting for an answer, or, when neither running nor under a workspace job, a failed turn, failed merge or open decision
+- Factory waves and working subagents count as Running, after an open decision or failure
+- Listed when pinned, waiting, unread, under way (subagents included), with a failed merge, open decisions or unmerged work, or updated within the last hour
 
 ## Directory
 

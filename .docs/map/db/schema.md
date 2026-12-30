@@ -32,6 +32,9 @@ When the backend writes a user's documents, assets or list of vault folders, it 
 | [`0061_drop_decided_entries.sql`](schema/0061_drop_decided_entries.sql.md)           | Schema step that drops the unused table of decisions agents took for the owner, if it holds none. |
 | [`0062_drop_unused_factory_parts.sql`](schema/0062_drop_unused_factory_parts.sql.md) | Schema step that removes unused factory tables, if empty, and database columns nothing reads or writes. |
 | [`0063_thread_log_entries.sql`](schema/0063_thread_log_entries.sql.md)               | What a session's agent told the user about its work, one row per report; the newest row heads the session's briefing.… |
+| [`0064_claude_account_limits.sql`](schema/0064_claude_account_limits.sql.md)         | What the limit watch learned of each Claude account while Pi used it: Anthropic tells only the quota of the account in… |
+| [`0065_thread_limit_waits.sql`](schema/0065_thread_limit_waits.sql.md)               | Threads whose last turn failed on a used-up usage limit and that go on by themselves once there is quota again. Written… |
+| [`0066_child_sessions.sql`](schema/0066_child_sessions.sql.md)                       | Sessions an agent session started to work for it. Written only by `threads/child_sessions.py`. |
 
 ## Entry points
 

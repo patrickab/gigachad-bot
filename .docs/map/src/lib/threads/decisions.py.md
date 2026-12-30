@@ -58,8 +58,8 @@ Facts:
 | [`FACTORY_PREFIX`](#interface-FACTORY_PREFIX) | constant | ×0 | ×0 |  | `src/lib/threads/decisions.py:34` |
 | [`OVERRULE_COLUMNS`](#interface-OVERRULE_COLUMNS) | constant | ×0 | ×0 |  | `src/lib/threads/decisions.py:103` |
 | [`Overrule`](#interface-Overrule) | class | ×0 | ×0 |  | `src/lib/threads/decisions.py:80-84` |
-| [`decided_entries`](#interface-decided_entries) | function | ×0 | ×0 | The factory's decisions of session *origin*, each with its stored overrule; newest first. | `src/lib/threads/decisions.py:204-211` |
-| [`overrule`](#interface-overrule) | function | ×0 | ×0 | Store the owner's correction of an entry, then deliver it to the session that decided. | `src/lib/threads/decisions.py:250-259` |
+| [`decided_entries`](#interface-decided_entries) | function | ×0 | ×0 | The factory's decisions of session *origin*, each with its stored overrule; newest first. | `src/lib/threads/decisions.py:194-201` |
+| [`overrule`](#interface-overrule) | function | ×0 | ×0 | Store the owner's correction of an entry, then deliver it to the session that decided. | `src/lib/threads/decisions.py:240-249` |
 
 <a id="interface-DecidedEntry"></a>
 
@@ -171,7 +171,7 @@ class Overrule(_Model)
 
 <a id="interface-decided_entries"></a>
 
-**`decided_entries`** · `src/lib/threads/decisions.py:204-211` · function · ×0 files · ×0 uses
+**`decided_entries`** · `src/lib/threads/decisions.py:194-201` · function · ×0 files · ×0 uses
 
 ```python
 async def decided_entries(origin: str) -> list[DecidedEntry]
@@ -181,7 +181,7 @@ The factory's decisions of session *origin*, each with its stored overrule; newe
 
 <a id="interface-overrule"></a>
 
-**`overrule`** · `src/lib/threads/decisions.py:250-259` · function · ×0 files · ×0 uses
+**`overrule`** · `src/lib/threads/decisions.py:240-249` · function · ×0 files · ×0 uses
 
 ```python
 async def overrule(request: OverruleRequest) -> DecidedEntry

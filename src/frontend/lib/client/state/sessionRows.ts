@@ -376,7 +376,7 @@ export async function readSessionTranscript(row: SessionRow, signal?: AbortSigna
     fetchThreadItems(threadId, { signal }),
     imported ? fetchThreadHistory(threadId, signal).then((read) => read.items) : [],
   ])
-  return loadThreadState(threadId, items, status, [], earlier ? [] : history).transcript
+  return loadThreadState(threadId, items, status, earlier ? [] : history).transcript
 }
 
 /** Threads whose transcripts match `query`, none for a query too short for the engine, which would refuse it. */

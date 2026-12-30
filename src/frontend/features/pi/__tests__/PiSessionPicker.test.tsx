@@ -61,7 +61,6 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   },
   fetchThreadItems: async (threadId: string, { signal }: { signal?: AbortSignal } = {}) => ({ items: await pi.items(threadId, signal), earlier: null }),
   fetchThread: async (threadId: string) => pi.threads.find((listed) => listed.threadId === threadId),
-  fetchThreadCheckpoints: async () => [],
   fetchThreadPending: async () => [],
   fetchThreadContextUsage: async () => null,
   fetchThreadUiParts: async () => [],

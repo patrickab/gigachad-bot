@@ -24,7 +24,7 @@ import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { renderToolCall } from "@/features/conversation/tools/renderers"
 import { splitSkill, type SkillBlock } from "@/features/threads/skillText"
 import { renderHarnessItem, renderUiPart, type HarnessItem, type UiPartItem } from "@/features/threads/renderers"
-import type { CheckpointId, ThreadImage, ThreadItem, Transcript } from "@/lib/client"
+import type { ThreadImage, ThreadItem, Transcript } from "@/lib/client"
 import { factoryNoticesOf, hasWaveSummary, type FactoryNotice } from "@/lib/domain/factoryNotices"
 import "./BrainstormDiffNotice"
 import "./FactoryNotices"
@@ -57,8 +57,8 @@ const PRUNE_TOOL = "context_prune"
 
 /** Actions of a settled turn; an absent one shows no button. */
 export interface ThreadTurnActions {
-  /** Branches a new thread off the state in which the turn ended. */
-  onFork?: (checkpointId: CheckpointId) => void
+  /** Drops the turn of `prompt` and every later one. */
+  onRemoveFrom?: (prompt: UserItem) => void
   /** Replaces `prompt` by `text`, dropping its turn and every later one. */
   onEdit?: (prompt: UserItem, text: string) => void
 }
@@ -319,8 +319,18 @@ function ThreadAnswer({ items, context }: { items: ThreadItem[]; context: ItemCo
   return <>{rendered}</>
 }
 
-function forkCheckpointOf(items: ThreadItem[]): CheckpointId | undefined {
-  return items.findLast((item) => item.checkpointId !== undefined)?.checkpointId
+/**
+ * The keys of the turns whose next one can be removed without them. A prompt that steered a running turn belongs to the same
+ * turn of the harness, which is only removed as a whole.
+ */
+function keysToGoBackTo(turns: readonly ThreadTurn[]): ReadonlySet<string> {
+  const endedTurns = turns.filter((turn, index) => {
+    const nextTurnId = turns[index + 1]?.prompt?.turnId
+    // Not the prompt's: injected context can have started further turns in this card
+    const ownTurnId = turn.items.findLast((item) => item.turnId !== undefined)?.turnId ?? turn.prompt?.turnId
+    return nextTurnId !== undefined && nextTurnId !== ownTurnId
+  })
+  return new Set(endedTurns.map((turn) => turn.key))
 }
 
 function answerText(items: ThreadItem[]): string {
@@ -341,30 +351,34 @@ const ThreadTurnPreview = memo(function ThreadTurnPreview({ turn, fileLinks }: {
   )
 })
 
-const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks, openFile, onCollapse, turnActions, laterTurnsOf }: {
+const ThreadTurnBody = memo(function ThreadTurnBody({ turn, canGoBackHere, streaming, fileLinks, openFile, onCollapse, turnActions, laterTurnsOf }: {
   turn: ThreadTurn
+  /** Whether the turns after it can be removed. */
+  canGoBackHere: boolean
   /** The item the running turn still writes, for the newest turn only. */
   streaming: ThreadItem | null
   fileLinks: FileLinks
   openFile: (path: string, line?: number) => void
   onCollapse?: () => void
   turnActions?: ThreadTurnActions
-  /** The number of turns after the one keyed `key`, which an edit removes too. */
-  laterTurnsOf: (key: string) => number
+  /** The turns after the one keyed `key`, which an edit removes too. */
+  laterTurnsOf: (key: string) => readonly ThreadTurn[]
 }) {
   const items = withoutPrunes(streaming ? [...turn.items, streaming] : turn.items)
   const { prompt, live } = turn
   const context = { live, fileLinks, openFile }
-  const forkCheckpoint = live ? undefined : forkCheckpointOf(turn.items)
-  const { onFork, onEdit } = turnActions ?? {}
-  const fork = onFork && forkCheckpoint ? () => onFork(forkCheckpoint) : undefined
+  const { onRemoveFrom, onEdit } = turnActions ?? {}
+  const removeLater = onRemoveFrom && canGoBackHere && !live ? () => {
+    const firstLaterPrompt = laterTurnsOf(turn.key)[0]?.prompt
+    if (firstLaterPrompt) onRemoveFrom(firstLaterPrompt)
+  } : undefined
   const settledPrompt = live ? null : prompt
   const { skill, text: promptText } = splitSkill(prompt?.text ?? "")
   const edit = onEdit && settledPrompt ? (text: string) => onEdit(settledPrompt, skill ? `${skill.raw}\n\n${text}` : text) : undefined
   return (
     <>
       {prompt && (
-        <TurnQuestion text={promptText} live={live} onCollapse={onCollapse} onEdit={edit} laterTurns={() => laterTurnsOf(turn.key)}>
+        <TurnQuestion text={promptText} live={live} onCollapse={onCollapse} onEdit={edit} laterTurns={() => laterTurnsOf(turn.key).length}>
           {skill && <SkillFold skill={skill} fileLinks={fileLinks} />}
           {(promptText || !skill) && <div className="contents"><LaTeXMarkdown content={promptText} fileLinks={fileLinks} /></div>}
           {prompt.contextLabels.length > 0 && <p className="my-1 text-xs text-ink-faint">{prompt.contextLabels.join(" · ")}</p>}
@@ -373,7 +387,7 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
       )}
       {items.length > 0 && (
         <TurnSurface>
-          <TurnAnswer text={answerText(items)} live={live} onBranch={fork} branchLabel="Branch session from this point" tail={isActivity(items[items.length - 1]) ? "activity" : "text"}>
+          <TurnAnswer text={answerText(items)} live={live} onRemoveLater={removeLater} laterTurns={() => laterTurnsOf(turn.key).length} tail={isActivity(items[items.length - 1]) ? "activity" : "text"}>
             <ThreadAnswer items={items} context={context} />
           </TurnAnswer>
         </TurnSurface>
@@ -431,13 +445,13 @@ function useFactoryView(openFile: (path: string, line?: number) => void, isInter
   return useMemo(() => ({ isAgentTextShown, openFile }), [isAgentTextShown, openFile])
 }
 
-/** Counts the turns after the one with a given key. Never changes, so a new turn does not re-render the settled ones. */
-function useLaterTurns(turns: readonly ThreadTurn[]): (key: string) => number {
-  const keysRef = useRef<string[]>([])
-  useLayoutEffect(() => { keysRef.current = turns.map((turn) => turn.key) }, [turns])
+/** Answers the turns after the one with a given key. Never changes, so a new turn does not re-render the settled ones. */
+function useLaterTurns(turns: readonly ThreadTurn[]): (key: string) => readonly ThreadTurn[] {
+  const turnsRef = useRef(turns)
+  useLayoutEffect(() => { turnsRef.current = turns }, [turns])
   return useCallback((key: string) => {
-    const index = keysRef.current.indexOf(key)
-    return index < 0 ? 0 : keysRef.current.length - 1 - index
+    const index = turnsRef.current.findIndex((turn) => turn.key === key)
+    return index < 0 ? [] : turnsRef.current.slice(index + 1)
   }, [])
 }
 
@@ -463,6 +477,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   const lastTurn = turns.at(-1)
   const { shownTurns, renderFoldRows } = useFoldedTurns(items, turns, search?.reveal)
   const laterTurnsOf = useLaterTurns(turns)
+  const goBackKeys = useMemo(() => keysToGoBackTo(turns), [turns])
   const factoryView = useFactoryView(openFile, interactive)
   return (
     <PreviewContext.Provider value={setPreview}>
@@ -474,7 +489,7 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
         renderPreview={(turn) => <ThreadTurnPreview turn={turn} fileLinks={fileLinks} />}
         searchText={(turn) => `${splitSkill(turn.prompt?.text ?? "").text}\n\n${answerText(turn.items)}`}
         renderBody={(turn, _index, collapse) => (
-          <ThreadTurnBody turn={turn} streaming={turn === lastTurn ? streaming : null} fileLinks={fileLinks} openFile={openFile} onCollapse={collapse} turnActions={turnActions} laterTurnsOf={laterTurnsOf} />
+          <ThreadTurnBody turn={turn} canGoBackHere={goBackKeys.has(turn.key)} streaming={turn === lastTurn ? streaming : null} fileLinks={fileLinks} openFile={openFile} onCollapse={collapse} turnActions={turnActions} laterTurnsOf={laterTurnsOf} />
         )}
         footer={<>
           {renderFoldRows(null)}

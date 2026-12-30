@@ -1,5 +1,26 @@
 <!-- Written on every merge: do not edit by hand. -->
 
+# 2026-12-31
+
+## feat(threads): add child sessions, limit resumes and preview picking
+
+*Interactive session*
+
+- **Child sessions:** ask an agent for parallel work and it starts up to four sessions of its own, each in its own worktree. You can open and steer them, and the first session is woken with their results
+- **Usage limits:** a session stopped by a used-up limit continues by itself once there is quota again, and shows when
+- **Claude subscriptions:** accounts with a 5h window are used first, then weekly-only ones, then API credits
+- **Point at the preview:** click an element in the preview and it lands in the message box for the agent
+- **Go back to a turn:** later messages are now removed in the same session instead of opening a new one. Changed files stay
+
+<details><summary>What changed</summary>
+
+- New tools `start_child_session`, `message_child_session` and `list_child_sessions` for coding sessions, only in repositories that give sessions worktrees
+- New tables for account limits, waiting threads and child sessions
+- The preview gate adds a picker script to framed HTML pages. The gate restarts only with a full deploy
+- Opening a session no longer loads its checkpoints, which nothing showed any more
+
+</details>
+
 # 2026-12-30
 
 ## fix(pi): make the briefing look like an answer card

@@ -297,7 +297,7 @@ uses_config = true
 # Agent threads, their workspaces and the chats beside a document.
 [tool.importlinter.contracts.packages.threads]
 interface = [
-  "lib.threads.decisions", "lib.threads.engine", "lib.threads.factory_sessions", "lib.threads.own_threads",
+  "lib.threads.child_sessions", "lib.threads.decisions", "lib.threads.engine", "lib.threads.factory_sessions", "lib.threads.limit_resumes", "lib.threads.own_threads",
   "lib.threads.pi_pastes", "lib.threads.repository_index", "lib.threads.scheduled_tasks", "lib.threads.secret_allow_list",
   "lib.threads.session_log", "lib.threads.spare_threads", "lib.threads.task_scheduler", "lib.threads.thread_configs",
   "lib.threads.thread_imports", "lib.threads.thread_owners", "lib.threads.thread_secrets", "lib.threads.thread_sends",

@@ -2,7 +2,7 @@
 // replaces the one shown, and what did not change stays the same object, so views can memoize on it.
 import { threadImageUrl, threadThumbnailUrl } from "../api"
 import {
-  branchSyncTitle, piCustomText, processExitOf, TERMINAL_UI_PART_TOOL, type Checkpoint, type EngineEvent, type ImageRef, type Json, type ProcessExit, type ThreadStatus,
+  branchSyncTitle, piCustomText, processExitOf, TERMINAL_UI_PART_TOOL, type EngineEvent, type ImageRef, type Json, type ProcessExit, type ThreadStatus,
   type NestedToolCall, type ThreadContextFold, type ToolStatusLine, type TranscriptItem, type TurnId, type UiPart, type WireContextFold,
 } from "@/lib/domain/threads"
 import type { EarlierItems, ThreadImage, ThreadItem, ThreadState, TimedStatusText, ToolCallPair } from "./threadTypes"
@@ -18,7 +18,6 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
     earlier: null,
     contextUsage: null,
     toolCalls: new Map(),
-    checkpoints: [],
     itemTurns: new Map(),
     itemTimes: new Map(),
     uiParts: [],
@@ -42,19 +41,18 @@ export function withLiveProgress(state: ThreadState, threadId: string, previous:
 
 /** The state of a transcript just read, behind an imported thread's `history`. */
 export function loadThreadState(
-  threadId: string, items: TranscriptItem[], status: ThreadStatus, checkpoints: Checkpoint[] = [], history: ThreadItem[] = [],
+  threadId: string, items: TranscriptItem[], status: ThreadStatus, history: ThreadItem[] = [],
 ): ThreadState {
   const empty = emptyThreadState(status)
   const withHistory = { ...empty, transcript: { ...empty.transcript, items: history } }
   const draft = new ThreadDraft(threadId, withHistory)
-  draft.setCheckpoints(checkpoints)
   for (const item of items) draft.put(item)
   return draft.finish()
 }
 
 /** `state` with the older page `items` in front of its items; `earlier` is what that page still leaves out. */
 export function withEarlierItems(state: ThreadState, threadId: string, items: TranscriptItem[], earlier: EarlierItems | null): ThreadState {
-  const older = loadThreadState(threadId, items, "idle", state.checkpoints)
+  const older = loadThreadState(threadId, items, "idle")
   const engineStatusLines = new Map([...older.engineStatusLines, ...state.engineStatusLines])
   const merged: ThreadState = {
     ...state,
@@ -67,13 +65,6 @@ export function withEarlierItems(state: ThreadState, threadId: string, items: Tr
   }
   // Places the UI-only parts anew: those of the older items were held back
   return new ThreadDraft(threadId, merged).finish()
-}
-
-/** `state` with the thread's checkpoints replaced, every item's `checkpointId` set from them. */
-export function withCheckpoints(state: ThreadState, threadId: string, checkpoints: Checkpoint[]): ThreadState {
-  const draft = new ThreadDraft(threadId, state)
-  draft.setCheckpoints(checkpoints)
-  return draft.finish()
 }
 
 /** `state` with the thread's UI-only parts replaced and placed among its items. */
@@ -261,10 +252,6 @@ function mergeStatusLines(engineLines: ReadonlyMap<string, TimedStatusText>, too
   return Object.fromEntries([...latest].flatMap(([key, { text }]) => text === null ? [] : [[key, text]]))
 }
 
-function checkpointsByTurn(checkpoints: Checkpoint[]): Map<TurnId, string> {
-  return new Map(checkpoints.map((checkpoint) => [checkpoint.turn, checkpoint.id]))
-}
-
 function isStreamable(item: ThreadItem): boolean {
   return item.kind === "assistant" || item.kind === "reasoning"
 }
@@ -278,8 +265,6 @@ class ThreadDraft {
   private dialog: ThreadState["transcript"]["dialog"]
   private contextUsage: ThreadState["contextUsage"]
   private readonly toolCalls: Map<string, ToolCallPair>
-  private checkpoints: Checkpoint[]
-  private checkpointByTurn: Map<TurnId, string>
   private readonly itemTurns: Map<string, TurnId>
   private readonly itemTimes: Map<string, string>
   private uiParts: UiPart[]
@@ -307,8 +292,6 @@ class ThreadDraft {
     this.dialog = state.transcript.dialog
     this.contextUsage = state.contextUsage
     this.toolCalls = new Map(state.toolCalls)
-    this.checkpoints = state.checkpoints
-    this.checkpointByTurn = checkpointsByTurn(state.checkpoints)
     this.itemTurns = new Map(state.itemTurns)
     this.itemTimes = new Map(state.itemTimes)
     this.uiParts = state.uiParts
@@ -403,13 +386,6 @@ class ThreadDraft {
     }
   }
 
-  setCheckpoints(checkpoints: Checkpoint[]): void {
-    this.checkpoints = checkpoints
-    this.checkpointByTurn = checkpointsByTurn(checkpoints)
-    this.items.forEach((item, index) => { this.items[index] = this.withCheckpoint(item) })
-    if (this.streaming) this.streaming = this.withCheckpoint(this.streaming)
-  }
-
   setUiParts(parts: UiPart[]): void {
     this.uiParts = parts.filter((part) => !isLegacyTerminalPart(part))
   }
@@ -432,7 +408,6 @@ class ThreadDraft {
       transcript: { items, streaming: this.streaming, status: this.status, dialog: this.dialog },
       contextUsage: this.contextUsage,
       toolCalls: this.toolCalls,
-      checkpoints: this.checkpoints,
       itemTurns: this.itemTurns,
       itemTimes: this.itemTimes,
       uiParts: this.uiParts,
@@ -533,16 +508,6 @@ class ThreadDraft {
     return { url, thumbUrl: threadThumbnailUrl(url), mimeType: image.mimeType }
   }
 
-  /** `item` carrying the checkpoint of its turn, or none when that turn has no checkpoint. */
-  private withCheckpoint(item: ThreadItem): ThreadItem {
-    const turn = this.itemTurns.get(item.itemId)
-    const checkpointId = turn === undefined ? undefined : this.checkpointByTurn.get(turn)
-    if (checkpointId === item.checkpointId) return item
-    const annotated = { ...item, checkpointId }
-    if (checkpointId === undefined) delete annotated.checkpointId
-    return annotated
-  }
-
   /** Replace the item with the same id where it is, else add it after every other. */
   private upsert(mappedItem: ThreadItem, turn: TurnId, at: string): void {
     // Every item but an imported history's has its turn kept, so only a re-delivered one is searched for
@@ -551,7 +516,7 @@ class ThreadDraft {
     if (!isKnown && this.loadedFrom !== null && isEarlier(at, this.loadedFrom)) return
     this.itemTurns.set(mappedItem.itemId, turn)
     this.itemTimes.set(mappedItem.itemId, at)
-    const item = this.withCheckpoint({ ...mappedItem, turnId: turn })
+    const item = { ...mappedItem, turnId: turn }
     const index = isKnown ? this.items.findLastIndex((existing) => existing.itemId === item.itemId) : -1
     if (index >= 0) {
       this.items[index] = item

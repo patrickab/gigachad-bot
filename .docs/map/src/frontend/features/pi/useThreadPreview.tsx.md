@@ -43,22 +43,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadPreview`](#interface-useThreadPreview) | function | ×1 | ×1 | The thread's preview; every part shows nothing for a thread without one. | `src/frontend/features/pi/useThreadPreview.tsx:100-110` |
-| [`ThreadPreview`](#interface-ThreadPreview) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadPreview.tsx:90-97` |
+| [`useThreadPreview`](#interface-useThreadPreview) | function | ×1 | ×1 | The thread's preview; every part shows nothing for a thread without one. `onPicked` stays the same between renders. | `src/frontend/features/pi/useThreadPreview.tsx:101-111` |
+| [`ThreadPreview`](#interface-ThreadPreview) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadPreview.tsx:91-98` |
 
 <a id="interface-useThreadPreview"></a>
 
-**`useThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:100-110` · function · ×1 files · ×1 uses
+**`useThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:101-111` · function · ×1 files · ×1 uses
 
 ```tsx
-export function useThreadPreview(threadId: string): ThreadPreview
+export function useThreadPreview(threadId: string, onPicked: PreviewActions["onPicked"]): ThreadPreview
 ```
 
-The thread's preview; every part shows nothing for a thread without one.
+The thread's preview; every part shows nothing for a thread without one. `onPicked` stays the same between renders.
 
 <a id="interface-ThreadPreview"></a>
 
-**`ThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:90-97` · interface · ×0 files · ×0 uses
+**`ThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:91-98` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadPreview

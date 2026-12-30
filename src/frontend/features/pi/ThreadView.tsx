@@ -345,9 +345,9 @@ export function ThreadView({
   const [, setDraft] = useComposerDraft(piDraftKey(threadId))
   const reportingTurnActions = useMemo<ThreadTurnActions | undefined>(() => {
     if (!turnActions) return undefined
-    const { onFork, onEdit } = turnActions
+    const { onRemoveFrom, onEdit } = turnActions
     return {
-      onFork: onFork && ((checkpointId) => void Promise.resolve(onFork(checkpointId)).catch(showError)),
+      onRemoveFrom: onRemoveFrom && ((prompt) => void Promise.resolve(onRemoveFrom(prompt)).catch(showError)),
       onEdit: onEdit && ((prompt, text) => void Promise.resolve(onEdit(prompt, text)).catch((reason) => {
         showError(reason)
         setDraft((current) => current || typedPrompt(text))

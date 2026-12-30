@@ -122,7 +122,7 @@ def continuation_lock(pool: ConnectionPool, thread_id: str) -> AbstractAsyncCont
 
 def awaited_continuation_lock(pool: ConnectionPool, thread_id: str) -> AbstractAsyncContextManager[bool]:
     """The `continuation_lock`; False only when another still holds it after `CONTINUATION_WAIT_SECONDS`."""
-    return _awaited_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}")
+    return awaited_follow_up_lock(pool, f"{thread_id}{_CONTINUATION_LOCK_SUFFIX}")
 
 
 def folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyncContextManager[bool]:
@@ -132,12 +132,15 @@ def folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyncContext
 
 def awaited_folder_lock(pool: ConnectionPool, workspace_id: str) -> AbstractAsyncContextManager[bool]:
     """The `folder_lock`; False only when another still holds it after `CONTINUATION_WAIT_SECONDS`."""
-    return _awaited_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
+    return awaited_follow_up_lock(pool, f"{_FOLDER_LOCK_PREFIX}{workspace_id}")
 
 
 @asynccontextmanager
-async def _awaited_lock(pool: ConnectionPool, key: str) -> AsyncIterator[bool]:
-    deadline = asyncio.get_running_loop().time() + CONTINUATION_WAIT_SECONDS
+async def awaited_follow_up_lock(
+    pool: ConnectionPool, key: str, wait_seconds: float = CONTINUATION_WAIT_SECONDS
+) -> AsyncIterator[bool]:
+    """The `follow_up_lock`; False only when another still holds it after *wait_seconds*."""
+    deadline = asyncio.get_running_loop().time() + wait_seconds
     while True:
         async with follow_up_lock(pool, key) as is_locked:
             if is_locked or asyncio.get_running_loop().time() >= deadline:

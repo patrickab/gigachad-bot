@@ -2,7 +2,7 @@
 "use client"
 
 import { createContext, useContext, useState, type ReactNode } from "react"
-import { Pencil } from "lucide-react"
+import { Pencil, Undo2 } from "lucide-react"
 import { CopyAction, ForkAction, TurnAction, TurnRegion } from "@gigachad/chat-ui"
 import { ConfirmDialog } from "@/components/ui/Dialog"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
@@ -96,20 +96,51 @@ export function TurnQuestion({ text, live = false, onEdit: edit, laterTurns, ico
   )
 }
 
-/** A turn's answer with copy and, with `onBranch`, branch actions; a `live` turn has none. */
-export function TurnAnswer({ text, live = false, onBranch, branchLabel, tail, children }: {
+/** Asks before it removes the turns after its own; not offered while edits are paused. */
+function RemoveLaterAction({ laterTurns, onRemove }: { laterTurns: () => number; onRemove: () => void }) {
+  const isPaused = useContext(TurnEditsPaused)
+  const [pendingCount, setPendingCount] = useState<number | null>(null)
+  if (isPaused && pendingCount !== null) setPendingCount(null)
+  if (isPaused) return null
+
+  const confirmRemoval = () => {
+    setPendingCount(null)
+    onRemove()
+  }
+  return (
+    <>
+      <TurnAction label="Go back to this point" icon={<Undo2 size={14} aria-hidden="true" />} onClick={() => setPendingCount(laterTurns())} />
+      <ConfirmDialog
+        open={pendingCount !== null}
+        icon={Undo2}
+        title="Go back to this point?"
+        body={`This removes the ${turnCount(pendingCount ?? 0)} from this session. Changed files stay as they are.`}
+        confirmLabel="Remove"
+        onConfirm={confirmRemoval}
+        onCancel={() => setPendingCount(null)}
+      />
+    </>
+  )
+}
+
+/** A turn's answer with copy and, when given, branch and go-back actions; a `live` turn has none. */
+export function TurnAnswer({ text, live = false, onBranch, branchLabel = "Branch from this point", onRemoveLater, laterTurns, tail, children }: {
   /** What copy copies. */
   text: string
   live?: boolean
   onBranch?: () => void
-  /** The branch action's name, e.g. "Branch session from this point". */
-  branchLabel: string
+  /** The branch action's name. */
+  branchLabel?: string
+  /** Runs once the user confirmed to remove the `laterTurns()` turns after this one. */
+  onRemoveLater?: () => void
+  laterTurns?: () => number
   tail?: "text" | "activity"
   children: ReactNode
 }) {
   const actions = live ? [] : [
     text && <CopyAction key="copy" text={text} label="Copy message" />,
     onBranch && <ForkAction key="branch" label={branchLabel} onFork={onBranch} />,
+    onRemoveLater && laterTurns && <RemoveLaterAction key="go-back" laterTurns={laterTurns} onRemove={onRemoveLater} />,
   ].filter(Boolean)
   return (
     <TurnRegion role="answer" tail={tail} actions={actions.length > 0 ? actions : undefined}>

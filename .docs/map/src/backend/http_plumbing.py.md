@@ -84,7 +84,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`http_errors`](#interface-http_errors) | function | ×28 | ×155 | Turn an exception into the `HTTPException` of the first rule that names it; others pass through. | `src/backend/http_plumbing.py:33-41` |
+| [`http_errors`](#interface-http_errors) | function | ×28 | ×157 | Turn an exception into the `HTTPException` of the first rule that names it; others pass through. | `src/backend/http_plumbing.py:33-41` |
 | [`UnquotedRoute`](#interface-UnquotedRoute) | class | ×4 | ×4 | Refuses a malformed request without FastAPI's echo of what was sent. | `src/backend/http_plumbing.py:44-59` |
 | [`content_policy`](#interface-content_policy) | function | ×3 | ×5 | Headers that keep a user's file from running script on the API's origin. | `src/backend/http_plumbing.py:149-152` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:117-119` |
@@ -101,7 +101,7 @@ Facts:
 
 <a id="interface-http_errors"></a>
 
-**`http_errors`** · `src/backend/http_plumbing.py:33-41` · function · ×28 files · ×155 uses
+**`http_errors`** · `src/backend/http_plumbing.py:33-41` · function · ×28 files · ×157 uses
 
 ```python
 def http_errors(*rules: Rule) -> Iterator[None]

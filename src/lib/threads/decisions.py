@@ -124,7 +124,7 @@ async def _deliver(session: str, text: str, summary: str) -> DeliveryOutcome:
         thread_id = await _thread_of_session(session)
         if thread_id is None:
             return DeliveryOutcome("pending")
-        await _inject_into_thread(thread_id, text, summary)
+        await spare_threads.inject(get_postgres_pool(), thread_id, text, summary)
     except DELIVERY_FAILURES as exc:
         return DeliveryOutcome("failed", str(exc))
     return DeliveryOutcome("sent")
@@ -144,16 +144,6 @@ async def _thread_of_session(session: str) -> str | None:
     except thread_owners.ThreadNotOwned:
         return None
     return thread_id
-
-
-async def _inject_into_thread(thread_id: str, text: str, summary: str) -> None:
-    """Give the thread's agent *text* where its next turn belongs; a running turn gets it between its steps."""
-    pool = get_postgres_pool()
-    async with spare_threads.place_for_turn(pool, thread_id, "work") as place:
-        folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
-        await engine.inject(thread_id, text if folder_note is None else f"{folder_note.text}\n\n{text}", summary)
-        if place is not None and folder_note is not None:
-            await thread_workspaces.mark_folder_told(pool, thread_id, place)
 
 
 def _stored_overrules(entry_ids: list[str]) -> dict[str, Overrule]:

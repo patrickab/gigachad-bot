@@ -2,7 +2,7 @@
 // The schema leaves the engine's data in the answers (items, context usage) untyped, so those are cast unchecked.
 import type { components } from "../generated/openapi"
 import type {
-  Checkpoint, CheckpointId, ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
+  ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
   Briefing, OutgoingImage, PendingMessage, SendMode, SessionLog, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadConfiguration, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
@@ -198,11 +198,6 @@ export function answerThreadDialog(threadId: ThreadId, dialogId: string, answer:
   return dataOf(apiClient.POST("/api/threads/{thread_id}/dialogs/{dialog_id}", { params: { path }, body: { answer } }))
 }
 
-/** The turns the thread can return to, one checkpoint per completed turn, oldest first. */
-export function fetchThreadCheckpoints(threadId: ThreadId): Promise<Checkpoint[]> {
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/checkpoints", { params: threadParams(threadId) }))
-}
-
 export interface RemoveTurnOptions {
   /** Restore the workspace files to before `turn` too (default true). */
   restoreFiles?: boolean
@@ -244,11 +239,6 @@ export function fetchThreadContextBreakdown(threadId: ThreadId, signal?: AbortSi
 export async function fetchThreadToolStatus(threadId: ThreadId): Promise<ToolStatusLine[]> {
   const { lines } = await dataOf(apiClient.GET("/api/threads/{thread_id}/tool-status", { params: threadParams(threadId) }))
   return lines
-}
-
-/** A new thread holding the transcript up to the checkpoint. */
-export function forkThread(threadId: ThreadId, checkpointId: CheckpointId): Promise<ThreadSummary> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/fork", { params: threadParams(threadId), body: { checkpointId } }))
 }
 
 /** A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. */

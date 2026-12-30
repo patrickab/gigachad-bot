@@ -18,7 +18,6 @@ type WireMember<Engine> =
 
 export type ThreadId = string
 export type TurnId = string
-export type CheckpointId = string
 /** Opaque resume point of an event stream: subscribing with it replays every event after it. */
 export type Cursor = string
 
@@ -64,9 +63,6 @@ export interface ToolNotice {
   action?: NoticeAction
   at: string
 }
-
-/** The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. */
-export type Checkpoint = Schemas["Checkpoint"]
 
 /** The thread's token and cost sums; `costUsd` is null when the harness reports none. */
 export type ThreadUsage = Schemas["TokenUsage"]
@@ -162,8 +158,6 @@ export interface NestedToolCall {
 
 interface ItemBase {
   itemId: string
-  /** The checkpoint of the item's turn: rewinding to it keeps the item. Absent while the turn has none. */
-  checkpointId?: string
   /** The engine turn of the item; absent on UI-only parts and legacy-session items. */
   turnId?: TurnId
 }

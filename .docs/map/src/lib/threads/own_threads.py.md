@@ -24,6 +24,8 @@ Facts:
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/thread_workspace.py`](../../backend/routes/thread_workspace.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
+- [`src/lib/threads/child_sessions.py`](child_sessions.py.md)
+- [`src/lib/threads/limit_resumes.py`](limit_resumes.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](workspace_follow_ups.py.md)
 
 ## Interfaces

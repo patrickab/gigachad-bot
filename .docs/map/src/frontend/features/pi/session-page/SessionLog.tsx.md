@@ -1,22 +1,24 @@
 # `src/frontend/features/pi/session-page/SessionLog.tsx`
 
-Shows one session's history: its reports, answered decisions and landings by day, newest first.
+Shows what one session works on and did: running orchestrators, then reports, decisions and landings by day.
 
-It is the view beside the chat that tells what a session got done. A landing unfolds to its changelog entry and links to its wave's page.
+It is the view beside the chat that tells what a session got done. A switch shows the graph of the session's plans instead, for a session with a brainstorm.
 
 Consumes:
 - The session's reports and decisions from the backend
-- The factory's `repos.landings` for the thread id and the harness session id
-- The thread's usage cost and, for a supervisor, its waves' cost from `waves.list`
+- The factory's `repos.landings` for the thread's session ids
+- The thread's factory work (waves, brainstorm, their cost) and its usage cost
 
 Provides:
-- The log with its start date, number of landings and cost
+- The log with its start date, number of landings, cost and a way to open the session
 
 Invariants:
-- Factory reads rest 60 s between refreshes because each starts a factory process on the host
+- Landings and usage rest 60 s between refreshes because each factory read starts a process on the host
 
 Facts:
+- The log is read every 10 s while shown
 - A failed landings read still shows reports and decisions, with the error above them
+- Factory subagents are not listed here
 
 ## Directory
 

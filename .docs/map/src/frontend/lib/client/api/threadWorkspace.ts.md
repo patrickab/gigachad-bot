@@ -1,19 +1,19 @@
 # `src/frontend/lib/client/api/threadWorkspace.ts`
 
-Backend calls to review, land, rename, preview and diff the code workspace of an agent thread.
+Backend calls for a thread's code workspace and preview, and the lists of threads with unmerged work or subagents.
 
 A thread's workspace is its own git worktree, managed by the agent factory, where the agent changes code until it lands on the target branch.
 
 Consumes:
-- The workspace routes below `/api/threads/{thread_id}`
+- The workspace routes below `/api/threads/{thread_id}`, and `/api/threads/unmerged` and `/api/threads/subagents`
 
 Provides:
-- Every call but the diff answers the thread's whole workspace state, ready to replace the caller's
+- The calls on one thread's workspace and preview answer the whole workspace state, ready to replace the caller's; the diff answers code changes
+- The two list calls answer thread ids only, nothing about the subagents themselves
 
 Facts:
-- Review, land, rename and diff of a thread without a workspace are refused with 409, while reading its state or selecting its preview answers a null workspace; the factory's own refusals carry its code and message
-- Reading the state never starts a preview, selecting it does while the workspace is open
-- The diff includes uncommitted changes and has the shape of a factory task's diff
+- Reading the state never starts a preview, selecting it does
+- The diff includes uncommitted changes
 
 ## Directory
 

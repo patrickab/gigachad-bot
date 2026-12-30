@@ -2,14 +2,16 @@
 
 The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
 
+Each tool module exports a factory that builds its tools from what the tool host provides; this list is what the genai-host entry hands to the host. Tests give the host their own list, so that they never reach the real browsers and terminals.
+
 Consumes:
-- One factory per tool module
+- One tool factory per tool module
 
 Provides:
-- The set of tools the tool host serves by default, to which the host adds `intercom`
+- The set of tool factories the genai-host entry serves; the tool host adds `intercom` itself
 
 Invariants:
-- A tool a role lists must come from a factory listed here, except `intercom`, whose message pool the host opens and closes
+- A tool a role file lists for the gigachad server must come from a factory listed here or be `intercom`: the server refuses a grant that names a tool it does not serve
 
 ## Directory
 
@@ -18,6 +20,7 @@ Invariants:
 ## Imports
 
 - [`genai-host/src/tools/browser.ts`](browser.ts.md)
+- [`genai-host/src/tools/childSessions.ts`](childSessions.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 - [`genai-host/src/tools/findings.ts`](findings.ts.md)
 - [`genai-host/src/tools/memory.ts`](memory.ts.md)
@@ -42,11 +45,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:19` |
+| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:20` |
 
 <a id="interface-TOOL_FACTORIES"></a>
 
-**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:19` · constant · ×1 files · ×1 uses
+**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_FACTORIES: readonly ToolFactory[]

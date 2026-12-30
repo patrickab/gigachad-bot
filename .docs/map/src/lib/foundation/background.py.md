@@ -32,7 +32,9 @@ Facts:
 - [`src/lib/machine_sync/usage_sync.py`](../machine_sync/usage_sync.py.md)
 - [`src/lib/model_access/usage_report.py`](../model_access/usage_report.py.md)
 - [`src/lib/previews/preview_cleanup.py`](../previews/preview_cleanup.py.md)
+- [`src/lib/threads/child_sessions.py`](../threads/child_sessions.py.md)
 - [`src/lib/threads/factory_sessions.py`](../threads/factory_sessions.py.md)
+- [`src/lib/threads/limit_resumes.py`](../threads/limit_resumes.py.md)
 - [`src/lib/threads/task_scheduler.py`](../threads/task_scheduler.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](../threads/workspace_follow_ups.py.md)
 
@@ -40,14 +42,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`repeat`](#interface-repeat) | function | ×3 | ×4 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
+| [`repeat`](#interface-repeat) | function | ×5 | ×6 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
+| [`FailureLog`](#interface-FailureLog) | class | ×2 | ×3 | Warns of a subject's failure once, until it changes or a success follows. | `src/lib/foundation/background.py:33-48` |
 | [`BackgroundJobs`](#interface-BackgroundJobs) | class | ×1 | ×2 | Coroutines that run until they are stopped together. | `src/lib/foundation/background.py:51-65` |
-| [`FailureLog`](#interface-FailureLog) | class | ×0 | ×0 | Warns of a subject's failure once, until it changes or a success follows. | `src/lib/foundation/background.py:33-48` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/foundation/background.py:12` |
 
 <a id="interface-repeat"></a>
 
-**`repeat`** · `src/lib/foundation/background.py:15-30` · function · ×3 files · ×4 uses
+**`repeat`** · `src/lib/foundation/background.py:15-30` · function · ×5 files · ×6 uses
 
 ```python
 async def repeat(
@@ -59,6 +61,16 @@ Run now and *every_seconds* after each run's end, until cancelled.
 
 A run that fails is logged with *failure_message*; the next one then comes after *retry_seconds*, if given.
 
+<a id="interface-FailureLog"></a>
+
+**`FailureLog`** · `src/lib/foundation/background.py:33-48` · class · ×2 files · ×3 uses
+
+```python
+class FailureLog
+```
+
+Warns of a subject's failure once, until it changes or a success follows.
+
 <a id="interface-BackgroundJobs"></a>
 
 **`BackgroundJobs`** · `src/lib/foundation/background.py:51-65` · class · ×1 files · ×2 uses
@@ -68,16 +80,6 @@ class BackgroundJobs
 ```
 
 Coroutines that run until they are stopped together.
-
-<a id="interface-FailureLog"></a>
-
-**`FailureLog`** · `src/lib/foundation/background.py:33-48` · class · ×0 files · ×0 uses
-
-```python
-class FailureLog
-```
-
-Warns of a subject's failure once, until it changes or a success follows.
 
 <a id="interface-log"></a>
 

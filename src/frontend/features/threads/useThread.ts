@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 import { useLoaded } from "@/hooks/useLoaded"
 import {
-  ApiError, answerThreadDialog, forkListedThread, interruptThread, putThreadModel,
+  ApiError, answerThreadDialog, interruptThread, putThreadModel,
   fetchThreadConfiguration, removeThreadTurn, runThreadCommand, sendToThread, steerThreadMessage, takeBackThreadMessage, liveThread, type LiveThread, type LiveThreadState,
-  type Capability, type CheckpointId, type Json, type ModelRef, type OutgoingImage, type RemoveTurnOptions, type SendMode, type ThreadSummary,
+  type Capability, type Json, type ModelRef, type OutgoingImage, type RemoveTurnOptions, type SendMode,
   type PendingMessage, type TakenBackMessage, type ThreadId, type TurnId,
 } from "@/lib/client"
 import { useHarnesses } from "./threadLists"
@@ -27,8 +27,6 @@ export interface ThreadActions {
   setModel: (model: ModelRef) => Promise<void>
   command: (name: string, args: string) => Promise<void>
   answerDialog: (dialogId: string, answer: Json) => Promise<void>
-  /** A new thread holding the transcript up to the checkpoint. */
-  fork: (checkpointId: CheckpointId) => Promise<ThreadSummary>
   /** Remove `turn` and every later turn; answers them, oldest first. The thread is up to date once it resolves. */
   removeTurn: (turn: TurnId, opts?: RemoveTurnOptions) => Promise<TurnId[]>
 }
@@ -73,7 +71,6 @@ function threadActions(threadId: string, live: LiveThread): ThreadActions {
     setModel: (model) => putThreadModel(threadId, model),
     command: (name, args) => runThreadCommand(threadId, name, args),
     answerDialog: (dialogId, answer) => answerThreadDialog(threadId, dialogId, answer),
-    fork: (checkpointId) => forkListedThread(threadId, checkpointId),
     removeTurn: async (turn, opts = {}) => {
       const droppedTurns = await removeThreadTurn(threadId, turn, opts)
       await live.reread() // the engine announces no removed items

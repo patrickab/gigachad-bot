@@ -25,6 +25,8 @@ Facts:
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/PreviewBody.tsx`](PreviewBody.tsx.md)
+- [`src/frontend/features/pi/previewPick.ts`](previewPick.ts.md)
+- [`src/frontend/hooks/useEscapeLayer.ts`](../../hooks/useEscapeLayer.ts.md)
 
 ## Imported by
 
@@ -34,13 +36,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PREVIEW_TAB_ID`](#interface-PREVIEW_TAB_ID) | constant | ×1 | ×4 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:10` |
-| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:30-36` |
-| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:15-28` |
+| [`PREVIEW_TAB_ID`](#interface-PREVIEW_TAB_ID) | constant | ×1 | ×4 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:13` |
+| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:53-59` |
+| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:18-51` |
 
 <a id="interface-PREVIEW_TAB_ID"></a>
 
-**`PREVIEW_TAB_ID`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:10` · constant · ×1 files · ×4 uses
+**`PREVIEW_TAB_ID`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:13` · constant · ×1 files · ×4 uses
 
 ```tsx
 export const PREVIEW_TAB_ID
@@ -48,7 +50,7 @@ export const PREVIEW_TAB_ID
 
 <a id="interface-PreviewTab"></a>
 
-**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:30-36` · function · ×1 files · ×1 uses
+**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:53-59` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PreviewTab(props: PanelProps)
@@ -56,7 +58,7 @@ export function PreviewTab(props: PanelProps)
 
 <a id="interface-ThreadPreviewPanel"></a>
 
-**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:15-28` · function · ×0 files · ×0 uses
+**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:18-51` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ThreadPreviewPanel({ preview, actions, pageRound, isShownAsApp }: PanelProps)

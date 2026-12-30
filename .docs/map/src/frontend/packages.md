@@ -83,8 +83,8 @@ Chats, agent threads, the editor and the factory screens all show model output. 
 | [`MermaidDiagram`](packages/chat-ui/src/MermaidDiagram.tsx.md#interface-MermaidDiagram) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/MermaidDiagram.tsx | `src/frontend/packages/chat-ui/src/index.ts:7` |
 | [`TextEdit`](packages/chat-ui/src/listEditing.ts.md#interface-TextEdit) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`TextEdit`](packages/chat-ui/src/listEditing.ts.md#interface-TextEdit) | interface | ×1 | ×1 | Replaces `from`-`to` with `insert`, the caret goes to `caret`. | `src/frontend/packages/chat-ui/src/listEditing.ts:8` |
-| [`TurnAction`](packages/chat-ui/src/Turn.tsx.md#interface-TurnAction) | function | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` |
-| [`TurnAction`](packages/chat-ui/src/Turn.tsx.md#interface-TurnAction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`TurnAction`](packages/chat-ui/src/Turn.tsx.md#interface-TurnAction) | function | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` |
+| [`TurnAction`](packages/chat-ui/src/Turn.tsx.md#interface-TurnAction) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`TurnHeader`](packages/chat-ui/src/Turn.tsx.md#interface-TurnHeader) | function | ×1 | ×1 | Header of a collapsed turn, a click expands it. | `src/frontend/packages/chat-ui/src/Turn.tsx:37-45` |
 | [`TurnHeader`](packages/chat-ui/src/Turn.tsx.md#interface-TurnHeader) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`TurnRegion`](packages/chat-ui/src/Turn.tsx.md#interface-TurnRegion) | function | ×1 | ×4 | Content and hover actions for one side of a turn. | `src/frontend/packages/chat-ui/src/Turn.tsx:77-115` |
@@ -311,7 +311,7 @@ export interface TextEdit
 
 Replaces `from`-`to` with `insert`, the caret goes to `caret`.
 
-**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` · function · ×1 files · ×1 uses
+**`TurnAction`** · `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TurnAction({ label, icon, onClick, tone }: {
@@ -323,7 +323,7 @@ export function TurnAction({ label, icon, onClick, tone }: {
 })
 ```
 
-**`TurnAction`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×1 uses
+**`TurnAction`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](packages/chat-ui/src/Turn.tsx.md#interface-TurnAction)
 

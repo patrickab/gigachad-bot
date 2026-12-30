@@ -34,6 +34,7 @@ Facts:
 ## Imported by
 
 - [`genai-host/src/tools/browser.ts`](browser.ts.md)
+- [`genai-host/src/tools/childSessions.ts`](childSessions.ts.md)
 - [`genai-host/src/tools/findings.ts`](findings.ts.md)
 - [`genai-host/src/tools/host.ts`](host.ts.md)
 - [`genai-host/src/tools/index.ts`](index.ts.md)
@@ -55,10 +56,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolFactory`](#interface-ToolFactory) | type | ×17 | ×17 |  | `genai-host/src/tools/deps.ts:56` |
+| [`ToolFactory`](#interface-ToolFactory) | type | ×18 | ×18 |  | `genai-host/src/tools/deps.ts:56` |
 | [`ToolDeps`](#interface-ToolDeps) | type | ×9 | ×12 |  | `genai-host/src/tools/deps.ts:6-32` |
-| [`answerUnlessRefused`](#interface-answerUnlessRefused) | function | ×5 | ×12 | The text `ask` answers; a refusal of the backend becomes the tool's error answer, anything else is thrown. | `genai-host/src/tools/deps.ts:61-68` |
-| [`refusal`](#interface-refusal) | constant | ×4 | ×24 |  | `genai-host/src/tools/deps.ts:58` |
+| [`answerUnlessRefused`](#interface-answerUnlessRefused) | function | ×6 | ×15 | The text `ask` answers; a refusal of the backend becomes the tool's error answer, anything else is thrown. | `genai-host/src/tools/deps.ts:61-68` |
+| [`refusal`](#interface-refusal) | constant | ×5 | ×26 |  | `genai-host/src/tools/deps.ts:58` |
 | [`AppThreadTool`](#interface-AppThreadTool) | type | ×2 | ×4 | A tool only threads started in the app may get, never a Pi running in a terminal. | `genai-host/src/tools/deps.ts:71` |
 | [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result. | `genai-host/src/tools/deps.ts:45` |
 | [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:47-54` |
@@ -67,7 +68,7 @@ Facts:
 
 <a id="interface-ToolFactory"></a>
 
-**`ToolFactory`** · `genai-host/src/tools/deps.ts:56` · type · ×17 files · ×17 uses
+**`ToolFactory`** · `genai-host/src/tools/deps.ts:56` · type · ×18 files · ×18 uses
 
 ```ts
 export type ToolFactory
@@ -83,7 +84,7 @@ export type ToolDeps
 
 <a id="interface-answerUnlessRefused"></a>
 
-**`answerUnlessRefused`** · `genai-host/src/tools/deps.ts:61-68` · function · ×5 files · ×12 uses
+**`answerUnlessRefused`** · `genai-host/src/tools/deps.ts:61-68` · function · ×6 files · ×15 uses
 
 ```ts
 export async function answerUnlessRefused(ask: () => Promise<string>): Promise<ToolResult>
@@ -93,7 +94,7 @@ The text `ask` answers; a refusal of the backend becomes the tool's error answer
 
 <a id="interface-refusal"></a>
 
-**`refusal`** · `genai-host/src/tools/deps.ts:58` · constant · ×4 files · ×24 uses
+**`refusal`** · `genai-host/src/tools/deps.ts:58` · constant · ×5 files · ×26 uses
 
 ```ts
 export const refusal

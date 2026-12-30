@@ -96,6 +96,13 @@ def owner_of(pool: ConnectionPool, thread_id: str) -> UUID:
     return row[0]
 
 
+def listed_of_everyone(pool: ConnectionPool) -> list[str]:
+    """Every user's threads that lists show, newest first."""
+    with pool.connection() as connection:
+        rows = connection.execute(f"SELECT thread_id FROM agent_threads WHERE true{_HIDDEN} ORDER BY created_at DESC").fetchall()
+    return [row[0] for row in rows]
+
+
 def side_questions_among(pool: ConnectionPool, thread_ids: list[str]) -> set[str]:
     """Those of *thread_ids* that are side questions, of any user."""
     with pool.connection() as connection:

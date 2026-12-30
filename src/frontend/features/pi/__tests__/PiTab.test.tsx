@@ -676,7 +676,7 @@ describe("PiTab", () => {
     const props = threadViewProps()
     expect(props.onShell).toBeTypeOf("function")
     expect(props.onSideQuestion).toBeTypeOf("function")
-    expect(props.turnActions?.onFork).toBeTypeOf("function")
+    expect(props.turnActions?.onRemoveFrom).toBeTypeOf("function")
     expect(props.turnActions?.onEdit).toBeTypeOf("function")
     expect(props.search?.scrollRef).toBeDefined()
     expect(props.aside).toBeDefined()
@@ -702,18 +702,6 @@ describe("PiTab", () => {
     expect(isFindingsOpen()).toBe(true)
     fireEvent.keyDown(document.body, { key: "i" })
     expect(isFindingsOpen()).toBe(false)
-  })
-
-  it("opens a forked turn's thread in the tab's place", async () => {
-    backend.threads.set("t4", { summary: threadSummary("t4"), items: [userItem("u1", "turn-1", "hello")] })
-    answerRoutes((path) => (path === "/threads/t4/fork" ? Response.json(threadSummary("t-fork")) : null))
-    const onViewChange = vi.fn()
-    render(<PiTab view={{ repo: "/w/repo", threadId: "t4" }} onViewChange={onViewChange} {...TAB_PROPS} />)
-    socket()
-    await waitFor(() => expect(bodiesOf("GET", "/threads/t4/items")).toHaveLength(1))
-
-    await act(() => threadViewProps().turnActions!.onFork!("cp-1"))
-    expect(onViewChange).toHaveBeenCalledWith({ repo: "/w/repo", threadId: "t-fork" })
   })
 
   it("opens a thread of an earlier engine with its subagent records, and shows no subagent list", async () => {

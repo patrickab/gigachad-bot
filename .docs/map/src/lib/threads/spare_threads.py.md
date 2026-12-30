@@ -50,6 +50,7 @@ Facts:
 - [`src/backend/routes/thread_workspace.py`](../../backend/routes/thread_workspace.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
+- [`src/lib/threads/child_sessions.py`](child_sessions.py.md)
 - [`src/lib/threads/decisions.py`](decisions.py.md)
 - [`src/lib/threads/task_scheduler.py`](task_scheduler.py.md)
 - [`src/lib/threads/thread_sends.py`](thread_sends.py.md)
@@ -65,10 +66,11 @@ Facts:
 | [`SLOTS_PER_SPARE`](#interface-SLOTS_PER_SPARE) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:49` |
 | [`StartPlace`](#interface-StartPlace) | class | ×0 | ×0 | What a new thread is asked for; '' stands for no branch or agent. The model may differ from its spare's. | `src/lib/threads/spare_threads.py:65-83` |
 | [`UPKEEP_SECONDS`](#interface-UPKEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:48` |
-| [`keep`](#interface-keep) | function | ×0 | ×0 | Have one up-to-date spare for each of the places used last, as many as the machine allows, and no other. | `src/lib/threads/spare_threads.py:273-291` |
-| [`keep_forever`](#interface-keep_forever) | function | ×0 | ×0 | Run `keep` again and again until cancelled, at once after a start in this worker. | `src/lib/threads/spare_threads.py:261-270` |
+| [`inject`](#interface-inject) | function | ×0 | ×0 | Give the thread's agent *text* where its next turn belongs; a running turn gets it between its steps. | `src/lib/threads/spare_threads.py:140-146` |
+| [`keep`](#interface-keep) | function | ×0 | ×0 | Have one up-to-date spare for each of the places used last, as many as the machine allows, and no other. | `src/lib/threads/spare_threads.py:282-300` |
+| [`keep_forever`](#interface-keep_forever) | function | ×0 | ×0 | Run `keep` again and again until cancelled, at once after a start in this worker. | `src/lib/threads/spare_threads.py:270-279` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:43` |
-| [`note_use`](#interface-note_use) | function | ×0 | ×0 | Count a message to the thread as use of the places in its workspace's repository. | `src/lib/threads/spare_threads.py:390-406` |
+| [`note_use`](#interface-note_use) | function | ×0 | ×0 | Count a message to the thread as use of the places in its workspace's repository. | `src/lib/threads/spare_threads.py:399-415` |
 | [`place_for_turn`](#interface-place_for_turn) | function | ×0 | ×0 | `thread_workspaces.place_for_turn`, which gives the spares up when the thread's next worktree finds no room. | `src/lib/threads/spare_threads.py:126-137` |
 | [`start_thread`](#interface-start_thread) | function | ×0 | ×0 | A new thread of the user in *cwd*: a spare that fits and else, or with a *title*, one started now. | `src/lib/threads/spare_threads.py:96-122` |
 
@@ -122,9 +124,19 @@ What a new thread is asked for; '' stands for no branch or agent. The model may 
 UPKEEP_SECONDS
 ```
 
+<a id="interface-inject"></a>
+
+**`inject`** · `src/lib/threads/spare_threads.py:140-146` · function · ×0 files · ×0 uses
+
+```python
+async def inject(pool: ConnectionPool, thread_id: str, text: str, summary: str) -> None
+```
+
+Give the thread's agent *text* where its next turn belongs; a running turn gets it between its steps.
+
 <a id="interface-keep"></a>
 
-**`keep`** · `src/lib/threads/spare_threads.py:273-291` · function · ×0 files · ×0 uses
+**`keep`** · `src/lib/threads/spare_threads.py:282-300` · function · ×0 files · ×0 uses
 
 ```python
 async def keep(pool: ConnectionPool) -> None
@@ -134,7 +146,7 @@ Have one up-to-date spare for each of the places used last, as many as the machi
 
 <a id="interface-keep_forever"></a>
 
-**`keep_forever`** · `src/lib/threads/spare_threads.py:261-270` · function · ×0 files · ×0 uses
+**`keep_forever`** · `src/lib/threads/spare_threads.py:270-279` · function · ×0 files · ×0 uses
 
 ```python
 async def keep_forever(pool: ConnectionPool) -> None
@@ -152,7 +164,7 @@ log
 
 <a id="interface-note_use"></a>
 
-**`note_use`** · `src/lib/threads/spare_threads.py:390-406` · function · ×0 files · ×0 uses
+**`note_use`** · `src/lib/threads/spare_threads.py:399-415` · function · ×0 files · ×0 uses
 
 ```python
 def note_use(pool: ConnectionPool, thread_id: str) -> None

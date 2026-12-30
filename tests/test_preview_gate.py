@@ -244,6 +244,35 @@ def test_preview_urls_move_onto_the_gate(monkeypatch):
     assert preview_runtime.through_gate("") == ""
 
 
+@pytest.mark.parametrize(
+    ("destination", "content_type", "has_picker"),
+    [("iframe", "text/html; charset=utf-8", True), ("document", "text/html", False), ("iframe", "application/pdf", False)],
+)
+def test_only_a_framed_page_gets_the_picker(monkeypatch, destination, content_type, has_picker):
+    page = b"<html><body>page</body></html>"
+    accepted: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        accepted.append(request.headers.get("accept-encoding"))
+        headers = {"content-type": content_type, "content-length": str(len(page))}
+        return httpx.Response(200, headers=headers, stream=httpx.ByteStream(page))
+
+    monkeypatch.setattr(preview_gate, "_transport", httpx.MockTransport(handler))
+
+    response = _request("GET", "/preview/8101/", TAILNET | {"sec-fetch-dest": destination, "accept-encoding": "gzip"})
+
+    assert response.content == page + (preview_gate._PICKER_TAG if has_picker else b"")
+    assert accepted == ["identity" if destination == "iframe" else "gzip"]
+
+
+def test_picker_script_needs_a_host_login(upstream):
+    without_login = {name: value for name, value in TAILNET.items() if name != "tailscale-user-login"}
+
+    assert _request("GET", preview_gate.PICKER_PATH, without_login).status_code == 403
+    assert "__" not in _request("GET", preview_gate.PICKER_PATH, TAILNET).text.replace("__reactFiber$", "")
+    assert upstream == []
+
+
 def test_copy_page_is_the_gates_own_and_names_the_apps_origins(upstream, monkeypatch):
     monkeypatch.setattr(preview_gate, "CORS_ORIGINS", ["https://app.example", "</script>"])
     navigation = TAILNET | {"sec-fetch-site": "cross-site", "sec-fetch-mode": "navigate"}

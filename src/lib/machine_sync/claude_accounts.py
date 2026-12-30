@@ -10,6 +10,7 @@ import asyncio
 from collections import Counter
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
+from functools import cached_property
 import logging
 import math
 import time
@@ -262,19 +263,53 @@ def _put_active(logins: dict[str, Any], login: dict[str, Any], name: str, active
     logins[CLAUDE] = login
 
 
+def _known_rests(pool: ConnectionPool) -> dict[str, datetime]:
+    with pool.connection() as connection:
+        return dict(
+            connection.execute("SELECT account, rests_until FROM claude_account_limits WHERE rests_until > now()").fetchall()
+        )
+
+
+def _session_windows(pool: ConnectionPool) -> dict[str, bool]:
+    """Whether each account Pi has used so far has a 5 h window."""
+    with pool.connection() as connection:
+        return dict(connection.execute("SELECT account, has_session_window FROM claude_account_limits").fetchall())
+
+
+def _note_limits(pool: ConnectionPool, active: str, rests_until: datetime | None) -> None:
+    has_session_window = provider_usage.has_window(CLAUDE, "5h")
+    with pool.connection() as connection:
+        connection.execute(
+            "INSERT INTO claude_account_limits VALUES (%s, %s, %s) ON CONFLICT (account) DO UPDATE"
+            " SET has_session_window = excluded.has_session_window, rests_until = excluded.rests_until",
+            (active, has_session_window, rests_until),
+        )
+
+
 class LimitWatch:
-    """Moves Pi to another account when the one it uses has reached its limit."""
+    """Moves Pi to another account when the one it uses has reached its limit.
+
+    Accounts with a 5 h window come first, since what is left of a window is lost at its reset; those with a weekly limit
+    alone fill the gaps, and Pi leaves them again once a 5 h window has reset.
+    """
 
     def __init__(self, pool: ConnectionPool, turn: RenewalTurn) -> None:
         self._pool = pool
         self._turn = turn
-        self._rests_until: dict[str, datetime] = {}
         self._failed_switches: Counter[str] = Counter()
         self._active: str | None = None
         self._active_chosen_at: datetime | None = None
         self._owners_choice_until: datetime | None = None
         # The accounts there were when all were found used up, and until when
         self._found: tuple[set[str | None], datetime] | None = None
+
+    @cached_property
+    def _rests_until(self) -> dict[str, datetime]:
+        """Until when each used-up account rests, kept over a restart.
+
+        Read at the first look: a process that waits to take over would else start with what held when it started.
+        """
+        return _known_rests(self._pool)
 
     def look(self, is_asked: bool = False) -> datetime | None:
         """Switch if the account in use is used up and another one may have room; else change nothing.
@@ -327,29 +362,53 @@ class LimitWatch:
             self._active, self._active_chosen_at = held.active, chosen_at
             if not is_used_up:
                 self._rests_until.pop(held.active, None)
-        if not is_used_up or held.active is None:
+                _note_limits(self._pool, held.active, rests_until=None)
+        if held.active is None:
             return None
-        candidates = [name for name in held.others if self._rests_until.get(name, now) <= now]
+        has_session_window = _session_windows(self._pool)
+        rested = [name for name in held.others if self._rests_until.get(name, now) <= now]
+        # An account never used counts as one with a 5 h window: using it tells
+        candidates = sorted(rested, key=lambda name: not has_session_window.get(name, True))
         if candidates and self._owners_choice_until is not None and now < self._owners_choice_until:
+            return None
+        if not is_used_up:
+            if not has_session_window.get(held.active, True):
+                self._return_to_session_window(held.active, [name for name in candidates if has_session_window.get(name)], now)
             return None
         # The first answer may be up to a minute old
         used_up_until = provider_usage.used_up_until(CLAUDE, refresh=True)
         if used_up_until is None:
             return None
         self._rests_until[held.active] = used_up_until
+        _note_limits(self._pool, held.active, rests_until=used_up_until)
+        chosen = self._switch_to_first(candidates, held.active, now)
+        if chosen is not None:
+            log.warning("Claude account %s is used up until %s, Pi now uses %s", held.active, used_up_until, chosen)
+            # It may be used up too. Ends, since every account left this way rests
+            return self._leave_used_up(is_asked=True)
+        return min([used_up_until, *(self._rests_until[name] for name in held.others)])
+
+    def _return_to_session_window(self, active: str, candidates: list[str], now: datetime) -> None:
+        chosen = self._switch_to_first(candidates, active, now)
+        if chosen is None:
+            return
+        log.info("The 5 h window of Claude account %s has reset, Pi uses it again instead of %s", chosen, active)
+        # Its week may be used up, or its window by another device: then the look moves on
+        self._leave_used_up(is_asked=True)
+
+    def _switch_to_first(self, candidates: list[str], active: str, now: datetime) -> str | None:
+        """Switch from *active* to the first of *candidates* whose login still works; None when none does."""
         for name in candidates:
             try:
                 switch(self._pool, name)
             except (AccountRefused, AccountUnknown) as error:
-                log.warning("Claude account %s cannot replace the used-up %s: %s", name, held.active, error)
+                log.warning("Claude account %s cannot replace %s: %s", name, active, error)
                 self._rest_after_failure(name, now)
                 continue
             self._active, self._active_chosen_at = name, active_chosen_at(self._pool)
             self._failed_switches.pop(name, None)
-            log.warning("Claude account %s is used up until %s, Pi now uses %s", held.active, used_up_until, name)
-            # It may be used up too. Ends, since every account left this way rests
-            return self._leave_used_up(is_asked=True)
-        return min([used_up_until, *(self._rests_until[name] for name in held.others)])
+            return name
+        return None
 
     def _is_changed_by_owner(self, active: str, chosen_at: datetime | None) -> bool:
         """Whether someone else changed the account in use since the last look; not when it only got its name."""

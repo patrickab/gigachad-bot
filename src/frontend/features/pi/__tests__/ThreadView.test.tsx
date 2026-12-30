@@ -296,7 +296,7 @@ describe("ThreadView", () => {
   describe("a rejected turn action", () => {
     const settledTurn = (): ThreadItem[] => [
       { kind: "user", itemId: "u1", text: "Summarize the paper", images: [], contextLabels: [] },
-      { kind: "assistant", itemId: "a1", text: "The paper studies frogs.", checkpointId: "c1" },
+      { kind: "assistant", itemId: "a1", text: "The paper studies frogs." },
     ] as ThreadItem[]
 
     function editPrompt(text: string) {
@@ -345,14 +345,18 @@ describe("ThreadView", () => {
       expect(draftText(composerEditor())).toBe("my draft")
     })
 
-    it("shows a failed fork and leaves the draft empty", async () => {
-      fake.items = settledTurn()
-      const onFork = vi.fn(async () => { throw new Error("Could not fork") })
-      render(<ThreadView threadId="t1" cwd="/work/pdf" turnActions={{ onFork }} />)
+    it("shows a failed way back and leaves the draft empty", async () => {
+      const laterPrompt: ThreadItem = { kind: "user", itemId: "u2", turnId: "turn-2", text: "And the toads?", images: [], contextLabels: [] }
+      fake.items = [...settledTurn(), laterPrompt]
+      const onRemoveFrom = vi.fn(async () => { throw new Error("Could not go back") })
+      render(<ThreadView threadId="t1" cwd="/work/pdf" turnActions={{ onRemoveFrom }} />)
 
-      fireEvent.click(screen.getByRole("button", { name: "Branch session from this point" }))
+      const header = screen.queryByRole("button", { name: "Summarize the paper" })
+      if (header) fireEvent.click(header)
+      fireEvent.click(screen.getByRole("button", { name: "Go back to this point" }))
+      fireEvent.click(screen.getByRole("button", { name: "Remove" }))
 
-      expect(await screen.findByText("Could not fork")).toBeTruthy()
+      expect(await screen.findByText("Could not go back")).toBeTruthy()
       expect(draftText(composerEditor())).toBe("")
     })
   })

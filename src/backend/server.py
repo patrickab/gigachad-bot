@@ -81,7 +81,16 @@ from lib.previews import preview_cleanup
 from lib.storage.data_store import NameTaken, StorageConflictError
 from lib.storage.db_schema import database_url, upgrade
 from lib.storage.postgres_pool import close_postgres_pool, get_postgres_pool
-from lib.threads import engine, factory_sessions, repository_index, spare_threads, task_scheduler, workspace_follow_ups
+from lib.threads import (
+    child_sessions,
+    engine,
+    factory_sessions,
+    limit_resumes,
+    repository_index,
+    spare_threads,
+    task_scheduler,
+    workspace_follow_ups,
+)
 
 log = logging.getLogger(__name__)
 
@@ -137,6 +146,8 @@ def start_background_jobs() -> BackgroundJobs:
     jobs.start("factory-session-sweep", factory_sessions.sweep_forever(pool))
     jobs.start("workspace-follow-ups", workspace_follow_ups.carry_on_forever(pool))
     jobs.start("task-scheduler", task_scheduler.run_forever(pool, fires_due=not is_preview()))
+    jobs.start("child-sessions", child_sessions.run_forever(pool))
+    jobs.start("limit-resumes", limit_resumes.run_forever(pool))
     if not is_preview():
         # They act on the user's real previews, plans and repositories, or measure the whole machine
         jobs.start("preview-cleanup", preview_cleanup.clean_up_forever())

@@ -190,9 +190,9 @@ describe("a Pi tab while its answer streams", () => {
 describe("a transcript's settled turns", () => {
   const AT = "2026-01-01T00:00:00Z"
   const fileLinks = { base: "/w/repo", open: noop }
-  const turnActions = { onFork: noop, onEdit: noop }
-  const prompt = (index: number): ThreadItem => ({ kind: "user", itemId: `u${index}`, text: `Prompt ${index}`, images: [], contextLabels: [] })
-  const answer = (index: number, checkpointId?: string): ThreadItem => ({ kind: "assistant", itemId: `a${index}`, text: `Answer ${index}`, checkpointId })
+  const turnActions = { onRemoveFrom: noop, onEdit: noop }
+  const prompt = (index: number): ThreadItem => ({ kind: "user", itemId: `u${index}`, turnId: `turn-${index}`, text: `Prompt ${index}`, images: [], contextLabels: [] })
+  const answer = (index: number): ThreadItem => ({ kind: "assistant", itemId: `a${index}`, text: `Answer ${index}` })
   const readCall: ThreadItem = { kind: "toolCall", itemId: "call-1", callId: "c1", toolName: "read", args: { path: "notes.md" } }
   const readResult = { content: "notes", isError: false, images: [] }
   const uiPart = (content: string): ThreadItem => ({ kind: "uiPart", itemId: "ui-part:0", callId: "part-0", tool: "unknown-tool", at: AT, content })
@@ -202,17 +202,12 @@ describe("a transcript's settled turns", () => {
   )
   const turnElement = (key: string) => document.querySelector<HTMLElement>(`[data-turn-key="${key}"]`)
   const hasAction = (key: string, name: string) => within(turnElement(key)!).queryByRole("button", { name }) !== null
-  const hasForkAndEdit = (key: string) => [hasAction(key, "Branch session from this point"), hasAction(key, "Edit message")]
+  const hasGoBackAndEdit = (key: string) => [hasAction(key, "Go back to this point"), hasAction(key, "Edit message")]
   const openTurn = (label: string) => fireEvent.click(screen.getByRole("button", { name: label }))
 
   const firstTurn = [prompt(0), readCall, uiPart("old part"), answer(0)]
   const secondTurn = [prompt(1), answer(1)]
   it.each<{ change: string; items: ThreadItem[]; isApplied: () => boolean }>([
-    {
-      change: "a checkpoint, by its fork action",
-      items: [prompt(0), readCall, uiPart("old part"), answer(0, "checkpoint-0"), ...secondTurn],
-      isApplied: () => hasAction("u0", "Branch session from this point"),
-    },
     {
       change: "a late tool result",
       items: [prompt(0), { ...readCall, result: readResult }, uiPart("old part"), answer(0), ...secondTurn],
@@ -247,30 +242,30 @@ describe("a transcript's settled turns", () => {
     expect(isApplied()).toBe(true)
   })
 
-  it("offer fork and edit, the last turn once its run ended", () => {
-    const settled = [prompt(0), answer(0, "checkpoint-0"), prompt(1)]
+  it("offer edit once their run ended, and the way back while a turn follows", () => {
+    const settled = [prompt(0), answer(0), prompt(1)]
     const { rerender } = render(view({ items: settled, streaming: answer(1), status: "running" }))
     openTurn("Prompt 0")
-    expect(hasForkAndEdit("u0")).toEqual([true, true])
-    expect(hasForkAndEdit("u1")).toEqual([false, false])
+    expect(hasGoBackAndEdit("u0")).toEqual([true, true])
+    expect(hasGoBackAndEdit("u1")).toEqual([false, false])
 
-    const ended = [...settled, answer(1, "checkpoint-1")]
+    const ended = [...settled, answer(1)]
     rerender(view({ items: ended, status: "running" }))
-    expect(hasForkAndEdit("u1")).toEqual([false, false])
+    expect(hasGoBackAndEdit("u1")).toEqual([false, false])
 
     rerender(view({ items: ended }))
-    expect(hasForkAndEdit("u1")).toEqual([true, true])
+    expect(hasGoBackAndEdit("u1")).toEqual([false, true])
   })
 
   it("stay settled and keep their keys when a new prompt runs, whose turns an edit then counts", () => {
-    const items: ThreadItem[] = [{ kind: "notice", itemId: "n0", level: "info", text: "Welcome" }, prompt(0), answer(0, "checkpoint-0"), prompt(1), answer(1, "checkpoint-1")]
+    const items: ThreadItem[] = [{ kind: "notice", itemId: "n0", level: "info", text: "Welcome" }, prompt(0), answer(0), prompt(1), answer(1)]
     const { rerender } = render(view({ items }))
     openTurn("Prompt 0")
 
     rerender(view({ items: [...items, prompt(2)], status: "running" }))
     const turnKeys = [...document.querySelectorAll("[data-turn-key]")].map((turn) => turn.getAttribute("data-turn-key"))
     expect(turnKeys).toEqual(["before-n0", "u0", "u1", "u2"])
-    expect(hasForkAndEdit("u0")).toEqual([true, true])
+    expect(hasGoBackAndEdit("u0")).toEqual([true, true])
     expect(hasAction("u2", "Edit message")).toBe(false)
 
     fireEvent.click(within(turnElement("u0")!).getByRole("button", { name: "Edit message" }))

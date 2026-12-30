@@ -13,6 +13,7 @@ Consumes:
 Provides:
 - The `/factory` command, split by verb between the supervisor's and the task's session
 - The `factory` tool and the card rendering for both kinds of session
+- The supervisor part, built at load for every session, which registers `spawn_subagent`
 - A mark that this process uses the release it loaded the extension from, which keeps promotions from deleting it
 
 Invariants:
@@ -31,7 +32,7 @@ Facts:
 - The skill call must be recognised both as typed and as the expanded `<skill name=...>` block, the form gigachad sends
 - After the skill call the tools stay visible for the rest of the session
 - `message_end` is handled for both kinds of session: it replaces a pool message the session holds already with a short note
-- The task session is imported only for a session with a task, a `/factory` task verb or a scout or explainer started by the session, and the real `map_read` with the skill call: a static import of either makes every session of the user load most of the factory at its start
+- The task session is imported only for a session with a task, a `/factory` task verb or a scout started by the session, and the real `map_read` with the skill call: a static import of either makes every session of the user load most of the factory at its start
 - The skill call's `input` handler resolves only once the tools are registered, so the turn it starts has them; when that fails, the next skill call tries again
 - Pi loads the extension by its real path, so a relative import made later reaches the same release and the same module instances
 
