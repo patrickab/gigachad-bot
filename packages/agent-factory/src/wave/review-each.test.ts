@@ -37,6 +37,7 @@ import { BRANCH, branchFolder, caseDir, commit, eachWave, REVIEWER, sessionPath,
 import { type TaskStates } from "./wave-tasks.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { readRunFacts } from "../base/run-facts.ts";
+import { readMapUse } from "../agents/map-use.ts";
 import { handOverEntry } from "../task/core-test-kit.ts";
 import { agentSessionIds, readAgentRecords, sessionThread } from "../agents/agent-runs.ts";
 import { fakePiPrompt, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -132,6 +133,15 @@ describe("review per task", () => {
     // Every task done: the wave then reviews and merges as before.
     expect((await readWave(WAVE())).fold.stage).toBe("merged");
   }, 30_000);
+
+  test("the reviewer of a single task records its delivered views under that task's reviewer session, not the wave's", async () => {
+    standInReviewer();
+    await eachWave(["a"]);
+    expect(await reviewTaskA()).toBe(true);
+    const deliveries = (await readMapUse(null)).filter((use) => use.kind === "delivered" && use.run === WAVE());
+    expect(deliveries.length).toBeGreaterThan(0);
+    expect(deliveries).toEqual(deliveries.map(() => expect.objectContaining({ role: "reviewer", session: taskId(1) })));
+  });
 
   test("a task's review keeps the tree it judged by its ref", async () => {
     standInReviewer();

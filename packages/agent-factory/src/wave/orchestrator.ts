@@ -1,7 +1,7 @@
 /**
  * A wave's orchestrator: turns the wave's goal into its contracts and tasks. One session per orchestrated wave, stored in the
  * wave's own directory (`orchestratorHome`), with the map of its goal (`goalMap`): the index of directories ends its system
- * prompt, views of the goal's directories, some of them short, go into the brief; resumed for every turn on that wave. The
+ * prompt, views of the goal's directories, some of them reduced, go into the brief; resumed for every turn on that wave. The
  * wave's runner calls its turns one after another; the sessions of a plan's waves run side by side, each turn in a reading folder
  * of its own at the tip of the wave's central branch as the turn starts (detached), released at the turn's end.
  * - Launched like the reviewer (`withRoleSlot`, `runRoleChild`): its tools are the role's (`agents/agent-roles.ts`), its values name
@@ -235,7 +235,7 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
   const header = [
     `# Wave ${fold.tag}: ${fold.title}`,
     "",
-    `The code is in ${folder} (the wave's central branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: views of your goal's directories follow the goal, some of them short (\`map_read\` gives a directory's files and interfaces).`,
+    `The code is in ${folder} (the wave's central branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: views of your goal's directories follow the goal, some of them reduced (\`map_read\` gives a directory's files and interfaces).`,
     ...(await waveContractLines(fold)),
     ...upstreamLines(fold, earlierWaves),
   ];
@@ -611,7 +611,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
       const run = await runRecorded(fold, turn, turn.kind === "changelog" ? { ...launch, skipsResetWait: true } : launch);
       // The index in the system prompt delivers no directory; only an orchestrating turn's brief holds the goal's views.
       const briefViews = turn.kind === "orchestrate" ? map.delivered : [];
-      await recordMapUse(fold.plan, deliveredUses(briefViews, "orchestrator", sessionId));
+      await recordMapUse(fold.plan, deliveredUses(briefViews, { role: "orchestrator", session: sessionId, run: fold.id }));
       return run;
     });
     if (run === null || run.end.kind === "cancelled" || deps.cancelled()) return null;

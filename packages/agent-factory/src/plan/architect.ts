@@ -122,10 +122,10 @@ async function contractsSection(store: string): Promise<string[]> {
   return texts.flat();
 }
 
-/** The architect's brief in `worktree`; the overviews its map holds are recorded for the session `sessionId`. */
+/** The architect's brief in `worktree`; the views its map holds are recorded for the session `sessionId`. */
 async function architectBrief(input: ArchitectInput, worktree: string, sessionId: string): Promise<ComposedPrompt> {
   const map = await goalMap(worktree, input.planDocument);
-  await recordMapUse(input.plan, deliveredUses(map.delivered, "architect", sessionId));
+  await recordMapUse(input.plan, deliveredUses(map.delivered, { role: "architect", session: sessionId, run: input.plan }));
   const context = await compose("architect", {
     root: worktree,
     ...map.inputs,

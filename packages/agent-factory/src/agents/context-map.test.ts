@@ -43,7 +43,7 @@ async function mapRepo(): Promise<string> {
   return repo;
 }
 
-test("taskMap: the index of directories only and the description views of the task's directories, a new folder's file maps to its parent, none = the root", async () => {
+test("taskMap: the index of directories only and the reduced views of the task's directories, a new folder's file maps to its parent, none = the root", async () => {
   const repo = await mapRepo();
 
   const filesTask = await taskMap(repo, ["src/pi/b.ts", "src/a.ts"]);
@@ -51,20 +51,21 @@ test("taskMap: the index of directories only and the description views of the ta
   expect(filesTask.inputs.mapIndex).not.toContain("b.ts");
   expect(filesTask.inputs.mapViews).toContain("PI-OVERVIEW");
   expect(filesTask.inputs.mapViews).toContain("SRC-OVERVIEW");
-  expect(filesTask.inputs.mapViews).not.toContain("ROOT-OVERVIEW");
+  expect(filesTask.inputs.mapViews).toContain("What src/pi/ is for.");
+  for (const absent of ["ROOT-OVERVIEW", "b.ts", "Imports from"]) expect(filesTask.inputs.mapViews).not.toContain(absent);
   expect(filesTask.delivered).toEqual([
-    { directory: "src/pi", overview: "current" },
-    { directory: "src", overview: "stale" },
+    { target: "directory", path: "src/pi", level: "reduced", state: "current" },
+    { target: "directory", path: "src", level: "reduced", state: "stale" },
   ]);
 
   const newFolderTask = await taskMap(repo, ["src/fresh/x.ts", "lib/"]);
   expect(newFolderTask.delivered).toEqual([
-    { directory: "src", overview: "stale" },
-    { directory: "lib", overview: "none" },
+    { target: "directory", path: "src", level: "reduced", state: "stale" },
+    { target: "directory", path: "lib", level: "reduced", state: "none" },
   ]);
 
   const rootTask = await taskMap(repo, []);
-  expect(rootTask.delivered).toEqual([{ directory: "", overview: "current" }]);
+  expect(rootTask.delivered).toEqual([{ target: "directory", path: "", level: "reduced", state: "current" }]);
   expect(rootTask.inputs.mapViews).toContain("ROOT-OVERVIEW");
 });
 
@@ -78,9 +79,9 @@ test("goalMap, the map of orchestrator and architect: the index of directories o
   expect(map.inputs.mapIndex).not.toContain("b.ts");
   expect(map.inputs.mapIndex).not.toContain("c.ts");
   expect(map.delivered).toEqual([
-    { directory: "src/pi", overview: "current" },
-    { directory: "lib", overview: "none" },
-    { directory: "src", overview: "stale" },
+    { target: "directory", path: "src/pi", level: "full", state: "current" },
+    { target: "directory", path: "lib", level: "full", state: "none" },
+    { target: "directory", path: "src", level: "full", state: "stale" },
   ]);
   const views = map.inputs.mapViews ?? "";
   expect(views.indexOf("PI-OVERVIEW")).toBeLessThan(views.indexOf("SRC-OVERVIEW"));
@@ -100,7 +101,7 @@ async function findingLog(repo: string, evidenceFiles: string[], name = "audit")
 }
 
 const deliveredDirectories = async (repo: string, goal: string): Promise<string[]> =>
-  (await goalMap(repo, goal)).delivered.map(({ directory }) => directory);
+  (await goalMap(repo, goal)).delivered.map(({ path }) => path);
 
 test("goalMap of a goal that names findings: the directories named outside Constraints, then those of their evidence, most findings first", async () => {
   const repo = await mapRepo();
@@ -157,13 +158,16 @@ test("goalMap of a goal with findings cuts the views at the first that passes th
   expect(await deliveredDirectories(repo, `Findings 1 2 3 4 5 6 7 of ${log}`)).toEqual(long.slice(0, 5));
 });
 
-test("goalMap of a goal without findings: full views of the directories named outside Constraints, short ones of those only Constraints names", async () => {
+test("goalMap of a goal without findings: full views of the directories named outside Constraints, reduced ones of those only Constraints names", async () => {
   const repo = await mapRepo();
   const goal = "## Constraints\nKeep lib/ as it is.\n## Work\nChange src/pi/.";
 
   const map = await goalMap(repo, goal);
 
-  expect(map.delivered.map(({ directory }) => directory)).toEqual(["src/pi", "lib"]);
+  expect(map.delivered.map(({ path, level }) => [path, level])).toEqual([
+    ["src/pi", "full"],
+    ["lib", "reduced"],
+  ]);
   expect(map.inputs.mapViews).toContain("b.ts");
   expect(map.inputs.mapViews).not.toContain("c.ts");
 });
@@ -176,7 +180,7 @@ test("goalMap with a finding log that cannot be read keeps the index and the vie
   const map = await goalMap(repo, `Fix finding-1 of ${log} in src/pi/.`);
 
   expect(map.inputs.mapIndex).toContain("pi/");
-  expect(map.delivered.map(({ directory }) => directory)).toEqual(["src/pi"]);
+  expect(map.delivered.map(({ path }) => path)).toEqual(["src/pi"]);
   expect(map.inputs.mapViews).toContain("b.ts");
 });
 

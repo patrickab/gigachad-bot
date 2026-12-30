@@ -96,7 +96,7 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
-| **map** | The repository's directory overviews and per-file notes, read with `map_read`. Scouts and documenters write it; the pages a wave's own change made stale are updated by scouts the runner sends when the review begins, which nothing waits for. What they do not reach stays marked stale |
+| **map** | The repository's directory overviews and per-file notes, read with `map_read`, by path or folder ID, at a level of detail the reader chooses for each call. Scouts and documenters write it; the pages a wave's own change made stale are updated by scouts the runner sends when the review begins, which nothing waits for. What they do not reach stays marked stale |
 | **scout** | A read-only agent answering a task from the map and code, started with `spawn_subagent` (action `scouts.start`) as type `scout`. Whoever starts it may pick `tier` `mini` (lookups), `small` (answers that need judgement) or `big` (hard reasoning over much code), else the `scout` role's tier; `params.form` sets the form of its report, else the usual sections |
 | **explainer** | The job that checks and explains reported findings. It is no role: its agent is a scout that writes nothing to the map ([Explaining findings](#explaining-findings)) |
 | **subagent type** | What `spawn_subagent` starts, taking one task and returning one report: `scout`, the only type. Defined in `src/agents/subagents.ts`; a new type is a new definition |
@@ -311,6 +311,7 @@ A task whose thread is gone, or that ran before threads existed, goes on in a ne
 | `<home>/core-budget/` | the core budget's bookings, held and waiting, and the recorded sizes of commands |
 | `<home>/gate-progress/<id>.json` | how far the gates of a running landing (workspace id) or full run (proof id) are; removed at its end, what a killed run left after a week |
 | `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events, orchestrator turns, hand-overs; `machine/` the machine facts (below) |
+| `<home>/map-use/<UTC day>.jsonl` | which agent was given, read or wrote which part of the repository map, for work without a plan store; a plan's lies in its store as `run/map-use.jsonl` (`src/agents/map-use.ts`) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/landing.json` | only while a plan's landing is unfinished: the commit the target moves to and its goal commits (`goalCommits`: which holds which waves), by which a later call finishes it |

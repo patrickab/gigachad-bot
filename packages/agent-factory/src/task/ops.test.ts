@@ -23,6 +23,8 @@ import { type Task } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
+import { readMapUse } from "../agents/map-use.ts";
+import { readToolFailures } from "../agents/tool-failures.ts";
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
@@ -136,6 +138,30 @@ describe("startTask", () => {
     const firstParts = launch!.parts.slice(1);
     expect(firstParts.every((part) => !part.stable)).toBe(true);
     expect(firstParts.map((part) => part.text).join("\n\n")).toBe(pi.userMessages[0]!);
+  });
+
+  test("a coder's delivered views are recorded with its task as run; with an unreadable task record the coder still starts and the failure is reported", async () => {
+    const start = async (session: string, taskRecord: OpsDeps["taskRecord"]) => {
+      const worktree = join(scratch, `wt-${counter}-${session}`);
+      git(repo, "worktree", "add", "--quiet", "-b", session, worktree, "main");
+      const pi = fake(worktree);
+      pi.deps.sessionId = () => session;
+      pi.deps.taskRecord = taskRecord;
+      expect(await startTask(pi.deps, payload())).toEqual({ ok: true });
+      expect(pi.userMessages).toHaveLength(1);
+    };
+    const deliveriesOf = async (session: string) => (await readMapUse(null)).filter((use) => use.session === session);
+
+    await start("readable", async () => ({ id: "task-1" }) as TaskRecord);
+    await start("unreadable", async () => {
+      throw new Error("broken task record");
+    });
+
+    const recorded = await deliveriesOf("readable");
+    expect(recorded.length).toBeGreaterThan(0);
+    expect(recorded).toEqual(recorded.map(() => expect.objectContaining({ kind: "delivered", role: "coder", run: "task-1" })));
+    expect(await deliveriesOf("unreadable")).toEqual([]);
+    expect(await readToolFailures(null)).toContainEqual(expect.objectContaining({ tool: "map-use", action: "delivered", error: "broken task record" }));
   });
 });
 

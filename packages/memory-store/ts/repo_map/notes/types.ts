@@ -131,6 +131,8 @@ export interface FileInterface {
 
 export interface DirectoryView {
   path: DirectoryPath;
+  /** Its folder ID in the read's tree (`folder-ids.ts`); never stored. */
+  id: string;
   overview: Overview | null;
 }
 

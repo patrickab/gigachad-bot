@@ -15,7 +15,7 @@ const UNKNOWN_SCOUT_CODE = "not_found";
 /** What one scout is asked for. `task` says nothing of the form of a typed answer, `answer` is that answer's contract. */
 export type ScoutRequest = { task: string; answer?: AgentContract<unknown> } & (
   | { tier?: undefined; writes?: string[] }
-  // A scout that judges findings: it writes nothing to the map and reports in full
+  // A scout that judges findings: it writes nothing to the map, its answer holds the outcomes
   | { tier: "big" }
 );
 

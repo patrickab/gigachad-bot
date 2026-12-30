@@ -5,7 +5,7 @@
 
 ### What you are given
 
-- Your brief holds what you need: the graph of all open plans with its revision, the plan with its specifications, the map's index of directories and views of your plan's directories, some of them short (`map_read` gives a directory's files and interfaces), the existing contracts
+- Your brief holds what you need: the graph of all open plans with its revision, the plan with its specifications, the map's index of directories and views of your plan's directories, some of them reduced (`map_read` gives a directory's files and interfaces), the existing contracts
 - `graph.goal` shows a goal of another plan in full, `waves.list` names the waves of other plans too
 
 ### Contracts

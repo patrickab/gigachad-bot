@@ -213,12 +213,19 @@ test("plans.report and run/report.md answer the plan's map use: log counts, cite
   expect("map" in ((await callAction("plans.report", { plan: store })) as object)).toBe(false);
   expect(await readMapReport(store)).toBeNull();
 
-  const page = (kind: "delivered" | "read", directory: string, overview: "current" | "stale" | "none"): MapUse => ({ kind, role: "coder", session: "s", directory, overview });
+  const page = (kind: "delivered" | "read", path: string, state: "current" | "stale" | "none"): MapUse => ({ kind, role: "coder", session: "s", run: "t", target: "directory", path, level: "full", state });
+  // Named in the decision with a slash after it, as a directory is: a file view must not count as a cited page either.
+  const fileViews = (["delivered", "read"] as const).map((kind): MapUse => ({ kind, role: "coder", session: "s", run: "t", target: "file", path: "docs/guide", level: "reduced", state: "current" }));
+  // A test directory has no page and no state: read or named in the decision, it counts for nothing.
+  const testDirectoryRead: MapUse = { kind: "read", role: "coder", session: "s", run: "t", target: "directory", path: "docs/guide", level: "reduced", state: null };
+  await recordMapUse(store, [...fileViews, testDirectoryRead]);
+  expect("map" in ((await callAction("plans.report", { plan: store })) as object)).toBe(false);
+
   const write = (outcome: "confirm" | "replace" | "refused"): MapUse => ({ kind: "write", role: "coder", session: "s", author: "t", directory: "src", outcome });
   // The root's path plus `/` is in every decision naming a directory: it must never count as cited.
   const uses = [page("delivered", "", "current"), page("delivered", "src", "current"), page("delivered", "src/pi", "stale"), page("delivered", "scripts", "none"), page("read", "docs", "stale"), write("confirm"), write("replace"), write("replace"), write("refused")];
   await recordMapUse(store, uses);
-  const decisionsFact = { op: "add", path: "decisions", description: "d", text: decisionsFactText([{ key: "docs", decision: "keep docs/ apart", reason: "why" }]) };
+  const decisionsFact = { op: "add", path: "decisions", description: "d", text: decisionsFactText([{ key: "docs", decision: "keep docs/ and docs/guide/ apart", reason: "why" }]) };
   await writePlanContract(store, waveContractName("plan/w1"), decisionsFact);
   const home = orchestratorHome(orchestrated);
   const read = (path: string) => ({ type: "toolCall", name: "read", arguments: { path } });

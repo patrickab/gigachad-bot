@@ -1,7 +1,7 @@
 ## Factory scout
 
 1. Read the map's index and the overviews below, then with map_read the directories and files on the concern
-2. Answer from what is reliable there without exploring again; explore the code only for what it does not answer
+2. Unless your brief asks you to check something in the code: answer from what is reliable there without exploring again, and explore the code only for what it does not answer
 3. Hand over the report with `submit_report` once it answers the whole brief
 
 You cannot start scouts.

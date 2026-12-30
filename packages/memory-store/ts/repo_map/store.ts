@@ -3,7 +3,7 @@
  * one, and reads and appends to the logs in it.
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { createMemoryStore, defaultRoot, ifMissing, isMemoryStore, isRecord, MemoryStoreError, writeAtomic, type Action, type Field, type Item, type Log } from "../plugin-kit.ts";
 import { recordFileRead } from "./file-reads.ts";
 import { GitCommandError, primaryCheckoutDir, repoStoreName } from "./git.ts";
@@ -11,6 +11,8 @@ import { RepoMapError, type StoreOptions } from "./types.ts";
 
 // The leading dot keeps the record out of memory-store's listings
 const CHECKOUT_RECORD_FILE = ".repo-map-checkout.json";
+/** The extension of every log of notes and overviews. */
+export const LOG_EXTENSION = ".jsonl";
 const STORE_DIRECTORY_MODE = 0o700;
 const CHECKOUT_RECORD_MODE = 0o600;
 
@@ -104,6 +106,19 @@ async function isPrimaryCheckout(checkoutDir: string): Promise<boolean> {
 export async function prepareStoreForAppend(store: ResolvedStore): Promise<void> {
   if (await isMemoryStore(store.directory)) return;
   await createMemoryStore(store.store, [], { root: store.root });
+}
+
+/** The names of the logs in and below `logsDirectory` of the store: their POSIX paths below it, without the extension. */
+export async function storeLogNames(store: ResolvedStore, logsDirectory: string): Promise<string[]> {
+  const directory = join(store.directory, logsDirectory);
+  recordFileRead(directory);
+  const entries = await ifMissing(readdir(directory, { recursive: true, withFileTypes: true }), []);
+  const subdirectories = entries.filter((entry) => entry.isDirectory());
+  for (const subdirectory of subdirectories) recordFileRead(join(subdirectory.parentPath, subdirectory.name));
+  const logEntries = entries.filter((entry) => entry.isFile() && entry.name.endsWith(LOG_EXTENSION));
+  return logEntries
+    .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join("/"))
+    .map((logPath) => logPath.slice(0, -LOG_EXTENSION.length));
 }
 
 /** The items of a store log, none for a missing file; throws `store_malformed` naming file and line for a damaged one. */

@@ -31,8 +31,8 @@ import { coderFirstMessage, refusesDone, storedStartPayload } from "./launch.ts"
 import { contextPart, recordContext } from "../agents/agent-contexts.ts";
 import { deliveredUses } from "../agents/context-map.ts";
 import { factParts } from "../agents/context-launcher.ts";
-import { recordRunFact } from "../base/run-facts.ts";
-import { recordMapUse } from "../agents/map-use.ts";
+import { logFailedWrite, recordRunFact } from "../base/run-facts.ts";
+import { recordMapUse, type MapUseTarget } from "../agents/map-use.ts";
 import { cancelScouts } from "../agents/scouts.ts";
 import {
   abortLeftoverRebase,
@@ -51,7 +51,7 @@ import {
 } from "../base/git.ts";
 import { publishLanding, targetMoved } from "../central-worktree/central.ts";
 import { refreshTarget } from "./upstream.ts";
-import { confirmCarriedNotes, headerlessFiles } from "./map-gaps.ts";
+import { confirmCarriedNotes, confirmCarriedOverviews, headerlessFiles } from "./map-gaps.ts";
 import { needsAfterMerge } from "./after-merge.ts";
 import type { GateRecord } from "./gates.ts";
 import { mergeTask, type GateRequirement } from "./merge.ts";
@@ -332,21 +332,26 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
     inWave: async () => (await deps.wave()) !== null,
     testFiles: async () => (await deps.wave())?.testFiles ?? [],
     headerlessFiles: async (paths) => {
+      // A snapshot, as the working tree does not show an uncommitted rename as one.
+      const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
       const record = await deps.taskRecord();
       if (record !== undefined) {
         const author = { role: record.role ?? "coder", id: record.id };
+        const user = { role: author.role, session: deps.sessionId(), author: author.id };
         const store = await repoStoreName(root);
-        // Never blocks the task: a note left carried is confirmed after the next turn, a failed log write is only reported.
-        const confirmed = await confirmCarriedNotes(root, paths, { store, author }).catch((error: unknown) => {
-          console.error(`factory: the notes of moved files were not confirmed: ${errorText(error)}`);
+        // Never blocks the task: what is left carried is confirmed after a later turn, a failed log write is only reported.
+        const reportUnconfirmed = (what: string) => (error: unknown) => {
+          console.error(`factory: the ${what} were not confirmed: ${errorText(error)}`);
           return [];
-        });
-        const uses = confirmed.map((path) => ({ kind: "note" as const, role: author.role, session: deps.sessionId(), author: author.id, path, outcome: "confirm" as const }));
-        await recordMapUse(record.plan, uses).catch((error: unknown) => console.error(`factory: the map use of the confirmed notes was not recorded: ${errorText(error)}`));
+        };
+        const notes = await confirmCarriedNotes(root, paths, { store, author }).catch(reportUnconfirmed("notes of moved files"));
+        const overviews = await confirmCarriedOverviews(root, paths, { store, author, commit }).catch(reportUnconfirmed("overviews of renamed folders"));
+        await recordMapUse(record.plan, [
+          ...notes.map((path) => ({ kind: "note" as const, ...user, path, outcome: "confirm" as const })),
+          ...overviews.map((directory) => ({ kind: "write" as const, ...user, directory, outcome: "confirm" as const })),
+        ]);
       }
-      if (session.snapshot?.mapReturned) return [];
-      const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
-      return headerlessFiles(root, paths, { commit });
+      return session.snapshot?.mapReturned ? [] : headerlessFiles(root, paths, { commit });
     },
   };
 }
@@ -580,6 +585,20 @@ async function guarded(body: () => Promise<OpResult>): Promise<OpResult> {
   }
 }
 
+/** Logs the views of the coder's first message under its task; without a readable task record that is reported instead. */
+async function recordCoderDelivery(deps: OpsDeps, payload: StartPayload, delivered: readonly MapUseTarget[]): Promise<void> {
+  if (delivered.length === 0) return;
+  try {
+    const task = await deps.taskRecord();
+    // An empty run is the supervisor's: never record a coder's delivery under it.
+    if (task === undefined) throw new Error(`no task record for session ${deps.sessionId()}`);
+    const coderInRun = { role: payload.role ?? "coder", session: deps.sessionId(), run: task.id };
+    await recordMapUse(payload.plan ?? null, deliveredUses(delivered, coderInRun));
+  } catch (error) {
+    await logFailedWrite("map-use", "delivered", error);
+  }
+}
+
 /** Records the task of a `{"request", "title", "settings"}` payload and starts the coder. */
 export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
   const { session } = deps;
@@ -608,7 +627,7 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
       const addedParts = [...rolePart, ...firstMessage.parts];
       await recordContext(deps.contextSession(), { type: "parts", parts: addedParts });
       await recordRunFact({ fact: "launch_parts", session: deps.sessionId(), at: new Date().toISOString(), parts: factParts(addedParts) });
-      await recordMapUse(payload.plan ?? null, deliveredUses(firstMessage.delivered, payload.role ?? "coder", deps.sessionId()));
+      await recordCoderDelivery(deps, payload, firstMessage.delivered);
       deps.sendUserMessage(firstMessage.text);
       return { ok: true };
     } finally {
