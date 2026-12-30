@@ -3,7 +3,7 @@
 "use client"
 
 import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
-import { centerNeeds, centerYield, leftCover, MIN_CONTENT_PX } from "@/components/ui/center"
+import { centerNeeds, centerYield, isSidebarBeside, leftCover, MIN_CONTENT_PX, rightPanel } from "@/components/ui/center"
 import { SIDE_CARD_INSET_PX } from "@/components/ui/SidePanel"
 import { sidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { useSidebarView } from "@/components/ui/snap-view/SidebarView"
@@ -22,6 +22,8 @@ interface SidebarContextValue {
   maxWidth?: number
   /** It lies over the center, which has no room beside it. */
   isCoveringCenter: boolean
+  /** It meets the right panel, which lies over the center. */
+  isJoined: boolean
 }
 
 const SidebarContext = createContext<SidebarContextValue | null>(null)
@@ -101,6 +103,8 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   }, [setOwnCollapsed, setExpanded])
   const toggleCollapsed = useCallback(() => setCollapsed(!collapsed), [setCollapsed, collapsed])
   const isCoveringCenter = isFull && !collapsed
+  const isBeside = !collapsed && !isCoveringCenter
+  const isJoined = useStore(rightPanel, (panel) => panel?.isCovering === true) && isBeside
   // Without room for both, content pulled off the center closes, and the width of that pull is none to keep
   const dragTo = useCallback((next: number) => {
     const isPulledOff = isRoomShort && maxWidth !== undefined && next <= maxWidth
@@ -120,7 +124,12 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
     return () => leftCover.set(null)
   }, [layer, isCoveringCenter, isRoomShort, setExpanded, setCollapsed])
 
-  const value = useMemo(() => ({ collapsed, toggleCollapsed, width, setWidth: dragTo, maxWidth, isCoveringCenter }), [collapsed, toggleCollapsed, width, dragTo, maxWidth, isCoveringCenter])
+  useLayoutEffect(() => {
+    isSidebarBeside.set(isBeside)
+    return () => isSidebarBeside.set(false)
+  }, [isBeside])
+
+  const value = useMemo(() => ({ collapsed, toggleCollapsed, width, setWidth: dragTo, maxWidth, isCoveringCenter, isJoined }), [collapsed, toggleCollapsed, width, dragTo, maxWidth, isCoveringCenter, isJoined])
 
   return (
     <SidebarContext.Provider value={value}>

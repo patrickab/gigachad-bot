@@ -22,11 +22,11 @@ Document and editor as one surface: the seam between them moves, and its grip pu
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`JoinedHalves`](#interface-JoinedHalves) | function | ×1 | ×1 |  | `src/frontend/features/workbench/JoinedHalves.tsx:20-90` |
+| [`JoinedHalves`](#interface-JoinedHalves) | function | ×1 | ×1 |  | `src/frontend/features/workbench/JoinedHalves.tsx:20-94` |
 
 <a id="interface-JoinedHalves"></a>
 
-**`JoinedHalves`** · `src/frontend/features/workbench/JoinedHalves.tsx:20-90` · function · ×1 files · ×1 uses
+**`JoinedHalves`** · `src/frontend/features/workbench/JoinedHalves.tsx:20-94` · function · ×1 files · ×1 uses
 
 ```tsx
 export function JoinedHalves({ document, editor, onTear }: { document: ReactNode; editor: ReactNode; onTear: () => void })

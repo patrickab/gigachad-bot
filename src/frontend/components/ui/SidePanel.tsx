@@ -31,6 +31,8 @@ interface SideCard {
    * and reports a greater width: its owner decides what the snap does. A card wider than this is pulled back the same way.
    */
   maxWidth?: number
+  /** Its inner edge meets the other sidebar: a card behind both has the shadow and the look of one. */
+  isJoined?: boolean
 }
 
 /** As wide as its parent. Its top 44 px pull it down: what is to be pressed there needs `relative z-20`. */
@@ -57,6 +59,7 @@ type SidePanelProps = PanelPlacement & {
 
 /** Look of a sidebar card, for every floating card that should read as one. */
 export const SIDEBAR_CARD_CLASS = "rounded-2xl bg-surface shadow-[var(--shadow-panel)]"
+const JOINED_CLASS = { left: "rounded-r-none shadow-none", right: "rounded-l-none shadow-none" }
 
 /** The easing extents of the card and its content, widths of a side card and heights of a sheet, with the drag handlers that change them. */
 function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() => void) | undefined) {
@@ -167,6 +170,7 @@ export function SidePanel({ open, onShut, label, className, children, ref, ...pl
   const { side } = placement
   const isSheet = side === "bottom"
   const isResizable = !isSheet && placement.onWidthChange !== undefined
+  const joinedSide = placement.side !== "bottom" && placement.isJoined ? placement.side : null
   const { cardExtent, contentExtent, handleEdgePointerDown, handleGripPointerDown } = usePanelExtent(placement, open, onShut)
   const gutter = useTransform(cardExtent, (px) => Math.min(GUTTER_PX, px))
   // Stretched it lies over the center instead of squeezing it
@@ -178,13 +182,14 @@ export function SidePanel({ open, onShut, label, className, children, ref, ...pl
       ref={ref}
       aria-label={label}
       data-find-area
+      data-joined={joinedSide !== null || undefined}
       aria-hidden={!open}
       inert={!open}
       // Both layouts name every property: motion leaves one that goes missing at its last value
       style={isSheet ? { ...gutters, height: cardExtent, width: "100%" } : { ...gutters, height: "auto", width: cardExtent }}
       // Closed it casts no shadow
       className={cn("relative mb-5 mt-3.5 flex shrink-0 overflow-hidden transition-opacity ease-out",
-        SIDEBAR_CARD_CLASS, !open && "opacity-0", side === "right" && "justify-end", isSheet && "mb-0 mt-0 rounded-b-none border-t border-divider", className)}
+        SIDEBAR_CARD_CLASS, joinedSide && JOINED_CLASS[joinedSide], !open && "opacity-0", side === "right" && "justify-end", isSheet && "mb-0 mt-0 rounded-b-none border-t border-divider", className)}
     >
       <motion.div style={isSheet ? { height: contentExtent, width: "100%" } : { height: "auto", width: contentExtent }} className="flex min-h-0 shrink-0 flex-col">
         {children}
@@ -194,6 +199,8 @@ export function SidePanel({ open, onShut, label, className, children, ref, ...pl
           <div className="h-1 w-9 rounded-full bg-ink-faint/50" />
         </div>
       )}
+      {/* Below the heads, which read as one bar */}
+      {joinedSide === "right" && <div aria-hidden className="absolute bottom-0 left-0 top-10 z-10 w-px bg-divider" />}
       {isResizable && (
         <div
           role="separator"
@@ -279,7 +286,7 @@ export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: out
 
   return (
     <div className="group/scroll relative flex min-h-0 flex-1 flex-col">
-      {hasTopLine && <div aria-hidden className={cn("mx-2 shrink-0", SIDEBAR_LINE_CLASS)} />}
+      {hasTopLine && <div aria-hidden className={cn("mx-2 shrink-0 in-data-joined:mx-0", SIDEBAR_LINE_CLASS)} />}
       <div ref={scrollerRef} onScroll={onScroll} style={SCROLLER_STYLE} className={cn("min-h-0 flex-1 overflow-y-auto", className)}>
         <div ref={contentRef}>{children}</div>
       </div>

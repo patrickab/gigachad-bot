@@ -61,11 +61,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useStore`](#interface-useStore) | function | ×35 | ×58 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
+| [`useStore`](#interface-useStore) | function | ×35 | ×60 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 
 <a id="interface-useStore"></a>
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×35 files · ×58 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×35 files · ×60 uses
 
 ```ts
 export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S

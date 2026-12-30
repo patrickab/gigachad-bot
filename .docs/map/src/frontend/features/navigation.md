@@ -77,12 +77,12 @@ It decides what the user can open and in which tab it appears; the chats, editor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×3 | ×3 |  | `src/frontend/features/navigation/SidebarContext.tsx:132-134` |
+| [`useSidebar`](navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×3 | ×3 |  | `src/frontend/features/navigation/SidebarContext.tsx:141-143` |
 | [`BranchProvider`](navigation/BranchContext.tsx.md#interface-BranchProvider) | function | ×1 | ×2 |  | `src/frontend/features/navigation/BranchContext.tsx:40-100` |
 | [`ITEM_KINDS`](navigation/itemKinds.ts.md#interface-ITEM_KINDS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/itemKinds.ts:33-87` |
 | [`ProviderUsagePoll`](navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:120-125` |
 | [`Sidebar`](navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). | `src/frontend/features/navigation/Sidebar.tsx:33-62` |
-| [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:89-130` |
+| [`SidebarProvider`](navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:91-139` |
 | [`TabManager`](navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:179-457` |
 | [`TabManagerHandle`](navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:41-55` |
 | [`TabPicker`](navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:103-188` |
@@ -92,7 +92,7 @@ It decides what the user can open and in which tab it appears; the chats, editor
 | [`tabShowingItem`](navigation/tabs.ts.md#interface-tabShowingItem) | function | ×1 | ×2 | The tab that holds the same file, plugin, view or Pi thread as `item`, the active one first. Undefined for items that… | `src/frontend/features/navigation/tabs.ts:99-107` |
 | [`useBranchActions`](navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:106-108` |
 
-**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:132-134` · function · ×3 files · ×3 uses
+**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:141-143` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useSidebar()
@@ -130,7 +130,7 @@ export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyPr
 
 `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`).
 
-**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:89-130` · function · ×1 files · ×2 uses
+**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:91-139` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarProvider({ children }: { children: ReactNode })

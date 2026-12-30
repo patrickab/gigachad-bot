@@ -36,6 +36,9 @@ Clean, calm UI that lets the user focus on the content (chat, document, canvas).
   - Closing a pinned tab there, by any button or key, leaves the sidebar as it was before the tab came to the front; a file opened from a link does not (`PinnedPanel` does it; open and toggle through `usePanelView`). A view that also fills the left sidebar closes on both sides at once.
   - A view with a navigation of its own (the diff's changed files, a workbench's document or chat) takes over the left sidebar while it shows (`components/ui/SidebarTakeover.tsx`), instead of a second list beside it. Its bar has a way back to the navigation.
   - The center is wide enough for its top bar or not there at all (`components/ui/center.ts`). In a narrow bar only the model name shrinks (`canShrink`), down to the width of the context use; the bar measures what that takes. Content dragged too wide, or in a window too narrow for both, takes its place, and Escape brings it back. A list in the left sidebar never does, nor what the app opens by itself, which gets slim instead.
+  - Two surfaces that meet with no center between them look like one card: one shadow, square corners and a mere hairline where they meet.
+    - The left sidebar and a right panel over the center (`isJoined` of `SidePanel`): their heads read as one bar.
+    - A workbench's document and editor (`features/workbench/JoinedHalves.tsx`): their bottom lines read as one.
   - Closing the last thing over a chat leads back to the default view: the left sidebar at its default width, open or shut as before, the right one collapsed with its tabs kept.
 - **Accessible**: icon-only buttons have an `aria-label`. Keyboard focus is always visible.
 

@@ -103,7 +103,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`ChatReveal`](features/chat/ChatContainer.tsx.md#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to scroll to a pair; a new `seq` asks again. With a `hit` it scrolls to the match and… | `src/frontend/features/chat/ChatContainer.tsx:38-43` |
 | [`SESSIONS_HREF`](features/mobile/routes.ts.md#interface-SESSIONS_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:6` |
 | [`saveOpenDocument`](features/editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×3 | ×3 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
-| [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×3 | ×3 |  | `src/frontend/features/navigation/SidebarContext.tsx:132-134` |
+| [`useSidebar`](features/navigation/SidebarContext.tsx.md#interface-useSidebar) | function | ×3 | ×3 |  | `src/frontend/features/navigation/SidebarContext.tsx:141-143` |
 | [`AgentWindowContext`](features/factory/panel/agentWindow.ts.md#interface-AgentWindowContext) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/agentWindow.ts:12` |
 | [`CANVASES_HREF`](features/mobile/routes.ts.md#interface-CANVASES_HREF) | constant | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:7` |
 | [`ChatRevealHit`](features/chat/ChatContainer.tsx.md#interface-ChatRevealHit) | interface | ×2 | ×2 | The `ordinal`-th match of `query` in a pair's question or answer, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:28-32` |
@@ -192,7 +192,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`ShareButton`](features/sharing/ShareButton.tsx.md#interface-ShareButton) | function | ×1 | ×1 |  | `src/frontend/features/sharing/ShareButton.tsx:20-26` |
 | [`ShellTerminals`](features/editor/ShellTerminal.tsx.md#interface-ShellTerminals) | function | ×1 | ×1 | The floating login shells of all tabs, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
 | [`Sidebar`](features/navigation/Sidebar.tsx.md#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). | `src/frontend/features/navigation/Sidebar.tsx:33-62` |
-| [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:89-130` |
+| [`SidebarProvider`](features/navigation/SidebarContext.tsx.md#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:91-139` |
 | [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:179-457` |
 | [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:41-55` |
 | [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:103-188` |
@@ -289,7 +289,7 @@ export async function saveOpenDocument(path: string): Promise<boolean>
 
 Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is.
 
-**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:132-134` · function · ×3 files · ×3 uses
+**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:141-143` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useSidebar()
@@ -959,7 +959,7 @@ export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyPr
 
 `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`).
 
-**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:89-130` · function · ×1 files · ×2 uses
+**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:91-139` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarProvider({ children }: { children: ReactNode })

@@ -15,14 +15,16 @@ function widthOf(element: Element): number {
 /** A group's `gap-3`. */
 const GROUP_GAP_PX = 12
 
-/** A group's width with its `TopBarExtra` parts collapsed and in full, without the controls marked `fitIgnore`. */
+/** A group's width with its `TopBarExtra` parts collapsed and in full, whichever it shows now, without the controls marked `fitIgnore`. */
 function groupWidths(group: Element): { collapsed: number; full: number } {
   let visible = 0
   let natural = 0
   let ignored = 0
   for (const outer of group.querySelectorAll("[data-extra-outer]")) {
-    visible += widthOf(outer)
-    natural += widthOf(outer.querySelector("[data-extra-inner]") ?? outer)
+    // Negative where the part's fading end lies in the padding of its pill
+    const margin = parseFloat(getComputedStyle(outer).marginRight) || 0
+    visible += widthOf(outer) + margin
+    natural += widthOf(outer.querySelector("[data-extra-inner]") ?? outer) + margin
   }
   for (const hidden of group.querySelectorAll("[data-fit-ignore]")) {
     const width = widthOf(hidden)
@@ -41,21 +43,37 @@ function rowWidth(row: Element, widths: number[]): number {
   return widths.reduce((sum, width) => sum + width, gap * Math.max(0, widths.length - 1))
 }
 
-/** Keeps the control that may shrink at least as wide as the context use, and returns the width the bar then needs. */
-function fitShrinking(header: HTMLElement): number {
+/** Keeps `element` from getting narrower than `width`, null: no longer. */
+function keepWide(element: Element, width: number | null) {
+  if (element instanceof HTMLElement) element.style.minWidth = width === null ? "" : `${width}px`
+}
+
+/**
+ * Keeps the control that may shrink at least as wide as the context use, and returns the width the bar then needs.
+ *
+ * It is kept only while its name takes that width. A box wider than what it holds would be measured as what the controls need:
+ * collapsing them would then not help the bar, which would switch to and fro between two fits.
+ */
+function fitShrinking(header: HTMLElement, isNameCollapsed: boolean): number {
   const usage = header.querySelector("[data-context-usage]")
   const shortestName = usage ? groupWidths(usage).full : SHORTEST_NAME_PX
   const leastWidths = [...header.children].map((group) => {
     const controls = [...group.children].filter((control) => getComputedStyle(control).display !== "none")
-    const widths = controls.map((control) => {
-      const { full } = groupWidths(control)
-      if (!(control instanceof HTMLElement) || !control.hasAttribute("data-can-shrink")) return full
-      const least = Math.min(full, shortestName)
-      control.style.minWidth = `${least}px`
-      return least
-    })
-    const least = rowWidth(group, widths)
-    if (group instanceof HTMLElement) group.style.minWidth = `${least}px`
+    const shrinking = controls.find((control) => control.hasAttribute("data-can-shrink"))
+    if (!shrinking) {
+      // The control it was kept wide for may have left the bar
+      keepWide(group, null)
+      return rowWidth(group, controls.map((control) => groupWidths(control).full))
+    }
+
+    // Not the control itself, which may still be kept as wide as a longer name took
+    const name = shrinking.firstElementChild ?? shrinking
+    const leastName = Math.min(groupWidths(name).full, shortestName)
+    const least = rowWidth(group, controls.map((control) => control === shrinking ? leastName : groupWidths(control).full))
+    // A pixel less: kept at that width, a browser lays it out a fraction narrower on a scaled screen
+    const isNameUnfolded = !isNameCollapsed && widthOf(name) > leastName - 1
+    keepWide(shrinking, isNameUnfolded ? leastName : null)
+    keepWide(group, isNameUnfolded ? least : null)
     return least
   })
   return Math.ceil(rowWidth(header, leastWidths)) + 2 * BAR_PADDING_PX
@@ -114,8 +132,11 @@ function useBarFit(enabled: boolean, isShown: boolean, onFit: ((fit: TopBarFit) 
       watch(main)
       if (main) watch(visibleCard(main))
       for (const inner of headerEl!.querySelectorAll("[data-extra-inner]")) watch(inner)
-      publish(measureFit(headerEl!, leftEl!, rightEl!))
-      if (isShown && widthOf(headerEl!) > 0) centerNeeds.set(Math.max(MIN_CONTENT_PX, fitShrinking(headerEl!)))
+      const fit = measureFit(headerEl!, leftEl!, rightEl!)
+      publish(fit)
+      if (widthOf(headerEl!) === 0) return
+      const neededWidth = fitShrinking(headerEl!, fit.left)
+      if (isShown) centerNeeds.set(Math.max(MIN_CONTENT_PX, neededWidth))
     }
     for (const element of [headerEl, leftEl, rightEl]) watch(element)
     // Cards and controls that arrive later resize nothing the observer watches

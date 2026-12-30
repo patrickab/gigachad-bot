@@ -8,7 +8,7 @@ import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { createPortal } from "react-dom"
 import dynamic from "next/dynamic"
 import { PictureInPicture2, X, type LucideIcon } from "lucide-react"
-import { centerNeeds, centerYield, MIN_PANEL_PX, rightPanel } from "@/components/ui/center"
+import { centerNeeds, centerYield, isSidebarBeside, MIN_PANEL_PX, rightPanel } from "@/components/ui/center"
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { PillTabs } from "@/components/ui/PillTabs"
@@ -394,7 +394,8 @@ function widestBesideCenter(shared: number, centerWidth: number): number {
 
 /** The panel itself. It must directly follow the tab's main surface, whose width it shares. */
 export function FilePanelSlot() {
-  const { slot, setSlot, setPinnedSlot, ownerId, ownerWidth, pinnedTabs, shownTab, collapsed, shown, isUserOpened, collapse } = useFilePanelContext()
+  const { setSlot, setPinnedSlot, ownerId, ownerWidth, pinnedTabs, shownTab, collapsed, shown, isUserOpened, collapse } = useFilePanelContext()
+  const panel = useRef<HTMLElement>(null)
   const isTabActive = useTabActive()
   const [sharedWidth, setSharedWidth] = useState(0)
   const [openWidth, setOpenWidth] = useState(0)
@@ -407,9 +408,9 @@ export function FilePanelSlot() {
   const centerWidth = useStore(centerNeeds)
   const isRoomShort = isUserOpened && sharedWidth > 0 && sharedWidth - (ownerWidth ?? MIN_PANEL_PX) < centerWidth
   const isCovering = expanded && (isDraggedOver || isRoomShort)
-  // Read by the observer below, which outlives a change of it
-  const isCoveringRef = useRef(isCovering)
-  useLayoutEffect(() => { isCoveringRef.current = isCovering }, [isCovering])
+  const hasSidebarBeside = useStore(isSidebarBeside)
+  // By itself it keeps the same distance to both edges of the window
+  const coveringWidth = hasSidebarBeside ? sharedWidth : sharedWidth - SIDE_CARD_INSET_PX.side
 
   useLayoutEffect(() => {
     if (!isTabActive) return
@@ -426,11 +427,10 @@ export function FilePanelSlot() {
   }, [isTabActive, isCovering, isPinnedShown, isRoomShort, collapse])
 
   useLayoutEffect(() => {
-    const panel = slot?.closest("aside")
-    const main = panel?.previousElementSibling
-    if (!shown || !panel || !main) return
-    // Lying over the main surface the panel takes none of its width, only its gutter
-    const measureShared = () => Math.round(main.getBoundingClientRect().width + (isCoveringRef.current ? -SIDE_CARD_INSET_PX.side : panel.getBoundingClientRect().width))
+    const row = panel.current?.parentElement
+    if (!shown || !row) return
+    // Not the main surface and the panel by themselves: easing, the panel lies over the surface, and what follows from their sum would move both again
+    const measureShared = () => Math.max(0, row.getBoundingClientRect().width - SIDE_CARD_INSET_PX.side)
     const openWidthOf = (shared: number) => ownerWidth ?? Math.round(shared * readDeviceSetting(DEVICE_SETTINGS.filePanelShare))
     const opened = measureShared()
     // A tab hidden while its panel first shows measures 0: the open width is then taken once the tab is laid out
@@ -445,9 +445,9 @@ export function FilePanelSlot() {
       setSharedWidth(shared)
       setOpenWidth((width) => width === 0 ? openWidthOf(shared) : width)
     })
-    observer.observe(main)
+    observer.observe(row)
     return () => observer.disconnect()
-  }, [shown, slot, ownerWidth])
+  }, [shown, ownerWidth])
 
   const widest = widestBesideCenter(sharedWidth, centerWidth)
   const dragTo = (width: number) => {
@@ -463,7 +463,7 @@ export function FilePanelSlot() {
   }
 
   return (
-    <SidePanel side="right" open={expanded} width={isCovering ? sharedWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} label="File panel"
+    <SidePanel ref={panel} side="right" open={expanded} width={isCovering ? coveringWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} isJoined={isCovering && hasSidebarBeside} label="File panel"
       className={isCovering ? `${COVERS_CENTER_CLASS} absolute inset-y-0 right-0` : undefined}>
       {ownerId === null && <PanelHeader owner={null} />}
       {ownerId === null && pinnedTabs.length === 0 && <p className="flex flex-1 items-center justify-center text-xs text-ink-faint">Nothing open</p>}

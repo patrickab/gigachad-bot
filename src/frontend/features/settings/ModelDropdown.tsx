@@ -70,7 +70,7 @@ export function ModelDropdown({ models, pickModels, loadError, selectedModel: st
     triggerClassName="h-8.5 gap-0 px-[11px]"
     triggerContent={<>
       <Cpu className="h-3 w-3 shrink-0" />
-      <span data-extra-outer className="-mr-2 block max-w-[154px] overflow-hidden opacity-100 mask-r-from-[calc(100%-0.5rem)] transition-[max-width,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-[[data-compact=true]:not(:hover):not(:focus-within)]/model:mr-0 group-[[data-compact=true]:not(:hover):not(:focus-within)]/model:max-w-0 group-[[data-compact=true]:not(:hover):not(:focus-within)]/model:opacity-0">
+      <span data-extra-outer className="-mr-2 block max-w-[154px] overflow-hidden opacity-100 mask-r-from-[calc(100%-0.5rem)] transition-[max-width,opacity] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none group-[[data-compact=true]:not(:hover):not(:focus-within)]/model:max-w-2 group-[[data-compact=true]:not(:hover):not(:focus-within)]/model:opacity-0">
         <span data-extra-inner className="block w-max pl-1.5 pr-2">
           <span className="block max-w-[140px] truncate">{selectedModel ? bareModelName(selectedModel) : fullLabel}</span>
         </span>

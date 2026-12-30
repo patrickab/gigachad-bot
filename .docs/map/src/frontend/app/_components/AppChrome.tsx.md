@@ -27,6 +27,7 @@ Facts:
 
 - [`src/frontend/app/_components/AppSidebar.tsx`](AppSidebar.tsx.md)
 - [`src/frontend/components/ui/ErrorBoundary.tsx`](../../components/ui/ErrorBoundary.tsx.md)
+- [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/center.ts`](../../components/ui/center.ts.md)
 - [`src/frontend/components/ui/snap-view/ModeKeys.tsx`](../../components/ui/snap-view/ModeKeys.tsx.md)
 - [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
@@ -49,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppChrome`](#interface-AppChrome) | function | ×1 | ×2 |  | `src/frontend/app/_components/AppChrome.tsx:31-70` |
+| [`AppChrome`](#interface-AppChrome) | function | ×1 | ×2 |  | `src/frontend/app/_components/AppChrome.tsx:32-73` |
 
 <a id="interface-AppChrome"></a>
 
-**`AppChrome`** · `src/frontend/app/_components/AppChrome.tsx:31-70` · function · ×1 files · ×2 uses
+**`AppChrome`** · `src/frontend/app/_components/AppChrome.tsx:32-73` · function · ×1 files · ×2 uses
 
 ```tsx
 export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewChat, onOpenItem, reveal, children }: AppChromeProps)

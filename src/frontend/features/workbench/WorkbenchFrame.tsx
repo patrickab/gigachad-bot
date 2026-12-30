@@ -183,8 +183,8 @@ export function WorkbenchFrame({ places, framedView, onFramedViewChange, title, 
             {isFramed ? framedPart && <SnapSlot id={halfId(framedPart)} className="min-w-0 flex-1" />
               : isJoinedInCenter ? (
                 <JoinedHalves onTear={centerChat}
-                  document={<><SnapSlot id={halfId("render")} /><DocumentFooter status={status} hasTabControls /></>}
-                  editor={<><SnapSlot id={halfId("editor")} /><DocumentFooter actions={editorActions} /></>} />
+                  document={<><SnapSlot id={halfId("render")} /><DocumentFooter status={status} hasTabControls isJoined /></>}
+                  editor={<><SnapSlot id={halfId("editor")} /><DocumentFooter actions={editorActions} isJoined /></>} />
               )
               : isDocumentCentered ? <SnapSlot id={halfId("render")} className="min-w-0 flex-1" />
               : <div data-workbench-part="chat" className="relative flex min-w-0 flex-1">{renderChat("center")}</div>}
@@ -219,8 +219,9 @@ export function WorkbenchFrame({ places, framedView, onFramedViewChange, title, 
 }
 
 /** The line below a document. In the tab it also holds the controls of the document's layout. */
-function DocumentFooter({ status, actions, hasTabControls = false }: { status?: ReactNode; actions?: ReactNode; hasTabControls?: boolean }) {
-  if (status == null && actions == null && !hasTabControls) return null
+function DocumentFooter({ status, actions, hasTabControls = false, isJoined = false }: { status?: ReactNode; actions?: ReactNode; hasTabControls?: boolean; isJoined?: boolean }) {
+  // An empty half keeps the same bottom line as its joined neighbour.
+  if (!isJoined && status == null && actions == null && !hasTabControls) return null
   return (
     <div data-frame-footer className="flex h-7 shrink-0 items-center gap-2 border-t border-divider bg-surface pl-2 pr-6">
       {status}

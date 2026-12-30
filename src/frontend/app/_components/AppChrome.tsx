@@ -6,6 +6,7 @@ import { ModeKeys } from "@/components/ui/snap-view/ModeKeys"
 import { lastModeRepo } from "@/components/ui/snap-view/sidebarTools"
 import { uncoverCenter } from "@/components/ui/center"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
+import { SIDEBAR_CARD_CLASS } from "@/components/ui/SidePanel"
 import { useProject } from "@/contexts/ProjectContext"
 import { useHostAccess } from "@/contexts/SettingsContext"
 import { shownItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
@@ -37,7 +38,7 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
   const openMachines = useCallback(() => setMachinesOpen(true), [])
   const { tab } = useTab()
   const { projects } = useProject()
-  const { isCoveringCenter } = useSidebar()
+  const { isCoveringCenter, isJoined } = useSidebar()
   // What the user picked shows in the center, e.g. another session
   const shown = shownItem(tab)
   const inCenter = `${tab.id} ${shown?.path ?? ""} ${shown?.pi?.threadId ?? ""}`
@@ -51,6 +52,8 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
   return (
     // Clips the page: a surface running under the sidebar reaches left of the tab stack
     <div className="relative flex h-screen overflow-hidden">
+      {/* The one card of sidebar and right panel where they meet */}
+      {isJoined && <div aria-hidden className={cn(SIDEBAR_CARD_CLASS, "pointer-events-none absolute inset-x-5 bottom-5 top-3.5")} />}
       <ErrorBoundary resetLabel="Reload sidebar">
         <AppSidebar onOpenProject={onOpenProject} onProjectRenamed={onProjectRenamed} onNewChat={onNewChat} onOpenItem={onOpenItem} onEditPrompts={editPrompts} onOpenStore={openStore} onOpenMachines={openMachines} reveal={reveal} />
       </ErrorBoundary>

@@ -2,6 +2,24 @@
 
 # 2026-12-30
 
+## fix(ui): stop the top bar's flicker, show meeting panels as one card
+
+*Interactive session*
+
+- The top bar no longer flickers between its two layouts at certain window widths
+- The right panel stays perfectly still next to the chat, also on displays with fractional scaling
+- A list on the left and its content over the chat now look like one card, with one shadow and a thin line between them
+- With the list closed, that content keeps the same margin to both window edges
+- A document joined with its editor looks like one card too
+
+<details><summary>What changed</summary>
+
+- Top bar: it held its button groups at a minimum width and then measured that width as needed. Now only the control that may shrink is held, and a collapsed model name goes down to its icon again
+- Right panel: its room comes from the row that holds the chat and the panel, no longer from the two themselves
+- New tests simulate both loops and fail on the former code
+
+</details>
+
 ## fix(factory): let a promotion's scenarios see git history as others do
 
 *Interactive session*

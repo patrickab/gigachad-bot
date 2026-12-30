@@ -155,7 +155,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | re-export | ×23 | ×39 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | function | ×23 | ×39 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
 | [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×75 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
-| [`createStore`](lib/store.ts.md#interface-createStore) | function | ×22 | ×32 |  | `src/frontend/lib/store.ts:10-24` |
+| [`createStore`](lib/store.ts.md#interface-createStore) | function | ×22 | ×33 |  | `src/frontend/lib/store.ts:10-24` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×21 | ×29 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×21 | ×29 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:9` |
 | [`DEVICE_SETTINGS`](lib/settings/deviceSettings.ts.md#interface-DEVICE_SETTINGS) | constant | ×21 | ×34 |  | `src/frontend/lib/settings/deviceSettings.ts:61-104` |
@@ -1562,7 +1562,7 @@ Record `step` of a running `name` after the next paint, once; call it from an ef
 export interface Point
 ```
 
-**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×22 files · ×32 uses
+**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×22 files · ×33 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

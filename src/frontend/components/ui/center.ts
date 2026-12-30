@@ -29,6 +29,9 @@ export const rightPanel = createStore<CenterCover & {
   collapse: () => void
 } | null>(null)
 
+/** The left sidebar lies open beside the center. A right panel over the center then meets it, and both look like one card. */
+export const isSidebarBeside = createStore(false)
+
 /** Bring the center back into view. Tells whether it was covered. */
 export function uncoverCenter(): boolean {
   const covers = [leftCover.get(), rightPanel.get()].filter((cover) => cover?.isCovering)

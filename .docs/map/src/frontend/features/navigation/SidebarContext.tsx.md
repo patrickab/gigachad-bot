@@ -41,12 +41,12 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSidebar`](#interface-useSidebar) | function | ×5 | ×5 |  | `src/frontend/features/navigation/SidebarContext.tsx:132-134` |
-| [`SidebarProvider`](#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:89-130` |
+| [`useSidebar`](#interface-useSidebar) | function | ×5 | ×5 |  | `src/frontend/features/navigation/SidebarContext.tsx:141-143` |
+| [`SidebarProvider`](#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:91-139` |
 
 <a id="interface-useSidebar"></a>
 
-**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:132-134` · function · ×5 files · ×5 uses
+**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:141-143` · function · ×5 files · ×5 uses
 
 ```tsx
 export function useSidebar()
@@ -54,7 +54,7 @@ export function useSidebar()
 
 <a id="interface-SidebarProvider"></a>
 
-**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:89-130` · function · ×1 files · ×2 uses
+**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:91-139` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarProvider({ children }: { children: ReactNode })

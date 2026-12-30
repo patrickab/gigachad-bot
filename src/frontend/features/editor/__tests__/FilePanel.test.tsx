@@ -1,12 +1,20 @@
 // The file panel beside a tab's chat: what it shows for an opened file or a launched panel, and collapsing it.
 import { useState } from "react"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { ListChecks } from "lucide-react"
-import { expect, it, vi } from "vitest"
+import { afterEach, expect, it, vi } from "vitest"
+import { centerNeeds } from "@/components/ui/center"
+import { DEVICE_SETTINGS, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, useBarePanel, useOpenFile, useRevealPanelTab } from "../FilePanel"
 
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
 
 /** An attachment-like panel owner next to a file link, both in one tab. */
 function Tab() {
@@ -151,4 +159,52 @@ it("switches between a launched panel and an opened file", async () => {
   fireEvent.click(screen.getByRole("tab", { name: "Findings" }))
   expect(screen.getByRole("tab", { name: "Findings" })).toHaveAttribute("aria-selected", "true")
   expect(screen.getByRole("tab", { name: "/repo/plot.png" })).toHaveAttribute("aria-selected", "false")
+})
+
+const GUTTER_PX = 20
+const CHAT_NEEDS_PX = 323
+
+/** Lays out a row `width` px wide: the panel takes its width and gutter from the main surface, or lies `overlap` px over it while it eases to a slimmer width. */
+function layOutRow(width: number) {
+  const row = { overlap: 0 }
+  const observers = new Set<() => void>()
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(private readonly onResize: () => void) {}
+    observe() { observers.add(this.onResize) }
+    unobserve() {}
+    disconnect() { observers.delete(this.onResize) }
+  })
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    const panelWidth = parseFloat(document.querySelector("aside")?.style.width ?? "") || 0
+    if (this.tagName === "ASIDE") return { width: panelWidth } as DOMRect
+    if (this.tagName === "MAIN" && panelWidth > 0) return { width: width - panelWidth - GUTTER_PX + row.overlap } as DOMRect
+    return { width } as DOMRect
+  })
+  const resize = () => act(async () => {
+    observers.forEach((onResize) => onResize())
+    // The panel takes a new width with the next frame
+    await new Promise((resolve) => setTimeout(resolve, 40))
+  })
+  return { row, resize }
+}
+
+it.each([737.25, 737.75])("stays as wide as the chat leaves room for while it eases over the chat, in a row of %d px", async (rowWidth) => {
+  const needsBefore = centerNeeds.get()
+  centerNeeds.set(CHAT_NEEDS_PX)
+  writeDeviceSetting(DEVICE_SETTINGS.filePanelShare, 0.8)
+  const { row, resize } = layOutRow(rowWidth)
+  render(<FilePanelProvider><div><main /><FilePanelSlot /></div><FilePanel label="notes.md" onClose={() => {}}>note</FilePanel></FilePanelProvider>)
+  // Opening takes the panel's width and gutter from the main surface
+  for (let opened = 0; opened < 3; opened += 1) await resize()
+
+  const widths: number[] = []
+  for (const overlap of [0, 0.9, 0, 0.9, 0]) {
+    row.overlap = overlap
+    await resize()
+    widths.push(parseFloat(document.querySelector("aside")?.style.width ?? ""))
+  }
+  act(() => centerNeeds.set(needsBefore))
+
+  expect(widths[0]).toBeCloseTo(rowWidth - GUTTER_PX - CHAT_NEEDS_PX, 0)
+  expect(new Set(widths).size).toBe(1)
 })
