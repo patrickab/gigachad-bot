@@ -48,7 +48,7 @@ import {
 } from "../base/git.ts";
 import { publishLanding, targetMoved } from "../central-worktree/central.ts";
 import { refreshTarget } from "./upstream.ts";
-import { confirmCarriedNotes, headerlessFiles } from "./map-gaps.ts";
+import { confirmCarriedNotes, confirmCarriedOverviews, headerlessFiles } from "./map-gaps.ts";
 import { needsAfterMerge } from "./after-merge.ts";
 import type { GateRecord } from "./gates.ts";
 import { mergeTask, type GateRequirement } from "./merge.ts";
@@ -330,21 +330,26 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
     inWave: async () => (await deps.wave()) !== null,
     testFiles: async () => (await deps.wave())?.testFiles ?? [],
     headerlessFiles: async (paths) => {
+      // A snapshot, as the working tree does not show an uncommitted rename as one.
+      const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
       const record = await deps.taskRecord();
       if (record !== undefined) {
         const author = { role: record.role ?? "coder", id: record.id };
+        const user = { role: author.role, session: deps.sessionId(), author: author.id };
         const store = await repoStoreName(root);
-        // Never blocks the task: a note left carried is confirmed after the next turn, a failed log write is only reported.
-        const confirmed = await confirmCarriedNotes(root, paths, { store, author }).catch((error: unknown) => {
-          console.error(`factory: the notes of moved files were not confirmed: ${errorText(error)}`);
+        // Never blocks the task: what is left carried is confirmed after a later turn, a failed log write is only reported.
+        const reportUnconfirmed = (what: string) => (error: unknown) => {
+          console.error(`factory: the ${what} were not confirmed: ${errorText(error)}`);
           return [];
-        });
-        const uses = confirmed.map((path) => ({ kind: "note" as const, role: author.role, session: deps.sessionId(), author: author.id, path, outcome: "confirm" as const }));
-        await recordMapUse(record.plan, uses);
+        };
+        const notes = await confirmCarriedNotes(root, paths, { store, author }).catch(reportUnconfirmed("notes of moved files"));
+        const overviews = await confirmCarriedOverviews(root, paths, { store, author, commit }).catch(reportUnconfirmed("overviews of renamed folders"));
+        await recordMapUse(record.plan, [
+          ...notes.map((path) => ({ kind: "note" as const, ...user, path, outcome: "confirm" as const })),
+          ...overviews.map((directory) => ({ kind: "write" as const, ...user, directory, outcome: "confirm" as const })),
+        ]);
       }
-      if (session.snapshot?.mapReturned) return [];
-      const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
-      return headerlessFiles(root, paths, { commit });
+      return session.snapshot?.mapReturned ? [] : headerlessFiles(root, paths, { commit });
     },
   };
 }
