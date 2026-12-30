@@ -63,7 +63,7 @@ async function actInView(c: Case, action: string, params: Record<string, unknown
 async function addApprovedPlan(c: Case, planName: string): Promise<void> {
   const { logs } = await openBrainstorm(c.repo);
   await logs.specification.add({ plan_name: planName, title: GOAL, requirements: ["the file planned.txt"] }, "user");
-  await logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
+  await logs.plan.add({ plan_name: planName, approved: "yes", commit_title: "feat: add the planned file", commit_body: "The repository lacked the file. The plan adds it." }, "user");
 }
 
 /** What still runs with the case's folder in its environment: processes by command line, and services of the user manager. */

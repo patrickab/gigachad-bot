@@ -30,6 +30,7 @@ export {
   COMMIT_MESSAGE,
   COMMIT_TITLE_MAX_CHARS,
   COMMIT_TITLE_RULE,
+  LANDING_BODY_RULE,
   LANDING_COMMIT,
   type CommitMessage,
   type LandingCommit,

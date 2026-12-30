@@ -7,6 +7,7 @@
  * - `withLinksChanged` wraps a write of the brainstorm (`brainstorm.call`, the supervisor's `brainstorm` tool). What
  *   changed is read from the goals before and after it, so it also covers the goals a plan's new name moved, the goals that
  *   linked to a deleted one and a write whose plan then failed to start
+ * - A write that gives a plan its commit message wakes the due plans too: the plan's landing may have waited for it
  * - Nothing here undoes or fails the write: every failure is recorded as a tool failure of the factory
  * - A link removed from a wave that merged into its plan takes no code back out: the branch is never rewritten. The
  *   writer and the wave's supervisor are told which code still lands with the plan
@@ -21,7 +22,7 @@ import type { RunnerEnv } from "../task/launch.ts";
 import { goalLinksOf, goalsLosingUpstream, hasOtherLinksOrPlan } from "../wave-graph/goal-links.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
 import { listWaves, noteToSupervisor, pokeWave } from "../wave/wave-store.ts";
-import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
+import { landingCommitOf, requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { pokeDuePlans, recordFailure } from "./plan-due.ts";
 import { storeOf } from "./plan-startable.ts";
 import { lastLandingCovers, readPlanState } from "./plan-state.ts";
@@ -39,11 +40,12 @@ export async function linksChanged(brainstormRepo: string, goalIds: readonly str
 }
 
 /**
- * Runs `write`, one write of the brainstorm, then `linksChanged` for the goals whose links or plan it changed, also when
- * it throws after writing. `notes`: what the writer has to know of the links it removed.
+ * Runs `write`, one write of the brainstorm, then `linksChanged` for the goals whose links or plan it changed, and wakes
+ * a landing it gave a commit message, both also when it throws after writing. `notes`: what the writer has to know of the links it removed.
  */
 export async function withLinksChanged<Answer>(brainstorm: Brainstorm, context: LinkContext, write: () => Promise<Answer>): Promise<{ answer: Answer; notes: string[] }> {
   const goalsBefore = await brainstorm.logs.specification.state();
+  const plansBefore = await brainstorm.logs.plan.state();
   let notes: string[] = [];
   let answer: Answer;
   try {
@@ -53,8 +55,17 @@ export async function withLinksChanged<Answer>(brainstorm: Brainstorm, context: 
       await recordFailure("act on changed links", error);
       return [];
     });
+    await wakeLandingWithMessage(brainstorm, plansBefore, context).catch((error: unknown) => recordFailure("wake a landing with its commit message", error));
   }
   return { answer, notes };
+}
+
+/** Runs the due plans when a plan that had no commit message in `plansBefore` has one now. */
+async function wakeLandingWithMessage(brainstorm: Brainstorm, plansBefore: readonly Item[], { env }: LinkContext): Promise<void> {
+  const idsWithoutMessage = new Set(plansBefore.filter((plan) => landingCommitOf(plan) === null).map((plan) => plan.id));
+  const plans = await brainstorm.logs.plan.state();
+  const hasNewMessage = plans.some((plan) => idsWithoutMessage.has(plan.id) && landingCommitOf(plan) !== null);
+  if (hasNewMessage) await pokeDuePlans(brainstorm.repo, { env });
 }
 
 async function actOnChanges(brainstorm: Brainstorm, goalsBefore: readonly Item[], context: LinkContext): Promise<string[]> {

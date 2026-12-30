@@ -3,7 +3,7 @@ import { expect, spyOn } from "bun:test";
 import { existsSync } from "node:fs";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { caseTests, git, until } from "../base/base-test-kit.ts";
-import { useCoreFixture } from "../task/core-test-kit.ts";
+import { PLAN_COMMIT, useCoreFixture } from "../task/core-test-kit.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, listWaves, readWave, wavePokePath } from "../wave/wave-store.ts";
@@ -26,7 +26,7 @@ const WAIT_MS = 20_000;
 async function startedPlan(repo: string, planName: string) {
   const plan = await createPlanStore(repo, planName, repo, undefined);
   const { logs } = await openBrainstorm(repo);
-  const { id } = await logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
+  const { id } = await logs.plan.add({ plan_name: planName, approved: "yes", ...PLAN_COMMIT }, "user");
   await recordPlanStores(repo, id, plan.plan);
   return plan;
 }

@@ -72,6 +72,25 @@ test("a started plan's approval is history: approved no is refused, its other fi
   expect((await logs.plan.edit(started.id, { priority: 2 }, "user", started.seq)).priority).toBe(2);
 });
 
+test("a supervisor's commit message on a started plan replaces the architect's; a faulty or half one is refused and changes nothing", async () => {
+  const brainstorm = await openBrainstorm(newRepo());
+  const { logs } = brainstorm;
+  const added = await logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
+  const started = await logs.plan.edit(added.id, { factory_plans: ["repo/p"] }, "factory", added.seq);
+  const write = (seq: number, data: Record<string, string>) => brainstorm.role("supervisor").tool("brainstorm").execute("call", { record: "plan", op: "edit", id: added.id, based_on_seq: seq, data });
+  const body = "Plans landed without a reason. They carry one now.";
+  expect((await write(started.seq, { commit_title: "feat: only a title" })).isError).toBe(true);
+  expect((await write(started.seq, { commit_body: body })).isError).toBe(true);
+
+  const byArchitect = await logs.plan.edit(added.id, { commit_title: "feat: a", commit_body: "One. Two." }, "architect", started.seq);
+  const faulty: Record<string, string>[] = [{ commit_title: "feat: build specification-12" }, { commit_title: `feat: ${"long ".repeat(20)}` }, { commit_body: "It ends plan-3." }, { commit_body: "" }];
+  for (const data of faulty) expect((await write(byArchitect.seq, data)).isError).toBe(true);
+  expect(await logs.plan.get(added.id)).toEqual(byArchitect);
+
+  expect((await write(byArchitect.seq, { commit_title: "feat: b", commit_body: body })).isError).toBeUndefined();
+  expect(await logs.plan.get(added.id)).toMatchObject({ commit_title: "feat: b", commit_body: body });
+});
+
 test("a draft is parked and unparked; parking an approved or started plan and approving a parked one are refused and change nothing", async () => {
   const { logs } = await openBrainstorm(newRepo());
   const draft = await logs.plan.add({ plan_name: "draft", approved: "no" }, "user");

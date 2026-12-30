@@ -53,9 +53,9 @@ scenario(
     await c.act("brainstorm.open");
     const upstreamGoal = await addGoal(c, "first", UPSTREAM);
     await addGoal(c, "first", SLOW);
-    await addRecord(c, "plan", { plan_name: "first", approved: "yes" });
+    await addRecord(c, "plan", { plan_name: "first", approved: "yes", commit_title: "feat(first): land the upstream", commit_body: "The dependent lacked its base. The upstream adds it." });
     await addGoal(c, "second", DEPENDENT, [upstreamGoal]);
-    await addRecord(c, "plan", { plan_name: "second", approved: "yes" });
+    await addRecord(c, "plan", { plan_name: "second", approved: "yes", commit_title: "feat(second): land the dependent", commit_body: "The base stood alone. The dependent uses it." });
     const foldOf = async (title: string) => (await waveTitled(c, title)).fold;
     expect((await foldOf(DEPENDENT)).stage).toBe("queued");
     dependentQueued.resolve();

@@ -5,6 +5,8 @@
  * - However a call ends, a landed store starts the plans due since (`plan-due.ts`), outside the landing's lock
  * - A landing the links of the plan's goals hold back (`requireUpstreamsHeld`, contract wave-links) is refused and
  *   records nothing: no wave of the plan can end it. The plan stage asks the same before it lands (`plan-stage.ts`)
+ * - A plan whose record holds no commit message is refused before the target is synced or proven, which records nothing
+ *   either; its supervisor is told once. The write of the message wakes the landing (`link-changes.ts`), or the due plans' sweep
  * - A conflict with the target gets the same fix wave a sync gives it (`plan-fix-waves.ts`), without limit: each comes
  *   from a new commit. Once the wave of a commit ended without resolving it, the same conflict fails the landing
  * - Any other stop (worktree changes that do not apply, red proof or merge gate) declares the plan's fix wave
@@ -32,7 +34,7 @@
  *   the branch stays on its own last commit
  * - Consumes: `landCentral` (the merge commit) and `followLanding` of `central-worktree/`, `moveBranch` of the package
  *   `merge-queue` for a fix wave's markers commit
- * - Provides: `finishPlan`, one repository's landing of a plan
+ * - Provides: `finishPlan`, one repository's landing of a plan, and `planCommitMessage`, the message of its commit
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -47,6 +49,7 @@ import { factoryHome } from "../base/home.ts";
 import { errorText, FactoryError, fileStamp, outputTail } from "../base/util.ts";
 import type { PlanState } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
+import { commitText, type CommitMessage } from "../task/commitmsg.ts";
 import { type FailedGateRun, type MergeResult } from "../task/merge.ts";
 import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync, type ProofView, type SyncConflict } from "../central-worktree/central.ts";
 import { configConflictText, ProtectedConflictError } from "../wave/wave-fixes.ts";
@@ -57,9 +60,10 @@ import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-st
 import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent, type LandingIntent } from "./plan-state.ts";
 import { declareConflictWave, fixWaveOrigin, fixWavesOf, withNextFixTag, type FixWave } from "./plan-fix-waves.ts";
-import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, mergedGoals, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
+import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, mergedGoals, newlyCoveredWaves, planCentral, planConflictOf, planRecordOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
-import { isNoted, noteFailureOnce } from "./plan-notes.ts";
+import { landingCommitOf } from "./brainstorm.ts";
+import { isNoted, missingMessageText, noteFailureOnce } from "./plan-notes.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import { landedCommits } from "./sync-facts.ts";
 import { appendOwnerNotes, ownerNotesPath, waveOwnerNotes } from "./owner-notes.ts";
@@ -127,10 +131,29 @@ async function holdsOnlyLanded({ repo, landed }: PlanState, tip: string): Promis
   return tip === commit || tip === mergedTip;
 }
 
-/** The message of the plan's landing commit: its name, one `- <title>` per wave it lands (none: no list), its store. */
-function landingMessage(plan: PlanState, landedWaves: readonly WaveFile[]): string {
-  const titles = landedWaves.length === 0 ? "" : `${landedWaves.map((wave) => `- ${wave.fold.title}`).join("\n")}\n\n`;
-  return `Merge plan ${planNameOf(plan.plan)}\n\n${titles}Plan: ${plan.plan}`;
+/** The refusal of a landing whose plan has no commit message. */
+export class MissingPlanMessageError extends FactoryError {
+  constructor(message: string) {
+    super("refused", message);
+  }
+}
+
+/** The message of the plan's merge commit, the same in each of its repositories; throws `MissingPlanMessageError` while its record holds none. */
+export async function planCommitMessage(plan: PlanState): Promise<CommitMessage> {
+  const { record } = await planRecordOf(plan);
+  const commit = landingCommitOf(record);
+  if (commit === null) throw new MissingPlanMessageError(missingMessageText(planNameOf(plan.plan), record.id));
+  return commit;
+}
+
+/** `planCommitMessage` for the plan's landing: that it is missing is told to the supervisor once, on the last ended one of `waves`. */
+async function requireCommitMessage(plan: PlanState, waves: WaveFile[]): Promise<CommitMessage> {
+  try {
+    return await planCommitMessage(plan);
+  } catch (error) {
+    if (error instanceof MissingPlanMessageError) await noteFailureOnce(waves, error.message);
+    throw error;
+  }
 }
 
 /** How many fix waves a plan's landing stops declare, those for conflicts with the target not counted; past it a stop fails the landing. */
@@ -208,6 +231,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
     }
     return { plan: plan.plan, branch: plan.branch, target, commit, alreadyLanded: true };
   }
+  const message = await requireCommitMessage(plan, waves);
   const slot = nextFixSlot(plan, waves);
   const central = planCentral(plan);
   const sync = await syncCentral(central);
@@ -253,7 +277,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   const changelog = landedWaves.map((wave) => ({ ...waveLanding(wave), commit: wave.fold.merge?.to }));
   const intentFor = (commit: string): LandingIntent => ({ commit, wavesReadAt, newlyCovered: newlyCovered.map((wave) => wave.declaration.id), renderError });
   const beforeMove = ({ commit }: { commit: string }) => writeLandingIntent(plan.plan, intentFor(commit));
-  const merge = { message: () => landingMessage(plan, landedWaves), ref: null };
+  const merge = { message: () => commitText(message), ref: null };
   const { result } = await landCentral(central, { base, config, recordAs, merge, provenCommit: tip, changelog, renderFailed, beforeMove });
   if (result.kind !== "merged") await clearLandingIntent(plan.plan);
   if (result.kind === "failed" && result.checkoutCollides !== undefined) return waitOnCheckout(plan, waves, tip, result.checkoutCollides);
@@ -434,7 +458,7 @@ async function worktreeConflictFix(plan: PlanState, synced: string, kept: string
   const merged = await mergeTrees(runCommand, repo, madeOn, synced, kept);
   const tree = await mergedTreeWithConfigOf(runCommand, repo, merged, synced);
   const isConfigConflicting = merged.conflicts.includes(CONFIG_PATH);
-  const subject = `chore: the uncommitted changes of ${worktree} on ${branch} with their conflict markers`;
+  const subject = "chore: keep uncommitted worktree changes with their conflict markers";
   const markers = await git(runCommand, repo, ["commit-tree", "--no-gpg-sign", tree, "-p", synced, "-m", subject]);
   const conflicting = merged.conflicts.length > 0 ? merged.conflicts : files;
   const request = [

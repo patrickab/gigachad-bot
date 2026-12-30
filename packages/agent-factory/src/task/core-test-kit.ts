@@ -286,8 +286,11 @@ export async function startPlanStore(repo: string): Promise<PlanState> {
 /** The fields of a seeded specification record; the record's defaults for the others (`repo` "": the brainstorm's own). */
 export type SeededSpecification = { title: string; repo?: string; today?: string[]; requirements?: string[]; constraints?: string[]; from?: string[] };
 
+/** The commit message a plan record needs for its plan to land. */
+export const PLAN_COMMIT = { commit_title: "feat(planned): add the planned change", commit_body: "The repository lacked the change. The plan adds it." };
+
 /**
- * A plan store of `repo` with its plan record and `specifications` in `repo`'s brainstorm, as the approval leaves them;
+ * A plan store of `repo` with its plan record, which holds `PLAN_COMMIT`, and `specifications` in `repo`'s brainstorm, as the approval leaves them;
  * `specificationIds` in the order given. Without specifications the record is unapproved: the approval refuses an
  * approved plan without any, and a final wave runs the approval (`landFinishedPlan`), which would note that refusal.
  */
@@ -296,7 +299,7 @@ export async function approvedPlanStore(repo: string, specifications: SeededSpec
   const brainstorm = await openBrainstorm(repo);
   const planName = planNameOf(plan.plan);
   const approved = specifications.length > 0 ? "yes" : "no";
-  const record = await brainstorm.logs.plan.add({ plan_name: planName, approved }, "user");
+  const record = await brainstorm.logs.plan.add({ plan_name: planName, approved, ...PLAN_COMMIT }, "user");
   const specificationIds: string[] = [];
   for (const specification of specifications) specificationIds.push((await brainstorm.logs.specification.add({ plan_name: planName, ...specification }, "user")).id);
   return { plan, planId: record.id, specificationIds };

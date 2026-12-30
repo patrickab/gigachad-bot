@@ -36,6 +36,11 @@ export function landingFailureText({ plan, repo }: PlanState, error: unknown): s
   return `${landingFailureBeginning(planNameOf(plan))}${plan} (repository ${repo}) did not land, the stores after it wait: ${reason}`;
 }
 
+/** What a landing refused for want of the plan's commit message says, to its caller and once to the supervisor. */
+export function missingMessageText(planName: string, planId: string): string {
+  return `plan ${planName} has no commit message to land with: its supervisor writes commit_title and commit_body of ${planId} with brainstorm.call (record plan, op edit). The plan lands by itself after that`;
+}
+
 /** Whether one of the plan's `waves` carries a `landingFailureText` of any of its stores, written at `since` or later. */
 export function isLandingFailureNoted(planName: string, waves: readonly WaveFile[], since: string): boolean {
   return isNoted(waves, { by: "plan_failed", beginning: landingFailureBeginning(planName) }, since);

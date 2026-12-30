@@ -2,11 +2,12 @@
  * The architect of a plan store: a read-only child (`runRoleChild`, role `architect`) that reads the plan, the map,
  * the store's contracts and the graph of open plans, sets the links of its plan's goals (`graph.apply`), writes the
  * contracts between the specifications (`contract_write`) and ends with `architect_done`: its decisions and per
- * specification the contracts it provides and consumes.
+ * specification the contracts it provides and consumes, and the message of the commit that lands the plan.
  * - Its run carries its turn's id (`architectRun`), which signs its changes of the graph; the waves are declared after
  *   the done turn, so those links hold from the start
  * - It hands them over with the tool `architect_done`, checked by `checkArchitectDone` (`architecture-result.ts`); a turn
  *   whose hand-over is missing or stays refused fails
+ * - The commit message it hands over is written into the plan record before its turn ends; no log of the architect holds it
  * - Asked by the plan record's `architect: yes` (`architectPending`); `startArchitect` starts its detached runner
  *   (`architect-runner.ts`) as a job of `src/base/job.ts` (`architectJob`, id: the store, the origin a runner argument),
  *   which holds `<architectDir>/lock`; a job is ended when its latest turn has an `end`
@@ -28,7 +29,7 @@ import { type Job, type JobKind, planJobRecords, startJob } from "../base/job.ts
 import { compose } from "../agents/context-launcher.ts";
 import { deliveredUses, goalMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
-import { ARCHITECT_DONE, type ArchitectDone } from "agent-definitions/contracts";
+import { ARCHITECT_DONE, type ArchitectDone, type LandingCommit } from "agent-definitions/contracts";
 import { record } from "memory-store";
 import type { AgentLaunch, SpecificationContracts } from "../answers.ts";
 import { composedPrompt, handedOver, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
@@ -130,6 +131,12 @@ async function architectBrief(input: ArchitectInput, worktree: string, sessionId
 
 type ArchitectInput = { plan: string; repo: string; branch: string; planDocument: string; openGraph: string; origin: string | null };
 
+/** Writes the message of the commit that lands the plan into its record; one handed over earlier or by a supervisor is replaced. */
+async function storeLandingCommit(store: string, { title, body }: LandingCommit): Promise<void> {
+  const { brainstorm, record } = await planRecordOf((await readPlanState(store))!);
+  await brainstorm.logs.plan.edit(record.id, { commit_title: title, commit_body: body }, "architect", record.seq);
+}
+
 /** One turn: its directory, reading folder and child; the done call's details, throws why there are none. */
 async function architectTurnResult(input: ArchitectInput, turn: string, log: (text: string) => void): Promise<ArchitectDone> {
   const dir = join(architectDir(input.plan), turn);
@@ -151,7 +158,10 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
     await appendArchitectEvent(input.plan, { kind: "launch", id: turn, agent });
     return await runRoleChild("architect", launch);
   });
-  return handedOver("architect", run, ARCHITECT_DONE);
+  const done = handedOver("architect", run, ARCHITECT_DONE);
+  // The check of the hand-over demands it; the schema leaves it optional for stored records.
+  await storeLandingCommit(input.plan, done.commit!);
+  return done;
 }
 
 /** Runs one architect turn between its `turn` and `end` events; answers why it failed, null when done. */

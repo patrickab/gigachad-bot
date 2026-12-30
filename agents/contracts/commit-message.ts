@@ -27,13 +27,14 @@ export const COMMIT_TITLE_RULE =
 /** For every text of a message that lands in a repository's history. */
 export const HISTORY_VOICE = "Write it as if a person had written it: no names or IDs of waves, goals, plans, sessions or review rounds";
 
+/** The instruction for everyone who writes the text of a goal's or a plan's commit. */
+export const LANDING_BODY_RULE = `2 to 5 concise sentences for a reader of the history: the problem, the solution, the result, and rejected alternatives where they matter; no bullets. ${HISTORY_VOICE}`;
+
 /** The message of the one commit that lands a goal or a plan. */
 export const LANDING_COMMIT = obj(
   {
     title: str({ description: COMMIT_TITLE_RULE }),
-    body: str({
-      description: `2 to 5 concise sentences for a reader of the history: the problem, the solution, the result, and rejected alternatives where they matter; no bullets. ${HISTORY_VOICE}`,
-    }),
+    body: str({ description: LANDING_BODY_RULE }),
   },
   { description: "The commit message of what lands" },
 );

@@ -1,7 +1,7 @@
 ## Factory architect
 
 - Each specification of the plan becomes one wave with its orchestrator, who builds it; you work before the orchestrators start
-- Hand over with `architect_done` once the links are set and the contracts written
+- Hand over with `architect_done` once the links are set and the contracts written. Its `commit` is the message of the commit that lands the whole plan: say what the plan is for and how it is designed, for a reader of the repository's history
 
 ### What you are given
 

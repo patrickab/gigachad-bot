@@ -6,7 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expectError, git, until } from "../base/base-test-kit.ts";
-import { approvedPlanStore, caseDir, recordById, stateEntry, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, caseDir, PLAN_COMMIT, recordById, stateEntry, useCoreFixture } from "../task/core-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { DEFAULT_PROTECTED, parseFactoryConfig } from "../base/config.ts";
 import { runCommand } from "../base/run.ts";
@@ -23,6 +23,7 @@ import { openBrainstorm } from "./brainstorm.ts";
 import { ownerNotesPath } from "./owner-notes.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
 import { isPlanLanded, isPlanLanding } from "./plan-store.ts";
+import { recordPlanStores } from "./plan-test-kit.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "../wave/wave-store.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import * as waveKit from "../wave/wave-test-kit.ts";
@@ -82,6 +83,33 @@ describe("plans.finish on a landing stop", () => {
     expect([headOf(plan, plan.branch), headOf(plan, plan.target)]).toEqual([centralBefore, targetBefore]);
     expect(await readPlanState(plan.plan)).toMatchObject({ landed: null, landingFailure: null });
   });
+
+  test("a plan without a commit message is refused with nothing moved, its supervisor told once, and lands by itself with exactly the message once written", async () => {
+    const { plan, planId } = await approvedPlanStore(await registeredRepo());
+    await recordPlanStores(plan.repo, planId, plan.plan);
+    const { logs } = await openBrainstorm(plan.repo);
+    await logs.plan.edit(planId, { commit_title: "", commit_body: "" }, "user", (await logs.plan.get(planId))!.seq);
+    commit(plan.worktree, "planned.txt", "planned\n");
+    const mergedWave = await endedWave(plan, "w1", "merged");
+    // Behind its target: a landing that went on would sync the central branch first.
+    commit(plan.repo, "moved.txt", "moved\n");
+    const tipsBefore = [headOf(plan, plan.branch), headOf(plan, plan.target)];
+
+    await expect(finish(plan)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("commit_title") });
+    await pokeWave(mergedWave);
+    await runners.ended();
+    await callAction("plans.start", { repo: plan.repo });
+    await runners.ended();
+    expect([headOf(plan, plan.branch), headOf(plan, plan.target)]).toEqual(tipsBefore);
+    expect(await readPlanState(plan.plan)).toMatchObject({ landed: null, landingFailure: null });
+    const notes = (await readWave(mergedWave)).events.filter((event) => event.kind === "note");
+    expect(notes).toEqual([expect.objectContaining({ by: "plan_failed", text: expect.stringContaining(planId) })]);
+
+    const { seq } = (await logs.plan.get(planId))!;
+    await callAction("brainstorm.call", { repo: plan.repo, record: "plan", op: "edit", id: planId, based_on_seq: seq, data: PLAN_COMMIT }, { origin: "supervisor" });
+    await until(() => isPlanLanded(plan.plan));
+    expect(git(plan.repo, "show", "-s", "--format=%B", plan.target).trim()).toBe(`${PLAN_COMMIT.commit_title}\n\n${PLAN_COMMIT.commit_body}`);
+  }, 60_000);
 
   test("finishing by hand is refused naming the wave and its plan while a link holds, and lands after the link is removed", async () => {
     const repo = await registeredRepo();

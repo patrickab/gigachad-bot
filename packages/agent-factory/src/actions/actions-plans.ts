@@ -119,6 +119,8 @@ export const PLANS = namespace({
         "- Answers {plan, branch, target, commit, checkoutCollides} while uncommitted files of the target's checkout (the owner's) collide with the landing: nothing moved, the files are noted once per commit, the plan lands by itself once they are gone",
         "- A landing notes the plan's card on its last ended wave and starts the specifications that waited on it",
         "- Refused while links of the plan's goals in this repository hold the landing back, naming the waves: nothing is recorded, the plan lands by itself once the target holds them or the links are removed",
+        "- Lands with the message in the plan record's `commit_title` and `commit_body`, unchanged: the architect hands it over, without an architect the supervisor writes it (brainstorm.call), at the latest when the plan's last wave ends",
+        "- Refused while the record holds no message, before the target is merged in or anything is proven: nothing is recorded, the supervisor is told once, the plan lands by itself once the message is written",
         "- Refused while a wave of the plan is not merged or cancelled",
         "- Refused while a specification of the plan's repository has no merged wave serving it; records the landing as failed, naming them: merge a wave for each or remove it from the plan",
         "- A stop declares the plan's fix wave <plan name>/fix-<n> (one `fix:` task), records the landing as failed naming it and answers {plan, branch, target, commit, fixWave: {id, tag}}; the plan lands again once that wave is final. The stops:",

@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
 import { assignAgentValues, caseTests, git, noted, restoreEnv, until } from "../base/base-test-kit.ts";
-import { startPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { appendArchitectEvent, architectContracts, architectDir, readArchitectLog, runArchitect, type ArchitectEvent } from "./architect.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
@@ -39,7 +39,7 @@ async function plannedPlan(): Promise<Plan> {
   Object.assign(process.env, { MEMORY_STORE_ROOT: storeRoot() });
   const repo = makeRepo(true, "repo");
   await callAction("repos.add", {}, { cwd: repo });
-  const { plan: store } = await startPlanStore(repo);
+  const { plan: { plan: store } } = await approvedPlanStore(repo);
   const planData = readStore(storeRoot(), store);
   writeStore(storeRoot(), store, { ...planData, memories: { ...planData.memories, "run/contract/core/rules": ["core rules hold"] } });
   return { repo, store };
@@ -100,6 +100,18 @@ describe("a refused architect_done", () => {
     const [forIncomplete, forUnwritten] = noted<string>("architect_refused");
     expect(forIncomplete).toContain("reason");
     expect(forUnwritten).toContain("has no contract absent");
+  });
+
+  test("without a commit message, or with one no commit may carry, is refused; the accepted one is in the plan record, over an earlier one", async () => {
+    const plan = await plannedPlan();
+    const commit = { title: "feat(api): serve the shapes", body: "Clients built shapes themselves. The server serves them now." };
+    const bulleted = { ...commit, body: "- the server serves shapes" };
+    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [{ ...DONE, commit: null }, { ...DONE, commit: bulleted }, { ...DONE, commit }] });
+
+    expect(await architect(plan)).toBeNull();
+    expect(noted<string>("architect_refused")).toEqual([expect.stringContaining("commit"), expect.stringContaining("commit.body")]);
+    const [record] = await (await openBrainstorm(plan.repo)).logs.plan.state();
+    expect(record).toMatchObject({ commit_title: commit.title, commit_body: commit.body });
   });
 
   test("up to the limit fails the turn with the refusal", async () => {
