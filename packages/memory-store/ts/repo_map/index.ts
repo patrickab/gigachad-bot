@@ -12,6 +12,7 @@ export {
 export { directoryMapViewOf, readRepositoryIndex, readMapViews, repositoryIndexOf, subtreeIndexOf } from "./views/views.ts";
 export { renderRepositoryIndex, renderMapViews, renderOverview, renderFileUsages } from "./views/render.ts";
 export { directoriesWithId, folderIdsOf } from "./folder-ids.ts";
+export { resolveMapAddresses, type MapAddress } from "./map-addresses.ts";
 export { readFileUsages, type ExportUsage, type FileUsage } from "./usage.ts";
 export type {
   DirectoryFull,

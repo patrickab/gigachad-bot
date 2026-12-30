@@ -1,0 +1,94 @@
+/** Tests of where the files of vanished directories lie now, on the history of temporary repositories. */
+import { afterEach, expect, test } from "bun:test";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
+import { readFolderMoves } from "./folder-moves.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, git, writeRepositoryFile } from "./module-map/test-support.ts";
+
+afterEach(cleanUpTestWorld);
+
+/** A repository whose files each hold their own path, so that git pairs no two of them by accident. */
+function createRepositoryWith(...paths: string[]): string {
+  return createCommittedRepository(Object.fromEntries(paths.map((path) => [path, contentOf(path)]))).repositoryDir;
+}
+
+const contentOf = (path: string): string => `first line of ${path}\nsecond line of ${path}\n`;
+
+function move(root: string, from: string, to: string): void {
+  git(root, "mv", from, to);
+  commitAll(root, `move ${from} to ${to}`);
+}
+
+test("a renamed folder leads to its new path, its subfolders to theirs", async () => {
+  const root = createRepositoryWith("old/a.ts", "old/sub/b.ts", "kept.ts");
+  move(root, "old", "new");
+
+  expect(await readFolderMoves(root, "HEAD")).toEqual(new Map([["old", ["new"]], ["old/sub", ["new/sub"]]]));
+});
+
+test("a folder renamed twice leads from both former paths to the last one", async () => {
+  const root = createRepositoryWith("first/a.ts", "kept.ts");
+  move(root, "first", "second");
+  move(root, "second", "third");
+
+  expect(await readFolderMoves(root, "HEAD")).toEqual(new Map([["first", ["third"]], ["second", ["third"]]]));
+});
+
+test("a folder renamed with its parent leads to its place below the new parent, also after an own rename", async () => {
+  const root = createRepositoryWith("parent/child/a.ts", "parent/b.ts");
+  move(root, "parent/child", "parent/renamed");
+  move(root, "parent", "moved");
+
+  expect(await readFolderMoves(root, "HEAD")).toEqual(
+    new Map([
+      ["parent", ["moved"]],
+      ["parent/child", ["moved/renamed"]],
+      ["parent/renamed", ["moved/renamed"]],
+    ]),
+  );
+});
+
+test("a folder whose files went to several folders over several commits leads to all of them, sorted", async () => {
+  const root = createRepositoryWith("old/a.ts", "old/b.ts", "old/c.ts", "old/d.ts", "x/kept.ts", "y/kept.ts");
+  git(root, "mv", "old/a.ts", "y/a.ts");
+  move(root, "old/b.ts", "x/b.ts");
+  move(root, "old/c.ts", "c.ts");
+  rmSync(join(root, "old/d.ts"));
+  commitAll(root, "delete the rest");
+
+  expect(await readFolderMoves(root, "HEAD")).toEqual(new Map([["old", ["", "x", "y"]]]));
+});
+
+test("a deleted folder leads nowhere, also when it was moved before or an empty file appears elsewhere", async () => {
+  const root = createRepositoryWith("old/a.ts", "kept.ts");
+  writeRepositoryFile(root, "old/empty.ts", "");
+  commitAll(root, "add an empty file");
+  move(root, "old", "new");
+  rmSync(join(root, "new"), { recursive: true });
+  writeRepositoryFile(root, "unrelated/empty.ts", "");
+  commitAll(root, "delete");
+
+  expect(await readFolderMoves(root, "HEAD")).toEqual(new Map([["old", []], ["new", []]]));
+});
+
+test("a folder moved away and created again is not gone, and moving it again keeps both generations apart", async () => {
+  const root = createRepositoryWith("place/a.ts", "kept.ts");
+  move(root, "place", "first");
+  writeRepositoryFile(root, "place/a.ts", contentOf("the second generation"));
+  const recreated = commitAll(root, "create again");
+  move(root, "first", "moved");
+  move(root, "place", "second");
+
+  expect(await readFolderMoves(root, recreated)).toEqual(new Map());
+  expect(await readFolderMoves(root, "HEAD")).toEqual(new Map([["first", ["moved"]], ["place", ["moved", "second"]]]));
+});
+
+test("a rename that arrived with a merge counts", async () => {
+  const root = createRepositoryWith("old/a.ts", "kept.ts");
+  git(root, "checkout", "-q", "-b", "side");
+  move(root, "old", "new");
+  git(root, "checkout", "-q", "-");
+  git(root, "merge", "-q", "--no-ff", "-m", "merge", "side");
+
+  expect(await readFolderMoves(root, "HEAD")).toEqual(new Map([["old", ["new"]]]));
+});

@@ -176,6 +176,37 @@ export async function changedPathsByCommit(repositoryDir: string): Promise<strin
   return commits;
 }
 
+/** A path a commit took away: `movedTo` is its new path when git takes it for a rename, null when it was deleted. */
+export interface RemovedPath {
+  path: string;
+  movedTo: string | null;
+}
+
+/** What each commit of the first-parent history of `commit` took away, newest first; relative to the repository root. */
+export async function removedPathsByCommit(repositoryDir: string, commit: string): Promise<RemovedPath[][]> {
+  const root = await repositoryRoot(repositoryDir);
+  // Empty files are all alike: git would pair one that was deleted with any that was added
+  const renameDetection = ["-M", "--no-rename-empty"];
+  const output = await runGit(root, [
+    "log", "--first-parent", "--diff-merges=first-parent", ...renameDetection, "--diff-filter=RD", "--name-status", "-z",
+    `--format=tformat:${COMMIT_MARKER}`, "--end-of-options", commit, "--",
+  ]);
+  const commits: RemovedPath[][] = [];
+  const entries = splitNul(output).values();
+  for (const entry of entries) {
+    if (entry === COMMIT_MARKER) {
+      commits.push([]);
+      continue;
+    }
+    // git puts a newline between a commit's header and its first status.
+    const isRename = entry.replace(/^\n/, "").startsWith("R");
+    const path = entries.next().value!;
+    const movedTo = isRename ? entries.next().value! : null;
+    commits.at(-1)?.push({ path, movedTo });
+  }
+  return commits;
+}
+
 export async function headCommit(repositoryDir: string): Promise<string> {
   const output = await runGit(repositoryDir, ["rev-parse", "--verify", "HEAD"]);
   return output.trim();
