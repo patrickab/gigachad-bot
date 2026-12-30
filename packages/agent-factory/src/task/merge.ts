@@ -2,7 +2,7 @@
  * Hands the landing of a task or a central branch to the queue (`merge` of the package `merge-queue`) with callbacks
  * that say what each step does to the branch, and answers how it ended (`mergeTask`, which never throws).
  * - Consumes `prepare-branch.ts` (the branch), `landing-commit.ts` (what lands), `after-merge.ts` (the install)
- * - What lands is the gated commit, its render, a wave's merge commit or a plan's clean landing; `intent` is called right before the move, for a resume
+ * - What lands is the gated commit, its render, the merge commit of a plan's wave or a clean landing; `intent` is called right before the move, for a resume
  * - A conflict task (`mergesIn`) gets its further parent last, in `seal`: the squash and the rebase before it would drop it
  *   Its own change, which the change's gates judge, starts at its base with the markers (`taskBase`)
  * - Added conflict markers are checked after each time the target came in, before the merge gates
@@ -34,7 +34,7 @@ import type { SlotOwner } from "../pool/pi-slots.ts";
 import { timedOut, type Exec } from "../base/run.ts";
 import type { GateData, MergeData } from "../answers.ts";
 import { needsAfterMerge, runAfterMerge } from "./after-merge.ts";
-import { cleanLandingCommits, conflictLandingCommit, foldRender, followRender, mergeLandingCommit, renderLanding, type ChangelogEntry, type CleanLanding, type MergeLanding } from "./landing-commit.ts";
+import { cleanLandingCommits, conflictLandingCommit, foldRender, followRender, mergeLandingCommit, renderLanding, type ChangelogEntry, type CleanLanding } from "./landing-commit.ts";
 import { deleteAcceptanceTests, integrateTarget, prepareTaskBranch, saveDeadTaskWork, squashOntoBase, type MergedTask } from "./prepare-branch.ts";
 import type { MergeIntentData } from "./state.ts";
 import { ERROR_TAIL_CHARS, errorText } from "../base/util.ts";
@@ -46,11 +46,11 @@ import { ERROR_TAIL_CHARS, errorText } from "../base/util.ts";
 export type WhatLands =
   | { kind: "committed-worktree"; message: CommitMessage }
   /**
-   * A wave: one merge commit of the target's former tip and the branch's last commit. A moved target is merged
+   * A plan's wave: one merge commit of the target's former tip and the branch's last commit. A moved target is merged
    * in, never rebased under the branch. Made also when no file differs (`mergeLandingCommit`).
    */
-  | { kind: "merge-commit"; merge: MergeLanding }
-  /** A plan: brought up to its target and gated as a `merge-commit`, its own commits not in the target's history (`cleanLandingCommits`). */
+  | { kind: "merge-commit"; message: CommitMessage }
+  /** A plan or a wave without one: brought up to its target and gated as a `merge-commit`, its own commits not in the target's history (`cleanLandingCommits`). */
   | { kind: "clean-history"; clean: CleanLanding };
 
 /** The gates a merge passes in the queue. */
@@ -295,7 +295,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     if (lands.kind !== "committed-worktree") {
       rendered = head;
       const gated = { head, onto: base, tree: await renderedTree(head) };
-      if (lands.kind === "merge-commit") return { kind: "sealed" as const, commit: await mergeLandingCommit(exec, root, gated, lands.merge) };
+      if (lands.kind === "merge-commit") return { kind: "sealed" as const, commit: await mergeLandingCommit(exec, root, gated, lands.message) };
       const landing = await cleanLandingCommits(exec, root, gated, lands.clean);
       goalCommits = landing.goalCommits;
       return { kind: "sealed" as const, commit: landing.commit };

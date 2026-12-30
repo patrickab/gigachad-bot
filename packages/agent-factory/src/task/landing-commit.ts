@@ -24,14 +24,6 @@ import { commitText, type CommitMessage } from "./commitmsg.ts";
 /** A changelog entry of a landing; `goal`: the index of the `CleanLanding` goal whose commit it names, absent: the landing commit. */
 export type ChangelogEntry = Landing & { goal?: number };
 
-/** How a branch lands as a merge commit. */
-export interface MergeLanding {
-  /** The landing commit's message, from the subjects of the branch's own commits (`ownSubjects`). */
-  message: (subjects: string[]) => string;
-  /** Set to the branch's last commit before the move, as the branch is deleted after its landing. */
-  ref: string;
-}
-
 /** How a branch lands with a clean history (contract landed-history): the target shows a commit per goal and the landing's own. */
 export interface CleanLanding {
   /** The landing commit's message. */
@@ -58,11 +50,9 @@ export async function ownSubjects(exec: Exec, root: string, onto: string, head: 
  * differs: whoever builds on the branch waits for a target that holds this commit. `onto` is the target's tip that `head` holds, never its tip of now: a
  * target that moved during the gates fails the move.
  */
-export async function mergeLandingCommit(exec: Exec, root: string, { head, onto, tree }: { head: string; onto: string; tree: string }, landing: MergeLanding): Promise<string> {
-  await git(exec, root, ["update-ref", "-m", "factory: the branch's commits", landing.ref, head]);
-  const message = landing.message(await ownSubjects(exec, root, onto, head));
+export async function mergeLandingCommit(exec: Exec, root: string, { head, onto, tree }: { head: string; onto: string; tree: string }, message: CommitMessage): Promise<string> {
   const parents = head === onto ? ["-p", onto] : ["-p", onto, "-p", head];
-  return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, ...parents, "-m", message]);
+  return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, ...parents, "-m", commitText(message)]);
 }
 
 /**

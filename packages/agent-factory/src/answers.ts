@@ -513,9 +513,9 @@ export type WaveReview = {
  */
 export type WaveGate = { at: string; phase: "review" | "merge"; passed: boolean; wallMs: number; log: string | null; flaky?: string[] };
 /**
- * The commit range that reached the target: `to`, the wave's merge commit on the target, with `ref`, the ref that
- * keeps the wave's last commit, and `commits`, how many. A wave of an earlier release landed squashed (`to` is that one
- * commit) or, before that, without `ref` and `commits`.
+ * The commit range that reached the target: `to`, the wave's commit on the target (of a plan's wave a merge commit, else
+ * its one commit), with `ref`, the ref that keeps the wave's last commit, and `commits`, how many. A wave of an earlier
+ * release has `ref` and `commits` or not.
  */
 export type WaveMerge = { at: string; from: string; to: string; ref?: string; commits?: number; subjects?: string[] } & Pick<MergeData, "files" | "config">;
 /** One `update` event as `waves.get` shows it: the task's `key` (null: the wave's own) and the fields it changed. */

@@ -10,8 +10,9 @@
  *   whose plan or brainstorm is gone has none. Without them the caller acts on the answer: both throw
  * - The calls of a view that hand in the same array share what they read: the array is one look, a later look has its own
  * - Only states of the dependent's own repository are read from git: `held` looks at the branch the dependent's plan
- *   lands on, and a wave of another plan that landed there squashed is `open` until then, since its commits cannot
- *   reach the dependent
+ *   lands on. A wave merged elsewhere is `merged` when its merge brought its own commits for the factory's git, as the one
+ *   commit of a clean landing does too (contract landed-history); a mere copy of them, as an earlier release landed, is
+ *   `open` until then, since they cannot reach the dependent
  * - Consumes the pure rules of `wave-graph/`, the records of `plan/brainstorm.ts` and `plan/plan-state.ts`,
  *   and the waves of `wave-store.ts`. Reads only: it writes nothing and wakes nobody
  */
@@ -142,7 +143,7 @@ async function findUpstreams(fold: WaveFold, reads: Reads): Promise<FoundUpstrea
   return Promise.all(links.map((link) => goalUpstream(link, plan.brainstormRepo, { repo: fold.repo, planName: plan.planName }, reads)));
 }
 
-/** Whether the wave's merge brought its own commits; not known without its ref, so no. */
+/** Whether the factory's git takes the wave's own commits for merged by its merge; not known without its ref, so no. */
 export async function isMergedWithHistory(repo: string, merge: WaveMerge | null): Promise<boolean> {
   if (merge?.ref === undefined || !(await isCommitPresent(runCommand, repo, merge.ref))) return false;
   return isAncestor(runCommand, repo, merge.ref, merge.to);

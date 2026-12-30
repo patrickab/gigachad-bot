@@ -5,11 +5,12 @@
 import { describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { readNote, repoStoreName, writeNote } from "memory-store/repo-map";
 import { factoryGit, git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { commit } from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
-import { COMMITS_REF, landingOf, makeCentral, makeCentralWithWork } from "./central-test-kit.ts";
+import { commitOnCentral, landingOf, makeCentral, makeCentralWithWork } from "./central-test-kit.ts";
 import type { CentralKind } from "./central.ts";
 import { followLanding, landCentral } from "./land.ts";
 
@@ -34,8 +35,7 @@ describe("landCentral", () => {
     expect(result).toMatchObject({ kind: "merged", merge: { commit: git(repo, "rev-parse", "main") } });
     expect(parentsOf(repo, "main")).toEqual([before, tip]);
     expect(git(repo, "rev-parse", central.branch)).toBe(tip);
-    const commitsRef = git(repo, "for-each-ref", "--format=%(objectname)", COMMITS_REF);
-    expect(commitsRef).toBe(kind === "wave" ? tip : "");
+    expect(newCommits(repo, before)).toEqual(["feat: landed"]);
     // The map is rendered into the landed commit itself.
     expect(git(repo, "diff", "--name-only", tip, "main")).toContain(".docs/module-map.md");
   });
@@ -77,6 +77,26 @@ describe("landCentral", () => {
 
     expect(result).toMatchObject({ kind: "merged", merge: { commit: git(repo, "rev-parse", "main") } });
     expect(parentsOf(repo, "main")).toEqual([targetTip]);
+  });
+
+  test("a map note written since the last landing is on the rendered pages after the next landing of unrelated work", async () => {
+    const repo = makeRepo();
+    const renderedMap = () => git(repo, "show", "main:.docs/module-map.md");
+    const first = await makeCentralWithWork("wave", repo);
+    const firstLanding = await landingOf(first);
+    await landCentral(first, firstLanding);
+    git(repo, "worktree", "remove", "--force", firstLanding.root!);
+    const summary = "Holds the text every test repository starts with";
+    expect(renderedMap()).not.toContain(summary);
+    const store = await repoStoreName(repo);
+    const { contentHash } = await readNote(repo, "a.txt", { store });
+    await writeNote({ store, repositoryDir: repo, path: "a.txt", contentHash: contentHash!, author: { role: "coder", id: "task-1" }, summary, description: "", consumes: [], provides: [] });
+    const second = await makeCentral("wave", repo);
+    commitOnCentral(second, "unrelated.txt", "unrelated\n");
+
+    await landCentral(second, await landingOf(second));
+
+    expect(renderedMap()).toContain(summary);
   });
 
   test("a chat lands as one commit that holds its uncommitted changes", async () => {

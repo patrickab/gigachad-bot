@@ -32,6 +32,7 @@ import {
   makeCentral,
   makeCentralWithWork,
   makeWaveOfPlan,
+  makeWaveOfPlanWithWork,
   recordAsWaveMerge,
   recordedFork,
 } from "./central-test-kit.ts";
@@ -281,20 +282,24 @@ describe("landing", () => {
     expect(tipOf(repo, "main")).toBe(targetTip);
   });
 
-  const landingForms: [CentralKind, isBranchShown: boolean, isBranchKnownToFactory: boolean][] = [
-    ["plan", false, true],
-    ["wave", true, true],
-    ["chat", false, false],
+  const waveOfPlan = async (repo: string): Promise<CentralBranch> => makeWaveOfPlanWithWork(await makeCentral("plan", repo));
+  type LandingForm = { make: (repo: string) => Promise<CentralBranch>; isBranchShown: boolean; isBranchKnownToFactory: boolean };
+  const landingForms: [name: string, LandingForm][] = [
+    ["plan", { make: (repo) => makeCentralWithWork("plan", repo), isBranchShown: false, isBranchKnownToFactory: true }],
+    ["wave without a plan", { make: (repo) => makeCentralWithWork("wave", repo), isBranchShown: false, isBranchKnownToFactory: true }],
+    ["wave of a plan", { make: waveOfPlan, isBranchShown: true, isBranchKnownToFactory: true }],
+    ["chat", { make: (repo) => makeCentralWithWork("chat", repo), isBranchShown: false, isBranchKnownToFactory: false }],
   ];
-  test.each(landingForms)("a %s is one entry in its target's first-parent history, which shows its branch's commits: %p, to the factory's git: %p", async (kind, isBranchShown, isBranchKnownToFactory) => {
+  test.each(landingForms)("a %s is one entry in its target's first-parent history: %j", async (_name, { make, isBranchShown, isBranchKnownToFactory }) => {
     const repo = makeRepo();
-    const central = await makeCentralWithWork(kind, repo);
-    const [before, tip] = [tipOf(repo, "main"), tipOf(repo, central.branch)];
+    const central = await make(repo);
+    const { target } = central;
+    const [before, tip] = [tipOf(repo, target), tipOf(repo, central.branch)];
 
     await landCentral(central, await landingOf(central));
 
-    expect(git(repo, "rev-list", "--first-parent", "--count", `${before}..main`)).toBe("1");
-    const parents = ["show", "-s", "--format=%P", "main"];
+    expect(git(repo, "rev-list", "--first-parent", "--count", `${before}..${target}`)).toBe("1");
+    const parents = ["show", "-s", "--format=%P", target];
     expect(git(repo, ...parents)).toBe(isBranchShown ? `${before} ${tip}` : before);
     expect(factoryGit(repo, ...parents)).toBe(isBranchKnownToFactory ? `${before} ${tip}` : before);
   });
@@ -343,7 +348,7 @@ describe("landing", () => {
     const repo = makeRepo();
     commit(repo, "factory.yaml", AFTER_LAND_CONFIG, "chore: a hook");
     const plan = await makeCentral("plan", repo);
-    const wave = await makeCentralWithWork("wave", repo, plan.branch);
+    const wave = await makeWaveOfPlanWithWork(plan);
     const landing = await landingOf(wave);
 
     const { result } = await landCentral(wave, landing);
