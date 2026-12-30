@@ -31,10 +31,11 @@ export type CoderDoneGiven = {
 
 function commitFaults({ changes, title, changelog = "" }: CoderDone, commit: CommitGiven, isStopped: boolean): string[] {
   if (changes === undefined) return isStopped ? [] : ["changes: required, the bullets of your commit message, or [] when the task changed nothing"];
-  if (changes.length === 0) return [];
-  const faults = changesFaults(changes);
-  if (title !== undefined) faults.push(...commitTitleFaults(title).map((fault) => `title: ${fault}`));
-  else if (commit.title === null) faults.push("title: required, as this commit has no title yet: the task's own is no commit title or names an earlier commit");
+  // A given title is stored even without a change, so it is checked then too.
+  const faults = title === undefined ? [] : commitTitleFaults(title).map((fault) => `title: ${fault}`);
+  if (changes.length === 0) return faults;
+  faults.push(...changesFaults(changes));
+  if (title === undefined && commit.title === null) faults.push("title: required, as this commit has no title yet: the task's own is no commit title or names an earlier commit");
   if (commit.needsChangelog && changelog.trim() === "") faults.push("changelog: required, as this repository keeps a changelog");
   return faults;
 }

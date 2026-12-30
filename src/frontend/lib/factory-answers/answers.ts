@@ -728,7 +728,7 @@ const TAG = "[\\w@+-]+/[\\w@+-]+(?![\\w@+/-]|\\.\\w)";
 const FACTORY_ID_PATTERNS = [
   new RegExp(`\\b(?:${BRAINSTORM_RECORDS.join("|")})-\\d+\\b`, "i"),
   new RegExp(`\\b${UUID}\\b`, "i"),
-  new RegExp(`\\b(?:wave|goal|plan|task|session)\\s+(?:${ID_PREFIX}|${TAG})`, "i"),
+  new RegExp(`\\b(?:wave|goal|plan|task|session)\\s+[\`"']?(?:${ID_PREFIX}|${TAG})`, "i"),
   /\breview round \d+/i,
 ];
 const TRAILER_RE = /^(?:Wave|Plan|Commits):/m;
@@ -745,7 +745,7 @@ export function factoryIdFaults(text: string): string[] {
 /** The faults of length and characters, which a title of any form has to be free of. */
 export function titleLimitFaults(title: string): string[] {
   const faults: string[] = [];
-  if (title.length > COMMIT_TITLE_MAX_CHARS) faults.push(`${title.length} characters, at most ${COMMIT_TITLE_MAX_CHARS} are taken: shorten it`);
+  if (title.length > COMMIT_TITLE_MAX_CHARS) faults.push(`has ${title.length} characters, at most ${COMMIT_TITLE_MAX_CHARS} are taken: shorten it`);
   if (title.includes("\n") || CONTROL_CHAR_RE.test(title)) faults.push("holds a line break or another control character: write one plain line");
   return faults;
 }

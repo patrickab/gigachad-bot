@@ -71,6 +71,7 @@ export const ACTION_LABELS: Record<WorkspaceAction, string> = { review: "Review,
 export const LANDING_FAILURES: Record<string, string> = {
   conflict: "conflicts with the target",
   gates: "the gates failed",
+  message: "no commit message",
   empty: "nothing to merge",
   moved: "the target moved",
   failed: "the landing failed",

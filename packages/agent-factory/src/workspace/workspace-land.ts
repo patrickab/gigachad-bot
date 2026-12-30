@@ -13,7 +13,7 @@
  *   the protected paths check, the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
  *   record's `thread` is asked outside its conversation with the `commit_message` schema, however long ago it worked,
- *   its cost in `costs`. Without a valid answer the landing is refused before anything is committed
+ *   its cost in `costs`. Without a valid answer the landing is refused (`message`) before anything is committed
  * - A landing on the repository's default branch gets a changelog entry: the record's `changelog` (the workspace's agent wrote
  *   it), else what the thread's answer holds. For `changelog: true` the thread is asked for the entry alone too, but only
  *   while its context is cached; a missing entry refuses nothing, the message's body stands in
@@ -79,9 +79,10 @@ type Refusal = Extract<LandOutcome, { ok: false }>;
 /** How long after its last turn a thread is asked for a changelog entry alone: as long as the engine keeps an idle session's process and Pi its cache. */
 const CACHED_CONTEXT_MS = 30 * 60_000;
 const PROMPT_MAX_PATHS = 100;
-const MISSING_MESSAGE =
-  "the landing has no commit message: none is stored, and no thread gave one. " +
-  "Store it with workspaces.commitMessage {id, message}, then land again. " +
+/** The refusal of a landing without a message: `why` the thread gave none, null when none could be asked. */
+const missingMessage = (id: string, why: string | null): string =>
+  `the landing has no commit message: none is stored, and no thread gave one${why === null ? "" : ` (${why})`}. ` +
+  `Store it with workspaces.commitMessage {id: "${id}", message}, then land again. ` +
   `The message is a conventional title, a blank line and a body: ${BODY_WITH_CHANGES_RULE}`;
 
 const landsDir = (): string => join(factoryHome(), "workspace-lands");
@@ -209,7 +210,7 @@ async function landTracked(record: WorkspaceRecord, env: RunnerEnv, { root, base
   const isLandingPublished = await isPublished(workspaceCentral(record));
   tracker.status("commit message");
   const message = await landingMessage(record, repaired, { needsEntry: isLandingPublished && config.changelog && record.changelog === undefined });
-  if (message === null) return endRefused(record.id, refusal("failed", MISSING_MESSAGE));
+  if ("why" in message) return endRefused(record.id, refusal("message", missingMessage(record.id, message.why)));
   const entry = { title: message.title, text: record.changelog ?? changelogText(message), origin: "Interactive session" };
   const log = (text: string) => console.error(`workspace ${short(record.id)}: ${text}`);
   const { result } = await landCentral(workspaceCentral(record), {
@@ -261,38 +262,42 @@ async function repairWithGates(root: string, base: string, config: FactoryConfig
   if (failing !== null) console.error(`the gate ${failing.argv.join(" ")} failed before the commit, the landing goes on:\n${failing.outputTail}`);
 }
 
-/** The message the landing commits: the stored one, else the thread's; null without either. `needsEntry`: a stored one still misses its changelog entry. */
-async function landingMessage(record: WorkspaceRecord, diff: TaskDiff, { needsEntry }: { needsEntry: boolean }): Promise<CommitMessage | null> {
+/** Why the thread gave no message; null when it was not asked. */
+type NoMessage = { why: string | null };
+
+/** The message the landing commits: the stored one, else the thread's. `needsEntry`: a stored one still misses its changelog entry. */
+async function landingMessage(record: WorkspaceRecord, diff: TaskDiff, { needsEntry }: { needsEntry: boolean }): Promise<CommitMessage | NoMessage> {
   if (record.commitMessage === undefined) return askedCommitMessage(record, diff);
   const stored = agreedCommitMessage(record.commitMessage);
   const asked = needsEntry ? await askedCommitMessage(record, diff, { onlyWhileCached: true }) : null;
-  return asked?.changelog === undefined ? stored : { ...stored, changelog: asked.changelog };
+  if (asked === null || "why" in asked || asked.changelog === undefined) return stored;
+  return { ...stored, changelog: asked.changelog };
 }
 
-/** The message of the thread that did the work, asked outside its conversation; null when it has none to give. */
-async function askedCommitMessage(record: WorkspaceRecord, diff: TaskDiff, { onlyWhileCached = false } = {}): Promise<CommitMessage | null> {
-  if (record.thread === undefined) return null;
+/** The message of the thread that did the work, asked outside its conversation. */
+async function askedCommitMessage(record: WorkspaceRecord, diff: TaskDiff, { onlyWhileCached = false } = {}): Promise<CommitMessage | NoMessage> {
+  if (record.thread === undefined) return { why: null };
   const log = (text: string) => console.error(`workspace ${short(record.id)}: ${text}`);
   const engine = await connectEngine(log);
-  if (engine === null) return null;
+  if (engine === null) return { why: null };
   const thread = record.thread as SessionId;
+  const noMessage = (why: string): NoMessage => {
+    log(`the thread ${thread} gave no commit message: ${why}`);
+    return { why };
+  };
   try {
     if (onlyWhileCached) {
       const { updatedAt } = await engine.getSession(thread);
-      if (Date.now() - Date.parse(updatedAt) > CACHED_CONTEXT_MS) return null;
+      if (Date.now() - Date.parse(updatedAt) > CACHED_CONTEXT_MS) return { why: null };
     }
     const result = await engine.handoff(thread, { schema: COMMIT_MESSAGE.schema as JsonSchema, message: [{ type: "text", text: landingPrompt(record, diff) }] });
     const usd = result.usage?.costUsd ?? 0;
     if (usd > 0) await updateWorkspace(record.id, (current) => ({ ...current, costs: [...current.costs, { role: "thread", usd, at: new Date().toISOString() }] }));
-    if (result.status === "failed") {
-      log(`the thread ${thread} gave no commit message: ${result.message}`);
-      return null;
-    }
+    if (result.status === "failed") return noMessage(result.message);
     const answer = readStored(COMMIT_MESSAGE, result.output);
     return handedOverMessage({ ...answer, ...agreedCommitMessage(commitText(answer)) });
   } catch (error) {
-    log(`the thread ${thread} gave no commit message: ${errorText(error)}`);
-    return null;
+    return noMessage(errorText(error));
   }
 }
 

@@ -38,9 +38,9 @@ const workspaceLandedSchema = obj({
 });
 const workspaceLandFailureSchema = obj({
   ok: lit(false),
-  reason: oneOf(["conflict", "gates", "empty", "moved", "failed"], {
+  reason: oneOf(["conflict", "gates", "message", "empty", "moved", "failed"], {
     description:
-      "`failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files collide); `detail` says what and the way out.",
+      "`message`: no commit message is stored and no thread gave one; `failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files collide); `detail` says what and the way out.",
   }),
   detail: str(),
 });

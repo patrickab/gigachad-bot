@@ -23,6 +23,7 @@ from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.factory_client.factory_workspaces import LANDABLE_STATES, SEVERITIES, FactoryBusy, UnknownToFactory
 from lib.foundation import background
 from lib.foundation.git import git_ok, git_text
+from lib.foundation.git_worktree import LANDED_HISTORY_MERGE
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed
 from lib.previews.preview_runtime import PreviewError
 from lib.threads import engine, spare_threads, thread_workspaces, workspace_follow_up_store, workspace_reviews
@@ -77,7 +78,7 @@ FIX_REQUEST = (
     "What failed:"
 )
 CONFLICT_HINT = (
-    "Files with conflict markers are ready to resolve. If there are none, commit your work, run `git merge {target}` in this "
+    "Files with conflict markers are ready to resolve. If there are none, commit your work, run `{merge} {target}` in this "
     "worktree and resolve what it reports."
 )
 MESSAGE_INTERRUPTED = (
@@ -460,7 +461,7 @@ async def _ask_for_fix(
     text = f"{FIX_REQUEST}\n\n{landing.detail}"
     conflict = None
     if landing.reason == "conflict":
-        text += f"\n\n{CONFLICT_HINT.format(target=place.workspace.target)}"
+        text += f"\n\n{CONFLICT_HINT.format(merge=LANDED_HISTORY_MERGE, target=place.workspace.target)}"
         conflict = await _merge_target_in(pool, thread_id, place)
     try:
         turn = await engine.inject(thread_id, _with_way_back(place, text), "Merge failed, a fix is requested", "error")

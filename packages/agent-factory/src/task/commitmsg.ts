@@ -19,6 +19,7 @@ export { commitTitleFaults };
 export { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, type CommitMessage, type LandingCommit };
 
 const BULLET_LINE_RE = /^\s*[-*+]\s/m;
+const CONTROL_CHAR_FAULT = "holds a control character (a tab or carriage return counts): remove it";
 
 export function isConventionalTitle(title: string): boolean {
   return COMMIT_TITLE_RE.test(title);
@@ -45,7 +46,7 @@ export function requireCommitTitle(what: string, title: string): void {
 }
 
 function changeFaults(change: string): string[] {
-  const faults = factoryIdFaults(change);
+  const faults = [...factoryIdFaults(change), ...controlCharFaults(change)];
   if (change.trim() === "") faults.push("is blank: leave it out");
   if (change.includes("\n")) faults.push("holds a line break: give each change as one line");
   if (change.startsWith("- ")) faults.push('starts with "- ": give the text alone, the factory adds the bullet');
@@ -57,7 +58,7 @@ const changesBody = (changes: readonly string[]): string => changes.map((change)
 /** Every fault of the bullets a coder gives, [] for none, naming the faulty one. */
 export function changesFaults(changes: readonly string[]): string[] {
   const bulletFaults = changes.flatMap((change, index) => prefixed(`changes[${index}]`, changeFaults(change)));
-  return [...bulletFaults, ...prefixed("body", bodyLimitFaults(changesBody(changes)))];
+  return [...bulletFaults, ...prefixed("body", bodySizeFaults(changesBody(changes)))];
 }
 
 /** A task's message: its title and one `- ` line per change. Refuses nothing: a hand-over is checked when it is accepted. */
@@ -93,14 +94,17 @@ const linesOf = (body: string): string[] => (body === "" ? [] : body.trimEnd().s
 
 const faultsFound = (checks: [boolean, string][]): string[] => checks.flatMap(([isFaulty, fault]) => (isFaulty ? [fault] : []));
 
-function bodyLimitFaults(body: string): string[] {
+function bodySizeFaults(body: string): string[] {
   const lineCount = linesOf(body).length;
   return faultsFound([
     [lineCount > COMMIT_BODY_MAX_LINES, `${lineCount} lines, at most ${COMMIT_BODY_MAX_LINES} are taken: shorten it`],
     [body.length > COMMIT_BODY_MAX_CHARS, `${body.length} characters, at most ${COMMIT_BODY_MAX_CHARS} are taken: shorten it`],
-    [CONTROL_CHAR_RE.test(body), "holds a control character (a tab or carriage return counts): remove it"],
   ]);
 }
+
+const controlCharFaults = (text: string): string[] => faultsFound([[CONTROL_CHAR_RE.test(text), CONTROL_CHAR_FAULT]]);
+
+const bodyLimitFaults = (body: string): string[] => [...bodySizeFaults(body), ...controlCharFaults(body)];
 
 /** The limits of every commit message, whoever wrote it, that `title` and `body` break: one text per fault. */
 function limitFaults(title: string, body: string): string[] {

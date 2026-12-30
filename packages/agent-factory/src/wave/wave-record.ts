@@ -597,7 +597,9 @@ export function waveLanding({ declaration, fold, events }: WaveFile): Landing {
   const canDo = closing?.kind === "orchestrated" ? (closing.owner_notes ?? []).filter((note) => note.section === "can_do").map((note) => note.text) : [];
   const bullets = canDo.length > 0 ? canDo : fold.tasks.map((task) => task.title);
   const text = written?.kind === "changelog" && written.text !== "" ? written.text : entryText(bullets.map((bullet) => `- ${bullet}`).join("\n"));
-  return { title: fold.title, text, origin: declaration.plan === null ? "Factory wave" : `Brainstorm plan ${declaration.plan.split("/").at(-1)}` };
+  // A goal's title is its specification's, which no commit carries.
+  const title = (fold.goal !== undefined && landingCommitOf(events)?.title) || fold.title;
+  return { title, text, origin: declaration.plan === null ? "Factory wave" : `Brainstorm plan ${declaration.plan.split("/").at(-1)}` };
 }
 
 /** The last commit message the wave's orchestrator gave, also when a later question for one failed; null without any. */

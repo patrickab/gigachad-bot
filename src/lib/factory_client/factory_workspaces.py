@@ -40,8 +40,8 @@ WORKING_STATES: frozenset[WorkspaceState] = frozenset({"landing", "reviewing"})
 # The factory refuses a sync while landing and after the end.
 SYNCABLE_STATES: frozenset[WorkspaceState] = frozenset({"open", "conflict", "reviewing"})
 LANDABLE_STATES: frozenset[WorkspaceState] = frozenset({"open", "conflict"})
-# The landing failures an agent can fix in the worktree.
-FIXABLE_REASONS = frozenset({"gates", "conflict"})
+# The landing failures the workspace's agent can fix.
+FIXABLE_REASONS = frozenset({"gates", "conflict", "message"})
 # Asking the factory restarts a job whose runner died silently.
 JOB_CHECK_SECONDS = 30.0
 # Far above the worktrees a machine holds at once.

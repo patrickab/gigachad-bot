@@ -1631,7 +1631,7 @@ def test_a_conflict_is_merged_into_the_worktree_before_its_fix_is_asked_for(clie
     assert factory.calls.count("workspaces.sync") == 1
     [text] = fake_engine.texts
     assert "a.py conflicts" in text
-    assert "`git merge master`" in text
+    assert "`GIT_REPLACE_REF_BASE=refs/factory/landed/ git merge master`" in text
 
 
 def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client, pool, factory, fake_engine, agent_tools):

@@ -65,6 +65,7 @@ test.each([
   ["a UUID", `fix: finish ${UUID}`],
   ["a shortened ID", "fix: findings of wave 87bab543"],
   ["a tag", "fix: the medium findings of wave context/messages"],
+  ["a tag in backticks", "fix: findings of wave `context/messages`"],
   ["a review round", "fix: findings of the wave's review round 1"],
 ])("a commit title is refused: %s", (_case, title) => {
   expect(isCommitTitle(title)).toBe(false);
@@ -92,6 +93,7 @@ test.each([
   ["of two lines", "add b\nand c"],
   ["with its own bullet mark", "- add b"],
   ["with a factory ID", "add what plan-12 asks"],
+  ["with a tab", "add\tb"],
 ])("a task's change is refused by its place: %s", (_case, change) => {
   expect(changesFaults(["add a", change])).toEqual([expect.stringContaining("changes[1]:")]);
 });

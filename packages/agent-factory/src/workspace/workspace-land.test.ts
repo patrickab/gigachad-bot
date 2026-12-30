@@ -332,7 +332,7 @@ async function expectNoMessageRefusal(repo: string, workspace: WorkspaceView): P
   const [mainBefore, branchBefore] = [git(repo, "rev-parse", "main"), git(repo, "rev-parse", workspace.branch)];
   writeFileSync(join(workspace.path!, "b.txt"), "b\n");
 
-  expect(await land(workspace)).toMatchObject({ state: "open", lastLand: { ok: false, reason: "failed", detail: expect.stringContaining("workspaces.commitMessage") } });
+  expect(await land(workspace)).toMatchObject({ state: "open", lastLand: { ok: false, reason: "message", detail: expect.stringContaining("workspaces.commitMessage") } });
 
   expect([git(repo, "rev-parse", "main"), git(repo, "rev-parse", workspace.branch)]).toEqual([mainBefore, branchBefore]);
   expect(readFileSync(join(workspace.path!, "b.txt"), "utf8")).toBe("b\n");

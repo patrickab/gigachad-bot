@@ -722,7 +722,7 @@ thread-workspaces).
       ([reading sessions](architecture.md#reading-sessions))
   - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
     session that continues after its merge goes on from the default branch then, and the user is told
-  - **A failed Merge goes to the agent**: when gates or a conflict stop the landing, the thread gets the failure text
+  - **A failed Merge goes to the agent**: when gates, a conflict or a missing commit message stop the landing, the thread gets the failure text
     unchanged; once that turn completed, the landing starts again, at most twice per merge
   - It stops with a transcript notice when the merge still fails after both fixes, the fix turn fails or is interrupted,
     the agent cannot be asked, or the merge cannot be started again

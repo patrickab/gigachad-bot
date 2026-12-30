@@ -81,6 +81,7 @@ test.each<[string, object, Partial<CoderDoneGiven>, string[]]>([
   ["no changes where the thread's tool takes none", {}, {}, []],
   ["a faulty bullet", { changes: ["b is new", "- c is new"] }, { commit: TITLED }, ["changes[1]"]],
   ["a needed title left out", CHANGES, { commit: UNTITLED }, ["title"]],
+  ["a faulty title without changes", { changes: [], title: "Add b" }, { commit: UNTITLED }, ["title"]],
   ["a needed title in plain words", { ...CHANGES, title: "Add b" }, { commit: UNTITLED }, ["title"]],
   ["a needed title", { ...CHANGES, title: "feat: add b" }, { commit: UNTITLED }, []],
   ["a needed changelog entry left out", CHANGES, { commit: LOGGED }, ["changelog"]],

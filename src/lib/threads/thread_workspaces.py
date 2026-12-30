@@ -37,7 +37,7 @@ from lib.factory_client.factory_workspaces import (
 )
 from lib.factory_client.generated_models import GateProgress, RecordedConflict, Workspace, WorkspaceBase, WorkspaceTargets
 from lib.foundation.git import GitError, git_text, remembered_main_checkout
-from lib.foundation.git_worktree import branches_with_unmerged_work
+from lib.foundation.git_worktree import LANDED_HISTORY_MERGE, branches_with_unmerged_work
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import workspace_preview
 from lib.threads import engine, thread_owners, workspace_follow_up_store, workspace_reviews
@@ -697,7 +697,7 @@ def conflict_message(conflict: WorkspaceConflict) -> str:
     return (
         f"This worktree conflicts with `{conflict.target}` in {files}. "
         "Resolve the conflict markers in these files and commit before you continue. If there are none, commit your work, run "
-        f"`git merge {conflict.target}` in this worktree and resolve what it reports."
+        f"`{LANDED_HISTORY_MERGE} {conflict.target}` in this worktree and resolve what it reports."
     )
 
 

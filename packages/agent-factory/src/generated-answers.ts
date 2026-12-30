@@ -74,8 +74,8 @@ export type WorkspaceLanded = {
 
 export type WorkspaceLandFailure = {
   ok: false;
-  /** `failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files collide); `detail` says what and the way out. */
-  reason: "conflict" | "gates" | "empty" | "moved" | "failed";
+  /** `message`: no commit message is stored and no thread gave one; `failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files collide); `detail` says what and the way out. */
+  reason: "conflict" | "gates" | "message" | "empty" | "moved" | "failed";
   detail: string;
 };
 
