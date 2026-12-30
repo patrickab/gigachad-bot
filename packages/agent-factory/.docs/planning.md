@@ -304,6 +304,7 @@ The supervisor writes why, with or without an architect, as the `reason` of that
 - **Other plans are told**: after each turn, done or failed, the supervisor of every other open plan whose goals' links the turn changed gets one message in the pool `repository/<repo>`
   - Per goal the net change of the turn, the reasons, and how to object: `graph.apply` itself, or `intercom` to the supervisor of the architect's plan, who is also the sender
   - A supervisor that cannot be told is logged; the others are still told and the turn ends
+  - A turn whose process died is reported by the plan's next turn, once the agent it left is ended; until then the other plans are not told
 
 ## Messages
 
