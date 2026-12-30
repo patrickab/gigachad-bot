@@ -114,14 +114,15 @@ The picture leaves out two things: while a conflict is unresolved, a review or r
 - **`review`** `{id, brief?}`: detached; judges the diff against `base`, not the UI; `brief` is the user's intent, never proof. An approval holds until the worktree or the target changes: until then no new review starts, whatever the `brief`
 - **`land`**: detached
   1. `gates` run on the worktree for what they repair; their verdict blocks nothing
-  2. The commit message: the stored one, else asked of the thread that did the work while its context is cached, else written by the `committer` (`scout` tier) from the diff
+  2. The commit message: the stored one, committed as it is, else asked of the thread that did the work, however long it was idle. Without a valid answer the landing is refused before anything is committed: store the message, then land again
+     - A landing on the default branch also gets a changelog entry. One missing beside a stored message is asked for alone, with `changelog: true` and only while the thread's context is cached; else the message's body stands in
   3. One gated commit moves the target, at most once also after a crash. `skipGates` lands without gates and without a turn in the merge queue
   4. On the default branch push and `after_land`; then the release. The push first passes the gates of every earlier landing in it whose push was refused by its checks, also with `skipGates`; a change's remembered gates with a command `factory.yaml` no longer names are replaced by the current ones
   5. `merge_gates` run on the landed commit (`fullRun`). A failure never undoes the landing: on the default branch it starts a fix task, or names the unfinished one
 - **A refused landing** (`lastLand.reason`) keeps work and message. Uncommitted `protected` paths refuse it; edits made while it lands stay on the branch
 - **`lastLand.detail` of a landing that succeeded** names what still needs a look: a branch that stays because it holds such edits, a refused push, a failed sync of what builds on the target, an `after_land` hook that did not start. The landing stands all the same
 - **`land` and `release` answer `busy`** and change nothing while a session's turn runs in the worktree, the caller's own included. From `landing` until the folder is freed the Pi extension ends every run that starts there; after a failed landing turns begin again
-- **`commitMessage`** `{id, message}`: what the user agreed to, landed as is. Refused while landing and once ended
+- **`commitMessage`** `{id, message}`: the landing's message, committed as is; the workspace's agent stores it once its work is ready and anew when the work changes. Its title may have any form, as the target may follow other conventions; a factory ID or an exceeded limit is refused ([commit messages](../README.md#commit-messages)). Refused while landing and once ended
 - **`rename`**: `git branch -m`
 - **`release`**: commits open work, frees the slot; the branch stays until the target has its commits
 - **`actions`** of its view: what its state accepts now, by the one check every step throws (`workspaceRefusal` in `src/workspace/workspaces.ts`)

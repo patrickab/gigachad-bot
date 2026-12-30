@@ -131,6 +131,7 @@ Stages: `queued` → `orchestrating` → `building` → `reviewing` → `merging
   - Once the fix tasks are used up the wave is `blocked`, reason `rejected`. Its orchestrator rules first, at most twice per wave, counted together with failed suites; then, or without an orchestrator, the supervisor adds a task or cancels
   - When a wave needs no final review, what else it checks and who fixes medium findings: [runbook, "Review"](../../../.docs/agent-factory.md#review)
 - **Full suite** (`merge_gates`): after the approval, never before a review. At the merge it runs again only if the plan's branch moved. If it fails, the wave is `blocked`, reason `gates`: its orchestrator rules, or it is tried again once the target passes
+- **Message**: once a goal's wave passed the review, its orchestrator writes the title and sentences of its commit; without them the wave blocks before its merge ([commit messages](../README.md#commit-messages))
 - **Merge**: a merge commit that keeps the wave's commits, also when the wave changed nothing, since dependents wait for it. The commits are never rewritten, because dependents hold them: when they arrive a second time through the target, git knows them and nothing conflicts
 - A wave never waits silently: its view names what it waits for, and whatever needs the supervisor is told as a notice
 
@@ -179,7 +180,7 @@ A conflict merges nothing, leaves the branch clean for everybody else, and becom
 ### Start
 
 - **Approval starts the plan at once**, whatever its goals link to; no chat has to stay open. After the start the approval is final
-- **Refused**, among others: open questions in the plan, a goal whose title is no commit title like `feat: text`, a branch that has the plan's name already
+- **Refused**, among others: open questions in the plan, a goal whose title is no conventional commit title like `feat: text`, a branch that has the plan's name already
 - **Where it lands** is decided by the approval: the branch the approving session works towards, else the one checked out. Approving again before the start decides anew. In another repository it is the branch checked out at the start
 - **Waves**: every goal gets one right away, waiting where links say so. Two exceptions come later by themselves:
   - goals that need a merge in another repository, also through an upstream that has no wave yet
@@ -192,11 +193,12 @@ A plan lands by itself, as a whole, once
 1. every wave of it is merged or cancelled, and every goal, in every repository, has a merged wave
 2. its links allow it ([table](#what-a-link-holds-back))
 
-The factory then merges the target into the plan's branch, proves the result with the full checks, and lands it as one merge commit. With several repositories, the one others build on lands first, and a failure stops those after it.
+The factory then merges the target into the plan's branch, proves the result with the full checks, and lands it as one merge commit with the plan's [message](../README.md#commit-messages). With several repositories, the one others build on lands first, and a failure stops those after it.
 
 | The landing meets | What happens |
 |---|---|
 | a link that holds it back | Nothing is recorded as failed; it lands by itself later. `plans.finish`, the landing by hand, is refused and names the waves |
+| a plan without a commit message | Refused before the target is merged in; nothing counts as failed and the plan shows as `running`. The supervisor is told once; the plan lands by itself once `commit_title` and `commit_body` stand in the plan record |
 | a conflict with the target | A fix wave, see [Conflicts](#conflicts) |
 | failed checks, or uncommitted changes in the plan's own folder that do not apply | A fix wave, at most 3 per plan; then the landing fails and the supervisor is told. The fix wave starts without a gate proof; its result passes the merge checks like any wave. With no fix wave left, a branch [known red](#a-wave-from-start-to-merge) fails the landing with the recorded failure: `gates.prove` of the plan's branch, then `plans.finish` |
 | uncommitted files of the owner in the target's checkout that it would overwrite | It waits, tells the supervisor once per state of the branch, and lands once they are gone |
