@@ -9,7 +9,7 @@
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
  *   keep the full detail, and a shortened text names where to find it
  */
-import { isRejecting, type CoderDone, type EarlierFinding, type Finding, type FindingRuling } from "agent-definitions/contracts";
+import { isRejecting, type CoderDone, type EarlierFinding, type Finding, type FindingRuling, type Reads } from "agent-definitions/contracts";
 import type { CommitMessage } from "./commitmsg.ts";
 import type { HandOverId } from "../agents/hand-over.ts";
 import type { DecisionAsk, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
@@ -67,6 +67,8 @@ export interface StartPayload extends Pick<TaskData, "request" | "title" | "sett
   prefix?: string;
   /** Only in the payload: the wave task's files, whose directories the coder's first message maps. */
   files?: string[];
+  /** Only in the payload: what the coder's first message holds beside its files. */
+  reads?: Reads;
   /** A conflict task's: the commit its merge brings into the target branch, as a further parent of its commit. */
   mergesIn?: string;
   /** Only in the payload: the memory-store plan the coder's map uses are recorded in; none for a standalone task. */
@@ -461,6 +463,6 @@ export const START_PREFIX = "/factory start ";
 export function parseStartPayload(text: string): StartPayload {
   const raw = JSON.parse(text) as Partial<StartPayload> | null;
   if (typeof raw?.request !== "string" || raw.request.trim() === "" || typeof raw.title !== "string" || raw.title.trim() === "" || !raw.settings || !raw.agents) throw new Error("the payload needs a request, a title, settings and agents");
-  const { request, title, settings, agents, prefix, files, mergesIn, plan, role } = raw;
-  return { request, title, settings, agents, ...(prefix?.trim() ? { prefix } : {}), ...(files?.length ? { files } : {}), ...(mergesIn ? { mergesIn } : {}), ...(plan ? { plan } : {}), ...(role ? { role } : {}) };
+  const { request, title, settings, agents, prefix, files, reads, mergesIn, plan, role } = raw;
+  return { request, title, settings, agents, ...(prefix?.trim() ? { prefix } : {}), ...(files?.length ? { files } : {}), ...(reads?.length ? { reads } : {}), ...(mergesIn ? { mergesIn } : {}), ...(plan ? { plan } : {}), ...(role ? { role } : {}) };
 }

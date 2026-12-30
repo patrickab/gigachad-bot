@@ -9,7 +9,7 @@
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
-import type { EarlierFinding, Finding, FindingAnswer, FindingRuling } from "agent-definitions/contracts";
+import type { EarlierFinding, Finding, FindingAnswer, FindingRuling, Reads } from "agent-definitions/contracts";
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type Standstill, type StandstillCause, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { PLAN_WAVE_RULES, RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
@@ -32,7 +32,7 @@ import { stuckTestKey, type StuckTest } from "../pool/test-streaks.ts";
  * given when it is declared and taken by its launch. `review`: the wave's reviewer judges this task before it merges;
  * absent: only the wave's final review sees its change.
  */
-export type WaveTaskEntry = { key: string; title: string; after: string[]; model?: Tier; role?: TaskRole; files?: string[]; review?: boolean; id: string } & TaskBody;
+export type WaveTaskEntry = { key: string; title: string; after: string[]; model?: Tier; role?: TaskRole; files?: string[]; reads?: Reads; review?: boolean; id: string } & TaskBody;
 
 /**
  * One row per stage: `rests`: no runner drives it (`queued` too: a wave it waits for pokes it once built,
@@ -186,7 +186,7 @@ export type WaveEvent =
    * Only in logs from before the message pools: `message` (with `key`), a `tasks.message` to the pending task, its sender
    * line in, queued until it starts; `delivered` (with `key`), its first that many queued messages were handed over.
    */
-  | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; files?: string[]; model?: Tier; review?: boolean; message?: string; delivered?: number } & Partial<StructuredBody>)
+  | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; files?: string[]; reads?: Reads; model?: Tier; review?: boolean; message?: string; delivered?: number } & Partial<StructuredBody>)
   /** The supervisor's word to the wave's orchestrator, answering its question or unasked: only in logs from before the message pools. No turn or notice is given it. */
   | { at: string; kind: "message"; text: string }
   /** The orchestrator's question of the pool message `question` was answered or returned; null: its open question without an id (`wave-questions.ts`). */
@@ -301,6 +301,8 @@ export type FoldedTask = {
   role?: TaskRole;
   /** Paths it declared it changes; a directory ends in `/`. */
   files?: string[];
+  /** What its coder should know beside its files. */
+  reads?: Reads;
   /** The wave's reviewer judges it before it merges. */
   review?: boolean;
   started: boolean;
@@ -458,8 +460,8 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
       for (const spec of event.tasks) {
         // Validation keeps keys unique; a repeated key in a hand-edited log keeps its first declaration.
         if (fold.tasks.some((task) => task.key === spec.key)) continue;
-        const { key, title, after, model, role, files, review, id, ...body } = spec;
-        fold.tasks.push({ key, title, ...body, after: [...after], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), ...(review === undefined ? {} : { review }), started: false, sessionId: null, id });
+        const { key, title, after, model, role, files, reads, review, id, ...body } = spec;
+        fold.tasks.push({ key, title, ...body, after: [...after], ...(model === undefined ? {} : { model }), ...(role === undefined ? {} : { role }), ...(files === undefined ? {} : { files }), ...(reads?.length ? { reads } : {}), ...(review === undefined ? {} : { review }), started: false, sessionId: null, id });
         added.push(key);
       }
       if (added.length > 0) closeMergeHold(fold, event.at);
@@ -729,6 +731,12 @@ function foldUpdate(fold: WaveFold, event: Extract<WaveEvent, { kind: "update" }
     if (event.files !== undefined) {
       task.files = [...event.files];
       fields.push("files");
+    }
+    if (event.reads !== undefined) {
+      // An empty list takes them away: a task holds no empty `reads`.
+      if (event.reads.length > 0) task.reads = [...event.reads];
+      else delete task.reads;
+      fields.push("reads");
     }
     if (event.model !== undefined) {
       task.model = event.model;

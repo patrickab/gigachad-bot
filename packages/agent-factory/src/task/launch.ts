@@ -13,6 +13,7 @@
  */
 import { appendFile, mkdir, readFile, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import type { Reads } from "agent-definitions/contracts";
 import { compose } from "../agents/context-launcher.ts";
 import type { ContextPartRecord } from "../agents/agent-contexts.ts";
 import { taskMap } from "../agents/context-map.ts";
@@ -175,6 +176,8 @@ export interface LaunchInput {
   contracts?: { prefix: string; stamps: Record<string, ContractStamp> };
   /** A wave task's files: the coder's first message maps their directories. */
   files?: readonly string[];
+  /** What the coder should know beside its files. */
+  reads?: Reads;
   /**
    * Checked once the task's branch on the target `branch` exists, right before the record
    * is written; a throw undoes the start. `tasks.start` checks there again that no open wave owns the branch (a `waves.start` racing it).
@@ -214,6 +217,7 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
     agents,
     ...(input.contracts === undefined ? {} : { prefix: input.contracts.prefix }),
     ...(input.files?.length ? { files: [...input.files] } : {}),
+    ...(input.reads?.length ? { reads: input.reads } : {}),
     ...(input.mergesIn === undefined ? {} : { mergesIn: input.mergesIn }),
     ...(input.plan ? { plan: input.plan } : {}),
     ...(input.role === undefined ? {} : { role: input.role }),

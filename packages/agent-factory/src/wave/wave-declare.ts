@@ -19,6 +19,7 @@
  *   declared without them gets its plan store's (`storeDependencies`)
  */
 import { realpath, rm } from "node:fs/promises";
+import type { Reads } from "agent-definitions/contracts";
 import { cleanUpCentral, forkCentral, proveCentral, type LandedCommits } from "../central-worktree/central.ts";
 import { waveContracts } from "./contracts.ts";
 import { cancelTask, findTask } from "./wave-task-steps.ts";
@@ -113,6 +114,8 @@ export interface WaveInput {
   tasks?: unknown[];
   goal?: string;
   specifications?: string[];
+  /** Of the wave's goal, for its orchestrator. */
+  reads?: Reads;
   thinking?: ThinkingLevel;
   plan?: string;
   after?: string[];
@@ -209,6 +212,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     ...(request === undefined ? {} : { request }),
     ...(goal === undefined ? {} : { goal }),
     ...(isServingGoals ? { specifications } : {}),
+    ...(params.reads?.length ? { reads: params.reads } : {}),
     // DECISION GATE: Wave thinking level: the caller of waves.start (supervisor); stored on the declaration, absent = DEFAULT_THINKING
     ...(params.thinking === undefined ? {} : { thinking: params.thinking }),
     branch,

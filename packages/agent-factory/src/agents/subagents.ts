@@ -11,6 +11,7 @@
  * - `subagentParams` (`scouts.ts`) checks a call's `params` against its type's entry; the call's schema leaves them open
  * - Loads next to nothing: every Pi session registers the tool at its start
  */
+import { reads } from "agent-definitions/contracts";
 import { PlaceError } from "harness-bridge";
 import { arr, bool, map, oneOf, opt, type Properties, type Schema, type StaticObject, str, unknown } from "harness-bridge/schema";
 import type { Tier } from "../answers.ts";
@@ -46,6 +47,7 @@ export const SUBAGENTS = {
       length: opt(oneOf(SCOUT_LENGTHS, { description: "How long the report may be: brief, normal (default) or full (complete, untruncated)" })),
       form: opt(str({ pattern: "\\S", description: "The form you want the report in, not blank: the report is then exactly that, without the usual sections" })),
       writes: opt(arr(str({ minLength: 1 }), { description: 'Directories whose overview the scout may write (repository-relative, "." the root); default none' })),
+      reads: opt(reads),
       ...CALL_PARAMS,
     },
   },
