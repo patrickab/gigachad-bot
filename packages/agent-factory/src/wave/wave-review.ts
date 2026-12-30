@@ -22,6 +22,7 @@
  *   task, and a final review only when a task no reviewer judged came after the last approval (a conflict or fix task)
  * - A merge first looks for a landing a dead runner already made. When that look fails the wave blocks (`infra`): going
  *   on would bring the landed target into the branch and land it a second time
+ * - A wave lands with the message of `waveCommitMessage`. One with a goal whose orchestrator gave none blocks before its merge starts
  * - What follows a landing (`followWaveLanding`) is the runner's next step after the `merge` event, never part of the merge
  * - Its suite and merge gates are recorded as `landing` gate facts; a landing records one `landing` span from right before
  *   the target's move, after every gate, to the merged result (contract run-facts); a landing found done on resume none
@@ -32,8 +33,11 @@ import { isRejecting, SEVERITIES, type Finding } from "agent-definitions/contrac
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, isAncestor, treeDiff, worktreeChanges } from "../base/git.ts";
+import { sessionEntries } from "../agents/agent-runs.ts";
 import { cleanUpCentral, followLanding, landCentral, ownChangeBase, ownChangeBaseSince, recordedTargetGate, tipOf, type CentralBranch, type CentralSource, type SyncConflict } from "../central-worktree/central.ts";
+import { commitText, type CommitMessage } from "../task/commitmsg.ts";
 import { failingTests, innerReruns, runGates } from "../task/gates.ts";
+import { storedHandOver } from "../task/hand-over-text.ts";
 import type { GateData, GateStep } from "../answers.ts";
 import { ownSubjects, type MergeLanding } from "../task/landing-commit.ts";
 import type { FailedGateRun } from "../task/merge.ts";
@@ -49,12 +53,12 @@ import { conflictLabel, mergeSources } from "./wave-sync.ts";
 import { isWaveMerge } from "./wave-proof-gate.ts";
 import { contractsSection, fitFix, judgedReviews, reviewFit, settlementRecord, type SinceApproval } from "./review-each.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
-import { errorText, ifMissing, NO_USAGE, oneLine } from "../base/util.ts";
+import { errorText, FactoryError, ifMissing, NO_USAGE, oneLine } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import { givenTaskCount, hasClosingMinorsTask, waveCentral, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFinalReview, type WaveFold } from "./wave-record.ts";
+import { givenTaskCount, hasClosingMinorsTask, landingCommitOf, waveCentral, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFinalReview, type WaveFold } from "./wave-record.ts";
 import { waveDir, appendWaveEvents, noteToSupervisor, readWave } from "./wave-store.ts";
 import { testFiles } from "../task/task-shape.ts";
-import type { PointsSummary, WaveDeclaration, WaveMerge, WaveReason, WaveView } from "../answers.ts";
+import type { PointsSummary, TaskView, WaveDeclaration, WaveMerge, WaveReason, WaveView } from "../answers.ts";
 import { runner, stopping, log, type StageChoice, type Chooser, choice, targetConfig, holdReviewSlot, releaseReviewSlot, reviewEachDeps } from "./wave-process.ts";
 
 /** The wave as a `Task` for the pure steps: its branch merges into its target, its request is the reviewer's. */
@@ -368,10 +372,45 @@ export function waveCommitsRef(declaration: Pick<WaveDeclaration, "id" | "tag">)
   return `refs/factory/waves/${declaration.tag.replaceAll("/", "-")}-${declaration.id.slice(0, 8)}`;
 }
 
-/** The message of a wave's landing commit: its title, one `- <subject>` per commit, its tag and the ref of its commits. */
-function landingMessage(declaration: Pick<WaveDeclaration, "id" | "tag" | "title">, subjects: readonly string[]): string {
-  const commits = subjects.length === 0 ? "" : `${subjects.map((subject) => `- ${subject}`).join("\n")}\n\n`;
-  return `${declaration.title}\n\n${commits}Wave: ${declaration.tag}\nCommits: ${waveCommitsRef(declaration)}`;
+/** What the coder of a done task changed, by its last hand-over that says so; the task's title when none does (an earlier release). */
+async function taskChanges({ sessionPath, title }: TaskView): Promise<string[]> {
+  const handOvers = (await sessionEntries(sessionPath, "factory-hand-over")).map(storedHandOver);
+  return handOvers.flatMap((handOver) => (handOver?.changes === undefined ? [] : [handOver.changes])).at(-1) ?? [title];
+}
+
+/** One `- ` line per change of the wave's done tasks, in the order they merged, each once; its conflict tasks left out. */
+async function changeBullets(fold: WaveFold): Promise<string> {
+  const conflictKeys = new Set(fold.conflicts.map(({ key }) => key));
+  const { views } = await waveTaskViews(fold);
+  // Read in the wave's order, not the one `views` was filled in: tasks merged at the same time always give the same text.
+  const ownTasks = fold.tasks.flatMap(({ key }) => (conflictKeys.has(key) ? [] : (views.get(key) ?? [])));
+  const doneTasks = ownTasks.filter((task) => task.state === "done");
+  const inMergeOrder = doneTasks.toSorted((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
+  const changes = (await Promise.all(inMergeOrder.map(taskChanges))).flat();
+  return [...new Set(changes)].map((change) => `- ${change}`).join("\n");
+}
+
+/** `waveCommitMessage`, null where that refuses. */
+async function knownCommitMessage({ id }: Pick<WaveFold, "id">): Promise<CommitMessage | null> {
+  const { fold, events } = await readWave(id);
+  const commit = fold.goal === undefined ? null : landingCommitOf(events);
+  // The orchestrator of a merged wave is gone: a refusal would leave its plan unable to land.
+  const isMessageMissing = fold.goal !== undefined && commit === null && fold.stage !== "merged";
+  if (isMessageMissing) return null;
+  const { title, body } = commit ?? { title: fold.title, body: "" };
+  const parts = [body.trim(), await changeBullets(fold)].filter((part) => part !== "");
+  return { title, body: parts.join("\n\n").trimEnd() };
+}
+
+/**
+ * The message of the one commit a wave leaves, from stored records alone: its orchestrator's title and sentences, without a goal
+ * its own title, then its coders' changes. Refuses only for a wave with a goal that has not merged and whose orchestrator
+ * gave no message; one that merged without (an earlier release) has its own title.
+ */
+export async function waveCommitMessage(wave: WaveFold): Promise<CommitMessage> {
+  const message = await knownCommitMessage(wave);
+  if (message === null) throw new FactoryError("refused", `the orchestrator of wave ${wave.tag} gave no commit message; waves.retry asks it again`);
+  return message;
 }
 
 /** What a landed wave's `merge` event says: the target's range and the ref of its commits. */
@@ -379,8 +418,8 @@ type Landed = { from: string; to: string; ref: string; commits: number; subjects
 
 /**
  * The wave's landing, from git alone: the commit in the target's first-parent history whose second parent is the commit
- * of the wave's ref, or whose only parent is, with the wave's message (a wave without commits of its own). Null without
- * one, also when only the ref was set.
+ * of the wave's ref, or whose only parent is, with the wave's message (a wave without commits of its own; its message is
+ * read from its records). Null without one, also when only the ref was set.
  */
 async function findLanding(fold: WaveFold): Promise<Landed | null> {
   const ref = waveCommitsRef(fold);
@@ -391,8 +430,11 @@ async function findLanding(fold: WaveFold): Promise<Landed | null> {
   const landing = landed.split("\n").map((line) => line.split(" ")).find((commits) => commits.length > 1 && commits.at(-1) === lastCommit);
   if (landing === undefined) return null;
   const [to, from, mergedCommit] = landing;
-  const isAnothersCommit = mergedCommit === undefined && (await git(exec, fold.repo, ["show", "-s", "--format=%B", to])) !== landingMessage(fold, []);
-  if (isAnothersCommit) return null;
+  if (mergedCommit === undefined) {
+    const message = await knownCommitMessage(fold);
+    const isOwnCommit = message !== null && (await git(exec, fold.repo, ["show", "-s", "--format=%B", to])) === commitText(message);
+    if (!isOwnCommit) return null;
+  }
   const subjects = await ownSubjects(exec, fold.repo, from, lastCommit);
   return { from, to, ref, commits: subjects.length, subjects };
 }
@@ -435,7 +477,13 @@ export async function merge(fold: WaveFold, upstreams: readonly WaveUpstream[], 
   if (earlierLanding !== null) return landed(earlierLanding, []);
   const hold = await upstreamHold(fold, upstreams);
   if (hold !== null) return hold;
-  const mergeLanding: MergeLanding = { ref: waveCommitsRef(fold), message: (subjects) => landingMessage(fold, subjects) };
+  let message: string;
+  try {
+    message = commitText(await waveCommitMessage(fold));
+  } catch (error) {
+    return choice("blocked", "infra", `its commit message: ${oneLine(errorText(error))}`);
+  }
+  const mergeLanding: MergeLanding = { ref: waveCommitsRef(fold), message: () => message };
   let root: string;
   let config: FactoryConfig;
   try {

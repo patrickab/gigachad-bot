@@ -9,7 +9,7 @@
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
-import type { EarlierFinding, Finding, FindingAnswer, FindingRuling } from "agent-definitions/contracts";
+import type { EarlierFinding, Finding, FindingAnswer, FindingRuling, LandingCommit } from "agent-definitions/contracts";
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type Standstill, type StandstillCause, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
@@ -158,8 +158,9 @@ export type WaveEvent =
   /**
    * What the wave's orchestrator wrote once the review passed; the last one counts. `text`: its changelog entry, "" when it
    * gave none or the repository keeps no changelog. `summary`: its Markdown for the user, absent when it gave none.
+   * `commit`: the message the wave lands with (`landingCommitOf`), absent when it gave no valid one and in an event of an older release.
    */
-  | { at: string; kind: "changelog"; text: string; summary?: string }
+  | { at: string; kind: "changelog"; text: string; summary?: string; commit?: LandingCommit }
   /** The `GateStep`s of a suite (`review`, on `commit`) or a merge's gates. */
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
   | ({ kind: "review" } & RecordedJudgement<WaveFinalReview>)
@@ -595,6 +596,11 @@ export function waveLanding({ declaration, fold, events }: WaveFile): Landing {
   const bullets = canDo.length > 0 ? canDo : fold.tasks.map((task) => task.title);
   const text = written?.kind === "changelog" && written.text !== "" ? written.text : entryText(bullets.map((bullet) => `- ${bullet}`).join("\n"));
   return { title: fold.title, text, origin: declaration.plan === null ? "Factory wave" : `Brainstorm plan ${declaration.plan.split("/").at(-1)}` };
+}
+
+/** The last commit message the wave's orchestrator gave, also when a later question for one failed; null without any. */
+export function landingCommitOf(events: readonly WaveEvent[]): LandingCommit | null {
+  return events.flatMap((event) => (event.kind === "changelog" && event.commit !== undefined ? [event.commit] : [])).at(-1) ?? null;
 }
 
 /** The goal the orchestrator's last finished turn was given, null before any. */

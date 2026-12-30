@@ -131,7 +131,12 @@ export const CLOSING: Reply = [
 export const isClosingAnswer = (prompt: string): boolean => prompt.startsWith(`${ORCHESTRATION_DONE.name}: `);
 /** Whether an orchestrator is asked for its reviewed wave's texts, which it answers outside its conversation with `WAVE_TEXTS`. */
 export const isAskedForWaveTexts = (prompt: string): boolean => prompt.includes("passed its review and is about to merge");
-export const WAVE_TEXTS: Reply = JSON.stringify({ entry: "- The file is there", summary: "The file is there" });
+export const WAVE_COMMIT_TITLE = "feat: the file is there";
+export const WAVE_TEXTS: Reply = JSON.stringify({
+  entry: "- The file is there",
+  summary: "The file is there",
+  commit: { title: WAVE_COMMIT_TITLE, body: "The app lacked the file. It is there now." },
+});
 
 /** The coder writes the file its request names (`WRITE <path>`); the reviewer approves. */
 export const writesNamed: Script = ({ role, prompt }) => {

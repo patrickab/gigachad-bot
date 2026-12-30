@@ -1,7 +1,7 @@
 /** The hand-over tools of the agent tool table as a planner's and a coder's thread call them, against stores of the case's own. */
 import { beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
-import { CODER_DONE, PLANNER_DONE, type AgentContract } from "agent-definitions/contracts";
+import { CODER_DONE, PLANNER_DONE, WAVE_CHANGELOG, type AgentContract } from "agent-definitions/contracts";
 import type { SessionId } from "harness-bridge";
 import { obj, str } from "harness-bridge/schema";
 import type { AgentSession } from "../agents/agent-contexts.ts";
@@ -103,6 +103,18 @@ test("coder_done that leaves out a given id is accepted", async () => {
   const report = { ...REPORT, findings: [fixed("f-2")] };
   expect((await callCoderDone(report)).isError).toBe(false);
   expect(await readHandOver(session, CODER_DONE)).toMatchObject({ kind: "accepted", value: report });
+});
+
+test.each([
+  { fault: "without a commit message", params: { entry: "- ENTRY" }, named: "commit: required" },
+  { fault: "with bullets in its commit message", params: { entry: "- ENTRY", commit: { title: "feat: x", body: "- a bullet" } }, named: "commit.body" },
+])("wave_changelog $fault is refused", async ({ params, named }) => {
+  const tool = AGENT_TOOLS.find(({ name }) => name === WAVE_CHANGELOG.name)!;
+  const orchestratorThread = "orchestrator-thread" as SessionId;
+  await writeThreadRecord(orchestratorThread, { ...record, role: "orchestrator", session, contracts: [WAVE_CHANGELOG] });
+  await openHandOver(session, { contract: WAVE_CHANGELOG, expect: "required" });
+  const answer = await tool.execute(params, { cwd: repo, sessionId: orchestratorThread, signal: new AbortController().signal });
+  expect(answer).toMatchObject({ isError: true, text: expect.stringContaining(named) });
 });
 
 test("a thread of a release before the contracts cannot call the tool", async () => {

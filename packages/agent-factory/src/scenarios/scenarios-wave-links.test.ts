@@ -8,7 +8,7 @@ import { expect } from "bun:test";
 import { listWaves } from "../wave/wave-store.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
-import { addGoal, addRecord, addsOneTask, CLOSING, isAskedForWaveTexts, isClosingAnswer, orchestratedWaveTitle, scenario, verdict, WAVE_TEXTS, waveTitled, write, type Script } from "./scenario-kit.ts";
+import { addGoal, addRecord, addsOneTask, CLOSING, isAskedForWaveTexts, isClosingAnswer, orchestratedWaveTitle, scenario, verdict, WAVE_COMMIT_TITLE, WAVE_TEXTS, waveTitled, write, type Script } from "./scenario-kit.ts";
 
 const UPSTREAM = "feat: add shared";
 const SLOW = "feat: add slow";
@@ -87,8 +87,8 @@ scenario(
 
     // Each wave stands once in the target's history: the commit of its task and the merge into its plan.
     const titles = [UPSTREAM, SLOW, DEPENDENT].sort();
-    const waveTitlesOf = (filter: "--merges" | "--no-merges") => c.git("log", filter, "--format=%s", "--grep=^feat: ", "main").split("\n").sort();
-    expect([waveTitlesOf("--no-merges"), waveTitlesOf("--merges")]).toEqual([titles, titles]);
+    const commitTitlesOf = (filter: "--merges" | "--no-merges") => c.git("log", filter, "--format=%s", "--grep=^feat: ", "main").split("\n").sort();
+    expect([commitTitlesOf("--no-merges"), commitTitlesOf("--merges")]).toEqual([titles, titles.map(() => WAVE_COMMIT_TITLE)]);
     const dependentCommit = c.git("log", "--no-merges", "--format=%H", `--grep=^${DEPENDENT}$`, "main");
     expect(c.git("show", `${dependentCommit}^:shared.txt`)).toBe("one");
     expect(["shared.txt", "slow.txt"].map((path) => c.git("show", `main:${path}`))).toEqual(["one, extended", "slow"]);

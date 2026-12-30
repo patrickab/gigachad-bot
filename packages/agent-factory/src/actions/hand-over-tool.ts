@@ -13,6 +13,7 @@ import {
   RULE_ON_FINDINGS,
   SUBMIT_REPORT,
   SUBMIT_VERDICT,
+  WAVE_CHANGELOG,
   type AgentContract,
 } from "agent-definitions/contracts";
 import { checkOf, takeHandOver, type HandOverCheck } from "../agents/hand-over.ts";
@@ -26,6 +27,7 @@ import { requireCommitMessage } from "../task/commitmsg.ts";
 import { checkSubmitVerdict } from "../task/reviewer.ts";
 import { checkRuleOnFindings } from "../wave/finding-rulings.ts";
 import { checkOrchestrationDone } from "../wave/orchestration-closing.ts";
+import { checkWaveChangelog } from "../wave/orchestrator.ts";
 import type { AgentTool } from "./agent-tools.ts";
 
 /** The checks of the receivers no schema can express, by contract name; a contract without one has none. */
@@ -38,6 +40,7 @@ export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new
   [RULE_ON_FINDINGS.name, checkRuleOnFindings],
   [SUBMIT_REPORT.name, checkSubmitReport],
   [SUBMIT_VERDICT.name, checkSubmitVerdict],
+  [WAVE_CHANGELOG.name, checkWaveChangelog],
 ]);
 
 function handOverTool(contract: AgentContract<unknown>): AgentTool {

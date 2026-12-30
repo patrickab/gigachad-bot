@@ -149,6 +149,14 @@ export function expectLandedAsOne(repo: string, below: string, subjects = ["feat
   expect(git(repo, "log", "--reverse", "--no-merges", "--format=%s", `main^..${ref}`)).toBe(subjects.join("\n"));
 }
 
+/** Cuts the log of the wave `WAVE()` back to before its `merge` event: as if its runner died after the target moved. */
+export function forgetLanding(): void {
+  const lines = readFileSync(wavePath(WAVE()), "utf8").split("\n").filter(Boolean);
+  const at = lines.findIndex((line) => (JSON.parse(line) as { data?: { kind?: string } }).data?.kind === "merge");
+  expect(at).toBeGreaterThan(0);
+  writeFileSync(wavePath(WAVE()), `${lines.slice(0, at).join("\n")}\n`);
+}
+
 /** A folder with the task's branch checked out, for a test that works on the branch by hand; remove it after. */
 export function branchFolder(record: TaskRecord): string {
   const work = join(caseDir, record.branch);

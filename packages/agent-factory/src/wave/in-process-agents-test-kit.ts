@@ -16,8 +16,8 @@
  *   `done` through the real `planner_done` tool; without `done` it calls nothing, also when it is asked for it
  * - An orchestrator hands over `$FAKE_ORCHESTRATION`, a summary or JSON, through the real tools.
  *   Its closing holds one decision and an incomplete plan unless the knob names its own; a JSON list gives
- *   one per turn (the last repeats), null for none. A changelog turn hands over the knob's `entry` with its `commit`
- *   or a played one, nothing without an `entry`
+ *   one per turn (the last repeats), null for none. A changelog turn hands over the knob's `entry`, none by default,
+ *   with its `commit` or a played one, also without the knob
  * - A turn on disputed findings rules on each as `$FAKE_RULING` says, `waive` or `uphold`, and hands over nothing without it
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
  * - The message pools are held in the test process, with the factory's real kinds over a store per test (`useInProcessPools`);
@@ -351,7 +351,7 @@ export function useFakePiModels(repo: string, extra: StoredSettings = {}): void 
 /** How the orchestrator ends its turn: by its tool. */
 async function handOverAsOrchestrator(thread: SessionId, workspace: string, prompt: string, values: Values): Promise<Answer> {
   const text = values.FAKE_ORCHESTRATOR_REPLY;
-  const contract = prompt.includes("Write its changelog entry") ? WAVE_CHANGELOG : ORCHESTRATION_DONE;
+  const contract = prompt.includes(`end the turn with ${WAVE_CHANGELOG.name}`) ? WAVE_CHANGELOG : ORCHESTRATION_DONE;
   const params = orchestratorParams(contract.name, values.FAKE_ORCHESTRATION);
   if (params !== undefined) await callHandOverTool(contract.name, thread, workspace, params);
   return { result: { status: "completed", usage: USAGE }, text };
@@ -359,12 +359,13 @@ async function handOverAsOrchestrator(thread: SessionId, workspace: string, prom
 
 /** What the knob `orchestration` has this turn hand over by the contract `name`; undefined for nothing. */
 function orchestratorParams(name: string, orchestration: string | undefined): Json | undefined {
-  if (orchestration === undefined) return undefined;
+  const isChangelog = name === WAVE_CHANGELOG.name;
+  if (orchestration === undefined) return isChangelog ? { entry: "", commit: PLAYED_COMMIT } : undefined;
   const played = /^[[{]/.test(orchestration) ? (JSON.parse(orchestration) as Json) : { summary: orchestration };
   const turnIndex = noted<{ role: string }>("reviewed").filter(({ role }) => role === "orchestrator").length - 1;
   const given = (Array.isArray(played) ? played[Math.min(turnIndex, played.length - 1)] : played) as Record<string, Json> | null;
   if (given === null) return undefined;
-  if (name === WAVE_CHANGELOG.name) return given.entry === undefined ? undefined : { entry: given.entry, commit: given.commit ?? PLAYED_COMMIT };
+  if (isChangelog) return { entry: given.entry ?? "", commit: given.commit ?? PLAYED_COMMIT };
   return closingParams(given);
 }
 
