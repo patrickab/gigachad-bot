@@ -35,8 +35,8 @@
  * - Output limits (`task/output-limits.ts`, `boundaryDrafts` shared with thread coders), read from the branch: a turn
  *   end tells the agent to report or stop; after
  *   the stop every tool call but `coder_done` is refused and terminates the run, and the round ends `blocked` without its pipeline
- * - The coder hands over with `coder_done`, and with `commit_message` in the turn that asks for it (`task/coder-hand-over.ts`,
- *   shared with thread coders), both registered here, as this Pi has no factory tool server: its turn is opened at a run's start, at the stop and as a run's end goes on; the accepted call
+ * - The coder hands over with `coder_done`, which also gives the message of the task's commit (`task/coder-hand-over.ts`,
+ *   shared with thread coders), registered here, as this Pi has no factory tool server: its turn is opened at a run's start, at the stop and as a run's end goes on; the accepted call
  *   is logged at the run's end, and once the task is held for one a dead process left
  * - The task worktree: a system prompt section names it and the main checkout, and a file-writing tool (`write`,
  *   `edit`, `hashline_edit`) is refused a path that resolves outside it (`task/worktree-sync.ts`, shared with thread
@@ -48,7 +48,7 @@
  *   runs, its mainBranch's tip is merged into the worktree (`task/worktree-sync.ts` `boundarySync`)
  */
 import { dirname } from "node:path";
-import { checkWritten, CODER_DONE, COMMIT_MESSAGE } from "agent-definitions/contracts";
+import { checkWritten, CODER_DONE } from "agent-definitions/contracts";
 import type {
   AgentBeforeSettleEvent,
   AgentBeforeSettleEventResult,
@@ -82,19 +82,18 @@ import {
   conflictMessage,
   endRound,
   finishMerge,
+  keepsChangelog,
   newTaskSession,
   record,
   resumeAnswered,
   resumeTask,
   routeMessage,
   runTaskVerb,
-  hasChangedSince,
   settleRun,
   startRun,
   STATUS_KEY,
   taskFiles,
   worktreeSection,
-  type CommitAsk,
   type OpResult,
   type MessageRoute,
   type OpsDeps,
@@ -201,8 +200,6 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   const appendEntry = <K extends EntryType>(customType: K, data: EntryData[K]) => {
     pi.appendEntry(customType, data);
     signalChanged();
-    // An ask an aborted run left open is not the new round's.
-    if (customType === "factory-round") commitAsk = undefined;
   };
   /** `agent_before_settle` returned entries whose signal waits until Pi wrote them. */
   let isSignalDue = false;
@@ -216,14 +213,11 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     appendEntry("factory-timeout", timeout);
     session.snapshot = applyEntry(session.snapshot, "factory-timeout", timeout);
   });
-  // A turn end with the commit message ask open waits for no scout (`agent_before_settle`): a scout then is not owed.
-  const scouts = createScoutTracker({ isCoder: () => session.snapshot !== undefined, holds: () => session.snapshot?.state === "running" && commitAsk === undefined });
+  const scouts = createScoutTracker({ isCoder: () => session.snapshot !== undefined, holds: () => session.snapshot?.state === "running" });
   /** The state the last `agent_before_settle` pipeline ended in, until `agent_settled` has acted on it. */
   let roundEnd: State | undefined;
   /** The route the `input` handler took for the user message whose run `before_agent_start` starts next. */
   let routed: MessageRoute | undefined;
-  /** The commit message ask of a passed round awaiting the coder's answer. */
-  let commitAsk: CommitAsk | undefined;
   let held: HeldTask | null = null;
   /** The pool messages taken for the coder and not yet in the session. */
   let outgoing: string[] = [];
@@ -285,9 +279,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   let handOver: CoderHandOver | undefined;
   /** The hand-overs of this session's coder. */
   const handOverOf = (ctx: ExtensionContext): CoderHandOver =>
-    (handOver ??= createCoderHandOver({ ...deps(ctx), logEntries: () => ctx.sessionManager.getEntries(), hasTool: () => true }));
-
-  const openTurn = (ctx: ExtensionContext, isStopped: boolean): Promise<void> => handOverOf(ctx).open({ isStopped, isAskedForCommit: commitAsk !== undefined });
+    (handOver ??= createCoderHandOver({ ...deps(ctx), logEntries: () => ctx.sessionManager.getEntries(), coderTool: () => CODER_DONE, keepsChangelog: () => keepsChangelog(deps(ctx)) }));
 
   /** Merges the mainBranch's tip into a running coder's worktree; the message the coder must read of it, if any. */
   const syncedMessage = async (ctx: ExtensionContext): Promise<CustomMessageEntryDraft | undefined> => {
@@ -519,14 +511,13 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       if (record === undefined) throw new Error("the map tools run only in a task's session");
       return taskMapContext(record, ctx.cwd, ctx.sessionManager.getSessionId());
     });
-    registerHandOverTool(CODER_DONE);
-    registerHandOverTool(COMMIT_MESSAGE);
+    registerHandOverTool();
     registerPoolTool(pi, { promptSnippet: "Ask your partner in this task a question or tell it something", call: callMessageTool });
   };
 
-  /** The tool of `contract`; once the round is stopped it also ends the run, unless a refused call may be corrected. */
-  const registerHandOverTool = (contract: typeof CODER_DONE | typeof COMMIT_MESSAGE) => {
-    const { name, description, schema } = contract;
+  /** Registers `coder_done`; once the round is stopped it also ends the run, unless a refused call may be corrected. */
+  const registerHandOverTool = () => {
+    const { name, description, schema } = CODER_DONE;
     pi.registerTool({
       name,
       label: name,
@@ -535,7 +526,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       parameters: schema,
       executionMode: "sequential",
       async execute(_toolCallId, params: unknown, _signal, _onUpdate, ctx) {
-        const { isAccepted, text } = await takeCoderHandOver(deps(ctx).contextSession(), contract, params);
+        const { isAccepted, text } = await takeCoderHandOver(deps(ctx).contextSession(), params);
         const isStopped = isOutputStopped(ctx.sessionManager.getBranch());
         const endsRun = isStopped && (isAccepted || !(await handOverOf(ctx).mayCorrect()));
         const answer = isAccepted ? toolText(text) : toolError(`${name}: ${text}`);
@@ -547,14 +538,13 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   /** Counts the step's hand-over calls that Pi refused by their schema: it validates before it would run the tool. */
   const countSchemaRefusals = async ({ message, toolResults }: TurnEndEvent, ctx: ExtensionContext): Promise<void> => {
     for (const { toolCallId, toolName, isError, content } of toolResults) {
-      const contract = [CODER_DONE, COMMIT_MESSAGE].find(({ name }) => name === toolName);
-      if (contract === undefined || !isError || message.role !== "assistant") continue;
+      if (toolName !== CODER_DONE.name || !isError || message.role !== "assistant") continue;
       // The tool's own refusals start with its name and are counted already.
       const isAnsweredByTool = content.some((part) => part.type === "text" && part.text.startsWith(`${toolName}: `));
       if (isAnsweredByTool) continue;
       const call = message.content.find((part) => part.type === "toolCall" && part.id === toolCallId);
-      if (call?.type !== "toolCall" || checkWritten<unknown>(contract, call.arguments).ok) continue;
-      await takeCoderHandOver(deps(ctx).contextSession(), contract, call.arguments);
+      if (call?.type !== "toolCall" || checkWritten<unknown>(CODER_DONE, call.arguments).ok) continue;
+      await takeCoderHandOver(deps(ctx).contextSession(), call.arguments);
     }
   };
 
@@ -671,7 +661,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       const opening = route?.kind === "opens" ? route.opening : undefined;
       if (route?.kind === "answer") await resumeOnAnswer(ctx, atRest);
       if (opening !== undefined) startRun(ops, atRest, "message", opening);
-      if (session.snapshot?.state === "running") await openTurn(ctx, isOutputStopped(ctx.sessionManager.getBranch()));
+      if (session.snapshot?.state === "running") await handOverOf(ctx).open(isOutputStopped(ctx.sessionManager.getBranch()));
       const rolePrompt = await taskFiles(ops, atRest.task).then(
         ({ prompts }) => prompts.coder,
         (error: unknown) => {
@@ -707,7 +697,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       const branch = ctx.sessionManager.getBranch();
       const goesOn = event.toolResults.length > 0;
       const drafts = await boundaryDrafts(branch, current.task.settings, { goesOn, hasHandOverTool: true }, () => syncedMessage(ctx));
-      if (drafts.some(({ customType }) => customType === OUTPUT_STOP_TYPE)) await openTurn(ctx, true);
+      if (drafts.some(({ customType }) => customType === OUTPUT_STOP_TYPE)) await handOverOf(ctx).open(true);
       // What waits at the run's last step is the run's end's.
       if (goesOn && (isFetchDue || wasEnding) && !isOutputStopped(branch)) await fetchMessages(ctx, () => false);
       const entries = [...drafts, ...takeOutgoing()];
@@ -761,7 +751,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
         const goesOnWithAnswer = isAnswered && outgoing.length > 0 && event.outcome === "completed" && !isStopped;
         if (goesOnWithAnswer) {
           handOvers.closeTurn();
-          await openTurn(ctx, false);
+          await handOvers.open(false);
           return { entries: [...event.entries, ...(await waitingDrafts(ctx))], continue: true };
         }
       } catch (error) {
@@ -774,25 +764,23 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       // A run that broke off right after the accepted hand-over has ended: only the short reply after it is missing.
       const hasFailed = event.outcome === "error" && !(await handOvers.isHandedOver());
       // Held until the coder's scouts reported: their reports carry the run on, the round's steps wait for its next end.
-      if (!hasFailed && commitAsk === undefined && !isStopped) {
+      if (!hasFailed && !isStopped) {
         const reports = await scouts.held(() => session.disposed || session.runner.cancelled);
         if (reports.length > 0) {
           handOvers.goesOn();
           return { entries: [...event.entries, ...reports], continue: true };
         }
       }
-      const asked = commitAsk;
       const stopReason = isStopped ? OUTPUT_LIMIT_REASON : hasFailed ? "agent_error" : null;
-      const isAskOutdated = asked !== undefined && stopReason === null && (await hasChangedSince(deps(ctx), asked));
       // A message that waits gets a round of its own, which hands over for itself.
       const isMessageWaiting = outgoing.length > 0 || ctx.hasPendingMessages();
-      const handOverAsk = hasFailed ? null : await handOvers.finish({ mayAsk: !isMessageWaiting && !isAskOutdated });
+      const handOverAsk = hasFailed ? null : await handOvers.finish({ mayAsk: !isMessageWaiting });
       if (handOverAsk !== null) {
         const ask: CustomMessageEntryDraft = { type: "custom_message", customType: HAND_OVER_ASK_TYPE, content: handOverAsk, display: true };
         return { entries: [...event.entries, ask], continue: true };
       }
-      let { result, commitAsk: nextAsk } = await endRound(deps(ctx), current, { stopReason, commitMessage: await handOvers.commitMessage() }, asked);
-      commitAsk = nextAsk;
+      // `current` lacks the hand-over recorded since.
+      let result = await endRound(deps(ctx), session.snapshot!, stopReason);
       if (!result.continue) {
         // Came while the round's steps ran: it gets a round of its own before a merge.
         await fetchMessages(ctx, () => false);
@@ -804,7 +792,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       for (const draft of result.entries) if (draft.type === "custom") session.snapshot = applyEntry(session.snapshot, draft.customType, draft.data);
       roundEnd = session.snapshot?.state;
       const entries = [...event.entries, ...result.entries];
-      if (result.continue) await openTurn(ctx, false);
+      if (result.continue) await handOvers.open(false);
       return result.continue ? { entries: [...entries, ...(await waitingDrafts(ctx))], continue: true } : { entries };
     },
 

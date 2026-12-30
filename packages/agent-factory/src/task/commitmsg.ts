@@ -1,17 +1,16 @@
 /**
  * The commit messages of tasks, goals and plans: builds them and refuses what a commit may not carry, without Pi, git or I/O.
  *
- * - A task title that is a conventional commit title is the message as it is. Else the coder is asked once the last
- *   round passed (`COMMIT_MESSAGE_QUESTION` outside its conversation, `COMMIT_MESSAGE_PROMPT` in a turn); without an
- *   accepted message the task title is used (`commitMessageFallback`)
- * - It is handed over as the contract `commit_message`, held to the rules of `requireCommitMessage`; its body may be empty
+ * - A task's coder gives the bullets of its commit with `coder_done`, and the title where the task's own is no commit
+ *   title (`taskCommitMessage`); without them the task title is used (`commitMessageFallback`)
+ * - A message handed over with the tool `commit_message` is held to the rules of `requireCommitMessage`; its body may be empty
  * - Its changelog entry goes to the changelog, never into the commit. A missing entry falls back to the body's bullets
  *   (`changelogText`)
  * - The message of a workspace's landing, stored (`workspaces.commitMessage`) or asked of its thread, is only checked for what a commit takes
  *   (`agreedCommitMessage`), by the same limits and without the factory's own IDs
  */
 
-import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_MESSAGE, COMMIT_TITLE_MAX_CHARS, type CommitMessage, type LandingCommit } from "agent-definitions/contracts";
+import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, type CommitMessage, type LandingCommit } from "agent-definitions/contracts";
 import { entryText } from "memory-store/changelog";
 import { BRAINSTORM_RECORDS, COMMIT_TITLE_RE } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
@@ -83,15 +82,23 @@ function changeFaults(change: string): string[] {
   return faults;
 }
 
+const changesBody = (changes: readonly string[]): string => changes.map((change) => `- ${change}`).join("\n");
+
+/** Every fault of the bullets a coder gives, [] for none, naming the faulty one. */
+export function changesFaults(changes: readonly string[]): string[] {
+  const bulletFaults = changes.flatMap((change, index) => prefixed(`changes[${index}]`, changeFaults(change)));
+  return [...bulletFaults, ...prefixed("body", bodyLimitFaults(changesBody(changes)))];
+}
+
+/** `taskCommitMessage` of a stored hand-over, which was checked when it was accepted: refuses nothing. */
+export function storedCommitMessage(title: string, changes: readonly string[], changelog = ""): CommitMessage {
+  return handedOverMessage({ title, body: changesBody(changes), changelog });
+}
+
 /** A task's message: its title and one `- ` line per change. Throws `invalid`, naming the faulty bullet. */
 export function taskCommitMessage(title: string, changes: readonly string[], changelog?: string): CommitMessage {
-  const body = changes.map((change) => `- ${change}`).join("\n");
-  refuseFaults([
-    ...prefixed("title", commitTitleFaults(title)),
-    ...changes.flatMap((change, index) => prefixed(`changes[${index}]`, changeFaults(change))),
-    ...prefixed("body", bodyLimitFaults(body)),
-  ]);
-  return handedOverMessage({ title, body, ...(changelog === undefined ? {} : { changelog }) });
+  refuseFaults([...prefixed("title", commitTitleFaults(title)), ...changesFaults(changes)]);
+  return storedCommitMessage(title, changes, changelog);
 }
 
 /** Throws `invalid` for a goal's or plan's message a commit may not carry; `where` names the field, e.g. `commit`. */
@@ -106,12 +113,6 @@ export function requireLandingCommit(where: string, { title, body }: LandingComm
 export function commitMessageFallback(taskTitle: string): CommitMessage {
   return { title: taskTitle, body: "" };
 }
-
-/** What the coder is asked outside its conversation once the last round of a task passed that lands by itself or whose title is no conventional commit title. */
-export const COMMIT_MESSAGE_QUESTION = "The change passed every check. Write its commit message, with its changelog entry, and change no file.";
-
-/** The same in a turn of the conversation. */
-export const COMMIT_MESSAGE_PROMPT = `${COMMIT_MESSAGE_QUESTION} Hand it over by calling ${COMMIT_MESSAGE.name}.`;
 
 /** A handed-over message as it is passed on: its changelog entry normalised like every entry, an empty one dropped. */
 export function handedOverMessage({ changelog, ...message }: CommitMessage): CommitMessage {

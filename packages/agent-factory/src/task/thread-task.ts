@@ -12,9 +12,6 @@
  *   is refused, its runner not having started. In the fast lane `compose` reads no definition; what only `agentRole`
  *   refuses (an unknown tool, a layer beside tools) passes it in both lanes
  * - Workspace: the session's folder pointed at the leased slot, so the thread's path holds in any slot
- * - A passed round's commit message is asked outside the conversation (`askThreadFor`), so no later round pays for it; the
- *   ask runs as a turn of the thread, with the tool `commit_message`, only when that gives no accepted message or a message
- *   for the coder joins it. A thread started without the tool is asked outside only: a message then gets a round of its own
  * - A task that ran before and has no thread (its session ran on a Pi process, or the thread was deleted) starts one whose
  *   first message is the task's (`coderFirstMessage`), then the message at hand
  * - The task log (the session file: Pi's header and the factory's entries) has one writer, this process; no transcript
@@ -40,7 +37,7 @@
  * - At a run end the round's steps and, for a passed round, its merge run before the hook answers
  * - The coder hands over with `coder_done` (`coder-hand-over.ts`): its turn is opened before a message goes out (`nextMessage`),
  *   the accepted call logged at each run end and as a runner starts, a missing one asked for before the round's steps, unless
- *   a message waits that gets the next round. A run that broke off right after the accepted call counts as ended. A thread
+ *   a message waits that gets the next round. It gives the message of the task's commit. A run that broke off right after the accepted call counts as ended. A thread
  *   started without the tool reports in prose
  * - Guards, as on Pi: `beforeTool` refuses a write outside the worktree (`worktreeRefusal`) and every gated call after
  *   the output stop but `coder_done`; it ranges an unranged `read` (`rangedReadDecision`)
@@ -76,7 +73,7 @@
 import { appendFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { CODER_DONE, COMMIT_MESSAGE } from "agent-definitions/contracts";
+import { CODER_DONE, type AgentContract } from "agent-definitions/contracts";
 import { EngineError, type Engine, type RunEnd, type RunEndDecision, type RunHooks, type RunStep, type SessionId, type StepDecision, type ToolCallRequest, type ToolDecision, type TurnId, type TurnResult } from "harness-bridge";
 import type { PoolMessage } from "harness-bridge/message-pools";
 import { TURN_LEFT_WITHOUT_END } from "harness-bridge/pi";
@@ -85,7 +82,7 @@ import type { AgentSession } from "../agents/agent-contexts.ts";
 import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
 import { rateLimitWait, waitForQuota, timeText } from "../agents/rate-limit-wait.ts";
 import { attachAsCreated, endLeftRun, startThread, takeBackPending, writeThreadRecord } from "../agents/thread-launch.ts";
-import { agentSessionEntries, askThreadFor, bareToolName, SERVER_TOOL_PREFIX, ThreadFollower, transcriptItems } from "../agents/thread-transcript.ts";
+import { agentSessionEntries, bareToolName, SERVER_TOOL_PREFIX, ThreadFollower, transcriptItems } from "../agents/thread-transcript.ts";
 import { isMessageTool, MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 import { messageData } from "../agents/messages.ts";
 import { loadThreadRole, rangedReadDecision } from "../agents/thread-agent.ts";
@@ -97,7 +94,6 @@ import { moveSession, sessionFolder } from "../base/session-move.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
 import { errorText, fileStamp, jsonLines, oneLine } from "../base/util.ts";
 import type { ThreadMeasurement } from "../pool/agent-usage.ts";
-import { COMMIT_MESSAGE_QUESTION } from "./commitmsg.ts";
 import { createCoderHandOver, HAND_OVER_ASK_TYPE } from "./coder-hand-over.ts";
 import { type CoderHost, openCoderInbox, PoolsUnreachableError, recordAnswerWait } from "./coder-inbox.ts";
 import { coderFirstMessage, DONE_REFUSAL, MERGING_REFUSAL } from "./launch.ts";
@@ -108,7 +104,7 @@ import {
   endRound,
   endState,
   finishMerge,
-  hasChangedSince,
+  keepsChangelog,
   newTaskSession,
   record,
   resumeAnswered,
@@ -119,16 +115,15 @@ import {
   startRun,
   taskFiles,
   worktreeSection,
-  type CommitAsk,
   type OpResult,
   type OpsDeps,
   type RecordingDeps,
 } from "./ops.ts";
 import { completeLines, type FileLine, inboxLineText, readFactoryStates, readInboxOffset, writeInboxOffset } from "./session-inbox.ts";
-import { messageRoundDrafts, type RoundResult } from "./pipeline.ts";
+import { messageRoundDrafts } from "./pipeline.ts";
 import { createScratchFolder } from "./prepare-branch.ts";
 import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, outputStopRefusal, type SessionEntry, stepEntry } from "./output-limits.ts";
-import { COMMIT_ASK_TYPE, ENGINE_REASON_PREFIX, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
+import { ENGINE_REASON_PREFIX, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { isCancelRequested, readTask, signalTaskChanged, taskChangedPath, type TaskRecord } from "./tasks.ts";
 import type { SyncRecords } from "../central-worktree/central.ts";
 import { boundarySync, syncDraft, worktreeRefusal } from "./worktree-sync.ts";
@@ -322,9 +317,9 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     factoryRoot: ownFactoryRoot,
   };
   let thread: SessionId | null = null;
-  /** The hand-over tools the thread was started with: a new one has all. */
-  let handOverTools: readonly string[] = [CODER_DONE.name, COMMIT_MESSAGE.name];
-  const hasCoderDone = () => handOverTools.includes(CODER_DONE.name);
+  /** The contract the thread was started with; undefined for a thread of a release without it. */
+  let coderDone: AgentContract<unknown> | undefined = CODER_DONE;
+  const hasCoderDone = () => coderDone !== undefined;
   /** Texts for the coder not yet sent, joined into one message. */
   const outgoing: string[] = [];
   let isRunActive = false;
@@ -344,7 +339,6 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   let sending = Promise.resolve();
   /** Resolves once the thread's start waits for a newer engine service; a new one after each start. */
   let engineWait = Promise.withResolvers<void>();
-  let commitAsk: CommitAsk | undefined;
   /** The round the output stop was told in. */
   let stoppedRound: number | null = null;
   let rateLimitRetriesUsed = 0;
@@ -375,8 +369,6 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     appendEntry: (customType, data) => {
       log.append({ type: "custom", customType, data });
       signalTaskChanged(input.taskId);
-      // An ask an aborted run left open is not the new round's.
-      if (customType === "factory-round") commitAsk = undefined;
     },
     sendUserMessage: deliver,
     sendMessage: (message, { triggerTurn }) => tell(message, triggerTurn),
@@ -393,8 +385,8 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     retitle: input.retitle,
   };
   recordTimeoutsIn((timeout) => record(deps, "factory-timeout", timeout));
-  const handOver = createCoderHandOver({ ...deps, logEntries: () => sessionEntries(log.path), hasTool: (name) => handOverTools.includes(name) });
-  const openTurn = () => handOver.open({ isStopped: stoppedRound === taskSession.snapshot!.round, isAskedForCommit: commitAsk !== undefined });
+  const handOver = createCoderHandOver({ ...deps, logEntries: () => sessionEntries(log.path), coderTool: () => coderDone, keepsChangelog: () => keepsChangelog(deps) });
+  const openTurn = () => handOver.open(stoppedRound === taskSession.snapshot!.round);
 
   let follower: Promise<ThreadFollower> | undefined;
   const followerOf = (followed: SessionId, isNewThread: boolean): Promise<ThreadFollower> => {
@@ -636,9 +628,9 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     // A new thread's first run may end before its start returned.
     const events = await (await followerOf(run.session, true)).endRun(run.turn, run.result);
     input.measurement.read();
+    await handOver.record();
     const current = taskSession.snapshot;
     if (current === undefined) return RUN_DONE;
-    await handOver.record();
     if (current.state === "running" && run.result.status !== "interrupted" && !isStopping()) {
       const pause = await pauseOnQuestion(run.session);
       if (pause !== null) return pause;
@@ -659,18 +651,14 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     if (current.state === "running" && !isAborted) {
       const failureReason = run.result.status !== "failed" || isBrokenOffWhenDone ? null : isEngineLoss(run.result) ? engineReason(run.result.message) : "agent_error";
       const stopReason = stoppedRound === current.round ? OUTPUT_LIMIT_REASON : failureReason;
-      const asked = commitAsk;
-      const isAskOutdated = asked !== undefined && stopReason === null && (await hasChangedSince(deps, asked));
       // A message that waits gets a round of its own, which hands over for itself.
-      const handOverAsk = failureReason === null ? await handOver.finish({ mayAsk: outgoing.length === 0 && !isAskOutdated }) : null;
+      const handOverAsk = failureReason === null ? await handOver.finish({ mayAsk: outgoing.length === 0 }) : null;
       if (handOverAsk !== null) {
         tell({ customType: HAND_OVER_ASK_TYPE, content: handOverAsk, display: true }, false);
         outgoing.push(handOverAsk);
         return { action: "continue", message: await nextMessage() };
       }
-      let { result, commitAsk: nextAsk } = await endRound(deps, current, { stopReason, commitMessage: await handOver.commitMessage() }, asked);
-      if (nextAsk !== undefined) ({ result, commitAsk: nextAsk } = await askOutside(result, nextAsk));
-      commitAsk = nextAsk;
+      let result = await endRound(deps, current, stopReason);
       if (!result.continue) await fetchLateMessages();
       const isRoundDue = !result.continue && outgoing.length > 0 && !isStopping();
       if (isRoundDue) result = { entries: [...result.entries, ...messageRoundDrafts(taskSession.snapshot!.round)], continue: true };
@@ -685,43 +673,6 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     if (isCancelled || isAborted) return RUN_DONE;
     if (wasTurnStopped) return runWaitingMessages();
     return outgoing.length > 0 ? { action: "continue", message: await nextMessage() } : RUN_DONE;
-  }
-
-  /**
-   * Asks for the commit message of the `passed` round outside the conversation. Answers the round as it goes on: ended with
-   * the message, or with the ask as a turn of the conversation. A message that came meanwhile joins that turn, so it
-   * reaches the coder before the merge and a change made there gets its round.
-   */
-  async function askOutside(passed: RoundResult, ask: CommitAsk): ReturnType<typeof endRound> {
-    let refusal: string | null = null;
-    if (outgoing.length === 0) {
-      commitAsk = ask;
-      await openTurn();
-      refusal = await handOver.takeOutside(await askThreadFor(engine, session, COMMIT_MESSAGE, COMMIT_MESSAGE_QUESTION, console.error));
-      await fetchLateMessages();
-    }
-    const current = taskSession.snapshot!;
-    const hasTool = handOverTools.includes(COMMIT_MESSAGE.name);
-    const entriesWithoutAsk = passed.entries.filter((draft) => draft.customType !== COMMIT_ASK_TYPE);
-    if (outgoing.length > 0) {
-      // A message given already is dropped: the coder may still change what it is about.
-      handOver.closeTurn();
-      if (hasTool) return { result: passed, commitAsk: ask };
-      return { result: { entries: [...entriesWithoutAsk, ...messageRoundDrafts(current.round)], continue: true } };
-    }
-    const commitMessage = await handOver.commitMessage();
-    if (commitMessage === null && hasTool) return { result: refusal === null ? passed : withRefusal(passed, refusal), commitAsk: ask };
-    await handOver.finish({ mayAsk: false });
-    recordRoundDrafts(entriesWithoutAsk);
-    return endRound(deps, current, { stopReason: null, commitMessage }, ask);
-  }
-
-  /** `passed` with an ask that also says why the message given outside the conversation was refused. */
-  function withRefusal(passed: RoundResult, refusal: string): RoundResult {
-    const entries = passed.entries.map((draft) =>
-      draft.customType === COMMIT_ASK_TYPE ? { ...draft, content: `${draft.content}\n\nThe message you gave outside this conversation was ${refusal}` } : draft,
-    );
-    return { ...passed, entries };
   }
 
   /**
@@ -781,7 +732,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     return `${RATE_LIMIT_RERUN_MESSAGE} ${SLOT_GIVEN_UP_NOTICE}`;
   }
 
-  /** The round's entries in the log; its feedback and commit message ask go to the coder. */
+  /** The round's entries in the log; its feedback goes to the coder. */
   function recordRoundDrafts(drafts: readonly Draft[]): void {
     for (const draft of drafts) {
       if (draft.type === "custom") record(deps, draft.customType, draft.data);
@@ -903,8 +854,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     attached.unsent,
   );
   if (thread !== null) {
-    const startedWith = await readThreadRecord(thread);
-    handOverTools = handOverTools.filter((name) => threadContract(startedWith, name) !== undefined);
+    coderDone = threadContract(await readThreadRecord(thread), CODER_DONE.name);
     await writeThreadRecord(thread, threadRecord);
     // Before a run is resumed: all that comes after is news.
     await followerOf(thread, false);

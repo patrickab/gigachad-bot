@@ -180,7 +180,7 @@ function asOffered(reply: Reply, offered: Set<string>): Reply {
 
 /** What an agent hands over when it is asked for a hand-over its script left out, by that ask. */
 const ASKED_HAND_OVERS: Record<string, Reply> = {
-  [missingHandOverPrompt(CODER_DONE.name)]: [{ name: CODER_DONE.name, args: { done: "what the script says", open_points: ["the script handed over nothing"] } }],
+  [missingHandOverPrompt(CODER_DONE.name)]: [{ name: CODER_DONE.name, args: { done: "what the script says", changes: [], open_points: ["the script handed over nothing"] } }],
   [missingHandOverPrompt(ORCHESTRATION_DONE.name)]: CLOSING,
 };
 

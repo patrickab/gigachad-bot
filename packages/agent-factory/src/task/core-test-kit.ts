@@ -243,7 +243,7 @@ export function fakeRecord(id: string, repo: string): TaskRecord {
 /** The launches of a test task's agents. */
 export const TASK_AGENTS: TaskAgents = { coder: { tier: "big", model: "test/coder", thinking: null } };
 
-export const TASK_ENTRY = { type: "custom", customType: "factory-task", timestamp: "2026-01-01T00:00:00.000Z", data: { mainBranch: "main", settings: { branch: "main", maxRounds: 2 }, agents: TASK_AGENTS } };
+export const TASK_ENTRY = { type: "custom", customType: "factory-task", timestamp: "2026-01-01T00:00:00.000Z", data: { title: "feat: add b", mainBranch: "main", settings: { branch: "main", maxRounds: 2 }, agents: TASK_AGENTS } };
 
 export function writeSession(record: TaskRecord, entries: object[]): string {
   mkdirSync(record.sessionDir, { recursive: true });

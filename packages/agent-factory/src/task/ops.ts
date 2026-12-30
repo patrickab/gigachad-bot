@@ -21,7 +21,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
-import { changelogText, commitMessageFallback, isConventionalTitle, type CommitMessage } from "./commitmsg.ts";
+import { changelogText, commitMessageFallback } from "./commitmsg.ts";
 import { loadTaskFiles, type FactoryConfig, type TaskFiles } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
 import { coderFirstMessage, refusesDone, storedStartPayload } from "./launch.ts";
@@ -53,7 +53,7 @@ import { needsAfterMerge } from "./after-merge.ts";
 import type { GateRecord } from "./gates.ts";
 import { mergeTask, type GateRequirement } from "./merge.ts";
 import { prepareTaskBranch, rebaseWorktree } from "./prepare-branch.ts";
-import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
+import { messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import type { DecisionAsk, MergeData, State } from "../answers.ts";
 import { applyEntry, conflictFeedback, customDraft, FEEDBACK_TYPE, isFinal, isResting, mergeFailedPrompt, parseStartPayload, RETRY_PROMPT, stateDraft, type CustomEntry, type Draft, type EntryData, type EntryType, type FeedbackDraft, type MergeIntentData, type Snapshot, type StartPayload, type Task, type Trigger } from "./state.ts";
@@ -125,9 +125,6 @@ export type RecordingDeps = Pick<OpsDeps, "session" | "cwd" | "appendEntry" | "t
   workRef?: string;
 };
 
-/** The commit message ask of a passed round awaiting the coder's answer: the state it passed into, the tree that passed. */
-export type CommitAsk = { passedInto: State; tree: string };
-
 /** The task worktree section of the coder's context: where its work goes. */
 export async function worktreeSection(cwd: string): Promise<string> {
   const { primary } = await primaryCheckout(runCommand, cwd);
@@ -188,6 +185,11 @@ export function taskFiles(deps: RecordingDeps, task: Task): Promise<TaskFiles> {
   const { session, cwd, workRef } = deps;
   const exec = session.runner.cleanup;
   return (session.files ??= (async () => loadTaskFiles(exec, cwd, await taskBase(exec, cwd, task, workRef)))());
+}
+
+/** Whether the repository of the session's task keeps a changelog. */
+export async function keepsChangelog(deps: RecordingDeps): Promise<boolean> {
+  return (await taskFiles(deps, deps.session.snapshot!.task)).config.changelog;
 }
 
 /**
@@ -324,9 +326,6 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       return now.filter((entry) => !atStart.has(entry)).map((entry) => entry.slice("XY ".length));
     },
     openRebase: () => rebaseInProgress(runner.run, root),
-    // A task that lands by itself is asked for its changelog entry where the repository keeps one, whatever its title. A follow-up run on a done task is
-    // a commit of its own: the task title already named the first one.
-    askCommitMessage: (inWave) => (!inWave && taskFilesNow.config.changelog) || !isConventionalTitle(task.title) || session.snapshot?.mergedCommit != null,
     inWave: async () => (await deps.wave()) !== null,
     testFiles: async () => (await deps.wave())?.testFiles ?? [],
     headerlessFiles: async (paths) => {
@@ -349,40 +348,32 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
   };
 }
 
-/** Whether the coder changed files since the ask: a message for what passed is then none for its change. */
-export async function hasChangedSince(deps: OpsDeps, asked: CommitAsk): Promise<boolean> {
-  return (await snapshotTree(deps.session.runner.run, deps.cwd)) !== asked.tree;
+/** Makes the commit title the coder handed over the task's title; a follow-up run on a merged task keeps the first one. */
+async function takeHandedOverTitle(deps: OpsDeps, { task, commitMessage, mergedCommit }: Snapshot): Promise<void> {
+  const isTitleNew = commitMessage !== null && commitMessage.title !== task.title;
+  if (!isTitleNew || mergedCommit !== null) return;
+  // A title that cannot be written leaves the old one: the commit still lands.
+  await deps.retitle(commitMessage.title).catch((error: unknown) => console.error(`factory: the commit title did not become the task's title: ${errorText(error)}`));
 }
 
 /**
- * The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output
- * limit); else `commitMessage`, what the coder handed over for the open commit message ask `asked` (null: nothing accepted),
- * unless the coder changed files with it, else the round's pipeline. Answers its entries and, for a passed round, its commit message ask.
+ * The steps of the round a coder run ended, not aborted, its hand-over recorded in `current`: `stopReason` blocks it as it
+ * is (an agent error, the output limit), else the round's pipeline runs.
  */
-export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReason: string | null; commitMessage: CommitMessage | null }, asked: CommitAsk | undefined): Promise<{ result: RoundResult; commitAsk?: CommitAsk }> {
+export async function endRound(deps: OpsDeps, current: Snapshot, stopReason: string | null): Promise<RoundResult> {
   const { round, task } = current;
   const stopped = (reason: string): RoundResult => {
     const entries: Draft[] = [stateDraft("blocked", round, reason)];
     // A message queued meanwhile runs right after this run: it gets its round.
     return deps.hasPendingMessages() ? { entries: [...entries, ...messageRoundDrafts(round)], continue: true } : { entries, continue: false };
   };
-  if (run.stopReason !== null) return { result: stopped(run.stopReason) };
+  if (stopReason !== null) return stopped(stopReason);
   try {
-    const { runner } = deps.session;
-    if (asked !== undefined && !(await hasChangedSince(deps, asked))) {
-      // The coder's subject becomes the title of a task dropped in plain words; a follow-up run keeps the first title.
-      const subject = run.commitMessage?.title;
-      // A title that cannot be written leaves the old one: the commit still lands.
-      if (subject !== undefined && !isConventionalTitle(task.title) && current.mergedCommit == null) {
-        await deps.retitle(subject).catch((error: unknown) => console.error(`factory: the commit subject did not become the task's title: ${errorText(error)}`));
-      }
-      return { result: commitAnswerDrafts(current, run.commitMessage, asked.passedInto, deps.hasPendingMessages()) };
-    }
-    const result = await runRound(current, pipelineSteps(deps, task, await taskFiles(deps, task), false));
-    if (!result.commitAsk) return { result };
-    return { result, commitAsk: { passedInto: result.commitAsk, tree: await snapshotTree(runner.run, deps.cwd) } };
+    // Before the round passes: its reviewer sees the title.
+    await takeHandedOverTitle(deps, current);
+    return await runRound(current, pipelineSteps(deps, task, await taskFiles(deps, task), false));
   } catch (error) {
-    return { result: stopped(`pipeline_error: ${errorText(error)}`) };
+    return stopped(`pipeline_error: ${errorText(error)}`);
   }
 }
 

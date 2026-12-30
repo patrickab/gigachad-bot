@@ -425,18 +425,15 @@ describe("resumeTask of a task the session went down under while merging", () =>
 });
 
 describe("an unexpected error blocks the task with its text", () => {
-  test.each([
-    ["its steps start", undefined],
-    ["the coder answers the commit message ask", { passedInto: "merging", tree: "0".repeat(40) }],
-  ] as const)("while a round ends, as %s: neither running nor merging", async (_name, asked) => {
+  test("while a round ends: neither running nor merging", async () => {
     // No git repository: the first git command of the round's end fails.
     const pi = fake(dir);
     pi.holdTask("running");
 
-    const { result, commitAsk } = await endRound(pi.deps, pi.deps.session.snapshot!, { stopReason: null, commitMessage: { title: "feat: add task file", body: "" } }, asked);
+    const result = await endRound(pi.deps, pi.deps.session.snapshot!, null);
 
     expect(result.entries).toEqual([expect.objectContaining({ customType: "factory-state", data: { state: "blocked", round: 1, reason: expect.stringMatching(/^pipeline_error: .*not a git repository/s) } })]);
-    expect([result.continue, commitAsk]).toEqual([false, undefined]);
+    expect(result.continue).toBe(false);
   });
 
   test("while a merge finishes: nothing is merged and no coder starts", async () => {
@@ -566,12 +563,7 @@ describe("the task's signal in a Pi process", () => {
 
       await message();
       writeFileSync(join(worktree, "task.txt"), "work\n");
-      await call("coder_done", { done: "task.txt is there", open_points: [] });
-      await endTurn();
-      session.agentStart(ctx);
-      expect(isSignalled()).toBe(true);
-
-      await call("commit_message", { title: "feat: add the task file", body: "" });
+      await call("coder_done", { done: "task.txt is there", title: "feat: add the task file", changes: ["task.txt is new"], open_points: [] });
       await endTurn();
       expect(lastState()).toBe("merging");
       await session.settled({ aborted: false } as never, ctx);
