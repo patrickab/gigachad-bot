@@ -49,7 +49,7 @@ const callerOf = (ctx: ScoutContext): ScoutCaller => ({ cwd: ctx.cwd, origin: ct
 /** Whether the scout's report notice is due to the caller's session: false for a joined scout of somebody else. */
 const isNoticeDueTo = ({ origin }: ScoutCaller, scout: ScoutView) => scout.caller.kind === "session" && scout.caller.id === origin;
 
-type ScoutCallAnswer = { text: string; result: { scout: ScoutView; timedOut: boolean; joined: boolean } };
+type ScoutCallAnswer = { text: string; result: { scout: ScoutView; timedOut: boolean; joined: boolean; newPaths: string[] } };
 
 export interface ScoutToolOptions {
   /** Whether the session is a coder's: a task's own session. */
@@ -82,7 +82,7 @@ export function scoutReportText(scout: ScoutView): string {
 }
 
 /** The agent's text of a `scouts.start` answer. */
-const answerText = async (scout: ScoutView, timedOut: boolean, joined: boolean, cwd: string) => (await factoryView("scouts.start", {}, { scout, timedOut, joined }, cwd)).text;
+const answerText = async (result: ScoutCallAnswer["result"], cwd: string) => (await factoryView("scouts.start", {}, result, cwd)).text;
 
 /** The `params` of a call: null when they are no object, which the action refuses. */
 function paramsOf(call: Record<string, unknown>): Record<string, unknown> | null {
@@ -113,11 +113,15 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
       origin: caller.origin,
       signal,
     });
-    const { scout, joined } = started.result as { scout: ScoutView; joined: boolean };
+    const { scout, joined, newPaths } = started.result as ScoutCallAnswer["result"];
+    const answer = (view: ScoutView, timedOut: boolean) => ({ scout: view, timedOut, joined, newPaths });
     const holds = coder && (options.holds?.() ?? true);
     const later = holds ? "its report arrives as a message before your turn ends" : coder ? "read its report with scouts.get" : "its report arrives as a factory report";
     if (holds) owed.set(scout.id, cwd);
-    if (paramsOf(call)?.wait !== true) return { text: `${await answerText(scout, false, joined, cwd)}\n${later}`, result: { scout, timedOut: false, joined } };
+    if (paramsOf(call)?.wait !== true) {
+      const result = answer(scout, false);
+      return { text: `${await answerText(result, cwd)}\n${later}`, result };
+    }
     if (!coder) waiting.add(scout.id);
     let view: ScoutView;
     try {
@@ -125,13 +129,19 @@ export function createScoutTracker(options: ScoutToolOptions): ScoutTracker {
     } finally {
       waiting.delete(scout.id);
     }
-    if (!scoutEnded(view)) return { text: `${await answerText(view, true, joined, cwd)}\n${later}`, result: { scout: view, timedOut: true, joined } };
+    if (!scoutEnded(view)) {
+      const result = answer(view, true);
+      return { text: `${await answerText(result, cwd)}\n${later}`, result };
+    }
     if (coder) owed.delete(view.id);
     // The notifier may have claimed it before this call waited for it: then it was delivered there.
     else if (isNoticeDueTo(caller, view) && !(await claimReport(view.id, caller))) {
-      return { text: `scout ${short(view.id)} ${view.state}: its report arrived as a factory report`, result: { scout: view, timedOut: false, joined } };
+      // The text is not the card's, so it names the new paths itself.
+      const newPathsNote = newPaths.length === 0 ? "" : `\nnew paths: ${newPaths.join(", ")}: do not exist yet, counted as new`;
+      return { text: `scout ${short(view.id)} ${view.state}: its report arrived as a factory report${newPathsNote}`, result: answer(view, false) };
     }
-    return { text: await answerText(view, false, joined, cwd), result: { scout: view, timedOut: false, joined } };
+    const result = answer(view, false);
+    return { text: await answerText(result, cwd), result };
   };
 
   return {
@@ -187,7 +197,6 @@ export async function spawnForFactoryAgent(tracker: ScoutTracker, params: unknow
     throw new FactoryError("invalid", `give no ${refused}: a factory agent waits for the report of a subagent that runs in its own folder`);
   }
   const answer = await tracker.callAs(withWait(call, true), signal, caller);
-  const { scout, timedOut, joined } = answer.result;
-  if (!timedOut) return answer;
-  return { text: `${await answerText(scout, true, joined, caller.cwd)}\n${LATE_REPORT}`, result: answer.result };
+  if (!answer.result.timedOut) return answer;
+  return { text: `${await answerText(answer.result, caller.cwd)}\n${LATE_REPORT}`, result: answer.result };
 }

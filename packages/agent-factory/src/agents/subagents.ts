@@ -70,7 +70,15 @@ export const SUBAGENT_START_PARAMS = {
 function paramForm(schema: Schema): string {
   if (Array.isArray(schema.enum)) return schema.enum.join(" | ");
   if (schema.type === "array") return `${paramForm(schema.items as Schema)}[]`;
+  if (schema.type === "object") return objectForm(schema);
   return String(schema.type);
+}
+
+/** `{name: form, optional?: form}` */
+function objectForm(schema: Schema): string {
+  const required = (schema.required ?? []) as string[];
+  const fields = Object.entries(schema.properties as Record<string, Schema>).map(([name, field]) => `${name}${required.includes(name) ? "" : "?"}: ${paramForm(field)}`);
+  return `{${fields.join(", ")}}`;
 }
 
 /** One line per type, then one per parameter: its form and what it means. `without`: parameters left out. */

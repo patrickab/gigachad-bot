@@ -43,6 +43,7 @@ import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { AGENT_CONTRACTS, SUBMIT_REPORT, type AgentContract, type SubmitReport } from "agent-definitions/contracts";
 import { checkOf } from "./hand-over.ts";
+import { newPathsOf } from "./reads.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
@@ -550,26 +551,39 @@ async function mapSnapshot(caller: AgentCaller, toplevel: string, folderSnapshot
   return snapshotCommit(runCommand, toplevel, "chore: the tracked files of a scout's caller", { trackedOnly: true });
 }
 
-/** The scout for `request`: the one of its type and its repository's map working on the task (joined), else a new one. `dir`: the scout's directory. */
-export async function sendScout(request: ScoutRequest, env?: RunnerEnv): Promise<{ dir: string; joined: boolean }> {
+/** The paths of the request's `reads` that `commit`, the state of the folder a scout explores, does not hold. */
+function newReadPaths({ repo, params }: ScoutRequest, commit: string): Promise<string[]> {
+  return newPathsOf(repo, commit, (params.reads ?? []).map(({ path }) => path));
+}
+
+/**
+ * The scout for `request`: the one of its type and its repository's map working on the task (joined), else a new one.
+ * `dir`: the scout's directory. `newPaths`: those of its `reads` that the folder of this request does not hold.
+ */
+export async function sendScout(request: ScoutRequest, env?: RunnerEnv): Promise<{ dir: string; joined: boolean; newPaths: string[] }> {
   const { repo, type, task, caller, plan, dir } = request;
   const answerContract = request.answer ?? null;
   if (answerContract !== null && !Object.hasOwn(AGENT_CONTRACTS, answerContract)) {
     throw new FactoryError("invalid", `scouts.start: unknown answer ${answerContract}; the contracts are ${Object.keys(AGENT_CONTRACTS).join(", ")}`);
   }
   const mapStore = await repoStoreName(repo);
+  const id = crypto.randomUUID();
   const joinedDir = await runningScoutOn(mapStore, request);
-  if (joinedDir !== null) return { dir: joinedDir, joined: true };
+  if (joinedDir !== null) {
+    // The running scout keeps its brief: only the paths are checked, so without `reads` no snapshot is taken.
+    const newPaths = request.params.reads === undefined ? [] : await newReadPaths(request, (await scoutCommits(request, id)).folder);
+    return { dir: joinedDir, joined: true, newPaths };
+  }
   const writes = request.params.writes?.map(directoryPath);
   const params = writes === undefined ? request.params : { ...request.params, writes };
   const agent = await scoutAgent(repo, request.waveOverrides, type, request.tier);
-  const id = crypto.randomUUID();
   const commits = await scoutCommits(request, id);
+  const newPaths = await newReadPaths(request, commits.folder);
   const declaration = { id, role: type, caller, repo, cwd: dir, concern: task, params, answerContract, mapStore, plan, commit: commits.map, agent, createdAt: new Date().toISOString() };
   const ref = scoutSnapshotRef(id);
   await git(runCommand, repo, ["update-ref", ref, commits.folder]);
   try {
-    return { dir: await startScout(declaration, env), joined: false };
+    return { dir: await startScout(declaration, env), joined: false, newPaths };
   } catch (error) {
     await git(runCommand, repo, ["update-ref", "-d", ref]);
     throw new FactoryError("failed", `the scout did not start (${errorText(error)})`);
