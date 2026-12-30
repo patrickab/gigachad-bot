@@ -1,5 +1,6 @@
 /** The map tools (`map-tools.ts`) registered on a stand-in Pi, against a real git repo and memory-store under the case's root. */
 import { expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { headCommit, readDirectories, readNote } from "memory-store/repo-map";
@@ -74,8 +75,8 @@ test("each folder, file, usage and index read is recorded once with its level an
   const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
   await tools.write({ directory: "src", ...SRC_OVERVIEW });
 
-  await tools.read({ directories: ["src"] });
-  await tools.read({ files: ["src/a.ts", "src/missing.ts", "test/d.test.ts"] });
+  await tools.read({ directories: ["src"], detail: "full" });
+  await tools.read({ files: ["src/a.ts", "src/missing.ts", "test/d.test.ts"], detail: "reduced" });
   await tools.read({ files: ["src/a.ts", "src/missing.ts"], detail: "usage" });
   await tools.read({ directories: ["src"], files: true });
   await tools.read({ directories: ["src"], files: false });
@@ -99,7 +100,7 @@ test("a supervisor's read is recorded with its session, outside every plan", asy
   registerSupervisorMapRead({ registerTool: (registered: Tool) => void (tool = registered) } as unknown as ExtensionAPI);
   const ctx = { cwd: repo, sessionManager: { getSessionId: () => "supervisor-1" } } as unknown as ExtensionContext;
 
-  expect((await tool!.execute("call", { files: ["src/a.ts"] }, undefined, undefined, ctx)).isError).toBeUndefined();
+  expect((await tool!.execute("call", { files: ["src/a.ts"], detail: "full" }, undefined, undefined, ctx)).isError).toBeUndefined();
 
   const [read, ...others] = await readMapUse(null);
   expect(read).toMatchObject({ kind: "read", role: "supervisor", session: "supervisor-1", run: "", target: "file", path: "src/a.ts", level: "full" });
@@ -119,10 +120,10 @@ test("map_read with detail usage answers users and tests of the files at the con
   for (const user of ["src/use.ts", "src/a.test.ts"]) expect(usage).toContain(user);
   expect(usage).not.toContain("src/later.ts");
   // The full view keeps its own `Imported by` of mapped files; users per export and tests are the usage's alone
-  const full = (await tools.read({ files: ["src/a.ts"] })).content[0].text;
+  const full = (await tools.read({ files: ["src/a.ts"], detail: "full" })).content[0].text;
   for (const usageOnly of ["src/a.test.ts", "production:"]) expect(full).not.toContain(usageOnly);
 
-  for (const params of [{ directories: ["src"] }, { directories: ["src"], files: true }, { files: true }, {}]) {
+  for (const params of [{ directories: ["src"] }, { directories: ["src"], files: ["src/a.ts"] }, { directories: ["src"], files: true }, { files: true }, {}]) {
     expect((await tools.read({ ...params, detail: "usage" })).isError).toBe(true);
   }
 });
@@ -173,7 +174,7 @@ test("a structured overview is written, read in full, confirmed, and refused on 
   });
   expect(first.isError).toBeUndefined();
   const firstVersion = first.details!.version!;
-  const view = (await tools.read({ directories: ["src"] })).content[0].text;
+  const view = (await tools.read({ directories: ["src"], detail: "full" })).content[0].text;
   for (const part of [firstVersion, "SRC-DESCRIPTION", "SRC-BOUNDARY", "SRC-CHANGE", "A-HEADER"]) expect(view).toContain(part);
 
   const confirmed = await tools.write({ directory: "src", base: firstVersion });
@@ -188,12 +189,12 @@ test("a structured overview is written, read in full, confirmed, and refused on 
   expect(writes).toEqual(["replace", "confirm", "refused"]);
 });
 
-test("a directories list logs one read per found directory and answers an unknown one as unknown; several default to reduced", async () => {
+test("a directories list logs one read per found directory and answers an unknown one as unknown", async () => {
   const repo = repoWithSource();
   const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
   await tools.write({ directory: "src", ...SRC_OVERVIEW });
 
-  const views = (await tools.read({ directories: ["src", "missing", ""] })).content[0].text;
+  const views = (await tools.read({ directories: ["src", "missing", ""], detail: "reduced" })).content[0].text;
   expect(views).toContain("SRC-DESCRIPTION");
   expect(views).toContain("unknown");
   expect(views).not.toContain("A-HEADER");
@@ -242,7 +243,7 @@ const NOTE = { summary: "Exports a", description: "Holds the constant a.", consu
 
 /** The content hash `map_read` shows for `file`. */
 async function contentHashRead(tools: ReturnType<typeof mapTools>, file: string): Promise<string> {
-  const note = (await tools.read({ files: [file] })).content[0].text;
+  const note = (await tools.read({ files: [file], detail: "full" })).content[0].text;
   return note.match(/Content hash: `([^`]+)`/)![1]!;
 }
 
@@ -305,7 +306,7 @@ test("a files list answers an unknown file as unknown beside the found ones; a n
   expect(written.isError).toBeUndefined();
   expect((await readNote(repo, "src/a.ts", { store: "repo" })).note).toMatchObject({ entry: "A-ENTRY" });
 
-  const views = (await tools.read({ files: ["src/a.ts", "src/missing.ts"] })).content[0].text;
+  const views = (await tools.read({ files: ["src/a.ts", "src/missing.ts"], detail: "reduced" })).content[0].text;
   expect(views).toContain("A-ENTRY");
   expect(views).toContain("unknown");
   expect(views).not.toContain("Content hash");
@@ -394,7 +395,7 @@ test("a batch that is empty, too long, names a file twice or mixes modes is refu
   expect(await noteUses()).toEqual([]);
 });
 
-test("a long map_read answer comes in parts that hold every line, logged as one read", async () => {
+test("a long map_read answer states its size, its parts and its largest views at its start, holds every line and is logged once per view", async () => {
   const repo = repoWithSource();
   const names = Array.from({ length: 400 }, (_, index) => `file-with-a-rather-long-name-to-fill-the-answer-${index}.ts`);
   for (const name of names) writeFileSync(join(repo, "src", name), "export const a = 1;\n");
@@ -402,15 +403,106 @@ test("a long map_read answer comes in parts that hold every line, logged as one 
   git(repo, "commit", "--quiet", "-m", "many");
   const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
 
-  const first = (await tools.read({ directories: ["src"] })).content[0].text;
-  const count = Number(/\[Part 1 of (\d+)\. Not shown yet/.exec(first)![1]);
+  const params = { directories: ["", "src"], detail: "full" };
+  const first = (await tools.read(params)).content[0].text;
+  const [, kilobytes, stated] = /^\[The whole answer: (\d+) KB in (\d+) parts\. Largest: src \(\d+ KB\), the root \(\d+ KB\)\.\]\n/.exec(first)!;
+  const count = Number(stated);
+  expect(first).toContain(`[Part 1 of ${count}. Not shown yet`);
   const parts = [first];
-  for (let part = 2; part <= count; part++) parts.push((await tools.read({ directories: ["src"], part })).content[0].text);
-  const beyond = await tools.read({ directories: ["src"], part: count + 1 });
+  for (let part = 2; part <= count; part++) parts.push((await tools.read({ ...params, part })).content[0].text);
+  const beyond = await tools.read({ ...params, part: count + 1 });
+  const readBytes = parts.reduce((total, text) => total + Buffer.byteLength(text), 0);
+  expect(Math.abs(readBytes / 1_000 - Number(kilobytes))).toBeLessThan(count);
 
   for (const text of parts) expect(Buffer.byteLength(text)).toBeLessThanOrEqual(18_000);
   for (const name of names) expect(parts.join("\n")).toContain(name);
   expect(beyond.isError).toBe(true);
   expect(beyond.content[0].text).toContain(`this answer has ${count} parts`);
-  expect((await readMapUse(PLAN)).filter((use) => use.kind === "read")).toHaveLength(1);
+  expect((await readMapUse(PLAN)).filter((use) => use.kind === "read")).toHaveLength(2);
+});
+
+const idOf = (directory: string, length = 12): string => createHash("sha256").update(directory).digest("hex").slice(0, length);
+
+test("folders and files are read in one call at its one level, and views without a level are refused", async () => {
+  const repo = repoWithSource();
+  const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
+  await tools.write({ directory: "src", ...SRC_OVERVIEW });
+
+  const views = (await tools.read({ directories: ["src"], files: ["src/a.ts"], detail: "reduced" })).content[0].text;
+  for (const part of ["SRC-DESCRIPTION", "A-HEADER"]) expect(views).toContain(part);
+  for (const params of [{ directories: ["src"] }, { files: ["src/a.ts"] }, { directories: ["src"], files: ["src/a.ts"] }]) {
+    const refused = await tools.read(params);
+    expect(refused.isError).toBe(true);
+    for (const level of ["short", "reduced", "full"]) expect(refused.content[0].text).toContain(level);
+  }
+
+  expect(await readsOf(PLAN)).toEqual([
+    ["directory", "src", "reduced", "current"],
+    ["file", "src/a.ts", "reduced", "current"],
+  ]);
+});
+
+test("a folder ID reads the folder, its file, a file's usage and the index below it as its path does; the log holds full paths", async () => {
+  const repo = repoWithSource();
+  const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
+  const id = idOf("src");
+  const callsByAddress = (directory: string) => [
+    { directories: [directory], detail: "reduced" },
+    { files: [`${directory}/a.ts`], detail: "short" },
+    { files: [`${directory}/a.ts`], detail: "usage" },
+    { directories: [directory], files: true },
+  ];
+
+  const answersTo = async (calls: object[]) => {
+    const answers: string[] = [];
+    for (const params of calls) answers.push((await tools.read(params)).content[0].text);
+    return answers;
+  };
+  const byId = await answersTo(callsByAddress(id));
+  const readsById = await readsOf(PLAN);
+  expect(byId).toEqual(await answersTo(callsByAddress("src")));
+  expect(readsById).toEqual([
+    ["directory", "src", "reduced", "none"],
+    ["file", "src/a.ts", "short", "current"],
+    ["file", "src/a.ts", "usage", null],
+    ["directory", "src", "short", "none"],
+  ]);
+});
+
+test("a moved, an ambiguous and an unknown address are answered with full paths beside the found ones", async () => {
+  const repo = repoWithSource();
+  mkdirSync(join(repo, "old"));
+  writeFileSync(join(repo, "old/moved.ts"), "/** MOVED-HEADER */\nexport const moved = 1;\n");
+  const directories = Array.from({ length: 17 }, (_, index) => `many-${index}`);
+  for (const directory of directories) {
+    mkdirSync(join(repo, directory));
+    writeFileSync(join(repo, directory, "index.ts"), `export const name = "${directory}";\n`);
+  }
+  git(repo, "add", "-A");
+  git(repo, "commit", "--quiet", "-m", "folders");
+  git(repo, "mv", "old", "new");
+  git(repo, "commit", "--quiet", "-m", "move");
+  // Of 17 folders two share the first of 16 hexadecimal digits
+  const sharedDigit = directories.map((directory) => idOf(directory, 1)).find((digit, index, digits) => digits.indexOf(digit) !== index)!;
+  const candidates = directories.filter((directory) => idOf(directory, 1) === sharedDigit);
+  const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
+
+  const unresolved = [idOf("old"), sharedDigit, "missing"];
+  const views = (await tools.read({ directories: [...unresolved, "src"], files: ["src/a.ts"], detail: "short" })).content[0].text;
+  const entryOf = (text: string, address: string) => text.split(/^(?=# )/m).find((entry) => entry.startsWith(`# ${address} `));
+  for (const directory of ["old/", "new/"]) expect(entryOf(views, idOf("old"))).toContain(directory);
+  for (const candidate of candidates) expect(entryOf(views, sharedDigit)).toContain(`${candidate}/`);
+  expect(entryOf(views, "missing")).toContain("unknown");
+  expect(entryOf(views, "src/a.ts")).toContain("A-HEADER");
+
+  const usage = (await tools.read({ files: [`${idOf("old")}/moved.ts`, "src/a.ts"], detail: "usage" })).content[0].text;
+  expect(entryOf(usage, `${idOf("old")}/moved.ts`)).toContain("new/");
+  expect(usage).toContain("# src/a.ts\n");
+  expect((await tools.read({ directories: [idOf("old")], files: true })).content[0].text).toContain("new/");
+
+  expect(await readsOf(PLAN)).toEqual([
+    ["directory", "src", "short", "none"],
+    ["file", "src/a.ts", "short", "current"],
+    ["file", "src/a.ts", "usage", null],
+  ]);
 });

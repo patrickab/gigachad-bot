@@ -98,7 +98,7 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 | **dependency** | A (repository, merged commit) a wave builds on, read-only at `.deps/<repo dir name>` |
 | **point** | Something noted that no round acted on, `open` or `closed` |
 | **contract** | Facts a wave's tasks work by, in the plan's store; architect and orchestrators write them, the supervisor changes them, a change reaches each wave listing it |
-| **map** | The repository's directory overviews and per-file notes, read with `map_read`. Scouts and documenters write it; the pages a wave's own change made stale are updated by scouts the runner sends when the review begins, which nothing waits for. What they do not reach stays marked stale |
+| **map** | The repository's directory overviews and per-file notes, read with `map_read`, by path or folder ID, at a level of detail the reader chooses for each call. Scouts and documenters write it; the pages a wave's own change made stale are updated by scouts the runner sends when the review begins, which nothing waits for. What they do not reach stays marked stale |
 | **scout** | A read-only agent answering a task from the map and code, started with `spawn_subagent` (action `scouts.start`) as type `scout` |
 | **explainer** | A scout started as type `explainer`: on the `explainer` role's tier (`big` by default, no `tier` given), without `report_finding` and `map_write`; its task is its whole brief. The factory sends one by itself for reported findings ([Explaining findings](#explaining-findings)) |
 | **subagent type** | What `spawn_subagent` starts, taking one task and returning one report: `scout` or `explainer`. Each is defined in `src/agents/subagents.ts`; a new type is a new definition |
