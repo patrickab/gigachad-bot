@@ -63,7 +63,7 @@ Which agent read which folder or file of the repository map, at which level, in 
 - `data.kind`: `delivered` (the launch context held the view) or `read` (loaded with `map_read`). `write` and `note` lines record writes to the map
 - `data.target` (`directory` or `file`), `data.path` (from the repository root, `""` is the root), `data.state` of the shown text (`current`, `check`, `stale`, `none`)
 - `data.level`: `short` (one line for a file, a folder with one line per own file), `reduced` (all written text), `full` (plus imports and interfaces), `usage` (who uses an export, which tests load a file)
-- `data.session` is the agent's own, as in `agents`. `data.run` is what it works for: the task (coder, documenter), the wave (orchestrator, reviewer), the workspace (its reviewer), the scout (scout, explainer), the planner's run, the plan's store (architect), `""` for a supervisor
+- `data.session` is the agent's own, as in `agents`. `data.run` is what it works for: the task (coder, documenter), the wave (orchestrator, reviewer), the workspace (its reviewer), the scout (scout), the plan's store (architect), `""` for a supervisor
 - The index of all folders has no line; read with its files, it is one `short` line for the folder it starts at. A `map_read` answer in parts has its lines for the first part, an unknown path none
 - Lines of older releases hold `data.directory` and `data.overview` instead of `target`, `path` and `state`, and no level or run
 

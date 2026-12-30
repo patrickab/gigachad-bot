@@ -564,11 +564,13 @@ async function hasChangingTaskMergedSince(fold: WaveFold, at: string): Promise<b
 }
 
 /**
- * Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone where
- * `factory.yaml` keeps no changelog. Asked once, and again after a further task merged into the wave's branch, one that
- * only resolved a conflict aside: the entry describes the wave's own change, and each turn costs the orchestrator's whole context.
- * - A failure is logged and never holds back the merge: the entry is then the one written before, else `waveLanding`'s
- *   fallback; the summary is absent
+ * Has the orchestrator write the commit message of its reviewed wave, its changelog entry (not where `factory.yaml` keeps
+ * no changelog) and its summary for the user. Asked once, again after a further task merged into the wave's branch, one that
+ * only resolved a conflict aside, and while its last answer holds no commit message: the texts describe the wave's own
+ * change, and each turn costs the orchestrator's whole context.
+ * - A failure is logged and only recorded: the entry is then the one written before, else `waveLanding`'s fallback; the
+ *   summary written before stays while the wave's change is the same. Only a wave that never got a commit message is held
+ *   back, by its merge (`waveCommitMessage`)
  * - Nothing for a wave without an orchestrator
  */
 export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[]): Promise<void> {
@@ -576,16 +578,19 @@ export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent
   if (plan === null || fold.goal === undefined) return;
   const earlier = events.findLast((event): event is Extract<WaveEvent, { kind: "changelog" }> => event.kind === "changelog");
   let texts: WaveTexts | null;
+  let isChangedSince = true;
   try {
-    if (earlier !== undefined && !(await hasChangingTaskMergedSince(fold, earlier.at))) return;
+    isChangedSince = earlier === undefined || (await hasChangingTaskMergedSince(fold, earlier.at));
+    if (!isChangedSince && earlier?.commit !== undefined) return;
     const { config } = await targetConfig(fold, fold.repo);
     texts = await writeChangelog({ ...fold, plan }, turnDeps(fold.id), config.changelog);
   } catch (error) {
-    log(fold.id, `writing the changelog entry and the summary failed: ${errorText(error)}`);
+    log(fold.id, `writing the commit message, the changelog entry and the summary failed: ${errorText(error)}`);
     texts = { entry: "" };
   }
   if (texts === null) return;
-  const { entry, summary } = texts;
+  const { entry, commit } = texts;
   const text = entry === "" ? (earlier?.text ?? "") : entry;
-  await appendWaveEvents(fold.id, [{ kind: "changelog", text, ...(summary === undefined ? {} : { summary }) }]);
+  const summary = texts.summary ?? (isChangedSince ? undefined : earlier?.summary);
+  await appendWaveEvents(fold.id, [{ kind: "changelog", text, ...(summary === undefined ? {} : { summary }), ...(commit === undefined ? {} : { commit }) }]);
 }

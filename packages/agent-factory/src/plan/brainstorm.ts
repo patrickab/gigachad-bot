@@ -21,6 +21,8 @@
  * `sessions` names the factory sessions a record belongs to, set on add (and by a plan's handover, `plan-approval.ts`): the writing session's own, else the union of
  * its `from` records'; absent on records older than the field until a session's edit adopts them. No role's schema shows
  * or writes it.
+ * A plan's `commit_title` and `commit_body` are the message of the commit that lands it: the architect's hand-over and the
+ * supervisor write them, also once the plan started, and the last write holds. A write leaves both filled or both empty.
  * Every field's description starts with its value format, so the role tools' help names it; a write whose field has the
  * wrong format is refused naming the field and one valid call, before memory-store's own check, which names neither.
  * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the user's ops `USER_OPS`, the schema of a write's data `recordDataSchema`, the session marks `markBrainstormSession`/`brainstormSession`, every brainstorm opened on this machine `openedBrainstorms`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`, a plan's stores `storesOfPlan`; consumes memory-store's log primitive.
@@ -28,6 +30,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { COMMIT_TITLE_RULE, LANDING_BODY_RULE, type LandingCommit } from "agent-definitions/contracts";
 import { obj, oneOf, opt } from "harness-bridge/schema";
 import { choice, line, lines, Log, number, priority, record, Role, schema, text, type Field, type Item, type RecordType, type RecordWrite } from "memory-store";
 import { BRAINSTORM_RECORDS, type BrainstormLog, type BrainstormLook, type BrainstormRecordName, FEEDBACK_KINDS } from "../answers.ts";
@@ -35,6 +38,7 @@ import { withLock } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { factoryHome } from "../base/home.ts";
 import { FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
+import { requireLandingCommit } from "../task/commitmsg.ts";
 import { linkFaults } from "../wave-graph/goal-links.ts";
 
 /** How a value of `field` is written, e.g. `an array of single-line strings`. */
@@ -133,12 +137,23 @@ export const isStartedPlan = (plan: Record<string, unknown> | undefined): boolea
 /** The stores a stopped plan (`plans.stop`) takes up again once approved. */
 export const stoppedStores = (plan: Record<string, unknown> | undefined): string[] => (plan?.stopped_plans as string[] | undefined) ?? [];
 
+/** The message of the commit that lands the plan; null while nobody wrote one. */
+export function landingCommitOf(plan: Record<string, unknown> | undefined): LandingCommit | null {
+  // A record older than the fields has neither.
+  const title = (plan?.commit_title as string | undefined) ?? "";
+  const body = (plan?.commit_body as string | undefined) ?? "";
+  return title === "" && body === "" ? null : { title, body };
+}
+
 /**
- * Refuses a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name.
+ * Refuses a commit message no commit may carry, and a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name.
  * For the same reason no plan is renamed to the name of a started one, whose specifications it would join.
  * A parked plan is a draft set aside: a plan is never both parked and approved, nor parked once started.
  */
 function validatePlanWrite({ id, values, changes, items }: Pick<RecordWrite, "id" | "values" | "changes" | "items">): void {
+  const landingCommit = landingCommitOf(values);
+  const isMessageWritten = "commit_title" in changes || "commit_body" in changes;
+  if (isMessageWritten && landingCommit !== null) requireLandingCommit("commit", landingCommit);
   const current = items.find((plan) => plan.id === id);
   const isStarted = isStartedPlan(current);
   const isStop = (changes.factory_plans as string[] | undefined)?.length === 0;
@@ -165,6 +180,8 @@ const planRecord = formattedRecord("plan", {
     architect: choice(["yes", "no"], { describe: "yes: an architect writes the contracts between the plan's goals and links goals of all open plans. Say yes for several goals, shared interfaces or overlap with another open plan; no for one clear goal (a tiny change needs no plan: tasks.start). The owner's word wins. Give why, yes or no, as this write's reason", initial: "no" }),
     factory_plans: lines({ describe: "factory plan stores the approval created for this plan; only the approval writes it", editable: false }),
     stopped_plans: lines({ describe: "factory plan stores of the plan when it was stopped, which its next approval takes up again", editable: false }),
+    commit_title: line({ describe: `the title of the commit that lands the plan, written together with commit_body, also once the plan started; the architect hands both over, without one the supervisor writes them. ${COMMIT_TITLE_RULE}` }),
+    commit_body: text({ describe: `the text below commit_title. ${LANDING_BODY_RULE}` }),
     target: line({ describe: "the branch the plan's work in this repository starts from and lands on; stored with the approval, empty before", editable: false }),
     priority: priority({ describe: "ordering, higher first" }),
     parked: choice(["yes", "no"], { describe: "yes while the owner has set the unapproved plan aside", initial: "no" }),

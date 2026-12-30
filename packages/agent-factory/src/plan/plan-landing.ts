@@ -5,6 +5,8 @@
  * - However a call ends, a landed store starts the plans due since (`plan-due.ts`), outside the landing's lock
  * - A landing the links of the plan's goals hold back (`requireUpstreamsHeld`, contract wave-links) is refused and
  *   records nothing: no wave of the plan can end it. The plan stage asks the same before it lands (`plan-stage.ts`)
+ * - A plan whose record holds no commit message is refused before the target is synced or proven, which records nothing
+ *   either; its supervisor is told once. The write of the message wakes the landing (`link-changes.ts`), or the due plans' sweep
  * - A conflict with the target gets the same fix wave a sync gives it (`plan-fix-waves.ts`), without limit: each comes
  *   from a new commit. Once the wave of a commit ended without resolving it, the same conflict fails the landing
  * - Any other stop (worktree changes that do not apply, red proof or merge gate) declares the plan's fix wave
@@ -36,7 +38,7 @@
  *   the branch stays on its own last commit
  * - Consumes: `landCentral` (the landed commits) and `followLanding` of `central-worktree/`, `moveBranch` of the package
  *   `merge-queue` for a fix wave's markers commit
- * - Provides: `finishPlan`, one repository's landing of a plan
+ * - Provides: `finishPlan`, one repository's landing of a plan, and `planCommitMessage`, the message of its commit
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -58,17 +60,19 @@ import { type FailedGateRun, type MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync, type ProofView, type SyncConflict } from "../central-worktree/central.ts";
 import { configConflictText, ProtectedConflictError } from "../wave/wave-fixes.ts";
-import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
+import { servesGoals, upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
 import { waveAuthors } from "../wave/wave-views.ts";
+import { waveCommitMessage } from "../wave/wave-review.ts";
 import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-store.ts";
 import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent, type LandingIntent } from "./plan-state.ts";
 import { declareConflictWave, fixWaveOrigin, fixWavesOf, withNextFixTag, type FixWave } from "./plan-fix-waves.ts";
-import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, mergedGoals, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
+import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, mergedGoals, newlyCoveredWaves, planCentral, planConflictOf, planRecordOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
-import { isNoted, noteFailureOnce } from "./plan-notes.ts";
+import { landingCommitOf } from "./brainstorm.ts";
+import { isNoted, missingMessageText, noteFailureOnce } from "./plan-notes.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import { landedCommits } from "./sync-facts.ts";
 import { appendOwnerNotes, ownerNotesPath, waveOwnerNotes } from "./owner-notes.ts";
@@ -136,16 +140,29 @@ async function holdsOnlyLanded({ repo, landed }: PlanState, tip: string): Promis
   return tip === commit || tip === parents.at(-1);
 }
 
-const bulletList = (lines: readonly string[]): string => lines.map((line) => `- ${line}`).join("\n");
-
-/** The message of the plan's landing commit: its name and the titles of the waves it lands. */
-function landingMessage(plan: PlanState, landedWaves: readonly WaveFile[]): CommitMessage {
-  return { title: `Merge plan ${planNameOf(plan.plan)}`, body: bulletList(landedWaves.map(({ fold }) => fold.title)) };
+/** The refusal of a landing whose plan has no commit message. */
+export class MissingPlanMessageError extends FactoryError {
+  constructor(message: string) {
+    super("refused", message);
+  }
 }
 
-/** The message of a goal's commit: its wave's title and the subjects of the wave's own commits. */
-function goalMessage({ fold }: WaveFile): CommitMessage {
-  return { title: fold.title, body: bulletList(fold.merge?.subjects ?? []) };
+/** The message of the plan's merge commit, the same in each of its repositories; throws `MissingPlanMessageError` while its record holds none. */
+export async function planCommitMessage(plan: PlanState): Promise<CommitMessage> {
+  const { record } = await planRecordOf(plan);
+  const commit = landingCommitOf(record);
+  if (commit === null) throw new MissingPlanMessageError(missingMessageText(planNameOf(plan.plan), record.id));
+  return commit;
+}
+
+/** `planCommitMessage` for the plan's landing: that it is missing is told to the supervisor once, on the last ended one of `waves`. */
+async function requireCommitMessage(plan: PlanState, waves: WaveFile[]): Promise<CommitMessage> {
+  try {
+    return await planCommitMessage(plan);
+  } catch (error) {
+    if (error instanceof MissingPlanMessageError) await noteFailureOnce(waves, error.message);
+    throw error;
+  }
 }
 
 /**
@@ -168,30 +185,34 @@ function goalShares(waves: readonly WaveFile[]): WaveFile[][] {
   const shares: WaveFile[][] = [];
   const aheadOfGoals: WaveFile[] = [];
   for (const wave of waves) {
-    const isServingGoal = (wave.fold.specifications ?? []).length > 0;
-    if (isServingGoal) shares.push(shares.length === 0 ? [wave, ...aheadOfGoals] : [wave]);
+    if (servesGoals(wave.fold)) shares.push(shares.length === 0 ? [wave, ...aheadOfGoals] : [wave]);
     else (shares.at(-1) ?? aheadOfGoals).push(wave);
   }
   return shares;
 }
 
 /** The goals of a clean landing from their `shares`; each ends where the next goal's wave merged. */
-function landingGoals(shares: readonly WaveFile[][]): LandingGoal[] {
-  return shares.map(([wave], index) => {
-    const nextWave = shares[index + 1]?.[0];
-    // A wave turns merged together with the record of its merge.
-    return { message: goalMessage(wave), lastCommit: nextWave === undefined ? null : nextWave.fold.merge!.from };
-  });
+function landingGoals(shares: readonly WaveFile[][]): Promise<LandingGoal[]> {
+  return Promise.all(
+    shares.map(async ([wave], index) => {
+      const nextWave = shares[index + 1]?.[0];
+      // A wave turns merged together with the record of its merge.
+      return { message: await waveCommitMessage(wave.fold), lastCommit: nextWave === undefined ? null : nextWave.fold.merge!.from };
+    }),
+  );
 }
 
 const idsOf = (waves: readonly WaveFile[]): string[] => waves.map((wave) => wave.declaration.id);
 
 const goalsOf = (waves: readonly WaveFile[]): string[] => [...new Set(waves.flatMap((wave) => wave.fold.specifications ?? []))];
 
-/** The commits the wave's merge brought to the plan's branch, oldest first, without merges. */
-async function originalsOf(repo: string, { fold }: WaveFile): Promise<string[]> {
+/**
+ * The commits the wave's merge brought to the plan's branch that the target lacked at `onto`, oldest first, without
+ * merges. A wave linked to another plan's goal also brought that goal's commits, which landed before.
+ */
+async function originalsOf(repo: string, onto: string, { fold }: WaveFile): Promise<string[]> {
   if (fold.merge === null) return [];
-  const log = await git(runCommand, repo, ["rev-list", "--reverse", "--topo-order", "--no-merges", `${fold.merge.from}..${fold.merge.to}`]);
+  const log = await git(runCommand, repo, ["rev-list", "--reverse", "--topo-order", "--no-merges", `${fold.merge.from}..${fold.merge.to}`, `^${onto}`]);
   return log.split("\n").filter((commit) => commit !== "");
 }
 
@@ -199,7 +220,8 @@ async function originalsOf(repo: string, { fold }: WaveFile): Promise<string[]> 
 async function landedCommitRecords(plan: PlanState, waves: readonly WaveFile[], { commit, newlyCovered, goalCommits = [] }: LandingIntent): Promise<Omit<LandedCommit, "at">[]> {
   const covered = waves.filter((wave) => wave.fold.stage === "merged" && newlyCovered.includes(wave.declaration.id));
   // The factory's git shows the branch that landed as the commit's last parent, so this range holds the waves' merges.
-  const landedWaves = await inMergeOrder(plan.repo, { onto: `${commit}^1`, tip: commit }, covered);
+  const onto = `${commit}^1`;
+  const landedWaves = await inMergeOrder(plan.repo, { onto, tip: commit }, covered);
   const landing = { repo: await primaryRepo(plan.repo), target: plan.target, plan: plan.plan };
   const goalRecords = goalCommits.map(async (goal): Promise<Omit<LandedCommit, "at">> => {
     const share = goal.waves.map((id) => landedWaves.find((wave) => wave.declaration.id === id)!);
@@ -207,7 +229,7 @@ async function landedCommitRecords(plan: PlanState, waves: readonly WaveFile[], 
     const authors = await Promise.all(share.map(waveAuthors));
     const orchestrator = authors.find((author) => author.orchestrator !== null)?.orchestrator ?? null;
     const coders = authors.flatMap((author) => author.coders);
-    const originals = (await Promise.all(inOrder.map((wave) => originalsOf(plan.repo, wave)))).flat();
+    const originals = (await Promise.all(inOrder.map((wave) => originalsOf(plan.repo, onto, wave)))).flat();
     return { ...landing, commit: goal.commit, kind: "goal", waves: goal.waves, goals: goalsOf(share), orchestrator, coders, originals };
   });
   const planRecord: Omit<LandedCommit, "at"> = { ...landing, commit, kind: "plan", waves: idsOf(landedWaves), goals: goalsOf(landedWaves), orchestrator: null, coders: [], originals: [] };
@@ -289,6 +311,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
     }
     return { plan: plan.plan, branch: plan.branch, target, commit, alreadyLanded: true };
   }
+  const message = await requireCommitMessage(plan, waves);
   const slot = nextFixSlot(plan, waves);
   const central = planCentral(plan);
   const sync = await syncCentral(central);
@@ -332,7 +355,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   const landedWaves = await inMergeOrder(plan.repo, { onto: base, tip }, merged);
   const shares = goalShares(landedWaves);
   const changelog = shares.length === 0 ? landedWaves.map(waveLanding) : landedWaves.map((wave) => ({ ...waveLanding(wave), goal: shares.findIndex((share) => share.includes(wave)) }));
-  const clean: CleanLanding = { message: landingMessage(plan, landedWaves), goals: landingGoals(shares) };
+  const clean: CleanLanding = { message, goals: await landingGoals(shares) };
   let goalCommits: NonNullable<LandingIntent["goalCommits"]> = [];
   const intentFor = (commit: string): LandingIntent => ({ commit, wavesReadAt, newlyCovered: idsOf(newlyCovered), goalCommits, renderError });
   const beforeMove = (move: MergeIntentData) => {
@@ -490,23 +513,22 @@ async function startFixWave(plan: PlanState, tag: string, fix: LandingFix, { env
     const moved = await moveBranch({ exec: runCommand, cleanup: runCommand, timedOut, cwd: repo, branch, commit: fix.markers, before: central, name: fix.markers });
     if (moved.kind !== "moved") throw new FactoryError("failed", `plans.finish: moving ${branch} to the markers commit ${fix.markers} of its fix wave ${tag} failed: ${outputTail(moved.output)}`);
   }
-  const title = `fix: ${fix.stop}`;
   const params = {
     repo: await primaryRepo(repo),
     tag,
-    title,
+    title: fix.title,
     request: `Fix of a stop of plan ${plan.plan}'s landing on ${target}: approve once it is resolved; reject only for a critical or high finding.`,
     plan: plan.plan,
     repairsTarget: true,
-    tasks: [{ key: "fix", title, request: fix.request }],
+    tasks: [{ key: "fix", title: fix.taskName, request: fix.request }],
   };
   const context = { cwd: undefined, env: env ?? process.env, origin: await fixWaveOrigin(plan, origin) };
   const { wave } = await declareWave(params, context, WAVE_PLAN_STEPS);
   return { id: wave.id, tag };
 }
 
-/** A landing stop's fix: what its task does, the commit the central branch moves to first (none: it stays), its request. */
-type LandingFix = { stop: string; markers: string | null; request: string };
+/** A landing stop's fix: the title of its wave's commit, the display name of its task, what the plan's log says it does, the commit the central branch moves to first (none: it stays), its request. */
+type LandingFix = { title: string; taskName: string; stop: string; markers: string | null; request: string };
 
 const RESOLVE_MARKERS = "Resolve every conflict keeping what both sides meant, remove the markers, leave the rest as it is.";
 
@@ -527,7 +549,7 @@ async function worktreeConflictFix(plan: PlanState, synced: string, kept: string
   const merged = await mergeTrees(runCommand, repo, madeOn, synced, kept);
   const tree = await mergedTreeWithConfigOf(runCommand, repo, merged, synced);
   const isConfigConflicting = merged.conflicts.includes(CONFIG_PATH);
-  const subject = `chore: the uncommitted changes of ${worktree} on ${branch} with their conflict markers`;
+  const subject = "chore: keep uncommitted worktree changes with their conflict markers";
   const markers = await git(runCommand, repo, ["commit-tree", "--no-gpg-sign", tree, "-p", synced, "-m", subject]);
   const conflicting = merged.conflicts.length > 0 ? merged.conflicts : files;
   const request = [
@@ -537,7 +559,13 @@ async function worktreeConflictFix(plan: PlanState, synced: string, kept: string
     ...(isConfigConflicting ? [await configConflictText(repo, { kept: { whose: `${branch}'s`, commit: synced }, other: { whose: "the uncommitted", commit: kept }, mergeBase: madeOn })] : []),
     `${RESOLVE_MARKERS} A change the synced tip already covers is dropped.`,
   ].join("\n\n");
-  return { stop: `resolve the uncommitted changes of ${worktree} on ${branch}`, markers, request };
+  return {
+    title: "fix: merge uncommitted worktree changes and resolve their conflicts",
+    taskName: "Merge the uncommitted worktree changes",
+    stop: `resolve the uncommitted changes of ${worktree} on ${branch}`,
+    markers,
+    request,
+  };
 }
 
 /** The fix of a red gate on the central branch's tip `commit`: the central branch stays. */
@@ -547,7 +575,13 @@ function gateFailureFix(plan: PlanState, commit: string, failure: { step: string
     `The end of its output:\n\n${failure.tail}`,
     "Make the gate pass: fix the code it finds broken, not the gate.",
   ].join("\n\n");
-  return { stop: `make the merge gate ${failure.step} pass on ${plan.branch}`, markers: null, request };
+  return {
+    title: "fix: make the merge checks pass again",
+    taskName: "Make the merge checks pass",
+    stop: `make the merge gate ${failure.step} pass on ${plan.branch}`,
+    markers: null,
+    request,
+  };
 }
 
 /** The ids of the plan's specifications of its repository that no merged wave of the plan serves. */

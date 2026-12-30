@@ -151,7 +151,7 @@ export function expectLandedAsOne(repo: string, below: string, subjects = ["feat
   expect(git(repo, "log", "--reverse", "--no-merges", "--format=%s", `main^..${ref}`)).toBe(subjects.join("\n"));
 }
 
-/** Cuts the log of the wave `WAVE()` back to before its `merge` event and drops the record of landed commits. */
+/** Cuts the log of the wave `WAVE()` back to before its `merge` event and drops the record of landed commits: as if its runner died after the target moved. */
 export function forgetLanding(): void {
   const lines = readFileSync(wavePath(WAVE()), "utf8").split("\n").filter(Boolean);
   const mergeIndex = lines.findIndex((line) => (JSON.parse(line) as { data?: { kind?: string } }).data?.kind === "merge");

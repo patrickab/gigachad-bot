@@ -60,15 +60,13 @@ export async function declareConflictWave(plan: PlanState, conflict: SyncConflic
     const found = await planConflict(planCentral(plan), conflict);
     if (found === null) return null;
 
-    const { branch, target } = plan;
-    const title = `fix: resolve the conflict of ${target} merged into ${branch}`;
     const params = {
       repo: await primaryRepo(plan.repo),
       tag,
-      title,
-      request: `Fix of the conflict of plan ${plan.plan} with its target ${target}: approve once it is resolved; reject only for a critical or high finding.`,
+      title: "fix: resolve merge conflicts with the target branch",
+      request: `Fix of the conflict of plan ${plan.plan} with its target ${plan.target}: approve once it is resolved; reject only for a critical or high finding.`,
       plan: plan.plan,
-      tasks: [{ key: "fix", title, request: found.request }],
+      tasks: [{ key: "fix", title: `Resolve the conflict with ${plan.target}`, request: found.request }],
       conflict: found.conflict,
     };
     const { wave } = await declareWave(params, { cwd: undefined, env, origin: await fixWaveOrigin(plan, origin) }, WAVE_PLAN_STEPS);

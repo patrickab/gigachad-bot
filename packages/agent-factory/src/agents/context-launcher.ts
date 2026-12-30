@@ -59,8 +59,7 @@ export type ContextInput =
   | "paths"
   | "concern"
   | "questions"
-  | "budget"
-  | "diff";
+  | "budget";
 
 /** `neededTool`: the factory tool the part is about; the part is left out of a launch that withholds it. */
 export type ContextPart =

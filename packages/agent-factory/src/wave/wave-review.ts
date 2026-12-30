@@ -26,6 +26,7 @@
  *   event, so that a runner finishing an interrupted landing writes it too
  * - A merge first looks for a landing a dead runner already made. When that look fails the wave blocks (`infra`): going
  *   on would bring the landed target into the branch and land it a second time
+ * - A wave lands with the message of `waveCommitMessage`. One with a goal whose orchestrator gave none blocks before its merge starts
  * - What follows a landing (`followWaveLanding`) is the runner's next step after the `merge` event, never part of the merge
  * - Its suite and merge gates are recorded as `landing` gate facts; a landing records one `landing` span from right before
  *   the target's move, after every gate, to the merged result (contract run-facts); a landing found done on resume none
@@ -35,11 +36,13 @@ import { join } from "node:path";
 import { isRejecting, SEVERITIES, type Finding } from "agent-definitions/contracts";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
-import { git, isAncestor, treeDiff, worktreeChanges } from "../base/git.ts";
+import { git, isAncestor, isCommitPresent, treeDiff, worktreeChanges } from "../base/git.ts";
+import { sessionEntries } from "../agents/agent-runs.ts";
 import { cleanUpCentral, followLanding, landCentral, ownChangeBase, ownChangeBaseSince, recordedTargetGate, tipOf, type CentralBranch, type CentralSource, type SyncConflict } from "../central-worktree/central.ts";
-import { failingTests, innerReruns, runGates } from "../task/gates.ts";
-import type { GateData, GateStep } from "../answers.ts";
 import type { CommitMessage } from "../task/commitmsg.ts";
+import { failingTests, innerReruns, runGates } from "../task/gates.ts";
+import { storedHandOver } from "../task/hand-over-text.ts";
+import type { GateData, GateStep } from "../answers.ts";
 import { ownSubjects } from "../task/landing-commit.ts";
 import type { FailedGateRun } from "../task/merge.ts";
 import { integrateTarget, type MergedTask } from "../task/prepare-branch.ts";
@@ -54,13 +57,13 @@ import { conflictLabel, mergeSources } from "./wave-sync.ts";
 import { isWaveMerge } from "./wave-proof-gate.ts";
 import { contractsSection, fitFix, judgedReviews, reviewFit, settlementRecord, type SinceApproval } from "./review-each.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
-import { errorText, ifMissing, NO_USAGE, oneLine, writeAtomic } from "../base/util.ts";
+import { errorText, FactoryError, ifMissing, NO_USAGE, oneLine, writeAtomic } from "../base/util.ts";
 import { recordLandedCommits } from "../base/landed-commits.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import { givenTaskCount, hasClosingMinorsTask, waveCentral, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFinalReview, type WaveFold } from "./wave-record.ts";
+import { givenTaskCount, hasClosingMinorsTask, landingCommitOf, waveCentral, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFinalReview, type WaveFold } from "./wave-record.ts";
 import { waveDir, appendWaveEvents, noteToSupervisor, readWave } from "./wave-store.ts";
 import { testFiles } from "../task/task-shape.ts";
-import type { PointsSummary, WaveDeclaration, WaveMerge, WaveReason, WaveView } from "../answers.ts";
+import type { PointsSummary, TaskView, WaveDeclaration, WaveMerge, WaveReason, WaveView } from "../answers.ts";
 import { runner, stopping, log, type StageChoice, type Chooser, choice, targetConfig, holdReviewSlot, releaseReviewSlot, reviewEachDeps } from "./wave-process.ts";
 
 /** The wave as a `Task` for the pure steps: its branch merges into its target, its request is the reviewer's. */
@@ -333,7 +336,7 @@ async function suite(fold: WaveFold, tip: string, config: FactoryConfig, closing
 
 /**
  * The stage after the rejecting fit pass `review`, chosen from `now`, the wave's fold under its log lock; `events`: those
- * not recorded yet. The critical and high findings it leaves open become one `fix:` task (`reviewerFixEvents`, counted against `REVIEWER_FIX_CAP`) and the wave builds again;
+ * not recorded yet. The critical and high findings it leaves open become one fix task (`reviewerFixEvents`, counted against `REVIEWER_FIX_CAP`) and the wave builds again;
  * with the cap used up the wave blocks, `rejected`. A supervisor's `waves.add` during the pass moves the wave to
  * `building` itself, so no choice is recorded then (`moveStage`).
  */
@@ -374,10 +377,45 @@ export function waveCommitsRef(declaration: Pick<WaveDeclaration, "id" | "tag">)
   return `refs/factory/waves/${declaration.tag.replaceAll("/", "-")}-${declaration.id.slice(0, 8)}`;
 }
 
-/** The message of a wave's landing commit: its title and the subjects of its own commits. */
-async function landingMessage({ repo, title, branch, target }: WaveFold): Promise<CommitMessage> {
-  const subjects = await ownSubjects(runner.run, repo, `refs/heads/${target}`, `refs/heads/${branch}`);
-  return { title, body: subjects.map((subject) => `- ${subject}`).join("\n") };
+/** What the coder of a done task changed, by its last hand-over that says so; the task's title when none does (an earlier release). */
+async function taskChanges({ sessionPath, title }: TaskView): Promise<string[]> {
+  const handOvers = (await sessionEntries(sessionPath, "factory-hand-over")).map(storedHandOver);
+  return handOvers.flatMap((handOver) => (handOver?.changes === undefined ? [] : [handOver.changes])).at(-1) ?? [title];
+}
+
+/** One `- ` line per change of the wave's done tasks, in the order they merged, each once; its conflict tasks left out. */
+async function changeBullets(fold: WaveFold): Promise<string> {
+  const conflictKeys = new Set(fold.conflicts.map(({ key }) => key));
+  const { views } = await waveTaskViews(fold);
+  // Read in the wave's order, not the one `views` was filled in: tasks merged at the same time always give the same text.
+  const ownTasks = fold.tasks.flatMap(({ key }) => (conflictKeys.has(key) ? [] : (views.get(key) ?? [])));
+  const doneTasks = ownTasks.filter((task) => task.state === "done");
+  const inMergeOrder = doneTasks.toSorted((a, b) => Date.parse(a.at ?? "") - Date.parse(b.at ?? ""));
+  const changes = (await Promise.all(inMergeOrder.map(taskChanges))).flat();
+  return [...new Set(changes)].map((change) => `- ${change}`).join("\n");
+}
+
+/** `waveCommitMessage`, null where that refuses. */
+async function knownCommitMessage({ id }: Pick<WaveFold, "id">): Promise<CommitMessage | null> {
+  const { fold, events } = await readWave(id);
+  const commit = fold.goal === undefined ? null : landingCommitOf(events);
+  // The orchestrator of a merged wave is gone: a refusal would leave its plan unable to land.
+  const isMessageMissing = fold.goal !== undefined && commit === null && fold.stage !== "merged";
+  if (isMessageMissing) return null;
+  const { title, body } = commit ?? { title: fold.title, body: "" };
+  const parts = [body.trim(), await changeBullets(fold)].filter((part) => part !== "");
+  return { title, body: parts.join("\n\n").trimEnd() };
+}
+
+/**
+ * The message of the one commit a wave leaves, from stored records alone: its orchestrator's title and sentences, without a goal
+ * its own title, then its coders' changes. Refuses only for a wave with a goal that has not merged and whose orchestrator
+ * gave no message; one that merged without (an earlier release) has its own title.
+ */
+export async function waveCommitMessage(wave: WaveFold): Promise<CommitMessage> {
+  const message = await knownCommitMessage(wave);
+  if (message === null) throw new FactoryError("refused", `the orchestrator of wave ${wave.tag} gave no commit message; waves.retry asks it again`);
+  return message;
 }
 
 /** What a landed wave's `merge` event says: the target's range and the ref of its commits. */
@@ -389,7 +427,8 @@ export const landingCommitPath = (id: string): string => join(waveDir(id), "land
 /** The landed commit of the wave that an earlier runner left without its `merge` event; null when none reached the target. */
 async function findLanding({ id, repo, target }: WaveFold): Promise<string | null> {
   const commit = await ifMissing(readFile(landingCommitPath(id), "utf8"), null);
-  if (commit === null) return null;
+  // A commit the repository no longer holds, pruned after a refused move, is on no target.
+  if (commit === null || !(await isCommitPresent(runner.cleanup, repo, commit))) return null;
   return (await isAncestor(runner.cleanup, repo, commit, `refs/heads/${target}`)) ? commit : null;
 }
 
@@ -462,15 +501,19 @@ export async function merge(fold: WaveFold, upstreams: readonly WaveUpstream[], 
   if (earlierLanding !== null) return landed(earlierLanding, []);
   const hold = await upstreamHold(fold, upstreams);
   if (hold !== null) return hold;
+  let message: CommitMessage;
+  try {
+    message = await waveCommitMessage(fold);
+  } catch (error) {
+    return choice("blocked", "infra", `its commit message: ${oneLine(errorText(error))}`);
+  }
   let root: string;
   let config: FactoryConfig;
-  let message: CommitMessage;
   try {
     const slot = await holdReviewSlot(fold);
     if (slot === null) return null;
     root = slot.dir;
     config = (await targetConfig(fold, root)).config;
-    message = await landingMessage(fold);
   } catch (error) {
     return choice("blocked", "infra", `the merge folder: ${oneLine(errorText(error))}`);
   }

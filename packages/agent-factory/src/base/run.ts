@@ -28,6 +28,8 @@ const NO_EDITOR_ENV = { GIT_EDITOR: "true", GIT_SEQUENCE_EDITOR: "true" };
  * more parent, so ancestry, merge bases and ranges answer as after a merge commit. Git without it sees the clean history.
  */
 export const LANDED_HISTORY_ENV = { GIT_REPLACE_REF_BASE: "refs/factory/landed/" };
+/** The merge to tell an agent or person to run: their shell has no `LANDED_HISTORY_ENV`, without which it reports conflicts the factory's merge has not. */
+export const LANDED_HISTORY_MERGE = `GIT_REPLACE_REF_BASE=${LANDED_HISTORY_ENV.GIT_REPLACE_REF_BASE} git merge`;
 /** The runners' own variables (`runner.ts`, `wave-runner.ts`), never passed on to a command or another runner. */
 const RUNNER_ONLY_ENV: readonly string[] = [AGENT_VALUE.taskSession, AGENT_VALUE.taskLock, AGENT_VALUE.taskWave];
 

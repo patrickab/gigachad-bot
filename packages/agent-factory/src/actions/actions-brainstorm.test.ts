@@ -9,7 +9,7 @@ import { ANSWER_VERSIONS, BRAINSTORM_RECORDS, type BrainstormSlimAnswer } from "
 import { brainstormSession, brainstormStore, findBrainstorm, openBrainstorm } from "../plan/brainstorm.ts";
 import { callAction } from "../core.ts";
 import { caseSerial, caseTests, expectError, factoryGit, failure, git } from "../base/base-test-kit.ts";
-import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, makeRepo, PLAN_COMMIT, useCoreFixture } from "../task/core-test-kit.ts";
 import { commit } from "../wave/wave-test-kit.ts";
 import { appendArchitectEvent } from "../plan/architect.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
@@ -361,7 +361,7 @@ test("a chain across two repositories (A: s1 and s3 on s2, B: s2 on s1) runs eve
   const s1 = await brainstorm.logs.specification.add(specification("p", "feat: s1"), "user");
   const s2 = await brainstorm.logs.specification.add(specification("p", "feat: s2", { after: [s1.id], repo: second }), "user");
   await brainstorm.logs.specification.add(specification("p", "feat: s3", { after: [s2.id] }), "user");
-  await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
+  await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes", ...PLAN_COMMIT }, "user");
   const [firstStore, secondStore] = [`${basename(first)}/p`, `${basename(second)}/p`];
   const tagsOf = async (repo: string, store: string) => (await planWaves(repo, store)).map((wave) => wave.tag);
   /** Commits `<name>.txt` in the central worktree of the store's plan, marks the specification's wave merged and runs the plan stage. */
@@ -402,7 +402,7 @@ async function crossRepoPlan(planName: string) {
   const brainstorm = await openBrainstorm(first);
   const a = await brainstorm.logs.specification.add(specification(planName, "feat: a"), "user");
   await brainstorm.logs.specification.add(specification(planName, "feat: b", { after: [a.id], repo: second }), "user");
-  await brainstorm.logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
+  await brainstorm.logs.plan.add({ plan_name: planName, approved: "yes", ...PLAN_COMMIT }, "user");
   await startApprovedPlan(first, planName, {});
   const firstStore = `${basename(first)}/${planName}`;
   const [waveA] = await planWaves(first, firstStore);

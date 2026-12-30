@@ -2,7 +2,7 @@
 "use client"
 
 import { useCallback, useId, useState } from "react"
-import { COMMIT_TITLE_RE } from "agent-factory/answers"
+import { COMMIT_TITLE_RE, commitTitleFaults } from "agent-factory/answers"
 import { Factory } from "lucide-react"
 import { handleListKey } from "@gigachad/chat-ui"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
@@ -56,9 +56,10 @@ export function NewTaskDialog({ repo, open, onClose }: {
     void launchTask({ repo, title: title.trim(), request: text, overrides })
     onClose()
   }, "Could not store the images")
-  const isTitleConventional = COMMIT_TITLE_RE.test(title.trim())
-  const isTitleRefused = title.trim() !== "" && !isTitleConventional
-  const canSubmit = !starting && settings !== null && !noFactoryModels && isTitleConventional && request.trim() !== ""
+  const titleFaults = commitTitleFaults(title.trim())
+  const isTitleAccepted = titleFaults.length === 0
+  const isTitleRefused = title.trim() !== "" && !isTitleAccepted
+  const canSubmit = !starting && settings !== null && !noFactoryModels && isTitleAccepted && request.trim() !== ""
   const submit = () => {
     if (!canSubmit || settings === null) return
     const isBigModelOverridden = bigModel !== INHERIT && bigModel !== settings.models.big
@@ -87,7 +88,9 @@ export function NewTaskDialog({ repo, open, onClose }: {
           />
           {isTitleRefused && (
             <p id={titleHintId} className="text-[11px] text-ink-subtle">
-              To start, write the title as a commit subject: “feat: add dark mode” or “fix(chat): keep the draft”
+              {COMMIT_TITLE_RE.test(title.trim())
+                ? `To start, change the title: it ${titleFaults.join("; it ")}`
+                : "To start, write the title as a commit subject: “feat: add dark mode” or “fix(chat): keep the draft”"}
             </p>
           )}
         </div>

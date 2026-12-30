@@ -28,6 +28,8 @@ _NETWORK_TIMEOUT_SECONDS = 120
 _CLONE_TIMEOUT_SECONDS = 600
 # Under these replace refs a landed commit also has the landed branch as a parent; `commandEnv` of the agent factory sets it.
 _LANDED_HISTORY_ENV = {"GIT_REPLACE_REF_BASE": "refs/factory/landed/"}
+# The merge to tell an agent to run: its shell lacks that variable, without which it reports conflicts the factory has not.
+LANDED_HISTORY_MERGE = " ".join(f"{name}={value}" for name, value in _LANDED_HISTORY_ENV.items()) + " git merge"
 
 _HOST = r"[A-Za-z0-9][A-Za-z0-9.-]*"
 _USER = r"(?:[\w.~-]+@)?"

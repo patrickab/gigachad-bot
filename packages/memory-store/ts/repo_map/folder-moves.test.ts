@@ -1,6 +1,6 @@
 /** Tests of where the files of vanished directories lie now and which directory was renamed to which, on the history of temporary repositories. */
 import { afterEach, expect, test } from "bun:test";
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { readFolderMoves, readFormerDirectories } from "./folder-moves.ts";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, git, writeRepositoryFile } from "./module-map/test-support.ts";
@@ -37,6 +37,15 @@ const formerDirectoryCases: { name: string; files: string[]; change: (root: stri
       move(root, "second", "third");
     },
     formers: [["third", ["second", "first"]]],
+  },
+  {
+    name: "renamed out of a parent that held nothing else",
+    files: ["a/b/x.ts", "kept.ts"],
+    change: (root) => {
+      mkdirSync(join(root, "c"));
+      move(root, "a/b", "c/d");
+    },
+    formers: [["c/d", ["a/b"]]],
   },
   {
     name: "split by its last commit",
@@ -80,7 +89,10 @@ test("what a folder was before follows HEAD to a new commit", async () => {
   expect(await readFormerDirectories(root, "HEAD")).toEqual(new Map());
 
   move(root, "old", "new");
-  expect(await readFormerDirectories(root, "HEAD")).toEqual(new Map([["new", ["old"]]]));
+  const formerDirectories = await readFormerDirectories(root, "HEAD");
+  expect(formerDirectories).toEqual(new Map([["new", ["old"]]]));
+  // The same object: the history of a commit is read once, however the commit is named
+  expect(await readFormerDirectories(root, git(root, "rev-parse", "HEAD"))).toBe(formerDirectories);
 });
 
 test("a renamed folder leads to its new path, its subfolders to theirs", async () => {

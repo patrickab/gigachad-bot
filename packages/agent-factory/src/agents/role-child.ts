@@ -1,5 +1,5 @@
 /**
- * The run of every read-only role child (reviewer, orchestrator, architect, scout, committer): an agent that reads its folder,
+ * The run of every read-only role child (reviewer, orchestrator, architect, scout): an agent that reads its folder,
  * never changes it. A run is its events, how it ended and what it handed over by a contract; without one it answers in text.
  * - A run is a thread of the role's definition (`loadThreadRole`, `runRole`) in a reading folder (`withRoleSlot`), bare
  *   and at a detached checkout, never in a pi-slot. A folder it changed is put back and the run reports what it changed
@@ -42,7 +42,7 @@
  * - Events reach `onEvent` while the turn goes on, in Pi's shapes (`ThreadFollower`, `thread-transcript.ts`);
  *   nothing is written to a session file: views and cost readers read the thread (`agentSessionEntries`); a cancel
  *   interrupts the turn at once
- * - Scout, reviewer, architect and committer calls (`ONE_RUN_ROLES`) each start a new thread, resumed only by their own rate-limit
+ * - Scout, reviewer and architect calls (`ONE_RUN_ROLES`) each start a new thread, resumed only by their own rate-limit
  *   reruns, and revoke it after: a reviewer's context never holds an earlier review's diff. The session keeps every
  *   thread listed, so each run stays readable
  */
@@ -84,10 +84,10 @@ const SYSTEM_PROMPT_FILE = "system-prompt.md";
 
 const RANGED_READ_HOOKS: RunHooks = { beforeTool: { alsoTools: ["read"], decide: rangedReadDecision } };
 
-type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "scout" | "committer";
+type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "scout";
 
 /** Roles whose thread serves one run: revoked when it ends. The others keep theirs for their wave. */
-const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "reviewer", "architect", "committer"]);
+const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "reviewer", "architect"]);
 
 /**
  * What a run hands over. `apply` takes an accepted value once per id and refuses by throwing a `FactoryError`, which the

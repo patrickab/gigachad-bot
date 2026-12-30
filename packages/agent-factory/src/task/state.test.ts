@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Finding, Severity } from "agent-definitions/contracts";
-import { applyEntry, approvedFrom, followUpMessages, mergeFailedPrompt, missingHeadersFeedback, rebuild, RETRY_PROMPT, reviewVerdictFrom, roundsUsed, spentUntil, type Task } from "./state.ts";
+import { applyEntry, approvedFrom, commitTitle, followUpMessages, mergeFailedPrompt, missingHeadersFeedback, rebuild, RETRY_PROMPT, reviewVerdictFrom, roundsUsed, spentUntil, type Task } from "./state.ts";
 
 const task: Task = {
   title: "Add notes",
@@ -42,6 +42,26 @@ describe("rebuild", () => {
       custom("factory-state", { state: "done", round: 1, reason: "merged" }),
     ]);
     expect(done).toEqual({ task, state: "done", round: 1, runFirstRound: 1, conflictRounds: 0, reason: "merged", at: "t", mergeIntent: null, failure: null, review: null, minors: [], flaky: [], mergedCommit: "def", commitMessage: null, handledMessages: [], spent: expect.any(Object) });
+  });
+
+  const handOver = (value: object) => custom("factory-hand-over", { id: "h", round: 1, value: { done: "", open_points: [], ...value } });
+  const oldAnswer = custom("factory-commit-message", { title: "feat: old", body: "- old" });
+  const merged = custom("factory-merge", { ok: true, commit: "def", error: null, depsSynced: false });
+
+  test.each<[string, string, object[], object | null]>([
+    ["the last hand-over with changes", "feat: add a", [handOver({ changes: ["a"] }), handOver({ changes: ["a", "b"], changelog: "- entry" }), handOver({})], { title: "feat: add a", body: "- a\n- b", changelog: "- entry" }],
+    ["the title handed over for one in plain words", "Add a", [handOver({ changes: ["a"], title: "feat: first" }), handOver({ changes: ["a"], title: "feat: second" }), handOver({ changes: ["b"] })], { title: "feat: second", body: "- b" }],
+    ["the task's commit title, whatever is handed over", "feat: add a", [handOver({ changes: ["a"], title: "feat: other" })], { title: "feat: add a", body: "- a" }],
+    ["an answer to an earlier release's question", "Add a", [oldAnswer], { title: "feat: old", body: "- old" }],
+    ["nothing once merged", "Add a", [oldAnswer, merged], null],
+    ["the title handed over after a merge", "feat: add a", [handOver({ changes: ["a"] }), merged, handOver({ changes: ["c"], title: "feat: add c" })], { title: "feat: add c", body: "- c" }],
+  ])("the commit message is %s", (_name, title, entries, message) => {
+    expect(rebuild([custom("factory-task", { ...task, title }), ...(entries as { type: string }[])])!.commitMessage as unknown).toEqual(message);
+  });
+
+  test("a follow-up run whose first hand-over changed nothing still has no commit title", () => {
+    const followUp = rebuild([custom("factory-task", { ...task, title: "feat: add a" }), handOver({ changes: ["a"] }), merged, handOver({ changes: [] })])!;
+    expect([commitTitle(followUp), followUp.commitMessage]).toEqual([null, null]);
   });
 
   test("message and retry open a run with a fresh round budget", () => {

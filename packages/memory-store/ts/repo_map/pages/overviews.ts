@@ -6,7 +6,7 @@
 import { join } from "node:path";
 import { Log, json, line, record, text, type Action, type Item } from "../../plugin-kit.ts";
 import { readFormerDirectories } from "../folder-moves.ts";
-import type { ModuleTree } from "../module-map/tree.ts";
+import { recordHistoryRead, type ModuleTree } from "../module-map/tree.ts";
 import { ROOT_DIRECTORY } from "../paths.ts";
 import { appendToStoreLog, LOG_EXTENSION, readStoreLog, storeLogNames, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author, type DirectoryPath, type OverviewParts, type OverviewVersion } from "../types.ts";
@@ -116,6 +116,7 @@ export async function overviewVersionsInTree(
   if (goneDirectories.size === 0) return versionsByDirectory;
 
   // The first read of a commit goes through git's whole history, so only once a carried overview is possible
+  await recordHistoryRead(repositoryDir);
   const formerDirectories = await readFormerDirectories(repositoryDir, commit);
   for (const directory of undescribedDirectories) {
     const former = formerDirectories.get(directory)?.find((candidate) => goneDirectories.has(candidate));

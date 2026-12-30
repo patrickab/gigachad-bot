@@ -43,10 +43,10 @@
  *   recorded as an `orchestrated` event, as a ruling's is
  * - A relay turn of a wave that stands still as it launches is told so (`standstillLines`), whatever woke it, and its `told`
  *   event names that standstill: one such turn per standstill
- * - Once the wave's review passed it writes the wave's changelog entry and its summary for the user (`writeChangelog`, contract
- *   merge-summary): asked in one question outside its conversation (`askThreadFor`) with the reports of the wave's reviews and the
- *   handoffs no turn was told, which stay untold as the session keeps nothing of it. Without an answer a short turn
- *   without a closing hands the entry over by `wave_changelog`; the summary never costs a turn
+ * - Once the wave's review passed it writes the wave's commit message, its changelog entry and its summary for the user (`writeChangelog`, contracts
+ *   commit-messages and merge-summary): asked in one question outside its conversation (`askThreadFor`) with the reports of the wave's reviews and the
+ *   handoffs no turn was told, which stay untold as the session keeps nothing of it. Without a commit message in the answer
+ *   that a commit may carry a short turn without a closing hands it and the entry over by `wave_changelog`; the summary never costs a turn
  * - Each turn records what it works on (`OrchestratorTurn`, given by its caller) in its `orchestrator_launch`; views and
  *   stats read a turn's subject from there, never from its prompt
  * - Each launched turn, the changelog question outside the conversation included, leaves one `orchestrator_turn` run fact
@@ -68,7 +68,7 @@ import { MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 import { messageData, postAddress } from "../agents/messages.ts";
 import { ORCHESTRATION_DONE, RULE_ON_FINDINGS, WAVE_CHANGELOG, type FindingRuling, type OrchestrationDone, type RuleOnFindings, type WaveChangelog } from "agent-definitions/contracts";
 import { disputedText, findingIdFaults } from "../task/findings.ts";
-import { readHandOver } from "../agents/hand-over.ts";
+import { checkOf, readHandOver } from "../agents/hand-over.ts";
 import { findingsToRuleOn, type RuleOnFindingsGiven } from "./finding-rulings.ts";
 import { ORCHESTRATION_DONE_TOOL, recordOrchestration } from "./orchestration-closing.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type RoleHandOver, type RoleLaunch, type RoleRun, type ComposedPrompt } from "../agents/role-child.ts";
@@ -85,12 +85,12 @@ import { stuckTestKey, stuckTests, type StuckTest } from "../pool/test-streaks.t
 import { readCommands, recordRunFact, type OrchestratorTurnFact } from "../base/run-facts.ts";
 import { type AgentLaunch, type Standstill, type Tier, type Usage, type WakeReason } from "../answers.ts";
 import { entryText } from "memory-store/changelog";
-import { CHANGELOG_FORMAT } from "../task/commitmsg.ts";
+import { CHANGELOG_FORMAT, requireLandingCommit, type LandingCommit } from "../task/commitmsg.ts";
 import { sessionSummary, type SessionSummary } from "../task/task-views.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { contractNames, contractNote, contractsByStability, readContract, readWaveDecisions } from "./contracts.ts";
 import { isActingCall, ORCHESTRATOR_TURN_LOCK, orchestratorHome, turnsSince, usageOutsideSince } from "./orchestrator-session.ts";
-import { addUsage, errorText, short } from "../base/util.ts";
+import { addUsage, errorText, FactoryError, short } from "../base/util.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { untoldContractChanges, untoldHandoffs, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFinalReview, type WaveFold, type WaveTaskReview } from "./wave-record.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
@@ -430,10 +430,10 @@ function turnHandOver(kind: TurnKind, disputed: string[], ids: { wave: string; p
   };
 }
 
-/** What a turn that was not cut short produced: `entry` a changelog turn's ("" for none), `rulings` one on disputed findings, `closing` the recorded one. */
-type TurnRun = { entry: string; rulings: FindingRuling[]; closing: OrchestrationClosing | null; edited: string[]; isSettled: boolean };
+/** What a turn that was not cut short produced: `texts` what a changelog turn handed over (null for nothing), `rulings` one on disputed findings, `closing` the recorded one. */
+type TurnRun = { texts: WaveChangelog | null; rulings: FindingRuling[]; closing: OrchestrationClosing | null; edited: string[]; isSettled: boolean };
 
-const FAILED_TURN: TurnRun = { entry: "", rulings: [], closing: null, edited: [], isSettled: false };
+const FAILED_TURN: TurnRun = { texts: null, rulings: [], closing: null, edited: [], isSettled: false };
 
 /** Why no agent can run now, null when the engine answers. */
 async function engineFailure(log: (text: string) => void): Promise<string | null> {
@@ -517,10 +517,10 @@ function turnOutcome(run: RoleRun | null, isCancelled: boolean): OrchestratorTur
   return run.end.kind === "settled" ? "settled" : "failed";
 }
 
-/** The changelog entry a turn of `kind` handed over, "" for none. */
-function handedOverEntry(kind: TurnKind, run: RoleRun | null): string {
-  if (kind !== "changelog" || run?.handOver.kind !== "accepted") return "";
-  return entryText((run.handOver.value as WaveChangelog).entry);
+/** What a changelog turn handed over, null for nothing and for a turn of another `kind`. */
+function handedOverTexts(kind: TurnKind, run: RoleRun | null): WaveChangelog | null {
+  if (kind !== "changelog" || run?.handOver.kind !== "accepted") return null;
+  return run.handOver.value as WaveChangelog;
 }
 
 /** The rulings a turn on disputed findings handed over, none for another turn. */
@@ -549,18 +549,18 @@ async function runRecorded(fold: WaveFold & { plan: string }, { kind, reason }: 
   const at = new Date().toISOString();
   let isAgentSeen = false;
   let outcome: OrchestratorTurnFact["outcome"] = "failed";
-  let entry = "";
+  let hasGivenTexts = false;
   try {
     const run = await runRoleChild("orchestrator", { ...launch, onEvent: () => void (isAgentSeen = true) });
     outcome = turnOutcome(run, launch.cancelled());
-    if (outcome === "settled") entry = handedOverEntry(kind, run);
+    if (outcome === "settled") hasGivenTexts = handedOverTexts(kind, run) !== null;
     return run;
   } finally {
     const turns = (await knownOrNull(turnsSince({ dir: launch.dir, id: launch.sessionId }, at), launch.log)) ?? [];
     const isKnown = turns.length > 0;
     const hasCalledToAct = isKnown ? turns.some((turn) => turn.calls.some(isActingCall)) : null;
     const usage = turns.reduce<Usage | null>((sum, turn) => addUsage(sum, turn.usage), null);
-    if (isKnown || isAgentSeen) await recordWakeUp(fold, { at, reason, outcome, usage, acted: kind === "changelog" ? entry !== "" : hasCalledToAct });
+    if (isKnown || isAgentSeen) await recordWakeUp(fold, { at, reason, outcome, usage, acted: kind === "changelog" ? hasGivenTexts : hasCalledToAct });
   }
 }
 
@@ -607,7 +607,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
       const values = { [AGENT_VALUE.orchestratorPlan]: fold.plan, [AGENT_VALUE.orchestratorWave]: fold.id, [AGENT_VALUE.orchestratorWorktree]: folder };
       const systemMap = { mapIndex: map.inputs.mapIndex };
       const launch: RoleLaunch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator", handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, handOver, afterStep: betweenSteps(takeMessages, handOver.contract.name) };
-      // The reviewed wave merges without its entry rather than after the reset.
+      // The reviewed wave goes on without the texts rather than after the reset.
       const run = await runRecorded(fold, turn, turn.kind === "changelog" ? { ...launch, skipsResetWait: true } : launch);
       // The index in the system prompt delivers no directory; only an orchestrating turn's brief holds the goal's views.
       const briefViews = turn.kind === "orchestrate" ? map.delivered : [];
@@ -629,7 +629,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const hasTold = !isEmpty || messageIds.length > 0 || answers > 0 || standstill !== null;
     if (isSettled && hasTold) await appendWaveEvent(fold.id, { kind: "told", count: 0, contracts: contractChanges.length, ...toldHandoffs, ...toldSyncs, ...toldStuckTests, ...toldPoolMessages, ...toldAnswers, ...toldStandstill });
     if (isSettled) await confirmTold(fold.id, messageIds, deps.log);
-    return { entry: handedOverEntry(turn.kind, run), rulings: handedOverRulings(turn.kind, run), closing: recorded, edited: run.edited, isSettled };
+    return { texts: handedOverTexts(turn.kind, run), rulings: handedOverRulings(turn.kind, run), closing: recorded, edited: run.edited, isSettled };
   }, deps.signal);
 }
 
@@ -768,15 +768,29 @@ function reviewReportSection({ reviews }: WaveFold): string[] {
   return reports.length === 0 ? [] : ["## Reports of the wave's reviews (oldest first)", "", ...reports];
 }
 
-/** What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` absent when it gave none. */
-export type WaveTexts = { entry: string; summary?: string };
+/** What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` and `commit` absent when it gave none. */
+export type WaveTexts = { entry: string; summary?: string; commit?: LandingCommit };
 
-/** The question for the summary, and for the changelog entry when the repository `keepsChangelog`; `format`: the user's story format. */
+/** Throws `invalid` without a commit message the wave can land with. */
+function requireWaveCommit({ commit }: WaveChangelog): void {
+  if (commit === undefined) throw new FactoryError("invalid", "commit: required, the message of the one commit the wave leaves");
+  requireLandingCommit("commit", commit);
+}
+
+/** The receiver's check of `wave_changelog`. */
+export const checkWaveChangelog = checkOf(WAVE_CHANGELOG, requireWaveCommit);
+
+/** What the commit message is about, for the question and the turn that replaces it; the schema says its form. */
+const COMMIT_REQUEST = "The commit message (`commit`): the whole wave lands as one commit, so say what all of it changed and why. The factory lists the coders' changes below your sentences: do not repeat them.";
+
+/** The question for the commit message and the summary, and for the changelog entry when the repository `keepsChangelog`; `format`: the user's story format. */
 function waveTextsQuestion(fold: WaveFold, keepsChangelog: boolean, format: string | null): string[] {
-  const wanted = keepsChangelog ? "its changelog entry and a summary for the user" : "a summary of it for the user";
+  const wanted = keepsChangelog ? "its commit message, its changelog entry and a summary for the user" : "its commit message and a summary for the user";
   const entryRequest = keepsChangelog ? ["The changelog entry:", CHANGELOG_FORMAT] : ["The repository keeps no changelog."];
   return [
     `Wave ${fold.tag} passed its review and is about to merge. Write ${wanted}, from what you know of the wave as it was built, the handoffs and the review reports; call no tool and change nothing.`,
+    COMMIT_REQUEST,
+    "",
     ...entryRequest,
     "",
     "The summary: the user reads it once the wave merged and did not follow its work. Condense, in plain words:",
@@ -789,16 +803,33 @@ function waveTextsQuestion(fold: WaveFold, keepsChangelog: boolean, format: stri
   ];
 }
 
-/** The texts the orchestrator's answer to `waveTextsQuestion` gives. */
-function waveTextsOf({ entry, summary = "" }: WaveChangelog, keepsChangelog: boolean): WaveTexts {
+/** Whether `answer` holds a commit message the wave can land with; why not is logged. */
+function hasValidCommit(answer: WaveChangelog, log: (text: string) => void): boolean {
+  try {
+    requireWaveCommit(answer);
+    return true;
+  } catch (error) {
+    if (!(error instanceof FactoryError)) throw error;
+    log(`the wave's commit message was not taken: ${error.message}`);
+    return false;
+  }
+}
+
+/** The texts the orchestrator's `answer` gives, a commit message that cannot be taken left out. */
+function waveTextsOf(answer: WaveChangelog, keepsChangelog: boolean, log: (text: string) => void): WaveTexts {
+  const { entry, summary = "", commit } = answer;
   const givenSummary = summary.trim();
-  return { entry: keepsChangelog ? entryText(entry) : "", ...(givenSummary === "" ? {} : { summary: givenSummary }) };
+  return {
+    entry: keepsChangelog ? entryText(entry) : "",
+    ...(givenSummary === "" ? {} : { summary: givenSummary }),
+    ...(hasValidCommit(answer, log) ? { commit } : {}),
+  };
 }
 
 /**
- * The changelog entry of the reviewed wave and its summary for the user, from what its orchestrator's session knows, the
- * reports of its reviews and the handoffs it was not told yet; null when cut short. Without `keepsChangelog` the summary alone.
- * It leaves nothing in the session, so its later turns pay nothing for it, unless the entry takes a turn: the summary never does.
+ * The commit message of the reviewed wave, its changelog entry and its summary for the user, from what its orchestrator's session knows, the
+ * reports of its reviews and the handoffs it was not told yet; null when cut short. Without `keepsChangelog` no entry.
+ * It leaves nothing in the session, so its later turns pay nothing for it, unless the commit message takes a turn, which hands over the entry too.
  */
 export async function writeChangelog(fold: WaveFold & { plan: string }, deps: TurnDeps, keepsChangelog = true): Promise<WaveTexts | null> {
   // Not marked told: the session keeps nothing of the question, so a later turn still has to be given them.
@@ -814,20 +845,23 @@ export async function writeChangelog(fold: WaveFold & { plan: string }, deps: Tu
   const at = new Date().toISOString();
   const asked = await Promise.race([askThreadFor(engine, session, WAVE_CHANGELOG, question, deps.log), cutShort]);
   const isCutShort = deps.signal.aborted || deps.cancelled();
-  const texts = isCutShort || asked === null ? null : waveTextsOf(asked, keepsChangelog);
+  const texts = isCutShort || asked === null ? null : waveTextsOf(asked, keepsChangelog, deps.log);
   if (hasThread) {
     const outcome = texts === null ? "failed" : "settled";
-    const hasGivenText = texts !== null && (texts.entry !== "" || texts.summary !== undefined);
+    const hasGivenText = texts !== null && (texts.entry !== "" || texts.summary !== undefined || texts.commit !== undefined);
     const usage = isCutShort ? null : await knownOrNull(usageOutsideSince(session, at), deps.log);
     await recordWakeUp(fold, { at, reason: "changelog", outcome: isCutShort ? "cut_short" : outcome, usage, acted: hasGivenText });
   }
   if (isCutShort) return null;
-  if (texts !== null) return texts;
-  if (!keepsChangelog) return { entry: "" };
+  if (texts?.commit !== undefined) return texts;
+  const wanted = keepsChangelog ? "its commit message and its changelog entry" : "its commit message";
   const prompt = [
-    `Wave ${fold.tag} passed its review and is about to merge. Write its changelog entry, from what you know of the wave as it was built, and end the turn with ${WAVE_CHANGELOG.name}:`,
-    CHANGELOG_FORMAT,
+    `Wave ${fold.tag} passed its review and is about to merge. Write ${wanted}, from what you know of the wave as it was built, and end the turn with ${WAVE_CHANGELOG.name}.`,
+    COMMIT_REQUEST,
+    ...(keepsChangelog ? ["The changelog entry:", CHANGELOG_FORMAT] : ["The repository keeps no changelog."]),
   ].join("\n");
   const run = await orchestratorTurn(fold, { kind: "changelog", reason: "changelog", subject: "changelog", prompt: async () => ({ text: prompt }) }, deps);
-  return run === null ? null : { entry: run.entry };
+  if (run === null) return null;
+  const turnTexts: WaveTexts = run.texts === null ? { entry: "" } : waveTextsOf(run.texts, keepsChangelog, deps.log);
+  return { ...texts, ...turnTexts, entry: turnTexts.entry || (texts?.entry ?? "") };
 }

@@ -446,16 +446,17 @@ test("the brief's free pi-slots count no slot for the orchestrator's own turn", 
   await orchestrate(id, repo);
   expect(briefOf(id)).toContain("Free pi-slots: 3 of 3.\n");
 }, 30_000);
-test("the changelog turn answers the entry of wave_changelog", async () => {
+const COMMIT = { title: "feat(app): it is faster", body: "It was slow. It is faster now." };
+
+test("the changelog turn answers the entry and the commit message of wave_changelog", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
   await orchestrate(id, repo);
-  process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "CHANGELOG-ENTRY" });
+  process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "CHANGELOG-ENTRY", commit: COMMIT });
 
   const texts = await writeChangelog(await plannedWave(id), deps);
 
-  expect(lastPrompt()).toContain("Write its changelog entry");
   expect(await lastLaunchedTurn(id)).toBe("changelog");
-  expect(texts).toEqual({ entry: "CHANGELOG-ENTRY" });
+  expect(texts).toEqual({ entry: "CHANGELOG-ENTRY", commit: COMMIT });
 }, 30_000);
 
 /** The planned wave `id` as it is now, and an `askThreadFor` that answers `answer`. */
@@ -463,15 +464,15 @@ async function askedWave(id: string, answer: WaveChangelog | null) {
   return { planned: await plannedWave(id), asked: spyOn(threadTranscript, "askThreadFor").mockResolvedValue(answer) };
 }
 
-test("the changelog question holds the reviews' reports beside the untold handoffs; its answer yields entry and summary", async () => {
+test("the changelog question holds the reviews' reports beside the untold handoffs; its answer yields entry, summary and commit message", async () => {
   const review = (round: number, report?: string) => ({ kind: "review", round, sessionId: null, agent: null, verdict: "approved", status: "approved", findings: [], usage: null, wallMs: 1, ...(report === undefined ? {} : { report }) }) as unknown as NewWaveEvent;
   const { id, repo } = await orchestrateableWave("GOAL", [review(1, "REPORT-OF-ROUND-1"), review(2), review(3, "REPORT-OF-ROUND-3")]);
   await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "done");
-  const { planned, asked } = await askedWave(id, { entry: "- ENTRY\n", summary: "\n# Story\n\nIt is faster.\n" });
+  const { planned, asked } = await askedWave(id, { entry: "- ENTRY\n", summary: "\n# Story\n\nIt is faster.\n", commit: COMMIT });
   try {
-    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY", summary: "# Story\n\nIt is faster." });
+    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY", summary: "# Story\n\nIt is faster.", commit: COMMIT });
     const question = asked.mock.calls[0]![3];
-    for (const part of ["REPORT-OF-ROUND-1", "REPORT-OF-ROUND-3", "HANDOFF-TEXT"]) expect(question).toContain(part);
+    for (const part of ["REPORT-OF-ROUND-1", "REPORT-OF-ROUND-3", "HANDOFF-TEXT", "commit message"]) expect(question).toContain(part);
   } finally {
     asked.mockRestore();
   }
@@ -498,10 +499,9 @@ test("a used-up limit gives an empty entry at once instead of holding the merge 
 test("no missing summary starts a turn", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
   const cases: [name: string, answer: WaveChangelog | null, keepsChangelog: boolean, texts: WaveTexts][] = [
-    ["an entry alone", { entry: "- ENTRY" }, true, { entry: "- ENTRY" }],
-    ["an empty summary", { entry: "- ENTRY", summary: "\n" }, true, { entry: "- ENTRY" }],
-    ["no answer where no changelog is kept", null, false, { entry: "" }],
-    ["an entry where no changelog is kept", { entry: "- ENTRY", summary: "# Story" }, false, { entry: "", summary: "# Story" }],
+    ["no summary", { entry: "- ENTRY", commit: COMMIT }, true, { entry: "- ENTRY", commit: COMMIT }],
+    ["an empty summary", { entry: "- ENTRY", summary: "\n", commit: COMMIT }, true, { entry: "- ENTRY", commit: COMMIT }],
+    ["an entry where no changelog is kept", { entry: "- ENTRY", summary: "# Story", commit: COMMIT }, false, { entry: "", summary: "# Story", commit: COMMIT }],
   ];
   for (const [name, answer, keepsChangelog, texts] of cases) {
     const { planned, asked } = await askedWave(id, answer);
@@ -514,20 +514,38 @@ test("no missing summary starts a turn", async () => {
   expect(await launchesOf(id)).toEqual([]);
 }, 30_000);
 
+test("an answer without a commit message a commit may carry is asked for it again in a turn, the rest of it kept", async () => {
+  const { id } = await orchestrateableWave("GOAL", []);
+  process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "", commit: COMMIT });
+  const cases: [name: string, answer: WaveChangelog | null, keepsChangelog: boolean, texts: WaveTexts][] = [
+    ["none", { entry: "- ENTRY", summary: "# Story" }, true, { entry: "- ENTRY", summary: "# Story", commit: COMMIT }],
+    ["a title that is no commit title", { entry: "- ENTRY", commit: { ...COMMIT, title: "It is faster" } }, true, { entry: "- ENTRY", commit: COMMIT }],
+    ["no answer where no changelog is kept", null, false, { entry: "", commit: COMMIT }],
+  ];
+  for (const [index, [name, answer, keepsChangelog, texts]] of cases.entries()) {
+    const { planned, asked } = await askedWave(id, answer);
+    try {
+      expect([name, await writeChangelog(planned, deps, keepsChangelog), (await launchesOf(id)).length]).toEqual([name, texts, index + 1]);
+    } finally {
+      asked.mockRestore();
+    }
+  }
+}, 30_000);
+
 test("the changelog question holds an untold handoff and leaves it untold; the turn that replaces it holds the handoff once", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
   await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "done");
   const planned = await plannedWave(id);
-  const asked = spyOn(threadTranscript, "askThreadFor").mockResolvedValue({ entry: "- ENTRY" });
+  const asked = spyOn(threadTranscript, "askThreadFor").mockResolvedValue({ entry: "- ENTRY", commit: COMMIT });
   try {
-    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY" });
+    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY", commit: COMMIT });
     expect(asked.mock.calls[0]![3]).toContain("HANDOFF-TEXT");
     const { fold: now, events } = await readWave(id);
     expect((await untoldItems(now, events)).handoffs.map(({ key }) => key)).toEqual(["api-task"]);
 
     asked.mockResolvedValue(null);
-    process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "- ENTRY-OF-TURN" });
-    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY-OF-TURN" });
+    process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "- ENTRY-OF-TURN", commit: COMMIT });
+    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY-OF-TURN", commit: COMMIT });
     expect(lastPrompt().split("HANDOFF-TEXT")).toHaveLength(2);
     expect((await toldEvents(id)).at(-1)?.handoffs).toEqual(["api-task"]);
   } finally {
@@ -730,7 +748,7 @@ test("an orchestrating turn as a thread closes by orchestration_done, its decisi
     };
     const heldBy = join(caseDir, "answer-released");
     // A supervisor's message reaches the turn's prompt, so it carries the fake harness's script.
-    const script = fakePiPrompt(callServerTool("factory", "orchestration_done", closing), outsideReply(JSON.stringify({ entry: "- ASIDE-ENTRY" }), { heldBy }));
+    const script = fakePiPrompt(callServerTool("factory", "orchestration_done", closing), outsideReply(JSON.stringify({ entry: "- ASIDE-ENTRY", commit: COMMIT }), { heldBy }));
     // "GOAL" names no path of the map, so the turn runs on huge.
     const { id, repo } = await orchestrateableWave("GOAL", [], undefined, undefined, undefined, undefined, undefined, { models: { huge: FAKE_PI_MODEL_ID } });
     await tell(id, script);
@@ -750,7 +768,7 @@ test("an orchestrating turn as a thread closes by orchestration_done, its decisi
     expect((await turnFacts(id)).at(-1)).toMatchObject({ reason: "changelog", outcome: "cut_short", usage: null, acted: false });
 
     writeFileSync(heldBy, "");
-    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ASIDE-ENTRY" });
+    expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ASIDE-ENTRY", commit: COMMIT });
     expect(await lastLaunchedTurn(id)).toBe("orchestrating");
     expect((await turnFacts(id)).at(-1)).toMatchObject({ reason: "changelog", outcome: "settled", acted: true });
 }, 120_000);

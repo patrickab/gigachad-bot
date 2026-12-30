@@ -22,7 +22,19 @@ import { WORKFLOW_LIST } from "./workflow-list.ts";
 export { ARCHITECT_DONE, type ArchitectDone } from "./architect-done.ts";
 export { CODE_FINDINGS, type CodeFindings } from "./code-findings.ts";
 export { CODER_DONE, type CoderDone } from "./coder-done.ts";
-export { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_MESSAGE, COMMIT_TITLE_MAX_CHARS, type CommitMessage } from "./commit-message.ts";
+export {
+  BODY_WITH_CHANGES_RULE,
+  CHANGELOG_FORMAT,
+  COMMIT_BODY_MAX_CHARS,
+  COMMIT_BODY_MAX_LINES,
+  COMMIT_MESSAGE,
+  COMMIT_TITLE_MAX_CHARS,
+  COMMIT_TITLE_RULE,
+  LANDING_BODY_RULE,
+  LANDING_COMMIT,
+  type CommitMessage,
+  type LandingCommit,
+} from "./commit-message.ts";
 export { checkWritten, readStored, type AgentContract } from "./contract.ts";
 export { CLOSING_OUTCOMES, FINDING_OUTCOMES, LEVELS, MAX_SOLUTIONS, OUTCOMES, type FindingOutcomes } from "./finding-outcomes.ts";
 export { FINDING_TRANSLATION, type FindingTranslation } from "./finding-translation.ts";

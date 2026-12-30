@@ -11,7 +11,7 @@ import { basename, join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import { caseTests, commitSettings, expectError, factoryGit, failure, git, noted, prompts, until } from "../base/base-test-kit.ts";
-import { approvedPlanStore, startPlanStore, caseDir, fakeRecord, makeRepo, recordById, reviewGate, runnerEnded, startCommandOf, runnerHolding, spec, stateOf, TAG, taskId, taskOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { approvedPlanStore, startPlanStore, caseDir, fakeRecord, makeRepo, PLAN_COMMIT, recordById, reviewGate, runnerEnded, startCommandOf, runnerHolding, spec, stateOf, TAG, taskId, taskOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { sentCommands, stubTaskRunners, getWave, registeredRepo, startWave } from "./actions-test-kit.ts";
 import { pendingMessages, postMessage } from "../agents/message-client.ts";
 import { poolName, postAddress } from "../agents/messages.ts";
@@ -68,7 +68,7 @@ function failTaskStarts(isFailing: (taskId: string) => boolean): () => void {
 async function landablePlanStore(repo: string): Promise<PlanState> {
   const plan = await startPlanStore(repo);
   const brainstorm = await openBrainstorm(repo);
-  await brainstorm.logs.plan.add({ plan_name: planNameOf(plan.plan), approved: "no" }, "user");
+  await brainstorm.logs.plan.add({ plan_name: planNameOf(plan.plan), approved: "no", ...PLAN_COMMIT }, "user");
   return plan;
 }
 
@@ -408,7 +408,7 @@ describe("waves", () => {
     const landings = await Promise.all([finish(), finish()]);
     expect(landings.map((landing) => landing.alreadyLanded).sort()).toEqual([false, true]);
     expect(factoryGit(repo, "rev-parse", "HEAD^2")).toBe(git(repo, "rev-parse", plan.branch));
-    expect(git(repo, "log", "--first-parent", "--format=%s", "-2")).toBe(`Merge plan ${planNameOf(plan.plan)}\nfeat: gated`);
+    expect(git(repo, "log", "--first-parent", "--format=%s", "-2")).toBe(`${PLAN_COMMIT.commit_title}\nfeat: gated`);
     expect(readFileSync(gateRuns, "utf8")).toBe("ran\n");
   });
 

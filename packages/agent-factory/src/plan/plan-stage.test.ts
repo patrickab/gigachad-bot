@@ -14,6 +14,7 @@ import { appendPlanEvent, readPlanState, writeLandingIntent } from "./plan-state
 import { appendPoints, planPoints, type Point } from "./plan-points.ts";
 import { landFinishedPlan } from "./plan-stage.ts";
 import { registeredRepoOnMain } from "./plan-test-kit.ts";
+import { PLAN_COMMIT } from "../task/core-test-kit.ts";
 import { landPlanStore } from "../views/plan-card.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
@@ -69,7 +70,7 @@ describe("landFinishedPlan and the plan's medium findings", () => {
     const repo = await registeredRepoOnMain(name);
     const brainstorm = await openBrainstorm(repo);
     await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: a", today: [], requirements: ["REQ a"], constraints: [] }, "user");
-    await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
+    await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes", ...PLAN_COMMIT }, "user");
     await startApprovedPlan(repo, "p", {});
     const store = `${basename(repo)}/p`;
     const plan = (await readPlanState(store))!;
@@ -133,7 +134,7 @@ describe("landFinishedPlan and the plan's medium findings", () => {
     const { logs } = await openBrainstorm(repo);
     const [upstreamGoal] = await logs.specification.state();
     await logs.specification.add({ plan_name: "next", title: "feat: next", today: [], requirements: ["REQ next"], constraints: [] }, "user");
-    await logs.plan.add({ plan_name: "next", approved: "yes" }, "user");
+    await logs.plan.add({ plan_name: "next", approved: "yes", ...PLAN_COMMIT }, "user");
     await startApprovedPlan(repo, "next", {});
     const store = `${basename(repo)}/next`;
     commit((await readPlanState(store))!.worktree, "next.txt", "next\n", "feat: next");
@@ -222,7 +223,7 @@ describe("landFinishedPlan and the plan's medium findings", () => {
     const dependent = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: app", today: [], requirements: ["REQ app"], constraints: [] }, "user");
     const builtOn = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: base", today: [], requirements: ["REQ base"], constraints: [], repo: base }, "user");
     await brainstorm.logs.specification.edit(dependent.id, { after: [builtOn.id] }, "user", dependent.seq);
-    await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
+    await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes", ...PLAN_COMMIT }, "user");
     await startApprovedPlan(app, "p", {});
     const [appStore, baseStore] = [`${basename(app)}/p`, `${basename(base)}/p`];
     const baseWave = await mergeSpecificationWave(base, baseStore);

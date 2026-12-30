@@ -1,6 +1,7 @@
 /**
- * The fix tasks the factory adds itself: a wave's conflict tasks and the reviewer's `fix:` tasks. The fix of a plan's
+ * The fix tasks the factory adds itself: a wave's conflict tasks and the fix tasks of its reviews. The fix of a plan's
  * landing stop lives with the landing (`plan-landing.ts`).
+ * - Their titles are display names, no commit titles: only the coder knows what its fix changed, and titles its commit
  * - A plan's conflict with its target (`planConflict`) becomes the first task of a wave of its own (`plan-fix-waves.ts`),
  *   which starts and merges like any conflict task
  * - A wave's conflict, with its target or a source, met by a sync, its review or its merge, becomes one task. The central
@@ -79,7 +80,7 @@ export async function conflictTask(fold: WaveFold, phase: WaveConflict["phase"],
   const key = `conflict-${n}`;
   const mergeBase = await git(runCommand, repo, ["merge-base", head, onto]);
   const request = await conflictRequest(conflicted, { head, onto, mergeBase, files: conflicting, label });
-  const spec: WaveTaskEntry = { key, title: `fix: resolve the conflict of ${fold.tag} with ${label}`, request, after: [], id: crypto.randomUUID() };
+  const spec: WaveTaskEntry = { key, title: `Resolve the conflict with ${label}`, request, after: [], id: crypto.randomUUID() };
   const from = conflict?.from ?? { kind: "target" };
   return { key, events: [{ kind: "conflict", phase, key, head, onto, files: conflicting, from }, { kind: "tasks", tasks: [spec] }] };
 }
@@ -178,21 +179,20 @@ export async function conflictStart({ repo }: WaveFold, { head, onto }: WaveConf
   return { base: commit, mergesIn: onto };
 }
 
-/** How many `fix:` tasks the factory adds from a wave's fit findings; past it the wave blocks, `rejected`. */
+/** How many fix tasks the factory adds from a wave's fit findings; past it the wave blocks, `rejected`. */
 export const REVIEWER_FIX_CAP = 3;
 
 /**
- * The events of a fit pass's `fix:` task: a pending task `fix-<n>` titled `fix: ...` (a `tasks` event
- * `by: "reviewer"`); null once the wave has its `REVIEWER_FIX_CAP` of them. `fold` is the wave under its log lock.
+ * The events of a fit pass's fix task: a pending task `fix-<n>` (a `tasks` event `by: "reviewer"`); null once the wave
+ * has its `REVIEWER_FIX_CAP` of them. `fold` is the wave under its log lock.
  */
 export function reviewerFixEvents(fold: WaveFold, fix: { title: string; request: string; model?: Tier }): { key: string; events: NewWaveEvent[] } | null {
-  const bare = fix.title.trim().replace(/^fix:\s*/i, "");
   const started = fold.fixes;
   if (started >= REVIEWER_FIX_CAP) return null;
   const keys = new Set(fold.tasks.map((task) => task.key));
   let n = started + 1;
   while (keys.has(`fix-${n}`)) n++;
   const key = `fix-${n}`;
-  const tasks = validateTaskSpecs([{ key, title: `fix: ${bare}`, request: fix.request, model: fix.model ?? "small" }], fold.tasks);
+  const tasks = validateTaskSpecs([{ key, title: fix.title, request: fix.request, model: fix.model ?? "small" }], fold.tasks, "factory");
   return { key, events: [{ kind: "tasks", tasks, by: "reviewer" }] };
 }

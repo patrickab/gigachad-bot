@@ -93,9 +93,10 @@ test("a hand-over's text holds every filled field", () => {
       open_points: ["OPEN"],
       findings: [answered("p1", "rejected", "FINDING-REASON")],
       unfinished: { files: [{ path: "a.ts", state: "FILE-STATE" }], next_steps: ["NEXT-STEP"] },
+      changes: ["CHANGE"],
     }),
   );
-  for (const part of ["DONE", "FOUND", "QUESTION", "ANSWER", "DEVIATION", "DEVIATION-REASON", "UNVERIFIED", "OPEN", "p1", "rejected", "FINDING-REASON", "a.ts", "FILE-STATE", "NEXT-STEP"]) expect(handoff).toContain(part);
+  for (const part of ["DONE", "CHANGE", "FOUND", "QUESTION", "ANSWER", "DEVIATION", "DEVIATION-REASON", "UNVERIFIED", "OPEN", "p1", "rejected", "FINDING-REASON", "a.ts", "FILE-STATE", "NEXT-STEP"]) expect(handoff).toContain(part);
 });
 
 test("a hand-over's time is the first one's since the last question, through later rounds", () => {

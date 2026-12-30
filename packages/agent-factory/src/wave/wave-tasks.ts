@@ -7,7 +7,7 @@ import type { Reads } from "agent-definitions/contracts";
 import { requireReads } from "../agents/reads.ts";
 import { type Standstill, STANDSTILL_CAUSES, type StandstillCause, type State, type TaskRole, type TaskView, type Tier, type WaveStage } from "../answers.ts";
 import { isEngineBlock, isFinal } from "../task/state.ts";
-import { requireConventionalTitle } from "../task/commitmsg.ts";
+import { requireCommitTitle } from "../task/commitmsg.ts";
 import { checkTaskBody } from "../task/task-shape.ts";
 import { FactoryError, oneLine } from "../base/util.ts";
 import { isApproved } from "./finding-rulings.ts";
@@ -238,11 +238,17 @@ type TaskSpec = Record<string, unknown> & { key: string; title: string; after?: 
 
 /**
  * Checks the task specs a wave adds against the keys it has, for what `WAVE_TASK_ITEM` cannot say (an action's schema
- * checked their shape, or the factory built them): at least one, unique key of `[A-Za-z0-9._-]+`, conventional title, a
- * body (`checkTaskBody`), no blank path, no repeated path in `reads`, `after` naming keys of the wave (existing or added), no cycle. Gives each a new
- * task id. Throws a `FactoryError` `invalid`.
+ * checked their shape, or the factory built them): at least one, unique key of `[A-Za-z0-9._-]+`, a commit title, a
+ * body (`checkTaskBody`), no blank path, no repeated path in `reads`, `after` naming keys of the wave (existing or
+ * added), no cycle. Gives each a new task id. Throws a `FactoryError` `invalid`.
+ *
+ * Parameters
+ * ----------
+ * source : "action" | "factory"
+ *     "action" -> an agent or person wrote the specs: each title is the title of its task's commit
+ *     "factory" -> the factory adds them: a title may be a display name, the coder gives the commit's title
  */
-export function validateTaskSpecs(raw: unknown, existing: readonly { key: string; after?: readonly string[] }[] = []): WaveTaskEntry[] {
+export function validateTaskSpecs(raw: unknown, existing: readonly { key: string; after?: readonly string[] }[] = [], source: "action" | "factory" = "action"): WaveTaskEntry[] {
   const invalid = (message: string) => new FactoryError("invalid", message);
   const given = raw as TaskSpec[];
   if (given.length === 0) throw invalid("tasks must be a non-empty array of {key, title, request, after?, model?}");
@@ -252,7 +258,7 @@ export function validateTaskSpecs(raw: unknown, existing: readonly { key: string
     const { key, title, after = [], model, role, files, reads, review } = item;
     if (!TASK_KEY.test(key)) throw invalid(`tasks[${index}].key must be a string of A-Z a-z 0-9 . _ -`);
     if (keys.has(key)) throw invalid(`task key ${key} is not unique in the wave`);
-    requireConventionalTitle(`tasks[${index}].title`, title);
+    if (source === "action") requireCommitTitle(`tasks[${index}].title`, title);
     const body = checkTaskBody(item, `tasks[${index}]`);
     if (files !== undefined) requireFileList(files, `tasks[${index}].files`);
     if (reads !== undefined) requireReads(reads, `tasks[${index}].reads`);

@@ -24,7 +24,6 @@ import {
   PROMPT_ARCHITECT,
   PROMPT_ASKING,
   PROMPT_CODER,
-  PROMPT_COMMITTER,
   PROMPT_CONTRACTS,
   PROMPT_EFFORT,
   PROMPT_EVERY_TASK,
@@ -93,7 +92,7 @@ const TASK_READS = ["tasks.get", "tasks.diff", "waves.get"] as const;
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
   actions: [...TASK_READS] as const,
-  factoryTools: ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done", "commit_message"],
+  factoryTools: ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = {
@@ -109,14 +108,6 @@ const ORCHESTRATOR_TOOLS = {
   factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "intercom", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
   get otherTools(): string[] {
     return [...agentDefinition("orchestrator").layers.tools, ...PRUNING_TOOLS];
-  },
-} satisfies RoleTools;
-// The diff is in its prompt: it only reads, and has no shell
-const COMMITTER_TOOLS = {
-  actions: [],
-  factoryTools: ["commit_message"],
-  get otherTools(): string[] {
-    return agentDefinition("committer").layers.tools;
   },
 } satisfies RoleTools;
 const ARCHITECT_TOOLS = {
@@ -244,17 +235,14 @@ export const ROLES = {
     tools: ARCHITECT_TOOLS,
     planValue: AGENT_VALUE.architectPlan,
   },
-  committer: {
-    system: [PROMPT_COMMITTER, PROMPT_HAND_OVER],
-    firstMessages: { committer: [{ input: "diff", heading: "## The change" }, { input: "instruction" }] },
-    tools: COMMITTER_TOOLS,
-  },
 } satisfies Record<string, RoleRow>;
 
 export type AgentRole = keyof typeof ROLES;
 export const AGENT_ROLES = Object.keys(ROLES) as AgentRole[];
 /** The roles that no longer run, for readers of stored records alone: those keep the names as they were written. */
-export const FORMER_AGENT_ROLES = ["planner", "explainer"] as const;
+export const FORMER_AGENT_ROLES = ["planner", "explainer", "committer"] as const;
+/** A role as a stored record names it. */
+export type RecordedAgentRole = AgentRole | (typeof FORMER_AGENT_ROLES)[number];
 
 /** One launch context: a role, or a role's message kind where its first message differs. */
 export type ContextRole = { [Role in AgentRole]: keyof (typeof ROLES)[Role]["firstMessages"] & string }[AgentRole];

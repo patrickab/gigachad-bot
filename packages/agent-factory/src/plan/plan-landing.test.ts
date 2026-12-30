@@ -3,10 +3,10 @@
  * its commits, and how one whose process was killed is finished, over real git repos.
  */
 import { describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expectError, factoryGit, git, until } from "../base/base-test-kit.ts";
-import { approvedPlanStore, caseDir, fakeRecord, recordById, stateEntry, TASK_ENTRY, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, caseDir, fakeRecord, PLAN_COMMIT, recordById, stateEntry, TASK_ENTRY, useCoreFixture } from "../task/core-test-kit.ts";
 import { factoryHome } from "../base/home.ts";
 import { readLandedCommit } from "../base/landed-commits.ts";
 import { orchestratorHome } from "../wave/orchestrator-session.ts";
@@ -27,6 +27,7 @@ import { openBrainstorm } from "./brainstorm.ts";
 import { ownerNotesPath } from "./owner-notes.ts";
 import { readLandingIntent, readPlanState, runDir } from "./plan-state.ts";
 import { isPlanLanded, isPlanLanding } from "./plan-store.ts";
+import { recordPlanStores } from "./plan-test-kit.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "../wave/wave-store.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import * as waveKit from "../wave/wave-test-kit.ts";
@@ -100,6 +101,33 @@ describe("plans.finish on a landing stop", () => {
     expect([headOf(plan, plan.branch), headOf(plan, plan.target)]).toEqual([centralBefore, targetBefore]);
     expect(await readPlanState(plan.plan)).toMatchObject({ landed: null, landingFailure: null });
   });
+
+  test("a plan without a commit message is refused with nothing moved, its supervisor told once, and lands by itself with exactly the message once written", async () => {
+    const { plan, planId } = await approvedPlanStore(await registeredRepo());
+    await recordPlanStores(plan.repo, planId, plan.plan);
+    const { logs } = await openBrainstorm(plan.repo);
+    await logs.plan.edit(planId, { commit_title: "", commit_body: "" }, "user", (await logs.plan.get(planId))!.seq);
+    commit(plan.worktree, "planned.txt", "planned\n");
+    const mergedWave = await endedWave(plan, "w1", "merged");
+    // Behind its target: a landing that went on would sync the central branch first.
+    commit(plan.repo, "moved.txt", "moved\n");
+    const tipsBefore = [headOf(plan, plan.branch), headOf(plan, plan.target)];
+
+    await expect(finish(plan)).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("commit_title") });
+    await pokeWave(mergedWave);
+    await runners.ended();
+    await callAction("plans.start", { repo: plan.repo });
+    await runners.ended();
+    expect([headOf(plan, plan.branch), headOf(plan, plan.target)]).toEqual(tipsBefore);
+    expect(await readPlanState(plan.plan)).toMatchObject({ landed: null, landingFailure: null });
+    const notes = (await readWave(mergedWave)).events.filter((event) => event.kind === "note");
+    expect(notes).toEqual([expect.objectContaining({ by: "plan_failed", text: expect.stringContaining(planId) })]);
+
+    const { seq } = (await logs.plan.get(planId))!;
+    await callAction("brainstorm.call", { repo: plan.repo, record: "plan", op: "edit", id: planId, based_on_seq: seq, data: PLAN_COMMIT }, { origin: "supervisor" });
+    await until(() => isPlanLanded(plan.plan));
+    expect(git(plan.repo, "show", "-s", "--format=%B", plan.target).trim()).toBe(`${PLAN_COMMIT.commit_title}\n\n${PLAN_COMMIT.commit_body}`);
+  }, 60_000);
 
   test("finishing by hand is refused naming the wave and its plan while a link holds, and lands after the link is removed", async () => {
     const repo = await registeredRepo();
@@ -395,10 +423,11 @@ describe("plans.finish on a landing stop", () => {
 
     const { commit: landed } = await finish(plan);
 
-    expect(titlesSince(plan, before)).toEqual([`Merge plan ${plan.branch}`, "feat: two", "feat: one"]);
+    expect(titlesSince(plan, before)).toEqual([PLAN_COMMIT.commit_title, "feat: two", "feat: one"]);
     const [, goalTwo, goalOne] = git(plan.repo, "rev-list", "--topo-order", `${before}..${plan.target}`).split("\n");
     expect([landed, goalTwo, goalOne].map((commit) => git(plan.repo, "show", "-s", "--format=%P", commit))).toEqual([`${before} ${goalTwo}`, goalOne, before]);
-    expect(git(plan.repo, "show", "-s", "--format=%b", goalOne)).toBe("- feat: one.txt");
+    // A wave of an earlier release, without tasks or a handed-over message: its title alone.
+    expect(git(plan.repo, "show", "-s", "--format=%B", goalOne).trim()).toBe("feat: one");
     expect(factoryGit(plan.repo, "show", "-s", "--format=%P", landed)).toBe(`${before} ${goalTwo} ${tip}`);
 
     const changedBy = (commit: string) => git(plan.repo, "diff", "--name-only", `${commit}^`, commit).split("\n");
@@ -478,13 +507,13 @@ describe("plans.finish on a landing stop", () => {
     git(plan.repo, "checkout", "a.txt");
     const { commit: landed } = await finish(plan);
     expect(await finish(plan)).toMatchObject({ commit: landed, alreadyLanded: true });
-    expect(titlesSince(plan, before)).toEqual([`Merge plan ${plan.branch}`, "feat: one"]);
+    expect(titlesSince(plan, before)).toEqual([PLAN_COMMIT.commit_title, "feat: one"]);
 
     // On top of its own original commits, the goal's lines changed further.
     commit(plan.worktree, "a.txt", "planned further\n");
     await mergedWave(plan, "two", { goal: "specification-2" });
     await finish(plan);
-    expect(titlesSince(plan, landed)).toEqual([`Merge plan ${plan.branch}`, "feat: two"]);
+    expect(titlesSince(plan, landed)).toEqual([PLAN_COMMIT.commit_title, "feat: two"]);
     expect(git(plan.repo, "show", `${plan.target}:a.txt`)).toBe("planned further");
     expect(await fixWavesOf(plan)).toEqual([]);
   });
@@ -609,7 +638,7 @@ describe("plans.finish on a landing stop", () => {
     const landed = headOf(plan, plan.target);
     const [, goalCommit, landedTip] = factoryGit(repo, "show", "-s", "--format=%P", landed).split(" ");
     expect(landedTip).toBe(tip);
-    expect(titlesSince(plan, beforeLanding)).toEqual([`Merge plan ${plan.branch}`, "feat: w1"]);
+    expect(titlesSince(plan, beforeLanding)).toEqual([PLAN_COMMIT.commit_title, "feat: w1"]);
     expect(intent).toMatchObject({ commit: landed, goalCommits: [{ commit: goalCommit, waves: [wave] }] });
     // Only a commit recorded once is found.
     expect(await readLandedCommit(repo, goalCommit)).toMatchObject({ kind: "goal", waves: [wave], goals: ["specification-1"] });
@@ -623,6 +652,19 @@ describe("plans.finish on a landing stop", () => {
     const cards = (await readWave(wave)).events.filter((event) => event.kind === "note" && event.by === "plan");
     expect(cards).toHaveLength(1);
   }, 60_000);
+
+  test("a landing whose commits cannot be recorded still lands, its note saying so", async () => {
+    const repo = await registeredRepo();
+    const { plan } = await approvedPlanStore(repo);
+    const { id: wave } = await mergedWave(plan, "w1", { goal: "specification-1" });
+    mkdirSync(join(factoryHome(), "landed-commits.jsonl"), { recursive: true });
+
+    const { commit: landed } = await finish(plan);
+
+    expect(headOf(plan, plan.target)).toBe(landed);
+    const notes = (await readWave(wave)).events.filter((event) => event.kind === "note" && event.by === "plan");
+    expect(notes).toEqual([expect.objectContaining({ text: expect.stringContaining("recording who made its commits failed") })]);
+  });
 
   test("a wave declared while a landing runs leaves the plan not landed, and the next landing covers it", async () => {
     const repo = await registeredRepo();

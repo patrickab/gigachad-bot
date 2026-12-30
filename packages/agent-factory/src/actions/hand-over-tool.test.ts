@@ -2,7 +2,7 @@
 import { beforeEach, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ARCHITECT_DONE, CODER_DONE, type AgentContract, type ArchitectDone } from "agent-definitions/contracts";
+import { ARCHITECT_DONE, CODER_DONE, WAVE_CHANGELOG, type AgentContract, type ArchitectDone } from "agent-definitions/contracts";
 import type { SessionId } from "harness-bridge";
 import { obj, str } from "harness-bridge/schema";
 import type { AgentSession } from "../agents/agent-contexts.ts";
@@ -19,7 +19,7 @@ useCoreFixture();
 
 const THREAD = "architect-thread" as SessionId;
 const ARCHITECT_TOOL = AGENT_TOOLS.find(({ name }) => name === ARCHITECT_DONE.name)!;
-const DONE: ArchitectDone = { decisions: [{ decision: "one link less", reason: "nothing needs it" }], specifications: [], proposals: ["drop beta"] };
+const DONE: ArchitectDone = { decisions: [{ decision: "one link less", reason: "nothing needs it" }], specifications: [], commit: { title: "feat: x", body: "The app lacked x. It has it now." }, proposals: ["drop beta"] };
 const OTHER: AgentContract<{ text: string }> = { name: "other_done", description: "Another", schema: obj({ text: str({ description: "The text" }) }) };
 /** The architect's contract as an older release had it. */
 const OLDER: AgentContract<unknown> = {
@@ -120,6 +120,18 @@ test("coder_done that leaves out a given id is accepted", async () => {
   const report = { ...REPORT, findings: [fixed("f-2")] };
   expect((await callCoderDone(report)).isError).toBe(false);
   expect(await readHandOver(session, CODER_DONE)).toMatchObject({ kind: "accepted", value: report });
+});
+
+test.each([
+  { fault: "without a commit message", params: { entry: "- ENTRY" }, named: "commit: required" },
+  { fault: "with bullets in its commit message", params: { entry: "- ENTRY", commit: { title: "feat: x", body: "- a bullet" } }, named: "commit.body" },
+])("wave_changelog $fault is refused", async ({ params, named }) => {
+  const tool = AGENT_TOOLS.find(({ name }) => name === WAVE_CHANGELOG.name)!;
+  const orchestratorThread = "orchestrator-thread" as SessionId;
+  await writeThreadRecord(orchestratorThread, { ...record, role: "orchestrator", session, contracts: [WAVE_CHANGELOG] });
+  await openHandOver(session, { contract: WAVE_CHANGELOG, expect: "required" });
+  const answer = await tool.execute(params, { cwd: repo, sessionId: orchestratorThread, signal: new AbortController().signal });
+  expect(answer).toMatchObject({ isError: true, text: expect.stringContaining(named) });
 });
 
 test("a thread of a release before the contracts cannot call the tool", async () => {

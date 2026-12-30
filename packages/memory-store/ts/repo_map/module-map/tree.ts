@@ -50,14 +50,20 @@ function ownIgnoreFiles(root: string): string[] {
   return existsSync(ignoreFile) ? [ignoreFile] : [];
 }
 
-/** The git index of the checkout at `root`, in `.git/` or where the `.git` file of a linked worktree points. */
-function indexFileOf(root: string): string {
+/** The git directory of the checkout at `root`: `.git/`, or where the `.git` file of a linked worktree points. */
+function gitDirectoryOf(root: string): string {
   const gitEntry = join(root, ".git");
   const isPointer = lstatSync(gitEntry, { throwIfNoEntry: false })?.isFile() ?? false;
-  if (!isPointer) return join(gitEntry, "index");
+  if (!isPointer) return gitEntry;
   recordFileRead(gitEntry);
   const gitDirectory = /^gitdir: (.+)$/m.exec(readFileSync(gitEntry, "utf8"))?.[1];
-  return join(resolve(root, gitDirectory?.trim() ?? gitEntry), "index");
+  return resolve(root, gitDirectory?.trim() ?? gitEntry);
+}
+
+/** Records, as `recordFileRead` does, that the history of HEAD is about to be read: git's reflog changes with every move of HEAD. */
+export async function recordHistoryRead(repositoryDir: string): Promise<void> {
+  const root = await repositoryRoot(repositoryDir);
+  recordFileRead(join(gitDirectoryOf(root), "logs", "HEAD"));
 }
 
 /** Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. */
@@ -85,7 +91,7 @@ function moduleTreeOf(files: string[], ignoredFiles: Iterable<string>): ModuleTr
 /** The module tree of the files in the index. */
 export async function readTree(repositoryDir: string): Promise<ModuleTree> {
   const root = await repositoryRoot(repositoryDir);
-  recordFileRead(indexFileOf(root));
+  recordFileRead(join(gitDirectoryOf(root), "index"));
   const ignoreFiles = [DEFAULT_IGNORE_FILE, ...ownIgnoreFiles(root)];
   const [files, ignoredFiles] = await Promise.all([trackedFiles(root), ignoredTrackedFiles(root, ignoreFiles)]);
   return moduleTreeOf(files, ignoredFiles);

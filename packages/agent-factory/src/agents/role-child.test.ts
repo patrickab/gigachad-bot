@@ -148,8 +148,8 @@ describe("role children in reading folders", () => {
     async ({ turn, end }) => {
       agents.isolated();
       const agent = { ...REVIEWER, model: "fake/echo" };
-      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "committer", agent, prompt: fakePiPrompt(turn) });
-      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", launch(slot)));
+      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "scout", agent, prompt: fakePiPrompt(turn) });
+      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("scout", launch(slot)));
       expect(run?.end).toEqual(end);
     },
     HOST_TEST_TIMEOUT_MS,
@@ -159,8 +159,8 @@ describe("role children in reading folders", () => {
     "the thread of a role without a factory tool is hidden",
     async () => {
       agents.isolated();
-      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "committer", agent: { ...REVIEWER, model: "fake/echo" }, prompt: fakePiPrompt(reply("done")) });
-      await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", launch(slot)));
+      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "scout", agent: { ...REVIEWER, model: "fake/echo" }, prompt: fakePiPrompt(reply("done")) });
+      await withRoleSlot(slotRequest(), (slot) => runRoleChild("scout", launch(slot)));
       const threads = await sessionThreads({ dir: join(caseDir, "reviews"), id: "wave-session" });
       expect(threads).toHaveLength(1);
       const engine = await agentEngine(() => {});
@@ -408,7 +408,8 @@ describe("role children in reading folders", () => {
     return { ...ran!, facts: handOvers };
   };
 
-  const done = (decision: string): ArchitectDone => ({ decisions: [{ decision, reason: "it holds" }], specifications: [] });
+  const commit = { title: "feat: link the goals", body: "The goals could not wait for each other. A link now orders them." };
+  const done = (decision: string): ArchitectDone => ({ decisions: [{ decision, reason: "it holds" }], specifications: [], commit });
   const NOT_COUNTED = { wasMissing: false, malformed: 0, refused: 0 };
 
   describe("a hand-over by its contract's tool", () => {

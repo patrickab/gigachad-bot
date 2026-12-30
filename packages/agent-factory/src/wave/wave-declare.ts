@@ -33,7 +33,7 @@ import type { PlanState, StoredSettings, ThinkingLevel, WaveDeclaration, WaveDep
 import { loadSettings } from "../base/config.ts";
 import { registeredRepos } from "../base/home.ts";
 import { resolveSettings, roleModel, coderModels } from "../base/settings.ts";
-import { requireConventionalTitle } from "../task/commitmsg.ts";
+import { requireCommitTitle, requireConventionalTitle } from "../task/commitmsg.ts";
 import { attemptUndo, FactoryError, ifMissing, isRecord, nonEmpty, oneLine, short, withLeftovers } from "../base/util.ts";
 import { waveCentral, waveClosed, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, findWave, listWaves, readWave, removeWave, planNameOf, pokeWaveRunner, stopWaveRunners, storeDependencies, waveDir, waveRecords } from "./wave-store.ts";
@@ -107,6 +107,15 @@ export function refuseNamedUpstreams(action: string, after: readonly string[] | 
   throw new FactoryError("refused", `${action}: the wave serves goals (${specifications.join(", ")}) and waits for what they link to: change their links with graph.apply, not after`);
 }
 
+/**
+ * Refuses a wave's title as `invalid`: without a goal it is the title of the wave's commit; with one it is only shown,
+ * as the orchestrator writes the commit's title, and needs the conventional form alone.
+ */
+export function requireWaveTitle(action: string, title: string, goal: string | undefined): void {
+  const requireTitle = goal === undefined ? requireCommitTitle : requireConventionalTitle;
+  requireTitle(`${action}: title`, title);
+}
+
 /** What a wave is declared from: `waves.start`'s params, checked by its schema, its tag checked and its repo the primary checkout. */
 export interface WaveInput {
   repo: string;
@@ -157,16 +166,17 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   const title = nonEmpty(params.title);
   const request = nonEmpty(params.request);
   if (title === undefined) throw new FactoryError("invalid", "waves.start needs a title that is not empty");
-  requireConventionalTitle("waves.start: title", title);
   if (params.plan !== undefined && nonEmpty(params.plan) === undefined) throw new FactoryError("invalid", "waves.start: plan must not be empty");
   const goal = nonEmpty(params.goal);
+  requireWaveTitle("waves.start", title, goal);
   if (goal === undefined && request === undefined) throw new FactoryError("invalid", "waves.start needs a goal or a request (an instruction for the wave's reviewer) that is not empty");
   if (goal === undefined && params.tasks === undefined) throw new FactoryError("invalid", "waves.start needs tasks, a goal (its orchestrator writes the tasks) or both");
   if (goal !== undefined && params.plan === undefined) throw new FactoryError("invalid", "waves.start: a wave with a goal needs a plan");
   const specifications = specificationIds("waves.start", params.specifications);
   refuseNamedUpstreams("waves.start", params.after, specifications);
   if (specifications !== undefined && params.plan === undefined) throw new FactoryError("invalid", "waves.start: specifications need a plan");
-  const specs = params.tasks === undefined ? [] : validateTaskSpecs(params.tasks);
+  const isFixWave = conflict !== undefined || params.repairsTarget === true;
+  const specs = params.tasks === undefined ? [] : validateTaskSpecs(params.tasks, [], isFixWave ? "factory" : "action");
   const isServingGoals = specifications !== undefined && specifications.length > 0;
   if (isServingGoals) await planSteps.requireSpecifications("waves.start", params.plan as string, specifications);
   const contracts = await waveContracts(params.plan, params.contracts);
@@ -194,7 +204,6 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
   const after = resolveAfter(params.after, waves, { id: "", tag, plan: params.plan ?? null, target }, "waves.start");
   const hasLinkedGoals = plan !== null && specifications !== undefined && (await hasGoalUpstreams(plan.brainstormRepo, specifications));
   const isQueued = after.length > 0 || hasLinkedGoals;
-  const isFixWave = conflict !== undefined || params.repairsTarget === true;
   checkFileOverlaps(specs);
   // The tip proven below holds what landed on the plan's target meanwhile; a queued wave starts on the tip of its later start.
   if (plan !== null && !isQueued && !isFixWave) await planSteps.syncCentralBranch(plan);

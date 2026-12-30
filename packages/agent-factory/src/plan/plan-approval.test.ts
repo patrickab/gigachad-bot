@@ -32,6 +32,7 @@ import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 import * as architectModule from "./architect.ts";
 import { supervisorOf } from "./plan-supervisors.ts";
 import { createPlanStore, landingLockPath, specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
+import { PLAN_COMMIT } from "../task/core-test-kit.ts";
 import { FACTORY_YAML, recordPlanStores, registeredRepoOnMain, repoOnMain } from "./plan-test-kit.ts";
 
 const test = useWaveFixture();
@@ -56,7 +57,7 @@ async function plannedRepo(name: string): Promise<{ repo: string; brainstorm: Br
 /** An approved plan `planName` of one specification linked to the goals `after`; answers its record id. */
 async function approvedPlan({ logs }: Brainstorm, planName: string, after: string[] = []): Promise<string> {
   await logs.specification.add({ plan_name: planName, title: "feat: a", today: [], requirements: ["REQ a"], constraints: [], after }, "user");
-  return (await logs.plan.add({ plan_name: planName, approved: "yes" }, "user")).id;
+  return (await logs.plan.add({ plan_name: planName, approved: "yes", ...PLAN_COMMIT }, "user")).id;
 }
 
 const waveTags = async (repo: string) => (await listWaves({ repo })).map((wave) => wave.declaration.tag);

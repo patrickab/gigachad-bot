@@ -1,8 +1,10 @@
 /**
  * What the architect ends its turn with: its decisions, per specification of the plan the contracts it provides and
- * consumes and what its orchestrator reads, and what it leaves to others: proposals and goals that contradict each other.
+ * consumes and what its orchestrator reads, the plan's commit message, and what it leaves to others: proposals and
+ * goals that contradict each other.
  */
 import { arr, obj, opt, str, type Static } from "harness-bridge/schema";
+import { LANDING_COMMIT } from "./commit-message.ts";
 import type { AgentContract } from "./contract.ts";
 import { decision, readEntry } from "./shapes.ts";
 
@@ -21,6 +23,7 @@ const ARCHITECT_DONE_SCHEMA = obj({
   specifications: arr(obj({ specification: str({ description: "The specification's id (`specification-<n>`)" }), provides: CONTRACT_NAMES, consumes: CONTRACT_NAMES, reads: opt(GOAL_READS) }), {
     description: "Every specification of the plan, with the names of the contracts it provides and consumes",
   }),
+  commit: opt(LANDING_COMMIT),
   proposals: opt(arr(str(), { description: "What you may not do yourself, such as the split or the move of a goal or a change of a started goal's links, one sentence each" })),
   goal_conflicts: opt(
     arr(

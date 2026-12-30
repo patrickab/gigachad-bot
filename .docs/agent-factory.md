@@ -460,7 +460,7 @@ What a task's merge does with the queue:
 - **Folders**, each kind with a cap per machine:
   - pi-slots, with packages: coders, workspaces, a wave's review preparation, suite and merge, borrows; `agentSlots` of the machine file
     `~/.config/gigachad-bot/machine.yaml` (`packages/machine-settings/README.md`)
-  - reading folders, bare: reviewer, orchestrator, architect, scout, committer; `FACTORY_READING_FOLDERS`, else by
+  - reading folders, bare: reviewer, orchestrator, architect, scout; `FACTORY_READING_FOLDERS`, else by
     memory: 4, from 24 GiB 20, from 48 GiB 60
   - `factory insights` reports per role how long it waited for a folder, and whether the cap on reading folders was reached
 - **One reviewer agent per wave** in the views: all review sessions of the wave sum up in its row.
@@ -570,6 +570,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 | wave `infra` "task … lost the engine" (task `engine: …`) | the engine service, or a thread coder's Pi process, ended during its turn or took no message | see that the engine runs, `waves.retry`: each such coder goes on in its thread |
 | wave `conflict` | the factory's own tries did not settle it (two conflict tasks of its review and merge against the same target commit; those of syncs do not count), a conflicting file is protected, which no task may resolve, or its conflict task was cancelled (`waves.retry` then tries again with a new one) | merge what the block names (the target or an upstream wave's branch) in by hand in a worktree of your own, never rebase, run the gates, remove the worktree, `waves.retry` |
 | "The factory is not installed (… Export named … not found …)" | the backend cannot run the `factory` command (not on `PATH`/`AGENT_FACTORY_CLI`, or not executable) | install or link the factory release, then retry |
+| wave `infra` "its commit message: …" | the orchestrator of a goal's wave gave none that a commit can carry | `waves.retry` asks it again |
 | wave `dirty` | a gate or bringing the target in left changed or untracked files in the review worktree | `waves.add` a task that fixes the cause, `waves.retry` |
 
 ## Settings and models
@@ -721,25 +722,27 @@ thread-workspaces).
       ([reading sessions](architecture.md#reading-sessions))
   - **A deleted target branch**: sync has nothing to merge, review and merge are refused until the branch exists again. A
     session that continues after its merge goes on from the default branch then, and the user is told
-  - **A failed Merge goes to the agent**: when gates or a conflict stop the landing, the thread gets the failure text
+  - **A failed Merge goes to the agent**: when gates, a conflict or a missing commit message stop the landing, the thread gets the failure text
     unchanged; once that turn completed, the landing starts again, at most twice per merge
   - It stops with a transcript notice when the merge still fails after both fixes, the fix turn fails or is interrupted,
     the agent cannot be asked, or the merge cannot be started again
   - A landing that finds nothing to land, a moved target or git trouble ends it without a notice (nothing the agent
     could fix): only the workspace popover shows it
   - A second review or merge is refused while one is under way, the agent's fixes of a failed merge included
-- **Agreed commit message**: the agent can store the message the user agreed to in the chat
-  (`workspaces.commitMessage`, its context file says how); the landing commits exactly that, without one the factory
-  writes it
+- **Commit message**: the agent stores it once its work is ready and anew when the work changes
+  (`workspaces.commitMessage`, its context file says how); the landing commits exactly that
+  - Without a stored one the thread that did the work is asked, however long it was idle; without a valid answer Merge is
+    refused before anything is committed
+  - Who writes the messages of tasks, waves and plans: [commit messages](../packages/agent-factory/README.md#commit-messages)
 - **Changelog**: every merge the factory makes on the default branch becomes one entry, by day, titled like its commit
-  - Written by who did the work: the session's agent (`changelog` of `review_fix_merge` and `merge_now`), the coder, a
-    wave's orchestrator; the committer when no agent handed one over. Without any text the commit body stands in
+  - Written by who did the work: the session's agent (`changelog` of `review_fix_merge` and `merge_now`), the coder
+    (with `coder_done`), a wave's orchestrator. Without any text the commit body stands in
   - Always in the repository's log under `~/.pi/memory_store`, which the sidebar's changelog icon shows. Committed as
-    `CHANGELOG.md` in the landing itself only with `changelog: true` in `factory.yaml`, which also allows the extra
-    agent turns; never edit that file by hand
+    `CHANGELOG.md` in the landing itself only with `changelog: true` in `factory.yaml`; never edit that file by hand
   - A missing entry or a failed write never stops a merge. A commit made directly on the branch has no entry
-  - Asked on the side: what the agent did not hand over, message or entry, its thread is asked for through harness-bridge's
-    `handoff`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
+  - Asked on the side: what the session's agent did not store, message or entry, its thread is asked for through
+    harness-bridge's `handoff`, without a trace in its conversation. A missing entry alone is asked for only with
+    `changelog: true` and while the thread's context is cached; else the message's body stands in
 - **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for (refused while
   a fork or side question works in it), or parking, which keeps its work on its branch
 - **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the

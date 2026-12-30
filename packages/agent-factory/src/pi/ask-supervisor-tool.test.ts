@@ -78,7 +78,7 @@ async function coderInPi(isRecorded = true) {
       await emit("before_agent_start", { messageType: "user", systemPromptOptions: { sections: {} } });
       return input;
     },
-    handOver: () => callTool("coder_done", { done: "done", open_points: [] }),
+    handOver: () => callTool("coder_done", { done: "done", changes: [], open_points: [] }),
     message: (params: object) => callTool("factory_message", params),
     callTool: () => emit("tool_call", { toolName: "read", input: { path: "a.txt" } }) as Promise<{ block: boolean; terminate: boolean } | undefined>,
     stepEnd: () => boundary("turn_end", { toolResults: [{}] }),

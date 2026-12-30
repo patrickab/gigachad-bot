@@ -1,5 +1,6 @@
 /** Checks the `reads` of a start: refuses blank or repeated paths, and names the paths a commit does not hold, which count as new. */
 import type { Reads } from "agent-definitions/contracts";
+import type { CardRow } from "../base/card.ts";
 import { git, nulList } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { FactoryError } from "../base/util.ts";
@@ -14,8 +15,9 @@ export function requireReads(reads: Reads, where: string): void {
   }
 }
 
-/** How cards and answers name the paths `newPathsOf` found. */
-export const newPathsText = (newPaths: readonly string[]): string => `${newPaths.join(", ")}: do not exist yet, counted as new`;
+/** The card row naming the paths `newPathsOf` found; none when all exist. */
+export const newPathRows = (newPaths: readonly string[]): CardRow[] =>
+  newPaths.length === 0 ? [] : [{ label: "new paths", text: `${newPaths.join(", ")}: do not exist yet, counted as new` }];
 
 /** Those of `paths` that `commit` of `repo` holds neither as file nor as folder, each once, as given. Also right for paths the map leaves out. */
 export async function newPathsOf(repo: string, commit: string, paths: readonly string[]): Promise<string[]> {

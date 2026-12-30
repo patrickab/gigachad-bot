@@ -4,6 +4,7 @@
  * - Every function gives the index of directories; nothing named = the index alone
  * - One way to show what is named (`namedViews`): a directory as its reduced view and one line per own file without a
  *   view of its own beside it, a file as its reduced view; `full: true` of a `reads` entry gives the full view instead
+ * - A directory's reduced view holds its whole overview, with the version a write names
  * - `taskMap` (coder, documenter, reviewer, scout): per path of `files` its directory and, when the map holds it, the
  *   file, then the `reads`; also the repository owner's writer instructions for file notes (only the scout's context takes them)
  * - `goalMap` (orchestrator): the `reads` of the goal, without any the directories its text and findings name

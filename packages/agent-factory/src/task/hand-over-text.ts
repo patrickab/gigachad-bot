@@ -29,7 +29,7 @@ function listed(heading: string, items: readonly string[]): string[] {
 const ANSWER_WORDS: Record<FindingAnswer["answer"], string> = { fixed: "fixed", rejected: "rejected", left_open: "left open" };
 
 /** The hand-over as Markdown. What is open stands first: a reader that cuts a long text keeps its beginning. */
-export function handOverText({ done, found = [], answers = [], deviations = [], not_verified = [], open_points, findings = [], unfinished }: CoderDone): string {
+export function handOverText({ done, changes = [], found = [], answers = [], deviations = [], not_verified = [], open_points, findings = [], unfinished }: CoderDone): string {
   const openFirst = [...findings.filter(isUnsettled), ...findings.filter((finding) => !isUnsettled(finding))];
   return [
     ...listed("Open points", open_points),
@@ -39,6 +39,7 @@ export function handOverText({ done, found = [], answers = [], deviations = [], 
     ...listed("Deviations", deviations.map(({ text, reason }) => `${text}: ${reason}`)),
     ...listed("Not verified", not_verified),
     ...(done.trim() === "" ? [] : [`**Done**\n\n${done.trim()}`]),
+    ...listed("Changes", changes),
     ...listed("Found", found),
     ...listed("Answers", answers.map(({ question, answer }) => `${question}: ${answer}`)),
   ].join("\n\n");

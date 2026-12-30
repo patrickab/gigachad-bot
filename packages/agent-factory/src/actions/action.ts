@@ -9,11 +9,10 @@
  * - A `repo` param is a path inside the repository, relative to the caller's `cwd`; `primaryOf` is its primary checkout
  */
 import { basename, isAbsolute, resolve } from "node:path";
-import { reads } from "agent-definitions/contracts";
+import { COMMIT_TITLE_RULE, reads } from "agent-definitions/contracts";
 import { arr, bool, obj, oneOf, opt, type Properties, type StaticObject, str } from "harness-bridge/schema";
 import { TASK_ROLES } from "../answers.ts";
 import type { CardRow, FactoryCard } from "../base/card.ts";
-import { newPathsText } from "../agents/reads.ts";
 import type { ActionName } from "./namespaces.ts";
 import type { Cause } from "../notify/decisions.ts";
 import { primaryCheckout } from "../base/git.ts";
@@ -121,7 +120,7 @@ export const PARAM_DESCRIPTIONS: Readonly<Record<string, string>> = {
   tag: "A tag: segments of A-Z a-z 0-9 . _ @ + - joined by /. A tag holds the tags under it: a holds a/b, not ab. Sets a new task's or wave's tag, or filters by it",
   plan: "The plan's store: <repository's dir name>/<plan name>",
   request: "The full, self-contained text for a task's agent, or an extra instruction for a wave's reviewer",
-  title: "A short title of the task or wave",
+  title: COMMIT_TITLE_RULE,
   text: "The text the action sends or writes",
   ids: "Ids the action works on",
   wave: "The wave id or a unique prefix of it",
@@ -159,7 +158,7 @@ export const TASK_REVIEW = "true: the reviewer judges this task before it merges
 /** The fields of a wave task besides its body. */
 const WAVE_TASK_FIELDS = {
   key: str({ description: "Unique in the wave (A-Z a-z 0-9 . _ -)" }),
-  title: str({ description: "A conventional commit title" }),
+  title: str({ description: COMMIT_TITLE_RULE }),
   after: opt(arr(str(), { description: "Keys of the wave's tasks it waits for" })),
   model: opt(oneOf(WAVE_TIERS, { description: `The tier its coder runs on, one of the wave's roles.coder (default its last). ${PROMPT_CODER_TIERS}` })),
   role: opt(oneOf(TASK_ROLES, { description: "documenter for documentation, prompts, skills and pure writing; coder (default) for code" })),
@@ -176,10 +175,6 @@ const WAVE_TASK_FIELDS = {
 export const WAVE_TASK_ITEM = obj({ ...WAVE_TASK_FIELDS, ...TASK_BODY_PROPERTIES });
 export const TAG = str({ description: "A task tag: segments of A-Z a-z 0-9 . _ @ + - joined by /" });
 export const TAG_FILTER = str({ description: "Only the tasks whose tag is this one or lies under it (a holds a/b, not ab)" });
-
-/** The card row naming the paths a call gave that do not exist; none when all exist. */
-export const newPathRows = (newPaths: readonly string[]): CardRow[] =>
-  newPaths.length === 0 ? [] : [{ label: "new paths", text: newPathsText(newPaths) }];
 
 // ---- param helpers ----
 

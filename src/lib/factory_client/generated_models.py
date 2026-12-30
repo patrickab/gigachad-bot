@@ -43,8 +43,8 @@ class WorkspaceLanded(AnswerModel):
 
 class WorkspaceLandFailure(AnswerModel):
     ok: Literal[False]
-    # `failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files collide); `detail` says what and the way out.
-    reason: Literal["conflict", "gates", "empty", "moved", "failed"]
+    # `message`: no commit message is stored and no thread gave one; `failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files collide); `detail` says what and the way out.
+    reason: Literal["conflict", "gates", "message", "empty", "moved", "failed"]
     detail: str
 
 

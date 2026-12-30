@@ -4,6 +4,7 @@
  * - `git` shows the target as its readers see it, `factoryGit` as the factory's own commands do
  * - A landing is stopped at an exact point by a git hook that waits (`holdGitAt`), never by timing
  */
+import { CODER_DONE } from "agent-definitions/contracts";
 import { expect } from "bun:test";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,7 +13,7 @@ import { lockHeld, lockHolderPid } from "../base/lock.ts";
 import { readLandingIntent, readPlanState } from "../plan/plan-state.ts";
 import { isPlanLanded, landingLockPath, unfinishedLanding } from "../plan/plan-store.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { addGoal, addRecord, addsOneTask, CLOSING, isAskedForWaveTexts, isClosingAnswer, orchestratedWaveTitle, scenario, verdict, WAVE_TEXTS, waveTitled, write, type Case, type Script, type Setup } from "./scenario-kit.ts";
+import { addGoal, addRecord, addsOneTask, CLOSING, isAskedForWaveTexts, isClosingAnswer, orchestratedWaveTitle, scenario, verdict, waveTitled, write, type Case, type Script, type Setup } from "./scenario-kit.ts";
 
 /** The one file the task of a goal writes, by the goal's title; `after` holds the writing back. */
 type Changes = Record<string, { path: string; content: string; after?: () => Promise<void> }>;
@@ -20,11 +21,18 @@ type Changes = Record<string, { path: string; content: string; after?: () => Pro
 const SETUP: Setup = { afterTool: ({ role, prompt }) => (role === "orchestrator" && !isClosingAnswer(prompt) ? CLOSING : undefined) };
 const OUTSIDE = "docs: from outside";
 
+/** The texts of the wave that `prompt` asks for, its commit titled as the wave, so that the target's log tells the goals apart. */
+async function waveTexts(prompt: string): Promise<string> {
+  const tag = prompt.match(/Wave (\S+) passed its review/)![1];
+  const { fold } = (await listWaves()).find((wave) => wave.fold.tag === tag)!;
+  return JSON.stringify({ entry: "- The goal is built", summary: "The goal is built", commit: { title: fold.title, body: "The target lacked the change. The goal adds it." } });
+}
+
 /** One task per wave that makes the change of its goal; `beforeReview` holds back the approval of what `prompt` asks to review. */
 function buildsGoals(changes: Changes, beforeReview: (prompt: string) => Promise<void> = async () => {}): Script {
   return async ({ role, prompt }) => {
     if (role === "orchestrator") {
-      if (isAskedForWaveTexts(prompt)) return WAVE_TEXTS;
+      if (isAskedForWaveTexts(prompt)) return waveTexts(prompt);
       const title = orchestratedWaveTitle(prompt);
       return title === undefined ? undefined : [addsOneTask(title)];
     }
@@ -35,7 +43,7 @@ function buildsGoals(changes: Changes, beforeReview: (prompt: string) => Promise
     const change = changes[prompt.match(/BUILD (.+)/)?.[1] ?? ""];
     if (change === undefined) return undefined;
     await change.after?.();
-    return [write(change.path, change.content)];
+    return [write(change.path, change.content), { name: CODER_DONE.name, args: { done: "written", changes: [`Writes ${change.path}.`], open_points: [] } }];
   };
 }
 
@@ -44,7 +52,8 @@ async function openBrainstorm(c: Case): Promise<void> {
   await c.act("brainstorm.open");
 }
 
-const approve = (c: Case, planName: string) => addRecord(c, "plan", { plan_name: planName, approved: "yes" });
+const approve = (c: Case, planName: string) =>
+  addRecord(c, "plan", { plan_name: planName, approved: "yes", commit_title: `feat(${planName}): land the plan`, commit_body: "The target lacked the goals. The plan adds them." });
 
 /** Waits until the plan `store` landed, waking what is due as the supervisor's sweep does; answers its landing commit. */
 async function landed(c: Case, store: string): Promise<string> {
@@ -143,6 +152,11 @@ scenario(
     expect(changedLines(commitTitled(c, TOP))).toEqual(["+new top"]);
     expect(changedLines(commitTitled(c, BOTTOM))).toEqual(["+new bottom"]);
     expect(c.git("show", "main:list.txt")).toBe("new top\n1\n2\n3\n4\nnew bottom");
+    // The messages as handed over: the orchestrator's title and sentences above the coders' bullets, then the plan's own.
+    const messageOf = (commit: string) => c.git("show", "-s", "--format=%B", commit).trim();
+    const goalMessage = (title: string) => `${title}\n\nThe target lacked the change. The goal adds it.\n\n- Writes list.txt.`;
+    expect([TOP, BOTTOM].map((title) => messageOf(commitTitled(c, title)))).toEqual([TOP, BOTTOM].map(goalMessage));
+    expect(messageOf(landing)).toBe("feat(first): land the plan\n\nThe target lacked the goals. The plan adds them.");
     await expectNoFixes([TOP, BOTTOM]);
   },
   SETUP,

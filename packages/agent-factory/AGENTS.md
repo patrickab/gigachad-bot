@@ -21,7 +21,7 @@ What the factory is and how it works: `README.md`. How plans, goals, links and w
 - Nothing lands on a target but a commit that holds the target's tip and passed the gates on exactly that tree: a
   task's one commit rebased onto it, a chat's one commit, a wave's or plan's merge commit (only `workspaces.land` with
   `skipGates` lands ungated). A target only fast-forwards. No feature weakens this, and none adds a second way in
-- Whoever approves a change did not write it: the reviewer judges and may start `fix:` tasks, it never edits
+- Whoever approves a change did not write it: the reviewer judges and may start fix tasks, it never edits
 - Delivery is exactly once per event, also across restarts
 - A step that changes a worktree is all or nothing: snapshot first, restore on any failure
 - Never merge text with git's `union` driver: it keeps both versions of changed lines
@@ -104,7 +104,7 @@ Where a model, tier or thinking level is chosen or whether a stage runs is decid
 - Orchestrator thinking and model: `src/wave/orchestrator.ts` `orchestratorAgent`
 - Architect model and thinking: `src/plan/architect.ts` `architectTurnResult`
 - Reviewer and scout models: `src/wave/review-each.ts`, `src/agents/scouts.ts` `scoutAgent`
-- Committer (commit-message writer of a workspace's land): the `scout` role's tier, no setting of its own: `src/task/commit-writer.ts`; a workspace's reviewer runs on the `reviewer` tier: `src/workspace/workspace-review-runner.ts`
+- A workspace's reviewer runs on the `reviewer` tier: `src/workspace/workspace-review-runner.ts`
 - Scout tier: any caller's `mini`, `small` or `big`, without one the `scout` role's: `src/agents/scouts.ts`
 - Types of `spawn_subagent` (only `scout`) with their parameters and report: `src/agents/subagents.ts`; a new type is a new entry there, plus its role row, agent definition (`agents/<role>.md`) and protocol text
 - Whether the architect runs: `src/plan/architect.ts` `architectPending`, `startArchitect`; `src/plan/architect-runner.ts` its one turn

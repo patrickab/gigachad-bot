@@ -58,7 +58,7 @@ flowchart TB
 | Goals, the specifications of a plan | the repository's brainstorm, `<root>/<repo>/brainstorm/` |
 | Contracts, the interfaces that tasks and waves agree on | the plan's store, `<root>/<repo>/<plan>/run/contract/` |
 | Task requests | the wave's log, `wave.jsonl` in the wave's home below the plan's store |
-| Handoff notes, what a coder hands over with `coder_done`: what changed and was achieved, what later tasks should know, what became of the findings it was given, and whether it leaves something open (without open points, unfinished work or a finding not fixed it wakes the orchestrator no more once that called its plan complete). A task of an older release has only its last message, which counts as leaving something open. Whoever reviews the task's change in full gets it too, and judges by its figures whether an improvement is worth its complexity | the task's log, as `factory-hand-over` entries |
+| Handoff notes, what a coder hands over with `coder_done`: what changed and was achieved, the bullets of its [commit message](#commit-messages), what later tasks should know, what became of the findings it was given, and whether it leaves something open (without open points, unfinished work or a finding not fixed it wakes the orchestrator no more once that called its plan complete). A task of an older release has only its last message, which counts as leaving something open. Whoever reviews the task's change in full gets it too, and judges by its figures whether an improvement is worth its complexity | the task's log, as `factory-hand-over` entries |
 
 **A wave is its finished tasks together.** Coders execute them in parallel. The result is reviewed and tested as a whole, fixed until it passes, then merged. How many fixes the factory tries by itself, and who decides then: [planning](.docs/planning.md#a-wave-from-start-to-merge).
 
@@ -106,7 +106,7 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 | **release** | The factory's code as one landed commit; `bun run promote` makes it current, `bun run rollback` the previous. Which one a chat, wave or task runs on: "Releases in use" |
 | **workspace** | A chat's central branch and central worktree, in which outside agents edit directly ([Workspaces](.docs/central-worktree.md#workspaces)) |
 | **pi-slot** | A folder with installed packages, held by a coder or documenter, a workspace, a wave's review preparation, suite and merge (given back while it is reviewed), or a borrow. Cap: `agentSlots` of the machine file ("Core budget") |
-| **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, scout, reviewer and committer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
+| **reading folder** | A bare worktree at one commit, nothing installed, for orchestrator, architect, scout and reviewer; never takes or waits for a pi-slot. Cap: `FACTORY_READING_FOLDERS`, else by memory (4, from 24 GiB 20, from 48 GiB 60); `insights` reports the waits for a folder per role |
 | **borrow** | `factory borrow -- <command>`: how a reading role runs a test: in a pi-slot at its HEAD commit, held only for the command, which also books cores as a `probe`. `factory slot [--use check\|suite\|probe\|measurement] -- <command>` books cores alone (default `probe`) and runs in the caller's folder |
 | **central branch** | Forks from a target (the repository's target branch or another central branch), collects work, is kept up with the target and lands on it as a whole: a plan, a wave and a workspace each have one. [How the three differ](.docs/central-worktree.md#what-plans-waves-and-workspaces-differ-in) |
 | **central worktree** | The folder where a central branch is checked out: a plan's lies outside the pi-slots, a workspace's is its `path`, shared by all sessions working in it; a wave has none |
@@ -126,6 +126,33 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 - A central worktree is never merged or deleted while an agent works in it. Plans and waves keep this by design: each of their agents works in a pi-slot or reading folder of its own, at a detached commit or on a task branch, never in the plan's central worktree; a wave has none
 - Uncommitted changes in a central worktree are never deleted: a workspace's `release` commits them, and starting a plan whose name still has an old central worktree with such changes is refused, naming that worktree
 - Interrupted work is retried once, then goes to the supervisor
+
+## Commit messages
+
+Whoever knows why a change was made hands its message over with their work. The factory builds a commit's text from those stored records and asks no other agent to describe a diff.
+
+| Commit | Written by, and when | Text |
+|---|---|---|
+| a task's | its coder, with each `coder_done` that ends a round | the task's title, then one bullet per change (`changes`); the last accepted hand-over with `changes` counts |
+| a goal's wave | its orchestrator, once the wave passed its review; asked again after a further task that changes what the wave does, and while it has given none | the orchestrator's title and 2 to 5 sentences, then the bullets of the done tasks in merge order, without conflict tasks |
+| a wave without a goal | nobody further | the wave's title, then the same bullets |
+| a plan's | the architect with `architect_done`; a supervisor writes or replaces it with `brainstorm.call` (the plan record's `commit_title` and `commit_body`), also after the start; the last write holds | title and 2 to 5 sentences, the same in each repository of the plan |
+| a chat's | the workspace's agent with `workspaces.commitMessage`, before the landing; else its thread is asked at the landing | as stored ([workspaces](.docs/central-worktree.md#workspaces)) |
+
+- **Titles**: what makes a commit title is told to every writer by `COMMIT_TITLE_RULE` (`agents/contracts/commit-message.ts`)
+  - `waves.start`, `waves.add`, `tasks.update` and `tasks.start` refuse a task title that is none. A goal wave's title becomes no commit and needs the conventional form only
+  - The factory's own tasks (review findings, conflicts, a red full run) have a plain display name: their coder gives `title`, which then becomes the task's title. A further run of a merged task gives one too, and the task keeps its first
+- **A hand-over is refused**, naming the field, for:
+  - `changes` missing from a round that ends the work (`[]`: nothing changed; a round stopped at the output limit needs none)
+  - with changes: no `title` where the task's title cannot serve, or no `changelog` for a task outside a wave in a repository that keeps one
+  - in the title, bullets or sentences: a factory ID or trailer (record IDs such as `plan-12`, UUIDs, `wave`, `task` or the like with an ID or tag, a review round), or a title or body over its limits
+  - a goal's or plan's body that is empty or holds a bullet line
+- **A coder that hands over nothing**: the commit is the task's title alone
+- **A missing message** stops a landing before anything moves
+  - A goal's wave blocks (`infra`, "its commit message"): `waves.retry` asks its orchestrator again
+  - A plan's landing is refused and its supervisor told once how to write it; that write lets the plan land by itself
+  - A wave that has merged is never refused one: without a stored one, as after an earlier release, it has its own title
+- Titles that an earlier release recorded are taken as they stand
 
 ## Lifecycles
 
@@ -238,13 +265,13 @@ ln -s ~/.pi/agent/factory/releases/current/src/cli.ts ~/.local/bin/factory
 
 ## Agents are engine threads
 
-Every coder, documenter, reviewer, orchestrator, architect, scout and committer is a thread of the Pi engine. It is created hidden, so lists of the owner's sessions leave it out. Compared with your own Pi in a terminal, such a thread has:
+Every coder, documenter, reviewer, orchestrator, architect and scout is a thread of the Pi engine. It is created hidden, so lists of the owner's sessions leave it out. Compared with your own Pi in a terminal, such a thread has:
 
 - the factory's composed system prompt, not Pi's default one, and no place file, chat extensions, user skills or `AGENTS.md` of yours
 - the extensions and tools of `agents.yaml` and its role; of the `builtin:` extensions only codemode, so no `tool_search`
 - a `factory` tool answer above 20 KB with its middle removed and the full text in a file the result names
 - as a reviewer, a fresh thread for every review, with earlier verdicts as text
-- in every role but the committer, and in every scout but one that judges findings, the tool `report_finding`: what the agent noticed goes, with its task, wave, plan and commit, to the repository's exploration `<repository>/explorations/reported`. Its categories are those of the launch (`categories_findings`)
+- in every role, a scout that judges findings excepted, the tool `report_finding`: what the agent noticed goes, with its task, wave, plan and commit, to the repository's exploration `<repository>/explorations/reported`. Its categories are those of the launch (`categories_findings`)
 
 A task whose thread is gone, or that ran before threads existed, goes on in a new thread, whose first message holds its request and then the message at hand.
 
@@ -302,7 +329,7 @@ A task whose thread is gone, or that ran before threads existed, goes on in a ne
 - `machine`, per machine in the window `from`/`to` (default: the wave's time, else the last 7 days): usage per command, role, task and wave, stalled shares, pressure over time, the sampler's own CPU
   - A gate step that ran only a change's own tests is a command of its own, `FACTORY_OWN_TESTS=1 <command>`, here and in the plan report
 - `summary`, over all waves only: what stands out in the last 7 days against the 28 before, in words, by the fixed rules of `src/stats/insights-summary.ts`; it states comparisons, never causes
-- `handOvers`, per role and path (a tool call; a JSON text for a coder's commit message and in older facts): the turns that expected or allowed a hand-over and what went wrong with them; null when unknown, agents of no wave count over all waves only
+- `handOvers`, per role and path (a tool call; a JSON text only in facts of earlier releases): the turns that expected or allowed a hand-over and what went wrong with them; null when unknown, agents of no wave count over all waves only
 - `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
 - `measures`, per wave of the scope: time from its orchestrator's start to its merge, with and without waiting for earlier waves, its releases and coder models, cost, wake-ups by reason and reviews by scope
 - `comparison`, only with `split` (a time or a factory release) and over all waves: these figures of the merged waves before and after it, per set of coder models; waves on both sides are left out

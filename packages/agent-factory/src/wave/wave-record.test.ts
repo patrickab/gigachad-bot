@@ -291,4 +291,6 @@ test("a wave's changelog entry is its orchestrator's; an empty one falls back to
   };
   expect((await landing("- you can press it")).text).toBe("- you can press it");
   expect((await landing("")).text).toContain(spec("a").title);
+  const { id } = await read([{ at: "t1", kind: "changelog", text: "", commit: { title: "feat: b", body: "B is there." } }], { goal: "G" });
+  expect(waveLanding(await readWave(id)).title).toBe("feat: b");
 });

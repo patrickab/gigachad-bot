@@ -9,7 +9,8 @@
  * - A scout starts no scout: its id is in `AGENT_VALUE.scoutId`, where the command line puts it for a scout on Pi (`cli.ts`)
  */
 import { bool, opt, str } from "harness-bridge/schema";
-import { action, namespace, newPathRows, primaryOf, repoPath, type ActionContext } from "./action.ts";
+import { action, namespace, primaryOf, repoPath, type ActionContext } from "./action.ts";
+import { newPathRows } from "../agents/reads.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { FactoryCard } from "../base/card.ts";
 import { notice, scoutCard, scoutEndTitle } from "../views/cards.ts";

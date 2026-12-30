@@ -13,7 +13,7 @@
 import { isRejecting, SUBMIT_VERDICT, type EarlierFinding, type Finding, type FindingToSettle, type SubmitVerdict } from "agent-definitions/contracts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { git, patchSections, type TaskDiff } from "../base/git.ts";
+import { git, type TaskDiff } from "../base/git.ts";
 import type { Exec } from "../base/run.ts";
 import { isAssistantEnd } from "../base/pi-events.ts";
 import { checkOf, type HandOverId } from "../agents/hand-over.ts";
@@ -24,48 +24,6 @@ import { addUsage, FactoryError, NO_USAGE, piUsage } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { diffPage } from "./diff-pages.ts";
 import { acceptedFindingId, findingIdFaults, findingsToSettle, KEPT_SEVERITY } from "./findings.ts";
-
-const PATHS_MAX = 500;
-
-/**
- * The patch as the committer's prompt holds it: every changed path first, then the patch cut at `maxChars`.
- * - The header list survives any cut, capped at `PATHS_MAX`
- * - A cut adds a marker naming, uncapped, the file the cut falls in (its left-out and total lines) and every later
- *   file with its section's line count, so its reader knows exactly what it has not seen
- */
-export function reviewPatch(diff: Pick<TaskDiff, "paths" | "patch">, maxChars: number): string {
-  const listed = diff.paths.slice(0, PATHS_MAX).map((path) => `- ${path}`);
-  if (diff.paths.length > PATHS_MAX) listed.push(`- and ${diff.paths.length - PATHS_MAX} more`);
-  const header = `Changed files (${diff.paths.length}):\n${listed.join("\n")}\n\n`;
-  if (diff.patch.length <= maxChars) return header + diff.patch;
-  return `${header}${diff.patch.slice(0, maxChars)}\n\n${cutMarker(diff.patch, maxChars)}`;
-}
-
-function lineCount(text: string): number {
-  return text.endsWith("\n") ? text.split("\n").length - 1 : text.split("\n").length;
-}
-
-/** The marker after a patch cut at `maxChars`: what of the cut section and which later sections are left out. */
-function cutMarker(patch: string, maxChars: number): string {
-  const leftOut: string[] = [];
-  let sectionStart = 0;
-  for (const section of patchSections(patch)) {
-    const sectionEnd = sectionStart + section.text.length;
-    const totalLines = lineCount(section.text);
-    if (sectionStart >= maxChars) {
-      leftOut.push(`- ${section.path} (${totalLines} lines)`);
-    } else if (sectionEnd > maxChars) {
-      const completeLinesShown = section.text.slice(0, maxChars - sectionStart).split("\n").length - 1;
-      leftOut.push(`- ${section.path} (${totalLines - completeLinesShown} of its ${totalLines} lines not shown)`);
-    }
-    sectionStart = sectionEnd;
-  }
-  return (
-    `[PATCH TRUNCATED: ${patch.length - maxChars} more characters not shown.]\n` +
-    `Left out of the patch:\n${leftOut.join("\n")}\n` +
-    `Read these files in the worktree.\n`
-  );
-}
 
 /** `read_diff`'s text of the diff file `json` (`{paths, patch}`): one part of it (`diffPage`), of only `paths` when given. */
 export function readDiffText(json: string, paths?: readonly string[], part?: number): string {
@@ -134,7 +92,7 @@ function uiCheckOf({ check, result, screenshot, detail }: SubmittedUiCheck): UiC
 }
 
 /** The usage of every assistant message of a run. */
-export function runUsage(run: RoleRun): Usage {
+function runUsage(run: RoleRun): Usage {
   return run.events.filter(isAssistantEnd).reduce<Usage>((sum, event) => addUsage(sum, piUsage((event.message as { usage?: unknown }).usage)), NO_USAGE);
 }
 

@@ -19,7 +19,7 @@
  */
 import type { WorkspaceState, WorkspaceSync } from "../answers.ts";
 import { git, isAncestor } from "../base/git.ts";
-import { runCommand } from "../base/run.ts";
+import { LANDED_HISTORY_MERGE, runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
 import { affectedFiles, changedFiles, commitConflicts, markedFiles, syncCentral, syncMessage, targetMoved, tipOf, touchedFiles, type CentralSync, type SyncHooks } from "../central-worktree/central.ts";
@@ -124,7 +124,7 @@ async function hasStagedChanges(path: string): Promise<boolean> {
 }
 
 function conflictText({ files, target }: NonNullable<WorkspaceRecord["conflict"]>): string {
-  return `\`${target}\` moved, and this worktree conflicts with it in ${files.map((file) => `\`${file}\``).join(", ")}. Resolve this first, keeping what both sides intended, and commit, then go on with your work. Without conflict markers in these files: commit your work, run \`git merge ${target}\` and resolve what it reports. If the two sides contradict each other, ask the user.`;
+  return `\`${target}\` moved, and this worktree conflicts with it in ${files.map((file) => `\`${file}\``).join(", ")}. Resolve this first, keeping what both sides intended, and commit, then go on with your work. Without conflict markers in these files: commit your work, run \`${LANDED_HISTORY_MERGE} ${target}\` and resolve what it reports. If the two sides contradict each other, ask the user.`;
 }
 
 /** The branch lacks `commit` (null: the target's tip), or a recorded conflict may be resolved; false without the target branch. */

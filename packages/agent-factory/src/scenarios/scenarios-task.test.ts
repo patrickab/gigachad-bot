@@ -2,8 +2,8 @@
 import { expect } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { CODER_DONE } from "agent-definitions/contracts";
 import { callAction } from "../core.ts";
-import { COMMIT_MESSAGE_QUESTION } from "../task/commitmsg.ts";
 import { askSupervisor, bash, events, isPoolMessage, scenario, write, writesNamed, type Script } from "./scenario-kit.ts";
 
 scenario(
@@ -76,8 +76,12 @@ scenario(
 );
 
 scenario(
-  "S8 a message to a done task outside a wave: a new run on the target's tip merges again under the coder's title, the view sums both runs",
-  ({ prompt }) => (prompt.includes(COMMIT_MESSAGE_QUESTION) ? JSON.stringify({ title: "feat: add c", body: "- c.txt" }) : [write(prompt.includes("FOLLOW-C") ? "c.txt" : "b.txt", "x\n")]),
+  "S8 a message to a done task outside a wave: a new run on the target's tip merges again under the coder's title, each commit holds its coder's bullets, the view sums both runs",
+  ({ prompt }) => {
+    const handOver = (message: object) => ({ name: CODER_DONE.name, args: { done: "written", open_points: [], ...message } });
+    if (prompt.includes("FOLLOW-C")) return [write("c.txt", "x\n"), handOver({ title: "feat: add c", changes: ["c.txt is new", "b.txt stays"] })];
+    return [write("b.txt", "x\n"), handOver({ changes: ["b.txt is new"] })];
+  },
   async (c) => {
     const task = await c.act("tasks.start", { title: "feat: add b", request: "add b.txt" });
     await c.wait({ ids: [task.id] });
@@ -92,6 +96,8 @@ scenario(
     const done = await c.act("tasks.get", { id: task.id });
     expect([done.state, done.round]).toEqual(["done", 2]);
     expect(c.git("log", "--format=%s", "main")).toBe("feat: add c\nchore: add d\nfeat: add b\ninit");
+    expect(c.git("log", "-1", "--format=%B", "main")).toBe("feat: add c\n\n- c.txt is new\n- b.txt stays");
+    expect(c.git("log", "-1", "--format=%B", "main~2")).toBe("feat: add b\n\n- b.txt is new");
     expect(done.usage.cost).toBeGreaterThan(first.usage.cost);
   },
 );

@@ -39,7 +39,6 @@ export const PROMPT_CODER = protocolText("coder");
 export const PROMPT_FAST_LANE = protocolText("fast-lane");
 export const PROMPT_REVIEWER = protocolText("reviewer");
 export const PROMPT_ARCHITECT = protocolText("architect");
-export const PROMPT_COMMITTER = protocolText("committer");
 export const PROMPT_SCOUT = protocolText("scout");
 /** For a scout that may write the map. */
 export const PROMPT_SCOUT_NOTES = protocolText("scout-notes");

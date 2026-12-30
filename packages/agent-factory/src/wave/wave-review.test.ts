@@ -14,7 +14,8 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
-import { landingCommitPath, waveCommitsRef } from "./wave-review.ts";
+import { landingCommitPath, waveCommitMessage, waveCommitsRef } from "./wave-review.ts";
+import { readLandedCommit } from "../base/landed-commits.ts";
 import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, declaration, eachWave, expectLandedAsOne, forgetLanding, getWave, goalWave, REVIEWER, sessionPath, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { handOverEntry } from "../task/core-test-kit.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
@@ -529,7 +530,7 @@ describe("the wave runner", () => {
     await runWave(WAVE());
     const wave = await getWave();
     expect([wave.stage, wave.reviews]).toEqual(["merged", []]);
-    expect(git(repo, "log", "-1", "--format=%b", "main")).toBe("- feat: add b");
+    expect(git(repo, "log", "-1", "--format=%b", "main")).toBe("- feat: Task a");
     expect((await lookPiSlots()).slots).toHaveLength(1);
   }, 30_000);
 
@@ -559,6 +560,95 @@ describe("the wave runner", () => {
     }
   });
 
+});
+
+describe("the message of the commit a wave leaves", () => {
+  const COMMIT = { title: "feat(app): b and c are there", body: "The app lacked b and c. It has both now." };
+  const messageOf = (repo: string) => git(repo, "show", "-s", "--format=%B", "main");
+
+  /** Task `key` handed its `changes` over and merged at `mergedAt`. */
+  function handOverChanges(key: string, mergedAt: string, ...changes: string[]): void {
+    const merged = { type: "custom", customType: "factory-state", timestamp: mergedAt, data: { state: "done", round: 1, reason: "r" } };
+    const entries = [handOverEntry({ changes: ["an earlier list"] }), handOverEntry({ changes }), handOverEntry({ done: "no list" }), merged];
+    appendFileSync(sessionPath(key), entries.map((entry) => `${JSON.stringify(entry)}\n`).join(""));
+  }
+
+  /** Task b merged before a; both name one change alike. */
+  function handOverBoth(): void {
+    handOverChanges("a", "2026-01-01T00:02:00.000Z", "shared: one change", "app: b is new");
+    handOverChanges("b", "2026-01-01T00:01:00.000Z", "app: c is new", "shared: one change");
+  }
+  const BULLETS = "- app: c is new\n- shared: one change\n- app: b is new";
+
+  /** The approved wave of a plan with a goal, about to merge; `commit`: its orchestrator's message. */
+  async function mergingGoalWave(commit?: typeof COMMIT): Promise<string> {
+    const repo = await waveRepo(undefined, "done", {}, "plan-store", "deliver b and c");
+    await approveBranch(repo);
+    await appendWaveEvent(WAVE(), { kind: "orchestrated", summary: "s", goal: "deliver b and c", plan_complete: true });
+    if (commit !== undefined) await appendWaveEvent(WAVE(), { kind: "changelog", text: "", commit });
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "merging", reason: null });
+    return repo;
+  }
+
+  test("of a wave with a goal is its orchestrator's title and sentences, then its coders' changes in merge order without a conflict task's", async () => {
+    const repo = await mergingGoalWave(COMMIT);
+    handOverBoth();
+    const conflictTask = taskRecord(repo, "conflict-1", 3);
+    const tip = git(repo, "rev-parse", "main");
+    await appendWaveEvent(WAVE(), { kind: "conflict", phase: "merge", key: "conflict-1", head: tip, onto: tip, files: ["b.txt"], from: { kind: "target" } });
+    await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [{ key: "conflict-1", title: "fix: resolve", request: "r", after: [], id: conflictTask.id }] });
+    await writeTask(conflictTask);
+    setState("conflict-1", "done");
+    await appendWaveEvent(WAVE(), { kind: "task", key: "conflict-1", taskId: conflictTask.id, sessionId: conflictTask.sessionId });
+    await runWave(WAVE());
+    expect((await getWave()).stage).toBe("merged");
+    expect(messageOf(repo)).toBe(`${COMMIT.title}\n\n${COMMIT.body}\n\n${BULLETS}`);
+    // A plan's wave is recorded by its plan's landing only.
+    expect(await readLandedCommit(repo, git(repo, "rev-parse", "main"))).toBeNull();
+  }, 30_000);
+
+  test("of a wave without a goal is its title and its coders' changes", async () => {
+    const repo = await waveRepo();
+    handOverBoth();
+    await approveBranch(repo);
+    await runWave(WAVE());
+    expect(messageOf(repo)).toBe(`feat: Wave one\n\n${BULLETS}`);
+  }, 30_000);
+
+  test("holds a wave with a goal back while it is missing; the wave lands after waves.retry", async () => {
+    const repo = await mergingGoalWave();
+    process.env.FAKE_ORCHESTRATION = "[null]";
+    await runWave(WAVE());
+    const blocked = await getWave();
+    expect([blocked.stage, blocked.detail]).toEqual(["blocked", expect.stringContaining("waves.retry")]);
+    expect(git(repo, "log", "--format=%s", "main")).toBe("init");
+    await expect(waveCommitMessage((await readWave(WAVE())).fold)).rejects.toMatchObject({ code: "refused" });
+
+    process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "", commit: COMMIT });
+    await callAction("waves.retry", { id: WAVE() });
+    // The retry starts the runner: a second one beside it would collide on the review folder.
+    await runners.ended();
+    expect((await getWave()).stage).toBe("merged");
+    expect(messageOf(repo)).toStartWith(COMMIT.title);
+  }, 30_000);
+
+  test("tells the landing of a wave with a goal and no commits of its own: a runner that finds it lands nothing again", async () => {
+    const repo = await mergingGoalWave(COMMIT);
+    git(repo, "update-ref", `refs/heads/${BRANCH}`, git(repo, "rev-parse", "main"));
+    await runWave(WAVE());
+    const landed = git(repo, "rev-parse", "main");
+    expect(messageOf(repo)).toStartWith(COMMIT.title);
+    forgetLanding();
+    await runWave(WAVE());
+    expect([git(repo, "rev-parse", "main"), (await getWave()).merge?.to]).toEqual([landed, landed]);
+  }, 30_000);
+
+  test("of a merged wave with a goal that stored neither a message nor changes is its title and its tasks' titles", async () => {
+    await waveRepo(undefined, "done", {}, "plan-store", "deliver b and c");
+    await appendWaveEvent(WAVE(), { kind: "stage", stage: "merged", reason: null });
+    const { fold } = await readWave(WAVE());
+    expect(await waveCommitMessage(fold)).toEqual({ title: "feat: Wave one", body: "- feat: Task a\n- feat: Task b" });
+  });
 });
 
 /** The wave's closing minors task `m`, done. */
@@ -876,18 +966,30 @@ test("a merge whose earlier landing cannot be looked up does not land a second t
   forgetLanding();
   const landed = git(repo, "rev-parse", "main");
   git(repo, "branch", BRANCH, waveCommitsRef({ id: WAVE(), tag: TAG }));
-  writeFileSync(landingCommitPath(WAVE()), "d".repeat(40));
+  // Without its target branch git cannot tell whether the landing reached it.
+  git(repo, "branch", "-m", "main", "moved");
 
   await runWave(WAVE());
+  git(repo, "branch", "-m", "moved", "main");
 
   const blocked = await getWave();
   expect([blocked.stage, blocked.reason, blocked.detail]).toEqual(["blocked", "infra", expect.stringContaining("earlier landing")]);
   expect(git(repo, "rev-parse", "main")).toBe(landed);
 
-  writeFileSync(landingCommitPath(WAVE()), landed);
   await callAction("waves.retry", { id: WAVE() });
   await until(async () => (await getWave()).stage === "merged", 20_000);
   expect(git(repo, "rev-parse", "main")).toBe(landed);
+  expectLandedAsOne(repo, "init");
+}, 30_000);
+
+test("a recorded landing commit the repository no longer holds is no earlier landing: the wave lands", async () => {
+  const repo = await waveRepo();
+  await approveBranch(repo);
+  writeFileSync(landingCommitPath(WAVE()), "d".repeat(40));
+
+  await runWave(WAVE());
+
+  expect((await getWave()).stage).toBe("merged");
   expectLandedAsOne(repo, "init");
 }, 30_000);
 

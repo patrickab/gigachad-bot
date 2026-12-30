@@ -256,6 +256,7 @@ describe("NewSession", () => {
   it.each([
     ["is no commit subject", "tidy up\n\nfix: the sidebar"],
     ["is none any more once cut to a title", `fix: ${"x".repeat(80)}`],
+    ["holds an ID of the factory", "fix: what plan-12 left open"],
   ])("starts no task and keeps the draft when the first line %s", async (_case, request) => {
     await open("/m/new")
     fireEvent.click(screen.getByText("Factory task"))
@@ -264,7 +265,7 @@ describe("NewSession", () => {
     const image = new File(["x"], "sidebar.png", { type: "image/png" })
     fireEvent.change(screen.getByLabelText("Files to attach"), { target: { files: [image] } })
     press("Send")
-    await screen.findByText(/feat: add dark mode/)
+    await screen.findByText(/To start, /)
     expect(field().value).toBe(request)
     expect(screen.getByRole("button", { name: "Remove sidebar.png" })).toBeInTheDocument()
     expect(backend.uploadFactoryImage).not.toHaveBeenCalled()

@@ -13,7 +13,8 @@
  * - A sandbox resumes and wakes none of these
  * - What is due is read from the plans' standing (`plan-standing.ts`), in the current release (`startInRelease`)
  * - A plan whose architect ended failed is not due: a repeated turn would cost money without end. Nor is a finished plan
- *   whose landing failed since its last wave ended woken
+ *   whose landing failed since its last wave ended woken, or whose supervisor was told that it has no commit message until
+ *   one is written
  * - A plan refused its start has no wave to note on: the note goes to a wave of a plan its goals link to, and is left out
  *   without one
  */
@@ -37,9 +38,9 @@ import { goalsGoneFromPlan } from "../wave/wave-queue.ts";
 import { waveFinal, type FoldedWave } from "../wave/wave-record.ts";
 import { listWaves, liveWaveRunners, pokeWave } from "../wave/wave-store.ts";
 import { architectJob, cutOffTurns } from "./architect.ts";
-import { findBrainstorm, lookBrainstorm, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
+import { findBrainstorm, landingCommitOf, lookBrainstorm, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
-import { isLandingFailureNoted, noteFailureOnce } from "./plan-notes.ts";
+import { isLandingFailureNoted, isNoted, missingMessageText, noteFailureOnce } from "./plan-notes.ts";
 import { hasDeclarableGoal, planStandings, planStoreWaves, standingLandingFailure, type PlanStanding } from "./plan-standing.ts";
 import { readPlanState } from "./plan-state.ts";
 import { isPlanBuilt, landingLockPath, lastEndedWave, unfinishedLanding } from "./plan-store.ts";
@@ -147,13 +148,13 @@ async function isLandingInterrupted(store: string): Promise<boolean> {
   return !(await lockHeld(landingLockPath(store)));
 }
 
-/** Whether the plan could land, its landing did not fail since its last wave ended, and no process works on it. */
+/** Whether the plan could land, its landing neither failed since its last wave ended nor waits for a commit message, and no process works on it. */
 async function isLeftUnlanded(plan: JudgedPlan, waves: FoldedWave[]): Promise<boolean> {
   if (plan.standing.state !== "running" || !isPlanBuilt(waves, plan.specificationIds)) return false;
   const stores = storesOfPlan(plan.record);
   const states = (await Promise.all(stores.map(readPlanState))).filter((state) => state !== null);
   const hasFailed = standingLandingFailure(states, waves) !== undefined || (await isFailureNotedSinceEnd(plan, waves));
-  if (hasFailed) return false;
+  if (hasFailed || (await isAwaitingMessage(plan, waves))) return false;
   const areLanding = await Promise.all(stores.map((store) => lockHeld(landingLockPath(store))));
   const runners = await Promise.all(waves.map((wave) => liveWaveRunners(wave.declaration.id)));
   const isWorkedOn = areLanding.includes(true) || runners.flat().length > 0;
@@ -168,6 +169,13 @@ async function isFailureNotedSinceEnd({ record }: JudgedPlan, waves: FoldedWave[
   const lastEndedAt = lastEndedWave(waves)?.fold.spent.since ?? "";
   const wavesWithEvents = await listWaves({ ids: waves.map((wave) => wave.declaration.id) });
   return isLandingFailureNoted(String(record.plan_name), wavesWithEvents, lastEndedAt);
+}
+
+/** Whether the plan's supervisor was told that it has no commit message, and none was written since. */
+async function isAwaitingMessage({ record }: JudgedPlan, waves: FoldedWave[]): Promise<boolean> {
+  if (landingCommitOf(record) !== null) return false;
+  const wavesWithEvents = await listWaves({ ids: waves.map((wave) => wave.declaration.id) });
+  return isNoted(wavesWithEvents, { by: "plan_failed", beginning: missingMessageText(String(record.plan_name), record.id) });
 }
 
 /** Whether a gate proof of one of the plans' central branches runs: its runner wakes the plan when it ends. */

@@ -118,7 +118,7 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 | You plan the wave, also after its goal changed | `orchestration_done` |
 | A ruling on a blocked task or a rejected wave | `orchestration_done` |
 | A ruling on disputed findings | `rule_on_findings`, no other hand-over |
-| The changelog entry of the reviewed wave | `wave_changelog`, no other tool |
+| The commit message and changelog entry of the reviewed wave | `wave_changelog`, no other tool |
 | Any other: messages, answers, handoffs, syncs, a standstill | `orchestration_done` when the turn changed the plan or whether it is complete, else no call |
 
 - Tasks whose dependencies are met start without waiting for your closing
