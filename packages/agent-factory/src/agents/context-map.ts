@@ -10,6 +10,7 @@
  * - `wholeMap` (architect): the reduced view of every directory, without lines for files
  * - `goalNamesMapDirectory`: whether a goal names any directory, Constraints included; the orchestrator's model tier depends on it
  * - `agentMapView` (`map.agentView`): every part a role's launch may hold, rendered as above, with token estimates
+ * - `taskMap` and `goalMap` show the short view of what does not fit a ceiling, and say how many they shortened
  * - All read the map at `commit`, else at HEAD of the folder. A path of `reads` that commit lacks is named as not existing yet
  * - A map or instructions that cannot be read never fail a launch: the part names the error
  */
@@ -27,6 +28,7 @@ import {
   repoStoreName,
   type DirectoriesRead,
   type DirectoryPath,
+  type MapDetail,
   type MapViewEntry,
   type MapViewRequest,
   type StoreOptions,
@@ -44,6 +46,8 @@ export type MapContext = { inputs: Partial<Record<ContextInput, string>>; delive
 const ROOT_DIRECTORY: DirectoryPath = "";
 /** The most the views of a goal with findings take together. */
 const FINDING_VIEWS_MAX_TOKENS = 6000;
+/** The most the index and the named views of a brief take before views are shortened: a diff of hundreds of files must leave room for the work. */
+const BRIEF_MAP_MAX_TOKENS = 150_000;
 
 /** `finding-7`, or `findings` before a list of numbers on its line, such as `for this goal: 1 2 and 3`; no ranges. */
 const FINDING_REFERENCE = /\bfinding-(\d+)|\bfindings?(?=[\s:])(?:[^\d\n.;]*:)?[ \t]*(\d+(?:[ \t,]+(?:and[ \t]+)?\d+)*)(?!\d|-\d)/gi;
@@ -85,37 +89,96 @@ function eachPathOnce(requests: readonly MapViewRequest[]): MapViewRequest[] {
   return [...requestOf.values()];
 }
 
-/** The views of `requests`, each path once; a reduced directory lists its own files that have no view here. */
-async function namedViews(dir: string, requests: readonly MapViewRequest[], options: MapReadOptions): Promise<MapViewEntry[]> {
+/** A view a brief names, as asked for (`isFull`: not reduced) and as the short view it has above the ceiling. */
+type NamedView = { view: MapViewEntry; shortView: MapViewEntry; isFull: boolean };
+
+/** A view as a brief shows it. */
+type ShownView = { entry: MapViewEntry; level: MapDetail };
+
+/** The views of `requests`, each path once. */
+async function namedViews(dir: string, requests: readonly MapViewRequest[], options: MapReadOptions): Promise<NamedView[]> {
   const named = eachPathOnce(requests);
   if (named.length === 0) return [];
-  const reducedDirectories = named.filter(({ kind, detail }) => kind === "directory" && detail === "reduced");
-  const entries = await readMapViews(dir, [...named, ...reducedDirectories.map((request) => ({ ...request, detail: "short" as const }))], options);
-  const views = entries.slice(0, named.length);
-  const ownFilesOf = new Map(entries.slice(named.length).flatMap((entry) => (entry.kind === "directory" ? [[entry.path, entry.files ?? []] as const] : [])));
+  const entries = await readMapViews(dir, [...named, ...named.map((request) => ({ ...request, detail: "short" as const }))], options);
+  return named.map(({ detail }, index) => ({ view: entries[index]!, shortView: entries[named.length + index]!, isFull: detail === "full" }));
+}
 
-  const viewedFiles = new Set(views.filter(({ kind }) => kind === "file").map(({ path }) => path));
-  return views.map((view) => {
-    const ownFiles = ownFilesOf.get(view.path);
-    if (view.kind !== "directory" || ownFiles === undefined) return view;
-    return { ...view, files: ownFiles.filter(({ path }) => !viewedFiles.has(path)) };
+const viewedFilesOf = (named: readonly NamedView[]): Set<string> => new Set(named.flatMap(({ view }) => (view.kind === "file" ? [view.path] : [])));
+
+/** `entry`, the view or short view of a directory, with a line per own file outside `viewedFiles`; a full view lists all itself. */
+function withFileLines(entry: MapViewEntry, { shortView }: NamedView, viewedFiles: ReadonlySet<string>): MapViewEntry {
+  if (entry.kind !== "directory" || entry.full !== undefined || shortView.kind !== "directory") return entry;
+  return { ...entry, files: (shortView.files ?? []).filter(({ path }) => !viewedFiles.has(path)) };
+}
+
+/** The estimated tokens of `entry` among other views, with the blank line after it. */
+const viewTokens = (entry: MapViewEntry): number => estimatedTokens(`${renderMapViews([entry])}\n`);
+
+/** How many of the leading `tokenCounts` stay within `maxTokens` together. */
+function countWithinBudget(tokenCounts: readonly number[], maxTokens: number): number {
+  let tokens = 0;
+  const firstOverBudget = tokenCounts.findIndex((count) => (tokens += count) > maxTokens);
+  return firstOverBudget === -1 ? tokenCounts.length : firstOverBudget;
+}
+
+const shortenedNote = (count: number): string =>
+  `Views of this brief's map shortened to keep it within its ceiling: ${count}. A short view is one line, for a directory also one per file; \`map_read\` gives their reduced view.`;
+
+/**
+ * The views of `named` that do not fit `BRIEF_MAP_MAX_TOKENS` beside `otherTokens` of further map text; none when all fit.
+ * Room goes to full views first, then to directories, then to files.
+ */
+function viewsAboveCeiling(named: readonly NamedView[], otherTokens: number): Set<NamedView> {
+  const viewedFiles = viewedFilesOf(named);
+  const tokensAs = (entryOf: (item: NamedView) => MapViewEntry) => (item: NamedView): number => viewTokens(withFileLines(entryOf(item), item, viewedFiles));
+  const askedTokens = tokensAs(({ view }) => view);
+  const shortTokens = tokensAs(({ shortView }) => shortView);
+  const total = (tokenCounts: readonly number[]): number => tokenCounts.reduce((sum, count) => sum + count, 0);
+  if (otherTokens + total(named.map(askedTokens)) <= BRIEF_MAP_MAX_TOKENS) return new Set();
+
+  const rank = ({ view, isFull }: NamedView): number => (isFull ? 0 : view.kind === "file" ? 2 : 1);
+  const byRank = named.toSorted((left, right) => rank(left) - rank(right));
+  const allShortTokens = otherTokens + estimatedTokens(shortenedNote(named.length)) + total(named.map(shortTokens));
+  const extraTokens = byRank.map((item) => askedTokens(item) - shortTokens(item));
+  const overBudget = byRank.slice(countWithinBudget(extraTokens, BRIEF_MAP_MAX_TOKENS - allShortTokens));
+  return new Set(overBudget.filter((item) => askedTokens(item) > shortTokens(item)));
+}
+
+/** `named` as a brief shows them; a shortened file whose directory is shown is one of that directory's lines. */
+function shownViews(named: readonly NamedView[], shortened: ReadonlySet<NamedView> = new Set()): ShownView[] {
+  const viewedFiles = viewedFilesOf(named.filter((item) => !shortened.has(item)));
+  const directories = new Set(named.flatMap(({ view }) => (view.kind === "directory" ? [view.path] : [])));
+  return named.flatMap((item): ShownView[] => {
+    const isShortened = shortened.has(item);
+    if (isShortened && item.view.kind === "file" && directories.has(parentOf(item.view.path))) return [];
+    const level = isShortened ? "short" : item.isFull ? "full" : "reduced";
+    return [{ entry: withFileLines(isShortened ? item.shortView : item.view, item, viewedFiles), level }];
   });
 }
 
-/** What a launch context delivers with `view`; only a full view holds `full`. */
-function deliveredTargets(view: MapViewEntry): MapUseTarget[] {
-  const isFull = "full" in view && view.full !== undefined;
-  return shownTargets(view, isFull ? "full" : "reduced");
+/** What a launch context delivers with a shown view: the line of a file is no delivery. */
+function deliveredTargets({ entry, level }: ShownView): MapUseTarget[] {
+  const isFileLine = level === "short" && entry.kind === "file";
+  return isFileLine ? [] : shownTargets(entry, level);
 }
 
-/** The index and `views` rendered, then a line per path of `newPathLines`, with what the views deliver. */
-function mapContext(read: DirectoriesRead, views: MapViewEntry[], newPathLines: readonly string[] = []): MapContext {
-  const mapIndex = renderRepositoryIndex(repositoryIndexOf(read, { files: false }));
-  const viewTexts = views.length === 0 ? [] : [renderMapViews(views).trimEnd()];
-  const newPathsTexts = newPathLines.length === 0 ? [] : [newPathLines.join("\n")];
-  const sections = [...viewTexts, ...newPathsTexts];
+const indexText = (read: DirectoriesRead): string => renderRepositoryIndex(repositoryIndexOf(read, { files: false }));
+
+/** The index and the views rendered, then each of `closingTexts`, with what the views deliver. */
+function mapContext(read: DirectoriesRead, shown: readonly ShownView[], closingTexts: readonly string[] = []): MapContext {
+  const mapIndex = indexText(read);
+  const viewTexts = shown.length === 0 ? [] : [renderMapViews(shown.map(({ entry }) => entry)).trimEnd()];
+  const sections = [...viewTexts, ...closingTexts.filter((text) => text !== "")];
   if (sections.length === 0) return { inputs: { mapIndex }, delivered: [] };
-  return { inputs: { mapIndex, mapViews: `${sections.join("\n\n")}\n` }, delivered: views.flatMap(deliveredTargets) };
+  return { inputs: { mapIndex, mapViews: `${sections.join("\n\n")}\n` }, delivered: shown.flatMap(deliveredTargets) };
+}
+
+/** The map context of `named` views within the ceiling, then a line per path of `newPathLines`. */
+function ceiledMapContext(read: DirectoriesRead, named: readonly NamedView[], newPathLines: readonly string[] = []): MapContext {
+  const newPathsText = newPathLines.join("\n");
+  const shortened = viewsAboveCeiling(named, estimatedTokens(indexText(read)) + estimatedTokens(newPathsText));
+  const note = shortened.size === 0 ? "" : shortenedNote(shortened.size);
+  return mapContext(read, shownViews(named, shortened), [newPathsText, note]);
 }
 
 /** A path as `files` or `reads` name it, in the tree of a commit: `path` as the map writes it, `isNew` when the tree lacks it. */
@@ -179,7 +242,7 @@ async function taskViewsMap(dir: string, files: readonly string[], reads: Reads,
       return [reducedDirectory(directory), ...(isMapFile ? [{ kind, path, detail: "reduced" as const }] : [])];
     });
     const { requests, newPathLines } = await readsRequests(dir, options.commit, reads);
-    return mapContext(read, await namedViews(dir, [...fileRequests, ...requests], options), newPathLines);
+    return ceiledMapContext(read, await namedViews(dir, [...fileRequests, ...requests], options), newPathLines);
   } catch (error) {
     return unreadableMap(error);
   }
@@ -190,7 +253,8 @@ export async function wholeMap(dir: string, commit?: string): Promise<MapContext
   try {
     const options = await mapReadOptions(dir, commit);
     const read = await readDirectories(dir, options);
-    return mapContext(read, await readMapViews(dir, directoryPathsOf(read).map(reducedDirectory), options));
+    const views = await readMapViews(dir, directoryPathsOf(read).map(reducedDirectory), options);
+    return mapContext(read, views.map((entry) => ({ entry, level: "reduced" })));
   } catch (error) {
     return unreadableMap(error);
   }
@@ -215,7 +279,7 @@ export async function agentMapView(dir: string, role: MapViewRole): Promise<MapA
     const options = await mapReadOptions(dir, undefined);
     const read = await readDirectories(dir, options);
     mapIndex = renderRepositoryIndex(repositoryIndexOf(read, { files: false }));
-    views = await namedViews(dir, directoryPathsOf(read).map(reducedDirectory), options);
+    views = shownViews(await namedViews(dir, directoryPathsOf(read).map(reducedDirectory), options)).map(({ entry }) => entry);
   } catch (error) {
     const note = `No map: it could not be read (${errorText(error)}).`;
     return { repo: dir, role, parts: [], alwaysTokens: 0, onDemandTokens: 0, totalTokens: 0, note };
@@ -282,26 +346,21 @@ function evidenceDirectories(read: DirectoriesRead, findings: readonly Finding[]
   return [...findingCounts.keys()].sort((left, right) => findingCounts.get(right)! - findingCounts.get(left)!);
 }
 
-/** The leading `views` whose estimated tokens together stay within `maxTokens`. */
-function viewsWithinBudget(views: MapViewEntry[], maxTokens: number): MapViewEntry[] {
-  let tokens = 0;
-  const firstOverBudget = views.findIndex((view) => (tokens += estimatedTokens(renderMapViews([view]))) > maxTokens);
-  return firstOverBudget === -1 ? views : views.slice(0, firstOverBudget);
-}
-
 /**
  * The views a goal without `reads` starts from.
  * - Findings named by number with file evidence: the directories named outside the Constraints sections, then those of
  *   the evidence, within a token budget
  * - Else the directories named outside Constraints, then those only named there
  */
-async function goalViews(dir: string, goal: string, read: DirectoriesRead, options: MapReadOptions): Promise<MapViewEntry[]> {
+async function goalViews(dir: string, goal: string, read: DirectoriesRead, options: MapReadOptions): Promise<NamedView[]> {
   const namedOutsideConstraints = goalDirectories(read, withoutConstraints(goal));
   const evidenced = evidenceDirectories(read, await namedFindings(goal, options.store));
   const isFromFindings = evidenced.length > 0;
   const directories = [...namedOutsideConstraints, ...(isFromFindings ? evidenced : goalDirectories(read, goal))];
   const views = await namedViews(dir, directories.map(reducedDirectory), options);
-  return isFromFindings ? viewsWithinBudget(views, FINDING_VIEWS_MAX_TOKENS) : views;
+  if (!isFromFindings) return views;
+  const tokenCounts = shownViews(views).map(({ entry }) => estimatedTokens(renderMapViews([entry])));
+  return views.slice(0, countWithinBudget(tokenCounts, FINDING_VIEWS_MAX_TOKENS));
 }
 
 /** The map of a goal: the index and the views of its `reads`, without any those `goalViews` chooses by its text. */
@@ -309,9 +368,9 @@ export async function goalMap(dir: string, goal: string, { reads = [], commit }:
   try {
     const options = await mapReadOptions(dir, commit);
     const read = await readDirectories(dir, options);
-    if (reads.length === 0) return mapContext(read, await goalViews(dir, goal, read, options));
+    if (reads.length === 0) return ceiledMapContext(read, await goalViews(dir, goal, read, options));
     const { requests, newPathLines } = await readsRequests(dir, options.commit, reads);
-    return mapContext(read, await namedViews(dir, requests, options), newPathLines);
+    return ceiledMapContext(read, await namedViews(dir, requests, options), newPathLines);
   } catch (error) {
     return unreadableMap(error);
   }

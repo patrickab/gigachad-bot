@@ -86,6 +86,23 @@ test("a named folder shows its text and one line for each own file without a vie
   expect(fileAlone.delivered).toEqual([reducedFile("src/a.ts")]);
 });
 
+test("above the ceiling, views are shortened to lines, reduced files before full ones, and the brief says how many", async () => {
+  const repo = await mapRepo();
+  commitFiles(repo, { "lib/d.ts": "/** D-HEADER */\n" });
+  // About 80,000 tokens per note: two of them are above the ceiling of 150,000
+  for (const file of ["src/a.ts", "lib/c.ts", "lib/d.ts"]) await writeFileNote(repo, file, "word ".repeat(64_000));
+
+  const map = await taskMap(repo, ["src/a.ts"], { reads: [{ path: "lib/d.ts" }, { path: "lib/c.ts", full: true }] });
+
+  const { mapIndex, mapViews } = map.inputs;
+  expect((mapIndex!.length + mapViews!.length) / 4).toBeLessThanOrEqual(150_000);
+  for (const line of ["- src/a.ts — src/a.ts in one line", "lib/d.ts [", "shortened to keep it within its ceiling: 2."]) expect(mapViews).toContain(line);
+  expect(map.delivered.map(({ path, level }) => [path, level])).toEqual([
+    ["src", "reduced"],
+    ["lib/c.ts", "full"],
+  ]);
+});
+
 test("reads with full: true alone brings interfaces, also for a path the task's files name", async () => {
   const repo = await mapRepo();
   const signature = "sharedHelper(count: number): string";

@@ -27,6 +27,8 @@ The **index**, one line per folder of the whole repository without files, is no 
 - **A named folder** is its reduced view and one line for each own file that has no view of its own in the same brief
 - **A named file** is its reduced view, nothing about its folder
 - **A path of `files`** brings the nearest folder of the map, so a folder the task creates counts as its existing parent
+- **Ceiling**: above about 150,000 tokens of index and views, the views that do not fit are short (a shortened file is a line of its folder where that is shown), and the brief says how many
+  - Room goes to `full: true` views first, then folders, then files; the architect's views and the reviewer's users and tests stand outside the ceiling
 - **Nothing named**: the index alone. A lone task (`tasks.start`) takes neither `files` nor `reads`, so its coder starts so
 - **A goal without `reads`**
   - Folders its text names, also a file's folder
