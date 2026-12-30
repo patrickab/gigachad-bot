@@ -263,7 +263,7 @@ async def report_moved_target(repo: str, target: str) -> None:
 
 def commit_message_command(workspace_id: str) -> str:
     """The shell command with which an agent stores the message its landing commits."""
-    return f'factory workspaces.commitMessage \'{{"id": "{workspace_id}", "message": "<title>\\n\\n<body>"}}\''
+    return f'factory workspaces.commitMessage \'{{"id": "{workspace_id}", "message": "<title>\\n\\n<sentences>\\n\\n<bullets>"}}\''
 
 
 @dataclass(frozen=True)

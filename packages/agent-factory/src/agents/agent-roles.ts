@@ -23,7 +23,6 @@ import {
   PROMPT_ARCHITECT,
   PROMPT_ASKING,
   PROMPT_CODER,
-  PROMPT_COMMITTER,
   PROMPT_CONTRACTS,
   PROMPT_EFFORT,
   PROMPT_EVERY_TASK,
@@ -116,14 +115,6 @@ const ORCHESTRATOR_TOOLS = {
   factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "intercom", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
   get otherTools(): string[] {
     return [...agentDefinition("orchestrator").layers.tools, ...PRUNING_TOOLS];
-  },
-} satisfies RoleTools;
-// The diff is in its prompt: it only reads, and has no shell
-const COMMITTER_TOOLS = {
-  actions: [],
-  factoryTools: ["commit_message"],
-  get otherTools(): string[] {
-    return agentDefinition("committer").layers.tools;
   },
 } satisfies RoleTools;
 const ARCHITECT_TOOLS = {
@@ -289,15 +280,15 @@ export const ROLES = {
     },
     tools: PLANNER_TOOLS,
   },
-  committer: {
-    system: [PROMPT_COMMITTER, PROMPT_HAND_OVER],
-    firstMessages: { committer: [{ input: "diff", heading: "## The change" }, { input: "instruction" }] },
-    tools: COMMITTER_TOOLS,
-  },
 } satisfies Record<string, RoleRow>;
 
 export type AgentRole = keyof typeof ROLES;
 export const AGENT_ROLES = Object.keys(ROLES) as AgentRole[];
+
+/** Roles of earlier releases, for readers of stored records: no run starts as one. */
+export const FORMER_AGENT_ROLES = ["committer"] as const;
+/** A role as a stored record names it. */
+export type RecordedAgentRole = AgentRole | (typeof FORMER_AGENT_ROLES)[number];
 
 /** One launch context: a role, or a role's message kind where its first message differs. */
 export type ContextRole = { [Role in AgentRole]: keyof (typeof ROLES)[Role]["firstMessages"] & string }[AgentRole];

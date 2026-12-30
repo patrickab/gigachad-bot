@@ -61,8 +61,7 @@ export type ContextInput =
   | "paths"
   | "concern"
   | "questions"
-  | "budget"
-  | "diff";
+  | "budget";
 
 export type ContextPart =
   | string

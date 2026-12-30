@@ -1,6 +1,6 @@
 /**
  * The pool of reading folders: where the roles that only read work (planner, orchestrator, architect, scout,
- * reviewer, committer), so that they never wait for or take a coder's pi-slot.
+ * reviewer), so that they never wait for or take a coder's pi-slot.
  * - A folder is bare: a detached worktree `read-<n>` at the asked commit with the `.deps/` links, nothing installed
  * - Lease, reuse, eviction and shrinking are those of `pi-slots.ts` (`leaseFolder`), over a state, cap and queue of its
  *   own under `<factory home>/reading-folders/`

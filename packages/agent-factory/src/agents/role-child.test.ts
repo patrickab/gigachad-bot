@@ -148,8 +148,8 @@ describe("role children in reading folders", () => {
     async ({ turn, end }) => {
       agents.isolated();
       const agent = { ...REVIEWER, model: "fake/echo" };
-      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "committer", agent, prompt: fakePiPrompt(turn) });
-      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", launch(slot)));
+      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "scout", agent, prompt: fakePiPrompt(turn) });
+      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("scout", launch(slot)));
       expect(run?.end).toEqual(end);
     },
     HOST_TEST_TIMEOUT_MS,
@@ -159,8 +159,8 @@ describe("role children in reading folders", () => {
     "the thread of a role without a factory tool is hidden",
     async () => {
       agents.isolated();
-      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "committer", agent: { ...REVIEWER, model: "fake/echo" }, prompt: fakePiPrompt(reply("done")) });
-      await withRoleSlot(slotRequest(), (slot) => runRoleChild("committer", launch(slot)));
+      const launch = (slot: PiSlot) => roleLaunch(slot, { agentRole: "scout", agent: { ...REVIEWER, model: "fake/echo" }, prompt: fakePiPrompt(reply("done")) });
+      await withRoleSlot(slotRequest(), (slot) => runRoleChild("scout", launch(slot)));
       const threads = await sessionThreads({ dir: join(caseDir, "reviews"), id: "wave-session" });
       expect(threads).toHaveLength(1);
       const engine = await agentEngine(() => {});

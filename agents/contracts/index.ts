@@ -24,6 +24,7 @@ export { ARCHITECT_DONE, type ArchitectDone } from "./architect-done.ts";
 export { CODE_FINDINGS, type CodeFindings } from "./code-findings.ts";
 export { CODER_DONE, type CoderDone } from "./coder-done.ts";
 export {
+  BODY_WITH_CHANGES_RULE,
   CHANGELOG_FORMAT,
   COMMIT_BODY_MAX_CHARS,
   COMMIT_BODY_MAX_LINES,

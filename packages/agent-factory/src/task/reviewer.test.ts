@@ -1,4 +1,4 @@
-/** A review (`reviewer.ts`): the verdict it hands over, the patch it reads, and its run as a thread in a reading folder. */
+/** A review (`reviewer.ts`): the verdict it hands over and its run as a thread in a reading folder. */
 import { beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { git, noted } from "../base/base-test-kit.ts";
@@ -7,7 +7,7 @@ import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder } from "../pool/reading-folders.ts";
 import { handOverRefusals } from "../agents/hand-over.ts";
 import { runRoleChild, withRoleSlot } from "../agents/role-child.ts";
-import { checkSubmitVerdict, reviewPatch, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
+import { checkSubmitVerdict, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
 import type { FindingToSettle, SubmitVerdict } from "agent-definitions/contracts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
@@ -233,28 +233,4 @@ describe("role children in reading folders, as threads", () => {
     },
     THREAD_TEST_TIMEOUT_MS,
   );
-});
-
-describe("reviewPatch", () => {
-  const fileSection = (path: string, lineCount: number): string =>
-    `diff --git a/${path} b/${path}\n${Array.from({ length: lineCount - 1 }, (_, index) => `+line ${index}`).join("\n")}\n`;
-
-  test("names the cut file with its left-out lines and every later file, uncapped", () => {
-    const first = fileSection("one.ts", 5);
-    const second = fileSection("two.ts", 10);
-    const patch = first + second + fileSection("three.ts", 4);
-    const paths = ["one.ts", "two.ts", "three.ts"];
-    expect(reviewPatch({ paths, patch }, patch.length)).not.toContain("TRUNCATED");
-
-    const cutAfterTwoLinesOfSecond = first.length + second.split("\n").slice(0, 2).join("\n").length + 1;
-    const cut = reviewPatch({ paths, patch }, cutAfterTwoLinesOfSecond);
-    const marker = cut.slice(cut.indexOf("TRUNCATED"));
-    expect(marker).toContain("two.ts (8 of its 10 lines");
-    expect(marker).toContain("three.ts (4 lines)");
-    expect(marker).not.toContain("one.ts");
-
-    const many = Array.from({ length: 510 }, (_, index) => `f${index}.ts`);
-    const manyCut = reviewPatch({ paths: many, patch: many.map((path) => fileSection(path, 2)).join("") }, 10);
-    for (const path of many) expect(manyCut.slice(manyCut.indexOf("TRUNCATED"))).toContain(`- ${path} (`);
-  });
 });

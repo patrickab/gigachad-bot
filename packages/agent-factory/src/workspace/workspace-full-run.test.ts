@@ -57,7 +57,7 @@ async function followLanded(repo: string, beforeRun: (commit: string) => Promise
 /** Lands a new workspace adding `file`; its view once the full run ended. No view may say `landed` before it names its run. */
 async function landAndFollow(repo: string, file: string): Promise<WorkspaceView> {
   const { id, path } = await callAction("workspaces.open", { repo, title: `add ${file}` });
-  // Agreed: no committer runs.
+  // Without a stored message the landing would be refused.
   await callAction("workspaces.commitMessage", { id, message: `Add ${file}` });
   writeFileSync(join(path!, file), "new\n");
   expect((await callAction("workspaces.land", { id })).fullRun).toBeNull();

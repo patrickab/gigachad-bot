@@ -7,7 +7,7 @@ export const COMMIT_TITLE_MAX_CHARS = 72;
 export const COMMIT_BODY_MAX_CHARS = 4096;
 export const COMMIT_BODY_MAX_LINES = 50;
 
-/** What a changelog entry holds, for every writer of one: the coder, the committer, the wave's orchestrator and a workspace's agent. */
+/** What a changelog entry holds, for every writer of one: the coder, the wave's orchestrator and a workspace's agent. */
 export const CHANGELOG_FORMAT =
   "- at most 5 short `- ` bullets on what the user can do or notice now, in plain words; one bullet for a small change\n" +
   "- technical changes only when a maintainer needs them: a few bullets inside `<details><summary>What changed</summary>` and `</details>`, a blank line after the one and before the other\n" +
@@ -27,8 +27,13 @@ export const COMMIT_TITLE_RULE =
 /** For every text of a message that lands in a repository's history. */
 export const HISTORY_VOICE = "Write it as if a person had written it: no names or IDs of waves, goals, plans, sessions or review rounds";
 
+const HISTORY_SENTENCES = "2 to 5 concise sentences for a reader of the history: the problem, the solution, the result, and rejected alternatives where they matter";
+
 /** The instruction for everyone who writes the text of a goal's or a plan's commit. */
-export const LANDING_BODY_RULE = `2 to 5 concise sentences for a reader of the history: the problem, the solution, the result, and rejected alternatives where they matter; no bullets. ${HISTORY_VOICE}`;
+export const LANDING_BODY_RULE = `${HISTORY_SENTENCES}; no bullets. ${HISTORY_VOICE}`;
+
+/** The instruction for an agent that also names the single changes of its work: a chat's landing. */
+export const BODY_WITH_CHANGES_RULE = `${HISTORY_SENTENCES}; then a blank line and one \`- \` bullet line per notable change. ${HISTORY_VOICE}`;
 
 /** The message of the one commit that lands a goal or a plan. */
 export const LANDING_COMMIT = obj(
@@ -45,7 +50,7 @@ const COMMIT_MESSAGE_SCHEMA = obj({
   title: str({ description: COMMIT_TITLE_RULE }),
   body: str({
     description:
-      'The commit\'s body: one `- ` bullet line per notable change and nothing else, "" for none. ' +
+      `The commit's body: ${BODY_WITH_CHANGES_RULE}. ` +
       `At most ${COMMIT_BODY_MAX_LINES} lines and ${COMMIT_BODY_MAX_CHARS} characters, no control character but the newline`,
   }),
   changelog: opt(str({ description: `The change's changelog entry, which is not committed with the message; without one the body stands in. As markdown:\n${CHANGELOG_FORMAT}` })),

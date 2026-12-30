@@ -296,6 +296,17 @@ test("list leaves released workspaces out and narrows by owner", async () => {
   expect(await listed({ owner: "thread-1" })).toEqual([mine.id]);
 });
 
+test("commitMessage refuses a message with an ID of the factory and takes the words wave and plan", async () => {
+  const { id } = await open(await registeredRepo());
+  const store = (message: string) => callAction("workspaces.commitMessage", { id, message });
+
+  await expect(store("fix: keep the name\n\nServes specification-338.")).rejects.toMatchObject({ code: "invalid" });
+  expect((await findWorkspace(id)).commitMessage).toBeUndefined();
+
+  const message = "fix: show each wave of a plan\n\nA plan lists its waves in order.";
+  expect((await store(message)).commitMessage).toBe(message);
+});
+
 test("commitMessage replaces an earlier message, refuses an empty title as invalid, and is refused on a landing and an ended workspace", async () => {
   const repo = await registeredRepo();
   const workspace = await open(repo);

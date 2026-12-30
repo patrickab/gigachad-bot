@@ -11,7 +11,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { orchestratorTurnAt, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
 import { choice, line, Log, number, record, text, type Item } from "memory-store";
-import { AGENT_ROLES, CACHE_RETENTION, type AgentRole } from "../agents/agent-roles.ts";
+import { AGENT_ROLES, CACHE_RETENTION, FORMER_AGENT_ROLES, type RecordedAgentRole } from "../agents/agent-roles.ts";
 import { readAgentRecords, sessionRecords, type AgentCaller } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
@@ -54,7 +54,7 @@ const timeOf = (entry: Entry) => Date.parse(String(entry.timestamp));
 
 const ORCHESTRATOR_CAUSES = { relaying: "relay", ruling: "ruling", orchestrating: "orchestrating", changelog: "other" } as const;
 
-function causeOf(entry: Entry, before: readonly Entry[], role: AgentRole, waveEvents: readonly WaveEvent[]): string {
+function causeOf(entry: Entry, before: readonly Entry[], role: RecordedAgentRole, waveEvents: readonly WaveEvent[]): string {
   if (message(before.at(-1) ?? {})?.role === "toolResult") return "tool_wait";
   if (role === "reviewer") return "next_review";
   if (isTaskRole(role)) {
@@ -71,7 +71,7 @@ function causeOf(entry: Entry, before: readonly Entry[], role: AgentRole, waveEv
 }
 
 /** The cold resumes among the requests of one session file's entries, in file order; `waveEvents`: the log of the session's wave (none outside one). */
-export function coldResumes(entries: readonly Entry[], role: AgentRole, waveEvents: readonly WaveEvent[]): ColdResume[] {
+export function coldResumes(entries: readonly Entry[], role: RecordedAgentRole, waveEvents: readonly WaveEvent[]): ColdResume[] {
   const lifetimeMs = CACHE_LIFETIME_MS[CACHE_RETENTION];
   const resumes: ColdResume[] = [];
   entries.forEach((entry, index) => {
@@ -114,7 +114,7 @@ const coldResumeRecord = record("cold_resume", {
     wave: line(),
     waveId: line(),
     task: line(),
-    role: choice(AGENT_ROLES),
+    role: choice([...AGENT_ROLES, ...FORMER_AGENT_ROLES]),
     sessionId: line(),
     entry: line(),
     model: line(),
@@ -133,7 +133,7 @@ const coldResumesLog = (store: string) => new Log(coldResumeRecord, join(memoryS
 /** Where a caller's sessions belong in the plan; `waveEvents`: its wave's log (none outside a wave). */
 type Placement = { wave: string | null; waveId: string | null; task: string | null; waveEvents: readonly WaveEvent[] };
 /** One session of a plan, where it belongs and the role its record names. */
-type PlanSession = Placement & { session: AgentSession; role: AgentRole };
+type PlanSession = Placement & { session: AgentSession; role: RecordedAgentRole };
 
 async function callerSessions(caller: AgentCaller, placement: Placement): Promise<PlanSession[]> {
   const records = sessionRecords(await readAgentRecords(caller));

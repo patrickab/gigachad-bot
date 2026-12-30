@@ -1175,10 +1175,14 @@ def _write_context_file(workspace: ThreadWorkspace, preview: WorkspacePreview | 
             " with any sample data it needs saved: the user opens that page from there."
         )
     text += (
-        "\nStore a commit message the user agrees on in the chat with"
-        f" `{factory_workspaces.commit_message_command(workspace.id)}`"
-        " (title at most 72 characters, blank line before the optional body, no tabs);"
-        " without one it is written automatically."
+        "\nOnce your work is ready, store the message of the commit that lands it with"
+        f" `{factory_workspaces.commit_message_command(workspace.id)}`,"
+        " and store it anew whenever the work changes: the landing commits exactly this message."
+        "\n- Title: `type(scope): summary` of at most 72 characters; name the part and its new behaviour, one idea,"
+        " for a reader who knows the codebase but not this chat"
+        "\n- Body: 2 to 5 sentences on the problem, the solution and the result, a blank line,"
+        " then one `- ` bullet per notable change"
+        "\n- No tabs, and no names or IDs of sessions, tasks, plans or reviews"
     )
     context_file = _context_file_of(workspace.id)
     context_file.parent.mkdir(parents=True, exist_ok=True)

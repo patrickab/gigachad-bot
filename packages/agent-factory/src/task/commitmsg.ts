@@ -4,13 +4,11 @@
  * - A task title that is a conventional commit title is the message as it is. Else the coder is asked once the last
  *   round passed (`COMMIT_MESSAGE_QUESTION` outside its conversation, `COMMIT_MESSAGE_PROMPT` in a turn); without an
  *   accepted message the task title is used (`commitMessageFallback`)
- * - The committer role (`commit-writer.ts`) writes the message of a change no coder made; without a valid one the title
- *   its caller gives is used
- * - Both hand it over as the contract `commit_message`, held to the rules of `requireCommitMessage`; its body may be empty
+ * - It is handed over as the contract `commit_message`, held to the rules of `requireCommitMessage`; its body may be empty
  * - Its changelog entry goes to the changelog, never into the commit. A missing entry falls back to the body's bullets
  *   (`changelogText`)
- * - A message the user agreed to (`workspaces.commitMessage`) is only checked for what a commit takes
- *   (`agreedCommitMessage`), by the same limits and without the factory's own IDs: the format rules above are for messages a model writes unasked
+ * - The message of a workspace's landing, stored (`workspaces.commitMessage`) or asked of its thread, is only checked for what a commit takes
+ *   (`agreedCommitMessage`), by the same limits and without the factory's own IDs
  */
 
 import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_MESSAGE, COMMIT_TITLE_MAX_CHARS, type CommitMessage, type LandingCommit } from "agent-definitions/contracts";
@@ -161,7 +159,7 @@ export function requireCommitMessage({ title, body }: CommitMessage): void {
 }
 
 /**
- * The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing
+ * The message of a workspace's landing: a title of any form, then optionally a blank line and a body of any form. Trailing
  * whitespace is dropped, the rest stays as given. Refused as `invalid` when a commit could not carry it as it is.
  */
 export function agreedCommitMessage(text: string): CommitMessage {

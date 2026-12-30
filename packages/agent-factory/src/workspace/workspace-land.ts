@@ -12,11 +12,11 @@
  * - `skipsGates` lands at once: no gate runs and the merge takes no turn in the merge queue. The conflict and marker checks,
  *   the protected paths check, the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
- *   record's `thread` is asked outside its conversation with the `commit_message` schema while its context is still
- *   cached; without a valid answer the committer writes it from the diff in a reading folder at a snapshot commit. The
- *   cost goes to `costs`
+ *   record's `thread` is asked outside its conversation with the `commit_message` schema, however long ago it worked,
+ *   its cost in `costs`. Without a valid answer the landing is refused before anything is committed
  * - A landing on the repository's default branch gets a changelog entry: the record's `changelog` (the workspace's agent wrote
- *   it), without one whoever is asked for the message writes it, for `changelog: true` even when the message was agreed
+ *   it), else what the thread's answer holds. For `changelog: true` the thread is asked for the entry alone too, but only
+ *   while its context is cached; a missing entry refuses nothing, the message's body stands in
  * - Uncommitted changes to protected paths refuse the landing by name (`failed`): the merge's commit would leave them out.
  *   Committed ones land. What is edited while it lands stays on the branch
  * - A landed `lastLand.detail` names a branch that stays and what failed after the landing (push, hook): it stands
@@ -28,30 +28,27 @@
  * - The record stays `landing` until push and hook started, so a runner that dies before is resumed and finishes them;
  *   an error after the target holds the intent's commit is no refusal: the record stays `landing` for that resume
  * - Consumes: `landCentral` (commit, queue, merge) and `followLanding` (publishing) of `central-worktree/`, the change's gates
- *   of `task/gates.ts`, the commit message of `task/commitmsg.ts` and `task/commit-writer.ts`
+ *   of `task/gates.ts`, the commit message rules of `task/commitmsg.ts`
  * - Provides: the land job (`landJob`) behind `workspaces.land`, its outcome in the record's `lastLand`; the read of a
  *   workspace for a caller (`readWorkspace`), here because it resumes this job and the review's
  */
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { COMMIT_MESSAGE, readStored } from "agent-definitions/contracts";
+import { BODY_WITH_CHANGES_RULE, COMMIT_MESSAGE, readStored } from "agent-definitions/contracts";
 import type { JsonSchema, SessionId } from "harness-bridge";
 import type { WorkspaceView } from "../answers.ts";
-import { withRoleSlot } from "../agents/role-child.ts";
 import { readDeliveryRecord, recordDelivery } from "../agents/tool-server.ts";
-import { loadTaskFiles, protectedPaths, type FactoryConfig, loadSettings } from "../base/config.ts";
+import { loadTaskFiles, protectedPaths, type FactoryConfig } from "../base/config.ts";
 import { connectEngine } from "../base/engine.ts";
-import { conflictMarkerFiles, git, isAncestor, snapshotCommit, snapshotTree, treeDiff, type TaskDiff } from "../base/git.ts";
+import { conflictMarkerFiles, git, isAncestor, snapshotTree, treeDiff, type TaskDiff } from "../base/git.ts";
 import { readJob, startJob, type JobKind } from "../base/job.ts";
 import { procAlive } from "../base/lock.ts";
 import { isSandboxCall, runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
-import { resolveSettings } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
 import { followLanding, isPublished, landCentral } from "../central-worktree/central.ts";
-import { writeCommitMessage } from "../task/commit-writer.ts";
-import { agreedCommitMessage, changelogText, commitMessageFallback, handedOverMessage, requireCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
+import { agreedCommitMessage, changelogText, commitText, handedOverMessage, type CommitMessage } from "../task/commitmsg.ts";
 import { trackGates, type GateTracker } from "../task/gate-progress.ts";
 import { runGates, workspaceLandingGates, type GateTree } from "../task/gates.ts";
 import type { MergeResult } from "../task/merge.ts";
@@ -77,13 +74,16 @@ import {
 type LandOutcome = NonNullable<WorkspaceView["lastLand"]>;
 type Refusal = Extract<LandOutcome, { ok: false }>;
 
-/** How long after its last turn a thread is asked: as long as the engine keeps an idle session's process and Pi its cache. */
+/** How long after its last turn a thread is asked for a changelog entry alone: as long as the engine keeps an idle session's process and Pi its cache. */
 const CACHED_CONTEXT_MS = 30 * 60_000;
 const PROMPT_MAX_PATHS = 100;
+const MISSING_MESSAGE =
+  "the landing has no commit message: none is stored, and no thread gave one. " +
+  "Store it with workspaces.commitMessage {id, message}, then land again. " +
+  `The message is a conventional title, a blank line and a body: ${BODY_WITH_CHANGES_RULE}`;
 
 const landsDir = (): string => join(factoryHome(), "workspace-lands");
 const intentPath = (id: string): string => join(landsDir(), `${id}.intent.json`);
-const workspaceCaller = (id: string) => ({ kind: "workspace", id }) as const;
 
 export const landJob: JobKind<WorkspaceRecord> = {
   name: "workspace land",
@@ -205,12 +205,10 @@ async function landTracked(record: WorkspaceRecord, env: RunnerEnv, { root, base
   const repaired = await landableChange(record, root, base, config);
   if ("reason" in repaired) return endRefused(record.id, repaired);
   const isLandingPublished = await isPublished(workspaceCentral(record));
-  const agreed = record.commitMessage === undefined ? null : agreedCommitMessage(record.commitMessage);
-  const isEntryMissing = isLandingPublished && config.changelog && record.changelog === undefined;
   tracker.status("commit message");
-  const written = agreed === null || isEntryMissing ? ((await askedCommitMessage(record, repaired)) ?? (await writtenCommitMessage(record, root, repaired))) : null;
-  const message = agreed ?? (written as CommitMessage);
-  const entry = { title: message.title, text: record.changelog ?? changelogText({ ...message, changelog: written?.changelog }), origin: "Interactive session" };
+  const message = await landingMessage(record, repaired, { needsEntry: isLandingPublished && config.changelog && record.changelog === undefined });
+  if (message === null) return endRefused(record.id, refusal("failed", MISSING_MESSAGE));
+  const entry = { title: message.title, text: record.changelog ?? changelogText(message), origin: "Interactive session" };
   const log = (text: string) => console.error(`workspace ${short(record.id)}: ${text}`);
   const { result } = await landCentral(workspaceCentral(record), {
     recordAs: { kind: "merge", wave: null, plan: null, task: null },
@@ -237,7 +235,7 @@ async function landableChange(record: WorkspaceRecord, root: string, base: strin
   const tree = await snapshotTree(runCommand, root);
   const diff = await treeDiff(runCommand, root, base, tree);
   if (diff.paths.length === 0) return refusal("empty", `the worktree holds no change against ${record.target}: nothing to land`);
-  // The sync's check of its markers: refused before the committer runs and before they are committed.
+  // The sync's check of its markers: refused before the thread is asked and before they are committed.
   const marked = await conflictMarkerFiles(runCommand, root, "HEAD", tree);
   if (marked.length > 0) return refusal("conflict", `conflict markers are left in ${marked.join(", ")}: resolve them, then land again`);
   const uncommitted = await treeDiff(runCommand, root, "HEAD", tree);
@@ -261,29 +259,35 @@ async function repairWithGates(root: string, base: string, config: FactoryConfig
   if (failing !== null) console.error(`the gate ${failing.argv.join(" ")} failed before the commit, the landing goes on:\n${failing.outputTail}`);
 }
 
-/**
- * The message of the thread that did the work, asked outside its conversation; null when it has none to give or ran
- * too long ago: its whole context would then be paid in full, the committer reads only the diff.
- */
-async function askedCommitMessage(record: WorkspaceRecord, diff: TaskDiff): Promise<CommitMessage | null> {
+/** The message the landing commits: the stored one, else the thread's; null without either. `needsEntry`: a stored one still misses its changelog entry. */
+async function landingMessage(record: WorkspaceRecord, diff: TaskDiff, { needsEntry }: { needsEntry: boolean }): Promise<CommitMessage | null> {
+  if (record.commitMessage === undefined) return askedCommitMessage(record, diff);
+  const stored = agreedCommitMessage(record.commitMessage);
+  const asked = needsEntry ? await askedCommitMessage(record, diff, { onlyWhileCached: true }) : null;
+  return asked?.changelog === undefined ? stored : { ...stored, changelog: asked.changelog };
+}
+
+/** The message of the thread that did the work, asked outside its conversation; null when it has none to give. */
+async function askedCommitMessage(record: WorkspaceRecord, diff: TaskDiff, { onlyWhileCached = false } = {}): Promise<CommitMessage | null> {
   if (record.thread === undefined) return null;
   const log = (text: string) => console.error(`workspace ${short(record.id)}: ${text}`);
   const engine = await connectEngine(log);
   if (engine === null) return null;
   const thread = record.thread as SessionId;
   try {
-    const { updatedAt } = await engine.getSession(thread);
-    if (Date.now() - Date.parse(updatedAt) > CACHED_CONTEXT_MS) return null;
+    if (onlyWhileCached) {
+      const { updatedAt } = await engine.getSession(thread);
+      if (Date.now() - Date.parse(updatedAt) > CACHED_CONTEXT_MS) return null;
+    }
     const result = await engine.handoff(thread, { schema: COMMIT_MESSAGE.schema as JsonSchema, message: [{ type: "text", text: landingPrompt(record, diff) }] });
     const usd = result.usage?.costUsd ?? 0;
-    if (usd > 0) await updateWorkspace(record.id, (current) => ({ ...current, costs: [...current.costs, { role: "committer", usd, at: new Date().toISOString() }] }));
+    if (usd > 0) await updateWorkspace(record.id, (current) => ({ ...current, costs: [...current.costs, { role: "thread", usd, at: new Date().toISOString() }] }));
     if (result.status === "failed") {
       log(`the thread ${thread} gave no commit message: ${result.message}`);
       return null;
     }
-    const message = readStored(COMMIT_MESSAGE, result.output);
-    requireCommitMessage(message);
-    return handedOverMessage(message);
+    const answer = readStored(COMMIT_MESSAGE, result.output);
+    return handedOverMessage({ ...answer, ...agreedCommitMessage(commitText(answer)) });
   } catch (error) {
     log(`the thread ${thread} gave no commit message: ${errorText(error)}`);
     return null;
@@ -292,22 +296,7 @@ async function askedCommitMessage(record: WorkspaceRecord, diff: TaskDiff): Prom
 
 const landingPrompt = (record: WorkspaceRecord, { paths }: TaskDiff): string =>
   `Your work in this worktree is being merged into ${record.target} as one commit. It changes these files:\n${paths.slice(0, PROMPT_MAX_PATHS).join("\n")}\n\n` +
-  "Give the commit message of that change, not of work merged before, with its changelog entry, and call no tool.";
-
-/** The committer's message for `diff`, run at a snapshot commit of the worktree; the workspace's title when it gives no valid one. */
-async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff: TaskDiff): Promise<CommitMessage> {
-  const snapshot = await snapshotCommit(runCommand, root, "factory: the workspace's change for its commit message");
-  const caller = workspaceCaller(record.id);
-  const settings = resolveSettings([await loadSettings(record.repo)]);
-  const slotRequest = { repo: record.repo, commit: snapshot, owner: caller, child: true, cancelled: () => false };
-  const run = await withRoleSlot(slotRequest, (slot) =>
-    writeCommitMessage({ slot, dir: join(landsDir(), record.id, "committer"), caller, diff, fallbackTitle: record.title, settings, log: (text) => console.error(text), cancelled: () => false }),
-  );
-  if (run === null) return commitMessageFallback(record.title);
-  const cost = { role: "committer" as const, usd: run.usage.cost, at: new Date().toISOString() };
-  await updateWorkspace(record.id, (current) => ({ ...current, costs: [...current.costs, cost] }));
-  return run.message ?? commitMessageFallback(record.title);
-}
+  `Give the commit message of that change, not of work merged before: a title, and as body ${BODY_WITH_CHANGES_RULE}. Add its changelog entry, and call no tool.`;
 
 /** What follows the landing (`followLanding`), then `landed` and the release. */
 async function finishLanding(record: WorkspaceRecord, commit: string, config: FactoryConfig, env: RunnerEnv): Promise<void> {

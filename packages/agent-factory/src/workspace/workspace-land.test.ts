@@ -2,9 +2,9 @@
  * The landing of a workspace through the actions a client calls, on real repositories with real gates. One case runs the
  * detached land runner, the others run it in this process (`runner-test-kit.ts`); a resumed landing starts from a record
  * written by hand. Where the tool server's socket is, the test listens: no landing of a thread starts a real server, but for the cases
- * whose committer is scripted (`runRealAgents`).
+ * whose thread is asked for the message (`runRealAgents`).
  */
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { once } from "node:events";
@@ -12,10 +12,10 @@ import { createServer, type Server } from "node:net";
 import { join } from "node:path";
 import { connectPi } from "harness-bridge/pi";
 import type { HarnessId, ModelId } from "harness-bridge";
-import { callServerTool, fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
-import { deliveryRecordsDir, readDeliveryRecord, TOOL_SERVER_NAME, toolServerPaths } from "../agents/tool-server.ts";
+import { deliveryRecordsDir, readDeliveryRecord, toolServerPaths } from "../agents/tool-server.ts";
 import { lockHeld } from "../base/lock.ts";
 import { factoryHome } from "../base/home.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
@@ -27,7 +27,7 @@ import { useInProcessRunners } from "./runner-test-kit.ts";
 import { landJob, recordLandIntent } from "./workspace-land.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { findWorkspace, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
-import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
+import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 const agents = useInProcessAgents();
 const runners = useInProcessRunners();
@@ -48,23 +48,41 @@ beforeEach(async () => {
   await once(toolServerListener, "listening");
 });
 
-afterEach(() => void toolServerListener.close());
+afterEach(() => {
+  setSystemTime();
+  toolServerListener.close();
+});
 
-/** `agents.isolated()` for the lands of `repo`; its tool server is a real one, which takes the socket back from the listener. */
-function runRealAgents(repo: string): void {
+/** `agents.isolated()`, whose tool server is a real one: it takes the socket back from the listener. */
+function runRealAgents(): void {
   toolServerListener.close();
   agents.isolated();
-  useFakePiModels(repo);
 }
 
 type HandedMessage = { title: string; body: string; changelog?: string };
 
-/** A file content whose diff makes the thread committer of `agents.isolated()` hand over `messages` in turn. */
-const scriptsCommitMessage = (...messages: HandedMessage[]): string => `${fakePiPrompt(...messages.map((message) => callServerTool(TOOL_SERVER_NAME, "commit_message", message)))}\n`;
+/** Runs `work` with a thread of a real engine that did some work; `answers(answer)` lets it give `answer` when it is asked outside its conversation. */
+async function withThread(work: (thread: string, answers: (answer: HandedMessage) => Promise<void>, turnCount: () => Promise<number>) => Promise<void>): Promise<void> {
+  runRealAgents();
+  const pi = fakePiEngine(caseDir);
+  try {
+    const { engine: options } = Bun.YAML.parse(pi.agentsYaml()) as { engine: Parameters<typeof connectPi>[0] };
+    const engine = await connectPi(options);
+    const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+    const { id: thread } = await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: caseDir });
+    const answers = async (answer: HandedMessage) => {
+      await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("done"), outsideReply(JSON.stringify(answer))) }] }));
+    };
+    const turnCount = async () => (await engine.transcript(thread)).items.filter((item) => item.type === "user").length;
+    await work(thread, answers, turnCount);
+  } finally {
+    await pi.stop();
+  }
+}
 
 const open = (repo: string): Promise<WorkspaceView> => callAction("workspaces.open", { repo, title: "add b" });
 
-/** A workspace whose commit message is agreed: its landing runs no committer. */
+/** A workspace whose commit message is stored: its landing asks nobody. */
 async function openAgreed(repo: string, target = "main"): Promise<WorkspaceView> {
   const { id } = await callAction("workspaces.open", { repo, title: "add b", target });
   return callAction("workspaces.commitMessage", { id, message: "Add b" });
@@ -91,25 +109,23 @@ function commitOnMain(repo: string, file: string, content: string): void {
 }
 
 test(
-  "open changes land as one commit on the target with the committer's message, the workspace landed and released",
+  "open changes land as one commit on the target, the workspace landed and released",
   async () => {
     runners.isolated();
     const repo = await registeredRepo();
-    runRealAgents(repo);
     const commitsBefore = commitCount(repo);
-    const workspace = await open(repo);
+    const workspace = await openAgreed(repo);
     const path = workspace.path!;
     writeFileSync(join(path, "c.txt"), "c\n");
     git(path, "add", "c.txt");
     git(path, "commit", "-qm", "wip");
-    const fileB = scriptsCommitMessage({ title: "feat(b): add b and c", body: "- b and c are new" });
-    writeFileSync(join(path, "b.txt"), fileB);
+    writeFileSync(join(path, "b.txt"), "b\n");
 
     const landed = await land(workspace);
 
     expect(commitCount(repo)).toBe(commitsBefore + 1);
-    expect(git(repo, "log", "-1", "--format=%s", "main")).toBe("feat(b): add b and c");
-    expect(git(repo, "show", "main:b.txt")).toBe(fileB.trimEnd());
+    expect(git(repo, "log", "-1", "--format=%s", "main")).toBe("Add b");
+    expect(git(repo, "show", "main:b.txt")).toBe("b");
     expect(git(repo, "show", "main:c.txt")).toBe("c");
     expect(landed).toMatchObject({ state: "landed", path: null, lastLand: { ok: true, commit: git(repo, "rev-parse", "main") } });
     expect(landed.lastLand).not.toHaveProperty("detail");
@@ -198,7 +214,7 @@ test(
 );
 
 test(
-  "a failing gate refuses the landing, the files as before; the stored message survives it and is exactly the landed commit's, no committer run",
+  "a failing gate refuses the landing, the files as before; the stored message survives it and is exactly the landed commit's",
   async () => {
     const message = "Add b, as agreed\n\nCloses\n#12 with prose.\n\n\n- and a bullet";
     const repo = await registeredRepo();
@@ -224,7 +240,7 @@ test(
 );
 
 test(
-  "the agent's changelog entry lands in CHANGELOG.md under the commit's title, no committer run for an agreed message; hooks.after_land runs",
+  "the agent's changelog entry lands in CHANGELOG.md under the commit's title; hooks.after_land runs",
   async () => {
     const repo = await registeredRepo();
     commitOnMain(repo, "factory.yaml", `changelog: true\n${AFTER_LAND_HOOK}`);
@@ -243,60 +259,92 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-test.each([
-  { agreed: undefined, title: "feat(b): add b" },
-  { agreed: "Add b, as agreed", title: "Add b, as agreed" },
-])(
-  "the committer's changelog entry lands under $title, its first title too long and corrected",
-  async ({ agreed, title }) => {
-    const message = { title: "feat(b): add b", body: "- b is new", changelog: "- You can now read b" };
-    const tooLong = { ...message, title: `feat(b): ${"x".repeat(80)}` };
+const THREAD_MESSAGE = { title: "feat(b): let users read b", body: "Nobody could read b. It is a file now.\n\n- b is new", changelog: "- You can now read b" };
+const LONG_IDLE_MS = 24 * 3_600_000;
+
+test(
+  "without a stored message the thread that did the work gives it with its entry, a day after its last turn too, and its conversation stays as it was",
+  async () => {
     const repo = await registeredRepo();
     commitOnMain(repo, "factory.yaml", "changelog: true\n");
-    runRealAgents(repo);
+    await withThread(async (thread, answers, turnCount) => {
+      const workspace = await open(repo);
+      await answers(THREAD_MESSAGE);
+      const turnsBefore = await turnCount();
+      await callAction("workspaces.changelog", { id: workspace.id, thread });
+      writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+      setSystemTime(Date.now() + LONG_IDLE_MS);
+
+      expect(await land(workspace)).toMatchObject({ state: "landed", costs: [{ role: "thread" }] });
+
+      expect(git(repo, "log", "-1", "--format=%B", "main")).toBe(`${THREAD_MESSAGE.title}\n\n${THREAD_MESSAGE.body}`);
+      expect(git(repo, "show", "main:CHANGELOG.md")).toContain(`## ${THREAD_MESSAGE.title}\n\n*Interactive session*\n\n${THREAD_MESSAGE.changelog}`);
+      expect(await turnCount()).toBe(turnsBefore);
+    });
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test.each([
+  { name: "a thread at work lately gives the entry a stored message lacks", idleMs: 0, entry: THREAD_MESSAGE.changelog },
+  { name: "a thread idle for long is not asked for an entry alone: the stored message's body stands in", idleMs: LONG_IDLE_MS, entry: "- b, as agreed" },
+])(
+  "$name",
+  async ({ idleMs, entry }) => {
+    const repo = await registeredRepo();
+    commitOnMain(repo, "factory.yaml", "changelog: true\n");
+    await withThread(async (thread, answers) => {
+      const workspace = await open(repo);
+      await answers(THREAD_MESSAGE);
+      await callAction("workspaces.changelog", { id: workspace.id, thread });
+      await callAction("workspaces.commitMessage", { id: workspace.id, message: "Add b\n\n- b, as agreed" });
+      writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+      setSystemTime(Date.now() + idleMs);
+
+      expect(await land(workspace)).toMatchObject({ state: "landed" });
+
+      expect(git(repo, "show", "main:CHANGELOG.md")).toContain(`## Add b\n\n*Interactive session*\n\n${entry}`);
+    });
+  },
+  TEST_TIMEOUT_MS,
+);
+
+/** The landing of open work was refused for its missing message, with the way out and nothing committed. */
+async function expectNoMessageRefusal(repo: string, workspace: WorkspaceView): Promise<void> {
+  const [mainBefore, branchBefore] = [git(repo, "rev-parse", "main"), git(repo, "rev-parse", workspace.branch)];
+  writeFileSync(join(workspace.path!, "b.txt"), "b\n");
+
+  expect(await land(workspace)).toMatchObject({ state: "open", lastLand: { ok: false, reason: "failed", detail: expect.stringContaining("workspaces.commitMessage") } });
+
+  expect([git(repo, "rev-parse", "main"), git(repo, "rev-parse", workspace.branch)]).toEqual([mainBefore, branchBefore]);
+  expect(readFileSync(join(workspace.path!, "b.txt"), "utf8")).toBe("b\n");
+}
+
+test(
+  "without a stored message and a thread the landing is refused with the way out, nothing committed; the message stored, it lands",
+  async () => {
+    const repo = await registeredRepo();
     const workspace = await open(repo);
-    if (agreed !== undefined) await callAction("workspaces.commitMessage", { id: workspace.id, message: agreed });
-    writeFileSync(join(workspace.path!, "b.txt"), scriptsCommitMessage(tooLong, message));
 
-    expect(await land(workspace)).toMatchObject({ state: "landed", lastLand: { ok: true } });
+    await expectNoMessageRefusal(repo, workspace);
 
-    expect(git(repo, "log", "-1", "--format=%s", "main")).toBe(title);
-    expect(git(repo, "show", "main:CHANGELOG.md")).toContain(`## ${title}\n\n*Interactive session*\n\n- You can now read b`);
+    await callAction("workspaces.commitMessage", { id: workspace.id, message: "Add b" });
+    expect(await land(workspace)).toMatchObject({ state: "landed" });
   },
   TEST_TIMEOUT_MS,
 );
 
 test(
-  "the thread that did the work words the commit, the committer when its answer breaks a rule",
+  "a thread's answer no commit may carry counts as none",
   async () => {
     const repo = await registeredRepo();
-    runRealAgents(repo);
-    const pi = fakePiEngine(caseDir);
-    try {
-      const { engine: options } = Bun.YAML.parse(pi.agentsYaml()) as { engine: Parameters<typeof connectPi>[0] };
-      const engine = await connectPi(options);
-      // One thread does the work of both: each thread starts a Pi of its own.
-      const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
-      const { id: thread } = await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: caseDir });
-      const turnCount = async () => (await engine.transcript(thread)).items.filter((item) => item.type === "user").length;
-      for (const { file, answer, title } of [
-        { file: "b.txt", answer: { title: "feat: b from the thread", body: "- b is new", changelog: "- You can read b" }, title: "feat: b from the thread" },
-        { file: "c.txt", answer: { title: "no conventional title", body: "" }, title: "feat(b): from the committer" },
-      ]) {
-        const workspace = await open(repo);
-        await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("done"), outsideReply(JSON.stringify(answer))) }] }));
-        const turnsBefore = await turnCount();
-        writeFileSync(join(workspace.path!, file), scriptsCommitMessage({ title: "feat(b): from the committer", body: "- b is new" }));
-        await callAction("workspaces.changelog", { id: workspace.id, thread });
+    await withThread(async (thread, answers) => {
+      const workspace = await open(repo);
+      await answers({ ...THREAD_MESSAGE, title: `feat(b): ${"x".repeat(80)}` });
+      await callAction("workspaces.changelog", { id: workspace.id, thread });
 
-        expect(await land(workspace)).toMatchObject({ state: "landed", costs: expect.arrayContaining([expect.objectContaining({ role: "committer" })]) });
-
-        expect(git(repo, "log", "-1", "--format=%s", "main")).toBe(title);
-        expect(await turnCount()).toBe(turnsBefore);
-      }
-    } finally {
-      await pi.stop();
-    }
+      await expectNoMessageRefusal(repo, workspace);
+    });
   },
   TEST_TIMEOUT_MS,
 );

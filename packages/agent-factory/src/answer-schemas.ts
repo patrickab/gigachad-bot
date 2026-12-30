@@ -114,7 +114,7 @@ const workspaceViewSchema = obj(
     ...workspaceFields,
     owner: nullable(str(), { description: "The opaque caller handle given at open (e.g. a thread id); the factory never interprets it." }),
     base: str({ description: "The commit of `target` last merged in." }),
-    commitMessage: opt(str({ description: "The message the user agreed to, committed as it is by the landing; absent while none is stored." })),
+    commitMessage: opt(str({ description: "The stored commit message, committed as it is by the landing; absent while none is stored." })),
     createdAt: str(),
     lastActiveAt: str({
       description: "Always `createdAt`; nobody reads it. Kept for the same reason as `releasesAt`: both go with the next break of `workspaces.get`.",
@@ -126,7 +126,7 @@ const workspaceViewSchema = obj(
     actions: arr(workspaceActionNameSchema, {
       description: "The actions its state accepts now; `workspaces.land` and `workspaces.release` still answer `busy` while an agent's turn runs.",
     }),
-    cost: num({ description: "Dollars of the agents the workspace caused (commit-message writer, reviewer)." }),
+    cost: num({ description: "Dollars of the agents the workspace caused (the reviewer, and its thread when the landing asks it for the commit message)." }),
   },
   { description: "The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`." },
 );

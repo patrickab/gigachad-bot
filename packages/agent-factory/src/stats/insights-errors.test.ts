@@ -43,11 +43,11 @@ describe("errorsOf", () => {
 });
 
 describe("failuresOf", () => {
-  test("counts per tool and role, most first, roles outside AgentType left out", () => {
-    const failures = [failure("read", "coder"), failure("bash", "coder"), failure("bash", "reviewer"), failure("bash", "supervisor"), failure("bash", "coder")];
+  test("counts per tool and role, most first, a former role too, roles outside AgentType left out", () => {
+    const failures = [failure("read", "coder"), failure("bash", "coder"), failure("bash", "reviewer"), failure("bash", "supervisor"), failure("bash", "coder"), failure("read", "committer")];
     expect(failuresOf(failures)).toEqual([
       { tool: "bash", failures: 3, byRole: { coder: 2, reviewer: 1 } },
-      { tool: "read", failures: 1, byRole: { coder: 1 } },
+      { tool: "read", failures: 2, byRole: { coder: 1, committer: 1 } },
     ]);
     expect(failuresOf(null)).toBeNull();
   });

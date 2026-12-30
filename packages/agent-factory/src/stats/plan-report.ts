@@ -44,7 +44,7 @@ import { readArchitectLog, type ArchitectEvent } from "../plan/architect.ts";
 import type { Spent } from "../task/state.ts";
 import { selectionText } from "../task/gates.ts";
 import { facts, memoryStoreRoot } from "../base/store.ts";
-import { AGENT_ROLES, type AgentRole } from "../agents/agent-roles.ts";
+import { AGENT_ROLES, FORMER_AGENT_ROLES, type RecordedAgentRole } from "../agents/agent-roles.ts";
 import { readToolFailures, type ToolFailure } from "../agents/tool-failures.ts";
 import { isProbe } from "../agents/session-figures.ts";
 import { tasksWithIds } from "../task/tasks.ts";
@@ -206,7 +206,7 @@ async function toolFailureSummary(plan: PlanState, waves: readonly WaveFigures[]
   const isOfPlanSupervisor = ({ role, agent, at }: ToolFailure) => role === SUPERVISOR_ROLE && declaringSessions.has(agent) && isInPlanWindow(at);
   const supervisorFailures = (await readToolFailures(null)).filter(isOfPlanSupervisor);
   const entries = [...agentFailures, ...supervisorFailures];
-  return [...AGENT_ROLES, SUPERVISOR_ROLE].flatMap((role) => {
+  return [...AGENT_ROLES, ...FORMER_AGENT_ROLES, SUPERVISOR_ROLE].flatMap((role) => {
     const ofRole = entries.filter((entry) => entry.role === role);
     const failures = ofRole.filter((entry) => !isProbe(entry.tool, entry.error));
     const probes = ofRole.length - failures.length;
@@ -234,11 +234,11 @@ function wholeSessionCache(runs: readonly AgentRun[]): Record<ModelRole, number 
   return Object.fromEntries(MODEL_ROLES.map((role) => [role, rate(role)])) as Record<ModelRole, number | null>;
 }
 
-export type ColdResumeSummary = { role: AgentRole; count: number; extraCost: number }[];
+export type ColdResumeSummary = { role: RecordedAgentRole; count: number; extraCost: number }[];
 
 /** Per role with at least one cold resume, their count and extra cost in dollars, unrounded. */
 function coldResumeSummary(items: readonly ColdResumeItem[]): ColdResumeSummary {
-  return AGENT_ROLES.flatMap((role) => {
+  return [...AGENT_ROLES, ...FORMER_AGENT_ROLES].flatMap((role) => {
     const ofRole = items.filter((item) => item.role === role);
     return ofRole.length === 0 ? [] : [{ role, count: ofRole.length, extraCost: ofRole.reduce((sum, item) => sum + item.extraCost, 0) }];
   });

@@ -7,7 +7,7 @@
  *   that is how a job survives a restart
  * - The steps live in `src/workspace/`: the record and its open and release in `workspaces.ts`, one module per job
  */
-import { findingToSettle } from "agent-definitions/contracts";
+import { BODY_WITH_CHANGES_RULE, COMMIT_TITLE_RULE, findingToSettle } from "agent-definitions/contracts";
 import { arr, bool, opt, str } from "harness-bridge/schema";
 import { ANSWER_VERSIONS, type WorkspacesListAnswer } from "../answers.ts";
 import { short } from "../base/util.ts";
@@ -121,7 +121,7 @@ export const WORKSPACES = namespace({
       help: [
         "- Answers the WorkspaceView in state landing at once; tasks.wait {workspaces} waits for the outcome in `lastLand`",
         "- Landed: state landed and the workspace released, `lastLand.detail` only when the branch stays with work edited meanwhile or what follows the landing failed; uncommitted changes to protected paths refuse it; refused: state open again, the worktree as before but for the repairs of `gates`, `lastLand.reason` conflict, gates, empty, moved or failed with its detail",
-        "- Commits the message workspaces.commitMessage stored; without one the committer writes it from the diff",
+        "- Commits the message workspaces.commitMessage stored; without one the thread of workspaces.changelog is asked for it outside its conversation, and without a valid answer the landing is refused before anything is committed: store the message, then land again",
         "- `skipGates`: land at once, without any gate and ahead of the merge queue; merges at their gates bring the moved target in and run them again. A conflict still refuses",
         "- Refused unless the workspace is open; busy, with nothing changed: a session's turn runs in the worktree, the caller's own included. Try again once it ended",
         "- From state landing until the folder is freed no turn begins in the worktree: a run that starts there is ended. After a landing that failed turns begin again",
@@ -166,7 +166,7 @@ export const WORKSPACES = namespace({
       summary: "Store the changelog entry of the workspace's landing, or the thread that did the work and can write it",
       help: [
         "- Answers the WorkspaceView; a later call replaces what it passes, a refused landing keeps it",
-        "- What the landing still misses, message or entry, `thread` is asked for outside its conversation while its context is cached; else the committer writes it from the diff",
+        "- `thread` is asked outside its conversation for a commit message nobody stored and, while its context is cached, for a missing entry; without an entry the commit message's body stands in",
         "- The entry is recorded only when the workspace lands on the repository's default branch",
         "- Refused while it lands and once it ended; invalid: an empty or overlong entry, neither `text` nor `thread`",
       ].join("\n"),
@@ -176,14 +176,14 @@ export const WORKSPACES = namespace({
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} has its changelog entry`),
     }),
     "workspaces.commitMessage": action({
-      summary: "Store the commit message the user agreed to: the workspace's landing commits exactly it",
+      summary: "Store the commit message of the workspace's landing, which commits exactly it",
       help: [
-        "- `message`: the title on the first line, then optionally a blank line and the body; any wording, no conventional commit title needed",
+        "- The agent that did the work stores it once the work is ready and replaces it when the work changes: a landing without one is refused unless the thread of workspaces.changelog gives it when asked",
         "- Answers the WorkspaceView with `commitMessage`; a later call replaces it, a refused landing keeps it",
-        `- invalid: no title, no blank line before the body, a control character but the newline, a title over ${COMMIT_TITLE_MAX_CHARS} characters, a body over ${COMMIT_BODY_MAX_LINES} lines or ${COMMIT_BODY_MAX_CHARS} characters`,
+        `- invalid: no title, no blank line before the body, a control character but the newline, an ID of the factory, a title over ${COMMIT_TITLE_MAX_CHARS} characters, a body over ${COMMIT_BODY_MAX_LINES} lines or ${COMMIT_BODY_MAX_CHARS} characters`,
         "- Refused while it lands and once it ended",
       ].join("\n"),
-      params: { id: WORKSPACE_ID, message: str({ description: "The commit message: title, then optionally a blank line and the body" }) },
+      params: { id: WORKSPACE_ID, message: str({ description: `The commit message: the title on the first line, a blank line, then the body.\nTitle: ${COMMIT_TITLE_RULE}\nBody: ${BODY_WITH_CHANGES_RULE}` }) },
       mutates: true,
       run: async (params) => workspaceView(await storeCommitMessage(params.id, params.message)),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} has its commit message`),

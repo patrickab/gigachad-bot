@@ -134,7 +134,7 @@ export type WorkspaceView = {
   owner: string | null;
   /** The commit of `target` last merged in. */
   base: string;
-  /** The message the user agreed to, committed as it is by the landing; absent while none is stored. */
+  /** The stored commit message, committed as it is by the landing; absent while none is stored. */
   commitMessage?: string;
   createdAt: string;
   /** Always `createdAt`; nobody reads it. Kept for the same reason as `releasesAt`: both go with the next break of `workspaces.get`. */
@@ -143,7 +143,7 @@ export type WorkspaceView = {
   releasesAt: string | null;
   /** The actions its state accepts now; `workspaces.land` and `workspaces.release` still answer `busy` while an agent's turn runs. */
   actions: WorkspaceActionName[];
-  /** Dollars of the agents the workspace caused (commit-message writer, reviewer). */
+  /** Dollars of the agents the workspace caused (the reviewer, and its thread when the landing asks it for the commit message). */
   cost: number;
 };
 
