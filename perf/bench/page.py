@@ -8,9 +8,9 @@ Needs: the `agent-browser` command, a running backend on this machine, and a tas
 repository's main checkout, which is also the board shown in a preview. A preview needs `--page` and `--plans-repo`.
 Each round starts and answers three sessions, so it costs a little model use.
 
-Leaves behind: the records, and the factory's note that a session in `--plans-repo` had its plans open. The repository,
-project, chat and sessions it makes are removed after the run, also after a failure or Ctrl-C, and changed settings get
-their value back. A mounted `--plans-repo` other than the main checkout is unmounted for the run.
+Leaves behind: the records. The repository, project, chat and sessions it makes are removed after the run, also after a
+failure or Ctrl-C, and changed settings get their value back. A `--plans-repo` other than the main checkout is mounted
+last in the sidebar for the run, and stays there afterwards if it was mounted before.
 """
 
 import base64
@@ -163,6 +163,7 @@ class Sample:
     chat_title: str
     long_session: str
     plans_session: str
+    plans_name: str
     board_repo: Path
     board_name: str
 
@@ -196,11 +197,11 @@ class Page:
     def type(self, text: str) -> None:
         self._command("keyboard", "type", text)
 
-    def click(self, selector: str, text: str = "") -> None:
-        """Click the first visible match of *selector* that holds *text*, once there is one."""
+    def click(self, selector: str, text: str = "", *, is_last: bool = False) -> None:
+        """Click the first (with *is_last* the last) visible match of *selector* that holds *text*, once there is one."""
         self.wait_for(selector, text)
         try:
-            center = str(self.evaluate(f"({CENTER_AT_REST})(() => {_visible(selector, text)})"))
+            center = str(self.evaluate(f"({CENTER_AT_REST})(() => {_visible(selector, text, is_last=is_last)})"))
         except PageError as error:
             raise PageError(f"{selector} {text} stayed covered or moving") from error
         self._command("mouse", "move", *center.split())
@@ -246,14 +247,18 @@ class Page:
         return answer["data"] or {}
 
 
-def _visible(selector: str, text: str = "") -> str:
-    """The JavaScript expression of the first visible match of *selector* whose text or label holds *text*."""
+def _visible(selector: str, text: str = "", *, is_last: bool = False) -> str:
+    """The JavaScript expression of the first or last visible match of *selector* whose text or label holds *text*."""
     # A tab in the background stays in the page, hidden: a plain querySelector would find its elements too
     return (
-        f"[...document.querySelectorAll({json.dumps(selector)})].find((element) =>"
+        f"[...document.querySelectorAll({json.dumps(selector)})].{'findLast' if is_last else 'find'}((element) =>"
         " element.checkVisibility({ visibilityProperty: true }) && !element.closest('[inert]')"
         f" && `${{element.ariaLabel ?? ''}} ${{element.textContent}}`.includes({json.dumps(text)}))"
     )
+
+
+# Neovim draws a file as a picture, so its text is not in the page; it takes the focus once it stands there
+NEOVIM_IN_FOCUS = "document.activeElement.closest('main [data-owns-keys]')"
 
 
 def main() -> None:
@@ -306,7 +311,7 @@ def run_rounds(page_url: str, sample: Sample, round_count: int) -> list[str]:
 def run_desktop(page: Page, sample: Sample) -> None:
     link = {"kind": "document", "path": sample.document_path, "project_slug": sample.name}
     page.open(f"/?open={base64.urlsafe_b64encode(json.dumps(link).encode()).decode()}")
-    page.wait_until(f"document.body.textContent.includes({json.dumps(document_heading(sample.name))})")
+    page.wait_until(f"document.body.textContent.includes({json.dumps(document_heading(sample.name))}) || {NEOVIM_IN_FOCUS}")
 
     open_new_tab(page)
     use_picker(page, "Alt+a", search=SEARCHED_WORD)
@@ -342,29 +347,34 @@ def run_desktop(page: Page, sample: Sample) -> None:
     show_in_sidebar(page, sample.name)
     page.click('nav[aria-label="Workspace"] button', OPENED_FILE)
     # The file's editor, or Neovim where the user chose it
-    page.wait_until(f"{_visible('main textarea')}?.value || {_visible('main [data-owns-keys]')}")
+    page.wait_until(f"{_visible('main textarea')}?.value || {NEOVIM_IN_FOCUS}")
     open_new_tab(page)
     page.click_label(f"More actions for {sample.name}")
     page.click_label(f"Open diff for {sample.name}")
     page.wait_for("main", "changed_value")
     open_new_tab(page)
-    page.click_label(f"Open factory for {sample.board_name}")
+    page.click_label(f"More actions for {sample.board_name}")
+    page.click_label(f"Open task board for {sample.board_name}")
     # Only a card tells a board that was read from one that still loads
     page.wait_for('main [aria-label="Age"]')
 
     open_new_tab(page)
     pick(page, "Alt+a", sample.plans_session)
     page.wait_for("main", FIRST_QUESTION)
-    open_plans(page)
+    open_plans(page, sample.plans_name)
 
 
-def open_plans(page: Page) -> None:
-    """Open the plans of the session in front in the sidebar, and close them so that the next round has to read them anew."""
-    page.click_label("factory")
-    # The choice between tree and graph comes with the plans, also where the session has none of its own
-    page.wait_for("button", "Graph")
-    if page.shows('[aria-label="Plans of"]'):
-        page.click("button", "Global")
+def open_plans(page: Page, project: str) -> None:
+    """Open all plans of *project* from its row in the sidebar, then their graph, and close both for the next round."""
+    project_buttons = f'[aria-label="{project} sections"]'
+    if not page.shows(project_buttons):
+        # The last one: the board's repository may have the same name, and `sample_content` mounts it first
+        row = f'div:has([aria-label="More actions for {project}"])'
+        page.click(f'{row} > button[aria-expanded="false"]:not([aria-haspopup])', is_last=True)
+    page.click(f'{project_buttons} [aria-label="factory"]')
+    # The groups of plans show once the plans were read
+    page.wait_for('section[aria-label="Landed"]')
+    page.click('[aria-label="Show the factory\'s"] button', "Graph")
     page.wait_for("[data-plan-graph-card]")
     page.click_label("factory")
 
@@ -416,6 +426,8 @@ def run_phone(page: Page, sample: Sample) -> None:
 
 
 def open_new_tab(page: Page) -> None:
+    # Neovim keeps every key to itself while it has the focus
+    page.evaluate("document.activeElement.blur()")
     page.press("Alt+t")
     page.wait_for('button[aria-label^="Project:"]')
 
@@ -459,7 +471,7 @@ def show_in_sidebar(page: Page, project: str) -> None:
     """Open the sidebar and the files of *project* in it, where a round before did not leave them open."""
     if page.shows('[aria-label="Open sidebar"]'):
         page.click_label("Open sidebar")
-    page.wait_for(f'[aria-label="Open factory for {project}"]')
+    page.wait_for(f'[aria-label="More actions for {project}"]')
     if page.shows(f'[aria-label="Expand {project}"]'):
         page.click_label(f"Expand {project}")
 
@@ -486,10 +498,12 @@ def sample_content(backend: Backend, plans_repo: Path) -> Iterator[Sample]:
         mounted_folders = backend.request("GET", MOUNTS_PATH).json()["roots"]
         if str(board_repo) not in mounted_folders:
             mount(backend, board_repo, cleanup)
-        if plans_repo != board_repo and str(plans_repo) in mounted_folders:
-            # A preview's copy has the name of the original, and the sidebar tells the two apart by nothing else
-            unmount(backend, plans_repo)
-            cleanup.callback(backend.request, "POST", MOUNTS_PATH, body={"path": str(plans_repo)})
+        if plans_repo != board_repo:
+            # Below the board's repository: a preview's copy has the same name, and only the order tells the two apart
+            if str(plans_repo) in mounted_folders:
+                unmount(backend, plans_repo)
+                cleanup.callback(backend.request, "POST", MOUNTS_PATH, body={"path": str(plans_repo)})
+            mount(backend, plans_repo, cleanup)
 
         backend.request("POST", "/api/projects", body={"name": name})
         cleanup.callback(backend.request, "DELETE", f"/api/projects/{name}")
@@ -509,6 +523,7 @@ def sample_content(backend: Backend, plans_repo: Path) -> Iterator[Sample]:
             chat_title=chat_title,
             long_session=long_session,
             plans_session=plans_session,
+            plans_name=sidebar_name(backend, plans_repo),
             board_repo=board_repo,
             board_name=sidebar_name(backend, board_repo),
         )
@@ -521,6 +536,10 @@ def create_repository(folder: Path, cleanup: ExitStack) -> None:
     files = [folder / f"module_{number}.py" for number in range(1, FILE_COUNT + 1)]
     for file in files:
         file.write_text("".join(f"value_{line} = {line}\n" for line in range(100)))
+    # Else the page asks at the first message how to set the repository up, and `send` would count until the answer
+    project_settings = folder / ".agents" / "place.md"
+    project_settings.parent.mkdir()
+    project_settings.write_text("---\nworktree: false\n---\n")
     # Git would run the user's hooks and ask for the signing key
     environment = {**os.environ, "GIT_CONFIG_GLOBAL": os.devnull}
     identity = ["-c", "user.name=Benchmark", "-c", "user.email=benchmark@example.test"]

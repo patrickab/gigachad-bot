@@ -76,7 +76,7 @@ The app's page and the phone UI record; share and presentation pages record noth
 | Area | What | Limits |
 |---|---|---|
 | `browser.interaction` | `<interaction>.<step>`, e.g. `open_session.first`: from the key press or click to the paint of that step | dropped when the page gets hidden, or after 60 s (`send`: 10 min) |
-| `browser.long_frame` | frames of 50 ms or more, with the longest script where it is one of the app's own | the 20 longest a minute |
+| `browser.long_frame` | frames of 50 ms or more, with the longest script where it is one of the app's own; not those the page slept through (250 ms or more of them not blocked) | the 20 longest a minute |
 | `browser.frames` | new and dropped frames while an answer streams (`stream`) or something scrolls (`scroll`) | one per kind, surface and size class a minute |
 | `browser.slow_input` | key and pointer events and clicks that took 100 ms or more until the next paint | the 20 longest a minute |
 | `browser.memory` | used JS heap, DOM nodes, age of the page | every 10 minutes while visible |
@@ -88,6 +88,7 @@ The app's page and the phone UI record; share and presentation pages record noth
 - Agents' browsers (`navigator.webdriver` or `HeadlessChrome`) are stored as instance `agent`, previews stay `preview`. Without `--instance`, `perf.report` and `perf.follow` leave out both; `--trace` shows every instance
 - Missing where the browser lacks the API, without estimate: long frames (Long Animation Frames), slow inputs (Event Timing), the heap (Chromium only). The Linux app's WebKitGTK is not Chromium
 - A very busy minute keeps the worst long frames and slow inputs only: their counts and sums are then too low
+- Slept frames are missing from long frames only from 2026-12-31 on: records of earlier commits hold them, so compare across that change only with them left out on both sides (`ms - blocking_ms >= 250`)
 - Dropped frames are judged by the display rate read from the frames themselves: a minute that drops nearly every second frame passes for a display of half the rate
 - Records leave about every 30 s while the page is idle. A failed sending is lost, a full buffer (1,000) drops the oldest, and a page that gets hidden sends only the first 200 reliably
 - Cost: `recording_ms` of an interaction is the helper's own main thread time, meant to stay below 1 ms (headless Chrome, dev build: median 0.2 ms, at most 0.9 ms per step)

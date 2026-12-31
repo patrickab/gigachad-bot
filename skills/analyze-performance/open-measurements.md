@@ -40,13 +40,21 @@ How to judge it:
 - The factory's orchestrators prune too: a change of their cost since that time is not the work of `factory-lean` alone
 - What to adjust: `PRUNE_NOTICE_FIRST_TOKENS` (10k) and `PRUNE_NOTICE_STEP_TOKENS` (5k) in `src/reminder.ts` of that repository
 
-## Are the bursts of `pi.call` gone and the task board at ~330 ms without the reverted cache?
+## What is the baseline of the key wait Alt+A?
 
 - State: open
+- Count: `uv run --no-sync python -m perf.bench.page`, then `uv run --no-sync python -m perf.report --browser --instance agent --name picker_sessions`
+- Baseline: unknown: dev records no browser figures until its backend is restarted ([analysis](../../perf/reports/2026-12-27-1523-analysis.md), F1)
+- Answerable from: one run of the benchmark after the user restarted the dev backend (`run.sh`)
+- Result:
+
+## Are the bursts of `pi.call` gone and the task board at ~330 ms without the reverted cache?
+
+- State: closed
 - Count: `uv run --no-sync python -m perf.bench.factory_views` (task board) and the query below (`pi.call` per hour)
 - Baseline: task board 574 ms p50 / 725 ms p95, 5 runs, 2026-12-27, commit `9c2f708c56`; transcript reads 12-18k per hour, up to 57k, per Pi service, period not reported
 - Answerable from: 2026-12-28 02:17 UTC
-- Result:
+- Result: transcript reads (`pi.call`, `sessions.transcript`) 24k on 2026-12-30 against 572k on 2026-12-27, whole days: the bursts are gone; task board 194 ms p50 / 199 ms p95, 5 runs, dev instance, commit `493aa472f6`; verdict `keep`, the cache stays reverted and nothing is reopened ([analysis](../../perf/reports/2026-12-31-1712-analysis.md), 2026-12-31)
 
 The bursts came from summaries of sessions without an activity marker, which were never cached: those sessions leave the 24 h listing by the time above. A cache for them was built and reverted ([optimization report](../../perf/reports/2026-12-27-1523-optimization.md), "Removed or rejected"). If the bursts stay or the task board does not drop, reopen it.
 
@@ -66,11 +74,3 @@ hourly_calls = (records.filter(pl.col("area") == "pi.call", pl.col("name") == "s
 with pl.Config(tbl_rows=-1):  # polars elides the middle rows by default
     print(hourly_calls)
 ```
-
-## What is the baseline of the key wait Alt+A?
-
-- State: open
-- Count: `uv run --no-sync python -m perf.bench.page`, then `uv run --no-sync python -m perf.report --browser --instance agent --name picker_sessions`
-- Baseline: unknown: dev records no browser figures until its backend is restarted ([analysis](../../perf/reports/2026-12-27-1523-analysis.md), F1)
-- Answerable from: one run of the benchmark after the user restarted the dev backend (`run.sh`)
-- Result:

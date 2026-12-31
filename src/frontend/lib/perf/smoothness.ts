@@ -1,5 +1,5 @@
 // Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory, a bounded number per minute.
-// What the browser cannot measure is left out.
+// Frames the page slept through and what the browser cannot measure are left out.
 import { appPath } from "@/lib/paths"
 import { isRecording } from "./recording"
 import { addPageRecord, bufferRecord, type RecordContent } from "./records"
@@ -38,6 +38,8 @@ const MINUTE_MS = 60_000
 const MAX_PER_MINUTE = 20
 const MEMORY_INTERVAL_MS = 10 * MINUTE_MS
 const SLOW_INPUT_MS = 100
+/** A long frame with this much unblocked time or more is one the page slept through, not a stutter. */
+const SLEPT_FRAME_UNBLOCKED_MS = 250
 /** Scrolling counts as over this long after its last event. */
 const SCROLL_SETTLE_MS = 100
 /** No display is faster; keeps a browser's doubled time stamps from passing for a display rate. */
@@ -106,6 +108,8 @@ function endOf({ startTime, duration }: PerformanceEntry): number {
 }
 
 function noteLongFrame(frame: LongFrameTiming): void {
+  // Not `blockingDuration` alone: slept frames block for some ms, and many short stutters for none
+  if (frame.duration - frame.blockingDuration >= SLEPT_FRAME_UNBLOCKED_MS) return
   const view = viewDetail()
   keepLongest(longFrames, {
     endedAt: endOf(frame),

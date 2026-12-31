@@ -137,6 +137,17 @@ it("keeps the longest frames of a busy minute", async () => {
   expect(Math.min(...lengths)).toBe(130)
 })
 
+it("leaves out the frames the page slept through", async () => {
+  await startRecording()
+  const frame = (duration: number, blockingDuration: number) => ({ ...longFrame(duration), blockingDuration })
+  observers.get("long-animation-frame")!([frame(MINUTE_MS, 0), frame(30_000, 28), frame(1_500, 1_450), frame(60, 0)])
+
+  expect(recordsOf("browser.long_frame")).toMatchObject([
+    { ms: 1_500, detail: { blocking_ms: 1_450 } },
+    { ms: 60, detail: { blocking_ms: 0 } },
+  ])
+})
+
 it("records a slow input once, not the events that repeat it", async () => {
   await startRecording()
   const press = { startTime: 100, duration: 160, processingStart: 130, processingEnd: 210 }
