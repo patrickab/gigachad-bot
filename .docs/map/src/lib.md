@@ -129,8 +129,8 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ScheduledTasks`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 |  | `src/lib/threads/scheduled_tasks.py:233-366` |
 | [`SecretReferenceRefused`](lib/threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:52-53` |
 | [`SecretRequestNotFound`](lib/threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | The thread has no such request, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:44-45` |
-| [`SessionLogs`](lib/threads/session_log.py.md#interface-SessionLogs) | class | ×2 | ×4 | The logs of every thread; whether the user owns a thread is for the caller to check. | `src/lib/threads/session_log.py:197-349` |
-| [`SessionTopic`](lib/threads/session_log.py.md#interface-SessionTopic) | class | ×2 | ×2 | What the session did on one subject, in the few lines its agent keeps of it. | `src/lib/threads/session_log.py:100-107` |
+| [`SessionLogs`](lib/threads/session_log.py.md#interface-SessionLogs) | class | ×2 | ×4 | The logs of every thread; whether the user owns a thread is for the caller to check. | `src/lib/threads/session_log.py:198-350` |
+| [`SessionTopic`](lib/threads/session_log.py.md#interface-SessionTopic) | class | ×2 | ×2 | What the session did on one subject, in the few lines its agent keeps of it. | `src/lib/threads/session_log.py:101-108` |
 | [`ShareLinks`](lib/content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:94-131` |
 | [`TaskCodeUnavailable`](lib/factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:32-33` |
 | [`TaskDefinition`](lib/threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:74-82` |
@@ -167,7 +167,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`AgentSandboxRunnerAdapter`](lib/assistant/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Runs scripts side by side, those beyond `_MAX_PARALLEL_SCRIPTS` once an earlier one ends. | `src/lib/assistant/agent_sandbox_adapter.py:23-37` |
 | [`AllowListRefused`](lib/threads/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/threads/secret_allow_list.py:20-21` |
 | [`BackgroundJobs`](lib/foundation/background.py.md#interface-BackgroundJobs) | class | ×1 | ×2 | Coroutines that run until they are stopped together. | `src/lib/foundation/background.py:51-65` |
-| [`Briefing`](lib/threads/session_log.py.md#interface-Briefing) | class | ×1 | ×1 | A session's newest report and how many of its decisions wait. | `src/lib/threads/session_log.py:111-119` |
+| [`Briefing`](lib/threads/session_log.py.md#interface-Briefing) | class | ×1 | ×1 | A session's newest report and how many of its decisions wait. | `src/lib/threads/session_log.py:112-120` |
 | [`C4Model`](lib/content/c4_service.py.md#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; all but its parse errors passes through to the browser as is. | `src/lib/content/c4_service.py:35-40` |
 | [`C4ServiceUnavailable`](lib/content/c4_service.py.md#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/content/c4_service.py:23-24` |
 | [`CHANNEL`](lib/storage/changes.py.md#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
@@ -267,9 +267,9 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`SecretNameUnknown`](lib/threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:24-25` |
 | [`SecretRequest`](lib/threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 | An open request as the browser gets it: never give it the reference or the value. | `src/lib/threads/thread_secrets.py:61-69` |
 | [`SessionBusy`](lib/threads/thread_workspaces.py.md#interface-SessionBusy) | class | ×1 | ×1 | The same works in a moment, once the session has moved or its running turn ended. | `src/lib/threads/thread_workspaces.py:94-95` |
-| [`SessionDecision`](lib/threads/session_log.py.md#interface-SessionDecision) | class | ×1 | ×1 | A decision with what became of it: open until `answered_at` is set. | `src/lib/threads/session_log.py:82-96` |
-| [`SessionLogEntry`](lib/threads/session_log.py.md#interface-SessionLogEntry) | class | ×1 | ×1 |  | `src/lib/threads/session_log.py:71-78` |
-| [`SessionReport`](lib/threads/session_log.py.md#interface-SessionReport) | class | ×1 | ×1 | One report: where the session stands, what got done since the last one and which decisions opened or closed. | `src/lib/threads/session_log.py:58-67` |
+| [`SessionDecision`](lib/threads/session_log.py.md#interface-SessionDecision) | class | ×1 | ×1 | A decision with what became of it: open until `answered_at` is set. | `src/lib/threads/session_log.py:83-97` |
+| [`SessionLogEntry`](lib/threads/session_log.py.md#interface-SessionLogEntry) | class | ×1 | ×1 |  | `src/lib/threads/session_log.py:72-79` |
+| [`SessionReport`](lib/threads/session_log.py.md#interface-SessionReport) | class | ×1 | ×1 | One report: where the session stands, what got done since the last one and which decisions opened or closed. | `src/lib/threads/session_log.py:59-68` |
 | [`SessionsAtWork`](lib/threads/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:125-130` |
 | [`SettingChange`](lib/machine_sync/settings_sync.py.md#interface-SettingChange) | class | ×1 | ×2 | A value and when it was chosen; `value` is None once it was removed, a document's value is its text. | `src/lib/machine_sync/settings_sync.py:72-76` |
 | [`ShareGrant`](lib/content/share_links.py.md#interface-ShareGrant) | class | ×1 | ×10 | What a live secret grants: its owner's resource, acted on with the owner's authority. | `src/lib/content/share_links.py:82-86` |
@@ -297,7 +297,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ThreadWorkspace`](lib/threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×5 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:185-207` |
 | [`ToolOptions`](lib/assistant/chat_tools.py.md#interface-ToolOptions) | class | ×1 | ×2 |  | `src/lib/assistant/chat_tools.py:67-69` |
 | [`Topics`](lib/factory_client/factory_changes.py.md#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
-| [`UnknownDecision`](lib/threads/session_log.py.md#interface-UnknownDecision) | class | ×1 | ×1 | A report settles codes the thread has no decision for. | `src/lib/threads/session_log.py:122-123` |
+| [`UnknownDecision`](lib/threads/session_log.py.md#interface-UnknownDecision) | class | ×1 | ×1 | A report settles codes the thread has no decision for. | `src/lib/threads/session_log.py:123-124` |
 | [`UnsupportedPath`](lib/content/workbench.py.md#interface-UnsupportedPath) | class | ×1 | ×2 | The workbench does not work on what the path names. The message is fit for the user. | `src/lib/content/workbench.py:27-28` |
 | [`UpstreamClient`](lib/foundation/upstream.py.md#interface-UpstreamClient) | class | ×1 | ×1 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
 | [`UsageReset`](lib/model_access/provider_usage.py.md#interface-UsageReset) | class | ×1 | ×1 |  | `src/lib/model_access/provider_usage.py:39-43` |
@@ -858,7 +858,7 @@ class SecretRequestNotFound(LookupError)
 
 The thread has no such request, or it is not in the state the operation needs.
 
-**`SessionLogs`** · `src/lib/threads/session_log.py:197-349` · class · ×2 files · ×4 uses
+**`SessionLogs`** · `src/lib/threads/session_log.py:198-350` · class · ×2 files · ×4 uses
 
 ```python
 class SessionLogs
@@ -866,7 +866,7 @@ class SessionLogs
 
 The logs of every thread; whether the user owns a thread is for the caller to check.
 
-**`SessionTopic`** · `src/lib/threads/session_log.py:100-107` · class · ×2 files · ×2 uses
+**`SessionTopic`** · `src/lib/threads/session_log.py:101-108` · class · ×2 files · ×2 uses
 
 ```python
 class SessionTopic
@@ -1164,7 +1164,7 @@ class BackgroundJobs
 
 Coroutines that run until they are stopped together.
 
-**`Briefing`** · `src/lib/threads/session_log.py:111-119` · class · ×1 files · ×1 uses
+**`Briefing`** · `src/lib/threads/session_log.py:112-120` · class · ×1 files · ×1 uses
 
 ```python
 class Briefing
@@ -1907,7 +1907,7 @@ class SessionBusy(WorkspaceEnded)
 
 The same works in a moment, once the session has moved or its running turn ended.
 
-**`SessionDecision`** · `src/lib/threads/session_log.py:82-96` · class · ×1 files · ×1 uses
+**`SessionDecision`** · `src/lib/threads/session_log.py:83-97` · class · ×1 files · ×1 uses
 
 ```python
 class SessionDecision
@@ -1915,13 +1915,13 @@ class SessionDecision
 
 A decision with what became of it: open until `answered_at` is set.
 
-**`SessionLogEntry`** · `src/lib/threads/session_log.py:71-78` · class · ×1 files · ×1 uses
+**`SessionLogEntry`** · `src/lib/threads/session_log.py:72-79` · class · ×1 files · ×1 uses
 
 ```python
 class SessionLogEntry
 ```
 
-**`SessionReport`** · `src/lib/threads/session_log.py:58-67` · class · ×1 files · ×1 uses
+**`SessionReport`** · `src/lib/threads/session_log.py:59-68` · class · ×1 files · ×1 uses
 
 ```python
 class SessionReport(ContractModel)
@@ -2145,7 +2145,7 @@ class ToolOptions(BaseModel)
 
 **`Topics`** · `src/lib/factory_client/factory_changes.py` · unknown · ×1 files · ×1 uses
 
-**`UnknownDecision`** · `src/lib/threads/session_log.py:122-123` · class · ×1 files · ×1 uses
+**`UnknownDecision`** · `src/lib/threads/session_log.py:123-124` · class · ×1 files · ×1 uses
 
 ```python
 class UnknownDecision(ValueError)

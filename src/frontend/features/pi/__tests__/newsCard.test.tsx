@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { resetResources } from "@/lib/client"
 import type { SessionLogEntry } from "@/lib/domain/threads"
-import { WaitingInChat } from "../session-page/SessionOverview"
+import { WaitingInChat } from "../session-page/WaitingInChat"
 
 const NOW = "2026-01-02T12:00:00Z"
 const reportAt = (at: string, status: string): SessionLogEntry => ({ at, status, done: "", answeredAt: null, topic: "" })

@@ -77,7 +77,7 @@ Facts:
 - [`src/frontend/features/pi/piModels.ts`](../../features/pi/piModels.ts.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../../features/pi/searchFocus.ts.md)
 - [`src/frontend/features/pi/session-page/NewsCard.tsx`](../../features/pi/session-page/NewsCard.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../../features/pi/session-page/SessionOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../../features/pi/session-page/WaitingInChat.tsx.md)
 - [`src/frontend/features/pi/session-page/sessionLog.ts`](../../features/pi/session-page/sessionLog.ts.md)
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](../../features/pi/useThreadBrowser.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../../features/pi/useThreadPreview.tsx.md)
@@ -121,7 +121,7 @@ Facts:
 | [`ThreadItem`](#interface-ThreadItem) | type | ×18 | ×83 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×18 | ×44 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:230` |
 | [`ModelRef`](#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
-| [`SessionDecision`](#interface-SessionDecision) | type | ×9 | ×19 | What a session's agent left to the user; open until `answeredAt` is set. | `src/frontend/lib/domain/threads.ts:213` |
+| [`SessionDecision`](#interface-SessionDecision) | type | ×9 | ×21 | What a session's agent left to the user; open until `answeredAt` is set. | `src/frontend/lib/domain/threads.ts:213` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:267` |
 | [`Harness`](#interface-Harness) | type | ×8 | ×10 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:47` |
@@ -258,7 +258,7 @@ The model a thread runs; `thinking` is null for the harness's own level.
 
 <a id="interface-SessionDecision"></a>
 
-**`SessionDecision`** · `src/frontend/lib/domain/threads.ts:213` · type · ×9 files · ×19 uses
+**`SessionDecision`** · `src/frontend/lib/domain/threads.ts:213` · type · ×9 files · ×21 uses
 
 ```ts
 export type SessionDecision

@@ -1,10 +1,9 @@
-// The `session_log` tool: the agent reports the checkpoints of its session, for its overview and the cards at the end of its chat.
+// The `session_log` tool: the agent reports the checkpoints of its session, for its log and the cards at the end of its chat.
 import { answerUnlessRefused, refusal, type AppThreadTool, type ToolFactory } from "./deps.ts";
 import { threadPath } from "./backend.ts";
 import { asRecord } from "../json.ts";
 
-const MIN_OPTIONS = 2;
-const DECISION_FIELDS = ["code", "question", "background"] as const;
+const DECISION_FIELDS = ["code", "question"] as const;
 
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 /** One plain line: the briefing shows it without Markdown, and the backend finds an answer by the line it stands on. */
@@ -23,7 +22,7 @@ interface Topic {
 
 const topicList = (topics: Topic[]): string => topics.map(({ title, history }) => [title, ...history.map((bullet) => `- ${bullet}`)].join("\n")).join("\n\n") || "none yet";
 
-type Decision = Record<(typeof DECISION_FIELDS)[number] | "recommendation" | "about", string> & { options: string[] };
+type Decision = Record<(typeof DECISION_FIELDS)[number] | "background" | "recommendation" | "about", string> & { options: string[] };
 
 function decisionOf(input: unknown): Decision {
   const { code, question, background, options, recommendation, about } = asRecord(input);
@@ -32,7 +31,7 @@ function decisionOf(input: unknown): Decision {
     question: line(question),
     background: text(background),
     options: Array.isArray(options) ? options.map(line).filter(Boolean) : [],
-    recommendation: text(recommendation),
+    recommendation: line(recommendation),
     about: text(about),
   };
 }
@@ -65,20 +64,19 @@ export const sessionLogTools: ToolFactory = (deps) => {
         },
         decisions: {
           type: "array",
-          description: "New or reworded decisions only: earlier ones stay open by themselves",
+          description: "What waits for the user, one line each, in all conciseness. New or reworded only: earlier ones stay open by themselves",
           items: {
             type: "object",
             properties: {
-              code: { type: "string", description: "Its code in the chat, e.g. D4, or Q2 for an open question. Never reused" },
-              question: { type: "string", description: "One short plain sentence" },
-              background: { type: "string", description: "Markdown: what the user must know to decide without the chat, without hinting at your recommendation" },
+              code: { type: "string", description: "Its code in the chat, never reused: D4 for a decision, Q2 for an open question, A5 for a to-do only the user can do" },
+              question: { type: "string", description: "The shortest line that says what to decide or do" },
+              background: { type: "string", description: "Only if the line needs context, always when the choice is risky or final: a few sentences, a table or bullets that show what it is about. Folded below the line" },
               options: {
                 type: "array",
                 items: { type: "string" },
-                minItems: MIN_OPTIONS,
-                description: "The alternatives as short phrases, shown as O1, O2, ... Omit for an open question",
+                description: "Only for a real choice between alternatives, shown as O1, O2, ... Omit for yes or no",
               },
-              recommendation: { type: "string", description: "Markdown: your choice, why, and what speaks against it" },
+              recommendation: { type: "string", description: "A few words that end the line, e.g. I recommend it" },
               about: { type: "string", description: "Id of its factory record, e.g. plan-3" },
             },
             required: [...DECISION_FIELDS],
@@ -108,9 +106,7 @@ export const sessionLogTools: ToolFactory = (deps) => {
       const decisions = Array.isArray(input.decisions) ? input.decisions.map(decisionOf) : [];
       const settled = Array.isArray(input.settled) ? input.settled.map(settledOf) : [];
       const isIncomplete = decisions.some((decision) => DECISION_FIELDS.some((field) => decision[field] === ""));
-      if (isIncomplete) return refusal("Give every decision a `code`, a `question` and its `background`.");
-      const hasSingleOption = decisions.some(({ options }) => options.length > 0 && options.length < MIN_OPTIONS);
-      if (hasSingleOption) return refusal(`Give at least ${MIN_OPTIONS} \`options\`, or none for an open question.`);
+      if (isIncomplete) return refusal("Give every decision a `code` and a `question`.");
       if (settled.some(({ code, answer }) => !code || !answer)) return refusal("Give everything `settled` its `code` and `answer`.");
       return answerUnlessRefused(async () => {
         if (history.length === 0) {

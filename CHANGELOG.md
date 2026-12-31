@@ -2,6 +2,25 @@
 
 # 2026-12-31
 
+## feat(pi): ask for decisions in one line each at the end of the chat
+
+*Interactive session*
+
+- **Open for you:** what waits for you is one line each, with the agent's recommendation in it
+- **At the end of the chat:** open items pile up there until you answer or reject them. Sessions open on their chat again, the separate overview is gone
+- **Details on the bullet:** only where there is context to read
+- **Answers:** press a line for yes or no, or for its options when there is a real choice. One press marks a to-do as done
+- **Shorter questions:** agents are asked for decisions in all conciseness
+
+<details><summary>What changed</summary>
+
+- `session_log` needs only `code` and `question` of a decision; background, options and recommendation are optional
+- The code's letter tells the kind: `D` decision, `Q` question, `A` to-do
+- The inbox counts "N open"
+- The history by topic stays in the session log, beside the factory view
+
+</details>
+
 ## feat(diff): slide a session's diff in as a card of its own
 
 *Interactive session*

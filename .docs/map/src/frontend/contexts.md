@@ -83,7 +83,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×35 | ×38 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:161-163` |
+| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×34 | ×37 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:161-163` |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×25 | ×51 |  | `src/frontend/contexts/TabContext.tsx:13-45` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×18 | ×21 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:154-158` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×15 | ×14 | Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:61-63` |
@@ -92,7 +92,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×10 | ×10 |  | `src/frontend/contexts/TabContext.tsx:69-71` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:56-58` |
 | [`useTabId`](contexts/TabContext.tsx.md#interface-useTabId) | function | ×9 | ×10 | Id of the enclosing tab, in the app's chrome of the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:175-177` |
-| [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×8 | ×19 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:110-112` |
+| [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×7 | ×18 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:110-112` |
 | [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×7 | ×12 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:95-97` |
 | [`fileItem`](contexts/TabContext.tsx.md#interface-fileItem) | function | ×6 | ×6 | `workbenches` are the kinds that can open here. | `src/frontend/contexts/TabContext.tsx:74-76` |
 | [`useTabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useTabWorkingDirectory) | function | ×6 | ×6 | Makes `directory` the enclosing tab's working directory while the caller is mounted; nothing outside a tab. | `src/frontend/contexts/tabWorkingDirectory.ts:26-35` |
@@ -102,11 +102,11 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`newPiItem`](contexts/TabContext.tsx.md#interface-newPiItem) | function | ×4 | ×4 |  | `src/frontend/contexts/TabContext.tsx:64-67` |
 | [`useDisplayName`](contexts/ProjectContext.tsx.md#interface-useDisplayName) | function | ×4 | ×4 | Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`. | `src/frontend/contexts/ProjectContext.tsx:56-59` |
 | [`useMarkTabActivity`](contexts/TabContext.tsx.md#interface-useMarkTabActivity) | function | ×4 | ×4 | Marks the enclosing tab as worked in, for the tab picker's order. | `src/frontend/contexts/TabContext.tsx:191-195` |
-| [`useTabValue`](contexts/TabContext.tsx.md#interface-useTabValue) | function | ×4 | ×4 | The enclosing tab, in the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:148-151` |
 | [`itemOf`](contexts/TabContext.tsx.md#interface-itemOf) | function | ×3 | ×6 |  | `src/frontend/contexts/TabContext.tsx:104-107` |
 | [`keyScopeOf`](contexts/KeyScope.tsx.md#interface-keyScopeOf) | function | ×3 | ×3 | The box a key or press on `target` belongs to, null for the app itself. | `src/frontend/contexts/KeyScope.tsx:29-35` |
 | [`showingItem`](contexts/TabContext.tsx.md#interface-showingItem) | function | ×3 | ×13 |  | `src/frontend/contexts/TabContext.tsx:114-116` |
 | [`useTabShown`](contexts/TabContext.tsx.md#interface-useTabShown) | function | ×3 | ×3 | Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab. | `src/frontend/contexts/TabContext.tsx:201-205` |
+| [`useTabValue`](contexts/TabContext.tsx.md#interface-useTabValue) | function | ×3 | ×3 | The enclosing tab, in the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:148-151` |
 | [`DEFAULT_TAB_CONFIG`](contexts/SettingsContext.tsx.md#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | The blank model is filled with the user's last used one: never name a model here | `src/frontend/contexts/SettingsContext.tsx:22-30` |
 | [`HostScaleContext`](contexts/HostScaleContext.ts.md#interface-HostScaleContext) | constant | ×2 | ×3 |  | `src/frontend/contexts/HostScaleContext.ts:4` |
 | [`ShowTabContext`](contexts/TabContext.tsx.md#interface-ShowTabContext) | constant | ×2 | ×3 | Brings tab `id` to the front. Null outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:185` |
@@ -137,7 +137,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useStartupRead`](contexts/StartupReadContext.tsx.md#interface-useStartupRead) | function | ×1 | ×2 | Runs a startup read, once more by itself after a first failure, and answers why it failed. A new `load` starts it… | `src/frontend/contexts/StartupReadContext.tsx:51-116` |
 | [`useWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useWorkingDirectory) | function | ×1 | ×1 | `tabWorkingDirectory` that re-renders when it changes. | `src/frontend/contexts/tabWorkingDirectory.ts:20-23` |
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:161-163` · function · ×35 files · ×38 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:161-163` · function · ×34 files · ×37 uses
 
 ```tsx
 export function useTabActive(): boolean
@@ -203,7 +203,7 @@ export function useTabId(): string | null
 
 Id of the enclosing tab, in the app's chrome of the tab in front, null outside both.
 
-**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:110-112` · function · ×8 files · ×19 uses
+**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:110-112` · function · ×7 files · ×18 uses
 
 ```tsx
 export function piThreadOf(tab: Tab): string | null
@@ -275,14 +275,6 @@ export function useMarkTabActivity(): () => void
 
 Marks the enclosing tab as worked in, for the tab picker's order.
 
-**`useTabValue`** · `src/frontend/contexts/TabContext.tsx:148-151` · function · ×4 files · ×4 uses
-
-```tsx
-export function useTabValue(): TabContextValue | null
-```
-
-The enclosing tab, in the app's chrome the tab in front, null outside both.
-
 **`itemOf`** · `src/frontend/contexts/TabContext.tsx:104-107` · function · ×3 files · ×6 uses
 
 ```tsx
@@ -310,6 +302,14 @@ export function useTabShown(): boolean
 ```
 
 Whether the enclosing tab is on screen: in front or previewed by the tab picker; true outside a tab.
+
+**`useTabValue`** · `src/frontend/contexts/TabContext.tsx:148-151` · function · ×3 files · ×3 uses
+
+```tsx
+export function useTabValue(): TabContextValue | null
+```
+
+The enclosing tab, in the app's chrome the tab in front, null outside both.
 
 **`DEFAULT_TAB_CONFIG`** · `src/frontend/contexts/SettingsContext.tsx:22-30` · constant · ×2 files · ×3 uses
 

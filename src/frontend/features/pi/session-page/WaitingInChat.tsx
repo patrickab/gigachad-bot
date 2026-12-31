@@ -1,23 +1,19 @@
-// The overview of a session, and what of it waits at the end of its chat. A picked option waits as a chip in the composer.
+// What waits for the user at the end of a session's chat. A picked answer waits as a chip in the composer.
 "use client"
 
 import type { ReactNode } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { showContent } from "@/components/ui/snap-view/content"
-import { Spinner } from "@/components/ui/Spinner"
 import { useTabActive } from "@/contexts/TabContext"
 import { stagedChips, useComposerChips } from "@/features/conversation/composer/composerChips"
 import { updateComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { OVERVIEW_TAB } from "@/features/factory/panel/brainstormDocument"
 import { useBrainstorm } from "@/features/factory/panel/useBrainstorm"
-import { DecisionCard } from "@/features/threads/DecisionCard"
-import { withoutAnswer } from "@/features/threads/decisionAnswers"
+import { DecisionCard, OpenItems } from "@/features/threads/DecisionCard"
+import { choiceIn, withoutAnswer } from "@/features/threads/decisionAnswers"
 import { newsOf, openDecisionsOf } from "@/features/threads/sessionHistory"
-import { SessionHistory } from "@/features/threads/SessionHistory"
-import { useThreadSessionStatus } from "@/features/threads/threadSessions"
 import { useBriefings } from "@/features/threads/threadWorkspace"
 import { useRejections } from "@/features/threads/useRejections"
-import { useElementSize } from "@/hooks/useElementSize"
 import type { Brainstorm, BrainstormRef } from "@/lib/domain/brainstorm"
 import type { SessionDecision, SessionLog } from "@/lib/domain/threads"
 import { piDraftKey } from "../composerInput"
@@ -31,28 +27,6 @@ const titleOf = (brainstorm: Brainstorm | null, id: string): string | undefined 
   const items: { id: string; title?: string; plan_name?: string }[] = Object.values(brainstorm?.logs ?? {}).flatMap(({ items }) => items)
   const record = items.find((item) => item.id === id)
   return record?.title ?? record?.plan_name
-}
-
-/**
- * The first thing a session with a report opens on, in place of its chat: the news, the open decisions, then the history by topic.
- * As wide as the turn cards of the chat's `column`; the composer below is the chat's own, so an answer goes out from here.
- */
-export function SessionOverview({ threadId, brainstormRef, column, paddingBottom }: { threadId: string; brainstormRef: BrainstormRef; column: HTMLElement | null; paddingBottom: number | string }) {
-  const { width } = useElementSize(column)
-  const { value: log, error } = useSessionLog(threadId)
-  const { failed } = useThreadSessionStatus(threadId)
-  return (
-    <div role="region" aria-label="Session overview" className="absolute inset-0 overflow-y-auto pt-14 scrollbar-thin" style={{ paddingBottom }}>
-      <div className="mx-auto px-[var(--gc-turn-side-margin)]" style={{ maxWidth: width || undefined }}>
-        <ErrorText className="px-10 pb-2">{failed && "The last turn failed"}</ErrorText>
-        <ErrorText className="px-10 pb-2">{error}</ErrorText>
-        {!log && !error && <Spinner label="Loading the overview" />}
-        {log && <NewsCard threadId={threadId} reports={newsOf(log)} />}
-        {log && <DecisionsCard threadId={threadId} brainstormRef={brainstormRef} log={log} />}
-        {log && <SessionHistory log={log} className="px-10 py-6" />}
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -86,11 +60,11 @@ function DecisionsCard({ threadId, brainstormRef, log }: { threadId: string; bra
   const { brainstorm } = useBrainstorm(isLinked ? brainstormRef : null, null)
   if (open.length === 0) return null
   return (
-    <ReportCard label="Decisions">
-      {open.map((decision) => (
+    <ReportCard label="Open for you">
+      <OpenItems>{open.map((decision) => (
         <Decision key={decision.code} decision={decision} threadId={threadId} error={errorOf(decision)} onReject={(dropAnswer) => reject(decision, dropAnswer)}
           link={decision.about && <RecordLink id={decision.about} title={titleOf(brainstorm, decision.about)} brainstormRef={brainstormRef} threadId={threadId} />} />
-      ))}
+      ))}</OpenItems>
     </ReportCard>
   )
 }
@@ -107,14 +81,14 @@ interface DecisionProps {
 function Decision({ decision, threadId, link, error, onReject }: DecisionProps) {
   const draftKey = piDraftKey(threadId)
   const { chips, stage, remove } = useComposerChips(draftKey)
-  const isPicked = (index: number) => stagedAnswer(decision, chips)?.text === answerChip(decision, index).text
+  const picked = choiceIn(decision, stagedAnswer(decision, chips)?.text ?? "")
   // A message that was taken back left its answers in the draft as text
   const dropTypedAnswer = () => updateComposerDraft(draftKey, (draft) => withoutAnswer(draft, decision))
-  const pick = (index: number) => {
+  const pick = (choice: string) => {
     dropTypedAnswer()
     // Read anew: a second pick may come before the first one is drawn
     const staged = stagedAnswer(decision, stagedChips(draftKey))
-    const answer = answerChip(decision, index)
+    const answer = answerChip(decision, choice)
     if (staged) remove(staged.id)
     if (staged?.text !== answer.text) stage(answer)
   }
@@ -123,7 +97,7 @@ function Decision({ decision, threadId, link, error, onReject }: DecisionProps) 
     const staged = stagedAnswer(decision, stagedChips(draftKey))
     if (staged) remove(staged.id)
   }
-  return <DecisionCard decision={decision} isPicked={isPicked} onPick={pick} onReject={() => onReject(dropAnswer)} link={link} error={error} />
+  return <DecisionCard decision={decision} picked={picked} onPick={pick} onReject={() => onReject(dropAnswer)} link={link} error={error} />
 }
 
 /** The plan, idea or question a decision belongs to; its id until the title is read. */

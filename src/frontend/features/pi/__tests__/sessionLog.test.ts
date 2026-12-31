@@ -9,7 +9,7 @@ const decision = (code: string, fields: Partial<SessionDecision> = {}): SessionD
   ({ code, question: "Ship it?", background: "Tests pass.", options: ["Yes", "No"], recommendation: "", about: "", askedAt: BEFORE, answer: "", answeredAt: null, topic: "", ...fields })
 
 it("a picked option is found again among the composer's chips, never that of a decision with a similar code", () => {
-  const chip = { id: "1", ...answerChip(decision("D11"), 1) }
+  const chip = { id: "1", ...answerChip(decision("D11"), "O2 No") }
 
   expect(chip).toMatchObject({ label: "D11 · O2", text: "D11 Ship it? → O2 No" })
   expect(stagedAnswer(decision("D11"), [chip])).toBe(chip)

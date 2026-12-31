@@ -45,7 +45,7 @@ Facts:
 - [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](../../pi/projectThread.ts.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../../pi/session-page/SessionOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../../pi/session-page/WaitingInChat.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
 
 ## Interfaces

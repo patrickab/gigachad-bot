@@ -47,13 +47,13 @@ The views are registered as ones that float and dock: the overview sits in the l
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryItemView`](factory/snapFactoryView.tsx.md#interface-factoryItemView) | constant | ×2 | ×2 | `path` is `itemPath`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:30-37` |
+| [`factoryItemView`](factory/snapFactoryView.tsx.md#interface-factoryItemView) | constant | ×2 | ×2 | `path` is `itemPath`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:29-36` |
 | [`itemPath`](factory/factoryPaths.ts.md#interface-itemPath) | constant | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:19-20` |
-| [`pressSessionInFront`](factory/snapFactoryView.tsx.md#interface-pressSessionInFront) | function | ×2 | ×2 | A press on the session `threadId` in front, which belongs to the checkout `project`: from its overview or its chat… | `src/frontend/features/pi/factory/snapFactoryView.tsx:88-96` |
-| [`factoryView`](factory/snapFactoryView.tsx.md#interface-factoryView) | constant | ×1 | ×1 | `path` is a decision to show, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:64-76` |
-| [`showFactoryOfSession`](factory/snapFactoryView.tsx.md#interface-showFactoryOfSession) | function | ×1 | ×1 | Show the factory of the session in front, whichever project it was open for, without the pages opened for another… | `src/frontend/features/pi/factory/snapFactoryView.tsx:79-82` |
+| [`pressSessionInFront`](factory/snapFactoryView.tsx.md#interface-pressSessionInFront) | function | ×2 | ×2 | A press on the session in front, which belongs to the checkout `project`: from its chat alone to the chat with its… | `src/frontend/features/pi/factory/snapFactoryView.tsx:87-94` |
+| [`factoryView`](factory/snapFactoryView.tsx.md#interface-factoryView) | constant | ×1 | ×1 | `path` is a decision to show, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:63-75` |
+| [`showFactoryOfSession`](factory/snapFactoryView.tsx.md#interface-showFactoryOfSession) | function | ×1 | ×1 | Show the factory of the session in front, whichever project it was open for, without the pages opened for another… | `src/frontend/features/pi/factory/snapFactoryView.tsx:78-81` |
 
-**`factoryItemView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:30-37` · constant · ×2 files · ×2 uses
+**`factoryItemView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:29-36` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const factoryItemView
@@ -67,16 +67,16 @@ export const factoryItemView
 export const itemPath
 ```
 
-**`pressSessionInFront`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:88-96` · function · ×2 files · ×2 uses
+**`pressSessionInFront`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:87-94` · function · ×2 files · ×2 uses
 
 ```tsx
-export function pressSessionInFront(threadId: string, project: string)
+export function pressSessionInFront(project: string)
 ```
 
-A press on the session `threadId` in front, which belongs to the checkout `project`: from its overview or its chat alone to
+A press on the session in front, which belongs to the checkout `project`: from its chat alone to
 the chat with its factory, also over that of another project, and from there back to the chat alone as Escape does.
 
-**`factoryView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:64-76` · constant · ×1 files · ×1 uses
+**`factoryView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:63-75` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const factoryView
@@ -84,7 +84,7 @@ export const factoryView
 
 `path` is a decision to show, "" for none.
 
-**`showFactoryOfSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:79-82` · function · ×1 files · ×1 uses
+**`showFactoryOfSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:78-81` · function · ×1 files · ×1 uses
 
 ```tsx
 export function showFactoryOfSession()

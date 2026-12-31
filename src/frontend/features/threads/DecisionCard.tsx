@@ -1,71 +1,108 @@
-// A decision a session's agent left to the user: its question, what to know, the options to pick from and the folded recommendation.
+// What a session's agent left to the user, one line each: pressing a line shows its answers, its bullet unfolds the context where it has any.
 // Its text looks like an answer of the chat (`gc-markdown`).
 "use client"
 
-import type { KeyboardEvent, ReactNode } from "react"
-import { X } from "lucide-react"
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react"
+import { Check, ChevronRight, X } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import { Disclosure } from "@/components/ui/Disclosure"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { LIBRARY_ICON_CLASS } from "@/components/ui/Library"
 import type { SessionDecision } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
-import { optionCode } from "./decisionAnswers"
+import { choicesOf } from "./decisionAnswers"
+
+/** A longer recommendation, as agents wrote them before they were part of the line, is context. */
+const MAX_INLINE_RECOMMENDATION_LENGTH = 100
+
+const isInline = (recommendation: string) => recommendation.length <= MAX_INLINE_RECOMMENDATION_LENGTH && !recommendation.includes("\n")
 
 interface DecisionCardProps {
   decision: SessionDecision
-  isPicked: (optionIndex: number) => boolean
-  onPick: (optionIndex: number) => void
+  /** The answer that waits to be sent. */
+  picked: string | null
+  onPick: (choice: string) => void
   /** Closes it without an answer. */
   onReject: () => void
   error: string | null
   /** The factory record the decision belongs to. */
   link?: ReactNode
-  /** Options tall enough for a finger. */
+  /** Rows tall enough for a finger. */
   touch?: boolean
 }
 
-export function DecisionCard({ decision, isPicked, onPick, onReject, error, link, touch = false }: DecisionCardProps) {
-  const { code, question, background, options, recommendation } = decision
+export function OpenItems({ children }: { children: ReactNode }) {
+  return <>
+    <h3 className="gc-markdown font-semibold">Open for you</h3>
+    <div className="mt-1.5 flex flex-col gap-0.5">{children}</div>
+  </>
+}
+
+export function DecisionCard({ decision, picked, onPick, onReject, error, link, touch = false }: DecisionCardProps) {
+  const { code, question, background, recommendation } = decision
+  const [areChoicesShown, setChoicesShown] = useState(false)
+  const [isContextShown, setContextShown] = useState(false)
+  const contextId = useId()
+  const choices = choicesOf(decision)
+  const isToDo = choices.length === 1
+  const context = [background, isInline(recommendation) ? "" : recommendation].filter(Boolean).join("\n\n")
+  const hasContext = Boolean(context || link)
+  const line = <><strong className="font-semibold">{code}:</strong> {question}{isInline(recommendation) && recommendation && ` ${recommendation}`}{picked && <span className="font-semibold"> → {picked}</span>}</>
+  const pick = (choice: string) => {
+    onPick(choice)
+    setChoicesShown(false)
+  }
   return (
-    <article aria-label={`${code} ${question}`} className="pt-5 first:pt-0">
-      <div className="flex items-start gap-2">
-        <h3 className="gc-markdown min-w-0 flex-1 text-pretty font-semibold"><span className="mr-2 font-normal">{code}</span>{question}</h3>
-        <IconButton icon={X} label={`Reject ${code}`} className={cn(LIBRARY_ICON_CLASS, "-mr-1 -mt-0.5 shrink-0", touch && "size-11")} onClick={onReject} />
+    <article aria-label={`${code} ${question}`}>
+      <div className={cn("flex items-start gap-1", touch && "items-center")}>
+        {hasContext
+          ? <button type="button" aria-label={`Details of ${code}`} aria-expanded={isContextShown} aria-controls={isContextShown ? contextId : undefined} onClick={() => setContextShown(!isContextShown)}
+              className={cn("flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-subtle transition-colors hover:bg-hover hover:text-ink", touch && "size-11")}>
+              <ChevronRight aria-hidden className={cn("h-3.5 w-3.5 transition-transform", isContextShown && "rotate-90")} />
+            </button>
+          : <span aria-hidden className={cn("flex h-6 w-6 shrink-0 items-center justify-center", touch && "size-11")}><span className="size-1 rounded-full bg-ink-faint" /></span>}
+        {choices.length === 0
+          ? <p className={cn("gc-markdown min-w-0 flex-1 text-pretty px-1", touch && "px-2")}>{line}</p>
+          : <Pressable onPress={() => isToDo ? pick(choices[0]) : setChoicesShown(!areChoicesShown)} touch={touch} className="flex-1"
+              {...(isToDo ? { "aria-pressed": picked !== null } : { "aria-expanded": areChoicesShown })}>
+              <span className="min-w-0">{line}</span>
+            </Pressable>}
+        {isToDo && picked && <Check aria-hidden className="mt-1 h-4 w-4 shrink-0 text-ink-muted" />}
+        <IconButton icon={X} label={`Reject ${code}`} className={cn(LIBRARY_ICON_CLASS, "shrink-0", touch && "size-11")} onClick={onReject} />
       </div>
-      {link}
-      <div className="mt-1"><LaTeXMarkdown content={background} /></div>
-      {options.length > 0 && (
-        <ul className="-mx-2 mt-1.5">
-          {options.map((option, index) => (
-            <li key={option}>
-              <Option isPicked={isPicked(index)} onPick={() => onPick(index)} touch={touch}>
-                <span className="shrink-0">{optionCode(index)}</span>{option}
-              </Option>
-            </li>
-          ))}
-        </ul>
+      {areChoicesShown && (
+        <div role="group" aria-label={`Answers to ${code}`} className={cn("flex flex-wrap gap-1 pl-7", touch && "pl-12")}>
+          {choices.map((choice) => <Pressable key={choice} aria-pressed={picked === choice} onPress={() => pick(choice)} touch={touch} className={cn(picked === choice && "bg-hover font-medium")}>{choice}</Pressable>)}
+        </div>
       )}
-      {recommendation && <Disclosure summary="Recommendation" className="mt-1" contentClassName="pb-1"><LaTeXMarkdown content={recommendation} /></Disclosure>}
-      <ErrorText>{error}</ErrorText>
+      {isContextShown && <div id={contextId} className={cn("py-1 pl-8", touch && "pl-14")}>{link}<LaTeXMarkdown content={context} /></div>}
+      <ErrorText className={touch ? "pl-14" : "pl-8"}>{error}</ErrorText>
     </article>
   )
 }
 
+interface PressableProps {
+  onPress: () => void
+  touch: boolean
+  className?: string
+  children: ReactNode
+  "aria-pressed"?: boolean
+  "aria-expanded"?: boolean
+}
+
 /** Not a `<button>`: browsers do not let its text be selected. */
-function Option({ isPicked, onPick, touch, children }: { isPicked: boolean; onPick: () => void; touch: boolean; children: ReactNode }) {
-  const pickUnlessSelecting = () => {
-    if (window.getSelection()?.isCollapsed !== false) onPick()
+function Pressable({ onPress, touch, className, children, ...aria }: PressableProps) {
+  const pressUnlessSelecting = () => {
+    if (window.getSelection()?.isCollapsed !== false) onPress()
   }
-  const pickByKey = (event: KeyboardEvent) => {
+  const pressByKey = (event: KeyboardEvent) => {
     if (event.repeat || (event.key !== "Enter" && event.key !== " ")) return
     event.preventDefault()
-    onPick()
+    onPress()
   }
   return (
-    <div role="button" tabIndex={0} aria-pressed={isPicked} onClick={pickUnlessSelecting} onKeyDown={pickByKey}
-      className={cn("gc-markdown flex w-full cursor-pointer gap-2 rounded-md px-2 py-1 transition-colors hover:bg-hover", touch && "min-h-11 items-center", isPicked && "bg-hover font-medium")}>
+    <div role="button" tabIndex={0} {...aria} onClick={pressUnlessSelecting} onKeyDown={pressByKey}
+      className={cn("gc-markdown min-w-0 cursor-pointer text-pretty rounded-md px-1 transition-colors hover:bg-hover", touch && "flex min-h-11 items-center px-2", className)}>
       {children}
     </div>
   )

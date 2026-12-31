@@ -16,8 +16,6 @@ import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
-import { leaveOverview } from "./session-page/shownOverviews"
-import { useOverviewOnEntry } from "./session-page/useOverviewOnEntry"
 import { piDraftKey } from "./composerInput"
 import { forkOf, ThreadAsk } from "./ThreadAsk"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
@@ -29,7 +27,6 @@ import {
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, sessionSkillText, SKILL_CALL } from "@/lib/domain/threads"
 import { useStore } from "@/hooks/useStore"
-import { cn } from "@/lib/utils"
 import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 import { owedLeads, sendModeOf, withLead } from "@/lib/workbenchLead"
 import { typedPrompt } from "@/features/threads/skillText"
@@ -234,8 +231,7 @@ function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omi
   return <ThreadTranscript transcript={transcript} onLoadEarlier={hasEarlier ? loadEarlier : undefined} {...props} />
 }
 
-const LazySessionOverview = dynamic(() => import("./session-page/SessionOverview").then((m) => ({ default: m.SessionOverview })), { ssr: false })
-const LazyWaitingInChat = dynamic(() => import("./session-page/SessionOverview").then((m) => ({ default: m.WaitingInChat })), { ssr: false })
+const LazyWaitingInChat = dynamic(() => import("./session-page/WaitingInChat").then((m) => ({ default: m.WaitingInChat })), { ssr: false })
 
 export interface ThreadViewProps {
   threadId: string
@@ -316,7 +312,6 @@ export function ThreadView({
     if (wasRunning.current && !isRunning) markActivity()
     wasRunning.current = isRunning
   }, [isRunning, markActivity])
-  const isOverview = useOverviewOnEntry(threadId, search?.header !== undefined)
   const briefingRef = useMemo(() => brainstormRef ?? { repo: cwd, store: cwd }, [brainstormRef, cwd])
   const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit)
   const { mountColumn } = dock
@@ -419,7 +414,6 @@ export function ThreadView({
     setNotice(null)
     forgetCompactionFailure()
     markActivity()
-    leaveOverview(threadId)
     // A message into a running turn is not measured as a send and must not end the wait for an earlier one
     const isSend = action.kind === "prompt" && !isRunning
     if (isSend) sendWatch.start()
@@ -521,22 +515,16 @@ export function ThreadView({
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader?.(header)}
         <ThreadRecording threadId={threadId} sendWatch={sendWatch} />
-        {/* Stays mounted below the overview, so the chat is there at once and where it was left */}
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className={cn("contents", isOverview && "invisible")} inert={isOverview}>
-            <LiveThreadTranscript
-              threadId={threadId}
-              fileLinks={fileLinks}
-              paddingBottom={dock.paddingBottom}
-              onColumnChange={setColumn}
-              turnActions={reportingTurnActions}
-              search={search}
-              waiting={!isOverview && <LazyWaitingInChat key={threadId} threadId={threadId} brainstormRef={briefingRef} sentCount={sentCount} />}
-              interactive
-            />
-          </div>
-          {isOverview && <LazySessionOverview threadId={threadId} brainstormRef={briefingRef} column={column} paddingBottom={dock.paddingBottom} />}
-        </div>
+        <LiveThreadTranscript
+          threadId={threadId}
+          fileLinks={fileLinks}
+          paddingBottom={dock.paddingBottom}
+          onColumnChange={setColumn}
+          turnActions={reportingTurnActions}
+          search={search}
+          waiting={<LazyWaitingInChat key={threadId} threadId={threadId} brainstormRef={briefingRef} sentCount={sentCount} />}
+          interactive
+        />
         {column && (
           <Passages
             key={threadId}
@@ -545,7 +533,6 @@ export function ThreadView({
             read={readAnswerPassage}
             documentKey={REPLY.key}
             isPartial
-            isShown={!isOverview}
             renderAsk={(ask) => <ThreadAsk {...ask} open={forkOf(() => Promise.resolve(threadId))} />}
           />
         )}

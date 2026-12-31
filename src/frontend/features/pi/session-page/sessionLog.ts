@@ -1,8 +1,8 @@
-// What landed of a session's work, and how a picked option travels: as a chip of the composer, whose text answers the decision.
+// What landed of a session's work, and how a picked answer travels: as a chip of the composer, whose text answers the decision.
 import type { SessionLanding } from "agent-factory/answers"
 import type { ComposerChip } from "@/features/conversation/composer/composerChips"
 import type { PlanCard } from "@/features/factory/panel/brainstormOverview"
-import { answerLine, isAnswerTo, optionCode } from "@/features/threads/decisionAnswers"
+import { answerLine, choiceLabel, isAnswerTo } from "@/features/threads/decisionAnswers"
 import type { SessionDecision } from "@/lib/domain/threads"
 
 export type LandedWork = { at: string } & ({ kind: "landing"; landing: SessionLanding } | { kind: "plan"; plan: PlanCard })
@@ -24,12 +24,12 @@ export function landedWork(landings: readonly SessionLanding[], plans: readonly 
   return landed.sort((first, second) => Date.parse(second.at) - Date.parse(first.at))
 }
 
-/** The chip that answers `decision` with its option at `index`. */
-export const answerChip = (decision: SessionDecision, index: number): Pick<ComposerChip, "label" | "text"> => ({
-  label: `${decision.code} · ${optionCode(index)}`,
-  text: answerLine(decision, index),
+/** The chip that answers `decision` with `choice`. */
+export const answerChip = (decision: SessionDecision, choice: string): Pick<ComposerChip, "label" | "text"> => ({
+  label: `${decision.code} · ${choiceLabel(choice)}`,
+  text: answerLine(decision, choice),
 })
 
-/** The staged answer to `decision`, whatever its option. */
+/** The staged answer to `decision`, whatever the choice. */
 export const stagedAnswer = (decision: SessionDecision, chips: readonly ComposerChip[]): ComposerChip | undefined =>
   chips.find(({ text }) => isAnswerTo(decision, text))

@@ -33,7 +33,6 @@ import { factoryItemView } from "../factory/snapFactoryView"
 import { formatSessionCost } from "../PiTopBar"
 import { useThreadWork } from "../useThreadWork"
 import { Orchestrators } from "./Orchestrators"
-import { leaveOverview } from "./shownOverviews"
 import { landedWork, workKey, type LandedWork } from "./sessionLog"
 
 const REFRESH_MS = 10_000
@@ -72,11 +71,6 @@ export function SessionLog({ threadId, isShown }: { threadId: string; isShown: b
   const viewSwitch = brainstormRef && <ViewSwitch label="Show the session's" value={view} onChange={setView} options={VIEWS} {...ROW_SWITCH_CLASSES} />
   if (view === "graph" && brainstormRef) return <FactoryGraphPage brainstormRef={brainstormRef} origin={origin} ownIds={ownIds} isShown={isShown} onOpenItem={openRecord} viewSwitch={viewSwitch} />
 
-  // In front it shows its chat; a tab in the background comes to the front and opens on its overview
-  const openSession = () => {
-    leaveOverview(threadId)
-    openItem(threadItem(row.thread, null))
-  }
   const ownCost = usage?.costUsd ?? null
   const cost = ownCost === null ? null : formatSessionCost(ownCost, waveCost ?? 0)
   const news = newsOf(log)
@@ -85,7 +79,7 @@ export function SessionLog({ threadId, isShown }: { threadId: string; isShown: b
   return (
     <div className={cn(LIBRARY_CLASS, "flex-col")}>
       <LibraryPageHead place={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
-        actions={<><IconButton icon={MessageSquare} label="Open the session" className={LIBRARY_ICON_CLASS} onClick={openSession} />{viewSwitch}</>} />
+        actions={<><IconButton icon={MessageSquare} label="Open the session" className={LIBRARY_ICON_CLASS} onClick={() => openItem(threadItem(row.thread, null))} />{viewSwitch}</>} />
       <LibraryScroll>
         <div className="mx-auto w-full max-w-2xl px-2">
           <h1 className="text-pretty text-lg font-medium leading-snug text-ink">{row.title}</h1>

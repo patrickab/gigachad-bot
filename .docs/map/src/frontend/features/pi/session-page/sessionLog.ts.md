@@ -27,16 +27,16 @@ Invariants:
 ## Imported by
 
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](SessionOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](WaitingInChat.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LandedWork`](#interface-LandedWork) | type | ×1 | ×1 |  | `src/frontend/features/pi/session-page/sessionLog.ts:8` |
-| [`answerChip`](#interface-answerChip) | constant | ×1 | ×2 | The chip that answers `decision` with its option at `index`. | `src/frontend/features/pi/session-page/sessionLog.ts:28-31` |
+| [`answerChip`](#interface-answerChip) | constant | ×1 | ×1 | The chip that answers `decision` with `choice`. | `src/frontend/features/pi/session-page/sessionLog.ts:28-31` |
 | [`landedWork`](#interface-landedWork) | function | ×1 | ×1 | Newest first. | `src/frontend/features/pi/session-page/sessionLog.ts:22-25` |
-| [`stagedAnswer`](#interface-stagedAnswer) | constant | ×1 | ×3 | The staged answer to `decision`, whatever its option. | `src/frontend/features/pi/session-page/sessionLog.ts:34-35` |
+| [`stagedAnswer`](#interface-stagedAnswer) | constant | ×1 | ×3 | The staged answer to `decision`, whatever the choice. | `src/frontend/features/pi/session-page/sessionLog.ts:34-35` |
 | [`workKey`](#interface-workKey) | constant | ×1 | ×1 | Two landings may share their second. | `src/frontend/features/pi/session-page/sessionLog.ts:11-12` |
 
 <a id="interface-LandedWork"></a>
@@ -49,13 +49,13 @@ export type LandedWork
 
 <a id="interface-answerChip"></a>
 
-**`answerChip`** · `src/frontend/features/pi/session-page/sessionLog.ts:28-31` · constant · ×1 files · ×2 uses
+**`answerChip`** · `src/frontend/features/pi/session-page/sessionLog.ts:28-31` · constant · ×1 files · ×1 uses
 
 ```ts
 export const answerChip
 ```
 
-The chip that answers `decision` with its option at `index`.
+The chip that answers `decision` with `choice`.
 
 <a id="interface-landedWork"></a>
 
@@ -75,7 +75,7 @@ Newest first.
 export const stagedAnswer
 ```
 
-The staged answer to `decision`, whatever its option.
+The staged answer to `decision`, whatever the choice.
 
 <a id="interface-workKey"></a>
 

@@ -36,13 +36,14 @@ REJECTED = "Rejected"
 
 
 class Decision(ContractModel):
-    """A question only the user can answer; `code` is its reference point in the chat, such as `D4`."""
+    """What waits for the user; `code`, its reference point in the chat, tells a decision (`D4`), question (`Q2`) or to-do (`A5`)."""
 
     code: str
     question: str
-    background: str
+    background: str = ""
+    """What the line leaves open, empty when it says all."""
     options: list[str] = Field(default_factory=list)
-    """What to choose from, empty for a question the user answers in their own words."""
+    """What to choose from, empty for yes or no and for what the user answers in their own words."""
     recommendation: str = ""
     about: str = ""
     """The factory record it belongs to, such as `plan-3`."""

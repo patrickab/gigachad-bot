@@ -19,22 +19,13 @@ A session's reports as the user reads them: the news in full, and what they have
 - [`src/frontend/features/mobile/thread/ThreadBriefing.tsx`](../mobile/thread/ThreadBriefing.tsx.md)
 - [`src/frontend/features/pi/session-page/NewsCard.tsx`](../pi/session-page/NewsCard.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../pi/session-page/SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../pi/session-page/SessionOverview.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionHistory`](#interface-SessionHistory) | function | ×3 | ×3 |  | `src/frontend/features/threads/SessionHistory.tsx:29-33` |
 | [`SessionNews`](#interface-SessionNews) | function | ×3 | ×3 | The newest of the `reports` in full, the others folded below it. | `src/frontend/features/threads/SessionHistory.tsx:15-27` |
-
-<a id="interface-SessionHistory"></a>
-
-**`SessionHistory`** · `src/frontend/features/threads/SessionHistory.tsx:29-33` · function · ×3 files · ×3 uses
-
-```tsx
-export function SessionHistory({ log, className }: { log: SessionLog; className?: string })
-```
+| [`SessionHistory`](#interface-SessionHistory) | function | ×2 | ×2 |  | `src/frontend/features/threads/SessionHistory.tsx:29-33` |
 
 <a id="interface-SessionNews"></a>
 
@@ -45,3 +36,11 @@ export function SessionNews({ reports: [latest, ...others], action }: { reports:
 ```
 
 The newest of the `reports` in full, the others folded below it.
+
+<a id="interface-SessionHistory"></a>
+
+**`SessionHistory`** · `src/frontend/features/threads/SessionHistory.tsx:29-33` · function · ×2 files · ×2 uses
+
+```tsx
+export function SessionHistory({ log, className }: { log: SessionLog; className?: string })
+```

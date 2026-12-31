@@ -56,7 +56,7 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`runners.ts`](tools/runners.ts.md)                 | The agent tools that reserve a place for a job on one of the user's machines and tell the agent how to run it there. |
 | [`schedule.ts`](tools/schedule.ts.md)               | The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs. |
 | [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
-| [`sessionLog.ts`](tools/sessionLog.ts.md)           | The `session_log` tool: the agent reports the checkpoints of its session, for its overview and the cards at the end of… |
+| [`sessionLog.ts`](tools/sessionLog.ts.md)           | The `session_log` tool: the agent reports the checkpoints of its session, for its log and the cards at the end of its… |
 | [`subagents.ts`](tools/subagents.ts.md)             | The `spawn_subagent` tool of app threads: a hidden session on the thread's folder for one task, over harness-bridge's… |
 | [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
 | [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |

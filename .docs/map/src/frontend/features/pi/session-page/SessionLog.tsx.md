@@ -46,7 +46,6 @@ Facts:
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../factory/snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/session-page/Orchestrators.tsx`](Orchestrators.tsx.md)
 - [`src/frontend/features/pi/session-page/sessionLog.ts`](sessionLog.ts.md)
-- [`src/frontend/features/pi/session-page/shownOverviews.ts`](shownOverviews.ts.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](../useThreadWork.ts.md)
 - [`src/frontend/features/threads/SessionHistory.tsx`](../../threads/SessionHistory.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../../threads/sessionCheckouts.ts.md)
@@ -66,11 +65,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionLog`](#interface-SessionLog) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/SessionLog.tsx:45-107` |
+| [`SessionLog`](#interface-SessionLog) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/SessionLog.tsx:44-101` |
 
 <a id="interface-SessionLog"></a>
 
-**`SessionLog`** · `src/frontend/features/pi/session-page/SessionLog.tsx:45-107` · function · ×0 files · ×0 uses
+**`SessionLog`** · `src/frontend/features/pi/session-page/SessionLog.tsx:44-101` · function · ×0 files · ×0 uses
 
 ```tsx
 export function SessionLog({ threadId, isShown }: { threadId: string; isShown: boolean })

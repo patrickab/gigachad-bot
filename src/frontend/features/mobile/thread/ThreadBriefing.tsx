@@ -1,12 +1,12 @@
 // The session's briefing above the phone's message field: its bottom line, which unfolds to the news, the open decisions and the history.
-// A picked option is a line of the draft, so it goes out with whatever else is typed.
+// A picked answer is a line of the draft, so it goes out with whatever else is typed.
 "use client"
 
 import { useState } from "react"
 import { ChevronUp } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { answerLine, withoutAnswer, withPickedOption } from "@/features/threads/decisionAnswers"
-import { DecisionCard } from "@/features/threads/DecisionCard"
+import { choiceIn, withoutAnswer, withPicked } from "@/features/threads/decisionAnswers"
+import { DecisionCard, OpenItems } from "@/features/threads/DecisionCard"
 import { newsOf, openDecisionsOf } from "@/features/threads/sessionHistory"
 import { SessionHistory, SessionNews } from "@/features/threads/SessionHistory"
 import { useBriefings } from "@/features/threads/threadWorkspace"
@@ -31,7 +31,7 @@ export function ThreadBriefing({ threadId }: { threadId: string }) {
       <button type="button" aria-expanded={isOpen} aria-label={isOpen ? "Fold the briefing" : undefined} onClick={() => setIsOpen(!isOpen)} className="flex min-h-11 items-center gap-2 text-left text-xs text-ink-muted">
         <ChevronUp aria-hidden className={cn("h-4 w-4 shrink-0 transition-transform", isOpen && "rotate-180")} />
         <span className="min-w-0 flex-1 truncate">{!isOpen && status}</span>
-        {openDecisions > 0 && <span className="shrink-0 tabular-nums text-ink">{openDecisions === 1 ? "1 decision" : `${openDecisions} decisions`}</span>}
+        {openDecisions > 0 && <span className="shrink-0 tabular-nums text-ink">{openDecisions} open</span>}
       </button>
     </section>
   )
@@ -45,9 +45,9 @@ function BriefingDetails({ threadId }: { threadId: string }) {
     <div className="max-h-[45dvh] overflow-y-auto pb-2">
       <ErrorText>{error}</ErrorText>
       {log && <SessionNews reports={newsOf(log)} />}
-      {open.map((decision) => (
+      {open.length > 0 && <div className="pt-5"><OpenItems>{open.map((decision) => (
         <Decision key={decision.code} threadId={threadId} decision={decision} error={errorOf(decision)} onReject={(dropAnswer) => reject(decision, dropAnswer)} />
-      ))}
+      ))}</OpenItems></div>}
       {log && <SessionHistory log={log} className="pt-6" />}
     </div>
   )
@@ -64,11 +64,10 @@ interface DecisionProps {
 function Decision({ threadId, decision, error, onReject }: DecisionProps) {
   const draftKey = threadDraftKey(threadId)
   const { text } = useDraft(draftKey)
-  const lines = text.split("\n")
   // Read anew: the user may have typed on or sent while the rejection was under way
   const dropAnswer = () => updateDraft(draftKey, { text: withoutAnswer(readDraft(draftKey).text, decision) })
   return (
-    <DecisionCard decision={decision} touch isPicked={(index) => lines.includes(answerLine(decision, index))}
-      onPick={(index) => updateDraft(draftKey, { text: withPickedOption(text, decision, index) })} onReject={() => onReject(dropAnswer)} error={error} />
+    <DecisionCard decision={decision} touch picked={choiceIn(decision, text)}
+      onPick={(choice) => updateDraft(draftKey, { text: withPicked(text, decision, choice) })} onReject={() => onReject(dropAnswer)} error={error} />
   )
 }

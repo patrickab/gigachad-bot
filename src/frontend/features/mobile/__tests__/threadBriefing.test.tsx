@@ -21,25 +21,25 @@ afterEach(() => {
   resetResources()
 })
 
-it("a decision can be made on the phone: background, options and recommendation are there, a pick joins the draft", async () => {
+it("a decision can be made on the phone: its line, options and context are there, a pick joins the draft", async () => {
   updateDraft(threadDraftKey("t1"), { text: "And hurry" })
   render(<ThreadBriefing threadId="t1" />)
 
-  fireEvent.click(await screen.findByRole("button", { name: /Built.*1 decision/ }))
-  const nextWeek = await screen.findByRole("button", { name: /Next week/ })
+  fireEvent.click(await screen.findByRole("button", { name: /Built.*1 open/ }))
+  fireEvent.click(await screen.findByRole("button", { name: "Details of D1" }))
   expect(await screen.findByText("Tests pass.")).toBeTruthy()
-  expect(screen.getByRole("button", { name: "Recommendation" })).toBeTruthy()
-  fireEvent.click(nextWeek)
+  fireEvent.click(screen.getByRole("button", { name: /Ship it\? Now, it is ready/ }))
+  fireEvent.click(screen.getByRole("button", { name: /Next week/ }))
 
   expect(readDraft(threadDraftKey("t1")).text).toBe("And hurry\n\nD1 Ship it? → O2 Next week")
-  expect(nextWeek.getAttribute("aria-pressed")).toBe("true")
+  expect(screen.getByRole("button", { name: /→ O2 Next week/ })).toBeTruthy()
 })
 
 it("a rejection keeps what was typed while it was under way, and drops only the answer", async () => {
   const draftKey = threadDraftKey("t1")
   updateDraft(draftKey, { text: "And hurry\n\nD1 Ship it? → O1 Now" })
   render(<ThreadBriefing threadId="t1" />)
-  fireEvent.click(await screen.findByRole("button", { name: /Built.*1 decision/ }))
+  fireEvent.click(await screen.findByRole("button", { name: /Built.*1 open/ }))
   fireEvent.click(await screen.findByRole("button", { name: "Reject D1" }))
 
   updateDraft(draftKey, { text: "And hurry, but keep the tests\n\nD1 Ship it? → O1 Now" })

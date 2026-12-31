@@ -14,7 +14,6 @@ import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { cancelInteraction, startInteraction, startPageRecording } from "@/lib/perf"
 import { owedLeads } from "@/lib/workbenchLead"
 import type { Briefing, SessionDecision } from "@/lib/domain/threads"
-import { showOverview } from "../session-page/shownOverviews"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
 
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -125,28 +124,16 @@ describe("ThreadView", () => {
     expect(screen.getByText(/paper\.txt/)).toBeTruthy()
   })
 
-  it("gives way to the overview, until a message goes out", async () => {
-    fake.items = [{ kind: "assistant", itemId: "a1", text: "The paper studies frogs." }]
-    showOverview("t1")
-    render(<ThreadView threadId="t1" cwd="/work" />)
-    expect(await screen.findByRole("region", { name: "Session overview" })).toBeTruthy()
-    expect(screen.getByText("The paper studies frogs.").closest("[inert]")).not.toBeNull()
-
-    sendText("go on")
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Session overview" })).toBeNull())
-    expect(screen.getByText("The paper studies frogs.").closest("[inert]")).toBeNull()
-  })
-
   it("drops a waiting decision as soon as the message that settles it went out", async () => {
     fake.decisions = [{ code: "D1", question: "Ship it?", background: "Tests pass.", options: ["Now", "Later"], recommendation: "", about: "", askedAt: "2026-01-02T10:00:00Z", answer: "", answeredAt: null, topic: "" }]
     fake.briefings = { t1: { at: "2026-01-02T10:00:00Z", status: "Built", answeredAt: null, openDecisions: 1 } }
     fake.send.mockImplementationOnce(async () => { fake.decisions = [] })
     render(<ThreadView threadId="t1" cwd="/work" />)
-    expect(await screen.findByRole("region", { name: "Decisions" })).toBeTruthy()
+    expect(await screen.findByRole("region", { name: "Open for you" })).toBeTruthy()
 
     sendText("D1 Ship it? → Now")
     // Well before the next poll
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Decisions" })).toBeNull(), { timeout: 1_000 })
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Open for you" })).toBeNull(), { timeout: 1_000 })
   })
 
   it("shows why the secret requests could not be read, until a later read succeeds", async () => {

@@ -43,7 +43,7 @@ Facts:
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../pi/factory/snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../pi/session-page/SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../../pi/session-page/SessionOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../../pi/session-page/WaitingInChat.tsx.md)
 
 ## Interfaces
 

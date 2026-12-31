@@ -134,7 +134,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
 
   const open = (row: SessionRow, projectSlug: string | null) => {
     setError("")
-    if (row.key === shownThreadId) return pressSessionInFront(row.key, piSessionFolder(row, repositories))
+    if (row.key === shownThreadId) return pressSessionInFront(piSessionFolder(row, repositories))
     onOpen?.(threadItem(row.thread, projectSlug))
   }
 

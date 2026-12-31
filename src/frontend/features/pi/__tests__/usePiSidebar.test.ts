@@ -6,10 +6,11 @@ import { threadSummary } from "@/__tests__/threadFixtures"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { threadItem, type WorkspaceItem } from "@/contexts/TabContext"
 import type { ThreadSummary } from "@/lib/domain/threads"
+import { frontTab } from "@/components/ui/snap-view/content"
+import { isModeOpen } from "@/components/ui/snap-view/sidebarTools"
 import { isInside } from "@/lib/paths"
 import { piSessionRepository } from "@/features/threads/sessionCheckouts"
 import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
-import { shownOverviews, showOverview } from "../session-page/shownOverviews"
 import { unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
 
 vi.mock("@/contexts/TabContext", async (importOriginal) => ({
@@ -104,11 +105,11 @@ describe("deleting a session from the sidebar", () => {
   })
 })
 
-it("a press on the session in front leaves its overview, one on another session opens that", async () => {
+it("a press on the session in front shows its factory, one on another session opens that", async () => {
   backend.repositories = repositories
   backend.threads = [thread("shown", "/git/proj"), thread("other", "/git/proj")]
   front.item = threadItem(backend.threads[0]!, null)
-  showOverview("shown")
+  frontTab.set("tab")
   const onOpen = vi.fn()
   const { result } = renderHook(() => usePiSidebar({ onOpen }))
   const sessions = () => result.current.directoryCode("/git/proj", "proj", null).children ?? []
@@ -116,7 +117,7 @@ it("a press on the session in front leaves its overview, one on another session 
   const press = (label: string) => act(async () => { sessions().find((item) => item.label === label)!.onSelect!() })
 
   await press("shown")
-  expect([shownOverviews.get().shown, onOpen.mock.calls.length]).toEqual([undefined, 0])
+  expect([isModeOpen(), onOpen.mock.calls.length]).toEqual([true, 0])
   await press("other")
   expect(onOpen).toHaveBeenCalledOnce()
 })

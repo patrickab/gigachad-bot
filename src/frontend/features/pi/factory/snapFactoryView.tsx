@@ -9,7 +9,6 @@ import { navigateView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view
 import { closePagesOverCompanion, enterMode, modeRepo, openSidebarTool, stepOutOfMode, useIsInSidebar, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
 import type { DocumentTab, DocumentView } from "@/features/factory/panel/brainstormDocument"
 import { frontThread } from "../frontThread"
-import { leaveOverview } from "../session-page/shownOverviews"
 import { sessionWorkView } from "../session-page/snapSessionLog"
 import { itemKey, itemPath, parseItemPath } from "./factoryPaths"
 
@@ -82,15 +81,14 @@ export function showFactoryOfSession() {
 }
 
 /**
- * A press on the session `threadId` in front, which belongs to the checkout `project`: from its overview or its chat alone to
+ * A press on the session in front, which belongs to the checkout `project`: from its chat alone to
  * the chat with its factory, also over that of another project, and from there back to the chat alone as Escape does.
  */
-export function pressSessionInFront(threadId: string, project: string) {
-  const wasOnOverview = leaveOverview(threadId)
+export function pressSessionInFront(project: string) {
   const isFactoryOpen = openViews.get().some(({ kind, dockedIn }) => kind === factoryView.kind && dockedIn === SIDEBAR_DOCK)
   const repo = modeRepo(factoryView.kind)
   const isOfSession = repo === null || repo === project
   const isFactoryOfSessionOpen = isFactoryOpen && isOfSession
-  if (wasOnOverview || !isFactoryOfSessionOpen) showFactoryOfSession()
-  else stepOutOfMode()
+  if (isFactoryOfSessionOpen) stepOutOfMode()
+  else showFactoryOfSession()
 }

@@ -30,7 +30,7 @@ State:
 - [`src/frontend/features/conversation/composer/TextChip.tsx`](TextChip.tsx.md)
 - [`src/frontend/features/conversation/composer/useComposerDraft.ts`](useComposerDraft.ts.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../../pi/session-page/SessionOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../../pi/session-page/WaitingInChat.tsx.md)
 - [`src/frontend/features/pi/session-page/sessionLog.ts`](../../pi/session-page/sessionLog.ts.md)
 
 ## Interfaces

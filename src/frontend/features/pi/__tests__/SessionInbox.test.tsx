@@ -342,5 +342,5 @@ it("keeps an older session listed under Needs you while decisions of its last re
 
   await renderInbox(["asks"])
 
-  expect(within(screen.getByRole("region", { name: "Needs you" })).getByText("1 decision")).toBeTruthy()
+  expect(within(screen.getByRole("region", { name: "Needs you" })).getByText("1 open")).toBeTruthy()
 })

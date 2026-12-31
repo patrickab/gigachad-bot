@@ -24,20 +24,20 @@ The news of a session on a card of its own, looking like an answer of the chat: 
 
 ## Imported by
 
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](SessionOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](WaitingInChat.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewsCard`](#interface-NewsCard) | function | ×1 | ×2 |  | `src/frontend/features/pi/session-page/NewsCard.tsx:38-69` |
+| [`NewsCard`](#interface-NewsCard) | function | ×1 | ×1 |  | `src/frontend/features/pi/session-page/NewsCard.tsx:38-69` |
 | [`ReportCard`](#interface-ReportCard) | function | ×1 | ×2 |  | `src/frontend/features/pi/session-page/NewsCard.tsx:26-36` |
 | [`useEnteredAt`](#interface-useEnteredAt) | function | ×1 | ×1 | When the user came to this tab: what is reported under their eyes, the agent's reply tells already. | `src/frontend/features/pi/session-page/NewsCard.tsx:72-82` |
-| [`useSessionLog`](#interface-useSessionLog) | constant | ×1 | ×2 | Read anew while its tab is in front, and at once when `version` changes. | `src/frontend/features/pi/session-page/NewsCard.tsx:23-24` |
+| [`useSessionLog`](#interface-useSessionLog) | constant | ×1 | ×1 | Read anew while its tab is in front, and at once when `version` changes. | `src/frontend/features/pi/session-page/NewsCard.tsx:23-24` |
 
 <a id="interface-NewsCard"></a>
 
-**`NewsCard`** · `src/frontend/features/pi/session-page/NewsCard.tsx:38-69` · function · ×1 files · ×2 uses
+**`NewsCard`** · `src/frontend/features/pi/session-page/NewsCard.tsx:38-69` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewsCard({ threadId, reports }: { threadId: string; reports: SessionLogEntry[] })
@@ -63,7 +63,7 @@ When the user came to this tab: what is reported under their eyes, the agent's r
 
 <a id="interface-useSessionLog"></a>
 
-**`useSessionLog`** · `src/frontend/features/pi/session-page/NewsCard.tsx:23-24` · constant · ×1 files · ×2 uses
+**`useSessionLog`** · `src/frontend/features/pi/session-page/NewsCard.tsx:23-24` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const useSessionLog

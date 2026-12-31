@@ -5928,14 +5928,17 @@ export interface components {
         };
         /**
          * Decision
-         * @description A question only the user can answer; `code` is its reference point in the chat, such as `D4`.
+         * @description What waits for the user; `code`, its reference point in the chat, tells a decision (`D4`), question (`Q2`) or to-do (`A5`).
          */
         Decision: {
             /** Code */
             code: string;
             /** Question */
             question: string;
-            /** Background */
+            /**
+             * Background
+             * @default
+             */
             background: string;
             /** Options */
             options?: string[];

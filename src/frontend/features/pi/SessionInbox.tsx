@@ -118,7 +118,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
         <Collapse open={isOpen}><ul>
           {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} need={needOf(statusOf(row), group)} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
             project={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
-            onOpen={() => piThreadOf(tab) === row.key ? pressSessionInFront(row.key, piSessionFolder(row, repositories)) : onOpenItem?.(threadItem(row.thread, null))} isRenaming={renaming?.key === row.key}
+            onOpen={() => piThreadOf(tab) === row.key ? pressSessionInFront(piSessionFolder(row, repositories)) : onOpenItem?.(threadItem(row.thread, null))} isRenaming={renaming?.key === row.key}
             onStartRename={() => setRenaming({ key: row.key, group })} onRename={(title) => rename(row, title)}
             onEndRename={() => setRenaming((current) => current?.key === row.key ? null : current)} onArchive={() => void archive(row)} />)}
         </ul></Collapse>
@@ -157,7 +157,7 @@ function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFr
   }
   return <li>
     <ListRow title={row.title} mark={mark} isShown={isFront} onOpen={onOpen} note={need} end={compactElapsed(Date.parse(row.updatedAt), now)}
-      meta={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{progress && timeLeftMs(progress, now) !== null ? <TimeLeft progress={progress} /> : inboxGroup(status, row.pinned) === "Needs you" && decisionCount > 0 ? `${decisionCount} ${decisionCount === 1 ? "decision" : "decisions"}` : project}</>}
+      meta={<>{row.pinned && <Pin role="img" aria-label="Pinned" className="mr-1 inline h-3 w-3" />}{isUnmerged && <GitBranch role="img" aria-label="Unmerged changes" className="mr-1 inline h-3 w-3" />}{progress && timeLeftMs(progress, now) !== null ? <TimeLeft progress={progress} /> : inboxGroup(status, row.pinned) === "Needs you" && decisionCount > 0 ? `${decisionCount} open` : project}</>}
       actions={[{ icon: History, label: `Log of ${row.title}`, onClick: () => showSessionLog(row) }, { icon: Pencil, label: `Rename ${row.title}`, onClick: onStartRename }, { icon: Archive, label: `Archive ${row.title}`, onClick: onArchive }]} />
   </li>
 }

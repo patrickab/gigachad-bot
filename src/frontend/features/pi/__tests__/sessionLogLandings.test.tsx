@@ -2,7 +2,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { OpenItemProvider } from "@/components/ui/snap-view/SnapContent"
-import { showOverview, shownOverviews } from "../session-page/shownOverviews"
 import { SessionLog } from "../session-page/SessionLog"
 
 const work = vi.hoisted(() => ({ otherOwnIds: [] as string[] }))
@@ -35,11 +34,9 @@ it("an id that arrives after the first read brings its landings at once", async 
   expect(await screen.findByText(/Landed under the imported id/)).toBeTruthy()
 })
 
-it("opening the session in front leads from its overview to its chat", async () => {
+it("opens the session from its log", async () => {
   const onOpenItem = vi.fn()
-  showOverview("t1")
   render(<OpenItemProvider value={onOpenItem}><SessionLog threadId="t1" isShown /></OpenItemProvider>)
   fireEvent.click(await screen.findByRole("button", { name: "Open the session" }))
   expect(onOpenItem).toHaveBeenCalledOnce()
-  expect(shownOverviews.get().t1).toBeUndefined()
 })

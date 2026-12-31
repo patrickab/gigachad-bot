@@ -41,7 +41,7 @@ State:
 - [`src/frontend/features/pi/findings/snapFindingsView.tsx`](../../../features/pi/findings/snapFindingsView.tsx.md)
 - [`src/frontend/features/pi/frontThread.ts`](../../../features/pi/frontThread.ts.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../../features/pi/session-page/SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../../../features/pi/session-page/SessionOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../../../features/pi/session-page/WaitingInChat.tsx.md)
 - [`src/frontend/features/pi/session-page/snapSessionLog.tsx`](../../../features/pi/session-page/snapSessionLog.tsx.md)
 - [`src/frontend/features/schedules/snapScheduleView.tsx`](../../../features/schedules/snapScheduleView.tsx.md)
 - [`src/frontend/features/zettelkasten/snapZettelkastenView.tsx`](../../../features/zettelkasten/snapZettelkastenView.tsx.md)

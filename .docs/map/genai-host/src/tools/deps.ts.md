@@ -60,7 +60,7 @@ Facts:
 | [`ToolFactory`](#interface-ToolFactory) | type | ×18 | ×18 |  | `genai-host/src/tools/deps.ts:56` |
 | [`ToolDeps`](#interface-ToolDeps) | type | ×9 | ×12 |  | `genai-host/src/tools/deps.ts:6-32` |
 | [`answerUnlessRefused`](#interface-answerUnlessRefused) | function | ×6 | ×15 | The text `ask` answers; a refusal of the backend becomes the tool's error answer, anything else is thrown. | `genai-host/src/tools/deps.ts:61-68` |
-| [`refusal`](#interface-refusal) | constant | ×5 | ×26 |  | `genai-host/src/tools/deps.ts:58` |
+| [`refusal`](#interface-refusal) | constant | ×5 | ×25 |  | `genai-host/src/tools/deps.ts:58` |
 | [`AppThreadTool`](#interface-AppThreadTool) | type | ×3 | ×6 | A tool only threads started in the app may get, never a Pi running in a terminal. | `genai-host/src/tools/deps.ts:71` |
 | [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result. | `genai-host/src/tools/deps.ts:45` |
 | [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:47-54` |
@@ -95,7 +95,7 @@ The text `ask` answers; a refusal of the backend becomes the tool's error answer
 
 <a id="interface-refusal"></a>
 
-**`refusal`** · `genai-host/src/tools/deps.ts:58` · constant · ×5 files · ×26 uses
+**`refusal`** · `genai-host/src/tools/deps.ts:58` · constant · ×5 files · ×25 uses
 
 ```ts
 export const refusal

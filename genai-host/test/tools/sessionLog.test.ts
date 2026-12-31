@@ -28,9 +28,8 @@ test("a report reaches the backend with every field, those left out empty", asyn
 test.each([
   ["no status", { ...REPORT, status: " " }],
   ["no topic", { ...REPORT, topic: "" }],
-  ["a decision with a single option", { ...REPORT, status: "Stuck", decisions: [{ ...DECISION, options: ["Now"] }] }],
   ["a settled decision without its answer", { ...REPORT, settled: [{ code: "D1" }] }],
-  ["a decision without background", { ...REPORT, status: "Stuck", decisions: [{ ...DECISION, background: "" }] }],
+  ["a decision without its question", { ...REPORT, status: "Stuck", decisions: [{ ...DECISION, question: "" }] }],
 ])("%s is refused and nothing is logged", async (_case, input) => {
   expect((await server.callTool("session_log", input)).isError).toBe(true);
   expect(reports).toEqual([]);
@@ -40,6 +39,12 @@ test("a question and its options become one plain line each, by which an answer 
   await server.callTool("session_log", { ...REPORT, status: "Stuck", decisions: [{ ...DECISION, question: "Ship\n `it`?", options: ["Now", "Next\nweek"] }] });
 
   expect(reports).toMatchObject([{ decisions: [{ question: "Ship it?", options: ["Now", "Next week"] }] }]);
+});
+
+test("an easy question needs nothing but its line", async () => {
+  await server.callTool("session_log", { ...REPORT, decisions: [{ code: "D1", question: "Ship it?" }] });
+
+  expect(reports).toMatchObject([{ decisions: [{ question: "Ship it?", background: "", options: [], recommendation: "" }] }]);
 });
 
 test("news is taken as a list of bullets and as a Markdown list", async () => {
