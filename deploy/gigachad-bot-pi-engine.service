@@ -7,6 +7,9 @@ After=network-online.target
 # Ready once the keeper has reached the service (systemd-notify, a child of the keeper): genai-host starts after that
 Type=notify
 NotifyAccess=all
+# Agents' shells and terminals run in sibling scopes of weight 100 each: without a larger share, short work of the service
+# stalls on an overloaded machine. It uses little CPU itself, and its Pi processes' scopes do not inherit the weight
+CPUWeight=1000
 WorkingDirectory=%h/git/gigachad-bot-prod
 # PI_CODING_AGENT_DIR may be set there; one service serves development and production alike
 Environment=GIGACHAD_ENV_FILE=%h/.config/gigachad-bot/env

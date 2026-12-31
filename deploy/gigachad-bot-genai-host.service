@@ -7,6 +7,9 @@ After=network-online.target gigachad-bot-pi-engine.service
 
 [Service]
 Type=exec
+# Agents' shells and terminals run in sibling scopes of weight 100 each: without a larger share, short requests stall on
+# an overloaded machine. genai-host uses little CPU itself, and those scopes do not inherit the weight
+CPUWeight=1000
 WorkingDirectory=%h/git/gigachad-bot-prod
 Environment=GIGACHAD_ENV_FILE=%h/.config/gigachad-bot/env
 # bun (linuxbrew) runs genai-host, pi comes from mise's shims. The tool server's processes inherit this PATH

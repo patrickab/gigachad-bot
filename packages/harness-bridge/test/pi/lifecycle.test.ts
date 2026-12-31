@@ -2,7 +2,8 @@
 // service is not the quiet one: it searches the real `/proc` for a terminal Pi holding the session.
 import { expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rmdir } from "node:fs/promises";
+import { join } from "node:path";
 import { promisify } from "node:util";
 
 import type { SessionId } from "harness-bridge";
@@ -17,7 +18,15 @@ import {
 } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import { parseSessionFile } from "../../src/pi/sessionFile";
-import { busyUntilAborted, FAKE_PI_REPLY_PREFIX, fakePiPrompt, revealConversation, streamedText } from "../support/fakePi";
+import { servicePaths } from "../../src/pi/wire/paths";
+import {
+  busyUntilAborted,
+  failingTurn,
+  FAKE_PI_REPLY_PREFIX,
+  fakePiPrompt,
+  revealConversation,
+  streamedText,
+} from "../support/fakePi";
 import {
   appendTerminalExchange,
   commandLineOf,
@@ -129,6 +138,90 @@ test(
       expect((await home.engine.getSession(session)).status).toBe("failed");
 
       expect(await sendAndAwait(session, "after the restart")).toBe(`${FAKE_PI_REPLY_PREFIX}after the restart`);
+    } finally {
+      await resumed.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "A turn whose end event was not stored when the service was killed is ended by the next service, without a notice when it completed",
+  async () => {
+    const session = await newSession();
+    await sendAndAwait(session, "before the disk hangs");
+    const logFile = join(servicePaths(home.stateDir).events, "sessions", `${session}.jsonl`);
+    const storedLog = `${logFile}.stored`;
+    await rename(logFile, storedLog);
+    // Writing to a FIFO nobody reads waits forever
+    await execFileAsync("mkfifo", [logFile]);
+    const events = readEvents(home.engine.events({ session }));
+    const endedTurn = await sendText(home.engine, session, "its end is not stored");
+    const started = await events.until((event) => event.type === "turn.started" && event.turn === endedTurn);
+    await events.until((event) => event.type === "turn.ended" && event.turn === endedTurn);
+    const failedTurn = await sendText(home.engine, session, failingTurn("provider overloaded"));
+    await events.until((event) => event.type === "turn.ended" && event.turn === failedTurn);
+    const laterTurn = await sendText(home.engine, session, busyUntilAborted());
+    await events.until((event) => event.type === "turn.started" && event.turn === laterTurn);
+    await events.close();
+    await rename(storedLog, logFile);
+
+    await replaceKilledService(home);
+    const resumed = readEvents(home.engine.events({ session }, started.cursor));
+    try {
+      await resumed.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
+      const ends = resumed.seen.flatMap((event) => (event.type === "turn.ended" ? [[event.turn, event.result]] : []));
+      expect(ends).toMatchObject([
+        [endedTurn, { status: "completed" }],
+        [failedTurn, { status: "failed", message: "provider overloaded" }],
+        [laterTurn, { status: "failed" }],
+      ]);
+      const items = await transcriptOf(home.engine, session);
+      const noticedTurns = items.flatMap((item) => (item.type === "notice" ? [item.turn] : []));
+      expect(noticedTurns).toEqual([failedTurn, laterTurn]);
+    } finally {
+      await resumed.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "A turn whose end event could not be written stays on record while later events are stored, and the next service ends it",
+  async () => {
+    const session = await newSession();
+    await sendAndAwait(session, "before the writes fail");
+    const { events: eventsDirectory } = servicePaths(home.stateDir);
+    const logFile = join(eventsDirectory, "sessions", `${session}.jsonl`);
+    const storedLog = `${logFile}.stored`;
+    await rename(logFile, storedLog);
+    // Appending to a directory fails
+    await mkdir(logFile);
+    const events = readEvents(home.engine.events({ session }));
+    const turn = await sendText(home.engine, session, busyUntilAborted());
+    const started = await events.until((event) => event.type === "turn.started" && event.turn === turn);
+    await home.engine.interrupt(session);
+    await home.engine.awaitTurn(turn);
+    await events.close();
+    const { log: serviceLog } = servicePaths(home.stateDir);
+    const failedWriteCount = async () => (await readFile(serviceLog, "utf8")).split(`could not write ${logFile}`).length - 1;
+    // At most two writes are under way or waiting, so after two more failures that of the end event is over
+    for (const isPinned of [true, false]) {
+      const countBefore = await failedWriteCount();
+      await home.engine.pin(session, isPinned);
+      await waitFor(async () => (await failedWriteCount()) > countBefore, "another failed write is reported");
+    }
+    await rmdir(logFile);
+    await rename(storedLog, logFile);
+    await home.engine.pin(session, true);
+    await waitFor(async () => (await readFile(logFile, "utf8")).includes('"pinned":true'), "a later event is stored");
+    expect(await readFile(logFile, "utf8")).not.toContain(turn);
+
+    await replaceKilledService(home);
+    const resumed = readEvents(home.engine.events({ session }, started.cursor));
+    try {
+      const ended = await resumed.until((event) => event.type === "turn.ended");
+      expect(ended).toMatchObject({ turn, result: { status: "interrupted" } });
     } finally {
       await resumed.close();
     }

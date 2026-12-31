@@ -1,6 +1,5 @@
 // The `browser` tool: an agent drives its thread's own Chrome with agent-browser commands, one or a batch, and gets
 // text and scaled screenshots back. Commands that would reach another browser or session are refused.
-import { PhotonImage, resize, SamplingFilter } from "@silvia-odwyer/photon-node";
 import type { Json, JsonSchema, SessionId } from "harness-bridge";
 import { FAILURE_SNAPSHOT_ARGS, withPageAfterFailure } from "harness-bridge/failed-browser-command";
 import type { Tool, ToolContext, ToolImage, ToolResult } from "harness-bridge/tools";
@@ -335,18 +334,15 @@ async function refuseTallPage(browser: AgentBrowser, level: ScreenshotLevel, con
   );
 }
 
-/** The capture at `sourcePath` as a JPEG scaled to the level's pixel budget. */
+/** The capture at `sourcePath` as a JPEG scaled to the level's pixel budget; `Bun.Image` works off the event loop. */
 async function scaleToBudget(sourcePath: string, level: ScreenshotLevel): Promise<ScaledScreenshot> {
-  const source = PhotonImage.new_from_byteslice(new Uint8Array(await Bun.file(sourcePath).arrayBuffer()));
-  const sourceWidth = source.get_width();
-  const sourceHeight = source.get_height();
+  const capture = new Bun.Image(sourcePath);
+  const { width: sourceWidth, height: sourceHeight } = await capture.metadata();
   const factor = Math.min(1, Math.sqrt(PIXEL_BUDGET_BY_LEVEL[level] / (sourceWidth * sourceHeight)));
   // Rounding down keeps the delivered size within the budget
   const width = Math.max(1, Math.floor(sourceWidth * factor));
   const height = Math.max(1, Math.floor(sourceHeight * factor));
-  const scaled = factor < 1 ? resize(source, width, height, SamplingFilter.Lanczos3) : source;
-  const data = scaled.get_bytes_jpeg(JPEG_QUALITY);
-  if (scaled !== source) scaled.free();
-  source.free();
-  return { image: { data: Buffer.from(data).toString("base64"), mimeType: "image/jpeg" }, width, height };
+  if (factor < 1) capture.resize(width, height, { filter: "lanczos3" });
+  const data = await capture.jpeg({ quality: JPEG_QUALITY }).toBase64();
+  return { image: { data, mimeType: "image/jpeg" }, width, height };
 }

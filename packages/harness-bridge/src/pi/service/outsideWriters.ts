@@ -3,10 +3,8 @@
 // - A Pi that names a session holds that one only
 // - An rpc Pi holds the session it created
 // - Any other Pi holds a session of its working directory that another writer wrote since that Pi started
-import { closeSync, openSync, readlinkSync, readSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir, readFile, readlink } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
-import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import type { SessionId } from "harness-bridge";
 
@@ -43,11 +41,8 @@ const STAT_FIELD = { parentPid: 4, startTime: 22 } as const;
 const NO_PARENT_PID = 0;
 // A process that ended, or one of another user, is skipped
 const VANISHED_PROCESS_CODES = new Set(["ENOENT", "ESRCH", "EACCES", "EPERM"]);
-// About a millisecond of blocking reads before the event loop gets a turn
+// Bounds the files open at once
 const PROCESSES_PER_BATCH = 100;
-const INITIAL_READ_BUFFER_BYTES = 4096;
-// Reused: each file is decoded before the next one is read
-let readBuffer = Buffer.allocUnsafe(INITIAL_READ_BUFFER_BYTES);
 
 /** Pi's own arguments, `null` when `argv` runs no Pi. */
 export function piArgumentsOf(argv: readonly string[], piCommand: readonly string[]): string[] | null {
@@ -136,21 +131,22 @@ export async function listProcesses(
 
   const piProcesses: ProcessEntry[] = [];
   for (let start = 0; start < pids.length; start += PROCESSES_PER_BATCH) {
-    if (start > 0) await yieldToEventLoop();
-    for (const pid of pids.slice(start, start + PROCESSES_PER_BATCH)) {
-      const process = read(pid, "pi only");
-      if (process !== null) piProcesses.push(process);
-    }
+    const batch = pids.slice(start, start + PROCESSES_PER_BATCH);
+    const processes = await Promise.all(batch.map((pid) => read(pid, "pi only")));
+    piProcesses.push(...processes.filter((process) => process !== null));
   }
   return withAncestors(piProcesses, (pid) => read(pid, "any"));
 }
 
-function withAncestors(processes: ProcessEntry[], read: (pid: number) => ProcessEntry | null): ProcessEntry[] {
+async function withAncestors(
+  processes: ProcessEntry[],
+  read: (pid: number) => Promise<ProcessEntry | null>,
+): Promise<ProcessEntry[]> {
   const known = new Map(processes.map((process) => [process.pid, process]));
   for (const { parentPid } of processes) {
     let ancestorPid = parentPid;
     while (ancestorPid !== NO_PARENT_PID && !known.has(ancestorPid)) {
-      const ancestor = read(ancestorPid);
+      const ancestor = await read(ancestorPid);
       if (ancestor === null) break;
       known.set(ancestorPid, ancestor);
       ancestorPid = ancestor.parentPid;
@@ -162,19 +158,19 @@ function withAncestors(processes: ProcessEntry[], read: (pid: number) => Process
 type ReadScope = "pi only" | "any";
 
 /** `null` when the process vanished, is not readable or is outside `scope`. */
-function readProcess(
+async function readProcess(
   directory: string,
   pid: number,
   bootedAtMs: number,
   piCommand: readonly string[],
   scope: ReadScope,
-): ProcessEntry | null {
+): Promise<ProcessEntry | null> {
   try {
-    const argv = readProcessFile(`${directory}/cmdline`).split("\0").slice(0, -1);
+    const argv = (await readFile(`${directory}/cmdline`, "utf8")).split("\0").slice(0, -1);
     const isPi = piArgumentsOf(argv, piCommand) !== null;
     if (!isPi && scope === "pi only") return null;
-    const cwd = isPi ? readlinkSync(`${directory}/cwd`) : null;
-    const stat = readProcessFile(`${directory}/stat`);
+    const cwd = isPi ? await readlink(`${directory}/cwd`) : null;
+    const stat = await readFile(`${directory}/stat`, "utf8");
     // The command name in parentheses may hold spaces: fields are counted after its closing parenthesis.
     const fieldsAfterName = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
     const statField = (field: number) => Number(fieldsAfterName[field - 3]);
@@ -183,21 +179,5 @@ function readProcess(
   } catch (error) {
     if (VANISHED_PROCESS_CODES.has((error as NodeJS.ErrnoException).code ?? "")) return null;
     throw error;
-  }
-}
-
-// Read synchronously, which costs less CPU on `/proc`. A file's size is not known ahead: a read that leaves room in
-// the buffer reached the end
-function readProcessFile(path: string): string {
-  const descriptor = openSync(path, "r");
-  try {
-    let length = readSync(descriptor, readBuffer, 0, readBuffer.length, null);
-    while (length === readBuffer.length) {
-      readBuffer = Buffer.concat([readBuffer], readBuffer.length * 2);
-      length += readSync(descriptor, readBuffer, length, readBuffer.length - length, null);
-    }
-    return readBuffer.toString("utf8", 0, length);
-  } finally {
-    closeSync(descriptor);
   }
 }

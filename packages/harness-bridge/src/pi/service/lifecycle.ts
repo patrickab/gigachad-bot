@@ -1,11 +1,12 @@
 // Closes idle Pi processes, and recovers from a crash of a Pi process or of the service: the turn it cut off ends
-// as failed, with a notice.
+// as failed, with a notice. A turn that already has its result when the service starts ends with it, with the notice
+// only if it failed.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { EngineError, type SessionId, type TurnId, type TurnResult } from "harness-bridge";
 
-import { readFileUnlessMissingSync, writeFileByRenameSync } from "../../files";
+import { readFileUnlessMissingSync, writeFileByRename } from "../../files";
 import { decodeTurnId, encodeTurnId } from "../ids";
 import { signalProcessGroup } from "../piProcess";
 import { OPERATIONS, TURN_LEFT_WITHOUT_END } from "../wire/operations";
@@ -39,6 +40,7 @@ export default lifecycle;
 class PiProcessLifecycle {
   private readonly idleTimers = new Map<SessionId, ReturnType<typeof setTimeout>>();
   private readonly runningTurns: RunningTurnsRecord;
+  private readonly turnRemovals = new Set<Promise<void>>();
 
   constructor(
     private readonly api: ServiceApi,
@@ -50,47 +52,63 @@ class PiProcessLifecycle {
       this.scheduleIdleClose(live.id);
       live.onExit(() => this.processExited(live));
     });
-    sessions.onTurnStarting((id, turn, live) => {
-      this.runningTurns.add(id, { turn: turn.id, piPid: live.pid ?? null, file: live.file });
-    });
-    sessions.onTurnEnded((id) => {
-      this.runningTurns.remove(id);
+    sessions.onTurnStarting((turn, live) =>
+      this.runningTurns.add({ turn: turn.id, piPid: live.pid ?? null, file: live.file }),
+    );
+    sessions.onTurnEnded((id, turn, isEndStored) => {
+      this.removeOnceEndIsStored(turn.id, isEndStored);
       this.scheduleIdleClose(id);
     });
     sessions.onSessionDeleted((id) => {
       clearTimeout(this.idleTimers.get(id));
       this.idleTimers.delete(id);
-      this.runningTurns.remove(id);
     });
-    api.onStop(() => {
+    api.onStop(async () => {
       for (const timer of this.idleTimers.values()) clearTimeout(timer);
+      await Promise.all(this.turnRemovals);
     });
   }
 
   /** Ends the turns a stopped service left running, as their files read; call it before clients are answered. */
   // A turn whose marker never reached the file gets no end event: no `turn.started` named it.
   async endTurnsOfStoppedService(): Promise<void> {
-    for (const [id, recorded] of this.runningTurns.entries()) {
+    for (const recorded of this.runningTurns.all()) {
+      const id = decodeTurnId(recorded.turn).session;
       if (recorded.piPid !== null) await endLeftoverPi(recorded.piPid, recorded.file);
       this.turnControl.announcePending(id);
-      const result = await this.storedResultOf(recorded.turn);
-      if (result !== null) {
-        this.api.appendEvent({ type: "turn.ended", session: id, at: new Date().toISOString(), turn: recorded.turn, result });
-        this.sessions.addNotice(id, recorded.turn, "error", SERVICE_CRASHED_TEXT);
+      const stored = await this.storedTurnOf(recorded.turn);
+      if (stored === undefined) {
+        this.removeOnceEndIsStored(recorded.turn, Promise.resolve(true));
+      } else {
+        const at = new Date().toISOString();
+        const result = stored.result ?? TURN_LEFT_WITHOUT_END;
+        const isEndStored = this.api.appendEvent({ type: "turn.ended", session: id, at, turn: recorded.turn, result });
+        this.removeOnceEndIsStored(recorded.turn, isEndStored);
+        // A notice on a turn that finished would make the user send and run it again. A stored failure is no finish:
+        // the file holds it already while Pi waits to retry, with messages queued behind it
+        const isFinished = stored.result !== undefined && stored.result.status !== "failed";
+        if (!isFinished) this.sessions.addNotice(id, recorded.turn, "error", SERVICE_CRASHED_TEXT);
         await this.sessions.announceSession(id);
       }
-      this.runningTurns.remove(id);
     }
   }
 
-  /** `null` when the session file names no such turn or the session is gone. */
-  private async storedResultOf(turn: TurnId): Promise<TurnResult | null> {
+  /** A turn whose end was not stored stays on record for the next service to end. */
+  private removeOnceEndIsStored(turn: TurnId, isEndStored: Promise<boolean>): void {
+    const removal = isEndStored
+      .then((isStored) => (isStored ? this.runningTurns.remove(turn) : undefined))
+      .catch((error: unknown) => console.error(`The ended turn ${turn} stays recorded as running:`, error))
+      .finally(() => this.turnRemovals.delete(removal));
+    this.turnRemovals.add(removal);
+  }
+
+  /** `undefined` when the session file names no such turn or the session is gone. */
+  private async storedTurnOf(turn: TurnId): Promise<{ result?: TurnResult } | undefined> {
     try {
       const conversation = await this.sessions.conversationOf(decodeTurnId(turn).session);
-      const stored = conversation.turns().find((candidate) => candidate.key === decodeTurnId(turn).key);
-      return stored === undefined ? null : (stored.result ?? TURN_LEFT_WITHOUT_END);
+      return conversation.turns().find((candidate) => candidate.key === decodeTurnId(turn).key);
     } catch (error) {
-      if (error instanceof EngineError && error.code === "not_found") return null;
+      if (error instanceof EngineError && error.code === "not_found") return undefined;
       throw error;
     }
   }
@@ -127,33 +145,48 @@ export function closeProcessUnlessRunning(
   });
 }
 
-/** The turns not ended yet, per session, kept in a file that survives a service crash. */
+/**
+ * The turns whose end is not stored yet, kept in a file that survives a service crash. A session has several while the
+ * ends of earlier ones are still being stored.
+ */
 class RunningTurnsRecord {
-  private readonly turns: Map<SessionId, RecordedTurn>;
+  private readonly turns: Map<TurnId, RecordedTurn>;
+  private lastWrite: Promise<void> = Promise.resolve();
+  /** Not begun yet, so it takes every change made until then. */
+  private nextWrite: Promise<void> | null = null;
 
   constructor(private readonly file: string) {
-    this.turns = new Map(Object.entries(readRecord(file)) as [SessionId, RecordedTurn][]);
+    this.turns = new Map(Object.values(readRecord(file)).map((recorded) => [recorded.turn, recorded]));
   }
 
-  entries(): [SessionId, RecordedTurn][] {
-    return [...this.turns.entries()];
+  all(): RecordedTurn[] {
+    return [...this.turns.values()];
   }
 
-  add(id: SessionId, turn: RecordedTurn): void {
-    this.turns.set(id, turn);
-    this.write();
+  /** Resolves once the turn is on disk. */
+  add(recorded: RecordedTurn): Promise<void> {
+    this.turns.set(recorded.turn, recorded);
+    return this.write();
   }
 
-  remove(id: SessionId): void {
-    if (this.turns.delete(id)) this.write();
+  /** Resolves once the turn is gone from the disk. */
+  async remove(turn: TurnId): Promise<void> {
+    if (this.turns.delete(turn)) await this.write();
   }
 
-  // Synchronous: the record must be on disk before the turn goes on.
-  private write(): void {
-    writeFileByRenameSync(this.file, JSON.stringify(Object.fromEntries(this.turns)));
+  private write(): Promise<void> {
+    if (this.nextWrite !== null) return this.nextWrite;
+    const write = this.lastWrite.then(() => {
+      this.nextWrite = null;
+      return writeFileByRename(this.file, JSON.stringify(Object.fromEntries(this.turns)));
+    });
+    this.nextWrite = write;
+    this.lastWrite = write.catch((error: unknown) => console.error(`${this.file} could not be written:`, error));
+    return write;
   }
 }
 
+/** By turn; a service of an earlier version wrote it by session. */
 function readRecord(file: string): Record<string, RecordedTurn> {
   const content = readFileUnlessMissingSync(file);
   if (content === undefined) return {};

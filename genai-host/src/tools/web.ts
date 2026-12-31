@@ -1,9 +1,8 @@
 // The `web_search` and `web_fetch` tools: search the web with the providers that `searchRouting` in
 // `<PI_CODING_AGENT_DIR or ~/.pi/agent>/web-search.json` names, and read web pages as Markdown, long ones in slices.
-import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
 import { join } from "node:path";
-import TurndownService from "turndown";
+import { Worker } from "node:worker_threads";
 import { type Json, piAgentDir } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { errorMessage, readIfPresent } from "../json.ts";
@@ -531,7 +530,7 @@ async function readPage(url: string, signal: AbortSignal, isPublicOnly: boolean)
   if (binaryType) throw new Error(`Unsupported content type: ${contentType.split(";")[0]}`);
   const text = await readLimitedText(response);
   const isHtml = contentType.includes("text/html") || contentType.includes("application/xhtml+xml");
-  return isHtml ? htmlToMarkdown(text) : text;
+  return isHtml ? convertInWorker(text, signal) : text;
 }
 
 /** Throws for a body over `MAX_RESPONSE_BYTES` without holding more of it. */
@@ -556,12 +555,24 @@ function tooLargeError(bytes: number): Error {
   return new Error(`Response too large (${Math.round(bytes / 1024 / 1024)}MB)`);
 }
 
-function htmlToMarkdown(html: string): string {
-  const { document } = parseHTML(html);
-  const article = new Readability(document as unknown as Document).parse();
-  if (!article?.content) throw new Error("Could not extract readable content from HTML structure");
-  const turndown = new TurndownService({ headingStyle: "atx", codeBlockStyle: "fenced" });
-  return turndown.turndown(article.content);
+/** Converts off the event loop, as a large page takes hundreds of milliseconds; the worker ends with the call. */
+async function convertInWorker(html: string, signal: AbortSignal): Promise<string> {
+  signal.throwIfAborted();
+  const worker = new Worker(new URL("./htmlToMarkdown.ts", import.meta.url), { workerData: html });
+  const cancelled = Promise.withResolvers<never>();
+  const cancel = () => cancelled.reject(signal.reason);
+  signal.addEventListener("abort", cancel);
+  const converted = new Promise<string>((resolve, reject) => {
+    worker.once("message", resolve);
+    worker.once("error", reject);
+    worker.once("exit", (code) => reject(new Error(`HTML conversion stopped with exit code ${code}`)));
+  });
+  try {
+    return await Promise.race([converted, cancelled.promise]);
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    await worker.terminate();
+  }
 }
 
 function nonEmptyString(value: unknown): string | undefined {

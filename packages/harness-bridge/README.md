@@ -844,10 +844,11 @@ const engine = await connectPi({
 
 **The service**
 - One long-lived process per state dir: it owns the Pi processes, one writer lock per session and the durable event log; clients talk to it over a unix socket (`<stateDir>/service.sock`, or `/tmp/harness-bridge-pi-<hash of the state dir>.sock` when that path is too long for a socket)
+- It delivers an event at once and stores it in the background, so a slow disk delays no client. A failed write is only reported in `service.log`: its events are missing from later replays
 - At its start it removes a session's event log not written to for 7 days, and then answers a session cursor from before that with `cursor_expired`. The all-scope log stays
 - `connectPi` connects to the running service, or starts it detached with the client's own runtime (`process.execPath`); its output goes to `<stateDir>/service.log`
-- Exactly one serves a state dir, however many start at once: it holds a lock the kernel frees when its process dies (an abstract unix socket, so Linux only, and seen only within one network namespace), from its start until its shutdown is complete. The others exit at once
-- A client that needs a service while the previous one shuts down starts one again until it serves, for up to 15 s. A shutdown that hangs therefore blocks the state dir until its process is ended
+- Exactly one serves a state dir, however many start at once: it holds a lock the kernel frees when its process dies (an abstract unix socket, so Linux only, and seen only within one network namespace), from its start until its shutdown is complete, every event stored included. The others exit at once
+- A client that needs a service while the previous one shuts down starts one again until it serves, for up to 15 s. A shutdown that hangs, also on a disk that does not answer, therefore blocks the state dir until its process is ended
 - Who starts it: it lives in the cgroup of the process that started it, and a systemd unit with `KillMode=control-group` ends it with that process. A consumer that restarts this way connects with `runningServiceOnly` and leaves the start to a long-lived process. In gigachad-bot that is the keeper `genai-host/src/engine/piService.ts`; genai-host itself only uses a running service
 - It outlives the client, unless it is the client's own (`ownService`) and their process group ends: `close()` closes this connection only; the service, its Pi processes and their turns keep running
 - It keeps the environment and `piCommand` of the client that started it: a later client's `piCommand` does not change a running service
@@ -862,9 +863,11 @@ const engine = await connectPi({
 - Pi processes: one per session while it works; an idle one is closed 30 minutes after it started or its last turn ended (Pi's cache warming window: Pi warms an idle session's prompt cache only in its living process), and at once by a `setAgent` that changes more than the copied files (`extras.agentDirFiles`) or finds a context file's text changed. The next turn starts a new one from the session file, with the session's current setup, extensions, settings and context files
 
 **Durability**
-- Restarting a consumer never ends a running turn; `events(scope, from)` with an earlier cursor continues with the next event, without gap or duplicate
+- Restarting a consumer never ends a running turn; `events(scope, from)` with an earlier cursor continues with the next event, without gap or duplicate, as long as the service lives or is stopped in order
+- A killed service may lose the events of its last moments, but never the end of a turn: when that was not stored yet, the next service ends the turn again, so a client may see `turn.ended` twice
 - A crash of a Pi process or of the service ends the running turn `failed` / `error` with an `error` notice (at the latest when the service is up again); the session reads `failed`, and the next `send` continues it
-  - Messages still waiting are lost with either, unread injected context only with the service: the notice says so, and `pending.updated` announces the empty list
+  - After a crash of the service, a turn whose session file already holds its result ends with that result: without a notice when it is `completed` or `interrupted`, with the notice when it is `failed`
+  - Messages still waiting are lost with either, unread injected context only with the service: `pending.updated` announces the empty list, and the notice, where there is one, says so
 - Cursors stay valid across service restarts, or reject `cursor_expired`
 - `events({ session })` without a cursor also gets the session's still open dialogs after the live values, so another device or a reloaded page can answer them
 - `events({ all: true })` carries `session.updated`, `session.deleted`, `dialog.requested` and `dialog.ended` of every session, so one stream tells which sessions wait for a dialog. A service of protocol version 3 or lower sends no dialog event there

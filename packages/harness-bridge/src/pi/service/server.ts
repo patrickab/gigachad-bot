@@ -33,8 +33,11 @@ export type ServiceApi = ServiceSettings & {
     method: ServiceMethod<Input, Output>,
     handler: MethodHandler<NoInfer<Input>, NoInfer<Output>>,
   ): void;
-  /** Stores `event` durably and delivers it to every subscriber of its scopes. */
-  appendEvent(event: LoggedEvent): void;
+  /**
+   * Delivers `event` at once to every subscriber of its scopes and stores it durably in the background; answers whether
+   * it is stored, once its write is over.
+   */
+  appendEvent(event: LoggedEvent): Promise<boolean>;
   /** The position of now in the session's events. */
   currentCursor(session: SessionId): Cursor;
   /** Delivers `event` to the session's subscribers, now and as they join; never stored. */
@@ -258,6 +261,7 @@ class PiService {
         .catch((error: unknown) => console.error("A Pi service stop callback failed:", error));
     }
     await Promise.all([...this.connections].map(closeConnection));
+    await this.eventLog.allWritesDone();
     this.ownership.close();
     this.resolveStopped();
   }

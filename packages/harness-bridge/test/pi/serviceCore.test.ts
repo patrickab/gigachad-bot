@@ -3,7 +3,7 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, open, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -187,7 +187,7 @@ describe("session writer lock", () => {
 });
 
 describe("event log", () => {
-  test("A resume from a cursor near the end, from before the first record and across a block border delivers the same records as reading the whole log", () => {
+  test("A resume from a cursor near the end, from before the first record and across a block border delivers the same records as reading the whole log", async () => {
     const log = EventLog.open(join(root, "tail-read-events"));
     const scope = { session: sessionA };
     const cursors = [log.currentCursor(scope)];
@@ -200,6 +200,7 @@ describe("event log", () => {
       appended.push(turn);
       cursors.push(log.currentCursor(scope));
     }
+    await log.allWritesDone();
 
     const resumedTurns = cursors.map((cursor) => {
       const turns: string[] = [];
@@ -208,6 +209,56 @@ describe("event log", () => {
     });
 
     expect(resumedTurns).toEqual(cursors.map((_, index) => appended.slice(index)));
+  });
+
+  test("All writes are done only once a session deleted during the write of its single record has no log file", async () => {
+    const directory = join(root, "deleted-while-storing-events");
+    const log = EventLog.open(directory);
+    const sessions = Array.from({ length: 50 }, (_, index) => `session-${index}` as SessionId);
+    for (const session of sessions) {
+      log.append(turnStarted(session, "1"));
+      log.append(sessionDeleted(session));
+    }
+    await log.allWritesDone();
+
+    expect(await readdir(join(directory, "sessions"))).toEqual([]);
+  });
+
+  test("A deleted session leaves no log file, also when its records were still waiting, and one appended later is stored", async () => {
+    const directory = join(root, "deleted-events");
+    const log = EventLog.open(directory);
+    const cursor = log.currentCursor({ session: sessionA });
+    log.append(turnStarted(sessionA, "1"));
+    log.append(turnStarted(sessionA, "2"));
+    log.append(sessionDeleted(sessionA));
+    const replayed: EngineEvent[] = [];
+    log.subscribe({ session: sessionA }, cursor, (event) => replayed.push(event))();
+    await log.allWritesDone();
+
+    expect(replayed).toEqual([]);
+    expect(await readdir(join(directory, "sessions"))).toEqual([]);
+    log.append(turnStarted(sessionA, "3"));
+    await log.allWritesDone();
+    log.subscribe({ session: sessionA }, cursor, (event) => replayed.push(event))();
+    expect(replayed.map(identify)).toEqual(["turn.started session-a 3"]);
+  });
+
+  test("An event whose write failed is answered as not stored, also when a later one of the session is stored", async () => {
+    const directory = join(root, "failed-write-events");
+    const log = EventLog.open(directory);
+    const cursor = log.currentCursor({ session: sessionA });
+    const logFile = join(directory, "sessions", `${sessionA}.jsonl`);
+    await mkdir(logFile);
+    const firstStored = log.append(turnStarted(sessionA, "1"));
+    await log.allWritesDone();
+    await rm(logFile, { recursive: true });
+    const isSecondStored = await log.append(turnStarted(sessionA, "2"));
+    const isFirstStored = await firstStored;
+
+    const replayed: EngineEvent[] = [];
+    EventLog.open(directory).subscribe({ session: sessionA }, cursor, (event) => replayed.push(event))();
+    expect([isFirstStored, isSecondStored]).toEqual([false, true]);
+    expect(replayed.map(identify)).toEqual(["turn.started session-a 2"]);
   });
 });
 
@@ -221,7 +272,9 @@ describe("Pi service core", () => {
     };
     const [old, idle, fresh] = ["old", "idle", "fresh"] as SessionId[];
     await mkdir(launch.stateDir);
-    EventLog.open(servicePaths(launch.stateDir).events).append(turnStarted(old!, "1"));
+    const logBeforeStart = EventLog.open(servicePaths(launch.stateDir).events);
+    logBeforeStart.append(turnStarted(old!, "1"));
+    await logBeforeStart.allWritesDone();
     await makeIdle(old!);
     // A crash tore its first record, so it holds no sequence number
     await writeFile(join(logs, "torn.jsonl"), '{"seq');
@@ -243,6 +296,36 @@ describe("Pi service core", () => {
     await append(second, turnStarted(idle!, "3"));
     const [later] = await take(iterate(second, { session: idle! }, cursor), 1);
     expect(identify(later!)).toBe("turn.started idle 3");
+  });
+
+  test("While a session's log file accepts no write, its events are delivered and replayed in order, and an orderly stop stores them all", async () => {
+    const launch = await throwawayLaunch();
+    const scope = { session: sessionA };
+    const logFile = join(servicePaths(launch.stateDir).events, "sessions", `${sessionA}.jsonl`);
+    const first = await connect(launch);
+    const start = await first.call(SESSION_METHODS.currentCursor, { id: sessionA });
+    // Opening a FIFO for writing blocks until someone opens it for reading
+    await execFileAsync("mkfifo", [logFile]);
+    const live = iterate(first, scope);
+    for (const turn of ["1", "2", "3"]) await append(first, turnStarted(sessionA, turn));
+    const delivered = await take(live, 3);
+    const resumer = iterate(first, scope, start);
+    const resumed = await take(resumer, 3);
+    await append(first, turnStarted(sessionA, "4"));
+    const [next] = await take(resumer, 1);
+
+    const pipe = await open(logFile, "r+");
+    await stopService(launch.stateDir);
+    const { buffer, bytesRead } = await pipe.read(Buffer.alloc(FIRST_TAIL_BLOCK_BYTES));
+    await pipe.close();
+    await rm(logFile);
+    await writeFile(logFile, buffer.subarray(0, bytesRead));
+    const replayed = await take(iterate(await connect(launch), scope, start), 4);
+
+    const expected = ["1", "2", "3", "4"].map((turn) => `turn.started session-a ${turn}`);
+    expect(delivered.map(identify)).toEqual(expected.slice(0, 3));
+    expect([...resumed, next!].map(identify)).toEqual(expected);
+    expect(replayed.map(identify)).toEqual(expected);
   });
 
   test("two connections reach one service and the second starts none", async () => {
