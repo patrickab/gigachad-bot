@@ -54,7 +54,7 @@ dev = [
 # so every `uv sync` and `uv run` keeps polars.
 sandbox-plot = [
     "numpy>=2.0.0",
-    "plotly>=6.0.0",
+    "plotly>=7.3.0",
     "polars>=1.0.0",
 ]
 
