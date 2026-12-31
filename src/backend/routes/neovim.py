@@ -21,7 +21,7 @@ from pathlib import Path
 import re
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, WebSocket
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, field_validator
 from starlette import status
 from starlette.websockets import WebSocketState
@@ -425,6 +425,8 @@ async def neovim_session(
     await websocket.accept()
     try:
         opening = OpenMessage.model_validate(await websocket.receive_json())
+    except WebSocketDisconnect:  # the browser connects before it has read the file, which failed or was closed
+        return
     except (ValidationError, ValueError):
         await websocket.close(code=status.WS_1003_UNSUPPORTED_DATA)
         return

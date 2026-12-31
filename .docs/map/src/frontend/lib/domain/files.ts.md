@@ -36,11 +36,13 @@ Facts:
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../../features/editor/diff/diffTree.tsx.md)
 - [`src/frontend/features/editor/diff/useBranchDiff.ts`](../../features/editor/diff/useBranchDiff.ts.md)
 - [`src/frontend/features/editor/diff/useDiffScroll.ts`](../../features/editor/diff/useDiffScroll.ts.md)
+- [`src/frontend/features/editor/diff/useDrawnRows.ts`](../../features/editor/diff/useDrawnRows.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../../features/editor/diff/useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](../../features/editor/diff/useRootDiff.ts.md)
 - [`src/frontend/features/factory/TaskHandoff.tsx`](../../features/factory/TaskHandoff.tsx.md)
 - [`src/frontend/features/factory/taskReview.ts`](../../features/factory/taskReview.ts.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../../features/mobile/files/FileBrowser.tsx.md)
+- [`src/frontend/features/mobile/workbench/DocumentScreen.tsx`](../../features/mobile/workbench/DocumentScreen.tsx.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/FileMountPicker.tsx`](../../features/navigation/FileMountPicker.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../../features/navigation/useCodeMounts.ts.md)
@@ -61,38 +63,38 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeNode`](#interface-FileTreeNode) | type | ×7 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
-| [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×7 | ×10 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
+| [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×9 | ×13 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
+| [`FileTreeNode`](#interface-FileTreeNode) | type | ×8 | ×21 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
 | [`DiffStart`](#interface-DiffStart) | type | ×6 | ×7 | What a branch's diff starts from: its target branch, or the commit its task or workspace started on. | `src/frontend/lib/domain/files.ts:10` |
 | [`BranchChanges`](#interface-BranchChanges) | type | ×4 | ×6 | A branch's changes against its `DiffStart`. | `src/frontend/lib/domain/files.ts:52` |
 | [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:49` |
 | [`RootFile`](#interface-RootFile) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:7` |
-| [`mountOf`](#interface-mountOf) | constant | ×3 | ×8 |  | `src/frontend/lib/domain/files.ts:15` |
+| [`isFolderNode`](#interface-isFolderNode) | constant | ×3 | ×8 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
+| [`mountOf`](#interface-mountOf) | constant | ×3 | ×7 |  | `src/frontend/lib/domain/files.ts:15` |
 | [`DirectoryListing`](#interface-DirectoryListing) | type | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:42` |
 | [`WorktreeList`](#interface-WorktreeList) | type | ×2 | ×2 | A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees. | `src/frontend/lib/domain/files.ts:47` |
-| [`isFolderNode`](#interface-isFolderNode) | constant | ×2 | ×7 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
-| [`Worktree`](#interface-Worktree) | type | ×1 | ×4 |  | `src/frontend/lib/domain/files.ts:44` |
+| [`Worktree`](#interface-Worktree) | type | ×1 | ×10 |  | `src/frontend/lib/domain/files.ts:44` |
 | [`isNewFileIn`](#interface-isNewFileIn) | function | ×1 | ×1 | Whether `path` lies below one of `folders` without being in their listed trees yet: a file created since they were… | `src/frontend/lib/domain/files.ts:36-39` |
-
-<a id="interface-FileTreeNode"></a>
-
-**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:13` · type · ×7 files · ×20 uses
-
-```ts
-export type FileTreeNode
-```
-
-A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown.
 
 <a id="interface-RootDiffFiles"></a>
 
-**`RootDiffFiles`** · `src/frontend/lib/domain/files.ts:55` · type · ×7 files · ×10 uses
+**`RootDiffFiles`** · `src/frontend/lib/domain/files.ts:55` · type · ×9 files · ×13 uses
 
 ```ts
 export type RootDiffFiles
 ```
 
 The changed files of a working tree; a file's line counts are null without a text diff.
+
+<a id="interface-FileTreeNode"></a>
+
+**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:13` · type · ×8 files · ×21 uses
+
+```ts
+export type FileTreeNode
+```
+
+A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown.
 
 <a id="interface-DiffStart"></a>
 
@@ -130,9 +132,19 @@ export type DiffStatus
 export type RootFile
 ```
 
+<a id="interface-isFolderNode"></a>
+
+**`isFolderNode`** · `src/frontend/lib/domain/files.ts:23` · constant · ×3 files · ×8 uses
+
+```ts
+export const isFolderNode
+```
+
+Whether a tree node can hold others; a folder that was not listed yet has no `children`.
+
 <a id="interface-mountOf"></a>
 
-**`mountOf`** · `src/frontend/lib/domain/files.ts:15` · constant · ×3 files · ×8 uses
+**`mountOf`** · `src/frontend/lib/domain/files.ts:15` · constant · ×3 files · ×7 uses
 
 ```ts
 export const mountOf
@@ -158,19 +170,9 @@ export type WorktreeList
 
 A mount's worktrees; `is_clone`: the mount holds a `.git` folder, only clones have worktrees.
 
-<a id="interface-isFolderNode"></a>
-
-**`isFolderNode`** · `src/frontend/lib/domain/files.ts:23` · constant · ×2 files · ×7 uses
-
-```ts
-export const isFolderNode
-```
-
-Whether a tree node can hold others; a folder that was not listed yet has no `children`.
-
 <a id="interface-Worktree"></a>
 
-**`Worktree`** · `src/frontend/lib/domain/files.ts:44` · type · ×1 files · ×4 uses
+**`Worktree`** · `src/frontend/lib/domain/files.ts:44` · type · ×1 files · ×10 uses
 
 ```ts
 export type Worktree

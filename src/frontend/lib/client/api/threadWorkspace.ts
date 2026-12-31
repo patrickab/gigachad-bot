@@ -2,13 +2,24 @@
 // They reject with ApiError 409 for a thread without one, and with the factory's `code` and `message` for its refusals.
 import type { BranchChanges, DiffStart } from "@/lib/domain/files"
 import type { Subagent, SubagentReport, ThreadId, ThreadWorkspaceState } from "@/lib/domain/threads"
-import { apiClient, dataOf } from "../http/request"
+import type { components } from "../generated/openapi"
+import { apiClient, dataOf, type ApiInit } from "../http/request"
+
+/** The states that differ from the held ones, why a thread could not be read, and the threads to read one by one. */
+export type ThreadWorkspaceChanges = components["schemas"]["WorkspaceChanges"]
 
 const threadParams = (threadId: ThreadId) => ({ path: { thread_id: threadId } })
 
 /** The thread's workspace and its preview's status; never starts a preview. */
 export function readThreadWorkspace(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadWorkspaceState> {
   return dataOf(apiClient.GET("/api/threads/{thread_id}/workspace", { params: threadParams(threadId), signal }))
+}
+
+/** Read the workspaces of many threads; `versions` names by thread the version of the state the caller holds, null for an unknown one. */
+export function readThreadWorkspaceChanges(versions: Record<ThreadId, string | null>, signal?: AbortSignal): Promise<ThreadWorkspaceChanges> {
+  // A read despite its method, so it is safe to repeat
+  const init: ApiInit = { signal, retryOffline: true }
+  return dataOf(apiClient.POST("/api/threads/workspaces", { ...init, body: { versions } }))
 }
 
 /** The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included. */

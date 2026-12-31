@@ -119,6 +119,7 @@ export default defineConfig([
           importsFactoryPanel({ type: "feature", captured: { feature: "factory" } }),
           importsFactoryPanel({ type: "feature", captured: { feature: "pi" } }),
           { from: { element: FACTORY_PANEL }, allow: { to: { element: { type: "feature", captured: { feature: "editor" }, fileInternalPath: publicEntry } } } },
+          crossFeature("navigation", "conversation"),
           crossFeature("navigation", "factory"),
           crossFeature("latex", "workbench"),
           crossFeature("navigation", "pi"),

@@ -4,7 +4,7 @@ Shared viewers for content anywhere in the app: markdown, PDFs, untrusted HTML, 
 
 Chats, documents, canvases, the phone UI and plugins show the same kinds of content, much of it written by models. These components give each kind one look and behaviour, and keep the hard parts in one place: isolating foreign HTML from the user's session, loading heavy PDF, chart and markdown libraries only when needed, and replacing a missing file with a clear notice.
 
-Most components work on their own; markdown and PDF are assembled from parts. The markdown component (`LaTeXMarkdown.tsx`) draws with the renderer in `markdown/`, which it loads on first use, and when its host accepts changes hands back the whole source with each edit applied. The PDF viewer (`PdfViewer.tsx`), which most surfaces load on demand through `LazyPdfViewer.tsx`, uses `pdf/` to draw just the pages near the visible area. When its host names the document with a stable key, it loads a rebuilt version, which comes under a new address, hidden until the pages near the visible area have drawn or failed to; a rebuilt document that cannot be loaded replaces the shown one with its error. Without that key a new address starts over. A view can also plug in passage comments (`passages/`): the user selects text and comments on it or asks about it, and comments wait until they are sent to an agent as one message. Plots and diagrams that a chat or thread produced offer Copy and Save as a document (`VisualActions.tsx`), and a copy that fails is shown as failed. A running preview of an app is framed from its address by `AppPreviewFrame.tsx`, which the factory and agent-thread views use.
+Most components work on their own; markdown and PDF are assembled from parts. The markdown component (`LaTeXMarkdown.tsx`) draws with the renderer in `markdown/`, which it loads on first use, and when its host accepts changes hands back the whole source with each edit applied. The PDF viewer (`PdfViewer.tsx`), which most surfaces load on demand through `LazyPdfViewer.tsx` and a host that knows a PDF is coming can load ahead, uses `pdf/` to draw just the pages near the visible area. When its host names the document with a stable key, it loads a rebuilt version, which comes under a new address, hidden until the pages near the visible area have drawn or failed to; a rebuilt document that cannot be loaded replaces the shown one with its error. Without that key a new address starts over. A view can also plug in passage comments (`passages/`): the user selects text and comments on it or asks about it, and comments wait until they are sent to an agent as one message. Plots and diagrams that a chat or thread produced offer Copy and Save as a document (`VisualActions.tsx`), and a copy that fails is shown as failed. A running preview of an app is framed from its address by `AppPreviewFrame.tsx`, which the factory and agent-thread views use.
 
 ## Boundaries
 
@@ -84,6 +84,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - [`src/frontend/features/mobile/factory/`](../features/mobile/factory.md)
 - [`src/frontend/features/mobile/files/`](../features/mobile/files.md)
 - [`src/frontend/features/mobile/thread/`](../features/mobile/thread.md)
+- [`src/frontend/features/mobile/workbench/`](../features/mobile/workbench.md)
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/pi/findings/`](../features/pi/findings.md)
@@ -108,7 +109,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 |  | `src/frontend/components/content/MissingFile.tsx:44-49` |
 | [`CommentTray`](content/passages/CommentTray.tsx.md#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
 | [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:53-87` |
-| [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | Import both only from here: one static import puts react-pdf and pdf.js back into the importer's bundle | `src/frontend/components/content/LazyPdfViewer.tsx:7-10` |
+| [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | function | ×4 | ×4 |  | `src/frontend/components/content/LazyPdfViewer.tsx:24-29` |
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:4` |
 | [`VisualOutputs`](content/VisualActions.tsx.md#interface-VisualOutputs) | function | ×4 | ×8 | Marks `children` as the output of a chat or thread, whose visuals can be saved. | `src/frontend/components/content/VisualActions.tsx:32-34` |
 | [`MissingFile`](content/MissingFile.tsx.md#interface-MissingFile) | function | ×3 | ×3 | Says that the file `name` is missing; `fontSize` (px) scales the whole notice. | `src/frontend/components/content/MissingFile.tsx:10-22` |
@@ -144,7 +145,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question; when it fails, `text` keeps what arrived. | `src/frontend/components/content/AssistantChat.tsx:99-116` |
 | [`withBlockBelow`](content/markdown/insertBlock.ts.md#interface-withBlockBelow) | function | ×2 | ×2 | `source` with `block` below the line of `cursor`, or at the end without one and while it is in the YAML header, which… | `src/frontend/components/content/markdown/insertBlock.ts:6-11` |
 | [`DIAGRAM_EXTENSION`](content/visualFiles.ts.md#interface-DIAGRAM_EXTENSION) | constant | ×1 | ×1 |  | `src/frontend/components/content/visualFiles.ts:4` |
-| [`LazyPdfPages`](content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:12-15` |
+| [`LazyPdfPages`](content/LazyPdfViewer.tsx.md#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:31-34` |
 | [`Outline`](content/markdown/Outline.tsx.md#interface-Outline) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/Outline.tsx:28-55` |
 | [`PAGE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_GAP) | constant | ×1 | ×1 | Px between two pages. | `src/frontend/components/content/pdf/pdfLayout.ts:10` |
 | [`PDF_OPTIONS`](content/pdf/pdfjsWorker.ts.md#interface-PDF_OPTIONS) | constant | ×1 | ×1 | `options` of every react-pdf `Document`: one object, since a changed identity reloads the document. | `src/frontend/components/content/pdf/pdfjsWorker.ts:9` |
@@ -165,6 +166,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`locate`](content/passages/passage.ts.md#interface-locate) | function | ×1 | ×1 | Where `text`, whose hash is `currentHash`, holds the passage now, null when it is gone or no single place fits best. | `src/frontend/components/content/passages/passage.ts:75-91` |
 | [`moveComments`](content/passages/commentStore.ts.md#interface-moveComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:82-87` |
 | [`pdfSpotsOf`](content/pdf/pdfPassages.ts.md#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, none when it lies outside the pages. | `src/frontend/components/content/pdf/pdfPassages.ts:52-60` |
+| [`preloadPdfViewer`](content/LazyPdfViewer.tsx.md#interface-preloadPdfViewer) | function | ×1 | ×1 | Loads the viewer's code and fills the HTTP cache with pdf.js's worker. What fails here is loaded again by the viewer. | `src/frontend/components/content/LazyPdfViewer.tsx:17-22` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:35-37` |
 | [`relocateComments`](content/passages/commentStore.ts.md#interface-relocateComments) | function | ×1 | ×2 | Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path. | `src/frontend/components/content/passages/commentStore.ts:105-117` |
 | [`selectionToMarkdown`](content/markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×1 | ×1 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:136-145` |
@@ -239,13 +241,11 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
 export function HtmlFrame({ html, title, bridge, onScriptError }: HtmlFrameProps)
 ```
 
-**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:7-10` · constant · ×4 files · ×4 uses
+**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:24-29` · function · ×4 files · ×4 uses
 
 ```tsx
-export const LazyPdfViewer
+export function LazyPdfViewer(props: ComponentProps<typeof PdfViewer>)
 ```
-
-Import both only from here: one static import puts react-pdf and pdf.js back into the importer's bundle
 
 **`PdfDocument`** · `src/frontend/components/content/pdf/pdfLayout.ts:4` · type · ×4 files · ×7 uses
 
@@ -520,7 +520,7 @@ export function withBlockBelow(source: string, cursor: number | null, block: str
 export const DIAGRAM_EXTENSION
 ```
 
-**`LazyPdfPages`** · `src/frontend/components/content/LazyPdfViewer.tsx:12-15` · constant · ×1 files · ×1 uses
+**`LazyPdfPages`** · `src/frontend/components/content/LazyPdfViewer.tsx:31-34` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const LazyPdfPages
@@ -710,6 +710,14 @@ export function pdfSpotsOf(range: Range): PdfSpot[]
 ```
 
 The first and the last word of `range`, none when it lies outside the pages.
+
+**`preloadPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:17-22` · function · ×1 files · ×1 uses
+
+```tsx
+export function preloadPdfViewer(): void
+```
+
+Loads the viewer's code and fills the HTTP cache with pdf.js's worker. What fails here is loaded again by the viewer.
 
 **`readPageAspects`** · `src/frontend/components/content/pdf/pdfLayout.ts:35-37` · function · ×1 files · ×1 uses
 

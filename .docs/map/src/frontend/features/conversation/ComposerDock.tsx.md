@@ -15,10 +15,9 @@ Invariants:
 - The dock ignores pointer events, so every box inside it sets `pointer-events-auto`
 - A conversation that is still loading must not be passed as empty
 
-State:
-- The last non-zero height of the message box, kept while hidden so a returning tab does not jump
-
 Facts:
+- The message box's height keeps its last value while hidden, so a returning tab does not jump
+- The column's height is measured only while the conversation is empty: each change of it renders the conversation's view
 - The elements are held in state through callback refs, not ref objects, because the layout is read during render
 
 ## Directory
@@ -39,13 +38,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ComposerDock`](#interface-ComposerDock) | function | ×3 | ×6 | The composer `children` floating in `dock`'s column; every box in it must set `pointer-events-auto`. `animate` eases… | `src/frontend/features/conversation/ComposerDock.tsx:60-79` |
-| [`useComposerDock`](#interface-useComposerDock) | function | ×3 | ×3 | The layout of a conversation's floating composer; `empty` lifts it under the greeting and anchors the ambient backdrop… | `src/frontend/features/conversation/ComposerDock.tsx:31-57` |
+| [`ComposerDock`](#interface-ComposerDock) | function | ×3 | ×6 | The composer `children` floating in `dock`'s column; every box in it must set `pointer-events-auto`. `animate` eases… | `src/frontend/features/conversation/ComposerDock.tsx:59-78` |
+| [`useComposerDock`](#interface-useComposerDock) | function | ×3 | ×3 | The layout of a conversation's floating composer; `empty` lifts it under the greeting and anchors the ambient backdrop… | `src/frontend/features/conversation/ComposerDock.tsx:31-56` |
 | [`ComposerDockLayout`](#interface-ComposerDockLayout) | interface | ×0 | ×0 |  | `src/frontend/features/conversation/ComposerDock.tsx:17-25` |
 
 <a id="interface-ComposerDock"></a>
 
-**`ComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:60-79` · function · ×3 files · ×6 uses
+**`ComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:59-78` · function · ×3 files · ×6 uses
 
 ```tsx
 export function ComposerDock({ dock, animate = false, children }: { dock: ComposerDockLayout; animate?: boolean; children: ReactNode })
@@ -55,7 +54,7 @@ The composer `children` floating in `dock`'s column; every box in it must set `p
 
 <a id="interface-useComposerDock"></a>
 
-**`useComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:31-57` · function · ×3 files · ×3 uses
+**`useComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:31-56` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useComposerDock(empty: boolean): ComposerDockLayout

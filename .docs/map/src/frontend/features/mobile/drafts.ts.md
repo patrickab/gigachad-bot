@@ -52,7 +52,7 @@ Facts:
 | [`threadDraftKey`](#interface-threadDraftKey) | constant | ×3 | ×3 |  | `src/frontend/features/mobile/drafts.ts:32` |
 | [`addToDraft`](#interface-addToDraft) | function | ×2 | ×3 |  | `src/frontend/features/mobile/drafts.ts:64-69` |
 | [`submitDraft`](#interface-submitDraft) | function | ×2 | ×2 | Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason. | `src/frontend/features/mobile/drafts.ts:82-97` |
-| [`forgetDraft`](#interface-forgetDraft) | function | ×1 | ×1 | Drop the text, model and files of `key`, on the device too. | `src/frontend/features/mobile/drafts.ts:60-62` |
+| [`forgetDraft`](#interface-forgetDraft) | function | ×1 | ×2 | Drop the text, model and files of `key`, on the device too. | `src/frontend/features/mobile/drafts.ts:60-62` |
 | [`seedDraft`](#interface-seedDraft) | function | ×1 | ×1 | Put a link's `text` into the draft: after what the user typed there, in place of an earlier link's text left as it was. | `src/frontend/features/mobile/drafts.ts:74-79` |
 | [`Draft`](#interface-Draft) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/drafts.ts:15-23` |
 
@@ -116,7 +116,7 @@ Send the draft unless one is on its way. A rejection of `send` puts the message 
 
 <a id="interface-forgetDraft"></a>
 
-**`forgetDraft`** · `src/frontend/features/mobile/drafts.ts:60-62` · function · ×1 files · ×1 uses
+**`forgetDraft`** · `src/frontend/features/mobile/drafts.ts:60-62` · function · ×1 files · ×2 uses
 
 ```ts
 export function forgetDraft(key: string)

@@ -6,6 +6,7 @@ A spare is a whole hidden thread with its process running, which a new thread ta
 
 Consumes:
 - The agent engine, thread workspaces and owners
+- The factory's sync of a spare's workspace that fell behind its target
 - PostgreSQL tables of spares and start places
 - The performance recorder
 
@@ -13,14 +14,22 @@ Provides:
 - Starting a user's thread from a fitting spare, else the slow way
 - Starting the agent process of a thread made the slow way behind the answer
 - The background job that keeps the spares
+- A place for a thread's turn, and injection of text into a thread, which give up the ready spares when no worktree has room
+- Counting a message to a thread as recent use of the places in its workspace's repository
 - A `session` `start` performance record per thread start, with whether a spare was used or why not
 
 Facts:
 - The upkeep runs once a minute and at once after a start in the same worker
+- It keeps at most a tenth of the machine's `agent_slots` spares, for places used in the last 24 hours, the latest first
+- A spare is replaced, at claim or upkeep, when its thread or workspace was touched, instruction files changed, or the repository's worktree setup no longer gives a new thread a workspace as the spare has one or none
+- The upkeep also syncs a spare's workspace that is behind and replaces it on a conflict; an unreachable engine or other upstream does not replace it
+- A place whose spare cannot be prepared is forgotten until used again, unless the upstream was unavailable
+- A spare unready for over 5 minutes counts as left by a dead worker and is deleted
+- A start with a title takes no spare
 - Previews neither keep nor claim spares, but do start a new thread's process early
 - A failed early process start is only logged; the first message starts the process
 - The `session` `start` record does not include the early process start, which the caller does not wait for
-- Recorded refusals: `outdated` means changed instruction files, `changed` a different resolved setup or a touched thread or workspace, `none` also a spare that does not fit the model
+- Recorded refusals: `outdated` means changed instruction files, `changed` a different resolved setup, a touched thread or workspace or a changed worktree setup, `none` also a spare that does not fit the model
 - A start that raises may be recorded without a `spare` reason or thread
 
 ## Directory

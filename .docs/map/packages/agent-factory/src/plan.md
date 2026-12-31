@@ -100,8 +100,8 @@ Who is in the message pools is worked out at each call (`message-kinds.ts`, `cod
 | [`readPlanState`](plan/plan-state.ts.md#interface-readPlanState) | function | ×9 | ×11 | The kept fold of `store`; null when the store is no plan. | `packages/agent-factory/src/plan/plan-state.ts:65-69` |
 | [`requireBrainstorm`](plan/brainstorm.ts.md#interface-requireBrainstorm) | function | ×7 | ×9 | The brainstorm of `repo`; `not_found` when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:513-516` |
 | [`brainstormSession`](plan/brainstorm.ts.md#interface-brainstormSession) | function | ×6 | ×8 | The brainstorm `origin` opened, null for an ordinary session. | `packages/agent-factory/src/plan/brainstorm.ts:539-547` |
+| [`findBrainstorm`](plan/brainstorm.ts.md#interface-findBrainstorm) | function | ×6 | ×7 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:508-510` |
 | [`openBrainstorm`](plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×6 | ×7 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:500-505` |
-| [`findBrainstorm`](plan/brainstorm.ts.md#interface-findBrainstorm) | function | ×5 | ×6 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:508-510` |
 | [`Brainstorm`](plan/brainstorm.ts.md#interface-Brainstorm) | type | ×4 | ×9 |  | `packages/agent-factory/src/plan/brainstorm.ts:397-412` |
 | [`syncRecords`](plan/sync-facts.ts.md#interface-syncRecords) | constant | ×4 | ×4 |  | `packages/agent-factory/src/plan/sync-facts.ts:24` |
 | [`MESSAGE_KINDS`](plan/message-kinds.ts.md#interface-MESSAGE_KINDS) | constant | ×3 | ×3 | Every kind of pool of the factory, in the order an agent's pools are listed. | `packages/agent-factory/src/plan/message-kinds.ts:295` |
@@ -220,6 +220,14 @@ export function brainstormSession(origin: string): BrainstormMark | null
 
 The brainstorm `origin` opened, null for an ordinary session.
 
+**`findBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:508-510` · function · ×6 files · ×7 uses
+
+```ts
+export function findBrainstorm(repo: string): Brainstorm | null
+```
+
+The brainstorm of `repo`, or null when it has no brainstorm store.
+
 **`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:500-505` · function · ×6 files · ×7 uses
 
 ```ts
@@ -227,14 +235,6 @@ export async function openBrainstorm(repo: string, origin?: string): Promise<Bra
 ```
 
 The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as that session's.
-
-**`findBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:508-510` · function · ×5 files · ×6 uses
-
-```ts
-export function findBrainstorm(repo: string): Brainstorm | null
-```
-
-The brainstorm of `repo`, or null when it has no brainstorm store.
 
 **`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:397-412` · type · ×4 files · ×9 uses
 

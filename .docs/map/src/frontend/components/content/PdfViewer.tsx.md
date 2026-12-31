@@ -65,7 +65,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PdfPageBox`](#interface-PdfPageBox) | type | ×2 | ×2 | Page `width`, and the space above the first page and below the last, in px. | `src/frontend/components/content/PdfViewer.tsx:24` |
 | [`PdfReveal`](#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: the page's first text line that holds one of `words`, else `y` PDF points down from its top.… | `src/frontend/components/content/PdfViewer.tsx:27` |
-| [`PdfViewer`](#interface-PdfViewer) | function | ×1 | ×2 | Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same. | `src/frontend/components/content/PdfViewer.tsx:47-419` |
+| [`PdfViewer`](#interface-PdfViewer) | function | ×2 | ×4 | Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same. | `src/frontend/components/content/PdfViewer.tsx:47-419` |
 
 <a id="interface-PdfPageBox"></a>
 
@@ -89,7 +89,7 @@ A spot to bring into view: the page's first text line that holds one of `words`,
 
 <a id="interface-PdfViewer"></a>
 
-**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:47-419` · function · ×1 files · ×2 uses
+**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:47-419` · function · ×2 files · ×4 uses
 
 ```tsx
 export function PdfViewer({

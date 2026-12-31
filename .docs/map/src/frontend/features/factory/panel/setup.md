@@ -2,13 +2,13 @@
 
 The form in which the user sets up a repository's `factory.yaml`, the settings file of the agent factory.
 
-The factory screens and the coding-agent tab use it, as a window over the page or as a question to answer before a session starts. The form shows the main keys first and the others in collapsed groups.
+The factory screens and the coding-agent tab use it, as a window over the page or as a question to answer before a session starts. The factory's answer says which fields the form has, in which groups, and which are main keys; the form shows the main keys first and the others in collapsed groups.
 
-FactorySetupDialog.tsx puts FactorySetupForm.tsx in the window; the form asks setupValues.ts what each field shows for the file's value and what it sends when changed, and commandLines.ts turns the file's commands (lists of arguments) into editable lines of text and back. A caller that has to ask first waits through useSetupQuestion.ts until the user saved the form, put it off or closed it.
+FactorySetupDialog.tsx puts FactorySetupForm.tsx in the window; the form asks setupValues.ts what each field shows for the file's value and what it sends when changed, and commandLines.ts turns the file's commands (lists of arguments) into editable lines of text and back. A caller that asks first checks through useSetupQuestion.ts whether the user put the question off for this repository; if not, it waits there until the user saved the form, put it off or closed it.
 
 ## Where to change
 
-- Add, move or regroup a `factory.yaml` key in the form: `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`, `src/frontend/features/factory/panel/setup/setupValues.ts`
+- How a kind of field is drawn, what it shows and what it sends (which keys and groups exist is set by the agent factory, outside this directory): `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`, `src/frontend/features/factory/panel/setup/setupValues.ts`
 - How a typed command line is split into arguments, such as quoting: `src/frontend/features/factory/panel/setup/commandLines.ts`
 
 ## Parent
@@ -44,7 +44,7 @@ FactorySetupDialog.tsx puts FactorySetupForm.tsx in the window; the form asks se
 | --- | --- | --- | --- | --- | --- |
 | [`FactorySetupDialog`](setup/FactorySetupDialog.tsx.md#interface-FactorySetupDialog) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:18-26` |
 | [`FactorySetupForm`](setup/FactorySetupForm.tsx.md#interface-FactorySetupForm) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:30-39` |
-| [`useSetupQuestion`](setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` |
+| [`useSetupQuestion`](setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` |
 
 **`FactorySetupDialog`** · `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:18-26` · function · ×3 files · ×3 uses
 
@@ -58,7 +58,7 @@ export function FactorySetupDialog({ repo, open, onClose, onSaved, dismiss }: Fa
 export function FactorySetupForm({ repo, onSaved, dismiss }: FactorySetupFormProps)
 ```
 
-**`useSetupQuestion`** · `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` · function · ×1 files · ×1 uses
+**`useSetupQuestion`** · `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSetupQuestion(repo: string)

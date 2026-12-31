@@ -2,23 +2,37 @@
 
 React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible
 
+Consumes:
+- Whether the view's reads are due: in a view held back until its first paint, the unshared polling does not start yet
+
 Provides:
 - The load runs at once when polling starts, unless the caller has activation wait one interval, and then at every interval, with an optional extra run on window focus
 - The load gets a signal that aborts when its polling run stops, so it can drop a late result
+- A variant with one timer for all readers of the same load function, for a value many mounted lists keep current
 - A page-visibility hook, also used by the shared factory reads
 
 Invariants:
 - Two loads of the same polling run never overlap: a tick during a running load is skipped
+- A load given to the shared timer is one stable function that shares a run under way itself: that variant has no overlap guard
+
+State:
+- The shared timers with their reader counts, keyed by load function, in module memory
 
 Facts:
+- The shared-timer variant does not wait for the first paint
 - Each restart begins a fresh overlap guard, so a load of the previous run can still be in flight beside it
 - The load has to handle its own failures: a rejection is not caught here
 - Polling continues on a hidden page only when asked for
 - A page that shows again runs the load at once, also where activation waits
+- A shared timer keeps the interval of its first reader, and each reader also runs the load when it mounts and when the page shows again
 
 ## Directory
 
 - [`src/frontend/hooks/`](../hooks.md)
+
+## Imports
+
+- [`src/frontend/contexts/FirstPaintContext.tsx`](../contexts/FirstPaintContext.tsx.md)
 
 ## Imported by
 
@@ -36,6 +50,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadSubagents.tsx`](../features/pi/ThreadSubagents.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../features/pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../features/pi/findings/FindingsOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/useSessionLog.ts`](../features/pi/session-page/useSessionLog.ts.md)
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../features/settings/MachinesWindow.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../features/threads/threadSessions.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../features/threads/threadWorkspace.ts.md)
@@ -48,12 +63,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePolling`](#interface-usePolling) | function | ×16 | ×18 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
-| [`usePageVisible`](#interface-usePageVisible) | function | ×8 | ×8 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
+| [`usePolling`](#interface-usePolling) | function | ×15 | ×16 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:69-104` |
+| [`usePageVisible`](#interface-usePageVisible) | function | ×9 | ×10 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:29-31` |
+| [`useSharedPolling`](#interface-useSharedPolling) | function | ×1 | ×1 | `usePolling` with one timer for all readers of `load`, which run it every `intervalMs` together. | `src/frontend/hooks/usePolling.ts:53-60` |
 
 <a id="interface-usePolling"></a>
 
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-74` · function · ×16 files · ×18 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:69-104` · function · ×15 files · ×16 uses
 
 ```ts
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, runsOnActivation = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
@@ -67,10 +83,23 @@ Run `load` at once and then every `intervalMs`, never twice at the same time.
 
 <a id="interface-usePageVisible"></a>
 
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×8 files · ×8 uses
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:29-31` · function · ×9 files · ×10 uses
 
 ```ts
 export function usePageVisible(): boolean
 ```
 
 Whether the page is visible: not in a background browser tab or a minimized window.
+
+<a id="interface-useSharedPolling"></a>
+
+**`useSharedPolling`** · `src/frontend/hooks/usePolling.ts:53-60` · function · ×1 files · ×1 uses
+
+```ts
+export function useSharedPolling(load: () => void, intervalMs: number): void
+```
+
+`usePolling` with one timer for all readers of `load`, which run it every `intervalMs` together.
+
+- Each reader also runs it when it mounts and when the page shows again
+- `load` is the same function for all of them and shares a run under way itself

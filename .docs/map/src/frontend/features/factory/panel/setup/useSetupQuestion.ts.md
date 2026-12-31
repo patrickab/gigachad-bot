@@ -6,12 +6,14 @@ Consumes:
 - Browser storage, to remember a declined repository
 
 Provides:
-- An `ask` that resolves to saved, later or cancelled, and the properties for the setup dialog
+- An `ask` that opens the question and resolves to saved, later ("Not now") or cancelled, and the properties for the setup dialog
+- A check whether the repository's question was put off, so a caller can skip asking
 
 State:
-- "Not now" is stored per repository in this browser; `ask` then answers later at once
+- "Not now" is stored per repository in this browser
 
 Facts:
+- `ask` opens the dialog also for a put-off repository: the caller has to check `isPutOff` first
 - Closing the dialog is `cancelled` and is not remembered
 - Unmounting or asking again resolves a pending question as cancelled
 
@@ -31,12 +33,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSetupQuestion`](#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` |
+| [`useSetupQuestion`](#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` |
 | [`SetupAnswer`](#interface-SetupAnswer) | type | ×0 | ×0 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:8` |
 
 <a id="interface-useSetupQuestion"></a>
 
-**`useSetupQuestion`** · `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` · function · ×1 files · ×1 uses
+**`useSetupQuestion`** · `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSetupQuestion(repo: string)

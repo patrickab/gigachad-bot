@@ -4,6 +4,7 @@ React hook that measures an element's rendered size and follows its resizes with
 
 Provides:
 - The size is measured before the first paint and rounded to whole pixels, with unchanged sizes causing no render
+- With `keepsWhileHidden`, a size of 0 by 0 is ignored, so an element taken out of layout (e.g. with its tab) keeps its last size and neither hiding nor showing it renders
 
 Facts:
 - Resizes commit synchronously inside the observer callback on purpose: a normal render would show layouts derived from the size one frame late
@@ -35,14 +36,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useElementSize`](#interface-useElementSize) | function | ×14 | ×15 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
+| [`useElementSize`](#interface-useElementSize) | function | ×14 | ×15 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:15-35` |
 
 <a id="interface-useElementSize"></a>
 
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×14 files · ×15 uses
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-35` · function · ×14 files · ×15 uses
 
 ```ts
-export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
+export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE, { keepsWhileHidden = false } = {}): Size
 ```
 
 Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the resize.
+`keepsWhileHidden`: an element taken out of layout, e.g. with its tab, keeps its last size, so neither hiding nor showing it renders.

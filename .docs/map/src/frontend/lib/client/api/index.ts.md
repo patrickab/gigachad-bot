@@ -78,6 +78,7 @@ Facts:
 | [`NewThread`](threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`ShownFolders`](fileroots.ts.md#interface-ShownFolders) | re-export | ×1 | ×3 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`ThreadItemsRange`](threads.ts.md#interface-ThreadItemsRange) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
+| [`ThreadWorkspaceChanges`](threadWorkspace.ts.md#interface-ThreadWorkspaceChanges) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
 | [`archiveThread`](threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`attachRootFile`](fileroots.ts.md#interface-attachRootFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`deleteThread`](threads.ts.md#interface-deleteThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
@@ -120,7 +121,8 @@ Facts:
 | [`readSubagentReport`](threadWorkspace.ts.md#interface-readSubagentReport) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
 | [`readSubagentThreads`](threadWorkspace.ts.md#interface-readSubagentThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
 | [`readThreadSubagents`](threadWorkspace.ts.md#interface-readThreadSubagents) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
-| [`readThreadWorkspace`](threadWorkspace.ts.md#interface-readThreadWorkspace) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
+| [`readThreadWorkspace`](threadWorkspace.ts.md#interface-readThreadWorkspace) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
+| [`readThreadWorkspaceChanges`](threadWorkspace.ts.md#interface-readThreadWorkspaceChanges) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
 | [`readUnmergedThreads`](threadWorkspace.ts.md#interface-readUnmergedThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
 | [`renameThread`](threads.ts.md#interface-renameThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`searchThreads`](threads.ts.md#interface-searchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
@@ -190,6 +192,12 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interfac
 **`ThreadItemsRange`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-ThreadItemsRange)
+
+<a id="interface-ThreadWorkspaceChanges"></a>
+
+**`ThreadWorkspaceChanges`** · `src/frontend/lib/client/api/index.ts:27` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](threadWorkspace.ts.md#interface-ThreadWorkspaceChanges)
 
 <a id="interface-archiveThread"></a>
 
@@ -445,9 +453,15 @@ Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](threadWorkspace.ts
 
 <a id="interface-readThreadWorkspace"></a>
 
-**`readThreadWorkspace`** · `src/frontend/lib/client/api/index.ts:27` · re-export · ×1 files · ×1 uses
+**`readThreadWorkspace`** · `src/frontend/lib/client/api/index.ts:27` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](threadWorkspace.ts.md#interface-readThreadWorkspace)
+
+<a id="interface-readThreadWorkspaceChanges"></a>
+
+**`readThreadWorkspaceChanges`** · `src/frontend/lib/client/api/index.ts:27` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/client/api/threadWorkspace.ts`](threadWorkspace.ts.md#interface-readThreadWorkspaceChanges)
 
 <a id="interface-readUnmergedThreads"></a>
 

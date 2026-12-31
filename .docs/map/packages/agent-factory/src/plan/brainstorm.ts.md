@@ -84,6 +84,7 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-brainstorm.ts`](../actions/actions-brainstorm.ts.md)
 - [`packages/agent-factory/src/actions/actions-graph.ts`](../actions/actions-graph.ts.md)
 - [`packages/agent-factory/src/actions/actions-plans.ts`](../actions/actions-plans.ts.md)
+- [`packages/agent-factory/src/actions/actions-settings.ts`](../actions/actions-settings.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-test-kit.ts`](../actions/actions-test-kit.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
@@ -125,7 +126,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Brainstorm`](#interface-Brainstorm) | type | ×15 | ×66 |  | `packages/agent-factory/src/plan/brainstorm.ts:397-412` |
 | [`requireBrainstorm`](#interface-requireBrainstorm) | function | ×13 | ×15 | The brainstorm of `repo`; `not_found` when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:513-516` |
-| [`findBrainstorm`](#interface-findBrainstorm) | function | ×11 | ×14 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:508-510` |
+| [`findBrainstorm`](#interface-findBrainstorm) | function | ×12 | ×15 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:508-510` |
 | [`storesOfPlan`](#interface-storesOfPlan) | constant | ×9 | ×20 | The plan stores the plan record names, one per repository; none before its start was claimed. | `packages/agent-factory/src/plan/brainstorm.ts:132` |
 | [`openBrainstorm`](#interface-openBrainstorm) | function | ×7 | ×9 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:500-505` |
 | [`brainstormSession`](#interface-brainstormSession) | function | ×6 | ×8 | The brainstorm `origin` opened, null for an ordinary session. | `packages/agent-factory/src/plan/brainstorm.ts:539-547` |
@@ -171,7 +172,7 @@ The brainstorm of `repo`; `not_found` when it has no brainstorm store.
 
 <a id="interface-findBrainstorm"></a>
 
-**`findBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:508-510` · function · ×11 files · ×14 uses
+**`findBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:508-510` · function · ×12 files · ×15 uses
 
 ```ts
 export function findBrainstorm(repo: string): Brainstorm | null

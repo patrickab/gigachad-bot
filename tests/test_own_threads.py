@@ -251,6 +251,15 @@ def test_a_foreign_thread_can_be_read(client, own_threads_file, path):
     assert client.get(f"/api/threads/{FOREIGN}{path}").status_code == 200
 
 
+def test_the_shared_workspace_read_answers_no_state_of_another_users_thread(app_client, pool):
+    ThreadOwners(pool, create_user(pool)).register("strangers")
+
+    answer = app_client.post("/api/threads/workspaces", json={"versions": {OWN: None, "strangers": None, "unknown": None}}).json()
+
+    assert answer["changed"].keys() == {OWN}
+    assert answer["failed"] == {"strangers": "Thread not found", "unknown": "Thread not found"}
+
+
 @pytest.mark.parametrize("switch", [None, ""])
 def test_without_the_switch_every_thread_can_be_sent_to(client, effects, monkeypatch, switch):
     monkeypatch.delenv("GIGACHAD_OWN_THREADS_FILE", raising=False)

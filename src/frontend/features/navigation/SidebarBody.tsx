@@ -1,21 +1,24 @@
 // The sidebar's content: projects, notes, documents, file roots and their actions, the inbox, usage and settings.
 // Its effects end when the panel is shut and run again with every opening.
+// A tab switch renders neither the hooks that gather the rows nor the rows, but for those whose marking changes.
 "use client"
 
-import { useMemo } from "react"
+import { createContext, useContext, useMemo, type ComponentProps } from "react"
 import { FolderPlus } from "lucide-react"
 import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { FileTree } from "@/components/ui/file-tree/FileTree"
+import { FileTree, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { useFileTree, usePathTree } from "@/components/ui/file-tree/useFileTree"
 import type { WorkbenchKind } from "@/lib/domain/workbench"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useShowsSessions } from "@/contexts/useShowsSessions"
 import { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
 import { useProject } from "@/contexts/ProjectContext"
-import { fileItem, itemOf, tabSurface, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { useHostAccess } from "@/contexts/SettingsContext"
+import { fileItem, itemOf, piThreadOf, tabSurface, useTab, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { SessionInbox } from "@/features/pi/SessionInbox"
+import { sessionRowId, useReadFront, type ReadFront } from "@/features/pi/usePiSidebar"
 import {
   createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree, renameDocument,
 } from "@/lib/client"
@@ -23,14 +26,14 @@ import { usePolling } from "@/hooks/usePolling"
 import { useQuietResource } from "@/hooks/useResource"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ArchiveSelector } from "./ArchiveSelector"
-import { useBranches } from "./BranchContext"
+import { rootChatOf, useBranches } from "./BranchContext"
 import { ChatBranchPreview } from "./ChatBranchPreview"
 import { ProviderUsage } from "./ProviderUsage"
-import { useCodeMounts } from "./useCodeMounts"
+import { useCodeMounts, useMountActivationReads } from "./useCodeMounts"
 import { useDeleteChat } from "./useDeleteChat"
 import { useProjectActions } from "./useProjectActions"
 import { useWorkspaceDocuments } from "./useWorkspaceDocuments"
-import { directoryEntries, owningProject, projectItems, workspaceItems } from "./workspaceTree"
+import { directoryEntries, markRows, owningProject, pluginRowId, projectItems, workspaceItems } from "./workspaceTree"
 
 const NO_PLUGINS = {}
 const PLUGIN_POLL_MS = 10_000
@@ -54,13 +57,70 @@ export interface SidebarBodyProps {
   activeQaIndex: number | null
 }
 
-export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void }) {
-  const { onNewChat, renderSettings } = props
+/** The question of the chat in front that was revealed last. Apart from the tree's props, as it changes with the tab. */
+const ActiveQuestionContext = createContext<number | null>(null)
+
+export function SidebarBody({ onProjectSelect, onProjectRenamed, onNewChat, workbenches, onItemOpen, onAddFileMount, renderSettings, activeQaIndex }: SidebarBodyProps & { onAddFileMount: () => void }) {
+  const hostAccess = useHostAccess()
+  const readFront = useReadFront()
+  useMountActivationReads(useTab().tab.id)
+  // The same element while its props are the same, so React skips it on a tab switch
+  const tree = useMemo(() => <WorkspaceTree
+    onProjectSelect={onProjectSelect} onProjectRenamed={onProjectRenamed} onNewChat={onNewChat} workbenches={workbenches} onItemOpen={onItemOpen}
+    onAddFileMount={onAddFileMount} hostAccess={hostAccess} readFront={readFront}
+  />, [onProjectSelect, onProjectRenamed, onNewChat, workbenches, onItemOpen, onAddFileMount, hostAccess, readFront])
+
+  return <>
+    {hostAccess && <SessionInbox onOpenItem={onItemOpen} />}
+    <ActiveQuestionContext.Provider value={activeQaIndex}>{tree}</ActiveQuestionContext.Provider>
+    <ConnectionStatus className="mx-2 shrink-0 truncate border-t border-divider/50 px-2 py-2" />
+    <ProviderUsage />
+    <div className="shrink-0 p-2">{renderSettings()}</div>
+  </>
+}
+
+/** Ids of the rows that stand for what `tab` shows. A chat's row does not while one of its questions is revealed. */
+function frontRowIds(tab: Tab, activeQaIndex: number | null): ReadonlySet<string> {
+  const isWholeChatShown = tabSurface(tab) === "chat" && activeQaIndex === null
+  const plugin = itemOf(tab, "plugin")
+  const threadId = piThreadOf(tab)
+  const ids = [
+    tab.projectSlug,
+    isWholeChatShown ? tab.historyFile : null,
+    itemOf(tab, "canvas")?.path,
+    (itemOf(tab, "document") ?? itemOf(tab, "workbench"))?.path,
+    plugin && tab.projectSlug && pluginRowId(tab.projectSlug, plugin.path),
+    threadId && sessionRowId(threadId),
+  ]
+  return new Set(ids.filter((id) => typeof id === "string"))
+}
+
+/** The branches of the chat in front, above the row of the chat `file` they come from. */
+function FrontChatBranches({ file }: { file: string }) {
   const { tab } = useTab()
-  const front = {
-    appMode: tabSurface(tab), activeCanvasPath: itemOf(tab, "canvas")?.path ?? null, activeDocumentPath: (itemOf(tab, "document") ?? itemOf(tab, "workbench"))?.path,
-    activePlugin: itemOf(tab, "plugin")?.path ?? null,
-  }
+  return <ChatBranchPreview file={file} activeFile={tab.historyFile} activeQaIndex={useContext(ActiveQuestionContext)} />
+}
+
+const renderBranches = (item: FileTreeItem<string>) => item.data ? <FrontChatBranches file={item.data} /> : null
+
+/** The tree with the rows of the tab in front marked. */
+function MarkedTree({ items, ...tree }: ComponentProps<typeof FileTree<string>>) {
+  const { tab } = useTab()
+  const activeQaIndex = useContext(ActiveQuestionContext)
+  const { branchMeta, pathByChatId } = useBranches()
+  const branchedChat = tab.historyFile && rootChatOf(tab.historyFile, branchMeta, pathByChatId)
+  return <FileTree {...tree} items={markRows(items, frontRowIds(tab, activeQaIndex), branchedChat)} renderBeforeItem={renderBranches} />
+}
+
+interface WorkspaceTreeProps extends Omit<SidebarBodyProps, "renderSettings" | "activeQaIndex"> {
+  onAddFileMount: () => void
+  hostAccess: boolean
+  readFront: ReadFront
+}
+
+/** The tree of projects, chats, files and code folders with their actions. Nothing here may subscribe to the tab in front: a switch would build every row again. */
+function WorkspaceTree({ onAddFileMount, hostAccess, readFront, ...props }: WorkspaceTreeProps) {
+  const { onNewChat } = props
   const [showsSessions] = useShowsSessions()
   const branches = useBranches()
   const { projects, createProject } = useProject()
@@ -87,10 +147,10 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const projectActions = useProjectActions(props.onProjectRenamed)
   const { renameOf } = useInlineRename()
   const documents = useWorkspaceDocuments({ ...props, projects, moveHistory: branches.moveHistory })
-  const code = useCodeMounts({ ...props, expandedFolders: paths.expanded, showsSessions })
-  const plugins = useQuietResource(pluginsResource, code.hostAccess) ?? NO_PLUGINS
+  const code = useCodeMounts({ ...props, hostAccess, readFront, expandedFolders: paths.expanded, isExpanded: controller.isExpanded, projects, showsSessions })
+  const plugins = useQuietResource(pluginsResource, hostAccess) ?? NO_PLUGINS
   // No change event reports the plugin folders that agents write
-  usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess })
+  usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: hostAccess })
   const selectFile = (path: string) => props.onItemOpen(fileItem(path, owningProject(path, documents.documents, projects), props.workbenches))
   const folderRows = {
     renameOf,
@@ -109,13 +169,11 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
     },
   }
 
-  const activeFile = tab.historyFile
-  const { activeQaIndex } = props
   const items = projectItems({
     plugins, showsSessions,
-    ...props, ...front, ...branches, activeFile, ...documents, ...projectActions, ...folderRows, projects, pending, deleteChat, activeProjectSlug: tab.projectSlug,
+    ...props, ...branches, ...documents, ...projectActions, ...folderRows, projects, pending, deleteChat,
   })
-  const codeContext = { ...props, ...front, ...code, ...folderRows, projects, pending, showsSessions }
+  const codeContext = { ...props, ...code, ...folderRows, projects, pending, showsSessions }
   const archiveEntries = [
     ...projects.filter((project) => !pending(`project:${project.slug}`)).map((project) => ({ key: `project:${project.slug}`, name: project.name, archived: Boolean(project.archived) })),
     ...directoryEntries(codeContext).map((entry) => ({ ...entry, key: `directory:${entry.key}` })),
@@ -125,13 +183,12 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
     : code.setArchived(key.slice("directory:".length), false)
 
   return <>
-    {code.hostAccess && <SessionInbox onOpenItem={props.onItemOpen} />}
     <nav aria-label="Workspace" className="flex min-h-0 flex-1 flex-col">
       <SidePanelScroll className="px-2 py-2">
-        <FileTree label="Projects" items={workspaceItems(items, codeContext)} controller={controller} loading={branches.historiesLoading}
+        <MarkedTree label="Projects" items={workspaceItems(items, codeContext)} controller={controller} loading={branches.historiesLoading}
           headerActions={<>
             <ArchiveSelector noun="projects" entries={archiveEntries} onRestore={restore} />
-            {code.hostAccess && <button aria-label="Add file mount" onClick={onAddFileMount}
+            {hostAccess && <button aria-label="Add file mount" onClick={onAddFileMount}
               className="rounded p-1 text-ink-faint opacity-0 hover:text-ink group-hover/row:opacity-100 focus-visible:opacity-100">
               <FolderPlus className="h-3 w-3" />
             </button>}
@@ -141,7 +198,6 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
             controller.expand(slug)
             onNewChat(slug)
           } }}
-          renderBeforeItem={(item) => item.data ? <ChatBranchPreview file={item.data} activeFile={activeFile} activeQaIndex={activeQaIndex} /> : null}
           onMoveToRoot={(path) => documents.move(path, "")}
         />
         <ErrorText className="px-2 py-1">{projectActions.archiveError}</ErrorText>
@@ -150,8 +206,5 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
       </SidePanelScroll>
     </nav>
     {code.sessions.dialog}
-    <ConnectionStatus className="mx-2 shrink-0 truncate border-t border-divider/50 px-2 py-2" />
-    <ProviderUsage />
-    <div className="shrink-0 p-2">{renderSettings()}</div>
   </>
 }

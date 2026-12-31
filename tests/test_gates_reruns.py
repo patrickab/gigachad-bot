@@ -13,6 +13,7 @@ from xdist.scheduler import LoadFileScheduling
 import conftest
 from factory.test_progress import finished_files, pytest_share
 from tests.shell import REPOSITORY, environment_with, fake_command
+from tests.support.gates import BUN_STUB
 from tests.support.git import git
 from tests.support.processes import still_running
 
@@ -99,10 +100,9 @@ def gates_run(repository: Path, home: Path, *arguments: str, **variables: str) -
     slot = {"FACTORY_SLOT_HELD": "1", "FACTORY_TEST_JOBS": "1", "POSTGRES_TEST_DATABASE_URL": ""}
     environment = environment_with(home, HOME=str(home), **(slot | variables))
     command = ["bash", "factory/gates.sh", *arguments]
-    run = subprocess.run(
-        command, cwd=repository, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
-    )
-    return run.returncode, run.stdout.splitlines()
+    run = subprocess.run(command, cwd=repository, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+    # A test may print bytes that are no UTF-8.
+    return run.returncode, run.stdout.decode(errors="replace").splitlines()
 
 
 def has_trailer(output: list[str]) -> bool:
@@ -202,10 +202,6 @@ def test_runs() -> None:
     with (Path(os.environ["HOME"]) / "events").open("a") as events:
         events.write(f"python {os.environ['PYTEST_XDIST_WORKER_COUNT']}\\n")
 """
-BUN_STUB = """
-for argument in "$@"; do [[ $argument != --parallel=* ]] || echo "${PWD##*/} ${argument#*=}" >>"$HOME/events"; done
-echo "Ran 1 test across 1 file."
-"""
 SLOW_VITEST_STUB = """
 for argument in "$@"; do [[ $argument != --maxWorkers=* ]] || workers="${argument#*=}"; done
 for ((attempt = 0; attempt < 600; attempt++)); do ! grep -qs genai-host "$HOME/events" || break; sleep 0.1; done
@@ -280,6 +276,98 @@ def test_a_run_whose_step_hangs_ends_and_leaves_nothing_running(repository, home
     kept_logs = repository / output[-1].split("(logs: ")[1].removesuffix(")")
     assert any("last test" in log.read_text() for log in kept_logs.iterdir())
     assert still_running([int((home / "hanging").read_text())], CLEAN_UP_SECONDS) == []
+
+
+SHORT_SILENCE_SECONDS = 3
+PRINTING_LONGER_THAN_THE_SILENCE = "for second in 1 2 3 4 5 6; do echo $second; sleep 1; done"
+
+
+@pytest.fixture
+def short_silence(repository) -> None:
+    replace_in_script(repository, "SILENCE_LIMIT_SECONDS=600", f"SILENCE_LIMIT_SECONDS={SHORT_SILENCE_SECONDS}")
+    replace_in_script(repository, "SILENCE_CHECK_SECONDS=5", "SILENCE_CHECK_SECONDS=1")
+
+
+@pytest.mark.usefixtures("short_silence")
+@pytest.mark.parametrize("is_booked", [True, False], ids=["on cores of its own", "on the caller's cores"])
+def test_a_run_whose_steps_fall_silent_ends_and_leaves_nothing_running(repository, home, is_booked) -> None:
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", 'echo $$ >"$HOME/hanging"; echo "last test"; exec sleep 300')
+    fake_command(home, "factory", BOOKING)
+
+    exit_code, output = gates_run(repository, home, "frontend", FACTORY_SLOT_HELD="" if is_booked else "1")
+
+    assert exit_code == 75, "\n".join(output)
+    assert output[-1].startswith(f"broken environment: frontend printed nothing for {SHORT_SILENCE_SECONDS} s (logs: ")
+    kept_logs = repository / output[-1].split("(logs: ")[1].removesuffix(")")
+    assert any("last test" in log.read_text() for log in kept_logs.iterdir())
+    assert still_running([int((home / "hanging").read_text())], CLEAN_UP_SECONDS) == []
+
+
+@pytest.mark.usefixtures("short_silence")
+def test_a_step_that_keeps_printing_is_not_ended(repository, home) -> None:
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", PRINTING_LONGER_THAN_THE_SILENCE)
+
+    exit_code, output = gates_run(repository, home, "frontend")
+
+    assert exit_code == 0, "\n".join(output)
+
+
+NO_SPACE = "No space left on device"
+TITLE_OF_NO_SPACE = "infra: no space left"
+
+
+def without_matching_lines(output: list[str]) -> str:
+    """An inner run's output as a failure message that the gate running this test does not take for its own full disk."""
+    return "\n".join(output).replace(" ", "·")
+
+
+@pytest.mark.parametrize(
+    ("vitest", "expected_exit_code"),
+    [
+        ("echo test >/dev/full", 75),
+        ("echo \"Error: ENOSPC: no space left on device, open '/tmp/a'\"; exit 1", 75),
+        # NO_SPACE keeps this source line, which pytest prints on a failure, from matching the gate's own pattern.
+        (f"echo \"[Error: ENOSPC: {NO_SPACE}, open '/tmp/a'] {{\"; exit 1", 75),
+        (f"printf '\\0\\n'; echo 'Error: {NO_SPACE}'; exit 1", 75),
+        (f"printf '\\377 '; echo 'Error: {NO_SPACE}'; exit 1", 75),
+        (f"echo ' ✓ {TITLE_OF_NO_SPACE}'; echo ' FAIL  a.test.ts > fails'; exit 1", 1),
+        (f"echo ' FAIL  a.test.ts > {TITLE_OF_NO_SPACE} on device'; exit 1", 1),
+        ("""echo ' 3|  throw new Error("ENOSPC: no space left on device, write");'; exit 1""", 1),
+        (f"echo 'Error: {NO_SPACE}'", 0),
+    ],
+    ids=[
+        "the system's error",
+        "node's error",
+        "node's error without a stack",
+        "a NUL byte in the log",
+        "a byte that is no UTF-8 in the line",
+        "a title beside a failure",
+        "the title that failed",
+        "a line of source",
+        "a pass",
+    ],
+)
+def test_only_a_failure_with_the_systems_no_space_error_is_a_broken_environment(
+    repository, home, vitest, expected_exit_code
+) -> None:
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", vitest)
+
+    # grep takes other bytes for binary only in a UTF-8 locale.
+    exit_code, output = gates_run(repository, home, "frontend", LANG="C.UTF-8")
+
+    is_named_in_last_line = NO_SPACE.lower() in output[-1].lower()
+    assert (exit_code, is_named_in_last_line) == (expected_exit_code, expected_exit_code == 75), without_matching_lines(output)
+
+
+@pytest.mark.parametrize("arguments", [["frontend"], ["--unknown"]], ids=["a failed step", "refused arguments"])
+def test_a_run_that_does_not_pass_on_a_full_disk_is_a_broken_environment(repository, home, arguments) -> None:
+    replace_in_script(repository, '>"$probe"', ">/dev/full")
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", "exit 1")
+
+    exit_code, output = gates_run(repository, home, *arguments)
+
+    is_named_in_last_line = NO_SPACE.lower() in output[-1].lower()
+    assert (exit_code, is_named_in_last_line) == (75, True), without_matching_lines(output)
 
 
 @pytest.fixture
@@ -380,6 +468,16 @@ def test_the_desktop_build_has_a_time_limit_of_its_own_in_the_one_call(
     else:
         assert exit_code == 75, "\n".join(output)
         assert output[-1].startswith(f"broken environment: {hung_step} did not end within {SHORT_LIMIT_SECONDS} s")
+
+
+@pytest.mark.usefixtures("desktop_build", "short_silence")
+@pytest.mark.parametrize("arguments", [["--with-changed-desktop"], ["frontend", "desktop"]], ids=["the one call", "named steps"])
+def test_a_desktop_build_may_be_silent_for_longer_than_the_other_steps(repository, home, arguments) -> None:
+    fake_command(home, "npm", f"sleep {SHORT_SILENCE_SECONDS + 3}")
+
+    exit_code, output = gates_run(repository, home, *arguments)
+
+    assert exit_code == 0, "\n".join(output)
 
 
 def test_a_clean_run_prints_no_trailer(repository, home) -> None:

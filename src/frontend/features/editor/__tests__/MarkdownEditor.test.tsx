@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { MarkdownEditor } from "@/features/editor/MarkdownEditor"
 import { saveOpenDocument } from "@/features/editor/openDocuments"
-import { linesReplacedBy, ReplacedTexts } from "@/features/editor/ReplacedTexts"
+import { linesReplacedBy, ReplacedTexts } from "@/components/ui/ReplacedTexts"
 import { ApiError } from "@/lib/client"
 
 // `follow` reports a change of the shown file, `refuseReads` keeps the editor from reading it

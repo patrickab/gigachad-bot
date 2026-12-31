@@ -21,6 +21,7 @@ State:
 - Parsed files in memory, up to 256 MB of file size, least recently used dropped first; one not read for five minutes is released
 
 Facts:
+- A whole file is parsed and frozen in 2 MB slices with turns of the event loop between them, so a long session does not stall the service; appended bytes are parsed in one piece
 - Memory use can reach about 600 MB, since a parsed file takes 1.3 to 2.4 times its size
 - A file larger than the limit is not kept: a read parses it anew unless it waited for another read of the same file
 - A last line without a newline is returned when complete but parsed again next time, since Pi may still be writing it

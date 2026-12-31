@@ -125,8 +125,12 @@ class FileRoots:
 
     def _accessible_roots(self, target: Path) -> list[Path]:
         """The mounts that hold *target*, else the worktrees of mounted clones that do."""
-        holding = [root for root in self._roots if target.is_relative_to(root)]
-        return holding or [worktree for root in self._roots for worktree in self.worktrees_of(root) if target.is_relative_to(worktree)]
+        if holding := [root for root in self._roots if target.is_relative_to(root)]:
+            return holding
+        if worktree := git_worktree.confirmed_worktree(target, self._roots):
+            return [worktree]
+        # A record may name a folder whose `.git` file does not point back: only reading every record finds that
+        return [worktree for root in self._roots for worktree in self.worktrees_of(root) if target.is_relative_to(worktree)]
 
     def _root_for(self, path: str) -> Path:
         """Resolve *path*. ValueError when neither a root, a worktree of one nor host access reaches it."""

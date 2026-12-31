@@ -2,10 +2,10 @@
 
 The open sidebar's content: session inbox, one tree of projects, chats, files and code folders, usage and settings.
 
-It gathers the data and actions of projects, chats, documents and mounted code folders and hands them to the tree builder, which turns them into rows. Picking a row asks the app shell to show the item in a tab.
+It gathers the data and actions of projects, chats, documents and mounted code folders and hands them to the tree builder, which turns them into rows. Picking a row asks the app shell to show the item in a tab. The rows of what the tab in front shows are marked in a separate step, so that switching tabs neither gathers the data nor renders the other rows again.
 
 Consumes:
-- The tab in front, for highlighting rows
+- The tab in front, for highlighting rows and the branches of its chat
 - Branch, project and undo-delete contexts
 - Host access, which gates the session inbox, plugins and adding file mounts
 - The setting whether sessions show in the tree
@@ -17,13 +17,17 @@ Provides:
 
 Invariants:
 - Tree ids starting with `/`, which are folders on disk and their Sessions sections, use their own expansion store; all other ids use the workspace tree store
+- The component that builds the rows must not subscribe to the tab in front: a tab switch would build every row again. What acts on the front tab reads it when it acts
+- A row that stands for what a tab shows needs its id in the list of the front tab's row ids, or it is never marked
 
 State:
 - Expanded rows are stored per device in two stores: workspace rows and folders on disk
 
 Facts:
 - Its effects end when the panel is shut and run again with every opening, so an effect that must run while the sidebar is closed does not belong here
-- Every hook's data is read in the one component, so any list that changes identity rebuilds and re-renders all rows
+- The tree is one element memoised on its props, and the revealed question of the chat in front reaches it through a context, since it changes with the tab
+- Every hook's data is read in the one tree component, so a list that changes identity builds and renders all rows again
+- A chat's row is not marked while one of its questions is revealed
 - Plugins are polled every 10 seconds, because agents write them as folders on disk that no change event reports
 
 ## Directory
@@ -39,6 +43,7 @@ Facts:
 - [`src/frontend/components/ui/file-tree/useFileTree.ts`](../../components/ui/file-tree/useFileTree.ts.md)
 - [`src/frontend/components/ui/file-tree/useInlineRename.ts`](../../components/ui/file-tree/useInlineRename.ts.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
+- [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/contexts/useShowsSessions.ts`](../../contexts/useShowsSessions.ts.md)
@@ -52,6 +57,7 @@ Facts:
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](useWorkspaceDocuments.ts.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](workspaceTree.ts.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../pi/SessionInbox.tsx.md)
+- [`src/frontend/features/pi/usePiSidebar.tsx`](../pi/usePiSidebar.tsx.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -66,20 +72,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidebarBody`](#interface-SidebarBody) | function | ×1 | ×2 |  | `src/frontend/features/navigation/SidebarBody.tsx:57-157` |
-| [`SidebarBodyProps`](#interface-SidebarBodyProps) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarBody.tsx:45-55` |
+| [`SidebarBody`](#interface-SidebarBody) | function | ×1 | ×2 |  | `src/frontend/features/navigation/SidebarBody.tsx:63-80` |
+| [`SidebarBodyProps`](#interface-SidebarBodyProps) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/SidebarBody.tsx:48-58` |
 
 <a id="interface-SidebarBody"></a>
 
-**`SidebarBody`** · `src/frontend/features/navigation/SidebarBody.tsx:57-157` · function · ×1 files · ×2 uses
+**`SidebarBody`** · `src/frontend/features/navigation/SidebarBody.tsx:63-80` · function · ×1 files · ×2 uses
 
 ```tsx
-export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { onAddFileMount: () => void })
+export function SidebarBody({ onProjectSelect, onProjectRenamed, onNewChat, workbenches, onItemOpen, onAddFileMount, renderSettings, activeQaIndex }: SidebarBodyProps & { onAddFileMount: () => void })
 ```
 
 <a id="interface-SidebarBodyProps"></a>
 
-**`SidebarBodyProps`** · `src/frontend/features/navigation/SidebarBody.tsx:45-55` · interface · ×1 files · ×1 uses
+**`SidebarBodyProps`** · `src/frontend/features/navigation/SidebarBody.tsx:48-58` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface SidebarBodyProps

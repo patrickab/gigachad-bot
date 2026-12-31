@@ -21,6 +21,7 @@ Invariants:
 - A build never asks the machine settings: the hosted one has no bun
 
 Facts:
+- A build checks no types: Next would use TypeScript 5.9, which refuses code that 7 accepts, so the `types` step of factory/gates.sh is the only type check
 - Without a tailnet in the machine file no other origin may load dev assets; a refused machine file ends the start of `next dev`
 - The config asks the machine settings itself because a factory preview starts Next without run-frontend.sh
 - Static export refuses server features such as rewrites, route handlers and cookies, in development too
@@ -43,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/next.config.mjs:94-102` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/next.config.mjs:95-103` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/next.config.mjs:94-102` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/next.config.mjs:95-103` · function · ×0 files · ×0 uses
 
 ```js
 export default function config(phase)

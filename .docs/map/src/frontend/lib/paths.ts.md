@@ -32,9 +32,11 @@ Facts:
 - [`src/frontend/app/layout.tsx`](../app/layout.tsx.md)
 - [`src/frontend/app/m/file/page.tsx`](../app/m/file/page.tsx.md)
 - [`src/frontend/app/m/layout.tsx`](../app/m/layout.tsx.md)
+- [`src/frontend/components/content/LazyPdfViewer.tsx`](../components/content/LazyPdfViewer.tsx.md)
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../components/content/markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/pdf/PdfLoadFailure.tsx`](../components/content/pdf/PdfLoadFailure.tsx.md)
 - [`src/frontend/components/content/pdf/pdfjsWorker.ts`](../components/content/pdf/pdfjsWorker.ts.md)
+- [`src/frontend/components/ui/ReplacedTexts.tsx`](../components/ui/ReplacedTexts.tsx.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
 - [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/features/chat/attachToComposer.ts`](../features/chat/attachToComposer.ts.md)
@@ -46,7 +48,6 @@ Facts:
 - [`src/frontend/features/editor/FileViewer.tsx`](../features/editor/FileViewer.tsx.md)
 - [`src/frontend/features/editor/MarkdownEditor.tsx`](../features/editor/MarkdownEditor.tsx.md)
 - [`src/frontend/features/editor/RawFileView.tsx`](../features/editor/RawFileView.tsx.md)
-- [`src/frontend/features/editor/ReplacedTexts.tsx`](../features/editor/ReplacedTexts.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
@@ -132,22 +133,23 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`baseName`](#interface-baseName) | function | ×57 | ×92 |  | `src/frontend/lib/paths.ts:3-6` |
-| [`isInside`](#interface-isInside) | function | ×17 | ×27 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
+| [`isInside`](#interface-isInside) | function | ×17 | ×27 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:78-81` |
 | [`dirName`](#interface-dirName) | function | ×16 | ×23 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
-| [`kindOf`](#interface-kindOf) | function | ×13 | ×17 |  | `src/frontend/lib/paths.ts:50-56` |
+| [`kindOf`](#interface-kindOf) | function | ×13 | ×17 |  | `src/frontend/lib/paths.ts:53-59` |
 | [`shortPath`](#interface-shortPath) | function | ×12 | ×20 |  | `src/frontend/lib/paths.ts:14-16` |
-| [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | Unchanged when `path` is not below `base`. | `src/frontend/lib/paths.ts:81-84` |
-| [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | A relative path like `project/notes.md` is a stored key, not a file on disk. | `src/frontend/lib/paths.ts:64` |
-| [`appPath`](#interface-appPath) | function | ×7 | ×10 | `path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix. | `src/frontend/lib/paths.ts:29-31` |
-| [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. | `src/frontend/lib/paths.ts:44-48` |
-| [`trimSlash`](#interface-trimSlash) | function | ×7 | ×13 | Drops trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:70-72` |
-| [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order: "file2" before "file10". | `src/frontend/lib/paths.ts:67` |
-| [`isNotebookPath`](#interface-isNotebookPath) | function | ×4 | ×4 | Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. | `src/frontend/lib/paths.ts:59-61` |
-| [`sessionKey`](#interface-sessionKey) | function | ×3 | ×3 | The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. | `src/frontend/lib/paths.ts:34-37` |
+| [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | Unchanged when `path` is not below `base`. | `src/frontend/lib/paths.ts:84-87` |
+| [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | A relative path like `project/notes.md` is a stored key, not a file on disk. | `src/frontend/lib/paths.ts:67` |
+| [`appPath`](#interface-appPath) | function | ×7 | ×9 | `path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix. | `src/frontend/lib/paths.ts:29-31` |
+| [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. | `src/frontend/lib/paths.ts:47-51` |
+| [`trimSlash`](#interface-trimSlash) | function | ×7 | ×13 | Drops trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:73-75` |
+| [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order: "file2" before "file10". | `src/frontend/lib/paths.ts:70` |
+| [`isNotebookPath`](#interface-isNotebookPath) | function | ×4 | ×4 | Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. | `src/frontend/lib/paths.ts:62-64` |
+| [`sessionKey`](#interface-sessionKey) | function | ×3 | ×3 | The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. | `src/frontend/lib/paths.ts:37-40` |
+| [`PDF_WORKER_URL`](#interface-PDF_WORKER_URL) | constant | ×2 | ×2 | pdf.js's worker, which next.config.mjs copies into public/. | `src/frontend/lib/paths.ts:34` |
 | [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×4 | E.g. `~/git/.../feat`; paths with fewer than three directories stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`isPreview`](#interface-isPreview) | constant | ×2 | ×2 | Only a factory preview is served under a base path. | `src/frontend/lib/paths.ts:26` |
-| [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:41` |
-| [`relativeTo`](#interface-relativeTo) | function | ×1 | ×1 | Unlike `relativeIn`, climbs with `..` to a path above or beside `folder`. | `src/frontend/lib/paths.ts:87-94` |
+| [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:44` |
+| [`relativeTo`](#interface-relativeTo) | function | ×1 | ×1 | Unlike `relativeIn`, climbs with `..` to a path above or beside `folder`. | `src/frontend/lib/paths.ts:90-97` |
 
 <a id="interface-baseName"></a>
 
@@ -159,7 +161,7 @@ export function baseName(path: string): string
 
 <a id="interface-isInside"></a>
 
-**`isInside`** · `src/frontend/lib/paths.ts:75-78` · function · ×17 files · ×27 uses
+**`isInside`** · `src/frontend/lib/paths.ts:78-81` · function · ×17 files · ×27 uses
 
 ```ts
 export function isInside(path: string, root: string): boolean
@@ -179,7 +181,7 @@ Everything before the last slash, "" when there is none.
 
 <a id="interface-kindOf"></a>
 
-**`kindOf`** · `src/frontend/lib/paths.ts:50-56` · function · ×13 files · ×17 uses
+**`kindOf`** · `src/frontend/lib/paths.ts:53-59` · function · ×13 files · ×17 uses
 
 ```ts
 export function kindOf(path: string): FileKind
@@ -195,7 +197,7 @@ export function shortPath(path: string): string
 
 <a id="interface-relativeIn"></a>
 
-**`relativeIn`** · `src/frontend/lib/paths.ts:81-84` · function · ×9 files · ×13 uses
+**`relativeIn`** · `src/frontend/lib/paths.ts:84-87` · function · ×9 files · ×13 uses
 
 ```ts
 export function relativeIn(base: string, path: string): string
@@ -205,7 +207,7 @@ Unchanged when `path` is not below `base`.
 
 <a id="interface-isDiskPath"></a>
 
-**`isDiskPath`** · `src/frontend/lib/paths.ts:64` · constant · ×8 files · ×12 uses
+**`isDiskPath`** · `src/frontend/lib/paths.ts:67` · constant · ×8 files · ×12 uses
 
 ```ts
 export const isDiskPath
@@ -215,7 +217,7 @@ A relative path like `project/notes.md` is a stored key, not a file on disk.
 
 <a id="interface-appPath"></a>
 
-**`appPath`** · `src/frontend/lib/paths.ts:29-31` · function · ×7 files · ×10 uses
+**`appPath`** · `src/frontend/lib/paths.ts:29-31` · function · ×7 files · ×9 uses
 
 ```ts
 export function appPath(path: string): string
@@ -225,7 +227,7 @@ export function appPath(path: string): string
 
 <a id="interface-extOf"></a>
 
-**`extOf`** · `src/frontend/lib/paths.ts:44-48` · function · ×7 files · ×7 uses
+**`extOf`** · `src/frontend/lib/paths.ts:47-51` · function · ×7 files · ×7 uses
 
 ```ts
 export function extOf(path: string): string
@@ -235,7 +237,7 @@ Lowercase extension without the dot, "" for none, also for dotfiles like `.env`.
 
 <a id="interface-trimSlash"></a>
 
-**`trimSlash`** · `src/frontend/lib/paths.ts:70-72` · function · ×7 files · ×13 uses
+**`trimSlash`** · `src/frontend/lib/paths.ts:73-75` · function · ×7 files · ×13 uses
 
 ```ts
 export function trimSlash(path: string): string
@@ -245,7 +247,7 @@ Drops trailing slashes, the root `/` stays.
 
 <a id="interface-PATH_COLLATOR"></a>
 
-**`PATH_COLLATOR`** · `src/frontend/lib/paths.ts:67` · constant · ×6 files · ×7 uses
+**`PATH_COLLATOR`** · `src/frontend/lib/paths.ts:70` · constant · ×6 files · ×7 uses
 
 ```ts
 export const PATH_COLLATOR
@@ -255,7 +257,7 @@ Natural, case-insensitive order: "file2" before "file10".
 
 <a id="interface-isNotebookPath"></a>
 
-**`isNotebookPath`** · `src/frontend/lib/paths.ts:59-61` · function · ×4 files · ×4 uses
+**`isNotebookPath`** · `src/frontend/lib/paths.ts:62-64` · function · ×4 files · ×4 uses
 
 ```ts
 export function isNotebookPath(path: string): boolean
@@ -265,13 +267,23 @@ Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and s
 
 <a id="interface-sessionKey"></a>
 
-**`sessionKey`** · `src/frontend/lib/paths.ts:34-37` · function · ×3 files · ×3 uses
+**`sessionKey`** · `src/frontend/lib/paths.ts:37-40` · function · ×3 files · ×3 uses
 
 ```ts
 export function sessionKey(name: string): string
 ```
 
 The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database.
+
+<a id="interface-PDF_WORKER_URL"></a>
+
+**`PDF_WORKER_URL`** · `src/frontend/lib/paths.ts:34` · constant · ×2 files · ×2 uses
+
+```ts
+export const PDF_WORKER_URL
+```
+
+pdf.js's worker, which next.config.mjs copies into public/.
 
 <a id="interface-abbreviatePath"></a>
 
@@ -295,7 +307,7 @@ Only a factory preview is served under a base path.
 
 <a id="interface-FileKind"></a>
 
-**`FileKind`** · `src/frontend/lib/paths.ts:41` · type · ×1 files · ×1 uses
+**`FileKind`** · `src/frontend/lib/paths.ts:44` · type · ×1 files · ×1 uses
 
 ```ts
 export type FileKind
@@ -303,7 +315,7 @@ export type FileKind
 
 <a id="interface-relativeTo"></a>
 
-**`relativeTo`** · `src/frontend/lib/paths.ts:87-94` · function · ×1 files · ×1 uses
+**`relativeTo`** · `src/frontend/lib/paths.ts:90-97` · function · ×1 files · ×1 uses
 
 ```ts
 export function relativeTo(folder: string, path: string): string

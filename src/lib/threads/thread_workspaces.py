@@ -603,6 +603,11 @@ async def untell_conflict(pool: ConnectionPool, thread_id: str) -> None:
     await asyncio.to_thread(_clear_told, pool, thread_id)
 
 
+async def told_conflict_files(pool: ConnectionPool, thread_id: str) -> set[str]:
+    """The files of the conflict marked as told to the thread's agent."""
+    return await asyncio.to_thread(_told_files, pool, thread_id)
+
+
 async def is_continuation_untold(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> bool:
     """Whether the thread's agent still has to learn that it works in *workspace* now, its old worktree gone."""
     return await asyncio.to_thread(_is_continuation_untold, pool, thread_id, workspace.id)
@@ -748,7 +753,9 @@ async def start_review(
     if number > MAX_REVIEWS:
         raise ReviewLimitReached
     earlier = await asyncio.to_thread(workspace_reviews.findings_to_settle, pool, binding.workspace_id)
-    follow_up = PendingReview(review_number=number, wake_notes=after_merge, wakes_in_new_worktree=new_worktree)
+    follow_up = PendingReview(
+        request_id=str(uuid4()), review_number=number, wake_notes=after_merge, wakes_in_new_worktree=new_worktree
+    )
     async with _starting_follow_up(pool, thread_id, follow_up):
         workspace = await factory_workspaces.start_review(binding.workspace_id, brief, earlier)
         if workspace.state == "reviewing":  # else the last approval still holds, and its round stays the latest
@@ -761,7 +768,7 @@ async def start_review(
 async def report_fixes(pool: ConnectionPool, thread_id: str, report: FixReport) -> None:
     """Store what became of the latest review's findings; `NoReviewToAnswer` when they are not the ones *report* names."""
     binding = await _require_binding(pool, thread_id)
-    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, report)
+    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, thread_id, report)
 
 
 async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> None:
@@ -1330,6 +1337,12 @@ def _clear_told(pool: ConnectionPool, thread_id: str) -> None:
             "UPDATE thread_workspaces SET told_conflict = NULL WHERE thread_id = %s AND told_conflict IS NOT NULL",
             (thread_id,),
         )
+
+
+def _told_files(pool: ConnectionPool, thread_id: str) -> set[str]:
+    with pool.connection() as connection:
+        row = connection.execute("SELECT told_conflict FROM thread_workspaces WHERE thread_id = %s", (thread_id,)).fetchone()
+    return set() if row is None or row[0] is None else set(RecordedConflict.model_validate(row[0]).files)
 
 
 def _mark_told(pool: ConnectionPool, thread_id: str, conflict: RecordedConflict) -> bool:

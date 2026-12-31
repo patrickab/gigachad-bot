@@ -18,6 +18,7 @@ Invariants:
 
 Facts:
 - Each mount of the list hook reads the list from the backend again, while the held rows show meanwhile
+- The poll of which threads have subagents re-reads instead of joining the read under way, so a request hanging on a dead connection gets replaced
 - A thread missing from the list counts as idle and read
 - The status map of all rows is rebuilt on every render of its user
 
@@ -54,7 +55,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useSessionRows`](#interface-useSessionRows) | function | ×12 | ×14 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
-| [`useSessionStatuses`](#interface-useSessionStatuses) | function | ×6 | ×6 | The status of every row by its key, kept current while the page is visible. | `src/frontend/features/threads/threadSessions.ts:123-128` |
+| [`useSessionStatuses`](#interface-useSessionStatuses) | function | ×6 | ×6 | The status of every row by its key, kept current while the page is visible. | `src/frontend/features/threads/threadSessions.ts:125-130` |
 | [`sessionStatusMark`](#interface-sessionStatusMark) | function | ×5 | ×5 | The dot of a session at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:76-95` |
 | [`useThreadSessionStatus`](#interface-useThreadSessionStatus) | function | ×3 | ×3 | The status of thread `threadId`, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:25-30` |
 | [`isSessionNamed`](#interface-isSessionNamed) | function | ×2 | ×2 | Whether every word of `query` stands in the title or folder of `row`, ignoring case. | `src/frontend/features/threads/threadSessions.ts:33-36` |
@@ -74,7 +75,7 @@ The rows of every session, newest first, kept live.
 
 <a id="interface-useSessionStatuses"></a>
 
-**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:123-128` · function · ×6 files · ×6 uses
+**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:125-130` · function · ×6 files · ×6 uses
 
 ```ts
 export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus>

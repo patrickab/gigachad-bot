@@ -4159,6 +4159,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Read Workspaces
+         * @description Read the workspaces of many threads and answer the states that differ from the held ones; changes nothing itself.
+         */
+        post: operations["post_read_workspaces_api_threads_workspaces_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/workspace": {
         parameters: {
             query?: never;
@@ -6756,6 +6776,16 @@ export interface components {
              * @default false
              */
             keeps_own: boolean;
+        };
+        /**
+         * HeldWorkspaces
+         * @description The version of the state the caller holds of each thread it asks about, None where it knows none.
+         */
+        HeldWorkspaces: {
+            /** Versions */
+            versions: {
+                [key: string]: string | null;
+            };
         };
         /**
          * HiddenItems
@@ -9755,6 +9785,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * VersionedWorkspaceState
+         * @description A state and the version that stands for its whole content.
+         */
+        VersionedWorkspaceState: {
+            /** Version */
+            version: string;
+            state: components["schemas"]["ThreadWorkspaceState"];
+        };
         /** WidgetErrorBody */
         WidgetErrorBody: {
             /** Message */
@@ -9780,6 +9819,25 @@ export interface components {
             title: string | null;
             /** Is Side Question */
             is_side_question: boolean;
+        };
+        /**
+         * WorkspaceChanges
+         * @description What differs from the held states; a thread named nowhere is unchanged.
+         *
+         *     - `failed`: why a thread could not be read
+         *     - `late`: threads whose read took too long to wait for, to be read one by one
+         */
+        WorkspaceChanges: {
+            /** Changed */
+            changed: {
+                [key: string]: components["schemas"]["VersionedWorkspaceState"];
+            };
+            /** Failed */
+            failed: {
+                [key: string]: string;
+            };
+            /** Late */
+            late: string[];
         };
         /**
          * WorkspaceConflict
@@ -18644,6 +18702,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_read_workspaces_api_threads_workspaces_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeldWorkspaces"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceChanges"];
                 };
             };
             /** @description Validation Error */

@@ -1,7 +1,7 @@
 /** One turn of a conversation as a card, open or collapsed. */
 "use client"
 
-import { isValidElement, memo, useCallback, useState, type ReactNode } from "react"
+import { createContext, isValidElement, memo, useCallback, useContext, useState, type ReactNode, type RefObject } from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import { TurnCard, TurnHeader } from "@gigachad/chat-ui"
 import "@gigachad/chat-ui/turn.css"
@@ -21,23 +21,31 @@ function sameNode(a: ReactNode, b: ReactNode): boolean {
   return keys.length === Object.keys(right).length && keys.every((key) => Object.is(left[key], right[key]))
 }
 
+/** Per waiting preview the check whether it is in view. The column runs them once it has scrolled to where it shows: before, the cards lie elsewhere. */
+export const PreviewChecksContext = createContext<RefObject<Set<() => void>>>({ current: new Set() })
+
 /** A collapsed turn's preview, rendered once it nears the viewport or `wake` is set; until then only `text` for screen readers. */
 function LazyPreview({ wake, text, children }: { wake: boolean; text: string | undefined; children: ReactNode }) {
   const [near, setNear] = useState(false)
+  const checks = useContext(PreviewChecksContext)
   const attach = useCallback((host: HTMLDivElement | null) => {
     if (!host) return
     // Already visible: fill before paint rather than flash the placeholder
-    const rect = host.getBoundingClientRect()
-    if (rect.width > 0 && rect.height > 0 && rect.bottom >= -PREVIEW_MARGIN_PX && rect.top <= window.innerHeight + PREVIEW_MARGIN_PX) {
-      setNear(true)
-      return
+    const check = () => {
+      const rect = host.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0 && rect.bottom >= -PREVIEW_MARGIN_PX && rect.top <= window.innerHeight + PREVIEW_MARGIN_PX) setNear(true)
     }
+    const waitingChecks = checks.current
+    waitingChecks.add(check)
     const observer = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) setNear(true)
     }, { rootMargin: `${PREVIEW_MARGIN_PX}px` })
     observer.observe(host)
-    return () => observer.disconnect()
-  }, [])
+    return () => {
+      waitingChecks.delete(check)
+      observer.disconnect()
+    }
+  }, [checks])
   if (children == null) return null
   // Without an observer nothing would wake it
   if (near || wake || typeof IntersectionObserver === "undefined") return children

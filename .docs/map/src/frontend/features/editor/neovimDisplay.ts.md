@@ -40,13 +40,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NeovimDisplay`](#interface-NeovimDisplay) | interface | ×1 | ×1 |  | `src/frontend/features/editor/neovimDisplay.ts:38-47` |
+| [`NeovimDisplay`](#interface-NeovimDisplay) | interface | ×1 | ×2 |  | `src/frontend/features/editor/neovimDisplay.ts:38-47` |
 | [`createNeovimDisplay`](#interface-createNeovimDisplay) | function | ×1 | ×1 |  | `src/frontend/features/editor/neovimDisplay.ts:59-146` |
 | [`loadTerminalLibraries`](#interface-loadTerminalLibraries) | function | ×1 | ×1 |  | `src/frontend/features/editor/neovimDisplay.ts:19-22` |
 
 <a id="interface-NeovimDisplay"></a>
 
-**`NeovimDisplay`** · `src/frontend/features/editor/neovimDisplay.ts:38-47` · interface · ×1 files · ×1 uses
+**`NeovimDisplay`** · `src/frontend/features/editor/neovimDisplay.ts:38-47` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface NeovimDisplay

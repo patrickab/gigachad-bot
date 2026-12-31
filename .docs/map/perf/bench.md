@@ -31,7 +31,6 @@ The run through the page works differently: it drives a headless browser through
 ## Entry points
 
 - [`perf/bench/bundle_size.py`](bench/bundle_size.py.md) — `python -m perf.bench.bundle_size`
-- [`perf/bench/page.py`](bench/page.py.md) — `python -m perf.bench.page`
 - [`perf/bench/search.py`](bench/search.py.md) — `python -m perf.bench.search`
 
 ## Imports from

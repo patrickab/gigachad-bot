@@ -93,6 +93,27 @@ function threadViewProps(): ThreadViewProps {
   return vi.mocked(ThreadView).mock.lastCall![0]
 }
 
+const requestTo = (path: string) => vi.mocked(fetch).mock.calls.findLast(([url, init]) => String(url).endsWith(path) && init?.method === "POST")?.[1]
+
+/** Let the new session of an `OwnedPiTab` show its first message, then hide the page and answer the interactions it recorded. */
+async function recordedFirstMessage() {
+  await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
+  await waitFor(() => expect(vi.mocked(ThreadView)).toHaveBeenCalled())
+  const threadSocket = socket()
+  await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toHaveLength(1))
+  threadSocket.emit("t-new", { type: "item.added", item: userItem("u1", "turn-1", "hello") })
+  await screen.findByText("hello")
+  // Painted: the helper records a step in the task after the next frame
+  await act(() => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 5)) }))
+
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
+  document.dispatchEvent(new Event("visibilitychange"))
+  hidden.mockRestore()
+  await waitFor(() => expect(requestTo("/perf/records")).toBeDefined())
+  const { records } = JSON.parse(String(requestTo("/perf/records")!.body)) as { records: { area: string; name: string; trace: string; ms: number }[] }
+  return records.filter(({ area }) => area === "browser.interaction")
+}
+
 const pickFolder = (folder: string) => act(() => vi.mocked(PiWorkspacePicker).mock.lastCall![0].onChange(folder))
 
 type Route = (path: string, body: unknown) => Response | Promise<Response> | null
@@ -133,6 +154,7 @@ describe("PiTab", () => {
     }
     const saved = vi.fn()
     beforeEach(() => {
+      localStorage.clear()
       saved.mockClear()
       answerRoutes((path, body) => {
         const call = body as { action?: string } | null
@@ -200,6 +222,47 @@ describe("PiTab", () => {
       expect(refused).toHaveBeenCalledExactlyOnceWith({ cwd: "/w/repo", branch: "main" })
     })
 
+    describe("with page recording on", () => {
+      /** Far longer than the test runs, so a record holding it stands out. */
+      const WAIT_MS = 120_000
+      let skippedMs = 0
+      beforeEach(() => {
+        startPageRecording()
+        cancelInteraction("app_load")
+        vi.mocked(fetch).mockClear()
+        skippedMs = 0
+        const now = performance.now.bind(performance)
+        const clock = vi.spyOn(performance, "now").mockImplementation(() => now() + skippedMs)
+        onTestFinished(() => clock.mockRestore())
+      })
+      const sendMsOf = async () => (await recordedFirstMessage()).find(({ name }) => name === "send.own_message")!.ms
+
+      it("leaves the time the setup question stood open out of the first message's send", async () => {
+        render(<OwnedPiTab draft={{ attachments: [] }} />)
+        await waitFor(() => expect(bodiesOf("GET", "/threads/defaults").length).toBeGreaterThan(0))
+        sendText("hello")
+        await screen.findByText(/62 local commits were never pushed/)
+        skippedMs += WAIT_MS
+        fireEvent.click(screen.getByRole("button", { name: "Not now" }))
+
+        expect(await sendMsOf()).toBeLessThan(WAIT_MS)
+      })
+
+      it("counts a send whose setup was put off earlier from its start, a slow read of the branches included", async () => {
+        localStorage.setItem("factory-setup-declined:/w/repo", "1")
+        const { promise: read, resolve: answer } = Promise.withResolvers<void>()
+        answerRoutes((path) => path === "/threads/branches" ? read.then(() => Response.json({ current: "main", branches: [], no_worktree: "unconfigured" })) : null)
+        render(<OwnedPiTab draft={{ attachments: [] }} />)
+        await waitFor(() => expect(bodiesOf("GET", "/threads/defaults").length).toBeGreaterThan(0))
+        sendText("hello")
+        await waitFor(() => expect(composerEditor()).toHaveAttribute("contenteditable", "false"))
+        skippedMs += WAIT_MS
+        await act(async () => answer())
+
+        expect(await sendMsOf()).toBeGreaterThanOrEqual(WAIT_MS)
+      })
+    })
+
     it("starts without the setup on Not now, and does not ask again", async () => {
       const first = render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
       await screen.findByRole("button", { name: "Reasoning: low" })
@@ -235,26 +298,11 @@ describe("PiTab", () => {
   it("records a new session until it is ready, its creation and its first message each under the trace of its own wait", async () => {
     startPageRecording()
     cancelInteraction("app_load")
-    const requestTo = (path: string) => vi.mocked(fetch).mock.calls.findLast(([url, init]) => String(url).endsWith(path) && init?.method === "POST")?.[1]
     const traceOf = (path: string) => new Headers(requestTo(path)?.headers).get("X-Trace-Id")
     render(<OwnedPiTab draft={{ attachments: [] }} />)
     await waitFor(() => expect(bodiesOf("GET", "/threads/defaults").length).toBeGreaterThan(0))
     sendText("hello")
-    await waitFor(() => expect(bodiesOf("POST", "/threads")).toHaveLength(1))
-    await waitFor(() => expect(vi.mocked(ThreadView)).toHaveBeenCalled())
-    const threadSocket = socket()
-    await waitFor(() => expect(bodiesOf("POST", "/threads/t-new/send")).toHaveLength(1))
-    threadSocket.emit("t-new", { type: "item.added", item: userItem("u1", "turn-1", "hello") })
-    await screen.findByText("hello")
-    // Painted: the helper records a step in the task after the next frame
-    await act(() => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 5)) }))
-
-    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true)
-    document.dispatchEvent(new Event("visibilitychange"))
-    hidden.mockRestore()
-    await waitFor(() => expect(requestTo("/perf/records")).toBeDefined())
-    const { records } = JSON.parse(String(requestTo("/perf/records")!.body)) as { records: { area: string; name: string; trace: string }[] }
-    const interactions = records.filter(({ area }) => area === "browser.interaction")
+    const interactions = await recordedFirstMessage()
 
     expect(interactions.map(({ name, trace }) => [name, trace])).toEqual([
       ["new_session.ready", traceOf("/threads")],
@@ -676,8 +724,11 @@ describe("PiTab", () => {
     const props = threadViewProps()
     expect(props.onShell).toBeTypeOf("function")
     expect(props.onSideQuestion).toBeTypeOf("function")
-    expect(props.turnActions?.onRemoveFrom).toBeTypeOf("function")
-    expect(props.turnActions?.onEdit).toBeTypeOf("function")
+    await waitFor(() => {
+      const { turnActions } = threadViewProps()
+      expect(turnActions?.onRemoveFrom).toBeTypeOf("function")
+      expect(turnActions?.onEdit).toBeTypeOf("function")
+    })
     expect(props.search?.scrollRef).toBeDefined()
     expect(props.aside).toBeDefined()
     // A Pi thread without Pi's context-usage widget has no breakdown yet

@@ -12,7 +12,6 @@ The way from a chat to what waits for the user's answer, in the composer's row.
 - [`src/frontend/features/pi/session-page/shownOverviews.ts`](shownOverviews.ts.md)
 - [`src/frontend/features/pi/session-page/snapSessionLog.tsx`](snapSessionLog.tsx.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../../threads/threadWorkspace.ts.md)
-- [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 
 ## Imported by
 
@@ -22,11 +21,11 @@ The way from a chat to what waits for the user's answer, in the composer's row.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OpenCount`](#interface-OpenCount) | function | ×1 | ×1 | How much waits for the user's answer while its list may be out of sight; a press shows it beside the chat. | `src/frontend/features/pi/session-page/OpenCount.tsx:11-16` |
+| [`OpenCount`](#interface-OpenCount) | function | ×1 | ×1 | How much waits for the user's answer while its list may be out of sight; a press shows it beside the chat. | `src/frontend/features/pi/session-page/OpenCount.tsx:10-15` |
 
 <a id="interface-OpenCount"></a>
 
-**`OpenCount`** · `src/frontend/features/pi/session-page/OpenCount.tsx:11-16` · function · ×1 files · ×1 uses
+**`OpenCount`** · `src/frontend/features/pi/session-page/OpenCount.tsx:10-15` · function · ×1 files · ×1 uses
 
 ```tsx
 export function OpenCount({ threadId }: { threadId: string })

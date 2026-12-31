@@ -228,6 +228,8 @@ describe("Project navigation", () => {
     const reads = () => api.fileRootTree.mock.calls.length + api.fetchWorktrees.mock.calls.length
     const view = testingRender(inTab(first, <Sidebar />))
     await waitFor(() => expect(api.fetchWorktrees).toHaveBeenCalled())
+    // Only an open row's worktrees are read again
+    await act(async () => { fireEvent.click(view.getByRole("button", { name: "source" })) })
     for (const collapsed of [true, false]) {
       sidebarFrame.collapsed = collapsed
       view.rerender(inTab(first, <Sidebar />))

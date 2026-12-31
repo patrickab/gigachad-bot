@@ -14,6 +14,7 @@ Provides:
 
 ## Imported by
 
+- [`src/frontend/components/ui/file-tree/FileTree.tsx`](../components/ui/file-tree/FileTree.tsx.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../contexts/UndoDeleteContext.tsx.md)
@@ -25,11 +26,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRequiredContext`](#interface-useRequiredContext) | function | ×6 | ×7 | Throws `message` when used outside the provider. | `src/frontend/hooks/useRequiredContext.ts:7-11` |
+| [`useRequiredContext`](#interface-useRequiredContext) | function | ×7 | ×8 | Throws `message` when used outside the provider. | `src/frontend/hooks/useRequiredContext.ts:7-11` |
 
 <a id="interface-useRequiredContext"></a>
 
-**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:7-11` · function · ×6 files · ×7 uses
+**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:7-11` · function · ×7 files · ×8 uses
 
 ```ts
 export function useRequiredContext<T>(context: Context<T | null>, message: string): T

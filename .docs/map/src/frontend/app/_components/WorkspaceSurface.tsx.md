@@ -30,6 +30,7 @@ Facts:
 - The `document`, `diff` and `changelog` kinds share one case
 - A LaTeX workbench item learns its `texFolder` from the opened file's project
 - A launcher that turns into its new thread, a legacy session into its thread and a stored document into a file are no openings by the user: their performance record is dropped, in the tab in front only
+- Whether the tab is in front is read when that happens, not taken from `isActive`: what the agent's tab is handed would change with it, and a switch of tabs would render that tab
 - A canvas with an absolute path and an architecture get no share button
 - When the bar's controls cover the chat column even collapsed, it becomes a card
 - A closed (put away) document view takes its top bar actions along
@@ -105,7 +106,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ModelProps`](#interface-ModelProps) | type | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:65` |
-| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:166-498` |
+| [`WorkspaceSurface`](#interface-WorkspaceSurface) | function | ×1 | ×1 |  | `src/frontend/app/_components/WorkspaceSurface.tsx:166-500` |
 | [`useSidebarInsets`](#interface-useSidebarInsets) | function | ×0 | ×0 | Extend the surface under the sidebar cards, over the whole width of the app and tab, by setting its `left` and `right`… | `src/frontend/app/_components/WorkspaceSurface.tsx:137-164` |
 
 <a id="interface-ModelProps"></a>
@@ -118,7 +119,7 @@ export type ModelProps
 
 <a id="interface-WorkspaceSurface"></a>
 
-**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:166-498` · function · ×1 files · ×1 uses
+**`WorkspaceSurface`** · `src/frontend/app/_components/WorkspaceSurface.tsx:166-500` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps)

@@ -1,18 +1,73 @@
 // Shared values about threads' factory work: each thread's workspace with its preview, polled while a view watches it,
 // the threads with unmerged work, the threads whose subagents still work, and the last report of each thread.
 import type { Briefing, Subagent, SubagentReport, ThreadWorkspaceState } from "@/lib/domain/threads"
-import { fetchBriefings, readSubagentReport, readSubagentThreads, readThreadSubagents, readThreadWorkspace, readUnmergedThreads } from "../api"
-import { createResource, resourceFamily } from "./resource"
+import { fetchBriefings, readSubagentReport, readSubagentThreads, readThreadSubagents, readThreadWorkspace, readThreadWorkspaceChanges, readUnmergedThreads, type ThreadWorkspaceChanges } from "../api"
+import { createResource, resourceFamily, type ResourceFamily } from "./resource"
 import { KEEP_EQUAL } from "./resources"
 
-const FAST_POLL_MS = 2_000
-const SLOW_POLL_MS = 10_000
-
-/** The workspace and preview of each thread, by its id. */
-export const threadWorkspaceResource = resourceFamily<ThreadWorkspaceState>(
-  (threadId, signal) => readThreadWorkspace(threadId, signal),
+/** The workspace and preview of each thread, by its id. A thread without a value is read by itself, held ones share a request. */
+export const threadWorkspaceResource: ResourceFamily<ThreadWorkspaceState> = resourceFamily<ThreadWorkspaceState>(
+  (threadId, signal) => threadWorkspaceResource(threadId).get() === undefined
+    ? readThreadWorkspace(threadId, signal)
+    : readWithOthers(threadId, signal),
   KEEP_EQUAL,
 )
+
+/** The backend's version of a held state. A state from an action or a read of its own has none, so the backend sends it again once. */
+const versions = new WeakMap<ThreadWorkspaceState, string>()
+
+interface PendingRead {
+  threadId: string
+  signal: AbortSignal
+  resolve: (state: Promise<ThreadWorkspaceState>) => void
+}
+
+let pendingReads: PendingRead[] = []
+
+/** Read the thread in one request with every other thread asked for in this task. */
+function readWithOthers(threadId: string, signal: AbortSignal): Promise<ThreadWorkspaceState> {
+  if (pendingReads.length === 0) queueMicrotask(sendPendingReads)
+  return new Promise((resolve) => { pendingReads.push({ threadId, signal, resolve }) })
+}
+
+function sendPendingReads(): void {
+  const reads = pendingReads.filter(({ signal }) => !signal.aborted)
+  pendingReads = []
+  if (reads.length === 0) return
+  // Taken now, not when the read was asked for: an action's answer may have come in between
+  const held = new Map(reads.map(({ threadId }) => [threadId, threadWorkspaceResource(threadId).get()]))
+  const heldVersions = Object.fromEntries([...held].map(([threadId, state]) => [threadId, (state && versions.get(state)) ?? null]))
+  const changes = readThreadWorkspaceChanges(heldVersions, abortedWithAll(reads.map(({ signal }) => signal)))
+  for (const { threadId, signal, resolve } of reads) {
+    resolve(changes.then((answer) => stateIn(answer, threadId, held.get(threadId), signal)))
+  }
+}
+
+/** The state `answer` tells of the thread, `held` itself when it is unchanged. */
+function stateIn(
+  answer: ThreadWorkspaceChanges, threadId: string, held: ThreadWorkspaceState | undefined, signal: AbortSignal,
+): ThreadWorkspaceState | Promise<ThreadWorkspaceState> {
+  const failure = answer.failed[threadId]
+  if (failure !== undefined) throw new Error(failure)
+  if (answer.late.includes(threadId)) return readThreadWorkspace(threadId, signal)
+  const change = answer.changed[threadId]
+  if (!change) {
+    if (!held) throw new Error(`No workspace state came for thread ${threadId}`)
+    return held
+  }
+  // The resource keeps an equal value's object, so that is the one to know the version of
+  const state = held && KEEP_EQUAL.same(held, change.state) ? held : change.state
+  versions.set(state, change.version)
+  return state
+}
+
+/** A signal that aborts once all of `signals` did. */
+function abortedWithAll(signals: AbortSignal[]): AbortSignal {
+  const controller = new AbortController()
+  const abortWithLast = () => { if (signals.every((signal) => signal.aborted)) controller.abort() }
+  signals.forEach((signal) => signal.addEventListener("abort", abortWithLast, { once: true }))
+  return controller.signal
+}
 
 /** The ids of the threads whose workspace holds work not merged yet, also once its worktree was released. */
 export const unmergedThreadsResource = createResource<string[]>(
@@ -53,48 +108,61 @@ export async function holdsUnmergedWork(threadId: string): Promise<boolean> {
   return threadIds?.includes(threadId) ?? false
 }
 
-/** The wait before the next read of `state` (undefined: not read yet), null when nothing can change without the user acting. */
-function pollDelayMs(state: ThreadWorkspaceState | undefined): number | null {
-  if (!state) return SLOW_POLL_MS
-  const { workspace } = state
-  if (!workspace) return null
-  if (workspace.full_run?.state === "running" || workspace.review_rounds.some((round) => round.is_summarizing)) return FAST_POLL_MS
-  // The thread's next message replaces an ended workspace
-  if (workspace.state === "landed" || workspace.state === "released") return SLOW_POLL_MS
+const BEAT_MS = 2_000
+const BEATS_PER_SLOW_READ = 5
+
+/** Whether something is under way in the thread's work that ends without the user acting. */
+function isUnderWay({ workspace, preview }: ThreadWorkspaceState): boolean {
+  if (!workspace) return false
+  if (workspace.full_run?.state === "running" || workspace.review_rounds.some((round) => round.is_summarizing)) return true
+  if (workspace.state === "landed" || workspace.state === "released") return false
   const isActionUnderWay = workspace.state === "landing" || workspace.state === "reviewing" || workspace.follow_up !== null
-  const isUnderWay = isActionUnderWay || state.preview?.state === "starting"
-  return isUnderWay ? FAST_POLL_MS : SLOW_POLL_MS
+  return isActionUnderWay || preview?.state === "starting"
 }
 
 interface Poll {
   watchers: number
-  stop: () => void
+  unsubscribe: () => void
 }
 
 const polls = new Map<string, Poll>()
+let beatTimer: ReturnType<typeof setInterval> | undefined
+let beatCount = 0
+
+/** Read the watched threads due now: one with something under way on each beat, the others on every slow one. */
+function readDueThreads(): void {
+  beatCount += 1
+  const isSlowBeat = beatCount % BEATS_PER_SLOW_READ === 0
+  for (const threadId of polls.keys()) {
+    const resource = threadWorkspaceResource(threadId)
+    const state = resource.get()
+    // Only the user acting gives a thread a workspace, but the next message replaces an ended one
+    const canChange = state === undefined || state.workspace !== null
+    const isDue = canChange && (isSlowBeat || (state !== undefined && isUnderWay(state)))
+    if (isDue) resource.reread()
+  }
+}
 
 function startPoll(threadId: string): Poll {
-  const resource = threadWorkspaceResource(threadId)
-  let timer: ReturnType<typeof setTimeout> | undefined
-  // Schedules the next read by itself, as an unchanged answer notifies nobody
-  const readAgain = () => {
-    resource.reread()
-    scheduleNextRead()
+  if (polls.size === 0) {
+    beatCount = 0
+    beatTimer = setInterval(readDueThreads, BEAT_MS)
   }
-  const scheduleNextRead = () => {
-    clearTimeout(timer)
-    const delayMs = pollDelayMs(resource.get())
-    timer = delayMs === null ? undefined : setTimeout(readAgain, delayMs)
-  }
-  const unsubscribe = resource.subscribe(scheduleNextRead)
-  scheduleNextRead()
-  return { watchers: 0, stop: () => { clearTimeout(timer); unsubscribe() } }
+  // Subscribed, because `invalidate` forgets a value without a subscriber
+  const poll = { watchers: 0, unsubscribe: threadWorkspaceResource(threadId).subscribe(() => {}) }
+  polls.set(threadId, poll)
+  return poll
+}
+
+function stopPoll(threadId: string, poll: Poll): void {
+  poll.unsubscribe()
+  polls.delete(threadId)
+  if (polls.size === 0) clearInterval(beatTimer)
 }
 
 /** Read the thread's workspace, then poll it while at least one caller watches it; the returned function ends this caller's watch. */
 export function watchThreadWorkspace(threadId: string): () => void {
   const poll = polls.get(threadId) ?? startPoll(threadId)
-  polls.set(threadId, poll)
   poll.watchers += 1
   const resource = threadWorkspaceResource(threadId)
   // A workspace may have been created after a read under way began, and the poll rests once that answers none
@@ -105,8 +173,6 @@ export function watchThreadWorkspace(threadId: string): () => void {
     if (!isWatching) return
     isWatching = false
     poll.watchers -= 1
-    if (poll.watchers > 0) return
-    poll.stop()
-    polls.delete(threadId)
+    if (poll.watchers === 0) stopPoll(threadId, poll)
   }
 }

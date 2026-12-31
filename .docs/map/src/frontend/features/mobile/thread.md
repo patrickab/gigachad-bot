@@ -1,10 +1,10 @@
 # `src/frontend/features/mobile/thread`
 
-One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises.
+One agent session on the phone: its live conversation, worktree changes, factory work and subagents.
 
-The phone's thread page shows the session as one screen whose views are the chat, the changes and the factory work, the latter two for a session that has them; widgets, files and the app preview the session shows open above it. The chat sheet of a workbench document shows the conversation alone, and the phone's saved chats reuse its message and tool call pieces. Thread state and actions and the list of waiting messages are the ones shared with the desktop; the transcript, the notices, the request cards and the message field are the phone's own, built for touch and for transcripts of thousands of items.
+The phone's thread page shows the session as one screen whose views are the chat, the changes, the factory work and the subagents, the last three for a session that has them; widgets, files and the app preview the session shows open above it, as does an image of the transcript in full screen. Parts serve other phone screens too: the chat sheet of a workbench document shows the conversation, the factory's task screen draws transcripts with the same list, and saved chats reuse the message and tool call pieces. Thread state and actions, the list of waiting messages and the session's briefing cards are shared with the desktop; the transcript, the notices, the request cards and the message field are the phone's own, built for touch and for transcripts of thousands of items.
 
-A sent message starts a turn, steers the running one or is queued as a follow-up; the engine holds what the agent has not read yet, and the user can change it until the engine hands it to the agent. Messages an outdated engine refused are held in the browser, in a store shared per thread; once sending a held message has failed, newer messages are held behind it until it goes out. Stop puts waiting messages back into the draft, their images included. The thread's short-lived notices, such as why a queued follow-up could not start, stand above the message field. The transcript alone redraws as text streams in; the parts around it follow single fields of the thread, such as status, model, connection, notices, waiting messages and the open question.
+A sent message starts a turn, steers the running one or is queued as a follow-up; the engine holds what the agent has not read yet, and the user can change it until the engine hands it to the agent. Messages an outdated engine refused are held in the browser, in a store shared per thread; once sending a held message has failed, newer messages are held behind it until it goes out. Stop puts waiting messages back into the draft, their images included. The thread's short-lived notices and its briefing stand above the message field. The transcript alone redraws as text streams in; the parts around it follow single fields of the thread, such as status, model, connection, notices and waiting messages. The transcript first paints the newest rows that fill the screen and draws the rows above them right after (`TranscriptList.tsx`).
 
 ## Parent
 
@@ -41,6 +41,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 - [`src/frontend/features/mobile/review/`](review.md)
 - [`src/frontend/features/mobile/sessions/`](sessions.md)
 - [`src/frontend/features/pi/`](../pi.md)
+- [`src/frontend/features/pi/session-page/`](../pi/session-page.md)
 - [`src/frontend/features/sign-in/`](../sign-in.md)
 - [`src/frontend/features/threads/`](../threads.md)
 - [`src/frontend/hooks/`](../../hooks.md)
@@ -69,7 +70,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | [`ThreadModelPicker`](thread/ThreadModelPicker.tsx.md#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-44` |
 | [`ThreadScreen`](thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:52-122` |
 | [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:163-180` |
-| [`TranscriptItems`](thread/TranscriptList.tsx.md#interface-TranscriptItems) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:47-178` |
+| [`TranscriptItems`](thread/TranscriptList.tsx.md#interface-TranscriptItems) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:56-219` |
 | [`UserMessage`](thread/transcriptParts.tsx.md#interface-UserMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:44-60` |
 | [`useDropLeftoverViewerEntry`](thread/ImageViewer.tsx.md#interface-useDropLeftoverViewerEntry) | function | ×1 | ×1 | A reload loses the view but keeps its entry, on which the first Back would seem to do nothing: drops it. | `src/frontend/features/mobile/thread/ImageViewer.tsx:70-77` |
 
@@ -115,7 +116,7 @@ export function ThreadScreen({ threadId }: { threadId: string })
 export function ToolCallRow({ name, input, output, shortened, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps)
 ```
 
-**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:47-178` · function · ×1 files · ×1 uses
+**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:56-219` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps)

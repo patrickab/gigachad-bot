@@ -41,6 +41,13 @@ class FileContents(NamedTuple):
     working: str
 
 
+class Checkout(NamedTuple):
+    """The top of a work tree and its HEAD commit, empty before the first commit."""
+
+    top: Path
+    head: str
+
+
 class _StatusEntry(NamedTuple):
     """One entry of `git status`, its paths relative to the repository's top."""
 
@@ -84,6 +91,20 @@ def _parse_porcelain(output: str) -> list[_StatusEntry]:
 
 def _relative_to(directory: Path, path: Path) -> str:
     return (path.relative_to(directory) if path.is_relative_to(directory) else path).as_posix()
+
+
+def checkout_of(directory: Path) -> Checkout | None:
+    """The work tree that holds *directory*, and its HEAD commit, None outside one."""
+    try:
+        answer = run_git(directory, "rev-parse", "--show-toplevel", "--verify", "--quiet", "HEAD", check=False)
+    except (subprocess.TimeoutExpired, OSError):
+        return None
+    printed = answer.stdout.removesuffix("\n")
+    if not printed:
+        return None
+    # Without a commit git prints the top and then fails on HEAD
+    top, head = printed.rsplit("\n", 1) if answer.returncode == 0 else (printed, "")
+    return Checkout(Path(top), head)
 
 
 def changed_files(directory: Path, only: str | None = None, repository: Path | None = None) -> list[ChangedFile] | None:

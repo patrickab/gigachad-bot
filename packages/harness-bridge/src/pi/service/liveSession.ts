@@ -79,8 +79,8 @@ export type TurnListener = {
   started(): Promise<void>;
   /** Called once, before `turn.ended` is announced, which waits for it. */
   ending(): Promise<void>;
-  /** Called once, synchronously with the announcement of `turn.ended`. */
-  ended(result: TurnResult): Promise<void>;
+  /** Called once, synchronously with the announcement of `turn.ended`; `isEndStored` tells whether that is stored. */
+  ended(result: TurnResult, isEndStored: Promise<boolean>): Promise<void>;
 };
 
 type ActiveTurn = {
@@ -652,8 +652,8 @@ export class LiveSession {
     if (result.status !== "completed") this.takeFirstOutput(result.status === "interrupted" ? "cancelled" : "error");
     this.activeTurn = null;
     // No await from here to `ended`: whoever sees `turn.ended` can send at once.
-    this.appendEvent({ type: "turn.ended", turn: encodeTurnId(this.id, turn.key), result });
-    await turn.listener.ended(result);
+    const isEndStored = this.appendEvent({ type: "turn.ended", turn: encodeTurnId(this.id, turn.key), result });
+    await turn.listener.ended(result, isEndStored);
     turn.ended.resolve(result);
   }
 
@@ -673,8 +673,8 @@ export class LiveSession {
       | { type: "turn.started"; turn: TurnId }
       | { type: "turn.ended"; turn: TurnId; result: TurnResult }
       | { type: "model.request"; request: ModelRequest },
-  ): void {
-    this.api.appendEvent({ ...event, session: this.id, at: new Date().toISOString() });
+  ): Promise<boolean> {
+    return this.api.appendEvent({ ...event, session: this.id, at: new Date().toISOString() });
   }
 }
 

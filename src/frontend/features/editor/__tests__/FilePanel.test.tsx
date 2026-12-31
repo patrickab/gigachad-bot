@@ -8,7 +8,7 @@ import { DEVICE_SETTINGS, writeDeviceSetting } from "@/lib/settings/deviceSettin
 import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, useBarePanel, useOpenFile, useRevealPanelTab } from "../FilePanel"
 
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
-vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
+vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true, useReadTabActive: () => () => true }))
 
 afterEach(() => {
   vi.restoreAllMocks()

@@ -19,6 +19,7 @@ State:
 
 Facts:
 - The flat file list walks every root and sorts all paths on each call, without a cache
+- A path outside the mounts is first matched to a worktree by its `.git` file and the clone's record; only when that fails are all worktree records of every root read
 - Writes replace the file atomically and keep its CRLF line endings
 
 ## Directory
@@ -64,12 +65,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×22 | ×90 |  | `src/lib/host_files/file_roots.py:69-292` |
+| [`FileRoots`](#interface-FileRoots) | class | ×22 | ×90 |  | `src/lib/host_files/file_roots.py:69-296` |
 | [`folders_shown`](#interface-folders_shown) | function | ×1 | ×1 | The folders a tree lists: *expanded* ones and the folders directly in them, all in *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:55-66` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:69-292` · class · ×22 files · ×90 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:69-296` · class · ×22 files · ×90 uses
 
 ```python
 class FileRoots

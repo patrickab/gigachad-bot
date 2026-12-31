@@ -7,6 +7,7 @@ A user can ask something on the side while an agent works. Each question forks t
 Consumes:
 - The backend's side-question forks, which no thread list shows
 - The live transcript of every fork
+- Whether the view's reads are due: in a view held back until its first paint the read of the existing side questions waits
 
 Provides:
 - A handler for `/btw <question>` and its images that ignores any other text and rejects when the question did not reach its fork
@@ -33,6 +34,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/contexts/FirstPaintContext.tsx`](../../contexts/FirstPaintContext.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](BtwPanel.tsx.md)
 - [`src/frontend/features/pi/btw.ts`](btw.ts.md)
@@ -48,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSideQuestion`](#interface-useThreadSideQuestion) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:45-119` |
-| [`ThreadSideQuestion`](#interface-ThreadSideQuestion) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:16-21` |
+| [`useThreadSideQuestion`](#interface-useThreadSideQuestion) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:46-122` |
+| [`ThreadSideQuestion`](#interface-ThreadSideQuestion) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:17-22` |
 
 <a id="interface-useThreadSideQuestion"></a>
 
-**`useThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:45-119` · function · ×1 files · ×1 uses
+**`useThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:46-122` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadSideQuestion(threadId: string): ThreadSideQuestion
@@ -61,7 +63,7 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion
 
 <a id="interface-ThreadSideQuestion"></a>
 
-**`ThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:16-21` · interface · ×0 files · ×0 uses
+**`ThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:17-22` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadSideQuestion

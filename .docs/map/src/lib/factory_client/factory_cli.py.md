@@ -33,6 +33,7 @@ Facts:
 - [`perf/factory_export.py`](../../../perf/factory_export.py.md)
 - [`perf/session_cleanup.py`](../../../perf/session_cleanup.py.md)
 - [`src/backend/routes/factory.py`](../../backend/routes/factory.py.md)
+- [`src/backend/routes/thread_workspace.py`](../../backend/routes/thread_workspace.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/lib/factory_client/factory_workspaces.py`](factory_workspaces.py.md)
 - [`src/lib/factory_client/mounted_repositories.py`](mounted_repositories.py.md)
@@ -47,8 +48,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](#interface-FactoryCallError) | class | ×7 | ×12 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
-| [`FactoryCliMissing`](#interface-FactoryCliMissing) | class | ×6 | ×8 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
+| [`FactoryCallError`](#interface-FactoryCallError) | class | ×8 | ×13 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
+| [`FactoryCliMissing`](#interface-FactoryCliMissing) | class | ×7 | ×9 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
 | [`factory_call`](#interface-factory_call) | function | ×3 | ×5 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
 | [`factory_actions`](#interface-factory_actions) | function | ×2 | ×2 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:95-100` |
 | [`validated`](#interface-validated) | function | ×1 | ×1 | The factory's *answer* as *model*. | `src/lib/factory_client/factory_cli.py:52-57` |
@@ -61,7 +62,7 @@ Facts:
 
 <a id="interface-FactoryCallError"></a>
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×7 files · ×12 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×8 files · ×13 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -73,7 +74,7 @@ The factory refused an action or gave no answer.
 
 <a id="interface-FactoryCliMissing"></a>
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×6 files · ×8 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×7 files · ×9 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)

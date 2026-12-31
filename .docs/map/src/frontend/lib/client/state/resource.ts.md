@@ -54,8 +54,8 @@ Facts:
 | [`resourceFamily`](#interface-resourceFamily) | function | ×6 | ×12 | Share `read`'s result per key, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:191-205` |
 | [`Resource`](#interface-Resource) | interface | ×4 | ×12 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:4-19` |
 | [`onResourcesReset`](#interface-onResourcesReset) | function | ×4 | ×4 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:228-230` |
+| [`ResourceFamily`](#interface-ResourceFamily) | interface | ×2 | ×6 | One resource per key, created on first use. | `src/frontend/lib/client/state/resource.ts:184-188` |
 | [`HUNG_REQUEST_MS`](#interface-HUNG_REQUEST_MS) | constant | ×1 | ×1 | How long a request may go unanswered before it counts as hanging on a dead connection. | `src/frontend/lib/client/state/resource.ts:42` |
-| [`ResourceFamily`](#interface-ResourceFamily) | interface | ×1 | ×5 | One resource per key, created on first use. | `src/frontend/lib/client/state/resource.ts:184-188` |
 | [`resetResources`](#interface-resetResources) | function | ×1 | ×1 | Forget every value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:233-236` |
 | [`retryWhenStale`](#interface-retryWhenStale) | function | ×1 | ×1 | Run `read` once at the next `revalidateStale`, unless `signal` aborted by then. | `src/frontend/lib/client/state/resource.ts:220-225` |
 | [`revalidateStale`](#interface-revalidateStale) | function | ×1 | ×1 | Read every resource again whose latest re-read failed, and run what `retryWhenStale` holds. | `src/frontend/lib/client/state/resource.ts:215-217` |
@@ -117,6 +117,16 @@ export function onResourcesReset(forget: () => void): void
 
 Run `forget` with every `resetResources`, for state kept beside a resource.
 
+<a id="interface-ResourceFamily"></a>
+
+**`ResourceFamily`** · `src/frontend/lib/client/state/resource.ts:184-188` · interface · ×2 files · ×6 uses
+
+```ts
+export interface ResourceFamily<T>
+```
+
+One resource per key, created on first use.
+
 <a id="interface-HUNG_REQUEST_MS"></a>
 
 **`HUNG_REQUEST_MS`** · `src/frontend/lib/client/state/resource.ts:42` · constant · ×1 files · ×1 uses
@@ -126,16 +136,6 @@ export const HUNG_REQUEST_MS
 ```
 
 How long a request may go unanswered before it counts as hanging on a dead connection.
-
-<a id="interface-ResourceFamily"></a>
-
-**`ResourceFamily`** · `src/frontend/lib/client/state/resource.ts:184-188` · interface · ×1 files · ×5 uses
-
-```ts
-export interface ResourceFamily<T>
-```
-
-One resource per key, created on first use.
 
 <a id="interface-resetResources"></a>
 

@@ -29,6 +29,7 @@ Facts:
 - [`src/lib/content/attachment_materialize.py`](../content/attachment_materialize.py.md)
 - [`src/lib/content/attachments.py`](../content/attachments.py.md)
 - [`src/lib/content/extract_queue.py`](../content/extract_queue.py.md)
+- [`src/lib/factory_client/plan_starts.py`](../factory_client/plan_starts.py.md)
 - [`src/lib/host_files/disk_files.py`](../host_files/disk_files.py.md)
 - [`src/lib/host_files/latex.py`](../host_files/latex.py.md)
 - [`src/lib/machine_sync/claude_accounts.py`](../machine_sync/claude_accounts.py.md)

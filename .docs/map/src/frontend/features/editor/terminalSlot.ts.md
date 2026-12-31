@@ -44,14 +44,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TerminalHandle`](#interface-TerminalHandle) | interface | ×4 | ×6 | A running terminal whose host element survives React remounts. | `src/frontend/features/editor/terminalSlot.ts:17-24` |
+| [`TerminalHandle`](#interface-TerminalHandle) | interface | ×4 | ×5 | A running terminal whose host element survives React remounts. | `src/frontend/features/editor/terminalSlot.ts:17-24` |
 | [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×2 | ×2 | Close code of a session the account may not open. | `src/frontend/features/editor/terminalSlot.ts:14` |
 | [`openWhenVisible`](#interface-openWhenVisible) | function | ×2 | ×2 | Open `xterm` in `host` if that is visible: "opened" on the call that opened it, "open" after. | `src/frontend/features/editor/terminalSlot.ts:27-41` |
 | [`useTerminalSlot`](#interface-useTerminalSlot) | function | ×2 | ×2 | Show `terminal` in the returned slot and focus it. Keys stop at the slot, so app shortcuts never steal them. It refits… | `src/frontend/features/editor/terminalSlot.ts:44-78` |
 
 <a id="interface-TerminalHandle"></a>
 
-**`TerminalHandle`** · `src/frontend/features/editor/terminalSlot.ts:17-24` · interface · ×4 files · ×6 uses
+**`TerminalHandle`** · `src/frontend/features/editor/terminalSlot.ts:17-24` · interface · ×4 files · ×5 uses
 
 ```ts
 export interface TerminalHandle

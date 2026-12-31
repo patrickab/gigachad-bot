@@ -174,6 +174,27 @@ describe("FactoryBrainstorm overview", () => {
     expect(within(specifications).getByText("Must")).toBeInTheDocument()
   })
 
+  it("shows the whole tree of a landed plan once opened, and its new state after a changed answer", async () => {
+    await renderBrainstorm()
+    fireEvent.click(sectionToggle("Landed"))
+    fireEvent.click(within(card("lean-3")).getByRole("button", { name: "Expand lean-3" }))
+    const specificationTitles = () => within(card("lean-3")).getAllByRole("link").map((link) => link.textContent)
+    expect(specificationTitles()).toEqual(["Typed store", "Map pages"])
+
+    const { logs, graph } = BRAINSTORM
+    const added = specification("sL3", "lean-3", { title: "Late addition" })
+    const changed: Brainstorm = {
+      ...BRAINSTORM,
+      logs: { ...logs, specification: { ...logs.specification, items: [...logs.specification.items, added] } },
+      graph: { ...graph, nodes: [...graph.nodes, graphNode("specification", "sL3", [], { status: "landed" })] },
+    }
+    api.callFactory.mockImplementation(async () => changed)
+    await act(async () => notices.listeners.forEach((listener) => { void listener() }))
+
+    await waitFor(() => expect(specificationTitles()).toEqual(["Typed store", "Map pages", "Late addition"]))
+    expect(within(card("lean-3")).getByText("3/3 landed")).toBeInTheDocument()
+  })
+
   it("marks a done specification", async () => {
     await renderBrainstorm()
     fireEvent.click(sectionToggle("Landed"))

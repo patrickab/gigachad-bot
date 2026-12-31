@@ -1,11 +1,16 @@
+// Escape goes to the one layer on top: of its key scope, and of the tab in front.
 import type { ReactNode } from "react"
 import { render, renderHook } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { KeyScope } from "@/contexts/KeyScope"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
+import { TabProvider, type Tab, type TabActions } from "@/contexts/TabContext"
 import { useEscapeLayer, useEscapeWithin } from "@/hooks/useEscapeLayer"
 
 const pressEscape = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+
+function InTab({ isActive, children }: { isActive: boolean; children: ReactNode }) {
+  return <TabProvider tab={{} as Tab} isActive={isActive} actions={{} as TabActions}>{children}</TabProvider>
+}
 
 describe("useEscapeLayer", () => {
   it("never gives an Escape pressed in a key scope to a layer outside it, not even one activated later", () => {
@@ -116,8 +121,7 @@ describe("useEscapeLayer", () => {
       useEscapeLayer(closeWindow)
       return isEditing && <Form />
     }
-    const tab = (isActive: boolean, isEditing: boolean) =>
-      <TabContext.Provider value={{ isActive } as TabContextValue}><Window isEditing={isEditing} /></TabContext.Provider>
+    const tab = (isActive: boolean, isEditing: boolean) => <InTab isActive={isActive}><Window isEditing={isEditing} /></InTab>
     const { rerender } = render(tab(true, false))
     for (const isActive of [true, false, true]) rerender(tab(isActive, true))
 
@@ -126,19 +130,27 @@ describe("useEscapeLayer", () => {
     expect(closeWindow).not.toHaveBeenCalled()
   })
 
-  it("gives Escape to the visible tab only, so a layer in a hidden tab stays out of the way", () => {
-    const visibleClose = vi.fn()
-    const hiddenClose = vi.fn()
-    const inTab = (isActive: boolean) => function TabWrapper({ children }: { children: ReactNode }) {
-      return <TabContext.Provider value={{ isActive } as TabContextValue}>{children}</TabContext.Provider>
+  it("gives Escape to the tab in front only, also after a switch of tabs", () => {
+    const closeFirst = vi.fn()
+    const closeSecond = vi.fn()
+    function Layer({ close }: { close: () => void }) {
+      useEscapeLayer(close)
+      return null
     }
-    const visible = renderHook(() => useEscapeLayer(visibleClose), { wrapper: inTab(true) })
-    const hidden = renderHook(() => useEscapeLayer(hiddenClose), { wrapper: inTab(false) })
+    const tabs = (front: "first" | "second") => <>
+      <InTab isActive={front === "first"}><Layer close={closeFirst} /></InTab>
+      <InTab isActive={front === "second"}><Layer close={closeSecond} /></InTab>
+    </>
+    const calls = () => [closeFirst.mock.calls.length, closeSecond.mock.calls.length]
+    const { rerender } = render(tabs("first"))
 
     pressEscape()
-    expect(visibleClose).toHaveBeenCalledOnce()
-    expect(hiddenClose).not.toHaveBeenCalled()
-    visible.unmount()
-    hidden.unmount()
+    expect(calls()).toEqual([1, 0])
+    rerender(tabs("second"))
+    pressEscape()
+    expect(calls()).toEqual([1, 1])
+    rerender(tabs("first"))
+    pressEscape()
+    expect(calls()).toEqual([2, 1])
   })
 })

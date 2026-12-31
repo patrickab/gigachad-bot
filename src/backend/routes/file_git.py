@@ -101,10 +101,11 @@ def list_changed_files(
 ) -> DiffStatusResponse:
     """Files at or below *root* that differ from HEAD. `counts=false` leaves out line counts and stamps."""
     directory = _git_directory(root, roots)
-    files = git_diff.changed_files(directory)
-    if files is None:
+    checkout = git_diff.checkout_of(directory)
+    if checkout is None:
         return DiffStatusResponse(is_git_repository=False, files=[])
-    head = git_diff.head_commit(directory) if counts else ""
+    head = checkout.head
+    files = git_diff.changed_files(directory, repository=checkout.top) or []
     line_counts = git_diff.line_counts(directory, files, head) if counts else {}
     changed: list[DiffFile] = []
     for file in files:
@@ -145,19 +146,19 @@ def list_worktrees(
     if not git_worktree.is_clone(repository):
         return WorktreeListResponse(is_clone=False)
     with http_errors(*_GIT_REFUSALS):
-        known = git_worktree.branches(repository)
-        default = git_worktree.default_branch(repository)
-        base = git_worktree.default_base_branch(known, default)
-        compared = git_worktree.local_branch(repository, base)
+        overview = git_worktree.overview(repository)
         selected_or_mounted = {checkout, *roots.roots()}
         entries = []
-        for worktree in git_worktree.list_worktrees(repository):
+        for worktree in overview.worktrees:
             entry = WorktreeEntry(path=worktree.path, branch=worktree.branch, is_main=worktree.is_main)
-            is_shown = worktree.is_main or worktree.branch == default or worktree.path in selected_or_mounted
+            is_shown = worktree.is_main or worktree.branch == overview.default_branch or worktree.path in selected_or_mounted
             if is_shown:
-                entry = entry.model_copy(update=vars(git_worktree.status(Path(worktree.path), compared)))
+                entry = entry.model_copy(update=vars(git_worktree.status(Path(worktree.path), overview.compared_base)))
             entries.append(entry)
-        return WorktreeListResponse(is_clone=True, default_base=base, default_branch=default, branches=known, worktrees=entries)
+        return WorktreeListResponse(
+            is_clone=True, default_base=overview.default_base, default_branch=overview.default_branch,
+            branches=overview.branches, worktrees=entries,
+        )
 
 
 @router.post("/worktrees", response_model=RootFile)

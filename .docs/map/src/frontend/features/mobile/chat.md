@@ -42,6 +42,7 @@ Chats here are plain question and answer with a model, apart from the phone's ag
 
 - [`src/frontend/app/m/chat/`](../../app/m/chat.md)
 - [`src/frontend/features/mobile/new/`](new.md)
+- [`src/frontend/features/mobile/sessions/`](sessions.md)
 
 ## Interfaces
 
@@ -50,6 +51,7 @@ Chats here are plain question and answer with a model, apart from the phone's ag
 | [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:123-172` |
 | [`ChatModelPicker`](chat/ChatModelPicker.tsx.md#interface-ChatModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:13-23` |
 | [`beginChat`](chat/newChat.ts.md#interface-beginChat) | function | ×1 | ×1 | Resolves the history file of the new chat. | `src/frontend/features/mobile/chat/newChat.ts:20-30` |
+| [`chatDraftKey`](chat/newChat.ts.md#interface-chatDraftKey) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/chat/newChat.ts:9` |
 | [`chatTitleOf`](chat/newChat.ts.md#interface-chatTitleOf) | function | ×1 | ×1 | The first line of the chat's first message, cut at a word. | `src/frontend/features/mobile/chat/newChat.ts:12-17` |
 | [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:73-199` |
 
@@ -76,6 +78,12 @@ export async function beginChat(first: DraftMessage, model: string, projectSlug:
 ```
 
 Resolves the history file of the new chat.
+
+**`chatDraftKey`** · `src/frontend/features/mobile/chat/newChat.ts:9` · constant · ×1 files · ×1 uses
+
+```ts
+export const chatDraftKey
+```
 
 **`chatTitleOf`** · `src/frontend/features/mobile/chat/newChat.ts:12-17` · function · ×1 files · ×1 uses
 

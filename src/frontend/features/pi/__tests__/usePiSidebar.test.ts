@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import { threadSummary } from "@/__tests__/threadFixtures"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
-import { threadItem, type WorkspaceItem } from "@/contexts/TabContext"
+import { threadItem, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { isInside } from "@/lib/paths"
 import { piSessionRepository } from "@/features/threads/sessionCheckouts"
@@ -12,11 +12,8 @@ import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
 import { shownOverviews, showOverview } from "../session-page/shownOverviews"
 import { unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
 
-vi.mock("@/contexts/TabContext", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/contexts/TabContext")>(),
-  useTab: () => ({ tab: { workspaceItem: front.item }, dropItem: () => { front.item = null } }),
-}))
-const front = vi.hoisted(() => ({ item: null as WorkspaceItem | null }))
+const front = { item: null as WorkspaceItem | null }
+const readFront = () => ({ tab: { workspaceItem: front.item } as Tab, dropItem: () => { front.item = null } })
 const backend = vi.hoisted(() => ({
   threads: [] as ThreadSummary[],
   repositories: [] as PiRepository[],
@@ -65,7 +62,7 @@ describe("deleting a session from the sidebar", () => {
     backend.repositories = repositories
     backend.threads = [shown, other]
     front.item = threadItem(shown, null)
-    const { result, rerender } = renderHook(() => usePiSidebar({}))
+    const { result, rerender } = renderHook(() => usePiSidebar({ readFront }))
     const sessions = () => result.current.directoryCode("/git/proj", "proj", null).children ?? []
     await waitFor(() => expect(sessions()).toHaveLength(2))
     const remove = (label: string) => act(async () => { sessions().find((item) => item.label === label)!.onDelete!() })
@@ -110,7 +107,7 @@ it("a press on the session in front leaves its overview, one on another session 
   front.item = threadItem(backend.threads[0]!, null)
   showOverview("shown")
   const onOpen = vi.fn()
-  const { result } = renderHook(() => usePiSidebar({ onOpen }))
+  const { result } = renderHook(() => usePiSidebar({ readFront, onOpen }))
   const sessions = () => result.current.directoryCode("/git/proj", "proj", null).children ?? []
   await waitFor(() => expect(sessions()).toHaveLength(2))
   const press = (label: string) => act(async () => { sessions().find((item) => item.label === label)!.onSelect!() })
@@ -137,7 +134,7 @@ describe("Pi sidebar grouping", () => {
       thread("fork", "/git/proj", { parentThreadId: "parent" }),
       thread("orphan", "/git/proj", { parentThreadId: "gone", updatedAt: "2026-01-03T00:00:00Z" }),
     ]
-    const { result } = renderHook(() => usePiSidebar({}))
+    const { result } = renderHook(() => usePiSidebar({ readFront }))
     const childrenOf = () => result.current.directoryCode("/git/proj", "proj", null).children ?? []
     await waitFor(() => expect(childrenOf()).toHaveLength(2))
     const tree = (items: FileTreeItem<string>[]): unknown[] => items.map((item) => [item.label, tree(item.children ?? [])])
@@ -147,7 +144,7 @@ describe("Pi sidebar grouping", () => {
   it("leaves archived sessions out of the Sessions folders", async () => {
     backend.repositories = repositories
     backend.threads = [thread("kept", "/git/proj"), thread("gone", "/git/proj", { archived: true })]
-    const { result } = renderHook(() => usePiSidebar({}))
+    const { result } = renderHook(() => usePiSidebar({ readFront }))
     const labels = () => result.current.directoryCode("/git/proj", "proj", null).children?.map((item) => item.label)
     await waitFor(() => expect(labels()).toContain("kept"))
     expect(labels()).toEqual(["kept"])
@@ -157,7 +154,7 @@ describe("Pi sidebar grouping", () => {
     backend.repositories = repositories
     backend.threads = Array.from({ length: 50 }, (_, index) => thread(`s${index}`, `/git/proj/${"abcd"[index % 4]}`))
     const directories = ["/git/proj", "/git/proj/a", "/git/proj/b", "/git/proj/c", "/git/proj/d"]
-    const { result } = renderHook(() => usePiSidebar({}))
+    const { result } = renderHook(() => usePiSidebar({ readFront }))
     await waitFor(() => expect(result.current.directoryCode("/git/proj", "proj", null).children).toHaveLength(50))
     vi.mocked(isInside).mockClear()
     backend.threads = Array.from({ length: 50 }, (_, index) => thread(`r${index}`, `/git/proj/${"abcd"[index % 4]}`))

@@ -4,7 +4,8 @@
 
 import { useEffect, useState } from "react"
 import { Bot, ChevronDown } from "lucide-react"
-import { listRootFiles, loadTexProject, prepareWorkbench } from "@/lib/client"
+import { fileRootTree, loadTexProject, prepareWorkbench } from "@/lib/client"
+import { isFolderNode, type FileTreeNode } from "@/lib/domain/files"
 import type { LatexIssue, TexProject } from "@/lib/domain/latex"
 import { workbenchKindOf } from "@/lib/domain/workbench"
 import { baseName, isInside, PATH_COLLATOR, relativeIn } from "@/lib/paths"
@@ -12,6 +13,7 @@ import { errorMessage } from "@/lib/utils"
 import { fileLead, projectLead } from "@/lib/workbenchLead"
 import { useLatexBuild } from "@/hooks/useLatexBuild"
 import { useLoaded } from "@/hooks/useLoaded"
+import { preloadPdfViewer } from "@/components/content/LazyPdfViewer"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { MobileScreen } from "../MobileScreen"
 import { MarkdownFileView, PdfFileView } from "../files"
@@ -27,9 +29,16 @@ interface DocumentChatTarget {
 
 type DocumentView = "read" | "source"
 
+function filePathsIn(nodes: readonly FileTreeNode[]): string[] {
+  return nodes.flatMap((node) => isFolderNode(node) ? filePathsIn(node.children ?? []) : [node.path])
+}
+
 async function listLatexSources(folder: string): Promise<string[]> {
-  const { files } = await listRootFiles()
-  return files.map((file) => file.path).filter((path) => isInside(path, folder) && workbenchKindOf(path) === "latex").sort(PATH_COLLATOR.compare)
+  // Lists only `folder` completely: listing every mounted file takes seconds
+  const { tree } = await fileRootTree({ whole: [folder] })
+  // Nested mounts list a file once each
+  const paths = [...new Set(filePathsIn(tree))]
+  return paths.filter((path) => isInside(path, folder) && workbenchKindOf(path) === "latex").sort(PATH_COLLATOR.compare)
 }
 
 /** `listedPath` is a stored key or a disk path. */
@@ -38,6 +47,9 @@ export function DocumentScreen({ listedPath }: { listedPath: string }) {
   const diskPath = prepared.value?.path ?? null
   const kind = diskPath ? workbenchKindOf(diskPath) : null
   const project = useLoaded(kind === "latex" ? diskPath : null, loadTexProject)
+  // Ahead of prepare and build, after which the PDF would else wait for the viewer's code
+  const isLatexListed = workbenchKindOf(listedPath) === "latex"
+  useEffect(() => { if (isLatexListed) preloadPdfViewer() }, [isLatexListed])
   const [isChatOpen, setChatOpen] = useState(false)
   const [hasChatOpened, setChatOpened] = useState(false)
 

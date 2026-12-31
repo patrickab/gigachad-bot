@@ -47,7 +47,8 @@ PRODUCTION_UNITS = {
 @pytest.mark.parametrize("unit_file", UNIT_FILES, ids=lambda unit_file: unit_file.name)
 def test_every_port_and_address_equals_its_entry(unit_file: Path):
     lines = unit_file.read_text(encoding="utf-8").splitlines()
-    directives = "\n".join(line for line in lines if not line.startswith("#"))
+    # A CPU weight is a number of its own, not a port
+    directives = "\n".join(line for line in lines if not line.startswith(("#", "CPUWeight=")))
 
     for text in ADDRESS_TEXTS.get(unit_file.name, []):
         assert text in directives
@@ -141,6 +142,21 @@ def run_backend_launcher(checkout: Path) -> subprocess.CompletedProcess[str]:
         POSTGRES_PASSWORD_DEV="unused",
     )
     return run_script(checkout / "run-backend.sh", environment, "--prod", timeout=30)
+
+
+@pytest.mark.parametrize("is_running", [True, False], ids=["already running", "not running"])
+def test_backend_launcher_brings_postgres_up_and_stops_only_the_one_it_started(tmp_path: Path, *, is_running: bool):
+    checkout = checkout_with_backend_launcher(tmp_path, "exit 0")
+    docker_calls = tmp_path / "docker-calls"
+    running_services = "postgres" if is_running else ""
+    docker = f'echo "$*" >>"{docker_calls}"; [[ $* != *" ps "* ]] || echo {running_services}\n'
+    fake_command(checkout / ".venv/bin", "docker", docker)
+
+    run_backend_launcher(checkout)
+
+    commands = [call.split("--project-name gigachad-prod ")[1] for call in docker_calls.read_text().splitlines()]
+    assert "up --detach --wait postgres" in commands
+    assert ("stop postgres" in commands) != is_running
 
 
 @pytest.mark.parametrize("is_during_startup", [True, False], ids=["during startup", "after the backend started"])

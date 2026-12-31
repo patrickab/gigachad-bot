@@ -58,6 +58,7 @@ Facts:
 - [`src/frontend/lib/client/state/documentChanges.ts`](documentChanges.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](factoryReads.ts.md)
 - [`src/frontend/lib/client/state/sessionRows.ts`](sessionRows.ts.md)
+- [`src/frontend/lib/client/state/threadChanges.ts`](threadChanges.ts.md)
 - [`src/frontend/lib/client/state/threadWorkspace.ts`](threadWorkspace.ts.md)
 
 ## Interfaces
@@ -70,7 +71,7 @@ Facts:
 | [`notesResource`](#interface-notesResource) | constant | ×4 | ×5 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:125` |
 | [`rootTreeKey`](#interface-rootTreeKey) | constant | ×4 | ×6 | The key of `rootTreeResource`; the same folders in another order are the same key. | `src/frontend/lib/client/state/resources.ts:142-143` |
 | [`rootTreeResource`](#interface-rootTreeResource) | constant | ×4 | ×6 | The file mounts' tree by `rootTreeKey`. A folder without `children` is not listed yet: its key names it once it is… | `src/frontend/lib/client/state/resources.ts:146` |
-| [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×3 | ×7 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:23` |
+| [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×3 | ×8 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:23` |
 | [`agentsResource`](#interface-agentsResource) | constant | ×3 | ×3 | The agents a new thread can start with, whose files the owner edits outside the app. | `src/frontend/lib/client/state/resources.ts:77` |
 | [`architectureResource`](#interface-architectureResource) | constant | ×3 | ×8 | A project's architecture workspace by slug, read after the change feed holds its head so a racing change still arrives. | `src/frontend/lib/client/state/resources.ts:161-164` |
 | [`claudeApiKeysResource`](#interface-claudeApiKeysResource) | constant | ×3 | ×5 | The API credits of the Claude accounts, spent once all subscriptions are used up. Host-access logins only. | `src/frontend/lib/client/state/resources.ts:112` |
@@ -85,7 +86,7 @@ Facts:
 | [`refreshProjectDocuments`](#interface-refreshProjectDocuments) | function | ×2 | ×11 | Read project `scope`'s documents again (the loose notes for ""), with all documents, after a file was added to it. | `src/frontend/lib/client/state/resources.ts:173-175` |
 | [`refreshProviderUsage`](#interface-refreshProviderUsage) | function | ×2 | ×3 | Read usage past the server's cache into `providerUsageResource`. | `src/frontend/lib/client/state/resources.ts:115-117` |
 | [`refreshRootTree`](#interface-refreshRootTree) | function | ×2 | ×3 | Read the file mount tree again, after this device mounted, unmounted or changed files on disk. | `src/frontend/lib/client/state/resources.ts:192-194` |
-| [`revalidateMounts`](#interface-revalidateMounts) | function | ×2 | ×2 | Read every loaded mount tree and every mount's loaded worktrees again. | `src/frontend/lib/client/state/resources.ts:215-217` |
+| [`revalidateMounts`](#interface-revalidateMounts) | function | ×2 | ×4 | Read every loaded mount tree and every mount's loaded worktrees again. | `src/frontend/lib/client/state/resources.ts:215-217` |
 | [`chatToolsResource`](#interface-chatToolsResource) | constant | ×1 | ×1 | The names of the tools a chat may enable. | `src/frontend/lib/client/state/resources.ts:69` |
 | [`forgetProjectDocuments`](#interface-forgetProjectDocuments) | function | ×1 | ×2 | Empty project `slug`'s documents and read all documents again, once the project was deleted or renamed away. | `src/frontend/lib/client/state/resources.ts:186-189` |
 | [`historiesResource`](#interface-historiesResource) | constant | ×1 | ×2 | Every chat history file and the branch metadata of each, read together. | `src/frontend/lib/client/state/resources.ts:167-170` |
@@ -160,7 +161,7 @@ The file mounts' tree by `rootTreeKey`. A folder without `children` is not liste
 
 <a id="interface-KEEP_EQUAL"></a>
 
-**`KEEP_EQUAL`** · `src/frontend/lib/client/state/resources.ts:23` · constant · ×3 files · ×7 uses
+**`KEEP_EQUAL`** · `src/frontend/lib/client/state/resources.ts:23` · constant · ×3 files · ×8 uses
 
 ```ts
 export const KEEP_EQUAL
@@ -310,7 +311,7 @@ Read the file mount tree again, after this device mounted, unmounted or changed 
 
 <a id="interface-revalidateMounts"></a>
 
-**`revalidateMounts`** · `src/frontend/lib/client/state/resources.ts:215-217` · function · ×2 files · ×2 uses
+**`revalidateMounts`** · `src/frontend/lib/client/state/resources.ts:215-217` · function · ×2 files · ×4 uses
 
 ```ts
 export function revalidateMounts(): void

@@ -134,10 +134,10 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`LazyChangelogView`](factory/LazyFactory.ts.md#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:16-19` |
 | [`LazyFactorySurface`](factory/LazyFactory.ts.md#interface-LazyFactorySurface) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:6-9` |
 | [`OpenAgentWindow`](factory/panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 | Takes the factory's handle of the agent: `coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ... | `src/frontend/features/factory/panel/agentWindow.ts:10` |
-| [`OverviewActions`](factory/panel/BrainstormCards.tsx.md#interface-OverviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:33-41` |
+| [`OverviewActions`](factory/panel/BrainstormCards.tsx.md#interface-OverviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` |
 | [`OverviewCard`](factory/panel/brainstormOverview.ts.md#interface-OverviewCard) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:103` |
 | [`PlanDiscussion`](factory/panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×2 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` |
-| [`RefusalNotice`](factory/panel/BrainstormCards.tsx.md#interface-RefusalNotice) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:403-410` |
+| [`RefusalNotice`](factory/panel/BrainstormCards.tsx.md#interface-RefusalNotice) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` |
 | [`SessionFactory`](factory/panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 |  | `src/frontend/features/factory/panel/useSessionWaves.ts:11-23` |
 | [`SlimTreeContext`](factory/panel/PlanTree.tsx.md#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:52` |
 | [`SpecificationDetails`](factory/panel/BrainstormDocument.tsx.md#interface-SpecificationDetails) | function | ×1 | ×1 | What a specification asks for and the work on it, its texts edited in place. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:181-193` |
@@ -158,7 +158,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`useOpenedTask`](factory/useFactoryTasks.ts.md#interface-useOpenedTask) | function | ×1 | ×1 | The opened task `id`: `task` is its row in a list already read, at once, `detail` the whole task once read. A task no… | `src/frontend/features/factory/useFactoryTasks.ts:136-140` |
 | [`usePlanPages`](factory/panel/usePlanPages.ts.md#interface-usePlanPages) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/usePlanPages.ts:23-42` |
 | [`useSessionWaves`](factory/panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi… | `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` |
-| [`useSetupQuestion`](factory/panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` |
+| [`useSetupQuestion`](factory/panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` |
 | [`useTaskReview`](factory/taskReview.ts.md#interface-useTaskReview) | function | ×1 | ×1 | The diff of task `taskId` and the pending review comments on it, which are kept across reloads. | `src/frontend/features/factory/taskReview.ts:22-53` |
 | [`useTaskSession`](factory/useTaskSession.ts.md#interface-useTaskSession) | function | ×1 | ×1 | The transcript of the session `sessionId`, empty while that is not known yet. | `src/frontend/features/factory/useTaskSession.ts:73-88` |
 | [`useTaskTimeline`](factory/useTaskTimeline.ts.md#interface-useTaskTimeline) | function | ×1 | ×1 | The timeline of task `taskId`, in append order; key the owner by the task. | `src/frontend/features/factory/useTaskTimeline.ts:79-101` |
@@ -418,7 +418,7 @@ export type OpenAgentWindow
 
 Takes the factory's handle of the agent: `coder:<taskId>`, `orchestrator:<waveId>`, ...
 
-**`OverviewActions`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:33-41` · interface · ×1 files · ×1 uses
+**`OverviewActions`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface OverviewActions
@@ -438,7 +438,7 @@ export interface PlanDiscussion
 
 The chat a document is discussed with.
 
-**`RefusalNotice`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:403-410` · function · ×1 files · ×1 uses
+**`RefusalNotice`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismiss: () => void })
@@ -600,7 +600,7 @@ export function useSessionWaves(sessionId: string | null): SessionFactory
 
 The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi session, reads nothing.
 
-**`useSetupQuestion`** · `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` · function · ×1 files · ×1 uses
+**`useSetupQuestion`** · `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSetupQuestion(repo: string)

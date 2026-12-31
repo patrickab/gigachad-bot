@@ -74,10 +74,10 @@ An interaction starts at the key press or click being handled, in `interactions.
 | --- | --- | --- | --- | --- | --- |
 | [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×32 | ×56 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | function | ×32 | ×56 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
-| [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | re-export | ×23 | ×39 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
-| [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | function | ×23 | ×39 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
-| [`startInteraction`](perf/interactions.ts.md#interface-startInteraction) | re-export | ×20 | ×29 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
-| [`startInteraction`](perf/interactions.ts.md#interface-startInteraction) | function | ×20 | ×29 | Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart. | `src/frontend/lib/perf/interactions.ts:95-104` |
+| [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | re-export | ×23 | ×40 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | function | ×23 | ×40 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
+| [`startInteraction`](perf/interactions.ts.md#interface-startInteraction) | re-export | ×20 | ×30 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`startInteraction`](perf/interactions.ts.md#interface-startInteraction) | function | ×20 | ×30 | Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart. | `src/frontend/lib/perf/interactions.ts:95-104` |
 | [`showSurface`](perf/view.ts.md#interface-showSurface) | re-export | ×6 | ×6 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:14` |
 | [`showSurface`](perf/view.ts.md#interface-showSurface) | function | ×6 | ×6 | Note `surface` as shown, with the `count` of what it lists. Returns the release. | `src/frontend/lib/perf/view.ts:20-28` |
 | [`InteractionName`](perf/interactions.ts.md#interface-InteractionName) | re-export | ×3 | ×3 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:13` |
@@ -110,11 +110,11 @@ export function cancelInteraction(name: InteractionName): void
 
 Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came.
 
-**`interactionPainted`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×23 files · ×39 uses
+**`interactionPainted`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×23 files · ×40 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](perf/interactions.ts.md#interface-interactionPainted)
 
-**`interactionPainted`** · `src/frontend/lib/perf/interactions.ts:118-128` · function · ×23 files · ×39 uses
+**`interactionPainted`** · `src/frontend/lib/perf/interactions.ts:118-128` · function · ×23 files · ×40 uses
 
 ```ts
 export function interactionPainted(name: InteractionName, step: Step, { key, count }: { key?: string; count?: number } = {}): void
@@ -122,11 +122,11 @@ export function interactionPainted(name: InteractionName, step: Step, { key, cou
 
 Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content.
 
-**`startInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×20 files · ×29 uses
+**`startInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×20 files · ×30 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](perf/interactions.ts.md#interface-startInteraction)
 
-**`startInteraction`** · `src/frontend/lib/perf/interactions.ts:95-104` · function · ×20 files · ×29 uses
+**`startInteraction`** · `src/frontend/lib/perf/interactions.ts:95-104` · function · ×20 files · ×30 uses
 
 ```ts
 export function startInteraction(name: InteractionName, { key }: { key?: string } = {}): void

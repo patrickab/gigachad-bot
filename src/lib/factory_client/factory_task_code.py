@@ -1,16 +1,23 @@
 """A factory task's code: its diff, its files and the folder that holds it, read from the repository with blocking git."""
 
+from __future__ import annotations
+
+from concurrent.futures import Executor, Future, ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import dataclass
 import io
 from pathlib import Path
 import re
 import tarfile
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from lib.foundation.git import GitError, git_text, run_git, snapshot_tree
 from lib.foundation.git_worktree import list_worktrees
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 MAX_PATCH_CHARS = 1_000_000
 LOCKFILE_NAMES = ("uv.lock", "package-lock.json", "bun.lock", "bun.lockb")
@@ -64,8 +71,15 @@ class TaskDiff(BaseModel):
     omitted: list[OmittedFile] = Field(default_factory=list)
 
 
-def _has_ref(repo: Path, ref: str) -> bool:
-    return run_git(repo, "rev-parse", "--verify", "--quiet", ref, check=False).returncode == 0
+def _all_resolve(repo: Path, *revisions: str) -> bool:
+    # The trailing `--` keeps git from taking a missing revision for a file of that name.
+    return run_git(repo, "rev-parse", *revisions, "--", check=False).returncode == 0
+
+
+def _submit[Result](executor: Executor, call: Callable[..., Result], *args: object) -> Future[Result]:
+    # In the caller's context, so the performance records of its git commands stay in the request's trace.
+    context = copy_context()
+    return executor.submit(lambda: context.run(call, *args))
 
 
 def _task_worktree(task: FactoryTaskRef) -> Path | None:
@@ -92,7 +106,7 @@ def task_head(task: FactoryTaskRef) -> str:
     if worktree is not None:
         return snapshot_tree(worktree)
     branch_ref = f"refs/heads/{task.branch}"
-    if _has_ref(Path(task.repo), branch_ref):
+    if _all_resolve(Path(task.repo), branch_ref):
         return git_text(Path(task.repo), "rev-parse", branch_ref).strip()
     raise TaskCodeUnavailable(f"Branch {task.branch} of task {task.id[:SHORT_ID_LENGTH]} is gone")
 
@@ -100,33 +114,49 @@ def task_head(task: FactoryTaskRef) -> str:
 def _target_ref(task: FactoryTaskRef) -> str:
     if task.target is None:
         raise TaskCodeUnavailable(f"Task {task.id[:SHORT_ID_LENGTH]} has not started yet: it has no target branch")
-    target_ref = f"refs/heads/{task.target}"
-    if not _has_ref(Path(task.repo), target_ref):
-        raise TaskCodeUnavailable(f"Target branch {task.target} of task {task.id[:SHORT_ID_LENGTH]} is gone")
-    return target_ref
+    return f"refs/heads/{task.target}"
 
 
 def require_diffable(task: FactoryTaskRef) -> None:
     """Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit."""
     if task.merged:
         return
-    _target_ref(task)
-    if _has_ref(Path(task.repo), f"refs/heads/{task.branch}"):
+    repo = Path(task.repo)
+    target_ref = _target_ref(task)
+    if _all_resolve(repo, target_ref, f"refs/heads/{task.branch}"):
         return
+    if not _all_resolve(repo, target_ref):
+        raise TaskCodeUnavailable(f"Target branch {task.target} of task {task.id[:SHORT_ID_LENGTH]} is gone")
     # A worktree can stand on a branch without a commit, or whose ref was deleted under it.
     problem = "is gone" if _task_worktree(task) is None else "has no commit"
     raise TaskCodeUnavailable(f"Branch {task.branch} of task {task.id[:SHORT_ID_LENGTH]} {problem}")
 
 
-def _base_and_head(task: FactoryTaskRef, factory_base: str | None) -> tuple[str, str]:
+def _unmerged_base(task: FactoryTaskRef, factory_base: str | None) -> str:
+    """The commit an unmerged task's diff starts from; raises unless the task is diffable."""
     repo = Path(task.repo)
-    if task.merged:
-        return git_text(repo, "rev-parse", f"{task.merged}^").strip(), task.merged
+    target_ref, branch_ref = _target_ref(task), f"refs/heads/{task.branch}"
+    # The one git command of each case fails for a missing ref too, so only a failure asks what is missing.
+    if not factory_base:
+        try:
+            return git_text(repo, "merge-base", branch_ref, target_ref).strip()
+        except GitError:
+            require_diffable(task)
+            raise
+    if _all_resolve(repo, target_ref, branch_ref, f"{factory_base}^{{commit}}"):
+        return factory_base
     require_diffable(task)
-    if factory_base and not _has_ref(repo, f"{factory_base}^{{commit}}"):
-        raise TaskCodeUnavailable(f"The commit {factory_base[:SHORT_ID_LENGTH]} this work started on is gone")
-    base = factory_base or git_text(repo, "merge-base", f"refs/heads/{task.branch}", _target_ref(task)).strip()
-    return base, task_head(task)
+    raise TaskCodeUnavailable(f"The commit {factory_base[:SHORT_ID_LENGTH]} this work started on is gone")
+
+
+def _base_and_head(task: FactoryTaskRef, factory_base: str | None) -> tuple[str, str]:
+    if task.merged:
+        return git_text(Path(task.repo), "rev-parse", f"{task.merged}^").strip(), task.merged
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        head = _submit(executor, task_head, task)
+        # Asked before the head's result, so that its error wins.
+        base = _unmerged_base(task, factory_base)
+        return base, head.result()
 
 
 def _file_counts(repo: Path, base: str, head: str) -> list[FileCounts]:
@@ -189,10 +219,13 @@ def task_diff(task: FactoryTaskRef, factory_base: str | None = None) -> TaskDiff
     """
     repo = Path(task.repo)
     base, head = _base_and_head(task, factory_base)
-    files = _file_counts(repo, base, head)
     lockfile_pathspecs = [f":(glob)**/{name}" for name in LOCKFILE_NAMES]
     source_pathspecs = [".", *(f":(exclude,glob)**/{name}" for name in LOCKFILE_NAMES)]
-    patch = _patch(repo, base, head, source_pathspecs) + _patch(repo, base, head, lockfile_pathspecs)
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        source_patch = _submit(executor, _patch, repo, base, head, source_pathspecs)
+        lockfile_patch = _submit(executor, _patch, repo, base, head, lockfile_pathspecs)
+        files = _file_counts(repo, base, head)
+        patch = source_patch.result() + lockfile_patch.result()
     if len(patch) <= MAX_PATCH_CHARS:
         return TaskDiff(base=base, diff=patch, files=files)
     shown = _sections_within_limit(_file_sections(patch))

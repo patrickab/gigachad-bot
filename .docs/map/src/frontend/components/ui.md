@@ -2,14 +2,16 @@
 
 The web frontend's shared interface parts: buttons, dialogs, popovers, pickers, sidebars, cards and the message editor.
 
-Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts import nothing from the features using them: the caller supplies the data and reacts to callbacks, with exceptions such as the connection status line and the dictation button, which read the connection state and record speech through shared hooks. Often the caller also holds the value or open state, while a part keeps passing state such as a highlight or a running drag. Some parts keep more: menus and selects hold their own open state, as do disclosure rows the caller does not control; the open branches of trees given a storage key and the chat column's width stay in browser storage, and the open floating or docked views in session storage.
+Nearly every feature of the app, on desktop and phone, assembles its views from these parts, so that they look, move and answer the keyboard alike. The parts import nothing from the features using them: the caller supplies the data and reacts to callbacks, with exceptions such as the connection status line and the dictation button, which read the connection state and record speech through shared hooks, and the lost-text messages of `ReplacedTexts.tsx`, which any code raises with a call and the app renders once. Often the caller also holds the value or open state, while a part keeps passing state such as a highlight or a running drag. Some parts keep more: menus and selects hold their own open state, as do disclosure rows the caller does not control; the open branches of trees given a storage key and the chat column's width stay in browser storage, the open floating or docked views in session storage, and the lost-text messages in memory until the user closes them.
 
 Larger parts are layered on smaller ones. Dialogs are floating windows (`FloatingWindow.tsx`) on `ModalBackdrop.tsx`, which centers them in the app window. The pickers and selectors with a trigger button open through `PillPopover.tsx`, except the plain dropdown in `StyledSelect.tsx`, which draws its own list, and `CommandPicker.tsx` adds a large preview window over the dimmed page. Board columns and container cards take their fill from their nesting depth in `ElevatedContainer.tsx`, so their callers do not pick a surface colour. Views made of a searchable list of entries and the page of one share their look through `Library.tsx`, `ListRow.tsx` and `EditorPage.tsx`. `FindBar.tsx` is the app's own find bar on Ctrl/Cmd+F, used in place of the browser's everywhere but in terminals. `snap-view/` shows content as a window floating over the app that snaps into the sidebar, the side panel or a tab, without remounting it on the way.
+
+The center between the two sidebars is either wide enough to work in or a sidebar takes its place whole. `center.ts` holds what the sidebars, the side panel, the top bar and the workbench share about that, and `CenterCard.tsx` slides a full view over the center of a tab while the surface beneath keeps its layout.
 
 ## Boundaries
 
 - Imports nothing from `features/` or `app/`; the message box's formulas take their single-dollar rule and KaTeX loading from `src/frontend/components/content/markdown`
-- Some state that several features read is defined here and supplied from outside: the top bar's fit is measured by `top-bar/TopBar.tsx` and also used by the app shell and the screens under the bar
+- Some state that several features read is defined here and supplied from outside: the sidebars' and side panel's hold on the center (`center.ts`) is set by the navigation, the file panel and the workbench too
 - Any feature, app page or content viewer of the frontend may use these parts
 - The data table's props are a contract with plugins already written: add to them, never rename (`DataTable.tsx`)
 
@@ -19,7 +21,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 - Change how floating views are dragged and snap into the sidebar, side panel or a tab: `src/frontend/components/ui/snap-view`
 - Change the send, stop or dictation button of the message box, or how its draft is edited and coloured: `src/frontend/components/ui/Composer.tsx`, `src/frontend/components/ui/ComposerEditor.tsx`, `src/frontend/components/ui/composerEditor`
 - Change nested lists: the sidebar, session and diff trees, or the factory's plan and docs trees, which are drawn separately: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`
-- Change the top bar, its slots, how its controls collapse, or where pages below it start: `src/frontend/components/ui/top-bar`
+- Change when a sidebar or panel takes the center's place, or how far it gives way to a pull: `src/frontend/components/ui/SidePanel.tsx`, `src/frontend/components/ui/center.ts`
 - Change the surface colours and depth of cards, panels and columns: `src/frontend/components/ui/ElevatedContainer.tsx`, `src/frontend/components/ui/PillPopover.tsx`, `src/frontend/components/ui/SidePanel.tsx`
 
 ## Parent
@@ -69,6 +71,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`PillPopover.tsx`](ui/PillPopover.tsx.md)             | A pill-shaped button that opens an animated panel above or below it; the base of the app's pickers. |
 | [`PillTabs.tsx`](ui/PillTabs.tsx.md)                   | A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs. |
 | [`PopoverSelector.tsx`](ui/PopoverSelector.tsx.md)     | A dropdown to pick one item from a list, with optional category tabs, footer and a settings view. |
+| [`ReplacedTexts.tsx`](ui/ReplacedTexts.tsx.md)         | Messages with the user's text that a file does not hold, to copy it from: another writer changed the same lines, or a… |
 | [`SaveAsModal.tsx`](ui/SaveAsModal.tsx.md)             | Small dialog asking for one name, e.g. to save a chat; Enter submits. |
 | [`SelectionCard.tsx`](ui/SelectionCard.tsx.md)         | Floating card beside selected text, closed by Escape or a press outside. |
 | [`SessionCard.tsx`](ui/SessionCard.tsx.md)             | Entry of one agent session or chat in a picker: state, title, age and place or search snippet. |
@@ -164,7 +167,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×112 | ×364 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×44 | ×88 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
+| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×43 | ×87 |  | `src/frontend/components/ui/IconButton.tsx:21-33` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×32 | ×41 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×17 | ×38 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
@@ -180,16 +183,16 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`defineSnapView`](ui/snap-view/defineSnapView.ts.md#interface-defineSnapView) | function | ×11 | ×24 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:48-51` |
 | [`InTopBar`](ui/top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×9 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:49-52` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×9 | ×18 | A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger. | `src/frontend/components/ui/MenuPopover.tsx:104-149` |
+| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×8 | ×31 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:50-104` |
 | [`InlineConfirm`](ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×8 | ×10 |  | `src/frontend/components/ui/InlineConfirm.tsx:9-31` |
 | [`LIBRARY_ICON_CLASS`](ui/Library.tsx.md#interface-LIBRARY_ICON_CLASS) | constant | ×8 | ×16 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
 | [`LibraryPageHead`](ui/Library.tsx.md#interface-LibraryPageHead) | function | ×8 | ×10 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
 | [`LibraryScroll`](ui/Library.tsx.md#interface-LibraryScroll) | function | ×8 | ×20 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
 | [`navigateView`](ui/snap-view/openViews.ts.md#interface-navigateView) | function | ×8 | ×10 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:249-253` |
 | [`usePillPopover`](ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×8 | ×8 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:43-62` |
-| [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:48-102` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×7 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-161` |
 | [`ROW_SWITCH_CLASSES`](ui/ViewSwitch.tsx.md#interface-ROW_SWITCH_CLASSES) | constant | ×7 | ×7 | The look of a switch in a sidebar's row: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:5-9` |
-| [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:245-324` |
+| [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:273-352` |
 | [`openViews`](ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×7 | ×13 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:54` |
 | [`useIsContentShown`](ui/snap-view/content.ts.md#interface-useIsContentShown) | function | ×7 | ×9 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. | `src/frontend/components/ui/snap-view/content.ts:63-72` |
 | [`CommandPicker`](ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×6 | ×6 | Picker behind a pill trigger: the list opens at the trigger, with a preview beside that. | `src/frontend/components/ui/CommandPicker.tsx:395-425` |
@@ -204,21 +207,21 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`OpenView`](ui/snap-view/openViews.ts.md#interface-OpenView) | interface | ×5 | ×7 |  | `src/frontend/components/ui/snap-view/openViews.ts:19-37` |
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×5 | ×7 | Section of a picker list, headed by its `label`. | `src/frontend/components/ui/CommandPicker.tsx:30` |
 | [`SEPARATOR`](ui/ToolbarButtons.tsx.md#interface-SEPARATOR) | constant | ×5 | ×12 |  | `src/frontend/components/ui/ToolbarButtons.tsx:8` |
-| [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:189-235` |
+| [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:218-263` |
 | [`Spinner`](ui/Spinner.tsx.md#interface-Spinner) | function | ×5 | ×7 |  | `src/frontend/components/ui/Spinner.tsx:6-12` |
 | [`TopBarSlotProvider`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of slots: what lies inside sees only the slots registered inside. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:20-28` |
 | [`frontTab`](ui/snap-view/content.ts.md#interface-frontTab) | constant | ×5 | ×7 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
 | [`useShownContent`](ui/snap-view/content.ts.md#interface-useShownContent) | function | ×5 | ×5 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:29-32` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×4 | ×14 |  | `src/frontend/components/ui/Field.tsx:11-19` |
-| [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:200-467` |
+| [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×7 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:489-518` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker without a trigger, open while mounted: the list docks under the top bar's left end, or beside its preview. | `src/frontend/components/ui/CommandPicker.tsx:479-487` |
 | [`ICON_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-ICON_BUTTON_CLASS) | constant | ×4 | ×5 |  | `src/frontend/components/ui/controlClasses.ts:12` |
 | [`LibrarySection`](ui/Library.tsx.md#interface-LibrarySection) | function | ×4 | ×10 | Cards under a name that folds them away. | `src/frontend/components/ui/Library.tsx:44-60` |
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×4 | ×4 | A row of rounded pill buttons choosing one of `options`; an option with `close` gets a close button after its pill.… | `src/frontend/components/ui/PillTabs.tsx:38-97` |
 | [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 | Pill trigger opening a list to pick one item from. The up and down arrows move through the items, Enter or Space picks,… | `src/frontend/components/ui/PopoverSelector.tsx:56-147` |
-| [`SIDEBAR_CARD_CLASS`](ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×4 | ×4 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:73` |
+| [`SIDEBAR_CARD_CLASS`](ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×4 | ×4 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:84` |
 | [`ToolButton`](ui/ToolbarButtons.tsx.md#interface-ToolButton) | function | ×4 | ×11 | Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader. | `src/frontend/components/ui/ToolbarButtons.tsx:13-24` |
-| [`isResizing`](ui/center.ts.md#interface-isResizing) | constant | ×4 | ×7 | While the user drags the edge of a sidebar or the seam between document and editor. | `src/frontend/components/ui/center.ts:70` |
+| [`isResizing`](ui/center.ts.md#interface-isResizing) | constant | ×4 | ×7 | While the user drags the edge of a sidebar or the seam between document and editor. | `src/frontend/components/ui/center.ts:73` |
 | [`openSnapView`](ui/snap-view/defineSnapView.ts.md#interface-openSnapView) | function | ×4 | ×4 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:71-73` |
 | [`rightPanel`](ui/center.ts.md#interface-rightPanel) | constant | ×4 | ×5 | The side panel of the tab in front, null before there is one. | `src/frontend/components/ui/center.ts:26-34` |
 | [`snapViewKind`](ui/snap-view/defineSnapView.ts.md#interface-snapViewKind) | function | ×4 | ×5 | The definition of an open view, undefined for one stored by a version that had another kind. | `src/frontend/components/ui/snap-view/defineSnapView.ts:61-63` |
@@ -253,7 +256,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`TreeLead`](ui/TreeGuides.tsx.md#interface-TreeLead) | function | ×3 | ×4 | All a row shows left of its text: guides, its `mark` (a `TreeMark`) and a `chevron`, whose box also covers the mark. | `src/frontend/components/ui/TreeGuides.tsx:87-115` |
 | [`TreeMark`](ui/TreeGuides.tsx.md#interface-TreeMark) | function | ×3 | ×8 | A row's mark, e.g. a status glyph, centred in the slot at `depth`; with `label` it is an image of that name. | `src/frontend/components/ui/TreeGuides.tsx:70-84` |
 | [`centerNeeds`](ui/center.ts.md#interface-centerNeeds) | constant | ×3 | ×3 | What the chat in front needs: its top bar with the model name at its shortest. Measured by that bar, this until there… | `src/frontend/components/ui/center.ts:9` |
-| [`centerYield`](ui/center.ts.md#interface-centerYield) | constant | ×3 | ×4 | Runs when the user pushes the sidebar of this side over the center, in place of covering it. Null: the sidebar covers… | `src/frontend/components/ui/center.ts:52` |
+| [`centerYield`](ui/center.ts.md#interface-centerYield) | constant | ×3 | ×4 | Runs when the user pushes the sidebar of this side over the center, in place of covering it. Null: the sidebar covers… | `src/frontend/components/ui/center.ts:55` |
 | [`childPlacement`](ui/TreeGuides.tsx.md#interface-childPlacement) | function | ×3 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:28-31` |
 | [`openSidebarTool`](ui/snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×3 | ×3 | Show the tool at `path`: in its window when it has one, else as the mode of the tab in front, for the project… | `src/frontend/components/ui/snap-view/sidebarTools.ts:251-256` |
 | [`returnToDefaultView`](ui/snap-view/sidebarTools.ts.md#interface-returnToDefaultView) | function | ×3 | ×3 | After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the… | `src/frontend/components/ui/snap-view/sidebarTools.ts:227-230` |
@@ -286,12 +289,12 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`SESSION_TEXT_WIDTH`](ui/SessionCard.tsx.md#interface-SESSION_TEXT_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/components/ui/SessionCard.tsx:5` |
 | [`SIDEBAR_DOCK`](ui/snap-view/openViews.ts.md#interface-SIDEBAR_DOCK) | constant | ×2 | ×3 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:40` |
 | [`SMALL_ICON_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-SMALL_ICON_BUTTON_CLASS) | constant | ×2 | ×3 | For an icon at the end of a menu row. | `src/frontend/components/ui/controlClasses.ts:15` |
-| [`SNAP_OUT_PX`](ui/center.ts.md#interface-SNAP_OUT_PX) | constant | ×2 | ×3 | Pointer travel that pulls it off again: longer, so that a snap holds against a trembling hand. | `src/frontend/components/ui/center.ts:57` |
+| [`SNAP_OUT_PX`](ui/center.ts.md#interface-SNAP_OUT_PX) | constant | ×2 | ×3 | Pointer travel that pulls it off again: longer, so that a snap holds against a trembling hand. | `src/frontend/components/ui/center.ts:60` |
 | [`SidebarTakeoverContent`](ui/SidebarTakeover.tsx.md#interface-SidebarTakeoverContent) | function | ×2 | ×4 | `children` filling the claimed sidebar under a bar with `title`, which leads back to the app's navigation. | `src/frontend/components/ui/SidebarTakeover.tsx:129-149` |
 | [`SnapViewKind`](ui/snap-view/defineSnapView.ts.md#interface-SnapViewKind) | interface | ×2 | ×2 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:8-28` |
 | [`StatusCardHead`](ui/ListRow.tsx.md#interface-StatusCardHead) | function | ×2 | ×2 | The line at the top of a `StatusCard`. | `src/frontend/components/ui/ListRow.tsx:78-80` |
 | [`TopBarExtra`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-32` |
-| [`TopBarPill`](ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×2 | ×39 | A solid pill around selectors and readouts, hidden when empty. It keeps its size in a narrow bar unless it `canShrink`,… | `src/frontend/components/ui/top-bar/TopBar.tsx:206-210` |
+| [`TopBarPill`](ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×2 | ×39 | A solid pill around selectors and readouts, hidden when empty. It keeps its size in a narrow bar unless it `canShrink`,… | `src/frontend/components/ui/top-bar/TopBar.tsx:207-211` |
 | [`TreeMetaColumn`](ui/TreeGuides.tsx.md#interface-TreeMetaColumn) | interface | ×2 | ×2 | A right-aligned meta column, `chars` characters wide. | `src/frontend/components/ui/TreeGuides.tsx:118` |
 | [`TreeMetaHeaders`](ui/TreeGuides.tsx.md#interface-TreeMetaHeaders) | function | ×2 | ×2 | The headers of the meta columns, lined up with the values below. | `src/frontend/components/ui/TreeGuides.tsx:146-148` |
 | [`TreeMetaValues`](ui/TreeGuides.tsx.md#interface-TreeMetaValues) | function | ×2 | ×2 | A row's meta values, each in its column. | `src/frontend/components/ui/TreeGuides.tsx:141-143` |
@@ -317,24 +320,24 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`usePathTree`](ui/file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Open folders by path: all start collapsed, and collapsing one collapses what lies in it. With `storageKey` they are… | `src/frontend/components/ui/file-tree/useFileTree.ts:62-82` |
 | [`useSidebarTakeover`](ui/SidebarTakeover.tsx.md#interface-useSidebarTakeover) | function | ×2 | ×2 | Claims the sidebar while `view` is on screen and `isInFront`; null where the app has none. With `onClose` (keep it… | `src/frontend/components/ui/SidebarTakeover.tsx:77-104` |
 | [`useSidebarView`](ui/snap-view/SidebarView.tsx.md#interface-useSidebarView) | function | ×2 | ×2 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:20-22` |
-| [`BARLESS_CLASS`](ui/center.ts.md#interface-BARLESS_CLASS) | constant | ×1 | ×2 | Hides a bar of such a view. Touch keeps it: it has no key to close the view with. | `src/frontend/components/ui/center.ts:40` |
+| [`BARLESS_CLASS`](ui/center.ts.md#interface-BARLESS_CLASS) | constant | ×1 | ×2 | Hides a bar of such a view. Touch keeps it: it has no key to close the view with. | `src/frontend/components/ui/center.ts:43` |
 | [`BARRIER_PAD`](ui/top-bar/TopBarFit.tsx.md#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:36` |
 | [`BarButton`](ui/snap-view/SnapBar.tsx.md#interface-BarButton) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/SnapBar.tsx:11-17` |
-| [`CENTER_SURFACE_CLASS`](ui/CenterCard.tsx.md#interface-CENTER_SURFACE_CLASS) | constant | ×1 | ×1 | For the surface a card may cover, the card directly follows it. | `src/frontend/components/ui/CenterCard.tsx:10` |
+| [`CENTER_SURFACE_CLASS`](ui/CenterCard.tsx.md#interface-CENTER_SURFACE_CLASS) | constant | ×1 | ×1 | For the surface a card may cover, the card directly follows it. | `src/frontend/components/ui/CenterCard.tsx:11` |
 | [`COMPOSER_CARD_CLASS`](ui/Composer.tsx.md#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/Composer.tsx:16` |
 | [`COMPOSER_ICON_BUTTON`](ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | re-export | ×1 | ×1 | from src/frontend/components/ui/ComposerMicButton.tsx | `src/frontend/components/ui/Composer.tsx:10` |
-| [`COVERS_CENTER_CLASS`](ui/CenterCard.tsx.md#interface-COVERS_CENTER_CLASS) | constant | ×1 | ×1 | Hides the surface before it. | `src/frontend/components/ui/CenterCard.tsx:12` |
+| [`COVERS_CENTER_CLASS`](ui/CenterCard.tsx.md#interface-COVERS_CENTER_CLASS) | constant | ×1 | ×1 | Hides the surface before it. | `src/frontend/components/ui/CenterCard.tsx:13` |
 | [`CardMeta`](ui/ContainerCard.tsx.md#interface-CardMeta) | function | ×1 | ×1 | Renders nothing without a stage and a trailing text. | `src/frontend/components/ui/ContainerCard.tsx:10-23` |
 | [`ComposerEditor`](ui/ComposerEditor.tsx.md#interface-ComposerEditor) | constant | ×1 | ×1 | A markdown editor for a composer's draft that grows with its text. Changed props keep caret and undo history. | `src/frontend/components/ui/ComposerEditor.tsx:62-147` |
 | [`ComposerSendButton`](ui/Composer.tsx.md#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names… | `src/frontend/components/ui/Composer.tsx:78-98` |
 | [`Container`](ui/ContainerCard.tsx.md#interface-Container) | function | ×1 | ×4 | A card whose title row opens and closes its content; the meta line always shows. | `src/frontend/components/ui/ContainerCard.tsx:26-50` |
-| [`DEFAULT_DRAG_KIND`](ui/file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:120` |
+| [`DEFAULT_DRAG_KIND`](ui/file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:123` |
 | [`DataTableColumn`](ui/DataTable.tsx.md#interface-DataTableColumn) | interface | ×1 | ×2 | Plugins written by users pass these props and columns: add, never rename | `src/frontend/components/ui/DataTable.tsx:11-17` |
 | [`EDITOR_INPUT_CLASS`](ui/EditorPage.tsx.md#interface-EDITOR_INPUT_CLASS) | constant | ×1 | ×4 |  | `src/frontend/components/ui/EditorPage.tsx:9` |
 | [`EDITOR_TITLE_CLASS`](ui/EditorPage.tsx.md#interface-EDITOR_TITLE_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/EditorPage.tsx:10` |
 | [`FRAME_RADIUS_PX`](ui/snap-view/frame.ts.md#interface-FRAME_RADIUS_PX) | constant | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/frame.ts:4` |
 | [`FRAME_RESIZE_TICKS`](ui/snap-view/frame.ts.md#interface-FRAME_RESIZE_TICKS) | constant | ×1 | ×1 | SVG path of the resize ticks, in a 16 px box at the bottom right. | `src/frontend/components/ui/snap-view/frame.ts:3` |
-| [`FileTreeCreateChoice`](ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:23-33` |
+| [`FileTreeCreateChoice`](ui/file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:25-35` |
 | [`FindBar`](ui/FindBar.tsx.md#interface-FindBar) | function | ×1 | ×1 | Mount once per page. Enter and Shift+Enter step through the hits, a press elsewhere or Ctrl/Cmd+arrow changes the area,… | `src/frontend/components/ui/FindBar.tsx:55-411` |
 | [`InSnapBar`](ui/snap-view/SnapContent.tsx.md#interface-InSnapBar) | function | ×1 | ×2 | Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. | `src/frontend/components/ui/snap-view/SnapContent.tsx:141-144` |
 | [`ListRowProps`](ui/ListRow.tsx.md#interface-ListRowProps) | interface | ×1 | ×1 |  | `src/frontend/components/ui/ListRow.tsx:19-38` |
@@ -342,7 +345,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`ModeKeys`](ui/snap-view/ModeKeys.tsx.md#interface-ModeKeys) | function | ×1 | ×1 | `repoInFront` names the checkout of the project in front when no session tells it. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:37-73` |
 | [`NOTEBOOK_PAGE`](ui/pages.ts.md#interface-NOTEBOOK_PAGE) | constant | ×1 | ×1 | The notebook's page: Neovim's, its cells scroll inside it. | `src/frontend/components/ui/pages.ts:10` |
 | [`NO_TOP_BAR_FIT`](ui/top-bar/TopBarFit.tsx.md#interface-NO_TOP_BAR_FIT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:14` |
-| [`OVER_CENTER_CLASS`](ui/CenterCard.tsx.md#interface-OVER_CENTER_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/CenterCard.tsx:13` |
+| [`OVER_CENTER_CLASS`](ui/CenterCard.tsx.md#interface-OVER_CENTER_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/CenterCard.tsx:14` |
 | [`OpenItemProvider`](ui/snap-view/SnapContent.tsx.md#interface-OpenItemProvider) | constant | ×1 | ×2 | Lets `useOpenItem` work in views that fill a tab. | `src/frontend/components/ui/snap-view/SnapContent.tsx:150` |
 | [`PAGE_CLASS`](ui/top-bar/TopBarFit.tsx.md#interface-PAGE_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:40` |
 | [`PAGE_GUTTER`](ui/top-bar/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:38` |
@@ -350,6 +353,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`PREVIEW_PAGE`](ui/pages.ts.md#interface-PREVIEW_PAGE) | constant | ×1 | ×1 | The rendered Markdown's page. | `src/frontend/components/ui/pages.ts:7` |
 | [`PickerRowState`](ui/CommandPicker.tsx.md#interface-PickerRowState) | type | ×1 | ×1 | Whether a picker shows every row of its query. After a failed search it may still show rows found without it. | `src/frontend/components/ui/CommandPicker.tsx:33` |
 | [`PreviewControls`](ui/CommandPicker.tsx.md#interface-PreviewControls) | function | ×1 | ×2 | The clickable part of a picker's preview: a press on it keeps the picker open and its search focused. | `src/frontend/components/ui/CommandPicker.tsx:194-197` |
+| [`ReplacedTexts`](ui/ReplacedTexts.tsx.md#interface-ReplacedTexts) | function | ×1 | ×1 | All open messages, rendered once for the whole app. | `src/frontend/components/ui/ReplacedTexts.tsx:52-60` |
 | [`ResizeEdges`](ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×1 | ×1 | Drag strips on the side edges of the closest `relative` element, none without `onResizeStart`. | `src/frontend/components/ui/columnResize.tsx:46-56` |
 | [`ResizeStart`](ui/columnResize.tsx.md#interface-ResizeStart) | type | ×1 | ×1 |  | `src/frontend/components/ui/columnResize.tsx:12` |
 | [`SaveAsModal`](ui/SaveAsModal.tsx.md#interface-SaveAsModal) | function | ×1 | ×1 |  | `src/frontend/components/ui/SaveAsModal.tsx:22-53` |
@@ -366,14 +370,14 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`SubmitKey`](ui/ComposerEditor.tsx.md#interface-SubmitKey) | type | ×1 | ×2 | The key that submitted the draft. | `src/frontend/components/ui/ComposerEditor.tsx:40` |
 | [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TreeGuides.tsx:21` |
 | [`TabView`](ui/snap-view/TabView.tsx.md#interface-TabView) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/TabView.tsx:33-38` |
-| [`TopBar`](ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a… | `src/frontend/components/ui/top-bar/TopBar.tsx:177-203` |
+| [`TopBar`](ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a… | `src/frontend/components/ui/top-bar/TopBar.tsx:178-204` |
 | [`TopBarFit`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarFit) | interface | ×1 | ×1 | What of a bar would cover the chat column under it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` |
 | [`TopBarFitContext`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarFitContext) | constant | ×1 | ×2 | The surrounding bar's fit; null outside a bar, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
-| [`TopBarTransparent`](ui/top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for… | `src/frontend/components/ui/top-bar/TopBar.tsx:213-215` |
-| [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:138-149` |
+| [`TopBarTransparent`](ui/top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for… | `src/frontend/components/ui/top-bar/TopBar.tsx:214-216` |
+| [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:141-152` |
 | [`WindowHeader`](ui/FloatingWindow.tsx.md#interface-WindowHeader) | function | ×1 | ×1 | The header of a floating window, for content that decides itself what it shows. Outside a window it has no close button. | `src/frontend/components/ui/FloatingWindow.tsx:68-70` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Icon of one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
-| [`centerCardClass`](ui/CenterCard.tsx.md#interface-centerCardClass) | function | ×1 | ×1 | Place of a card that is or was over the center, and what it does to the surface beneath. | `src/frontend/components/ui/CenterCard.tsx:16-20` |
+| [`centerCardClass`](ui/CenterCard.tsx.md#interface-centerCardClass) | function | ×1 | ×1 | Place of a card that is or was over the center, and what it does to the surface beneath. | `src/frontend/components/ui/CenterCard.tsx:17-21` |
 | [`closePagesOverCompanion`](ui/snap-view/sidebarTools.ts.md#interface-closePagesOverCompanion) | function | ×1 | ×1 | Close what was opened from the mode over its companion. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:178-188` |
 | [`closeViewsOfTab`](ui/snap-view/openViews.ts.md#interface-closeViewsOfTab) | function | ×1 | ×1 | For a tab the user closes: closes the views docked in it and its own one. | `src/frontend/components/ui/snap-view/openViews.ts:285-288` |
 | [`continueListOrBreakLine`](ui/composerEditor/markdownEditing.ts.md#interface-continueListOrBreakLine) | function | ×1 | ×1 | Starts the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:40-42` |
@@ -383,12 +387,14 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`floatView`](ui/snap-view/openViews.ts.md#interface-floatView) | function | ×1 | ×2 | Show the open view as a window on top, at `rect` or its last place. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:165-168` |
 | [`isContentInSight`](ui/snap-view/content.ts.md#interface-isContentInSight) | function | ×1 | ×1 | Whether a view of `kind` can be seen beside the tab in front. | `src/frontend/components/ui/snap-view/content.ts:57-60` |
 | [`isCoveredInSidebar`](ui/snap-view/openViews.ts.md#interface-isCoveredInSidebar) | function | ×1 | ×2 | Whether a tool took the view's place in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:57-59` |
-| [`isGliding`](ui/center.ts.md#interface-isGliding) | constant | ×1 | ×2 | While parts glide to new places the sidebars take their widths at once: easing too, they would move the places the… | `src/frontend/components/ui/center.ts:67` |
+| [`isGliding`](ui/center.ts.md#interface-isGliding) | constant | ×1 | ×2 | While parts glide to new places the sidebars take their widths at once: easing too, they would move the places the… | `src/frontend/components/ui/center.ts:70` |
 | [`isInWindow`](ui/snap-view/ModeKeys.tsx.md#interface-isInWindow) | function | ×1 | ×1 | Whether `target` lies in a floating window, whose Escape is its own. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:17-21` |
 | [`isModeOpen`](ui/snap-view/sidebarTools.ts.md#interface-isModeOpen) | constant | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:175` |
 | [`lastModeRepo`](ui/snap-view/sidebarTools.ts.md#interface-lastModeRepo) | constant | ×1 | ×1 | The checkout a mode was last opened for, null before the first. | `src/frontend/components/ui/snap-view/sidebarTools.ts:79` |
 | [`mathRanges`](ui/composerEditor/liveMath.ts.md#interface-mathRanges) | function | ×1 | ×1 | The formulas outside of code, in document order. | `src/frontend/components/ui/composerEditor/liveMath.ts:54-62` |
 | [`modeRepo`](ui/snap-view/sidebarTools.ts.md#interface-modeRepo) | constant | ×1 | ×2 | `useModeRepo` outside of rendering. | `src/frontend/components/ui/snap-view/sidebarTools.ts:76` |
+| [`offerLostText`](ui/ReplacedTexts.tsx.md#interface-offerLostText) | function | ×1 | ×2 | Tell the user why the file at `path` lacks their `text`. A blank `text` shows the message alone. | `src/frontend/components/ui/ReplacedTexts.tsx:26-28` |
+| [`offerReplacedText`](ui/ReplacedTexts.tsx.md#interface-offerReplacedText) | function | ×1 | ×2 | Show what of `mine` the text `theirs` replaced in the file at `path`. False when that is no text, e.g. for removed… | `src/frontend/components/ui/ReplacedTexts.tsx:42-47` |
 | [`openView`](ui/snap-view/openViews.ts.md#interface-openView) | function | ×1 | ×1 | Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. An open one takes over the… | `src/frontend/components/ui/snap-view/openViews.ts:131-141` |
 | [`relocateViewProject`](ui/snap-view/openViews.ts.md#interface-relocateViewProject) | function | ×1 | ×1 | Point the views of project `oldSlug` at `newSlug`, also where the slug is part of the path. | `src/frontend/components/ui/snap-view/openViews.ts:291-297` |
 | [`returnClosedView`](ui/snap-view/openViews.ts.md#interface-returnClosedView) | function | ×1 | ×2 | Give tab `owner` its own view back when that was closed; one still in a window or panel stays there. | `src/frontend/components/ui/snap-view/openViews.ts:273-276` |
@@ -397,13 +403,13 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`sidebarToolKinds`](ui/snap-view/defineSnapView.ts.md#interface-sidebarToolKinds) | function | ×1 | ×1 | The kinds with a `sidebarTool`, in the order of their buttons. | `src/frontend/components/ui/snap-view/defineSnapView.ts:66-68` |
 | [`stepOutOfMode`](ui/snap-view/sidebarTools.ts.md#interface-stepOutOfMode) | function | ×1 | ×1 | Close the innermost thing over the tab's chat: pages beside a stage, what covers the chat, the pages of its mode, then… | `src/frontend/components/ui/snap-view/sidebarTools.ts:222-224` |
 | [`stepOutOfTab`](ui/snap-view/content.ts.md#interface-stepOutOfTab) | constant | ×1 | ×2 | One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open. | `src/frontend/components/ui/snap-view/content.ts:14` |
-| [`stretched`](ui/center.ts.md#interface-stretched) | function | ×1 | ×2 | How far the rubber band gives way to a pull: easily at first, then ever less. | `src/frontend/components/ui/center.ts:62-64` |
-| [`uncoverCenter`](ui/center.ts.md#interface-uncoverCenter) | function | ×1 | ×1 | Bring the center back into view, with `isCenteredKept` not from under a centered tab. Tells whether it was covered. | `src/frontend/components/ui/center.ts:43-49` |
+| [`stretched`](ui/center.ts.md#interface-stretched) | function | ×1 | ×2 | How far the rubber band gives way to a pull: easily at first, then ever less. | `src/frontend/components/ui/center.ts:65-67` |
+| [`uncoverCenter`](ui/center.ts.md#interface-uncoverCenter) | function | ×1 | ×1 | Bring the center back into view, with `isCenteredKept` not from under a centered tab. Tells whether it was covered. | `src/frontend/components/ui/center.ts:46-52` |
 | [`uncoverSidebar`](ui/SidebarTakeover.tsx.md#interface-uncoverSidebar) | function | ×1 | ×1 | Opens a claimed sidebar on what lies under the claimed content. | `src/frontend/components/ui/SidebarTakeover.tsx:48-50` |
 | [`useColumnWidth`](ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×1 | ×1 | The width shared by every `[data-chat-column]` box, at most that of its parent. `startResize` goes on an edge's… | `src/frontend/components/ui/columnResize.tsx:18-43` |
 | [`useFrontContent`](ui/snap-view/content.ts.md#interface-useFrontContent) | function | ×1 | ×1 | The view of one of `kinds` that came to the front last, one on screen before a covered one; null without any. | `src/frontend/components/ui/snap-view/content.ts:38-45` |
 | [`useIsInSidebar`](ui/snap-view/sidebarTools.ts.md#interface-useIsInSidebar) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:95-97` |
-| [`useLaidOver`](ui/CenterCard.tsx.md#interface-useLaidOver) | function | ×1 | ×1 | Whether a card lies over the center: until it slid off, so that the surface beneath is not laid out anew on the way.… | `src/frontend/components/ui/CenterCard.tsx:23-28` |
+| [`useLaidOver`](ui/CenterCard.tsx.md#interface-useLaidOver) | function | ×1 | ×1 | Whether a card lies over the center: until it slid off, so that the surface beneath is not laid out anew on the way.… | `src/frontend/components/ui/CenterCard.tsx:24-29` |
 | [`useModeRepo`](ui/snap-view/sidebarTools.ts.md#interface-useModeRepo) | function | ×1 | ×1 | The checkout the tool `kind` in the sidebar was opened for, null when it follows the session in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:82-84` |
 | [`useOffersSidebar`](ui/SidebarTakeover.tsx.md#interface-useOffersSidebar) | function | ×1 | ×1 | Makes the sidebar claimable while the calling component, which draws it, is mounted. | `src/frontend/components/ui/SidebarTakeover.tsx:53-58` |
 | [`useReportCovered`](ui/snap-view/content.ts.md#interface-useReportCovered) | function | ×1 | ×1 | Reports from a side panel whether something covers the view `id` docked in it. | `src/frontend/components/ui/snap-view/content.ts:48-54` |
@@ -417,7 +423,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
 ```
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×44 files · ×88 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:21-33` · function · ×43 files · ×87 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, isPressed, className }: IconButtonProps)
@@ -566,6 +572,12 @@ A trigger and its popover menu, closed by an outside press or Escape, which puts
 - `children` renders the menu as one element placed `absolute` next to the trigger; it still gets `true` while the closed menu fades out
 - A downward menu without room below in its scroll container or the viewport opens upward instead
 
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:50-104` · interface · ×8 files · ×31 uses
+
+```tsx
+export interface FileTreeItem<T = unknown>
+```
+
 **`InlineConfirm`** · `src/frontend/components/ui/InlineConfirm.tsx:9-31` · function · ×8 files · ×10 uses
 
 ```tsx
@@ -617,12 +629,6 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
 
 Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the panel back on the trigger, then runs `onClose`.
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:48-102` · interface · ×7 files · ×28 uses
-
-```tsx
-export interface FileTreeItem<T = unknown>
-```
-
 **`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:83-161` · function · ×7 files · ×14 uses
 
 ```tsx
@@ -654,7 +660,7 @@ export const ROW_SWITCH_CLASSES
 
 The look of a switch in a sidebar's row: text alone, the chosen option brighter.
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:245-324` · function · ×7 files · ×14 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:273-352` · function · ×7 files · ×14 uses
 
 ```tsx
 export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
@@ -775,10 +781,10 @@ Section of a picker list, headed by its `label`.
 export const SEPARATOR
 ```
 
-**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:189-235` · function · ×5 files · ×10 uses
+**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:218-263` · function · ×5 files · ×10 uses
 
 ```tsx
-export function SidePanel({ open, onShut, label, className, children, ref, ...placement }: SidePanelProps)
+export function SidePanel({ open, onShut, onArrived, label, className, children, ref, ...placement }: SidePanelProps)
 ```
 
 A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a `SidePanelScroll`.
@@ -821,7 +827,7 @@ The `path` of `kind` last opened beside the tab in front or in a window, null wi
 export function Field({ label, children, compact = false }: { label: string; children: ReactNode; compact?: boolean })
 ```
 
-**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:200-467` · function · ×4 files · ×6 uses
+**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:489-518` · function · ×4 files · ×7 uses
 
 ```tsx
 export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel }: FileTreeProps<T>)
@@ -886,7 +892,7 @@ export function PopoverSelector<T>({
 
 Pill trigger opening a list to pick one item from. The up and down arrows move through the items, Enter or Space picks, Escape closes.
 
-**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:73` · constant · ×4 files · ×4 uses
+**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:84` · constant · ×4 files · ×4 uses
 
 ```tsx
 export const SIDEBAR_CARD_CLASS
@@ -907,7 +913,7 @@ export function ToolButton({ icon: Icon, label, active = false, toggle = false, 
 
 Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader.
 
-**`isResizing`** · `src/frontend/components/ui/center.ts:70` · constant · ×4 files · ×7 uses
+**`isResizing`** · `src/frontend/components/ui/center.ts:73` · constant · ×4 files · ×7 uses
 
 ```ts
 export const isResizing
@@ -1216,7 +1222,7 @@ export const centerNeeds
 
 What the chat in front needs: its top bar with the model name at its shortest. Measured by that bar, this until there is one.
 
-**`centerYield`** · `src/frontend/components/ui/center.ts:52` · constant · ×3 files · ×4 uses
+**`centerYield`** · `src/frontend/components/ui/center.ts:55` · constant · ×3 files · ×4 uses
 
 ```ts
 export const centerYield
@@ -1489,7 +1495,7 @@ export const SMALL_ICON_BUTTON_CLASS
 
 For an icon at the end of a menu row.
 
-**`SNAP_OUT_PX`** · `src/frontend/components/ui/center.ts:57` · constant · ×2 files · ×3 uses
+**`SNAP_OUT_PX`** · `src/frontend/components/ui/center.ts:60` · constant · ×2 files · ×3 uses
 
 ```ts
 export const SNAP_OUT_PX
@@ -1533,7 +1539,7 @@ export function TopBarExtra({ collapsed, children }: { collapsed: boolean; child
 
 Part of a control that collapses when the bar is short of room.
 
-**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:206-210` · function · ×2 files · ×39 uses
+**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:207-211` · function · ×2 files · ×39 uses
 
 ```tsx
 export function TopBarPill({ children, ref, canShrink = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; canShrink?: boolean })
@@ -1742,7 +1748,7 @@ export function useSidebarView(): OpenView | null
 
 The view docked in the left sidebar, null without one.
 
-**`BARLESS_CLASS`** · `src/frontend/components/ui/center.ts:40` · constant · ×1 files · ×2 uses
+**`BARLESS_CLASS`** · `src/frontend/components/ui/center.ts:43` · constant · ×1 files · ×2 uses
 
 ```ts
 export const BARLESS_CLASS
@@ -1762,7 +1768,7 @@ export const BARRIER_PAD
 export function BarButton({ icon: Icon, label, onClick, isPressed }: { icon: LucideIcon; label: string; onClick: () => void; isPressed?: boolean })
 ```
 
-**`CENTER_SURFACE_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:10` · constant · ×1 files · ×1 uses
+**`CENTER_SURFACE_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:11` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const CENTER_SURFACE_CLASS
@@ -1780,7 +1786,7 @@ export const COMPOSER_CARD_CLASS
 
 Defined in [`src/frontend/components/ui/ComposerMicButton.tsx`](ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON)
 
-**`COVERS_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:12` · constant · ×1 files · ×1 uses
+**`COVERS_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:13` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const COVERS_CENTER_CLASS
@@ -1831,7 +1837,7 @@ export function Container({ label, count, meta, defaultOpen, children }: {
 
 A card whose title row opens and closes its content; the meta line always shows.
 
-**`DEFAULT_DRAG_KIND`** · `src/frontend/components/ui/file-tree/FileTree.tsx:120` · constant · ×1 files · ×1 uses
+**`DEFAULT_DRAG_KIND`** · `src/frontend/components/ui/file-tree/FileTree.tsx:123` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const DEFAULT_DRAG_KIND
@@ -1871,7 +1877,7 @@ export const FRAME_RESIZE_TICKS
 
 SVG path of the resize ticks, in a 16 px box at the bottom right.
 
-**`FileTreeCreateChoice`** · `src/frontend/components/ui/file-tree/FileTree.tsx:23-33` · interface · ×1 files · ×1 uses
+**`FileTreeCreateChoice`** · `src/frontend/components/ui/file-tree/FileTree.tsx:25-35` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface FileTreeCreateChoice
@@ -1932,7 +1938,7 @@ The notebook's page: Neovim's, its cells scroll inside it.
 export const NO_TOP_BAR_FIT: TopBarFit
 ```
 
-**`OVER_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:13` · constant · ×1 files · ×1 uses
+**`OVER_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:14` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const OVER_CENTER_CLASS
@@ -1989,6 +1995,14 @@ export function PreviewControls({ children }: { children: ReactNode })
 ```
 
 The clickable part of a picker's preview: a press on it keeps the picker open and its search focused.
+
+**`ReplacedTexts`** · `src/frontend/components/ui/ReplacedTexts.tsx:52-60` · function · ×1 files · ×1 uses
+
+```tsx
+export function ReplacedTexts()
+```
+
+All open messages, rendered once for the whole app.
 
 **`ResizeEdges`** · `src/frontend/components/ui/columnResize.tsx:46-56` · function · ×1 files · ×1 uses
 
@@ -2092,7 +2106,7 @@ export function Stage({ children }: { children: ReactNode })
 **`StatusCard`** · `src/frontend/components/ui/ListRow.tsx:73-75` · function · ×1 files · ×4 uses
 
 ```tsx
-export function StatusCard({ name, children }: { name: string; children: ReactNode })
+export function StatusCard({ name, className, children }: { name: string; className?: string; children: ReactNode })
 ```
 
 The card around a `StatusCardHead` and what belongs below it.
@@ -2117,7 +2131,7 @@ export const TREE_META_TEXT
 export function TabView({ item }: { item: WorkspaceItem })
 ```
 
-**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:177-203` · function · ×1 files · ×1 uses
+**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:178-204` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TopBar({ left, center, right, adaptive = false, isShown = true, onFit }: {
@@ -2156,7 +2170,7 @@ export const TopBarFitContext
 
 The surrounding bar's fit; null outside a bar, where controls stay expanded.
 
-**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:213-215` · function · ×1 files · ×11 uses
+**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:214-216` · function · ×1 files · ×11 uses
 
 ```tsx
 export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean })
@@ -2164,7 +2178,7 @@ export function TopBarTransparent({ children, ref, fitIgnore = false }: { childr
 
 Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for a control invisible until hovered: a narrow bar drops it.
 
-**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:138-149` · function · ×1 files · ×4 uses
+**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:141-152` · function · ×1 files · ×4 uses
 
 ```tsx
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {
@@ -2194,7 +2208,7 @@ export function WorktreesIcon({ className }: { className?: string })
 
 Icon of one node branching into three, drawn like lucide icons.
 
-**`centerCardClass`** · `src/frontend/components/ui/CenterCard.tsx:16-20` · function · ×1 files · ×1 uses
+**`centerCardClass`** · `src/frontend/components/ui/CenterCard.tsx:17-21` · function · ×1 files · ×1 uses
 
 ```tsx
 export function centerCardClass({ isOver, isLaidOver, isOpen }: { isOver: boolean; isLaidOver: boolean; isOpen: boolean }): string
@@ -2274,7 +2288,7 @@ export function isCoveredInSidebar(view: OpenView): boolean
 
 Whether a tool took the view's place in the left sidebar.
 
-**`isGliding`** · `src/frontend/components/ui/center.ts:67` · constant · ×1 files · ×2 uses
+**`isGliding`** · `src/frontend/components/ui/center.ts:70` · constant · ×1 files · ×2 uses
 
 ```ts
 export const isGliding
@@ -2319,6 +2333,22 @@ export const modeRepo
 ```
 
 `useModeRepo` outside of rendering.
+
+**`offerLostText`** · `src/frontend/components/ui/ReplacedTexts.tsx:26-28` · function · ×1 files · ×2 uses
+
+```tsx
+export function offerLostText(path: string, text: string, reason: LossReason): void
+```
+
+Tell the user why the file at `path` lacks their `text`. A blank `text` shows the message alone.
+
+**`offerReplacedText`** · `src/frontend/components/ui/ReplacedTexts.tsx:42-47` · function · ×1 files · ×2 uses
+
+```tsx
+export function offerReplacedText(path: string, mine: string, theirs: string): boolean
+```
+
+Show what of `mine` the text `theirs` replaced in the file at `path`. False when that is no text, e.g. for removed lines.
 
 **`openView`** · `src/frontend/components/ui/snap-view/openViews.ts:131-141` · function · ×1 files · ×1 uses
 
@@ -2384,7 +2414,7 @@ export const stepOutOfTab
 
 One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open.
 
-**`stretched`** · `src/frontend/components/ui/center.ts:62-64` · function · ×1 files · ×2 uses
+**`stretched`** · `src/frontend/components/ui/center.ts:65-67` · function · ×1 files · ×2 uses
 
 ```ts
 export function stretched(pulledPx: number): number
@@ -2392,7 +2422,7 @@ export function stretched(pulledPx: number): number
 
 How far the rubber band gives way to a pull: easily at first, then ever less.
 
-**`uncoverCenter`** · `src/frontend/components/ui/center.ts:43-49` · function · ×1 files · ×1 uses
+**`uncoverCenter`** · `src/frontend/components/ui/center.ts:46-52` · function · ×1 files · ×1 uses
 
 ```ts
 export function uncoverCenter({ isCenteredKept = false } = {}): boolean
@@ -2431,7 +2461,7 @@ The view of one of `kinds` that came to the front last, one on screen before a c
 export function useIsInSidebar(id: string): boolean
 ```
 
-**`useLaidOver`** · `src/frontend/components/ui/CenterCard.tsx:23-28` · function · ×1 files · ×1 uses
+**`useLaidOver`** · `src/frontend/components/ui/CenterCard.tsx:24-29` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLaidOver(isOver: boolean, isOpen: boolean): { isLaidOver: boolean; onShut: () => void }

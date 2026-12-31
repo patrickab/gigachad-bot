@@ -209,6 +209,8 @@ class GateProgress(AnswerModel):
 class RegisteredRepositories(AnswerModel):
     # Primary checkout paths.
     repos: list[str]
+    # Those of `repos` that have a brainstorm; absent in answers of older releases.
+    with_brainstorm: list[str] | None = Field(default=None, validation_alias="with_brainstorm", serialization_alias="with_brainstorm")
 
 
 class DuePlan(AnswerModel):

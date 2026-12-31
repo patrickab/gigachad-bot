@@ -4,6 +4,7 @@ import { callAction } from "../core.ts";
 import { commitSettings, expectError, git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { listTasks } from "../task/tasks.ts";
+import { openBrainstorm } from "../plan/brainstorm.ts";
 
 useCoreFixture();
 
@@ -15,6 +16,20 @@ describe("models", () => {
     await expectError(callAction("tasks.start", { title: "feat: t", request: "r", overrides: { models: { big: "q/q" } } }, { cwd: repo }), "refused");
     await expectError(callAction("tasks.start", { title: "feat: t", request: "r" }, { cwd: repo }), "refused");
     expect(await listTasks()).toEqual([]);
+  });
+});
+
+describe("repositories", () => {
+  test("repos.list names those of the registered repositories that have a brainstorm", async () => {
+    const [planned, unplanned] = [makeRepo(true, "planned"), makeRepo(true, "unplanned")];
+    await callAction("repos.add", { repo: planned });
+    await callAction("repos.add", { repo: unplanned });
+    await openBrainstorm(planned);
+
+    const answer = await callAction("repos.list", {});
+
+    expect(answer.repos).toEqual([planned, unplanned].sort());
+    expect(answer.with_brainstorm).toEqual([planned]);
   });
 });
 

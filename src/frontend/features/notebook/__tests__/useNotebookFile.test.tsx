@@ -1,6 +1,7 @@
 // A notebook's file: loading it, saving edits and merging what others wrote.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, renderHook } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react"
+import { ReplacedTexts } from "@/components/ui/ReplacedTexts"
 import { ApiError } from "@/lib/client"
 import { NOTEBOOK_SAVE_DELAY_MS, useNotebookFile } from "../useNotebookFile"
 import { rejoinNotebook, serializeNotebook, type NotebookCellContent, type NotebookContent } from "../notebookSync"
@@ -15,6 +16,8 @@ const world = vi.hoisted(() => ({
   hold: null as null | (() => Promise<void>),
   failWrites: null as null | Error,
   failReads: null as null | Error,
+  /** Runs as a write arrives: it may change the file first or throw. */
+  beforeWrite: null as null | (() => void),
   changed: null as ((path: string) => void) | null,
 }))
 vi.mock("@/lib/client/api", async () => {
@@ -29,6 +32,7 @@ vi.mock("@/lib/client/api", async () => {
       return text
     },
     writeRootFile: async (path: string, text: string, base?: string) => {
+      world.beforeWrite?.()
       if (world.failWrites) throw world.failWrites
       // The backend never merges a notebook
       const stored = world.files.get(path)
@@ -78,6 +82,7 @@ beforeEach(() => {
   world.hold = null
   world.failWrites = null
   world.failReads = null
+  world.beforeWrite = null
   world.changed = null
 })
 
@@ -321,6 +326,153 @@ describe("save", () => {
     hook.unmount()
     await settle()
     expect(world.writes).toHaveLength(1)
+  })
+})
+
+describe("close", () => {
+  /** What the app-wide messages say and offer. They outlive a test, so each is closed. */
+  async function takeMessages() {
+    render(<ReplacedTexts />)
+    const messages = screen.queryAllByRole("status").map((message) => ({
+      title: message.querySelector("span")?.textContent,
+      text: message.querySelector("pre")?.textContent ?? null,
+    }))
+    for (const button of screen.queryAllByRole("button", { name: "Close message" })) fireEvent.click(button)
+    return messages
+  }
+  const REPLACED = "Your text in analysis.ipynb was replaced by a newer change"
+  const UNSAVED = "Your last changes to analysis.ipynb could not be saved"
+  const BASE = notebook(code("a", "a = 1\nshared = 1\nend = 1"), code("b", "b = 1"))
+  const TYPED = "a = typed\nshared = 1\nend = 1"
+  const withCells = (a: string, b: string) => fileText(notebook(code("a", a), code("b", b)))
+
+  it.each([
+    {
+      name: "another cell changed on disk: both changes are stored",
+      disk: withCells("a = 1\nshared = 1\nend = 1", "b = agent"),
+      stored: withCells(TYPED, "b = agent"),
+      messages: [],
+    },
+    {
+      name: "the same cell changed on disk: the file wins and the typed line is offered",
+      disk: withCells("a = agent\nshared = 1\nend = agent", "b = 1"),
+      messages: [{ title: REPLACED, text: "a = typed" }],
+    },
+    {
+      name: "the edited cell was removed on disk",
+      disk: fileText(notebook(code("b", "b = 1"))),
+      messages: [{ title: REPLACED, text: "a = typed" }],
+    },
+    {
+      name: "the file is half written",
+      disk: '{"cells": [',
+      messages: [{ title: UNSAVED, text: "a = typed" }],
+    },
+    {
+      name: "the changed file cannot be read",
+      disk: withCells("a = agent", "b = 1"),
+      failReads: new ApiError("refused", 403),
+      messages: [{ title: UNSAVED, text: "a = typed" }],
+    },
+    {
+      name: "the file cannot be written",
+      disk: fileText(BASE),
+      failWrites: new Error("disk full"),
+      messages: [{ title: UNSAVED, text: "a = typed" }],
+    },
+  ])("$name", async ({ disk, stored = disk, failReads = null, failWrites = null, messages }) => {
+    const { hook, model } = await open(PATH, BASE)
+    model.edit(0, TYPED)
+    world.files.set(PATH, disk)
+    Object.assign(world, { failReads, failWrites })
+    hook.unmount()
+    await settle()
+    expect(world.files.get(PATH)).toBe(stored)
+    expect(await takeMessages()).toEqual(messages)
+  })
+
+  it("tells that an output stayed unsaved, without a text to copy", async () => {
+    const { hook, model } = await open()
+    model.cells[0].setOutputs([{ output_type: "stream", name: "stdout", text: "hi\n" }])
+    world.failWrites = new Error("disk full")
+    hook.unmount()
+    await settle()
+    expect(await takeMessages()).toEqual([{ title: UNSAVED, text: null }])
+  })
+
+  it.each([
+    ["is offered when it fails again", true, "a = 1", [{ title: UNSAVED, text: "a = typed" }]],
+    ["is stored when it works now", false, "a = typed", []],
+  ])("saves again what a save before the close could not store, which %s", async (_outcome, isStillFailing, source, messages) => {
+    const { hook, model } = await open()
+    model.edit(0, "a = typed")
+    world.failWrites = new Error("offline")
+    await elapse(NOTEBOOK_SAVE_DELAY_MS)
+    expect(hook.result.current.saveError).toBe("offline")
+    if (!isStillFailing) world.failWrites = null
+    hook.unmount()
+    await settle()
+    expect(world.files.get(PATH)).toBe(withCells(source, "b = 1"))
+    expect(await takeMessages()).toEqual(messages)
+  })
+
+  it("offers the text once when a running save and the one of the close both fail", async () => {
+    const held = Promise.withResolvers<void>()
+    world.hold = () => held.promise
+    const { hook, model } = await open()
+    model.edit(0, "a = typed")
+    await elapse(NOTEBOOK_SAVE_DELAY_MS)
+    model.edit(1, "b = typed")
+    hook.unmount()
+    world.files.set(PATH, fileText(START))
+    world.failWrites = new Error("offline")
+    held.reject(new Error("offline"))
+    await settle()
+    expect(await takeMessages()).toEqual([{ title: UNSAVED, text: "a = typed\n\nb = typed" }])
+  })
+
+  it("shows no message when the save its merge scheduled stores what two refused writes could not", async () => {
+    const { hook, model } = await open()
+    const outsideTexts = [withCells("a = 1", "b = agent"), withCells("a = 1", "b = agent again")]
+    world.beforeWrite = () => {
+      const outsideText = outsideTexts.shift()
+      if (outsideText) world.files.set(PATH, outsideText)
+    }
+    model.edit(0, "a = typed")
+    hook.unmount()
+    await elapse(NOTEBOOK_SAVE_DELAY_MS * 2)
+    expect(world.files.get(PATH)).toBe(withCells("a = typed", "b = agent again"))
+    expect(await takeMessages()).toEqual([])
+  })
+
+  it("offers the text once when the save its merge scheduled fails too", async () => {
+    const { hook, model } = await open()
+    let writeCount = 0
+    world.beforeWrite = () => {
+      if (writeCount++ > 0) throw new Error("disk full")
+      world.files.set(PATH, withCells("a = 1", "b = agent"))
+    }
+    model.edit(0, "a = typed")
+    hook.unmount()
+    await elapse(NOTEBOOK_SAVE_DELAY_MS * 2)
+    expect(await takeMessages()).toEqual([{ title: UNSAVED, text: "a = typed" }])
+  })
+
+  it("shows no message for a merge or a failed save while the notebook is open, also in React's development remount", async () => {
+    world.files.set(PATH, fileText(START))
+    const hook = renderHook(() => useNotebookFile(PATH), { reactStrictMode: true })
+    await settle()
+    const model = new FakeNotebook(hook.result.current.initial as NotebookContent)
+    act(() => hook.result.current.bindModel(model))
+    model.edit(0, "a = typed")
+    world.files.set(PATH, withCells("a = agent", "b = 1"))
+    await elapse(NOTEBOOK_SAVE_DELAY_MS)
+    expect(model.cells[0].source).toBe("a = agent")
+    model.edit(1, "b = typed")
+    world.failWrites = new Error("offline")
+    await elapse(NOTEBOOK_SAVE_DELAY_MS)
+    expect(hook.result.current.saveError).toBe("offline")
+    expect(await takeMessages()).toEqual([])
   })
 })
 

@@ -37,7 +37,6 @@ The check script runs its steps in a clean environment: with `--changed` or `--a
 
 ## Entry points
 
-- [`factory/gates.sh`](factory/gates.sh.md) — Checks and tests, run by hand and by the factory
 - [`factory/preview.sh`](factory/preview.sh.md) — Review preview of a wave, called by the factory
 - [`factory/preview_findings.ts`](factory/preview_findings.ts.md) — factory/preview.sh findings <preview url>
 - [`factory/preview_seed.py`](factory/preview_seed.py.md) — on_claim step of factory.yaml for a claimed app

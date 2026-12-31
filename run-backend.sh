@@ -172,13 +172,11 @@ else
     export GIGACHAD_SESSION_OWNER_LOGIN="${GIGACHAD_SESSION_OWNER_LOGIN:-$GIGACHAD_DEV_USER}"
 fi
 
-postgres_up_pid=''
-if ! postgres_is_running; then
-    printf 'Starting PostgreSQL container for %s\n' "$profile"
-    postgres_started=true
-    compose up --detach --wait postgres &
-    postgres_up_pid=$!
-fi
+postgres_is_running || postgres_started=true
+# Also when it already runs: only `up` recreates a container whose settings changed in compose.yaml
+printf 'Bringing up PostgreSQL container for %s\n' "$profile"
+compose up --detach --wait postgres &
+postgres_up_pid=$!
 
 # Production uses its reviewed environment and never regenerates locks
 if [[ "$profile" == development ]]; then
@@ -227,7 +225,7 @@ service_pids[plugin]=$!
 await_service C4 "$C4_SERVICE_URL/health"
 await_service Jupyter --unix-socket "$GIGACHAD_JUPYTER_SOCKET" http://jupyter-service/health
 await_service plugin --unix-socket "$GIGACHAD_PLUGINS_SOCKET" http://plugin-service/health
-if [[ -n "$postgres_up_pid" ]] && ! wait "$postgres_up_pid"; then
+if ! wait "$postgres_up_pid"; then
     printf 'error: the PostgreSQL container did not become healthy\n' >&2
     exit 1
 fi

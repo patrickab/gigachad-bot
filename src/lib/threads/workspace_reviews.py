@@ -31,6 +31,8 @@ from lib.threads.review_translations import StoredTranslation
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from psycopg import Cursor
+    from psycopg.rows import DictRow
     from psycopg_pool import ConnectionPool
 
     from lib.factory_client.factory_workspaces import WorkspaceReview
@@ -152,17 +154,13 @@ def record_end(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview 
         )
 
 
-def record_fix(pool: ConnectionPool, workspace_id: str, report: FixReport) -> None:
-    """Store the agent's answers to the latest judged round and the user's rulings on it.
+def record_fix(pool: ConnectionPool, workspace_id: str, thread_id: str, report: FixReport) -> None:
+    """Store the agent's answers and the user's rulings with the review they belong to.
 
     A second report replaces the answers; an earlier ruling stays unless it rules on the same finding.
     """
     with pool.connection() as connection, connection.cursor(row_factory=dict_row) as cursor:
-        row = cursor.execute(
-            "SELECT * FROM workspace_reviews"
-            " WHERE workspace_id = %s AND verdict IS NOT NULL ORDER BY number DESC LIMIT 1 FOR UPDATE",
-            (workspace_id,),
-        ).fetchone()
+        row = _round_to_answer(cursor, workspace_id, thread_id)
         finding_ids = [] if row is None else [finding.id for finding in stored_findings(row)]
         if row is None or not finding_ids:
             raise NoReviewToAnswer("No review with findings has ended in this workspace: there is nothing to report.")
@@ -173,8 +171,30 @@ def record_fix(pool: ConnectionPool, workspace_id: str, report: FixReport) -> No
         rulings = Jsonb(list(ruling_by_finding.values())) if ruling_by_finding else None
         cursor.execute(
             "UPDATE workspace_reviews SET fix = %s, rulings = %s, fixed_at = now() WHERE workspace_id = %s AND number = %s",
-            (Jsonb(fix), rulings, workspace_id, row["number"]),
+            (Jsonb(fix), rulings, row["workspace_id"], row["number"]),
         )
+
+
+def _round_to_answer(cursor: Cursor[DictRow], workspace_id: str, thread_id: str) -> DictRow | None:
+    """Lock and return the latest judged round of the workspace, which the session's report is about.
+
+    A workspace without one may have replaced the reviewed one: then it is the latest judged round the session asked for,
+    unless that one is answered already.
+    """
+    row = cursor.execute(
+        "SELECT * FROM workspace_reviews"
+        " WHERE workspace_id = %s AND verdict IS NOT NULL ORDER BY number DESC LIMIT 1 FOR UPDATE",
+        (workspace_id,),
+    ).fetchone()
+    if row is not None:
+        return row
+    earlier_row = cursor.execute(
+        "SELECT * FROM workspace_reviews"
+        " WHERE thread_id = %s AND verdict IS NOT NULL ORDER BY started_at DESC LIMIT 1 FOR UPDATE",
+        (thread_id,),
+    ).fetchone()
+    is_unanswered = earlier_row is not None and earlier_row["fix"] is None
+    return earlier_row if is_unanswered else None
 
 
 def _require_known_findings(report: FixReport, finding_ids: list[str]) -> None:

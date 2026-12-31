@@ -406,11 +406,11 @@ def test_a_round_that_gets_a_deleted_rounds_number_does_not_replace_its_rows(fac
 
 def test_a_users_later_answer_to_a_stored_round_replaces_it(factory: Factory, pool: ConnectionPool) -> None:
     answer = {"finding": "f1", "answer": "rejected", "reason": "Meant so"}
-    workspace_reviews.record_fix(pool, WORKSPACE, FixReport.model_validate({"summary": "Done", "findings": [answer]}))
+    workspace_reviews.record_fix(pool, WORKSPACE, THREAD, FixReport.model_validate({"summary": "Done", "findings": [answer]}))
     export_successfully()
     ruling = {"finding": "f1", "must_fix": True, "reason": "It breaks"}
     report = {"summary": "Done", "findings": [answer | {"answer": "fixed"}], "user_rulings": [ruling]}
-    workspace_reviews.record_fix(pool, WORKSPACE, FixReport.model_validate(report))
+    workspace_reviews.record_fix(pool, WORKSPACE, THREAD, FixReport.model_validate(report))
 
     export_successfully()
 

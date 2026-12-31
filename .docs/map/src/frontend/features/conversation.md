@@ -66,6 +66,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 - [`src/frontend/app/_components/`](../app/_components.md)
 - [`src/frontend/features/chat/`](chat.md)
 - [`src/frontend/features/chat/messages/`](chat/messages.md)
+- [`src/frontend/features/navigation/`](navigation.md)
 - [`src/frontend/features/pi/`](pi.md)
 - [`src/frontend/features/pi/findings/`](pi/findings.md)
 - [`src/frontend/features/pi/session-page/`](pi/session-page.md)
@@ -78,15 +79,17 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`ToolRun`](conversation/tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×4 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
 | [`registerToolRenderer`](conversation/tools/renderers.ts.md#interface-registerToolRenderer) | function | ×4 | ×3 | Render `toolName`'s calls with `render`, replacing an earlier registration. | `src/frontend/features/conversation/tools/renderers.ts:16-18` |
 | [`CompleteDraft`](conversation/composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×3 | ×4 |  | `src/frontend/features/conversation/composer/CompletionMenu.tsx:26` |
-| [`ComposerDock`](conversation/ComposerDock.tsx.md#interface-ComposerDock) | function | ×3 | ×6 | The composer `children` floating in `dock`'s column; every box in it must set `pointer-events-auto`. `animate` eases… | `src/frontend/features/conversation/ComposerDock.tsx:60-79` |
-| [`ConversationColumn`](conversation/ConversationColumn.tsx.md#interface-ConversationColumn) | function | ×3 | ×3 | Every turn as a card, open or collapsed to its header over a preview. | `src/frontend/features/conversation/ConversationColumn.tsx:160-604` |
+| [`ComposerDock`](conversation/ComposerDock.tsx.md#interface-ComposerDock) | function | ×3 | ×6 | The composer `children` floating in `dock`'s column; every box in it must set `pointer-events-auto`. `animate` eases… | `src/frontend/features/conversation/ComposerDock.tsx:59-78` |
+| [`ConversationColumn`](conversation/ConversationColumn.tsx.md#interface-ConversationColumn) | function | ×3 | ×3 | Every turn as a card, open or collapsed to its header over a preview. | `src/frontend/features/conversation/ConversationColumn.tsx:160-607` |
 | [`ConversationTurn`](conversation/ConversationColumn.tsx.md#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer. | `src/frontend/features/conversation/ConversationColumn.tsx:34-43` |
 | [`MessageAttachments`](conversation/MessageAttachments.tsx.md#interface-MessageAttachments) | constant | ×3 | ×3 |  | `src/frontend/features/conversation/MessageAttachments.tsx:88` |
 | [`SendOutcome`](conversation/composer/ChatInput.tsx.md#interface-SendOutcome) | type | ×3 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:42` |
 | [`ToolCall`](conversation/tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran. | `src/frontend/features/conversation/tools/types.ts:12` |
+| [`forgetComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×3 | ×3 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
 | [`isImageAttachment`](conversation/attachments.ts.md#interface-isImageAttachment) | function | ×3 | ×6 |  | `src/frontend/features/conversation/attachments.ts:5-7` |
 | [`renderToolCall`](conversation/tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:21-24` |
-| [`useComposerDock`](conversation/ComposerDock.tsx.md#interface-useComposerDock) | function | ×3 | ×3 | The layout of a conversation's floating composer; `empty` lifts it under the greeting and anchors the ambient backdrop… | `src/frontend/features/conversation/ComposerDock.tsx:31-57` |
+| [`tabDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×3 | ×4 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
+| [`useComposerDock`](conversation/ComposerDock.tsx.md#interface-useComposerDock) | function | ×3 | ×3 | The layout of a conversation's floating composer; `empty` lifts it under the greeting and anchors the ambient backdrop… | `src/frontend/features/conversation/ComposerDock.tsx:31-56` |
 | [`AttachMenuItem`](conversation/composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:101-105` |
 | [`AttachmentPreview`](conversation/preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×2 | ×2 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:118-128` |
 | [`ChatInput`](conversation/composer/ChatInput.tsx.md#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:121-381` |
@@ -105,14 +108,12 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`appendComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×2 | ×2 |  | `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` |
 | [`composerDraftText`](conversation/composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×2 | ×2 | The message the composer of `draftKey` would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:58-61` |
 | [`currentRange`](conversation/useTextHighlights.ts.md#interface-currentRange) | function | ×2 | ×2 | The shown hit's range, null when its text is not rendered the way the store counted it. | `src/frontend/features/conversation/useTextHighlights.ts:57-62` |
-| [`forgetComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
 | [`liveReferencePaths`](conversation/attachments.ts.md#interface-liveReferencePaths) | function | ×2 | ×2 | Paths a send re-reads: active references that were not missing last time. | `src/frontend/features/conversation/attachments.ts:15-17` |
 | [`moveComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×3 | Move the text, chips, attachments and comments of `from` behind those of `to`. Attachments `fitting` leaves out are… | `src/frontend/features/conversation/composer/useComposerDraft.ts:48-55` |
 | [`readAnswerPassage`](conversation/answerPassage.ts.md#interface-readAnswerPassage) | function | ×2 | ×2 | `range`, the current selection, when it lies in one answer. | `src/frontend/features/conversation/answerPassage.ts:11-15` |
 | [`scrollToRange`](conversation/useTextHighlights.ts.md#interface-scrollToRange) | function | ×2 | ×2 | Instant: a smooth scroll would race the sentinel that loads an earlier page | `src/frontend/features/conversation/useTextHighlights.ts:103-108` |
 | [`scrollToTurn`](conversation/ConversationColumn.tsx.md#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn to the top of the view, false when it is not mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:118-122` |
 | [`stagedChips`](conversation/composer/composerChips.ts.md#interface-stagedChips) | function | ×2 | ×3 |  | `src/frontend/features/conversation/composer/composerChips.ts:45-47` |
-| [`tabDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
 | [`useConversationRecording`](conversation/useConversationRecording.ts.md#interface-useConversationRecording) | function | ×2 | ×2 | Report the conversation while the enclosing tab is in front, and the steps of the send `watch` waits for. | `src/frontend/features/conversation/useConversationRecording.ts:67-84` |
 | [`useSendWatch`](conversation/useConversationRecording.ts.md#interface-useSendWatch) | function | ×2 | ×2 |  | `src/frontend/features/conversation/useConversationRecording.ts:62-64` |
 | [`useTextHighlights`](conversation/useTextHighlights.ts.md#interface-useTextHighlights) | function | ×2 | ×2 | Paints every hit in the texts mounted in `container`, the shown one apart, repainted as they change; the DOM stays… | `src/frontend/features/conversation/useTextHighlights.ts:65-99` |
@@ -171,7 +172,7 @@ Render `toolName`'s calls with `render`, replacing an earlier registration.
 export type CompleteDraft
 ```
 
-**`ComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:60-79` · function · ×3 files · ×6 uses
+**`ComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:59-78` · function · ×3 files · ×6 uses
 
 ```tsx
 export function ComposerDock({ dock, animate = false, children }: { dock: ComposerDockLayout; animate?: boolean; children: ReactNode })
@@ -179,7 +180,7 @@ export function ComposerDock({ dock, animate = false, children }: { dock: Compos
 
 The composer `children` floating in `dock`'s column; every box in it must set `pointer-events-auto`. `animate` eases its move.
 
-**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:160-604` · function · ×3 files · ×3 uses
+**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:160-607` · function · ×3 files · ×3 uses
 
 ```tsx
 export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, searchText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>)
@@ -219,6 +220,14 @@ export interface ToolCall
 
 `nestedCalls`: the calls the tool made while it ran.
 
+**`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` · function · ×3 files · ×3 uses
+
+```ts
+export function forgetComposerDraft(draftKey: string): void
+```
+
+Drop the text, chips, attachments and comments of `draftKey`.
+
 **`isImageAttachment`** · `src/frontend/features/conversation/attachments.ts:5-7` · function · ×3 files · ×6 uses
 
 ```ts
@@ -233,7 +242,15 @@ export function renderToolCall(call: ToolCall, run: ToolRun | undefined, fallbac
 
 `call` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one.
 
-**`useComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:31-57` · function · ×3 files · ×3 uses
+**`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` · function · ×3 files · ×4 uses
+
+```ts
+export function tabDraftKey(tabId: string, projectSlug: string | null, historyFile: string | null | undefined): string
+```
+
+The draft key of the chat a tab shows: by its history file once it has one.
+
+**`useComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:31-56` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useComposerDock(empty: boolean): ComposerDockLayout
@@ -401,14 +418,6 @@ export function currentRange(container: Element, highlight: TextHighlight): Rang
 
 The shown hit's range, null when its text is not rendered the way the store counted it.
 
-**`forgetComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` · function · ×2 files · ×2 uses
-
-```ts
-export function forgetComposerDraft(draftKey: string): void
-```
-
-Drop the text, chips, attachments and comments of `draftKey`.
-
 **`liveReferencePaths`** · `src/frontend/features/conversation/attachments.ts:15-17` · function · ×2 files · ×2 uses
 
 ```ts
@@ -454,14 +463,6 @@ Scrolls the turn to the top of the view, false when it is not mounted.
 ```ts
 export function stagedChips(draftKey: string): readonly ComposerChip[]
 ```
-
-**`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` · function · ×2 files · ×3 uses
-
-```ts
-export function tabDraftKey(tabId: string, projectSlug: string | null, historyFile: string | null | undefined): string
-```
-
-The draft key of the chat a tab shows: by its history file once it has one.
 
 **`useConversationRecording`** · `src/frontend/features/conversation/useConversationRecording.ts:67-84` · function · ×2 files · ×2 uses
 

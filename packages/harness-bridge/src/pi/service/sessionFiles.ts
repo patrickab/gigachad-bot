@@ -1,7 +1,7 @@
 // Cache of parsed session files for the service: a read answers the file as it is at the call and parses only what
 // changed since the last one.
 import { fileStats, hasGrown, isUnchanged, NEWLINE, readBytes, type FileStats } from "../../files";
-import { parseEntries, parseSessionFile, type PiEntry, type PiSessionHeader } from "../sessionFile";
+import { parseEntries, parseSessionFileInSlices, type PiEntry, type PiSessionHeader } from "../sessionFile";
 
 /** Counted in file size; parsed, a file takes up to 2.4 times its size in memory. */
 const MAX_CACHED_FILE_BYTES = 256 * 1024 * 1024;
@@ -86,7 +86,7 @@ export class SessionFileCache {
     const bytes = await readBytes(file, 0, stats.size);
     this.reads.wholeFiles += 1;
     this.reads.bytes += bytes.length;
-    const { header, entries } = deeplyFrozen(parseSessionFile(bytes));
+    const { header, entries } = await parseSessionFileInSlices(bytes, deeplyFrozen);
     return cachedFile(stats, header, entries, bytes, 0);
   }
 

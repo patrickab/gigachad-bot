@@ -1,6 +1,7 @@
-// An open thread as its views see it: loading, resting after the last view closed, revision and removed turns.
+// An open thread as its views see it: loading, the rest of its transcript, resting after the last view closed,
+// revision and removed turns.
 import { act, renderHook } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { addThread, backend, holdAnswers, installFakeThreadBackend, resetFakeThreadBackend, socket, threadReads } from "@/__tests__/threadBackend"
 import { assistantItem, AT, userItem } from "@/__tests__/threadFixtures"
 import { errorLine, liveThread, type LiveThreadState } from "@/lib/client"
@@ -145,6 +146,77 @@ describe("useWholeTranscript", () => {
     expect(result.current).toBe(false)
     expect(load).toHaveBeenCalledTimes(2)
     unmount()
+  })
+})
+
+describe("the rest of an opened thread's transcript", () => {
+  const frames = new Map<number, FrameRequestCallback>()
+  let isPageHidden = false
+
+  /** Run the callbacks of the next frame, before which the one before it is painted. */
+  const nextFrame = () => {
+    const callbacks = [...frames.values()]
+    frames.clear()
+    act(() => callbacks.forEach((callback) => callback(performance.now())))
+  }
+
+  beforeEach(() => {
+    let frameCount = 0
+    isPageHidden = false
+    vi.spyOn(document, "hidden", "get").mockImplementation(() => isPageHidden)
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.set(++frameCount, callback)
+      return frameCount
+    })
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation((frame) => { frames.delete(frame) })
+  })
+
+  afterEach(() => {
+    frames.clear()
+    vi.restoreAllMocks()
+  })
+
+  /** Show a thread of two turns, whose newest page holds the last one, up to its first content. */
+  async function openUnpainted(threadId: string) {
+    addThread(threadId, { items: [user("u1", "t1"), user("u2", "t2")], pageSize: 1 })
+    const { result, unmount } = renderHook(() => {
+      const isPartMissing = useWholeTranscript(threadId)
+      return { isPartMissing, transcript: useThreadSelector(threadId, transcriptOf) }
+    })
+    unmounts.push(unmount)
+    socket()
+    await vi.waitFor(() => expect(result.current.isPartMissing).toBe(true))
+    expect(threadReads("/items")).toEqual([threadId])
+    return result
+  }
+
+  it("is read once the first content is painted, without a further wait", async () => {
+    const view = await openUnpainted("rest")
+    nextFrame()
+    expect(threadReads("/items")).toEqual(["rest"])
+    nextFrame()
+    expect(threadReads("/items")).toEqual(["rest", "rest"])
+    await vi.waitFor(() => expect(view.current.transcript.items.map(({ itemId }) => itemId)).toEqual(["u1", "u2"]))
+  })
+
+  it("is not read for a thread left before that", async () => {
+    await openUnpainted("passed")
+    nextFrame()
+    unmounts.pop()!()
+    nextFrame()
+    expect(threadReads("/items")).toEqual(["passed"])
+  })
+
+  it("is read on a page out of view only once it is seen", async () => {
+    await openUnpainted("unseen")
+    nextFrame()
+    isPageHidden = true
+    nextFrame()
+    expect(threadReads("/items")).toEqual(["unseen"])
+
+    isPageHidden = false
+    act(() => { window.dispatchEvent(new Event("focus")) })
+    expect(threadReads("/items")).toEqual(["unseen", "unseen"])
   })
 })
 

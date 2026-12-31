@@ -5,7 +5,7 @@ import { rightPanel } from "@/components/ui/center"
 import { frontTab, showStage } from "@/components/ui/snap-view/content"
 import { openViews } from "@/components/ui/snap-view/openViews"
 import { enterMode, isModeOpen } from "@/components/ui/snap-view/sidebarTools"
-import { resetResources } from "@/lib/client"
+import { briefingsResource, resetResources } from "@/lib/client"
 import type { Briefing, SessionDecision } from "@/lib/domain/threads"
 import { factoryItemView, factoryView } from "../factory/snapFactoryView"
 import { SessionOverview } from "../session-page/SessionOverview"
@@ -143,10 +143,10 @@ it("the chat is back for good once nothing waits any more", async () => {
   Object.assign(world, { tab: SESSION_TAB, briefings: { t1: REPORT } })
   await enterThread()
   world.briefings = { t1: SETTLED }
-  await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+  await act(async () => { await briefingsResource.load() })
   expect(isOverviewShown()).toBe(false)
   world.briefings = { t1: REPORT }
-  await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+  await act(async () => { await briefingsResource.load() })
   expect(isOverviewShown()).toBe(false)
 })
 

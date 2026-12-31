@@ -167,11 +167,13 @@ test("a streamed search answer is read with its cited sources", async () => {
   expect(result.text).toContain("1. Bun\n   https://bun.sh");
 });
 
-test("a fetch returns the page as readable text", async () => {
+const htmlPage = (html: string) => new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
+
+test("a fetch returns the page as readable Markdown", async () => {
   const article = "<p>Bun ships a bundler, a test runner and a package manager in one binary.</p>".repeat(5);
   const html = `<html><head><title>Bun</title><script>trackVisitor()</script></head>
-    <body><nav><a href="/">Home</a></nav><article><h1>About Bun</h1>${article}</article></body></html>`;
-  stubNetwork(() => new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }));
+    <body><nav><a href="/">Home</a></nav><article><h2>About Bun</h2>${article}</article></body></html>`;
+  stubNetwork(() => htmlPage(html));
   const server = await startWebTools();
 
   const result = await server.callTool("web_fetch", { url: "https://bun.sh/about" });
@@ -180,6 +182,30 @@ test("a fetch returns the page as readable text", async () => {
   expect(result.text).toContain("Bun ships a bundler, a test runner and a package manager in one binary.");
   expect(result.text).not.toContain("trackVisitor");
   expect(result.text).not.toContain("<p>");
+  expect(result.text).toContain("## About Bun");
+});
+
+test("a page without readable content is a tool error", async () => {
+  stubNetwork(() => htmlPage("<html><body></body></html>"));
+  const server = await startWebTools();
+
+  const result = await server.callTool("web_fetch", { url: "https://example.com/empty" });
+
+  expect(result).toEqual({ text: "Error: Could not extract readable content from HTML structure", isError: true });
+});
+
+test("a call cancelled while its page is converted ends", async () => {
+  const call = new AbortController();
+  // Large enough to take seconds to convert, so the cancel arrives in the middle of it
+  const html = `<html><body><article>${"<p>A <em>long</em> article, sentence by sentence.</p>".repeat(40_000)}</article></body></html>`;
+  stubNetwork(() => {
+    setTimeout(() => call.abort(), 200);
+    return htmlPage(html);
+  });
+  const fetchPage = webTools(fakeToolDeps()).find((tool) => tool.name === "web_fetch")!;
+  const context = { role: "coding", signal: call.signal } as unknown as ToolContext;
+
+  await expect(fetchPage.call({ url: "https://example.com/long" }, context)).rejects.toThrow("aborted");
 });
 
 test("a long page comes in slices that offset continues", async () => {

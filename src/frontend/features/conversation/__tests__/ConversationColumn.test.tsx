@@ -71,6 +71,19 @@ afterEach(() => {
 })
 
 describe("ConversationColumn window", () => {
+  it("fills the previews in view at the end it opens at, not those at the top it scrolled away from", () => {
+    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} })
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const scroller = this.closest("[data-chat-column]")?.parentElement
+      const index = Number(this.closest("[data-turn-key]")?.getAttribute("data-turn-key")?.slice(1))
+      const isScrolledToEnd = (scroller?.scrollTop ?? 0) > 0
+      return new DOMRect(0, isScrolledToEnd ? (index - 9) * 1000 : index * 1000, 100, 100)
+    })
+    const { container } = render(<Column turns={turnsOf(11)} />)
+    const isFilled = (key: string) => container.querySelector(`[data-turn-key="${key}"] [data-preview-pending]`) === null
+    expect(["k0", "k9"].map(isFilled)).toEqual([false, true])
+  })
+
   it("stays at a hit the find bar reveals before the reader touched the column", () => {
     const resized: (() => void)[] = []
     vi.stubGlobal("ResizeObserver", class {

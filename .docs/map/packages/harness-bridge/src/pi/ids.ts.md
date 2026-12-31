@@ -45,7 +45,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`encodeTurnId`](#interface-encodeTurnId) | function | ×10 | ×14 |  | `packages/harness-bridge/src/pi/ids.ts:19-21` |
-| [`decodeTurnId`](#interface-decodeTurnId) | function | ×4 | ×6 |  | `packages/harness-bridge/src/pi/ids.ts:23-28` |
+| [`decodeTurnId`](#interface-decodeTurnId) | function | ×4 | ×7 |  | `packages/harness-bridge/src/pi/ids.ts:23-28` |
 | [`newTurnKey`](#interface-newTurnKey) | function | ×4 | ×5 |  | `packages/harness-bridge/src/pi/ids.ts:14-17` |
 | [`decodeImageId`](#interface-decodeImageId) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/ids.ts:67-77` |
 | [`blockItemId`](#interface-blockItemId) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/ids.ts:50-52` |
@@ -69,7 +69,7 @@ export function encodeTurnId(session: SessionId, key: string): TurnId
 
 <a id="interface-decodeTurnId"></a>
 
-**`decodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:23-28` · function · ×4 files · ×6 uses
+**`decodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:23-28` · function · ×4 files · ×7 uses
 
 ```ts
 export function decodeTurnId(turn: TurnId): TurnReference

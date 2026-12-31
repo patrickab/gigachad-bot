@@ -1,15 +1,16 @@
 // Tests of a thread's workspace Diff tab, with the API, the file panel and the diff view faked, and of how the workspace is polled.
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
-import { openWorkspace } from "@/__tests__/threadFixtures"
+import { openWorkspace, sharedWorkspaceRead } from "@/__tests__/threadFixtures"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useReviewNotes, type ReviewNote } from "@/features/editor/diff/review"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
-import type { ThreadWorkspace } from "@/lib/domain/threads"
+import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
-const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
+// The shared request reads each of its threads through `readThreadWorkspace` too, whose calls thus count every read of a thread
+const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceChanges: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
 const fakes = vi.hoisted(() => ({ onOpen: vi.fn(), running: false, onChange: null as null | (() => void), onSaved: null as null | (() => void) }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
@@ -82,6 +83,23 @@ async function openDiffTab(workspace: ThreadWorkspace, notes: ReviewNote[] = [])
   await screen.findByRole("region", { name: "Diff" })
   return threadId
 }
+
+const stateOf = (overrides: Partial<ThreadWorkspace> = {}): ThreadWorkspaceState => ({ workspace: { ...OPEN, ...overrides }, preview: null })
+
+/** Watch the threads of `states`, which the backend answers as they stand there, and let their first reads end; ends the watches. */
+async function watchThreads(states: Record<string, ThreadWorkspaceState>) {
+  api.readThreadWorkspace.mockImplementation(async (threadId: string) => structuredClone(states[threadId]))
+  const unwatches = Object.keys(states).map(watchThreadWorkspace)
+  await vi.advanceTimersByTimeAsync(0)
+  return () => unwatches.forEach((unwatch) => unwatch())
+}
+
+/** The threads each shared request asked for, in order. */
+const sharedRequests = () => api.readThreadWorkspaceChanges.mock.calls.map(([versions]) => Object.keys(versions as object))
+
+beforeEach(() => {
+  api.readThreadWorkspaceChanges.mockImplementation(sharedWorkspaceRead(api.readThreadWorkspace))
+})
 
 afterEach(() => {
   cleanup()
@@ -229,8 +247,83 @@ describe("useThreadWorkspace", () => {
     expect(api.readThreadWorkspace).not.toHaveBeenCalled()
 
     rerender(<TabbedWorkspaceTitle isActive />)
-    expect(api.readThreadWorkspace).toHaveBeenCalledTimes(1)
     await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(api.readThreadWorkspace).toHaveBeenCalledTimes(1)
+  })
+
+  it("reads the threads of a beat in one request, the idle ones on every fifth", async () => {
+    vi.useFakeTimers()
+    const unwatch = await watchThreads({ idle1: stateOf(), idle2: stateOf(), reviewed: stateOf({ state: "reviewing" }) })
+    await vi.advanceTimersByTimeAsync(10_000)
+    unwatch()
+    const fastBeat = ["reviewed"]
+    expect(sharedRequests()).toEqual([fastBeat, fastBeat, fastBeat, fastBeat, ["idle1", "idle2", "reviewed"]])
+  })
+
+  it("reads threads held already in one request when their watches begin together", async () => {
+    vi.useFakeTimers()
+    const states = { row1: stateOf(), row2: stateOf() }
+    const unwatch = await watchThreads(states)
+    unwatch()
+    const unwatchAgain = await watchThreads(states)
+    unwatchAgain()
+    expect(sharedRequests()).toEqual([["row1", "row2"]])
+  })
+
+  it("keeps the other threads of a request current when one cannot be read", async () => {
+    vi.useFakeTimers()
+    const unwatch = await watchThreads({ failing: stateOf(), other: stateOf() })
+    api.readThreadWorkspace.mockImplementation(async (threadId: string) => {
+      if (threadId === "failing") throw new Error("503")
+      return stateOf({ behind: 3 })
+    })
+    await vi.advanceTimersByTimeAsync(10_000)
+    unwatch()
+    expect(threadWorkspaceResource("other").get()).toEqual(stateOf({ behind: 3 }))
+    expect(threadWorkspaceResource("failing").get()).toEqual(stateOf())
+  })
+
+  it("reads a thread by itself that the shared request did not wait for", async () => {
+    vi.useFakeTimers()
+    const unwatch = await watchThreads({ late: stateOf() })
+    api.readThreadWorkspaceChanges.mockResolvedValue({ changed: {}, failed: {}, late: ["late"] })
+    api.readThreadWorkspace.mockResolvedValue(stateOf({ behind: 3 }))
+    await vi.advanceTimersByTimeAsync(10_000)
+    unwatch()
+    expect(threadWorkspaceResource("late").get()).toEqual(stateOf({ behind: 3 }))
+  })
+
+  it("never replaces an action's answer by a shared one requested before it", async () => {
+    vi.useFakeTimers()
+    const unwatch = await watchThreads({ merged: stateOf() })
+    const older = Promise.withResolvers<object>()
+    api.readThreadWorkspaceChanges.mockReturnValueOnce(older.promise)
+    await vi.advanceTimersByTimeAsync(10_000)
+
+    const landing = stateOf({ state: "landing" })
+    api.readThreadWorkspace.mockResolvedValue(landing)
+    threadWorkspaceResource("merged").set(landing)
+    const states: (string | undefined)[] = []
+    const unsubscribe = threadWorkspaceResource("merged").subscribe(() => states.push(threadWorkspaceResource("merged").get()?.workspace?.state))
+    older.resolve({ changed: { merged: { version: "older", state: stateOf({ behind: 3 }) } }, failed: {}, late: [] })
+    await vi.advanceTimersByTimeAsync(2_000)
+    unsubscribe()
+    unwatch()
+    expect(states).toEqual([])
+    expect(threadWorkspaceResource("merged").get()).toEqual(landing)
+  })
+
+  it("names the version of the state it holds, and none for one an action answered", async () => {
+    vi.useFakeTimers()
+    const state = stateOf()
+    const unwatch = await watchThreads({ versioned: state })
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(api.readThreadWorkspaceChanges).toHaveBeenLastCalledWith({ versioned: JSON.stringify(state) }, expect.anything())
+    threadWorkspaceResource("versioned").set(stateOf({ branch: "ws/renamed" }))
+    await vi.advanceTimersByTimeAsync(10_000)
+    unwatch()
+    expect(api.readThreadWorkspaceChanges).toHaveBeenLastCalledWith({ versioned: null }, expect.anything())
+    expect(threadWorkspaceResource("versioned").get()).toEqual(state)
   })
 
   it("hides the tab once the workspace ended", async () => {

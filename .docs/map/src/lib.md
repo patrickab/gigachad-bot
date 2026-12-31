@@ -64,20 +64,20 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×75 |  | `src/lib/host_files/file_roots.py:69-292` |
+| [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×75 |  | `src/lib/host_files/file_roots.py:69-296` |
 | [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×14 | ×59 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×8 | ×27 | One user's binary assets. | `src/lib/storage/asset_store.py:45-173` |
-| [`ThreadOwners`](lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×11 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
+| [`ThreadOwners`](lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×8 | ×13 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
 | [`DataStore`](lib/storage/data_store.py.md#interface-DataStore) | class | ×6 | ×29 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
 | [`InvalidStorageKey`](lib/storage/data_store.py.md#interface-InvalidStorageKey) | class | ×6 | ×7 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:33-34` |
 | [`StorageNotFoundError`](lib/storage/data_store.py.md#interface-StorageNotFoundError) | class | ×6 | ×11 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
+| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×6 | ×15 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`UpstreamRequestFailed`](lib/foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×6 | ×7 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
 | [`ContractModel`](lib/foundation/upstream.py.md#interface-ContractModel) | class | ×5 | ×71 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`DiskFiles`](lib/host_files/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×11 |  | `src/lib/host_files/disk_files.py:44-86` |
 | [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×5 | ×6 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
-| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×13 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`ArchitectureStore`](lib/content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | The architecture workspace at one location of *files*. | `src/lib/content/architecture_workspace.py:154-241` |
 | [`ModelProviderStore`](lib/model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:135-191` |
 | [`ThreadImports`](lib/threads/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×5 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
@@ -89,6 +89,8 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`CanvasMutationStore`](lib/content/canvas_store.py.md#interface-CanvasMutationStore) | class | ×3 | ×9 | One user's canvases. | `src/lib/content/canvas_store.py:267-351` |
 | [`ChatCleanup`](lib/assistant/chat_cleanup.py.md#interface-ChatCleanup) | class | ×3 | ×6 |  | `src/lib/assistant/chat_cleanup.py:13-31` |
 | [`ChatStore`](lib/content/chat_store.py.md#interface-ChatStore) | class | ×3 | ×16 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:83-566` |
+| [`FactoryCallError`](lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×3 | ×4 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
+| [`FactoryCliMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×3 | ×5 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
 | [`PluginNotFound`](lib/host_programs/plugins.py.md#interface-PluginNotFound) | class | ×3 | ×4 | No such plugin, or it has no page. | `src/lib/host_programs/plugins.py:48-49` |
 | [`PreviewError`](lib/previews/preview_runtime.py.md#interface-PreviewError) | class | ×3 | ×3 | A preview could not be started or stopped, or `factory.yaml` is invalid. The message says why. | `src/lib/previews/preview_runtime.py:75-76` |
 | [`References`](lib/content/references.py.md#interface-References) | class | ×3 | ×6 | One user's references, and the release of derived data nothing uses any more. | `src/lib/content/references.py:272-463` |
@@ -99,7 +101,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×11 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
 | [`record`](../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:153-156` |
-| [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:98-99` |
+| [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:101-102` |
 | [`ArchitectureNotFound`](lib/content/architecture_workspace.py.md#interface-ArchitectureNotFound) | class | ×2 | ×2 | The project has no architecture workspace yet. | `src/lib/content/architecture_workspace.py:49-50` |
 | [`Asset`](lib/storage/asset_store.py.md#interface-Asset) | class | ×2 | ×3 |  | `src/lib/storage/asset_store.py:34-42` |
 | [`AttachResult`](lib/content/attachments.py.md#interface-AttachResult) | class | ×2 | ×6 |  | `src/lib/content/attachments.py:40-50` |
@@ -107,9 +109,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`DiffStart`](lib/factory_client/factory_task_code.py.md#interface-DiffStart) | unknown | ×2 | ×3 |  | `src/lib/factory_client/factory_task_code.py` |
 | [`DocumentNameConflict`](lib/content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:51-52` |
 | [`DocumentNotFound`](lib/content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:47-48` |
-| [`FactoryCallError`](lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×2 | ×3 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
-| [`FactoryCliMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×2 | ×4 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
-| [`FactoryTaskRef`](lib/factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×4 | What locates a task's code. | `src/lib/factory_client/factory_task_code.py:22-29` |
+| [`FactoryTaskRef`](lib/factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×4 | What locates a task's code. | `src/lib/factory_client/factory_task_code.py:29-36` |
 | [`FollowUpPending`](lib/threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×4 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:42-46` |
 | [`KernelRef`](lib/host_programs/jupyter.py.md#interface-KernelRef) | class | ×2 | ×4 |  | `src/lib/host_programs/jupyter.py:127-129` |
 | [`KernelSpecList`](lib/host_programs/jupyter.py.md#interface-KernelSpecList) | class | ×2 | ×4 |  | `src/lib/host_programs/jupyter.py:122-124` |
@@ -133,9 +133,9 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`SessionLogs`](lib/threads/session_log.py.md#interface-SessionLogs) | class | ×2 | ×4 | The logs of every thread; whether the user owns a thread is for the caller to check. | `src/lib/threads/session_log.py:198-350` |
 | [`SessionTopic`](lib/threads/session_log.py.md#interface-SessionTopic) | class | ×2 | ×2 | What the session did on one subject, in the few lines its agent keeps of it. | `src/lib/threads/session_log.py:101-108` |
 | [`ShareLinks`](lib/content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:94-131` |
-| [`TaskCodeUnavailable`](lib/factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:32-33` |
+| [`TaskCodeUnavailable`](lib/factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:39-40` |
 | [`TaskDefinition`](lib/threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:74-82` |
-| [`TaskDiff`](lib/factory_client/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:56-64` |
+| [`TaskDiff`](lib/factory_client/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:63-71` |
 | [`ThreadToolStatus`](lib/threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Status lines and notices of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_tool_status.py:50-96` |
 | [`ThreadUiParts`](lib/threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The parts of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_ui_parts.py:62-169` |
 | [`ToolNotice`](lib/threads/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:41-47` |
@@ -156,12 +156,12 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`repeat`](lib/foundation/background.py.md#interface-repeat) | function | ×2 | ×3 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
 | [`resolve_user`](lib/storage/identity_store.py.md#interface-resolve_user) | function | ×2 | ×2 | The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`. | `src/lib/storage/identity_store.py:16-47` |
 | [`sync_pdf`](lib/content/attachments.py.md#interface-sync_pdf) | function | ×2 | ×3 | Store a PDF in the library and return its markdown, or None and its extraction is queued. | `src/lib/content/attachments.py:81-87` |
-| [`task_diff`](lib/factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last; a diff over `MAX_PATCH_CHARS` leaves out whole files. | `src/lib/factory_client/factory_task_code.py:183-199` |
+| [`task_diff`](lib/factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last; a diff over `MAX_PATCH_CHARS` leaves out whole files. | `src/lib/factory_client/factory_task_code.py:213-232` |
 | [`under`](lib/content/document_service.py.md#interface-under) | function | ×2 | ×3 | Whether *key* is *prefix* itself or lies below it. | `src/lib/content/document_service.py:63-65` |
 | [`upgrade`](lib/storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
 | [`write_atomically`](lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×2 | ×2 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 | [`Access`](lib/content/share_links.py.md#interface-Access) | constant | ×1 | ×3 |  | `src/lib/content/share_links.py:29` |
-| [`AccountUnknown`](lib/machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:94-95` |
+| [`AccountUnknown`](lib/machine_sync/claude_accounts.py.md#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:97-98` |
 | [`Action`](../perf/recorder.py.md#interface-Action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:12` |
 | [`AgentRef`](lib/threads/thread_configs.py.md#interface-AgentRef) | class | ×1 | ×2 | An agent in one version; None stands for whatever version is current. | `src/lib/threads/thread_configs.py:62-72` |
 | [`AgentSandboxRunnerAdapter`](lib/assistant/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Runs scripts side by side, those beyond `_MAX_PARALLEL_SCRIPTS` once an earlier one ends. | `src/lib/assistant/agent_sandbox_adapter.py:23-37` |
@@ -183,29 +183,29 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`ChatTools`](lib/assistant/chat_tools.py.md#interface-ChatTools) | class | ×1 | ×1 | Runs the tool calls of one turn. | `src/lib/assistant/chat_tools.py:120-224` |
 | [`ChatUploads`](lib/content/attachments.py.md#interface-ChatUploads) | class | ×1 | ×3 | The files uploaded into one chat. A filename that leaves the chat's folder raises `InvalidStorageKey`. | `src/lib/content/attachments.py:132-243` |
 | [`CheckoutReport`](lib/host_files/checkout_watch.py.md#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:45-55` |
-| [`CheckoutWatcher`](lib/host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Watches a set of checkouts and tells *on_report* about each by the path the caller gave. | `src/lib/host_files/checkout_watch.py:256-299` |
+| [`CheckoutWatcher`](lib/host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Watches a set of checkouts and tells *on_report* about each by the path the caller gave. | `src/lib/host_files/checkout_watch.py:262-305` |
 | [`ChildRefused`](lib/threads/child_sessions.py.md#interface-ChildRefused) | class | ×1 | ×1 | The session cannot start or message this child. | `src/lib/threads/child_sessions.py:60-61` |
 | [`ChildSession`](lib/threads/child_sessions.py.md#interface-ChildSession) | class | ×1 | ×1 |  | `src/lib/threads/child_sessions.py:64-69` |
-| [`ClaudeAccounts`](lib/machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:75-77` |
+| [`ClaudeAccounts`](lib/machine_sync/claude_accounts.py.md#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:78-80` |
 | [`ClipboardError`](lib/host_programs/neovim_session.py.md#interface-ClipboardError) | class | ×1 | ×1 | The clipboard could not be read, Neovim shows the message. | `src/lib/host_programs/neovim_session.py:78-79` |
 | [`DecidedEntry`](lib/threads/decisions.py.md#interface-DecidedEntry) | class | ×1 | ×3 |  | `src/lib/threads/decisions.py:87-94` |
 | [`DetailValue`](lib/foundation/perf.py.md#interface-DetailValue) | re-export | ×1 | ×12 |  | `src/lib/foundation/perf.py:11-28` |
 | [`Deviations`](lib/threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:36-59` |
-| [`DisputeUndecided`](lib/threads/workspace_reviews.py.md#interface-DisputeUndecided) | class | ×1 | ×1 | The user has not decided yet on rejections the reviewer did not accept; the message names their findings. | `src/lib/threads/workspace_reviews.py:47-54` |
+| [`DisputeUndecided`](lib/threads/workspace_reviews.py.md#interface-DisputeUndecided) | class | ×1 | ×1 | The user has not decided yet on rejections the reviewer did not accept; the message names their findings. | `src/lib/threads/workspace_reviews.py:49-56` |
 | [`DocumentChats`](lib/threads/workbench_chats.py.md#interface-DocumentChats) | class | ×1 | ×3 | The chats of one user's workbench files. | `src/lib/threads/workbench_chats.py:91-166` |
 | [`DocumentScope`](lib/content/document_service.py.md#interface-DocumentScope) | class | ×1 | ×6 | The notes (empty slug) or the documents of one project. | `src/lib/content/document_service.py:69-122` |
 | [`EVENT_KEYS`](lib/storage/changes.py.md#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:18` |
 | [`Entity`](lib/content/canvas_store.py.md#interface-Entity) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:27` |
 | [`Entry`](lib/storage/data_store.py.md#interface-Entry) | class | ×1 | ×2 | A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write. | `src/lib/storage/data_store.py:49-56` |
 | [`FACTORY_CLI`](lib/previews/preview_plans.py.md#interface-FACTORY_CLI) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:37` |
-| [`FactoryBusy`](lib/factory_client/factory_workspaces.py.md#interface-FactoryBusy) | class | ×1 | ×1 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:87-88` |
+| [`FactoryBusy`](lib/factory_client/factory_workspaces.py.md#interface-FactoryBusy) | class | ×1 | ×1 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:95-96` |
 | [`FactoryChanges`](lib/factory_client/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | One watch of the factory's state for all listeners, running while there is one. | `src/lib/factory_client/factory_changes.py:265-386` |
 | [`FedFolders`](lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview keeps what it is fed. | `src/lib/previews/preview_plans.py:60-90` |
 | [`FigureNotDrawable`](lib/assistant/plot_image.py.md#interface-FigureNotDrawable) | class | ×1 | ×1 | Plotly itself fails on the figure, so the user would see no plot either. The message is for the script's author. | `src/lib/assistant/plot_image.py:78-79` |
 | [`FileWatcher`](lib/host_files/file_watch.py.md#interface-FileWatcher) | class | ×1 | ×2 | Tells *on_change* the changed paths of one watch set, spelled as the caller gave them. | `src/lib/host_files/file_watch.py:122-206` |
-| [`FindingAnswer`](lib/factory_client/generated_models.py.md#interface-FindingAnswer) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:284-290` |
-| [`FindingRuling`](lib/factory_client/generated_models.py.md#interface-FindingRuling) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:300-306` |
-| [`FixReport`](lib/threads/workspace_reviews.py.md#interface-FixReport) | class | ×1 | ×1 | The agent's answers to all findings of a round, and what the user decided on any of them. | `src/lib/threads/workspace_reviews.py:75-80` |
+| [`FindingAnswer`](lib/factory_client/generated_models.py.md#interface-FindingAnswer) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:286-292` |
+| [`FindingRuling`](lib/factory_client/generated_models.py.md#interface-FindingRuling) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:302-308` |
+| [`FixReport`](lib/threads/workspace_reviews.py.md#interface-FixReport) | class | ×1 | ×1 | The agent's answers to all findings of a round, and what the user decided on any of them. | `src/lib/threads/workspace_reviews.py:77-82` |
 | [`GRAPH`](lib/storage/storage_namespace.py.md#interface-GRAPH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:13` |
 | [`HostChoice`](lib/machine_sync/machines.py.md#interface-HostChoice) | class | ×1 | ×1 | A host the composer lists. `origin` is where its gigachad answers, None while it does not. | `src/lib/machine_sync/machines.py:153-159` |
 | [`InvalidCanvasMutation`](lib/content/canvas_store.py.md#interface-InvalidCanvasMutation) | class | ×1 | ×1 | A mutation whose id and value do not fit its kind. | `src/lib/content/canvas_store.py:54-55` |
@@ -230,7 +230,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`NeovimSession`](lib/host_programs/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process editing temporary copies of documents, each identified by its app path. | `src/lib/host_programs/neovim_session.py:149-504` |
 | [`NoHeldMerge`](lib/threads/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/threads/thread_workspaces.py:149-156` |
 | [`NoMergePending`](lib/threads/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/threads/thread_workspaces.py:142-146` |
-| [`NoReviewToAnswer`](lib/threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:43-44` |
+| [`NoReviewToAnswer`](lib/threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:45-46` |
 | [`NoRunner`](lib/machine_sync/machines.py.md#interface-NoRunner) | class | ×1 | ×1 | No machine can take the task; the message says why for each. | `src/lib/machine_sync/machines.py:84-85` |
 | [`NotReading`](lib/threads/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:102-108` |
 | [`ONE_PASSWORD_REFERENCE`](lib/threads/thread_secrets.py.md#interface-ONE_PASSWORD_REFERENCE) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:36` |
@@ -259,7 +259,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`Released`](lib/content/references.py.md#interface-Released) | class | ×1 | ×1 | What a delete let go of, for `References.release` once the delete committed. | `src/lib/content/references.py:164-183` |
 | [`RemoteJupyterHost`](lib/host_programs/jupyter_service.py.md#interface-RemoteJupyterHost) | class | ×1 | ×1 | `JupyterHost` in the Jupyter service, safe to call from any thread. | `src/lib/host_programs/jupyter_service.py:56-157` |
 | [`RemotePluginHost`](lib/host_programs/plugin_service.py.md#interface-RemotePluginHost) | class | ×1 | ×1 | `PluginHost` in the plugin service; `UpstreamUnavailable` when it does not answer. Lives on the event loop. | `src/lib/host_programs/plugin_service.py:29-85` |
-| [`RemovedTask`](lib/factory_client/generated_models.py.md#interface-RemovedTask) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:258-260` |
+| [`RemovedTask`](lib/factory_client/generated_models.py.md#interface-RemovedTask) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:260-262` |
 | [`ReviewLimitReached`](lib/threads/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/threads/thread_workspaces.py:133-139` |
 | [`Runner`](lib/machine_sync/machines.py.md#interface-Runner) | class | ×1 | ×1 | A reserved place on a machine: the session to run the job in. | `src/lib/machine_sync/machines.py:162-170` |
 | [`RunnerRequest`](lib/machine_sync/machines.py.md#interface-RunnerRequest) | class | ×1 | ×1 | What a job needs. `machine` is an id or an unambiguous name, and the only way to one with preference `manual`. | `src/lib/machine_sync/machines.py:143-150` |
@@ -289,8 +289,8 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`SubagentRow`](lib/model_access/generated_models.py.md#interface-SubagentRow) | class | ×1 | ×1 | A subagent a thread started; a completed one has a report. | `src/lib/model_access/generated_models.py:63-72` |
 | [`THUMBNAIL_MIME`](lib/model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:172` |
 | [`TITLE_MAX_LENGTH`](lib/threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×2 |  | `src/lib/threads/scheduled_tasks.py:32` |
-| [`TaskDiffBase`](lib/factory_client/generated_models.py.md#interface-TaskDiffBase) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:253-255` |
-| [`TaskLocation`](lib/factory_client/generated_models.py.md#interface-TaskLocation) | class | ×1 | ×2 | Where a task's code is, of the answer of `tasks.get`. | `src/lib/factory_client/generated_models.py:240-250` |
+| [`TaskDiffBase`](lib/factory_client/generated_models.py.md#interface-TaskDiffBase) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:255-257` |
+| [`TaskLocation`](lib/factory_client/generated_models.py.md#interface-TaskLocation) | class | ×1 | ×2 | Where a task's code is, of the answer of `tasks.get`. | `src/lib/factory_client/generated_models.py:242-252` |
 | [`TaskNotFound`](lib/threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:53-54` |
 | [`TaskRefused`](lib/threads/scheduled_tasks.py.md#interface-TaskRefused) | class | ×1 | ×1 | The task cannot be as asked; the message says why. | `src/lib/threads/scheduled_tasks.py:49-50` |
 | [`TaskRun`](lib/threads/scheduled_tasks.py.md#interface-TaskRun) | class | ×1 | ×1 | `thread_id` is None until the run reached a thread. | `src/lib/threads/scheduled_tasks.py:85-94` |
@@ -308,7 +308,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`UserSettings`](lib/storage/user_settings.py.md#interface-UserSettings) | class | ×1 | ×5 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-84` |
 | [`View`](lib/content/share_links.py.md#interface-View) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:30` |
 | [`WorkspacePreview`](lib/previews/workspace_preview.py.md#interface-WorkspacePreview) | class | ×1 | ×4 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:66-77` |
-| [`WorkspaceTargets`](lib/factory_client/generated_models.py.md#interface-WorkspaceTargets) | re-export | ×1 | ×1 | from src/lib/factory_client/generated_models.py | `src/lib/factory_client/factory_workspaces.py:34` |
+| [`WorkspaceTargets`](lib/factory_client/generated_models.py.md#interface-WorkspaceTargets) | re-export | ×1 | ×1 | from src/lib/factory_client/generated_models.py | `src/lib/factory_client/factory_workspaces.py:36` |
 | [`WorkspaceTargets`](lib/factory_client/generated_models.py.md#interface-WorkspaceTargets) | class | ×1 | ×1 | The branches a workspace can fork from and land on; `current` is the one it takes when none is named. | `src/lib/factory_client/generated_models.py:16-22` |
 | [`action`](../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:18` |
 | [`address`](lib/foundation/addresses.py.md#interface-address) | function | ×1 | ×1 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:33-35` |
@@ -331,7 +331,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`factory_home`](lib/factory_client/factory_changes.py.md#interface-factory_home) | function | ×1 | ×2 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
 | [`fetch_reference`](lib/threads/thread_secrets.py.md#interface-fetch_reference) | function | ×1 | ×1 | The value behind `bw://&lt;item>/&lt;field>` or `op://&lt;vault>/&lt;item>/&lt;field>`, fetched from its password manager now. | `src/lib/threads/thread_secrets.py:275-281` |
 | [`find_grant`](lib/content/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/content/share_links.py:134-147` |
-| [`finding_answers`](lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
+| [`finding_answers`](lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:302-319` |
 | [`folders_shown`](lib/host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | The folders a tree lists: *expanded* ones and the folders directly in them, all in *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:55-66` |
 | [`forget_report`](lib/model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:233-236` |
 | [`get_preview`](lib/previews/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/previews/factory_preview.py:146-153` |
@@ -364,7 +364,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`render_theme_css`](lib/host_files/os_theme.py.md#interface-render_theme_css) | function | ×1 | ×1 | CSS that overrides the app's own color variables, None when there is no usable palette file. | `src/lib/host_files/os_theme.py:12-24` |
 | [`repository_top`](lib/foundation/git.py.md#interface-repository_top) | function | ×1 | ×1 | The top of the work tree that holds *directory*, None outside one. | `src/lib/foundation/git.py:178-183` |
 | [`request_runner`](lib/machine_sync/machines.py.md#interface-request_runner) | function | ×1 | ×1 | Reserve a place on the best machine for *request*. Raises `NoRunner`. | `src/lib/machine_sync/machines.py:235-269` |
-| [`require_diffable`](lib/factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:109-118` |
+| [`require_diffable`](lib/factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:120-132` |
 | [`require_kind`](lib/content/workbench.py.md#interface-require_kind) | function | ×1 | ×1 |  | `src/lib/content/workbench.py:36-40` |
 | [`require_project`](lib/content/architecture_service.py.md#interface-require_project) | function | ×1 | ×3 |  | `src/lib/content/architecture_service.py:33-37` |
 | [`reset_cancel`](lib/foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:62-63` |
@@ -377,17 +377,17 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`start_recording`](../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:25` |
 | [`stop_preview`](lib/previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview under state key *key* and remove its database and directory. Nothing to stop is fine. | `src/lib/previews/preview_runtime.py:396-413` |
 | [`stop_recording`](../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:26` |
-| [`stored_findings`](lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
+| [`stored_findings`](lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:288-295` |
 | [`stream_chat_with_tools`](lib/assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream the events of a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:227-241` |
 | [`sync_library_pdf`](lib/content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:51-57` |
 | [`tally`](../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
-| [`task_folder`](lib/factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now: its worktree, or the repository's checkout once it merged. | `src/lib/factory_client/factory_task_code.py:77-84` |
+| [`task_folder`](lib/factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now: its worktree, or the repository's checkout once it merged. | `src/lib/factory_client/factory_task_code.py:91-98` |
 | [`text_over`](lib/foundation/text_merge.py.md#interface-text_over) | function | ×1 | ×1 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:26-36` |
 | [`thread_changes`](lib/threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Yields the ids given to `announce_change` from now on, of every user and by any worker. | `src/lib/threads/thread_owners.py:84-87` |
 | [`walk_files`](lib/host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield the listed files at any depth below *base*. | `src/lib/host_files/file_walk.py:148-155` |
 | [`with_packed_points`](lib/content/canvas_store.py.md#interface-with_packed_points) | function | ×1 | ×1 | A smaller copy of *document* whose strokes hold `packedPoints` in place of `points`. | `src/lib/content/canvas_store.py:372-383` |
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:69-292` · class · ×16 files · ×75 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:69-296` · class · ×16 files · ×75 uses
 
 ```python
 class FileRoots
@@ -423,7 +423,7 @@ class AssetStore
 
 One user's binary assets.
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×7 files · ×11 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×8 files · ×13 uses
 
 ```python
 class ThreadOwners
@@ -458,6 +458,14 @@ class StorageNotFoundError(StorageError, FileNotFoundError)
 
 No file is stored under the key.
 
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×6 files · ×15 uses
+
+```python
+class ThreadNotOwned(LookupError)
+```
+
+The user does not own the thread, or no such thread is registered.
+
 **`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:31-36` · class · ×6 files · ×7 uses
 
 ```python
@@ -487,14 +495,6 @@ class GitError(RuntimeError)
 ```
 
 A git command failed, with git's own message (or the timeout/OS error).
-
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×13 uses
-
-```python
-class ThreadNotOwned(LookupError)
-```
-
-The user does not own the thread, or no such thread is registered.
 
 **`ArchitectureStore`** · `src/lib/content/architecture_workspace.py:154-241` · class · ×4 files · ×11 uses
 
@@ -580,6 +580,24 @@ class ChatStore
 
 The chats of one user, addressed by their file name below the chat root.
 
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×3 files · ×4 uses
+
+```python
+class FactoryCallError(RuntimeError)
+```
+
+The factory refused an action or gave no answer.
+
+`detail` is the core's hint, if any: `{"force": true}` when the parameter `force` would allow a refused removal.
+
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×3 files · ×5 uses
+
+```python
+class FactoryCliMissing(RuntimeError)
+```
+
+No factory CLI could be started.
+
 **`PluginNotFound`** · `src/lib/host_programs/plugins.py:48-49` · class · ×3 files · ×4 uses
 
 ```python
@@ -654,7 +672,7 @@ def stop_owned() -> list[int]
 
 SIGKILL what still runs of this process's marked children and their descendants, return their pids.
 
-**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:98-99` · class · ×2 files · ×2 uses
+**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:101-102` · class · ×2 files · ×2 uses
 
 ```python
 class AccountRefused(Exception)
@@ -706,25 +724,7 @@ class DocumentNotFound(Exception)
 
 The document is unknown, outside the scope it was named in, or not stored.
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×2 files · ×3 uses
-
-```python
-class FactoryCallError(RuntimeError)
-```
-
-The factory refused an action or gave no answer.
-
-`detail` is the core's hint, if any: `{"force": true}` when the parameter `force` would allow a refused removal.
-
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×2 files · ×4 uses
-
-```python
-class FactoryCliMissing(RuntimeError)
-```
-
-No factory CLI could be started.
-
-**`FactoryTaskRef`** · `src/lib/factory_client/factory_task_code.py:22-29` · class · ×2 files · ×4 uses
+**`FactoryTaskRef`** · `src/lib/factory_client/factory_task_code.py:29-36` · class · ×2 files · ×4 uses
 
 ```python
 class FactoryTaskRef
@@ -894,7 +894,7 @@ class ShareLinks
 
 The owner's side: create, inspect and revoke the links of their own resources.
 
-**`TaskCodeUnavailable`** · `src/lib/factory_client/factory_task_code.py:32-33` · class · ×2 files · ×3 uses
+**`TaskCodeUnavailable`** · `src/lib/factory_client/factory_task_code.py:39-40` · class · ×2 files · ×3 uses
 
 ```python
 class TaskCodeUnavailable(LookupError)
@@ -910,7 +910,7 @@ class TaskDefinition(ContractModel)
 
 Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`.
 
-**`TaskDiff`** · `src/lib/factory_client/factory_task_code.py:56-64` · class · ×2 files · ×2 uses
+**`TaskDiff`** · `src/lib/factory_client/factory_task_code.py:63-71` · class · ×2 files · ×2 uses
 
 ```python
 class TaskDiff(BaseModel)
@@ -1078,7 +1078,7 @@ Store a PDF in the library and return its markdown, or None and its extraction i
 
 *on_markdown* receives the markdown now or after the extraction.
 
-**`task_diff`** · `src/lib/factory_client/factory_task_code.py:183-199` · function · ×2 files · ×2 uses
+**`task_diff`** · `src/lib/factory_client/factory_task_code.py:213-232` · function · ×2 files · ×2 uses
 
 ```python
 def task_diff(task: FactoryTaskRef, factory_base: str | None = None) -> TaskDiff
@@ -1124,7 +1124,7 @@ Replace *path*, whose directory must exist, with *content*.
 Access
 ```
 
-**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:94-95` · class · ×1 files · ×1 uses
+**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:97-98` · class · ×1 files · ×1 uses
 
 ```python
 class AccountUnknown(Exception)
@@ -1290,7 +1290,7 @@ What the watch tells of a checkout.
 - `SAVED`: the git state is the same, but a file that counts as changed was written again
 - `UNWATCHED`: more than `MAX_FOLDERS` folders, the last report of this checkout
 
-**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:256-299` · class · ×1 files · ×2 uses
+**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:262-305` · class · ×1 files · ×2 uses
 
 ```python
 class CheckoutWatcher
@@ -1312,7 +1312,7 @@ The session cannot start or message this child.
 class ChildSession(ContractModel)
 ```
 
-**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:75-77` · class · ×1 files · ×1 uses
+**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:78-80` · class · ×1 files · ×1 uses
 
 ```python
 class ClaudeAccounts(BaseModel)
@@ -1342,7 +1342,7 @@ class Deviations(BaseModel)
 
 A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`.
 
-**`DisputeUndecided`** · `src/lib/threads/workspace_reviews.py:47-54` · class · ×1 files · ×1 uses
+**`DisputeUndecided`** · `src/lib/threads/workspace_reviews.py:49-56` · class · ×1 files · ×1 uses
 
 ```python
 class DisputeUndecided(Exception)
@@ -1392,7 +1392,7 @@ A stored file or directory. A directory has neither size, revision nor `modified
 FACTORY_CLI
 ```
 
-**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:87-88` · class · ×1 files · ×1 uses
+**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:95-96` · class · ×1 files · ×1 uses
 
 ```python
 class FactoryBusy(FactoryCallError)
@@ -1434,19 +1434,19 @@ class FileWatcher
 
 Tells *on_change* the changed paths of one watch set, spelled as the caller gave them.
 
-**`FindingAnswer`** · `src/lib/factory_client/generated_models.py:284-290` · class · ×1 files · ×1 uses
+**`FindingAnswer`** · `src/lib/factory_client/generated_models.py:286-292` · class · ×1 files · ×1 uses
 
 ```python
 class FindingAnswer(AnswerModel)
 ```
 
-**`FindingRuling`** · `src/lib/factory_client/generated_models.py:300-306` · class · ×1 files · ×1 uses
+**`FindingRuling`** · `src/lib/factory_client/generated_models.py:302-308` · class · ×1 files · ×1 uses
 
 ```python
 class FindingRuling(AnswerModel)
 ```
 
-**`FixReport`** · `src/lib/threads/workspace_reviews.py:75-80` · class · ×1 files · ×1 uses
+**`FixReport`** · `src/lib/threads/workspace_reviews.py:77-82` · class · ×1 files · ×1 uses
 
 ```python
 class FixReport(BaseModel)
@@ -1629,7 +1629,7 @@ class NoMergePending(Exception)
 
 No merge is to follow by itself, or it started already.
 
-**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:43-44` · class · ×1 files · ×1 uses
+**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:45-46` · class · ×1 files · ×1 uses
 
 ```python
 class NoReviewToAnswer(Exception)
@@ -1847,7 +1847,7 @@ class RemotePluginHost
 
 `PluginHost` in the plugin service; `UpstreamUnavailable` when it does not answer. Lives on the event loop.
 
-**`RemovedTask`** · `src/lib/factory_client/generated_models.py:258-260` · class · ×1 files · ×1 uses
+**`RemovedTask`** · `src/lib/factory_client/generated_models.py:260-262` · class · ×1 files · ×1 uses
 
 ```python
 class RemovedTask(AnswerModel)
@@ -2082,13 +2082,13 @@ THUMBNAIL_MIME
 TITLE_MAX_LENGTH
 ```
 
-**`TaskDiffBase`** · `src/lib/factory_client/generated_models.py:253-255` · class · ×1 files · ×1 uses
+**`TaskDiffBase`** · `src/lib/factory_client/generated_models.py:255-257` · class · ×1 files · ×1 uses
 
 ```python
 class TaskDiffBase(AnswerModel)
 ```
 
-**`TaskLocation`** · `src/lib/factory_client/generated_models.py:240-250` · class · ×1 files · ×2 uses
+**`TaskLocation`** · `src/lib/factory_client/generated_models.py:242-252` · class · ×1 files · ×2 uses
 
 ```python
 class TaskLocation(AnswerModel)
@@ -2227,7 +2227,7 @@ class WorkspacePreview(BaseModel)
 
 A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`).
 
-**`WorkspaceTargets`** · `src/lib/factory_client/factory_workspaces.py:34` · re-export · ×1 files · ×1 uses
+**`WorkspaceTargets`** · `src/lib/factory_client/factory_workspaces.py:36` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/lib/factory_client/generated_models.py`](lib/factory_client/generated_models.py.md#interface-WorkspaceTargets)
 
@@ -2401,7 +2401,7 @@ def find_grant(pool: ConnectionPool, secret: str) -> ShareGrant | None
 
 What a live secret grants, None for an unknown, rotated or revoked one.
 
-**`finding_answers`** · `src/lib/threads/workspace_reviews.py:282-299` · function · ×1 files · ×1 uses
+**`finding_answers`** · `src/lib/threads/workspace_reviews.py:302-319` · function · ×1 files · ×1 uses
 
 ```python
 def finding_answers(row: dict) -> dict[str, FindingAnswer]
@@ -2666,7 +2666,7 @@ async def request_runner(request: RunnerRequest) -> Runner
 
 Reserve a place on the best machine for *request*. Raises `NoRunner`.
 
-**`require_diffable`** · `src/lib/factory_client/factory_task_code.py:109-118` · function · ×1 files · ×1 uses
+**`require_diffable`** · `src/lib/factory_client/factory_task_code.py:120-132` · function · ×1 files · ×1 uses
 
 ```python
 def require_diffable(task: FactoryTaskRef) -> None
@@ -2772,7 +2772,7 @@ End the preview under state key *key* and remove its database and directory. Not
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-stop_recording)
 
-**`stored_findings`** · `src/lib/threads/workspace_reviews.py:268-275` · function · ×1 files · ×1 uses
+**`stored_findings`** · `src/lib/threads/workspace_reviews.py:288-295` · function · ×1 files · ×1 uses
 
 ```python
 def stored_findings(row: dict) -> list[WorkspaceFinding]
@@ -2805,7 +2805,7 @@ def sync_library_pdf(assets: AssetStore, name: str, content: bytes) -> str
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-tally)
 
-**`task_folder`** · `src/lib/factory_client/factory_task_code.py:77-84` · function · ×1 files · ×1 uses
+**`task_folder`** · `src/lib/factory_client/factory_task_code.py:91-98` · function · ×1 files · ×1 uses
 
 ```python
 def task_folder(task: FactoryTaskRef) -> Path

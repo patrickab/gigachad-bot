@@ -2,13 +2,15 @@
 
 The root of the desktop app: wraps the shell in the data every tab shares, such as settings and projects.
 
-A render error nothing further in catches ends here in a full-screen message with a button that mounts the app again, without reloading the page.
+A render error nothing further in catches ends here in a full-screen message with a button that mounts the app again, without reloading the page. Beside the shell it shows the app-wide messages that offer typed text a file does not hold, so these stay after the editor the text was typed in is gone.
 
 Consumes:
 - The startup read, settings, project and undo-delete contexts
+- `components/ui/ReplacedTexts.tsx` for the list of lost-text messages
 
 Provides:
 - Settings, projects and undo of deletions to everything in the app
+- The one place that renders the lost-text messages the Markdown editor and the notebook raise
 - The `main-content` element that the root layout's skip link jumps to
 
 Facts:
@@ -22,11 +24,11 @@ Facts:
 
 - [`src/frontend/app/_components/AppShell.tsx`](AppShell.tsx.md)
 - [`src/frontend/components/ui/ErrorBoundary.tsx`](../../components/ui/ErrorBoundary.tsx.md)
+- [`src/frontend/components/ui/ReplacedTexts.tsx`](../../components/ui/ReplacedTexts.tsx.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/StartupReadContext.tsx`](../../contexts/StartupReadContext.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
-- [`src/frontend/features/editor/ReplacedTexts.tsx`](../../features/editor/ReplacedTexts.tsx.md)
 
 ## Imported by
 

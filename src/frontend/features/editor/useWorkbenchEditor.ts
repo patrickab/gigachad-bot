@@ -124,7 +124,9 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
   }
 
   const startText = synced.get(startPath)
-  const opening = enabled && startText !== undefined ? { key: sessionKey, path: startPath, filename: baseName(startPath), content: startText } : null
+  const canStart = enabled && startText !== undefined
+  // Connects while the first text is read. A file that cannot be read ends that
+  const opening = enabled && loadError === null ? { key: sessionKey, path: startPath, filename: baseName(startPath), content: startText ?? null } : null
   const startOver = (restartSession: () => void) => {
     restartSession()
     updateSynced((next) => {
@@ -172,7 +174,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
   }
 
   const reveal = (target: string, line: number, column = 0) => {
-    if (target !== shown.current || opening === null) {
+    if (target !== shown.current || !canStart) {
       pendingSpot.current = { path: target, line, column }
       if (target !== shown.current) onPathChange(target)
       return
@@ -183,7 +185,7 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
 
   const showShownAgain = useEffectEvent(() => onPathChange(shown.current))
   const reportOpen = useEffectEvent(onNotice)
-  const hasSession = opening !== null && editor.status.state !== "stopped"
+  const hasSession = canStart && editor.status.state !== "stopped"
   // Shows the owner's `path` in a session that shows another file
   useEffect(() => {
     if (pendingSpot.current?.path !== path) pendingSpot.current = null

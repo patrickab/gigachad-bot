@@ -5,19 +5,16 @@
 import { useState } from "react"
 import { ChevronUp } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { useSessionLog } from "@/features/pi/session-page/useSessionLog"
 import { choiceIn, withoutAnswer, withPicked } from "@/features/threads/decisionAnswers"
 import { DecisionCard, OpenItems } from "@/features/threads/DecisionCard"
 import { newsOf, openDecisionsOf } from "@/features/threads/sessionHistory"
 import { SessionHistory, SessionNews } from "@/features/threads/SessionHistory"
 import { useBriefings } from "@/features/threads/threadWorkspace"
 import { useRejections } from "@/features/threads/useRejections"
-import { useRefreshed } from "@/hooks/useRefreshed"
-import { fetchSessionLog } from "@/lib/client"
 import type { SessionDecision } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
 import { readDraft, threadDraftKey, updateDraft, useDraft } from "../drafts"
-
-const REFRESH_MS = 3_000
 
 /** Nothing for a thread that never reported. */
 export function ThreadBriefing({ threadId }: { threadId: string }) {
@@ -38,7 +35,7 @@ export function ThreadBriefing({ threadId }: { threadId: string }) {
 }
 
 function BriefingDetails({ threadId }: { threadId: string }) {
-  const { value: log, error } = useRefreshed(threadId, (signal) => fetchSessionLog(threadId, signal), { intervalMs: REFRESH_MS, active: true, fallback: "Could not read the briefing" })
+  const { value: log, error } = useSessionLog(threadId, true)
   const { reject, isRejected, errorOf } = useRejections(threadId)
   const open = log ? openDecisionsOf(log).filter((decision) => !isRejected(decision)) : []
   return (

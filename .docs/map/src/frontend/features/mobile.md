@@ -36,7 +36,7 @@ The layout of the `/m` pages renders `MobileClient.tsx`, which sets up the data 
 | [`new/`](mobile/new.md)                              | The phone screen that starts a new agent session, chat or factory task with its first message. |
 | [`review/`](mobile/review.md)                        | Shows a branch's changes at phone width, for reading and reviewing them file by file and line by line. |
 | [`sessions/`](mobile/sessions.md)                    | The phone's start list: agent sessions and chats in one list, newest first, searchable and with actions per row. |
-| [`thread/`](mobile/thread.md)                        | One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises. |
+| [`thread/`](mobile/thread.md)                        | One agent session on the phone: its live conversation, worktree changes, factory work and subagents. |
 | [`workbench/`](mobile/workbench.md)                  | Workbench documents on the phone: a list by project, and a page per document to read, edit its source and ask its agent. |
 | [`MobileClient.tsx`](mobile/MobileClient.tsx.md)     | Sets up the data layer and performance recording of the phone UI |
 | [`MobileComposer.tsx`](mobile/MobileComposer.tsx.md) | The phone's message field with attachments, dictation, Send and Stop, shared by every phone screen that sends messages. |
@@ -62,6 +62,7 @@ The layout of the `/m` pages renders `MobileClient.tsx`, which sets up the data 
 - [`src/frontend/features/editor/diff/`](editor/diff.md)
 - [`src/frontend/features/factory/`](factory.md)
 - [`src/frontend/features/pi/`](pi.md)
+- [`src/frontend/features/pi/session-page/`](pi/session-page.md)
 - [`src/frontend/features/settings/`](settings.md)
 - [`src/frontend/features/sign-in/`](sign-in.md)
 - [`src/frontend/features/threads/`](threads.md)
@@ -111,7 +112,7 @@ The layout of the `/m` pages renders `MobileClient.tsx`, which sets up the data 
 | [`CanvasViewer`](mobile/canvas/CanvasViewer.tsx.md#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-66` |
 | [`ChatConversation`](mobile/chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:123-172` |
 | [`DiskFileScreen`](mobile/files/DiskFileScreen.tsx.md#interface-DiskFileScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/DiskFileScreen.tsx:18-38` |
-| [`DocumentScreen`](mobile/workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | `listedPath` is a stored key or a disk path. | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:36-105` |
+| [`DocumentScreen`](mobile/workbench/DocumentScreen.tsx.md#interface-DocumentScreen) | function | ×1 | ×1 | `listedPath` is a stored key or a disk path. | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:45-117` |
 | [`FactoryHome`](mobile/factory/FactoryHome.tsx.md#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:52-61` |
 | [`FilesHome`](mobile/files/FileBrowser.tsx.md#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:101-119` |
 | [`FolderScreen`](mobile/files/FileBrowser.tsx.md#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:136-144` |
@@ -230,7 +231,7 @@ export function ChatConversation({ session }: { session: ChatSession })
 export function DiskFileScreen({ path }: { path: string })
 ```
 
-**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:36-105` · function · ×1 files · ×1 uses
+**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:45-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DocumentScreen({ listedPath }: { listedPath: string })

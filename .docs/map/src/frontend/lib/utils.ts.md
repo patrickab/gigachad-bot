@@ -219,6 +219,7 @@ Facts:
 - [`src/frontend/features/mobile/thread/ThreadConversation.tsx`](../features/mobile/thread/ThreadConversation.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadRequests.tsx`](../features/mobile/thread/ThreadRequests.tsx.md)
 - [`src/frontend/features/mobile/thread/ThreadScreen.tsx`](../features/mobile/thread/ThreadScreen.tsx.md)
+- [`src/frontend/features/mobile/thread/TranscriptList.tsx`](../features/mobile/thread/TranscriptList.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../features/mobile/thread/transcriptParts.tsx.md)
 - [`src/frontend/features/mobile/thread/transcriptRows.ts`](../features/mobile/thread/transcriptRows.ts.md)
 - [`src/frontend/features/mobile/ui.tsx`](../features/mobile/ui.tsx.md)
@@ -274,6 +275,7 @@ Facts:
 - [`src/frontend/features/pi/repo-map/repoGraphs.ts`](../features/pi/repo-map/repoGraphs.ts.md)
 - [`src/frontend/features/pi/session-page/News.tsx`](../features/pi/session-page/News.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../features/pi/session-page/SessionLog.tsx.md)
+- [`src/frontend/features/pi/session-page/useSessionLog.ts`](../features/pi/session-page/useSessionLog.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../features/pi/useThreadSideQuestion.tsx.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../features/pi/useThreadTurnActions.ts.md)
@@ -348,8 +350,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×176 | ×488 |  | `src/frontend/lib/utils.ts:6-8` |
-| [`errorMessage`](#interface-errorMessage) | function | ×77 | ×102 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
+| [`cn`](#interface-cn) | function | ×177 | ×490 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`errorMessage`](#interface-errorMessage) | function | ×78 | ×103 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×49 | ×67 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×19 | ×19 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
 | [`isRecord`](#interface-isRecord) | function | ×16 | ×49 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
@@ -367,7 +369,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×176 files · ×488 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×177 files · ×490 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -375,7 +377,7 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:26-28` · function · ×77 files · ×102 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:26-28` · function · ×78 files · ×103 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string

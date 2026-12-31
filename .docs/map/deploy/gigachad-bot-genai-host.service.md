@@ -14,6 +14,7 @@ Consumes:
 Provides:
 - genai-host on port 8301 and its tool server on 8321, talking to the production backend on 8002
 - A tool-server state directory of production's own: gigachad-bot/prod-tools in the user's state folder (systemd's %S)
+- A CPU share of ten times the default weight (CPUWeight=1000), so short requests do not stall on an overloaded machine
 
 Invariants:
 - Ports and tool state differ from development's genai-host (8300, 8320, backend 8001), since both run on one host
@@ -21,6 +22,7 @@ Invariants:
 - It is ordered after the Pi engine unit, so the engine answers before genai-host's first connect: genai-host only uses a running engine and never starts one
 
 Facts:
+- The raised CPU weight is meant against agents' shells and terminals, which run in sibling scopes of weight 100 and do not inherit it
 - The engine is wanted, not required, so the completion gateway keeps serving chats while the engine is down
 - NoNewPrivileges, PrivateTmp and UMask are left out on purpose: agents' terminal commands need the real /tmp, sudo and normal file modes
 - The tool server's processes inherit this PATH

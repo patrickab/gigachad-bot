@@ -7,7 +7,6 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, symlink, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { PhotonImage } from "@silvia-odwyer/photon-node";
 import { createBrowserTools } from "../../src/tools/browser";
 import { temporaryFolder } from "../support/fixtures";
 import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions, chromeSettings } from "../../src/tools/browserSessions";
@@ -16,6 +15,11 @@ const TEST_SESSION = "browser-test-session" as SessionId;
 
 const SESSION_FLAG_COUNT = 6; // --session <name> --profile <directory> --screenshot-dir <directory>
 const BUDGETS = { low: 150_000, medium: 400_000, high: 1_000_000 };
+// `Bun.Image` takes encoded images only: captures are this one stretched to the wanted size.
+const ONE_PIXEL_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNoaGj4DwAFhAKAjM1mJgAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 /** Answers agent-browser's CLI; `restart()` acts as an idle shutdown: next start launches anew on another port. */
 class FakeAgentBrowser {
@@ -80,11 +84,9 @@ class FakeAgentBrowser {
 
   private async writeCapture(): Promise<string> {
     const { width, height } = this.captureSize;
-    const image = new PhotonImage(new Uint8Array(width * height * 4).fill(128), width, height);
     this.captureCount += 1;
     const path = join(this.screenshotDirectory, `capture-${this.captureCount}.png`);
-    await Bun.write(path, image.get_bytes());
-    image.free();
+    await new Bun.Image(ONE_PIXEL_PNG).resize(width, height).png().write(path);
     return path;
   }
 }
@@ -133,12 +135,10 @@ async function callBrowser(input: { [key: string]: Json }): Promise<ToolResult> 
 }
 
 /** The size of the one JPEG the result carries. */
-function deliveredSize(result: ToolResult): { width: number; height: number } {
+async function deliveredSize(result: ToolResult): Promise<{ width: number; height: number }> {
   expect(result.images?.map((image) => image.mimeType)).toEqual(["image/jpeg"]);
-  const image = PhotonImage.new_from_byteslice(Buffer.from(result.images![0].data, "base64"));
-  const size = { width: image.get_width(), height: image.get_height() };
-  image.free();
-  return size;
+  const { width, height } = await new Bun.Image(Buffer.from(result.images![0].data, "base64")).metadata();
+  return { width, height };
 }
 
 const ranCommandNames = () => agentBrowser.commands.map((command) => command.filter((arg) => arg !== "--json")[0]);
@@ -152,7 +152,7 @@ describe("screenshot pixel budget", () => {
   ] as const)("%s at %s: within the level's budget, aspect kept", async (_kind, level, command, captureSize) => {
     agentBrowser.captureSize = captureSize;
     const result = await callBrowser({ command, level });
-    const size = deliveredSize(result);
+    const size = await deliveredSize(result);
 
     const pixels = size.width * size.height;
     expect(result.isError).toBe(false);
@@ -165,7 +165,7 @@ describe("screenshot pixel budget", () => {
   test("a capture below the budget is never upscaled", async () => {
     agentBrowser.captureSize = { width: 300, height: 200 };
     const result = await callBrowser({ command: "screenshot", level: "high" });
-    expect(deliveredSize(result)).toEqual({ width: 300, height: 200 });
+    expect(await deliveredSize(result)).toEqual({ width: 300, height: 200 });
   });
 });
 

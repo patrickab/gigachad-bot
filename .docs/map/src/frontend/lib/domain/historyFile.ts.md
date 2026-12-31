@@ -26,18 +26,19 @@ Facts:
 - [`src/frontend/features/mobile/chat/newChat.ts`](../../features/mobile/chat/newChat.ts.md)
 - [`src/frontend/features/mobile/chat/useChatSession.ts`](../../features/mobile/chat/useChatSession.ts.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../../features/navigation/TabManager.tsx.md)
+- [`src/frontend/features/navigation/useDeleteChat.ts`](../../features/navigation/useDeleteChat.ts.md)
 - [`src/frontend/lib/client/api/projects.ts`](../client/api/projects.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseHistoryFile`](#interface-parseHistoryFile) | function | ×6 | ×9 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
+| [`parseHistoryFile`](#interface-parseHistoryFile) | function | ×7 | ×10 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
 | [`buildHistoryFile`](#interface-buildHistoryFile) | function | ×2 | ×2 |  | `src/frontend/lib/domain/historyFile.ts:12-14` |
 
 <a id="interface-parseHistoryFile"></a>
 
-**`parseHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:4-10` · function · ×6 files · ×9 uses
+**`parseHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:4-10` · function · ×7 files · ×10 uses
 
 ```ts
 export function parseHistoryFile(historyFile: string): { slug: string | null; filename: string }

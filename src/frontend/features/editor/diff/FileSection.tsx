@@ -63,11 +63,11 @@ function placeNotes(notes: ReviewNote[], draft: Draft | null, lines: PatchLine[]
   return { byIndex, outdated, draftIndex }
 }
 
-type PatchViewProps = { path: string; lines: PatchLine[]; split: boolean; placed: PlacedNotes; draft: Draft | null; actions: ReviewActions }
+type PatchViewProps = { path: string; lines: PatchLine[]; rowLimit: number; split: boolean; placed: PlacedNotes; draft: Draft | null; actions: ReviewActions }
 
 // Memoized: a patch keeps its `lines` array until its file changes, so polls and scrolling skip the large line lists
-const PatchView = memo(function PatchView({ path, lines, split, placed, draft, actions }: PatchViewProps) {
-  const rows = useMemo(() => split ? toSplitRows(lines) : null, [split, lines])
+const PatchView = memo(function PatchView({ path, lines, rowLimit, split, placed, draft, actions }: PatchViewProps) {
+  const rows = useMemo(() => split ? toSplitRows(lines).slice(0, rowLimit) : null, [split, lines, rowLimit])
   const annotations = (index: number | null, className: string) => index !== null && <Annotations
     notes={placed.byIndex.get(index) ?? NO_NOTES} draft={draft} showNewDraft={placed.draftIndex === index}
     outdated={false} actions={actions} className={className}
@@ -96,7 +96,7 @@ const PatchView = memo(function PatchView({ path, lines, split, placed, draft, a
   }
 
   return <div className="w-max min-w-full font-mono text-xs" style={LINE_LIST_STYLE}>
-    {lines.map((line, index) => {
+    {lines.slice(0, rowLimit).map((line, index) => {
       const side: ReviewSide = line.kind === "removed" ? "old" : "new"
       return <Fragment key={index}>
         <div className={cn("flex", LINE_CLASS[line.kind])}>
@@ -111,15 +111,18 @@ const PatchView = memo(function PatchView({ path, lines, split, placed, draft, a
 })
 
 // Pass primitives or stable references, else every poll renders the large line lists again
-export const FileSection = memo(function FileSection({ path, added, removed, patch, isTooLarge = false, editable, opening, openingThis, onEdit, register, split, notes, draft, actions }: {
+export const FileSection = memo(function FileSection({ path, added, removed, patch, isTooLarge = false, editable, opening, openingThis, onEdit, register, split, rowLimit, notes, draft, actions }: {
   path: string; added: number | null; removed: number | null; patch: FilePatch | undefined; isTooLarge?: boolean
   editable: boolean; opening: boolean; openingThis: boolean
   onEdit: (path: string) => void; register: (path: string, element: HTMLElement | null) => void
-  split: boolean; notes: ReviewNote[]; draft: Draft | null; actions: ReviewActions
+  split: boolean
+  /** Draws only so many rows from the top, Infinity for all. */
+  rowLimit: number
+  notes: ReviewNote[]; draft: Draft | null; actions: ReviewActions
 }) {
   const lines = patch?.lines ?? null
   const placed = useMemo(() => placeNotes(notes, draft, lines ?? []), [notes, draft, lines])
-  const style = offScreenStyle({ lineCount: lines?.length ?? null, split, hasNotes: notes.length > 0 || draft !== null })
+  const style = offScreenStyle({ lineCount: lines && Math.min(lines.length, rowLimit), split, hasNotes: notes.length > 0 || draft !== null })
   return <section aria-label={`Diff for ${path}`} ref={(element) => register(path, element)} style={style} className="relative min-h-24 shrink-0 rounded-xl border border-divider/50 bg-surface-elevated shadow-[var(--shadow-lg)] [overflow:clip] last:min-h-full">
     {/* Solid fill and square corners: code passing behind would show through. The section's clip rounds it at rest */}
     <h3 className={cn("sticky left-0 top-0 z-10 flex items-center gap-2 bg-[var(--surface-elevated)] px-3 py-2 font-mono text-xs text-ink-muted", HEADER_FADE_CLASS)} style={HEADER_STYLE}>
@@ -137,7 +140,7 @@ export const FileSection = memo(function FileSection({ path, added, removed, pat
       notes={placed.outdated} draft={draft} showNewDraft={false} outdated actions={actions}
       className="sticky left-0 w-[min(44rem,100cqw)] pl-3"
     />}
-    {lines ? <div className="overflow-x-auto"><PatchView path={path} lines={lines} split={split} placed={placed} draft={draft} actions={actions} /></div> : <div className="px-3 py-6 text-xs text-ink-faint">
+    {lines ? <div className="overflow-x-auto"><PatchView path={path} lines={lines} rowLimit={rowLimit} split={split} placed={placed} draft={draft} actions={actions} /></div> : <div className="px-3 py-6 text-xs text-ink-faint">
       {!patch ? "Loading diff" : patch.failed ? "Could not load diff" : isTooLarge ? "Too large to show here" : "No text diff for this file"}
     </div>}
   </section>

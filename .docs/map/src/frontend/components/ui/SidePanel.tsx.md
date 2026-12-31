@@ -7,21 +7,24 @@ The navigation sidebar, the file panel and other side cards use this, so they sh
 Consumes:
 - The width and open state kept by the owner, for a sheet its height
 - Pointer capture, which keeps a drag alive over embedded previews
+- The shared center stores: whether an edge is being dragged or the app glides, and the announcement of how the center will grow
 
 Provides:
 - A closed panel stays mounted but inert, so its state and scroll position survive
 - A switch between side card and bottom sheet keeps the content mounted
-- A report once the closing animation ended
-- The final width once per drag
+- A report once the closing animation ended, and one once the card arrived at its open place, also after a change of its width
+- The final width once per drag; with a widest width, a pull past it stretches and then reports a greater width, for the owner to decide what that does
+- For a card that takes its room from the center (`movesCenter`), how much wider the center gets until the card reaches the place it eases to
 - A sheet pulled down far or fast enough asks its owner to close it
 - The scrolling element itself, for owners that save the scroll position
 - The sidebar card look for other floating cards
 
 Invariants:
 - Scrolling must not re-render the content: the thumb is written to the DOM directly
+- The announced center growth is computed like the card's own gutters and overlap; it is 0 while an edge is dragged and once such a card is unmounted or no longer moves the center
 
 Facts:
-- Opening and closing ease over 0.2 s, instantly under reduced motion
+- Opening and closing ease over 0.2 s, or 0.34 s for a card that slides over the center; instantly under reduced motion and while an edge is dragged or the app glides
 - Side card and sheet must both name height, width and gutter margin: motion leaves a missing property at its last value
 - A sheet's grip lies over its top 44 px; what is pressed there needs a higher z-index
 - The content keeps its open width while the card eases
@@ -63,15 +66,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×9 | ×18 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:245-324` |
-| [`SidePanel`](#interface-SidePanel) | function | ×6 | ×12 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:189-235` |
-| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×5 | ×5 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:73` |
+| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×9 | ×18 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:273-352` |
+| [`SidePanel`](#interface-SidePanel) | function | ×6 | ×12 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:218-263` |
+| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×5 | ×5 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:84` |
 | [`SIDE_CARD_INSET_PX`](#interface-SIDE_CARD_INSET_PX) | constant | ×5 | ×8 | Distances of an open card to the window's edges: `mt-3.5`, `mb-5` and the gutter. | `src/frontend/components/ui/SidePanel.tsx:15` |
-| [`SIDEBAR_LINE_CLASS`](#interface-SIDEBAR_LINE_CLASS) | constant | ×0 | ×0 |  | `src/frontend/components/ui/SidePanel.tsx:242` |
+| [`SIDEBAR_LINE_CLASS`](#interface-SIDEBAR_LINE_CLASS) | constant | ×0 | ×0 |  | `src/frontend/components/ui/SidePanel.tsx:270` |
 
 <a id="interface-SidePanelScroll"></a>
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:245-324` · function · ×9 files · ×18 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:273-352` · function · ×9 files · ×18 uses
 
 ```tsx
 export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
@@ -87,10 +90,10 @@ The vertical scroll area of a sidebar; its thumb shows while hovered or scrollin
 
 <a id="interface-SidePanel"></a>
 
-**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:189-235` · function · ×6 files · ×12 uses
+**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:218-263` · function · ×6 files · ×12 uses
 
 ```tsx
-export function SidePanel({ open, onShut, label, className, children, ref, ...placement }: SidePanelProps)
+export function SidePanel({ open, onShut, onArrived, label, className, children, ref, ...placement }: SidePanelProps)
 ```
 
 A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a `SidePanelScroll`.
@@ -99,7 +102,7 @@ The content stays mounted while the panel is closed, then inert, and when `side`
 
 <a id="interface-SIDEBAR_CARD_CLASS"></a>
 
-**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:73` · constant · ×5 files · ×5 uses
+**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:84` · constant · ×5 files · ×5 uses
 
 ```tsx
 export const SIDEBAR_CARD_CLASS
@@ -119,7 +122,7 @@ Distances of an open card to the window's edges: `mt-3.5`, `mb-5` and the gutter
 
 <a id="interface-SIDEBAR_LINE_CLASS"></a>
 
-**`SIDEBAR_LINE_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:242` · constant · ×0 files · ×0 uses
+**`SIDEBAR_LINE_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:270` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const SIDEBAR_LINE_CLASS

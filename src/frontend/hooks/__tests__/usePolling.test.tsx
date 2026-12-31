@@ -1,6 +1,7 @@
-// When a polled load runs: never twice at once, on activation and page visibility, and not after unmount.
+// When a polled load runs: never twice at once, on activation and page visibility, after the first paint where a view asks for it, and not after unmount.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ReadsAfterFirstPaint } from "@/contexts/FirstPaintContext"
 import { usePolling } from "@/hooks/usePolling"
 
 const INTERVAL_MS = 1_000
@@ -21,6 +22,17 @@ afterEach(() => {
 })
 
 describe("usePolling", () => {
+  it("runs at once, but under `ReadsAfterFirstPaint` only after the first paint", async () => {
+    const beside = vi.fn(async () => {})
+    const content = vi.fn(async () => {})
+    renderHook(() => usePolling(beside, { intervalMs: INTERVAL_MS }), { wrapper: ReadsAfterFirstPaint })
+    renderHook(() => usePolling(content, { intervalMs: INTERVAL_MS }))
+    expect([beside, content].map((load) => load.mock.calls.length)).toEqual([0, 1])
+
+    await advance(INTERVAL_MS - 1)
+    expect(beside).toHaveBeenCalledTimes(1)
+  })
+
   it("starts no load while one is running, and polls on once it settled", async () => {
     const running = Promise.withResolvers<void>()
     const load = vi.fn(() => running.promise)

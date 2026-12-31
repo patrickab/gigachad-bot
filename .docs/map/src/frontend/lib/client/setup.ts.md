@@ -58,7 +58,7 @@ Facts:
 | [`ClientPlatform`](#interface-ClientPlatform) | interface | ×1 | ×1 |  | `src/frontend/lib/client/setup.ts:11-33` |
 | [`onOffline`](#interface-onOffline) | function | ×1 | ×1 | `listener` on every network loss; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:75-77` |
 | [`onStorageChange`](#interface-onStorageChange) | function | ×1 | ×1 | `listener` on every write to `storage` by another app instance; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:90-92` |
-| [`scheduleFrame`](#interface-scheduleFrame) | function | ×1 | ×1 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:60-65` |
+| [`scheduleFrame`](#interface-scheduleFrame) | function | ×1 | ×3 | Run `callback` at the next display frame, or after a short timer when the platform has none. Returns the cancel. | `src/frontend/lib/client/setup.ts:60-65` |
 | [`ClientStorage`](#interface-ClientStorage) | interface | ×0 | ×0 | Persistent key-value storage; best effort, never throws. | `src/frontend/lib/client/setup.ts:5-9` |
 
 <a id="interface-getApiBase"></a>
@@ -153,7 +153,7 @@ export function onStorageChange(listener: (key: string | null) => void): () => v
 
 <a id="interface-scheduleFrame"></a>
 
-**`scheduleFrame`** · `src/frontend/lib/client/setup.ts:60-65` · function · ×1 files · ×1 uses
+**`scheduleFrame`** · `src/frontend/lib/client/setup.ts:60-65` · function · ×1 files · ×3 uses
 
 ```ts
 export function scheduleFrame(callback: () => void): () => void

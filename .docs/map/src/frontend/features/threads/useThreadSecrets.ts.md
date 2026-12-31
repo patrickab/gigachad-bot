@@ -7,9 +7,11 @@ Secret requests are held by the app's backend, not by the agent engine, so they 
 Consumes:
 - The backend's list of open secret requests for a thread
 - The thread socket's notice that secrets changed, and every subscription of the thread, before which notices may have been missed
+- Whether the view's reads are due: in a view held back until its first paint, reading, listening and holding the thread wait
 
 Provides:
-- The open requests of the current thread, and answering or declining one with the refusal reason passed on
+- The open requests of the current thread and why the last read failed
+- Answering a request, approving it with a passkey or declining it, with the refusal reason passed on by rejecting; each success reads the list again
 
 Invariants:
 - The answer is only passed on, never stored or shown
@@ -26,6 +28,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/contexts/FirstPaintContext.tsx`](../../contexts/FirstPaintContext.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -39,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSecrets`](#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:19-80` |
-| [`ThreadSecrets`](#interface-ThreadSecrets) | interface | ×0 | ×0 |  | `src/frontend/features/threads/useThreadSecrets.ts:9-17` |
+| [`useThreadSecrets`](#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:20-83` |
+| [`ThreadSecrets`](#interface-ThreadSecrets) | interface | ×0 | ×0 |  | `src/frontend/features/threads/useThreadSecrets.ts:10-18` |
 
 <a id="interface-useThreadSecrets"></a>
 
-**`useThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:19-80` · function · ×2 files · ×2 uses
+**`useThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:20-83` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadSecrets(threadId: ThreadId): ThreadSecrets
@@ -52,7 +55,7 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets
 
 <a id="interface-ThreadSecrets"></a>
 
-**`ThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:9-17` · interface · ×0 files · ×0 uses
+**`ThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:10-18` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadSecrets

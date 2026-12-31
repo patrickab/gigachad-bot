@@ -2,7 +2,7 @@
 // so what must also work then (dialogs, the reads of a tab switch) belongs here.
 "use client"
 
-import { Activity, memo, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
+import { Activity, memo, useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
 import { SidePanel } from "@/components/ui/SidePanel"
 import { cn } from "@/lib/utils"
 import { SidebarHead } from "@/components/ui/snap-view/SidebarView"
@@ -39,6 +39,7 @@ export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyPr
   const [content, setContent] = useState<"unopened" | "visible" | "hidden">(collapsed ? "unopened" : "visible")
   if (!collapsed && content !== "visible") setContent("visible")
   const [fileMountPickerOpen, setFileMountPickerOpen] = useState(false)
+  const openFileMountPicker = useCallback(() => setFileMountPickerOpen(true), [])
   useActivationReads(tabId)
   useOffersSidebar()
   // A row that kept the focus would take the next Tab and Space, which switch tabs and open the tab picker
@@ -49,11 +50,11 @@ export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyPr
 
   const isCovered = Boolean(cover)
   return <>
-    <SidePanel ref={panel} side="left" open={!collapsed} width={width} onWidthChange={setWidth} maxWidth={maxWidth} isJoined={isJoined} label="Sidebar" className={cn("z-10", isCoveringCenter && "absolute inset-y-0 left-0")}
+    <SidePanel ref={panel} side="left" open={!collapsed} width={width} onWidthChange={setWidth} maxWidth={maxWidth} isJoined={isJoined} movesCenter={!isCoveringCenter} label="Sidebar" className={cn("z-10", isCoveringCenter && "absolute inset-y-0 left-0")}
       onShut={() => setContent((current) => current === "visible" ? "hidden" : current)}>
       {content !== "unopened" && !coverHasHead && <SidebarHead hasTools={hostAccess} onCollapse={toggleCollapsed} />}
       {content !== "unopened" && <SidebarContent mode={isCovered ? "hidden" : content} collapsed={collapsed || isCovered} frontTab={frontTab}
-        body={{ ...props, onAddFileMount: () => setFileMountPickerOpen(true) }} />}
+        body={{ ...props, onAddFileMount: openFileMountPicker }} />}
       {cover}
     </SidePanel>
     <FileMountPicker open={fileMountPickerOpen} onClose={() => setFileMountPickerOpen(false)}

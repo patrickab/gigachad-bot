@@ -115,6 +115,18 @@ function indexByChatId(branchMeta: Record<string, BranchMeta>): PathByChatId {
   return pathByChatId
 }
 
+/** The chat that `file` was branched off first, through any number of branches; `file` itself when it is no branch. */
+export function rootChatOf(file: string, meta: Record<string, BranchMeta>, pathByChatId: PathByChatId): string {
+  const visited = new Set<string>()
+  let current = file
+  while (!visited.has(current)) {
+    visited.add(current)
+    const parentId = meta[current]?.parent_id
+    current = (parentId && pathByChatId.get(parentId)) || current
+  }
+  return current
+}
+
 /** Whether the chat `descendant` was branched off `ancestor`, directly or through other branches. False for the chat itself. */
 export function isAncestorOf(ancestor: string, descendant: string, meta: Record<string, BranchMeta>, pathByChatId: PathByChatId): boolean {
   const ancestorChatId = meta[ancestor]?.chat_id

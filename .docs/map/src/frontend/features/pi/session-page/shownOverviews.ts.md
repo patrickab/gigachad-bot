@@ -8,6 +8,7 @@ The threads whose overview stands in place of their chat.
 
 ## Imports
 
+- [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 - [`src/frontend/lib/store.ts`](../../../lib/store.ts.md)
 
 ## Imported by
@@ -22,13 +23,14 @@ The threads whose overview stands in place of their chat.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`leaveOverview`](#interface-leaveOverview) | function | ×4 | ×7 | From the overview to the chat below it. Tells whether the overview was shown. | `src/frontend/features/pi/session-page/shownOverviews.ts:11-15` |
-| [`shownOverviews`](#interface-shownOverviews) | constant | ×3 | ×5 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:4` |
-| [`showOverview`](#interface-showOverview) | function | ×1 | ×1 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:6-8` |
+| [`leaveOverview`](#interface-leaveOverview) | function | ×4 | ×7 | From the overview to the chat below it. Tells whether the overview was shown. | `src/frontend/features/pi/session-page/shownOverviews.ts:16-20` |
+| [`useIsOverviewShown`](#interface-useIsOverviewShown) | function | ×3 | ×3 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:7-9` |
+| [`showOverview`](#interface-showOverview) | function | ×1 | ×1 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:11-13` |
+| [`shownOverviews`](#interface-shownOverviews) | constant | ×1 | ×3 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:5` |
 
 <a id="interface-leaveOverview"></a>
 
-**`leaveOverview`** · `src/frontend/features/pi/session-page/shownOverviews.ts:11-15` · function · ×4 files · ×7 uses
+**`leaveOverview`** · `src/frontend/features/pi/session-page/shownOverviews.ts:16-20` · function · ×4 files · ×7 uses
 
 ```ts
 export function leaveOverview(threadId: string): boolean
@@ -36,18 +38,26 @@ export function leaveOverview(threadId: string): boolean
 
 From the overview to the chat below it. Tells whether the overview was shown.
 
-<a id="interface-shownOverviews"></a>
+<a id="interface-useIsOverviewShown"></a>
 
-**`shownOverviews`** · `src/frontend/features/pi/session-page/shownOverviews.ts:4` · constant · ×3 files · ×5 uses
+**`useIsOverviewShown`** · `src/frontend/features/pi/session-page/shownOverviews.ts:7-9` · function · ×3 files · ×3 uses
 
 ```ts
-export const shownOverviews
+export function useIsOverviewShown(threadId: string): boolean
 ```
 
 <a id="interface-showOverview"></a>
 
-**`showOverview`** · `src/frontend/features/pi/session-page/shownOverviews.ts:6-8` · function · ×1 files · ×1 uses
+**`showOverview`** · `src/frontend/features/pi/session-page/shownOverviews.ts:11-13` · function · ×1 files · ×1 uses
 
 ```ts
 export function showOverview(threadId: string): void
+```
+
+<a id="interface-shownOverviews"></a>
+
+**`shownOverviews`** · `src/frontend/features/pi/session-page/shownOverviews.ts:5` · constant · ×1 files · ×3 uses
+
+```ts
+export const shownOverviews
 ```

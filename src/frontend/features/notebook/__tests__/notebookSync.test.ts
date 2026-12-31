@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import {
   applyIncomingNotebook,
   diffNotebook,
+  lostCellTexts,
   notebookOf,
   normalizeNotebook,
   parseNotebook,
@@ -31,6 +32,38 @@ function merged(base: NotebookContent, current: NotebookContent, incoming: Noteb
 }
 const sourcesOf = (content: NotebookContent) => content.cells.map((cell) => cell.source)
 const idsOf = (content: NotebookContent) => content.cells.map((cell) => cell.id)
+
+describe("lostCellTexts", () => {
+  type Sources = Record<string, string>
+  const withIds = (sources: Sources) => notebook(Object.entries(sources).map(([id, source]) => code(id, source)))
+  const withoutIds = (sources: Sources): NotebookContent => {
+    const cells = Object.values(sources).map((source): NotebookCellContent => ({ cell_type: "code", source, metadata: {}, outputs: [], execution_count: null }))
+    return { cells, metadata: {}, nbformat: 4, nbformat_minor: 4 }
+  }
+  const start = { a: "a\nshared\nend", b: "b" }
+
+  it.each<[string, Sources, Sources, Sources, string[]]>([
+    ["a cell both changed", start, { a: "mine\nshared\nend", b: "b" }, { a: "theirs\nshared\nend", b: "b" }, ["mine"]],
+    ["lines only the other side changed", start, { a: "mine\nshared\nmine too", b: "b" }, { a: "a\ntheirs\nend", b: "b" }, ["mine\nmine too"]],
+    ["an edited cell the file removed", start, { a: "mine\nshared\nend", b: "b" }, { b: "b" }, ["mine"]],
+    ["cells only the file changed or removed", start, start, { a: "theirs" }, []],
+    ["equal edits", start, { a: "same\nshared\nend", b: "b" }, { a: "same\nshared\ntheirs", b: "b" }, []],
+    ["an edit the stored notebook holds", start, { a: "a\nshared\nend", b: "mine" }, { new: "theirs", a: "a\nshared\nend", b: "mine" }, []],
+    ["a repeated line the file holds once", { a: "x\nend" }, { a: "x\nx\nend" }, { a: "theirs\nx\nend" }, ["x"]],
+    ["an added cell and an edited one", start, { new: "added", a: "a\nshared\nend", b: "mine" }, start, ["added", "mine"]],
+    ["removed text", start, { a: "a", b: "" }, start, []],
+  ])("finds the user's lines the stored notebook lacks: %s", (_case, base, current, stored, lost) => {
+    expect(lostCellTexts(withIds(base), withIds(current), withIds(stored))).toEqual(lost)
+    // Without ids the cells are one text
+    const joined = lost.length ? [lost.join("\n")] : []
+    expect(lostCellTexts(withoutIds(base), withoutIds(current), withoutIds(stored))).toEqual(joined)
+  })
+
+  it("reads a source stored as lines", () => {
+    const stored = notebook([{ ...code("a", ""), source: ["a\n", "b"] }])
+    expect(lostCellTexts(stored, withIds({ a: "a\nb\nmine" }), stored)).toEqual(["mine"])
+  })
+})
 
 describe("serialization round trip", () => {
   const fixture = notebook([

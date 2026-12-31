@@ -15,15 +15,19 @@ Provides:
 - Inline creation with an optional second choice, which may open a follow-up choice
 - Section strips above a branch's children, one section open at a time
 - Failures of create, move and rename shown inside the tree
+- Given new items, renders only the rows whose item is another object, so a caller that keeps the unchanged ones pays for the changes alone
 
 Invariants:
 - Row ids are unique across the tree: selection, expansion and drop marks go by id
 - Multi-selectable rows need ids that are file paths: those ids reach the drop callback as paths
+- Rows are memoised on their item: whatever a row or one below it shows differently needs a new item object for it and its ancestors, not a mutation
 
 State:
 - Selection, open create form, uncapped branches and errors are local; expansion belongs to the controller
 
 Facts:
+- A new `controller` or `renderBeforeItem` function renders every row again, so callers should keep both steady
+- The shared row state reaches rows through a context that new items leave unchanged; Shift selection therefore reads the current items from a ref
 - Drag data is unreadable before the drop, so the kind travels in the data type's name
 - An item appearing among its own ancestors is skipped, which stops cyclic data from recursing
 - The choice window is portaled, because the sidebar would contain and squeeze a fixed overlay
@@ -50,6 +54,7 @@ Facts:
 - [`src/frontend/hooks/useAsyncAction.ts`](../../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../../hooks/useEventListener.ts.md)
+- [`src/frontend/hooks/useRequiredContext.ts`](../../../hooks/useRequiredContext.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -70,15 +75,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeItem`](#interface-FileTreeItem) | interface | ×7 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:48-102` |
-| [`FileTree`](#interface-FileTree) | function | ×4 | ×6 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:200-467` |
-| [`DEFAULT_DRAG_KIND`](#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:120` |
-| [`FileTreeCreateChoice`](#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:23-33` |
-| [`TreeActionButton`](#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:138-149` |
+| [`FileTreeItem`](#interface-FileTreeItem) | interface | ×8 | ×31 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:50-104` |
+| [`FileTree`](#interface-FileTree) | function | ×4 | ×7 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:489-518` |
+| [`DEFAULT_DRAG_KIND`](#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:123` |
+| [`FileTreeCreateChoice`](#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:25-35` |
+| [`TreeActionButton`](#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:141-152` |
 
 <a id="interface-FileTreeItem"></a>
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:48-102` · interface · ×7 files · ×28 uses
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:50-104` · interface · ×8 files · ×31 uses
 
 ```tsx
 export interface FileTreeItem<T = unknown>
@@ -86,7 +91,7 @@ export interface FileTreeItem<T = unknown>
 
 <a id="interface-FileTree"></a>
 
-**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:200-467` · function · ×4 files · ×6 uses
+**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:489-518` · function · ×4 files · ×7 uses
 
 ```tsx
 export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel }: FileTreeProps<T>)
@@ -96,7 +101,7 @@ Shows `items` as a tree. A failed create, move or rename shows its reason in the
 
 <a id="interface-DEFAULT_DRAG_KIND"></a>
 
-**`DEFAULT_DRAG_KIND`** · `src/frontend/components/ui/file-tree/FileTree.tsx:120` · constant · ×1 files · ×1 uses
+**`DEFAULT_DRAG_KIND`** · `src/frontend/components/ui/file-tree/FileTree.tsx:123` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const DEFAULT_DRAG_KIND
@@ -104,7 +109,7 @@ export const DEFAULT_DRAG_KIND
 
 <a id="interface-FileTreeCreateChoice"></a>
 
-**`FileTreeCreateChoice`** · `src/frontend/components/ui/file-tree/FileTree.tsx:23-33` · interface · ×1 files · ×1 uses
+**`FileTreeCreateChoice`** · `src/frontend/components/ui/file-tree/FileTree.tsx:25-35` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface FileTreeCreateChoice
@@ -114,7 +119,7 @@ A second input of a create form, e.g. the branch a new worktree starts from.
 
 <a id="interface-TreeActionButton"></a>
 
-**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:138-149` · function · ×1 files · ×4 uses
+**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:141-152` · function · ×1 files · ×4 uses
 
 ```tsx
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {

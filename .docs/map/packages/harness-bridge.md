@@ -4,13 +4,13 @@ Package through which apps configure, run and follow coding agents without depen
 
 gigachad-bot runs its agent threads through it, and the agent factory runs each of its agents as such a thread. Its interface says what an operation means, and an adapter per agent program (a harness, today Pi) decides how it is done, so callers do not depend on the program behind it.
 
-For a thread, the package merges global, role, project, agent and per-thread settings into one agent setup; an agent here is who the thread is (name, prompt and optional settings), read from files or another source. The Pi adapter then runs the session in a background service that starts the installed `pi` program as a child process and outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit. During the session the agent can call the app's own tools through the package's tool server, and message other agents where the app opened message pools. A reusable agent description (a role) runs as such a session and hands back its result.
+For a thread, the package merges global, role, project, agent and per-thread settings into one agent setup; an agent here is who the thread is (name, prompt and optional settings), read from files or another source. The Pi adapter then runs the session in a background service that starts the installed `pi` program as a child process and outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit, or asked for a service of its own, which runs in its process group. During the session the agent can call the app's own tools through the package's tool server, message other agents where the app opened message pools, and hand single tasks to hidden sessions (subagents) where the app offers that. A reusable agent description (a role) runs as such a session and hands back its result. The package also keeps the agents, skills and connectors (MCP servers agents name) the owner installed, and says what anything needing a login offers to a sign-in flow.
 
 ## Boundaries
 
-- Consumers use this package's contract and no engine types; from the Pi entry they import what connects to the engine and Pi-specific values such as a turn error text, and some tests also reach the Pi client and Pi launch paths by path
+- Consumers use this package's contract and no engine types; from the Pi entry they import what connects to the engine, Pi's sign-ins and agent harness, and Pi-specific values such as a turn error text, and some tests also reach the Pi client, launch and extension files by path
 - completion-bridge and harness-bridge never import each other
-- The engine runs the installed `pi` program, not Pi's SDK; Pi's npm packages serve its Pi extensions, the service's reading of partly streamed tool arguments and the schema entry, and their version is left open
+- The engine runs the installed `pi` program, not Pi's SDK; Pi's npm packages serve its Pi extensions, its sign-ins to model providers and connectors, the service's reading of partly streamed tool arguments and the schema entry, and their version is left open
 
 ## Where to change
 

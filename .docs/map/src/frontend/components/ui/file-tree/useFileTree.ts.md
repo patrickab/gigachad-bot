@@ -44,7 +44,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`useFileTree`](#interface-useFileTree) | function | ×3 | ×3 | Open branches by id. With `storageKey` they are remembered on this device and shared by the trees with that key. | `src/frontend/components/ui/file-tree/useFileTree.ts:26-50` |
 | [`usePathTree`](#interface-usePathTree) | function | ×2 | ×2 | Open folders by path: all start collapsed, and collapsing one collapses what lies in it. With `storageKey` they are… | `src/frontend/components/ui/file-tree/useFileTree.ts:62-82` |
-| [`FileBranchController`](#interface-FileBranchController) | interface | ×1 | ×2 |  | `src/frontend/components/ui/file-tree/useFileTree.ts:8-14` |
+| [`FileBranchController`](#interface-FileBranchController) | interface | ×1 | ×3 |  | `src/frontend/components/ui/file-tree/useFileTree.ts:8-14` |
 
 <a id="interface-useFileTree"></a>
 
@@ -68,7 +68,7 @@ Open folders by path: all start collapsed, and collapsing one collapses what lie
 
 <a id="interface-FileBranchController"></a>
 
-**`FileBranchController`** · `src/frontend/components/ui/file-tree/useFileTree.ts:8-14` · interface · ×1 files · ×2 uses
+**`FileBranchController`** · `src/frontend/components/ui/file-tree/useFileTree.ts:8-14` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface FileBranchController

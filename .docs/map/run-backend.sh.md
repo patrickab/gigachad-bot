@@ -1,7 +1,6 @@
 # `run-backend.sh`
 
 Starts the backend together with its database, architecture, Jupyter and plugin services, for dev or production.
-Entry: Backend with its helper services
 
 The backend needs these helpers to answer its routes, so they live and die together: when the backend, or the architecture, Jupyter or plugin service, ends by itself, the script stops the rest and fails, and in production systemd brings them all back. A stop by signal once the script is running exits with 0. run.sh uses it for development, the gigachad-bot.service unit for production.
 
@@ -26,8 +25,9 @@ Invariants:
 - GIGACHAD_PERF_INSTANCE, which turns on performance recording, is exported only right before the backend starts, so the C4, Jupyter and plugin services do not inherit the value set here
 
 Facts:
+- `docker compose up` for PostgreSQL runs at every start, also when the container already runs, because only `up` recreates a container whose settings changed in compose.yaml; a container that does not become healthy ends the script with 1
 - uvicorn with several workers exits 0 even when their startup failed, so the backend's 0 counts as a failure too
-- Development leaves its PostgreSQL container running on exit because previews and app slots use it; production stops the one it started
+- Development leaves its PostgreSQL container running on exit because previews and app slots use it; production stops it only when it was not running before this start
 - Production does not default the owner of adopted terminal sessions: without GIGACHAD_SESSION_OWNER_LOGIN nothing is adopted there
 - Both profiles install the root workspace before the C4 service starts, only when node_modules is missing or older than its manifests or bun.lock
 - An src/c4/node_modules that npm installed is deleted first, recognised by its .package-lock.json: Node would take its packages before the root's

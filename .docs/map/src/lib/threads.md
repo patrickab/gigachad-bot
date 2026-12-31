@@ -2,13 +2,13 @@
 
 Manages agent threads: who owns them, how they are started and configured, their workspaces and chats beside files.
 
-A thread is one agent conversation; it runs in the agent engine behind genai-host, and this package is the backend's side of it. The engine knows nothing of users, so the package records what the app adds, such as a thread's owner, configuration, secrets, factory workspace (a git worktree on a branch of its own) and the reviews of that workspace. It also runs scheduled tasks (prompts sent to a thread at set times) and keeps the decisions that the factory's supervisors took for the owner.
+A thread is one agent conversation; it runs in the agent engine behind genai-host, and this package is the backend's side of it. The engine knows nothing of users, so the package records what the app adds, such as a thread's owner, configuration, secrets, factory workspace (a git worktree on a branch of its own), the reviews of that workspace and what its agent reports, including the decisions that wait for the user. It also lets work go on without the user: it runs scheduled tasks (prompts sent to a thread at set times), wakes a session when the child sessions it started have stopped and continues threads that a usage limit stopped. It keeps the decisions that the factory's supervisors took for the owner.
 
 A user's message or a due task goes through `thread_sends.py`, which adds what the app owes the turn (such as skills, workspace notes and shell output) and hands it to the engine through `engine.py`; a message carrying a key of the browser is taken once, so it can be sent again after a lost answer. A requested review or merge is stored as a follow-up, which background rounds in every backend worker carry on under a per-thread lock (`workspace_follow_ups.py`), retrying a step that raised. Records live mainly in PostgreSQL, and several modules, among them the engine client, leave the check that the user owns the thread to their caller (`thread_owners.py` holds that record).
 
 ## Boundaries
 
-- The agent engine is reached through genai-host over HTTP, with `engine.py` as the backend's one client
+- The agent engine is reached through genai-host, with `engine.py` as the backend's one client
 - The backend and its routes use it, as do `factory/` and `perf/`; no other package of `src/lib` imports it
 
 ## Where to change
@@ -82,8 +82,8 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×7 | ×11 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
-| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×13 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
+| [`ThreadOwners`](threads/thread_owners.py.md#interface-ThreadOwners) | class | ×8 | ×13 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
+| [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×6 | ×15 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`ThreadImports`](threads/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×5 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
 | [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×5 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
 | [`ThreadSecrets`](threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×3 | ×5 | The secret requests of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_secrets.py:89-255` |
@@ -114,16 +114,16 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`ChildSession`](threads/child_sessions.py.md#interface-ChildSession) | class | ×1 | ×1 |  | `src/lib/threads/child_sessions.py:64-69` |
 | [`DecidedEntry`](threads/decisions.py.md#interface-DecidedEntry) | class | ×1 | ×3 |  | `src/lib/threads/decisions.py:87-94` |
 | [`Deviations`](threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:36-59` |
-| [`DisputeUndecided`](threads/workspace_reviews.py.md#interface-DisputeUndecided) | class | ×1 | ×1 | The user has not decided yet on rejections the reviewer did not accept; the message names their findings. | `src/lib/threads/workspace_reviews.py:47-54` |
+| [`DisputeUndecided`](threads/workspace_reviews.py.md#interface-DisputeUndecided) | class | ×1 | ×1 | The user has not decided yet on rejections the reviewer did not accept; the message names their findings. | `src/lib/threads/workspace_reviews.py:49-56` |
 | [`DocumentChats`](threads/workbench_chats.py.md#interface-DocumentChats) | class | ×1 | ×3 | The chats of one user's workbench files. | `src/lib/threads/workbench_chats.py:91-166` |
-| [`FixReport`](threads/workspace_reviews.py.md#interface-FixReport) | class | ×1 | ×1 | The agent's answers to all findings of a round, and what the user decided on any of them. | `src/lib/threads/workspace_reviews.py:75-80` |
+| [`FixReport`](threads/workspace_reviews.py.md#interface-FixReport) | class | ×1 | ×1 | The agent's answers to all findings of a round, and what the user decided on any of them. | `src/lib/threads/workspace_reviews.py:77-82` |
 | [`LinkedSession`](threads/workbench_chats.py.md#interface-LinkedSession) | class | ×1 | ×1 | The threads of a file: the active one (null: a new one starts), all in the order they were linked, and in `moved` those… | `src/lib/threads/workbench_chats.py:47-53` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](threads/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×2 |  | `src/lib/threads/thread_secrets.py:32` |
 | [`MessageAlreadySent`](threads/thread_workspaces.py.md#interface-MessageAlreadySent) | class | ×1 | ×1 | The thread holds a message with this key: the send is a repeat and must change nothing. | `src/lib/threads/thread_workspaces.py:98-99` |
 | [`NAME_PATTERN`](threads/secret_allow_list.py.md#interface-NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:15` |
 | [`NoHeldMerge`](threads/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/threads/thread_workspaces.py:149-156` |
 | [`NoMergePending`](threads/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/threads/thread_workspaces.py:142-146` |
-| [`NoReviewToAnswer`](threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:43-44` |
+| [`NoReviewToAnswer`](threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:45-46` |
 | [`NotReading`](threads/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:102-108` |
 | [`ONE_PASSWORD_REFERENCE`](threads/thread_secrets.py.md#interface-ONE_PASSWORD_REFERENCE) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:36` |
 | [`OpenedChat`](threads/workbench_chats.py.md#interface-OpenedChat) | class | ×1 | ×1 | The opened chat of a file. Only a PDF has `pdf_text`, only LaTeX has `templates`, the folder of the template sets. | `src/lib/threads/workbench_chats.py:63-71` |
@@ -154,11 +154,11 @@ A user's message or a due task goes through `thread_sends.py`, which adds what t
 | [`canvas_key`](threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as the key of a stored canvas, None when it is none. | `src/lib/threads/workbench_chats.py:169-175` |
 | [`decision_changes`](threads/decisions.py.md#interface-decision_changes) | function | ×1 | ×1 | One item per change of the decided list from now on, on any backend worker. | `src/lib/threads/decisions.py:116-118` |
 | [`fetch_reference`](threads/thread_secrets.py.md#interface-fetch_reference) | function | ×1 | ×1 | The value behind `bw://&lt;item>/&lt;field>` or `op://&lt;vault>/&lt;item>/&lt;field>`, fetched from its password manager now. | `src/lib/threads/thread_secrets.py:275-281` |
-| [`finding_answers`](threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
-| [`stored_findings`](threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
+| [`finding_answers`](threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:302-319` |
+| [`stored_findings`](threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:288-295` |
 | [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Yields the ids given to `announce_change` from now on, of every user and by any worker. | `src/lib/threads/thread_owners.py:84-87` |
 
-**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×7 files · ×11 uses
+**`ThreadOwners`** · `src/lib/threads/thread_owners.py:115-245` · class · ×8 files · ×13 uses
 
 ```python
 class ThreadOwners
@@ -166,7 +166,7 @@ class ThreadOwners
 
 The threads one user owns.
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×13 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×6 files · ×15 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -400,7 +400,7 @@ class Deviations(BaseModel)
 
 A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`.
 
-**`DisputeUndecided`** · `src/lib/threads/workspace_reviews.py:47-54` · class · ×1 files · ×1 uses
+**`DisputeUndecided`** · `src/lib/threads/workspace_reviews.py:49-56` · class · ×1 files · ×1 uses
 
 ```python
 class DisputeUndecided(Exception)
@@ -416,7 +416,7 @@ class DocumentChats
 
 The chats of one user's workbench files.
 
-**`FixReport`** · `src/lib/threads/workspace_reviews.py:75-80` · class · ×1 files · ×1 uses
+**`FixReport`** · `src/lib/threads/workspace_reviews.py:77-82` · class · ×1 files · ×1 uses
 
 ```python
 class FixReport(BaseModel)
@@ -469,7 +469,7 @@ class NoMergePending(Exception)
 
 No merge is to follow by itself, or it started already.
 
-**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:43-44` · class · ×1 files · ×1 uses
+**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:45-46` · class · ×1 files · ×1 uses
 
 ```python
 class NoReviewToAnswer(Exception)
@@ -710,7 +710,7 @@ def fetch_reference(reference: str) -> str
 
 The value behind `bw://<item>/<field>` or `op://<vault>/<item>/<field>`, fetched from its password manager now.
 
-**`finding_answers`** · `src/lib/threads/workspace_reviews.py:282-299` · function · ×1 files · ×1 uses
+**`finding_answers`** · `src/lib/threads/workspace_reviews.py:302-319` · function · ×1 files · ×1 uses
 
 ```python
 def finding_answers(row: dict) -> dict[str, FindingAnswer]
@@ -718,7 +718,7 @@ def finding_answers(row: dict) -> dict[str, FindingAnswer]
 
 The agent's answers to the round's findings by their ids; empty until it reported.
 
-**`stored_findings`** · `src/lib/threads/workspace_reviews.py:268-275` · function · ×1 files · ×1 uses
+**`stored_findings`** · `src/lib/threads/workspace_reviews.py:288-295` · function · ×1 files · ×1 uses
 
 ```python
 def stored_findings(row: dict) -> list[WorkspaceFinding]

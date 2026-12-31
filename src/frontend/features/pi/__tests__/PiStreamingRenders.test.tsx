@@ -1,14 +1,15 @@
-// Tests of what a Pi tab and its transcript render again while an answer streams, with the backend faked.
+// Tests of what a Pi tab and its transcript render again while an answer streams and on a switch of tabs, with the backend faked.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { ComponentProps } from "react"
+import { Profiler, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { TranscriptItem } from "@/lib/domain/threads"
 import { liveThread, type ThreadItem, type Transcript } from "@/lib/client"
-import { TabContext } from "@/contexts/TabContext"
+import { TabContext, TabProvider } from "@/contexts/TabContext"
 import { PiTab } from "../PiTab"
 import { ThreadTranscript } from "../ThreadTranscript"
+import { ThreadView } from "../ThreadView"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
-import { backend, installFakeThreadBackend, PI_HARNESS, resetFakeThreadBackend, socket, type ThreadSocket } from "@/__tests__/threadBackend"
+import { backend, bodiesOf, installFakeThreadBackend, PI_HARNESS, resetFakeThreadBackend, socket, type ThreadSocket } from "@/__tests__/threadBackend"
 import { assistantItem, threadSummary, userItem } from "@/__tests__/threadFixtures"
 import { PI_MODEL_PROPS } from "./piFixtures"
 
@@ -19,6 +20,7 @@ const { renders, stable } = vi.hoisted(() => ({
     enabledTools: { enabledTools: [], toggleTool: () => {} },
     settings: { ocrModel: "" },
     neovim: { available: false, enabled: false, setPreferred: () => {} },
+    openFile: () => {},
   },
 }))
 const count = vi.hoisted(() => (key: string) => { renders.set(key, (renders.get(key) ?? 0) + 1) })
@@ -37,7 +39,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => stable.settings,
   useNeovimSetting: () => stable.neovim,
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useOpenFile: () => () => {}, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
+vi.mock("@/features/editor/FilePanel", () => ({ usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useOpenFile: () => stable.openFile, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
 
 vi.mock("@/features/settings/ModelDropdown", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/settings/ModelDropdown")>()
@@ -45,7 +47,7 @@ vi.mock("@/features/settings/ModelDropdown", async (importOriginal) => {
 })
 vi.mock("../PiComposer", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../PiComposer")>()
-  return { ...actual, PiComposer: (props: ComponentProps<typeof actual.PiComposer>) => { count("PiComposer"); return <actual.PiComposer {...props} /> } }
+  return { ...actual, PiComposer: (props: ComponentProps<typeof actual.PiComposer>) => { count("PiComposer"); return <Profiler id="composer" onRender={() => count("inside PiComposer")}><actual.PiComposer {...props} /></Profiler> } }
 })
 
 const noop = () => {}
@@ -73,6 +75,9 @@ async function streamingTab(threadId: string) {
   const threadSocket = socket()
   await waitFor(() => expect(renders.get(`Answer ${SETTLED_TURNS - 1}`)).toBeGreaterThan(0))
   await waitFor(() => expect(renders.get("ModelDropdown")).toBeGreaterThan(0))
+  // What stands beside the transcript is read after the first paint, and renders the tab once more
+  await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
+  await act(async () => {})
   return { thread: threadSocket, setActive: (isActive: boolean) => rerender(tabWhile(isActive)) }
 }
 
@@ -130,6 +135,34 @@ async function barAndComposerRenders(step: StreamStep) {
 function settledTurnRenders(): Record<string, number> {
   return Object.fromEntries([...renders].filter(([text]) => /^(Prompt|Answer) \d+$/.test(text)))
 }
+
+describe("a thread view a switch of tabs brings to the front", () => {
+  beforeAll(installFakeThreadBackend)
+  afterEach(() => {
+    cleanup()
+    resetFakeThreadBackend()
+    renders.clear()
+  })
+
+  it("renders neither its header, the turns of its loaded session nor its composer again", async () => {
+    const items = [userItem("u0", "t0", "Prompt 0"), assistantItem("a0", "t0", "Answer 0"), userItem("u1", "t1", "Prompt 1"), assistantItem("a1", "t1", "Answer 1")]
+    backend.threads.set("t-switch", { summary: threadSummary("t-switch"), items })
+    const { tab, isActive: _isActive, ...actions } = fakeTabContext()
+    // One element, as the tab manager hands every tab the same content
+    const threadView = <ThreadView threadId="t-switch" cwd="/w/repo" layout="tab" renderHeader={() => { count("header"); return null }} />
+    const tabWhile = (isActive: boolean) => <TabProvider tab={tab} isActive={isActive} actions={actions}>{threadView}</TabProvider>
+    const { rerender } = render(tabWhile(true))
+    socket()
+    await screen.findByText("Answer 1")
+    rerender(tabWhile(false))
+    await act(async () => {})
+
+    const rendersInBackground = new Map(renders)
+    rerender(tabWhile(true))
+    expect(renders).toEqual(rendersInBackground)
+    expect([...renders.keys()]).toEqual(expect.arrayContaining(["header", "Answer 1", "PiComposer", "inside PiComposer"]))
+  })
+})
 
 describe("a Pi tab while its answer streams", () => {
   beforeAll(() => {

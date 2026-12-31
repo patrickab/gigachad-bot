@@ -7,6 +7,7 @@ Both the conversation column and the hover preview of the turn rail (the tick ma
 Consumes:
 - The turn card and header look from the chat-ui package
 - Content rendered by the caller: the preview when collapsed, the turn's regions when open
+- From the column, the running of each waiting preview's in-view check once it has placed its scroll
 
 Provides:
 - Skips re-rendering while its props hold, so a streamed frame re-renders the live turn only
@@ -22,6 +23,7 @@ State:
 - Whether the preview came near the viewport or was woken by focus; once near, it stays rendered
 
 Facts:
+- A preview already in view is not filled by itself on mount: it waits for the column's check, so outside a column, as in the rail's copy, only the intersection observer or a wake fills it
 - Content is compared by element type, key and shallow props, so a freshly created element with equal props counts as unchanged
 - Only a turn that mounts live eases in, and the open/close animation runs only after a toggle, except for a turn the find bar opens; both are off under reduced motion
 - The resize edges sit inside the card because the scroller's clip cuts off everything beside it
@@ -47,14 +49,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConversationTurnCard`](#interface-ConversationTurnCard) | constant | ×2 | ×2 | Skipped while its props hold, so a streamed frame re-renders the live turn only | `src/frontend/features/conversation/ConversationTurnCard.tsx:70-125` |
+| [`ConversationTurnCard`](#interface-ConversationTurnCard) | constant | ×2 | ×2 | Skipped while its props hold, so a streamed frame re-renders the live turn only | `src/frontend/features/conversation/ConversationTurnCard.tsx:78-133` |
+| [`PreviewChecksContext`](#interface-PreviewChecksContext) | constant | ×1 | ×2 | Per waiting preview the check whether it is in view. The column runs them once it has scrolled to where it shows:… | `src/frontend/features/conversation/ConversationTurnCard.tsx:25` |
 
 <a id="interface-ConversationTurnCard"></a>
 
-**`ConversationTurnCard`** · `src/frontend/features/conversation/ConversationTurnCard.tsx:70-125` · constant · ×2 files · ×2 uses
+**`ConversationTurnCard`** · `src/frontend/features/conversation/ConversationTurnCard.tsx:78-133` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ConversationTurnCard
 ```
 
 Skipped while its props hold, so a streamed frame re-renders the live turn only
+
+<a id="interface-PreviewChecksContext"></a>
+
+**`PreviewChecksContext`** · `src/frontend/features/conversation/ConversationTurnCard.tsx:25` · constant · ×1 files · ×2 uses
+
+```tsx
+export const PreviewChecksContext
+```
+
+Per waiting preview the check whether it is in view. The column runs them once it has scrolled to where it shows: before, the cards lie elsewhere.

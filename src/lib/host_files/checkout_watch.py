@@ -123,14 +123,20 @@ def _is_utf8(folder: Path) -> bool:
     return True
 
 
+def _folders_holding(checkout: Path, paths: list[str]) -> set[Path]:
+    """*checkout* and every folder below it on the way to one of *paths*, which are relative to it."""
+    # Strings up to here: a Path per file holds the interpreter lock long enough to stall the event loop
+    folders: set[str] = set()
+    for folder in {path.rstrip("/").rpartition("/")[0] for path in paths}:
+        while folder and folder not in folders:
+            folders.add(folder)
+            folder = folder.rpartition("/")[0]
+    return {checkout} | {checkout / folder for folder in folders}
+
+
 def _watched_folders(checkout: Path) -> set[Path]:
     """The folders to watch, each without its subfolders, to notice every change of the git state of *checkout*."""
-    folders = {checkout}
-    for path in _listed(checkout, "--cached", "--others"):
-        parent = (checkout / path).parent
-        while parent not in folders:
-            folders.add(parent)
-            parent = parent.parent
+    folders = _folders_holding(checkout, _listed(checkout, "--cached", "--others"))
     folders |= _untracked_folders(checkout)
     git_dir, common_dir = git_text(checkout, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir").splitlines()
     branches = {Path(parent) for parent, _folders, _files in os.walk(Path(common_dir) / "refs" / "heads")}

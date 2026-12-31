@@ -5,7 +5,7 @@ import { ApiError, threadWorkspaceResource } from "@/lib/client"
 import { SEVERITIES } from "@/lib/domain/severities"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
-const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), retryThreadWorkspace: vi.fn(), renameThreadWorkspace: vi.fn() }))
+const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceChanges: vi.fn(), retryThreadWorkspace: vi.fn(), renameThreadWorkspace: vi.fn() }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 
@@ -13,7 +13,7 @@ import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
 import "@/components/content/markdown/MarkdownRenderer"
 import { ThreadWorkspaceControls } from "../ThreadWorkspaceControls"
 import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
-import { openWorkspace, threadSummary } from "@/__tests__/threadFixtures"
+import { openWorkspace, sharedWorkspaceRead, threadSummary } from "@/__tests__/threadFixtures"
 
 const OPEN = openWorkspace()
 
@@ -42,6 +42,7 @@ async function renderControls(workspace: ThreadWorkspace | null, onToggleDiff = 
   threadCount += 1
   const state: ThreadWorkspaceState = { workspace, preview: null }
   api.readThreadWorkspace.mockResolvedValue(state)
+  api.readThreadWorkspaceChanges.mockImplementation(sharedWorkspaceRead(api.readThreadWorkspace))
   const threadId = `t${threadCount}`
   const view = render(
     <AgentWindowContext.Provider value={openAgentWindow}><ThreadWorkspaceControls threadId={threadId} onToggleDiff={onToggleDiff} /></AgentWindowContext.Provider>,

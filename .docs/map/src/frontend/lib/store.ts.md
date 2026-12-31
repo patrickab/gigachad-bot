@@ -16,6 +16,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/components/ui/ReplacedTexts.tsx`](../components/ui/ReplacedTexts.tsx.md)
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/center.ts`](../components/ui/center.ts.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../components/ui/snap-view/SnapContent.tsx.md)
@@ -25,7 +26,6 @@ Facts:
 - [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../contexts/tabWorkingDirectory.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](../features/chat/chatStore.ts.md)
-- [`src/frontend/features/editor/ReplacedTexts.tsx`](../features/editor/ReplacedTexts.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](../features/editor/canvas/camera/liveCamera.ts.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../features/editor/canvas/camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
@@ -51,12 +51,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×28 | ×40 |  | `src/frontend/lib/store.ts:10-24` |
+| [`createStore`](#interface-createStore) | function | ×28 | ×41 |  | `src/frontend/lib/store.ts:10-24` |
 | [`Store`](#interface-Store) | interface | ×6 | ×6 | `set` replaces the value and calls every subscriber before it returns. | `src/frontend/lib/store.ts:4-8` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×28 files · ×40 uses
+**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×28 files · ×41 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

@@ -1,8 +1,9 @@
 // Sessions open in a Pi outside the service: which processes count as one, when a write is refused and which of the
 // service's own writes a terminal Pi in the same folder does not block.
 import { afterAll, describe, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, utimes, writeFile } from "node:fs/promises";
+import { execFile, spawn } from "node:child_process";
+import { constants } from "node:fs";
+import { appendFile, mkdir, mkdtemp, open, symlink, utimes, writeFile, type FileHandle } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -229,6 +230,56 @@ async function sessionOnDiskInNewWorkspace(): Promise<SessionOnDisk> {
   await utimes(file, new Date(createdAt), new Date(createdAt));
   return { id, file, workspace, createdAt };
 }
+
+// Only a list that blocks the event loop is still waiting by then: it gets an answer, so that its test fails
+const LATE_ANSWER_DELAY_MS = 3000;
+
+async function addProcess(processDirectory: string, pid: number, parentPid: number): Promise<string> {
+  const directory = join(processDirectory, String(pid));
+  await mkdir(directory);
+  // Fields 3 to 22 of `proc(5)`: state, parent pid, and last the start time
+  const fields = ["S", parentPid, ...Array<number>(17).fill(0), 100];
+  await writeFile(join(directory, "stat"), `${pid} (a b) ${fields.join(" ")}\n`);
+  await symlink(root, join(directory, "cwd"));
+  return join(directory, "cmdline");
+}
+
+/** Opens the FIFO for writing as soon as someone reads it. */
+async function openOnceRead(fifo: string): Promise<FileHandle> {
+  let writer: FileHandle | undefined;
+  await waitFor(async () => {
+    writer = await open(fifo, constants.O_WRONLY | constants.O_NONBLOCK).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENXIO") return undefined;
+      throw error;
+    });
+    return writer !== undefined;
+  }, "the command line is being read");
+  return writer!;
+}
+
+describe("listing the processes", () => {
+  test("goes on with other work while a command line does not answer, and lists every process once it did", async () => {
+    const processDirectory = await mkdtemp(join(root, "proc-"));
+    await writeFile(join(processDirectory, "uptime"), "1000.00 1000.00\n");
+    await writeFile(await addProcess(processDirectory, 10, 0), "sh\0");
+    await writeFile(await addProcess(processDirectory, 20, 10), "pi\0");
+    const unansweredCommandLine = await addProcess(processDirectory, 30, 10);
+    await execFileAsync("mkfifo", [unansweredCommandLine]);
+    const answerLate = `setTimeout(() => require("fs").writeFileSync(process.argv[1], "late"), ${LATE_ANSWER_DELAY_MS})`;
+    const lateAnswer = spawn(process.execPath, ["-e", answerLate, unansweredCommandLine], { stdio: "ignore" });
+
+    try {
+      const listing = listProcesses([], processDirectory);
+      const writer = await openOnceRead(unansweredCommandLine);
+      await writer.writeFile("pi\0");
+      await writer.close();
+
+      expect((await listing).map(({ pid }) => pid).sort()).toEqual([10, 20, 30]);
+    } finally {
+      lateAnswer.kill("SIGKILL");
+    }
+  });
+});
 
 describe("withWriter with a session on disk", () => {
   test("refuses naming the outside Pi's pid and cwd, and runs once that Pi has ended", async () => {

@@ -2,7 +2,7 @@
 
 Open performance questions that only later records can answer, each with its baseline and way of counting.
 
-An evaluation round reads it first and closes the entries that are answerable: agents' context pruning, repeated transcript reads with the task board's time, and the wait for the session picker.
+An evaluation round reads it first and closes the entries that are answerable. Open are whether agents' context pruning pays off, the baseline of the wait for the session picker, and whether the long event loop stalls of genai-host and the Pi service are gone; the entry on repeated transcript reads and the task board's time is closed with its result.
 
 Consumes:
 - `perf` benchmarks, reports and stored records
@@ -11,10 +11,12 @@ Consumes:
 
 Provides:
 - Per question its state, count method, baseline, earliest answer date and result
+- For event loop stalls: the causes found, the query over `loop.stall` records and how to find what a remaining stall waits for
 
 Facts:
 - The pruning entry depends on a change in the separate `pi-context-prune` repository
 - Browser baselines on dev need the dev backend restarted by the user
+- The stall entry is answerable only after a deploy, a run of deploy/install-systemd-service.sh for the new CPU weight and a replaced Pi service
 
 ## Directory
 

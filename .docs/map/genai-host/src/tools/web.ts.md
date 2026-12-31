@@ -8,6 +8,7 @@ Consumes:
 - web-search.json in Pi's agent folder: provider order, fallback kinds, keys, output limit
 - OPENAI_API_KEY, EXA_API_KEY and BRAVE_API_KEY where the file sets no key
 - The OpenAI, Exa and Brave search services
+- The htmlToMarkdown.ts worker thread, which turns a fetched HTML page into Markdown
 
 Provides:
 - `web_search`: answers with sources, several queries at once
@@ -20,6 +21,7 @@ Invariants:
 - A thread's fetch has no SSRF protection on purpose, because agents have the host anyway; only a chat's goes through publicFetch.ts
 
 Facts:
+- HTML is converted in a new worker thread per page, as a large page takes hundreds of milliseconds; the worker is terminated when the conversion ends or the call is aborted
 - Not taken over from pi-web-access: Pi-login auth for OpenAI, Exa's keyless MCP endpoint, PDF and image extraction, fetch fallbacks
 - An oversized page without `content-length` is cancelled past the limit, so its error names the size read, not the page's full size; the limit is 5 MB
 - Key values starting with ! or $ are refused, which ends the query instead of moving to the next provider
@@ -46,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/web.ts:594-623` |
+| [`webTools`](#interface-webTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/web.ts:605-634` |
 
 <a id="interface-webTools"></a>
 
-**`webTools`** · `genai-host/src/tools/web.ts:594-623` · constant · ×1 files · ×1 uses
+**`webTools`** · `genai-host/src/tools/web.ts:605-634` · constant · ×1 files · ×1 uses
 
 ```ts
 export const webTools: ToolFactory

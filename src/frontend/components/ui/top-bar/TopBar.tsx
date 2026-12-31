@@ -128,13 +128,14 @@ function useBarFit(enabled: boolean, isShown: boolean, onFit: ((fit: TopBarFit) 
       observer.observe(element)
     }
     function measure() {
+      // A hidden tab keeps its fit: it holds again when the tab comes back
+      if (widthOf(headerEl!) === 0) return
       const main = headerEl!.closest("main")
       watch(main)
       if (main) watch(visibleCard(main))
       for (const inner of headerEl!.querySelectorAll("[data-extra-inner]")) watch(inner)
       const fit = measureFit(headerEl!, leftEl!, rightEl!)
       publish(fit)
-      if (widthOf(headerEl!) === 0) return
       const neededWidth = fitShrinking(headerEl!, fit.left)
       if (isShown) centerNeeds.set(Math.max(MIN_CONTENT_PX, neededWidth))
     }

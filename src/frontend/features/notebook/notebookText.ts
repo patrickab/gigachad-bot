@@ -2,7 +2,7 @@
  * A notebook as one plain text for Neovim, and the way back: every cell starts with a `# %%` line (percent format),
  * markdown and raw cells are commented out, outputs are left out.
  */
-import { applyNotebookOps, diffMatchedNotebooks, notebookOf, type NotebookCellContent, type SharedNotebookLike } from "./notebookSync"
+import { applyNotebookOps, diffMatchedNotebooks, longestCommonSubsequence, notebookOf, type IndexPair as Pair, type NotebookCellContent, type SharedNotebookLike } from "./notebookSync"
 
 type CellSource = { cell_type: string; source: string | readonly string[] }
 
@@ -85,26 +85,6 @@ export function cellAtLine(text: string, line: number): number | null {
   let index = 0
   cells.forEach((cell, at) => { if (cell.line <= line) index = at })
   return index
-}
-
-type Pair = [number, number]
-
-/** Longest common subsequence of `a[aFrom, aTo)` and `b[bFrom, bTo)` as index pairs in order. */
-function longestCommonSubsequence<A, B>(a: A[], b: B[], [aFrom, aTo, bFrom, bTo]: number[], equal: (x: A, y: B) => boolean): Pair[] {
-  const [n, m] = [aTo - aFrom, bTo - bFrom]
-  const lengths = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0))
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      lengths[i][j] = equal(a[aFrom + i], b[bFrom + j]) ? lengths[i + 1][j + 1] + 1 : Math.max(lengths[i + 1][j], lengths[i][j + 1])
-    }
-  }
-  const pairs: Pair[] = []
-  for (let i = 0, j = 0; i < n && j < m;) {
-    if (equal(a[aFrom + i], b[bFrom + j])) pairs.push([aFrom + i++, bFrom + j++])
-    else if (lengths[i + 1][j] >= lengths[i][j + 1]) i++
-    else j++
-  }
-  return pairs
 }
 
 /** The ranges `[aFrom, aTo, bFrom, bTo]` between the `pairs`, empty ones left out. */

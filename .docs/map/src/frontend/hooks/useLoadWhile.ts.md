@@ -4,6 +4,7 @@ React hook that loads data each time a condition turns true and drops answers th
 
 Consumes:
 - A load function with a stable identity
+- Whether the view's reads are due: in a view held back until its first paint the load waits, also while the condition is true
 
 Provides:
 - Results arriving after deactivation, a changed load function or unmount are never delivered
@@ -15,6 +16,10 @@ Facts:
 ## Directory
 
 - [`src/frontend/hooks/`](../hooks.md)
+
+## Imports
+
+- [`src/frontend/contexts/FirstPaintContext.tsx`](../contexts/FirstPaintContext.tsx.md)
 
 ## Imported by
 
@@ -33,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoadWhile`](#interface-useLoadWhile) | function | ×10 | ×13 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:13-26` |
+| [`useLoadWhile`](#interface-useLoadWhile) | function | ×10 | ×13 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:14-28` |
 
 <a id="interface-useLoadWhile"></a>
 
-**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:13-26` · function · ×10 files · ×13 uses
+**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:14-28` · function · ×10 files · ×13 uses
 
 ```ts
 export function useLoadWhile<T>(active: boolean, load: () => Promise<T>, onValue: (value: T) => void, onError?: (cause: unknown) => void): void

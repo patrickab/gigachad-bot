@@ -2,7 +2,7 @@
 
 Watches git checkouts and reports changes of their git state and further saves of changed files.
 
-Serves views that show a checkout's git state or changes, such as the sidebar: only folders git does not ignore are watched, and a change on disk only makes the watch ask git.
+Serves views that show a checkout's git state or changes: the folders git does not ignore and the repository's git folders are watched, and a change on disk only makes the watch ask git.
 
 Consumes:
 - `git status` and the branch refs of a checkout
@@ -13,11 +13,13 @@ Provides:
 - A `changed` report per checkout whose changed files, commit or branches differ from the last look, and one when its watch starts
 - A `saved` report when that state is the same but a changed file's modification time or size is not
 - An `unwatched` report, once and last, for a checkout with more than 5000 folders
+- A checkout git cannot answer for, such as a missing folder, is tried again with growing pauses of 1 to 60 s
 
 Facts:
+- The folders holding listed files are computed on strings: a `Path` per file holds the interpreter lock long enough to stall the event loop
 - One look at git sends at most one of `changed` and `saved`
 - git's status paths are relative to the repository's top, which is found by walking up to `.git`, as the watched folder may lie below it
-- Each look is followed by a rest of at least 1 s and ten times what the look took
+- Each look is followed by a rest of at least 0.3 s and ten times what the look took
 - An ignored file reports nothing
 
 ## Directory
@@ -37,7 +39,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CheckoutReport`](#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:45-55` |
-| [`CheckoutWatcher`](#interface-CheckoutWatcher) | class | ×1 | ×2 | Watches a set of checkouts and tells *on_report* about each by the path the caller gave. | `src/lib/host_files/checkout_watch.py:256-299` |
+| [`CheckoutWatcher`](#interface-CheckoutWatcher) | class | ×1 | ×2 | Watches a set of checkouts and tells *on_report* about each by the path the caller gave. | `src/lib/host_files/checkout_watch.py:262-305` |
 | [`DEBOUNCE_MS`](#interface-DEBOUNCE_MS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:31` |
 | [`FIELDS_BEFORE_PATH`](#interface-FIELDS_BEFORE_PATH) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:41` |
 | [`LONGEST_RETRY_SECONDS`](#interface-LONGEST_RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:36` |
@@ -65,7 +67,7 @@ What the watch tells of a checkout.
 
 <a id="interface-CheckoutWatcher"></a>
 
-**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:256-299` · class · ×1 files · ×2 uses
+**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:262-305` · class · ×1 files · ×2 uses
 
 ```python
 class CheckoutWatcher

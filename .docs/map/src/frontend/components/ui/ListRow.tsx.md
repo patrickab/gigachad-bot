@@ -76,7 +76,7 @@ export interface ListRowProps
 **`StatusCard`** · `src/frontend/components/ui/ListRow.tsx:73-75` · function · ×1 files · ×4 uses
 
 ```tsx
-export function StatusCard({ name, children }: { name: string; children: ReactNode })
+export function StatusCard({ name, className, children }: { name: string; className?: string; children: ReactNode })
 ```
 
 The card around a `StatusCardHead` and what belongs below it.

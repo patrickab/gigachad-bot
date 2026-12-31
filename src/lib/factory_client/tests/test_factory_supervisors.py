@@ -32,6 +32,15 @@ def test_the_declaring_sessions_are_supervisors_and_a_broken_log_is_read_again(w
     assert factory_supervisors.supervisor_session_ids() == {"pi-a", "pi-b"}
 
 
+def test_a_later_call_finds_a_new_wave_and_a_log_written_after_its_folder(waves):
+    (waves / "late-log").mkdir(parents=True)
+    assert factory_supervisors.supervisor_session_ids() == set()
+
+    _write_wave(waves, "late-log", json.dumps({"op": "declared", "data": {"origin": "pi-a"}}))
+    _write_wave(waves, "new", json.dumps({"op": "declared", "data": {"origin": "pi-b"}}))
+    assert factory_supervisors.supervisor_session_ids() == {"pi-a", "pi-b"}
+
+
 def test_a_subagent_counts_for_its_session_while_its_process_runs(tmp_path, waves):
     started = Path(f"/proc/{os.getpid()}/stat").read_text().rpartition(")")[2].split()[19]
     for scout, lock in {

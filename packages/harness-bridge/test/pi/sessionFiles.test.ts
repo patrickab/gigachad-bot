@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { SessionFileCache, UNUSED_FILE_RELEASE_MS } from "../../src/pi/service/sessionFiles";
-import { activeBranch, parseSessionFile } from "../../src/pi/sessionFile";
+import { activeBranch, parseSessionFile, parseSessionFileInSlices } from "../../src/pi/sessionFile";
 import { PiSessionWriter, textPart } from "../support/piSessionWriter";
 
 const HEADER = new PiSessionWriter({ id: "session" }).content();
@@ -141,6 +141,30 @@ test("a file without a session header rejects and is no answer later", async () 
   await expect(cache.read(file)).rejects.toMatchObject({ code: "invalid_input" });
   await writeFile(file, HEADER + FIRST);
   expect(await readIds()).toEqual(["a"]);
+});
+
+test("a long file is parsed in slices, between which the event loop runs, to what one piece gives", async () => {
+  const longText = "täxt 🙂 ".repeat(20_000);
+  const lines = Array.from({ length: 40 }, (_, index) => entryLine(`long ${index}`, null, longText));
+  const wholeLines = HEADER + lines.join("") + "{broken\n" + SECOND;
+  await writeFile(file, wholeLines + entryLine("last", "b").trimEnd());
+  const content = await readFile(file);
+
+  let loopTurns = 0;
+  let isParsing = true;
+  const countLoopTurn = () => {
+    if (!isParsing) return;
+    loopTurns++;
+    setImmediate(countLoopTurn);
+  };
+  setImmediate(countLoopTurn);
+  const sliced = await parseSessionFileInSlices(content, (value) => value);
+  isParsing = false;
+
+  expect(loopTurns).toBeGreaterThan(3);
+  expect(sliced).toEqual(parseSessionFile(content));
+  expect(await readIds()).toHaveLength(42);
+  expect((await cache.read(file)).wholeLineBytes).toBe(Buffer.byteLength(wholeLines));
 });
 
 test("a caller cannot change what later reads answer", async () => {

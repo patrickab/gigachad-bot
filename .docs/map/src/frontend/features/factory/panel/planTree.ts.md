@@ -31,6 +31,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/brainstormOverview.ts`](brainstormOverview.ts.md)
 - [`src/frontend/features/factory/panel/fastLaneCards.ts`](fastLaneCards.ts.md)
@@ -39,7 +40,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanTree`](#interface-PlanTree) | interface | ×3 | ×4 |  | `src/frontend/features/factory/panel/planTree.ts:53-60` |
+| [`PlanTree`](#interface-PlanTree) | interface | ×4 | ×5 |  | `src/frontend/features/factory/panel/planTree.ts:53-60` |
 | [`TreeStatus`](#interface-TreeStatus) | type | ×3 | ×7 |  | `src/frontend/features/factory/panel/planTree.ts:10` |
 | [`tierOf`](#interface-tierOf) | constant | ×2 | ×2 |  | `src/frontend/features/factory/panel/planTree.ts:82` |
 | [`workStatus`](#interface-workStatus) | constant | ×2 | ×2 | A wave's or task's status from its factory state. | `src/frontend/features/factory/panel/planTree.ts:85` |
@@ -59,7 +60,7 @@ Facts:
 
 <a id="interface-PlanTree"></a>
 
-**`PlanTree`** · `src/frontend/features/factory/panel/planTree.ts:53-60` · interface · ×3 files · ×4 uses
+**`PlanTree`** · `src/frontend/features/factory/panel/planTree.ts:53-60` · interface · ×4 files · ×5 uses
 
 ```ts
 export interface PlanTree

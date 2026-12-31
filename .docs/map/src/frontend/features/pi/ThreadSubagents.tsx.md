@@ -28,13 +28,13 @@ The subagents a thread started, ended ones included: each one's state and model,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SubagentList`](#interface-SubagentList) | function | ×1 | ×1 | Newest first. | `src/frontend/features/pi/ThreadSubagents.tsx:70-92` |
-| [`SubagentsPopover`](#interface-SubagentsPopover) | function | ×1 | ×2 | `1/3` while some work, `3` once all ended; nothing for a thread without subagents. | `src/frontend/features/pi/ThreadSubagents.tsx:42-67` |
-| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×1 | ×1 | Oldest first. Polled slowly once nothing works: that change of pace reads the ones a turn started right before its end. | `src/frontend/features/pi/ThreadSubagents.tsx:32-39` |
+| [`SubagentList`](#interface-SubagentList) | function | ×1 | ×1 | Newest first. | `src/frontend/features/pi/ThreadSubagents.tsx:92-114` |
+| [`SubagentsPopover`](#interface-SubagentsPopover) | function | ×1 | ×2 | `1/3` while some work, `3` once all ended; nothing for a thread without subagents. | `src/frontend/features/pi/ThreadSubagents.tsx:64-89` |
+| [`useThreadSubagents`](#interface-useThreadSubagents) | function | ×1 | ×1 | Oldest first. Read at once when a spawn call starts or ends, and polled fast only while one is open or a subagent works. | `src/frontend/features/pi/ThreadSubagents.tsx:46-61` |
 
 <a id="interface-SubagentList"></a>
 
-**`SubagentList`** · `src/frontend/features/pi/ThreadSubagents.tsx:70-92` · function · ×1 files · ×1 uses
+**`SubagentList`** · `src/frontend/features/pi/ThreadSubagents.tsx:92-114` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SubagentList({ threadId, subagents }: { threadId: string; subagents: readonly Subagent[] })
@@ -44,7 +44,7 @@ Newest first.
 
 <a id="interface-SubagentsPopover"></a>
 
-**`SubagentsPopover`** · `src/frontend/features/pi/ThreadSubagents.tsx:42-67` · function · ×1 files · ×2 uses
+**`SubagentsPopover`** · `src/frontend/features/pi/ThreadSubagents.tsx:64-89` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SubagentsPopover({ threadId }: { threadId: string })
@@ -54,10 +54,10 @@ export function SubagentsPopover({ threadId }: { threadId: string })
 
 <a id="interface-useThreadSubagents"></a>
 
-**`useThreadSubagents`** · `src/frontend/features/pi/ThreadSubagents.tsx:32-39` · function · ×1 files · ×1 uses
+**`useThreadSubagents`** · `src/frontend/features/pi/ThreadSubagents.tsx:46-61` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadSubagents(threadId: string): readonly Subagent[]
 ```
 
-Oldest first. Polled slowly once nothing works: that change of pace reads the ones a turn started right before its end.
+Oldest first. Read at once when a spawn call starts or ends, and polled fast only while one is open or a subagent works.

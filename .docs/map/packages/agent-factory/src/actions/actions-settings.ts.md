@@ -2,26 +2,31 @@
 
 Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml
 
-A repository is registered with the factory and described by its `factory.yaml`, the file with its checks and settings. These actions serve that setup, including a drafted file for a repository that has none, and also show what each merge changed on a repository's default branch.
+A repository is registered with the factory and described by its `factory.yaml`, the file with its checks and settings. These actions serve that setup, through a form that commits the file or by writing its text uncommitted, and also report what merges changed and what one session landed.
 
 Consumes:
 - The committed `factory.yaml` on the repository's default branch, for settings
-- The working copy's `factory.yaml` in the primary checkout, for the file itself
+- The working copy's `factory.yaml` in the primary checkout, else the committed one, for the file itself
+- The setup form's reading and committing of `factory.yaml` in `workspace/config-form.ts`
+- Which repositories have a brainstorm, from the brainstorm store
 - The machine's changelog store of the repository, for the list of merges
+- The merged waves and landed workspaces of a session, from `views/session-landings.ts`
 
 Provides:
+- The registered repositories and, in `with_brainstorm`, those of them that have a brainstorm
 - Settings as stored, resolved over the defaults, and the defaults alone, with the commit they came from
+- A setup form whose save commits `factory.yaml` alone on the default branch and registers the repository
 - A checked write of `factory.yaml` that is never committed
 - The newest 200 merges the factory made on this machine, as markdown grouped by day
+- What a session landed, across repositories
 
 Invariants:
-- Text that is no valid factory.yaml is never written, an existing file is replaced only on request, and the repository must be registered
-- A path inside a repository always stands for its primary checkout, which is what gets registered, read and written
+- `config.write` never writes text that is no valid factory.yaml, replaces an existing file only on request and needs a registered repository
+- A path inside a repository stands for its primary checkout, which is what gets registered, read and written
 
 Facts:
-- Setting settings is always refused: clients read its parameters, and the web frontend's settings dialog still calls it on Save
 - Reading the file and reading the settings can disagree, since one reads the working copy and the other the committed default branch
-- A written factory.yaml has no effect on the settings answer until it is committed on the default branch
+- A file written by `config.write` has no effect on the settings answer until it is committed on the default branch
 - Setting the models replaces the whole list
 - The merge list holds merges whatever the repository's `changelog` key says; that key decides whether merges are also committed to CHANGELOG.md
 
@@ -43,6 +48,7 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](../base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/session-landings.ts`](../views/session-landings.ts.md)
 - [`packages/agent-factory/src/workspace/config-form.ts`](../workspace/config-form.ts.md)
@@ -55,11 +61,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SETTINGS`](#interface-SETTINGS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-settings.ts:56-237` |
+| [`SETTINGS`](#interface-SETTINGS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-settings.ts:57-242` |
 
 <a id="interface-SETTINGS"></a>
 
-**`SETTINGS`** · `packages/agent-factory/src/actions/actions-settings.ts:56-237` · constant · ×0 files · ×0 uses
+**`SETTINGS`** · `packages/agent-factory/src/actions/actions-settings.ts:57-242` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SETTINGS

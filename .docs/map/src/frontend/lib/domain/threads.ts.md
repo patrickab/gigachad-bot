@@ -79,6 +79,7 @@ Facts:
 - [`src/frontend/features/pi/session-page/News.tsx`](../../features/pi/session-page/News.tsx.md)
 - [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../../features/pi/session-page/OpenDecisions.tsx.md)
 - [`src/frontend/features/pi/session-page/sessionLog.ts`](../../features/pi/session-page/sessionLog.ts.md)
+- [`src/frontend/features/pi/session-page/useSessionLog.ts`](../../features/pi/session-page/useSessionLog.ts.md)
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](../../features/pi/useThreadBrowser.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../../features/pi/useThreadPreview.tsx.md)
 - [`src/frontend/features/pi/useThreadTurnActions.ts`](../../features/pi/useThreadTurnActions.ts.md)
@@ -119,7 +120,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadItem`](#interface-ThreadItem) | type | ×18 | ×83 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
+| [`ThreadItem`](#interface-ThreadItem) | type | ×19 | ×85 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:178-200` |
 | [`ThreadSummary`](#interface-ThreadSummary) | type | ×18 | ×44 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:230` |
 | [`ModelRef`](#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
 | [`SessionDecision`](#interface-SessionDecision) | type | ×9 | ×21 | What a session's agent left to the user; open until `answeredAt` is set. | `src/frontend/lib/domain/threads.ts:213` |
@@ -127,7 +128,7 @@ Facts:
 | [`ThreadWorkspace`](#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:267` |
 | [`Harness`](#interface-Harness) | type | ×8 | ×10 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:47` |
 | [`OutgoingImage`](#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:257` |
-| [`ThreadId`](#interface-ThreadId) | type | ×8 | ×72 |  | `src/frontend/lib/domain/threads.ts:19` |
+| [`ThreadId`](#interface-ThreadId) | type | ×8 | ×73 |  | `src/frontend/lib/domain/threads.ts:19` |
 | [`ContextBreakdown`](#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go; `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:53` |
 | [`Json`](#interface-Json) | type | ×7 | ×16 |  | `src/frontend/lib/domain/threads.ts:24` |
 | [`ThreadImage`](#interface-ThreadImage) | interface | ×7 | ×14 | An image a transcript item shows, `url` under `/api/threads`. | `src/frontend/lib/domain/threads.ts:115-120` |
@@ -136,7 +137,8 @@ Facts:
 | [`PasskeyApprovalAnswer`](#interface-PasskeyApprovalAnswer) | type | ×5 | ×7 |  | `src/frontend/lib/domain/threads.ts:299` |
 | [`PendingMessage`](#interface-PendingMessage) | type | ×5 | ×8 | A message to a running thread that the agent has not read yet. | `src/frontend/lib/domain/threads.ts:50` |
 | [`SendMode`](#interface-SendMode) | type | ×5 | ×4 | `prompt` starts a turn, `steer` goes into the running one, `followUp` waits for it to end. | `src/frontend/lib/domain/threads.ts:254` |
-| [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×5 | ×14 | A thread's factory workspace, null when it has none, and its preview. | `src/frontend/lib/domain/threads.ts:264` |
+| [`SessionLog`](#interface-SessionLog) | type | ×5 | ×8 | Reports newest first, decisions oldest first. | `src/frontend/lib/domain/threads.ts:217` |
+| [`ThreadWorkspaceState`](#interface-ThreadWorkspaceState) | type | ×5 | ×21 | A thread's factory workspace, null when it has none, and its preview. | `src/frontend/lib/domain/threads.ts:264` |
 | [`UiPart`](#interface-UiPart) | type | ×5 | ×13 | Tool output for people, which the agent never reads; `at` is an ISO time. | `src/frontend/lib/domain/threads.ts:208` |
 | [`isTurnInProgress`](#interface-isTurnInProgress) | constant | ×5 | ×6 | A turn that waits for an answer still runs: the user can stop it, steer it or queue a follow-up. | `src/frontend/lib/domain/threads.ts:112` |
 | [`modelRefFor`](#interface-modelRefFor) | function | ×5 | ×7 | `model` of `harness` at the level nearest to `thinking` (medium when null) it offers, null for a model without… | `src/frontend/lib/domain/threads.ts:310-313` |
@@ -144,7 +146,6 @@ Facts:
 | [`AgentChoice`](#interface-AgentChoice) | type | ×4 | ×9 | An agent a new thread can start with; `source` may hold values this client does not know. | `src/frontend/lib/domain/threads.ts:86` |
 | [`Briefing`](#interface-Briefing) | type | ×4 | ×4 | A session's newest report and how many decisions call for the user. | `src/frontend/lib/domain/threads.ts:215` |
 | [`PI_HARNESS`](#interface-PI_HARNESS) | constant | ×4 | ×8 | The id of Pi as gigachad runs it, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:316` |
-| [`SessionLog`](#interface-SessionLog) | type | ×4 | ×7 | Reports newest first, decisions oldest first. | `src/frontend/lib/domain/threads.ts:217` |
 | [`ThreadCommand`](#interface-ThreadCommand) | type | ×4 | ×6 | A command of the harness or its extensions, such as Pi's `/compact`; `description` is empty when it has none. | `src/frontend/lib/domain/threads.ts:239` |
 | [`ThreadUsage`](#interface-ThreadUsage) | type | ×4 | ×8 | The thread's token and cost sums; `costUsd` is null when the harness reports none. | `src/frontend/lib/domain/threads.ts:68` |
 | [`ToolStatusLine`](#interface-ToolStatusLine) | type | ×4 | ×7 | A status line a tool server set on a thread. | `src/frontend/lib/domain/threads.ts:56` |
@@ -165,6 +166,7 @@ Facts:
 | [`ThreadStatus`](#interface-ThreadStatus) | type | ×3 | ×7 | `waiting`: a dialog or secret request is open. | `src/frontend/lib/domain/threads.ts:109` |
 | [`TranscriptItem`](#interface-TranscriptItem) | type | ×3 | ×14 | The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. | `src/frontend/lib/domain/threads.ts:36-38` |
 | [`WorkspacePreview`](#interface-WorkspacePreview) | type | ×3 | ×6 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:270` |
+| [`codemodeScriptOf`](#interface-codemodeScriptOf) | function | ×3 | ×3 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:509-512` |
 | [`piCustomText`](#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:539-543` |
 | [`AgentIssue`](#interface-AgentIssue) | type | ×2 | ×2 | Why an agent does not work as described; `text` is ready to show. It never blocks a start. | `src/frontend/lib/domain/threads.ts:83` |
 | [`CODING_AGENT_NAME`](#interface-CODING_AGENT_NAME) | constant | ×2 | ×4 | The name clients show where no agent was chosen. | `src/frontend/lib/domain/threads.ts:95` |
@@ -182,7 +184,6 @@ Facts:
 | [`ToolNotice`](#interface-ToolNotice) | interface | ×2 | ×2 | A tool server's notice; `id` is unique per notice. | `src/frontend/lib/domain/threads.ts:59-65` |
 | [`WIDGET_ERROR_UI_PART_TOOL`](#interface-WIDGET_ERROR_UI_PART_TOOL) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:409` |
 | [`WIDGET_UI_PART_TOOL`](#interface-WIDGET_UI_PART_TOOL) | constant | ×2 | ×3 | The tool whose parts are widgets: HTML pages the agent shows the user. | `src/frontend/lib/domain/threads.ts:378` |
-| [`codemodeScriptOf`](#interface-codemodeScriptOf) | function | ×2 | ×2 | The script of a codemode call; null for any other call or arguments without a script. | `src/frontend/lib/domain/threads.ts:509-512` |
 | [`filePreviewOf`](#interface-filePreviewOf) | function | ×2 | ×3 |  | `src/frontend/lib/domain/threads.ts:393-397` |
 | [`firstNamedModel`](#interface-firstNamedModel) | function | ×2 | ×2 | A harness's first model that names a model, else its first. | `src/frontend/lib/domain/threads.ts:322-324` |
 | [`injectedContextLabel`](#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows. | `src/frontend/lib/domain/threads.ts:500-503` |
@@ -226,7 +227,7 @@ Facts:
 
 <a id="interface-ThreadItem"></a>
 
-**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×18 files · ×83 uses
+**`ThreadItem`** · `src/frontend/lib/domain/threads.ts:178-200` · type · ×19 files · ×85 uses
 
 ```ts
 export type ThreadItem
@@ -310,7 +311,7 @@ An image the user attaches to a message, its bytes base64-encoded.
 
 <a id="interface-ThreadId"></a>
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:19` · type · ×8 files · ×72 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:19` · type · ×8 files · ×73 uses
 
 ```ts
 export type ThreadId
@@ -392,9 +393,19 @@ export type SendMode
 
 `prompt` starts a turn, `steer` goes into the running one, `followUp` waits for it to end.
 
+<a id="interface-SessionLog"></a>
+
+**`SessionLog`** · `src/frontend/lib/domain/threads.ts:217` · type · ×5 files · ×8 uses
+
+```ts
+export type SessionLog
+```
+
+Reports newest first, decisions oldest first.
+
 <a id="interface-ThreadWorkspaceState"></a>
 
-**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:264` · type · ×5 files · ×14 uses
+**`ThreadWorkspaceState`** · `src/frontend/lib/domain/threads.ts:264` · type · ×5 files · ×21 uses
 
 ```ts
 export type ThreadWorkspaceState
@@ -471,16 +482,6 @@ export const PI_HARNESS
 ```
 
 The id of Pi as gigachad runs it, loading only what the thread's role lists.
-
-<a id="interface-SessionLog"></a>
-
-**`SessionLog`** · `src/frontend/lib/domain/threads.ts:217` · type · ×4 files · ×7 uses
-
-```ts
-export type SessionLog
-```
-
-Reports newest first, decisions oldest first.
 
 <a id="interface-ThreadCommand"></a>
 
@@ -670,6 +671,16 @@ export type WorkspacePreview
 
 A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window.
 
+<a id="interface-codemodeScriptOf"></a>
+
+**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:509-512` · function · ×3 files · ×3 uses
+
+```ts
+export function codemodeScriptOf(toolName: string, args: unknown): string | null
+```
+
+The script of a codemode call; null for any other call or arguments without a script.
+
 <a id="interface-piCustomText"></a>
 
 **`piCustomText`** · `src/frontend/lib/domain/threads.ts:539-543` · function · ×3 files · ×3 uses
@@ -823,16 +834,6 @@ export const WIDGET_UI_PART_TOOL
 ```
 
 The tool whose parts are widgets: HTML pages the agent shows the user.
-
-<a id="interface-codemodeScriptOf"></a>
-
-**`codemodeScriptOf`** · `src/frontend/lib/domain/threads.ts:509-512` · function · ×2 files · ×2 uses
-
-```ts
-export function codemodeScriptOf(toolName: string, args: unknown): string | null
-```
-
-The script of a codemode call; null for any other call or arguments without a script.
 
 <a id="interface-filePreviewOf"></a>
 

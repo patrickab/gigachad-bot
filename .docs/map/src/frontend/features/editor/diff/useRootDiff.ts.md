@@ -58,18 +58,19 @@ Facts:
 - [`src/frontend/features/editor/diff/branchPatch.ts`](branchPatch.ts.md)
 - [`src/frontend/features/editor/diff/diffSelection.ts`](diffSelection.ts.md)
 - [`src/frontend/features/editor/diff/useBranchDiff.ts`](useBranchDiff.ts.md)
+- [`src/frontend/features/editor/diff/useDrawnRows.ts`](useDrawnRows.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](useReviewSession.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePatch`](#interface-FilePatch) | type | ×6 | ×7 |  | `src/frontend/features/editor/diff/useRootDiff.ts:10` |
+| [`FilePatch`](#interface-FilePatch) | type | ×7 | ×9 |  | `src/frontend/features/editor/diff/useRootDiff.ts:10` |
 | [`useRootDiff`](#interface-useRootDiff) | function | ×1 | ×1 | The changed files of `root` and each file's patch. | `src/frontend/features/editor/diff/useRootDiff.ts:28-127` |
 
 <a id="interface-FilePatch"></a>
 
-**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:10` · type · ×6 files · ×7 uses
+**`FilePatch`** · `src/frontend/features/editor/diff/useRootDiff.ts:10` · type · ×7 files · ×9 uses
 
 ```ts
 export type FilePatch

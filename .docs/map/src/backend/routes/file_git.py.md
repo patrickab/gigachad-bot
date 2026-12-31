@@ -18,7 +18,7 @@ Invariants:
 Facts:
 - No route here asks for host access: a login that has a mount but no host access can still create and remove worktrees and branches of it.
 - Each counted worktree costs up to two git commands, run one after the other; the others cost none.
-- A diff of a worktree outside the mounts first lists the worktrees of every mounted clone to admit the path.
+- A diff of a worktree outside the mounts is admitted by the worktree's `.git` file and the clone's record naming each other; only when they do not are the worktrees of every mounted clone listed.
 - `counts=false` skips line counts and file stamps for a cheaper listing.
 - A folder that is no git repository or clone is a normal answer with a flag, not an error.
 - Removing a worktree keeps its branch; deleting the branch is a separate call.
@@ -53,14 +53,14 @@ Facts:
 | [`FileDiffResponse`](#interface-FileDiffResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_git.py:35-38` |
 | [`WorktreeEntry`](#interface-WorktreeEntry) | class | ×0 | ×0 | The counts are null for a worktree whose status was not read. | `src/backend/routes/file_git.py:46-54` |
 | [`WorktreeListResponse`](#interface-WorktreeListResponse) | class | ×0 | ×0 |  | `src/backend/routes/file_git.py:57-62` |
-| [`create_worktree`](#interface-create_worktree) | function | ×0 | ×0 | Pull `base` and create a worktree off it with the new branch `name`. | `src/backend/routes/file_git.py:164-168` |
-| [`default_worktree`](#interface-default_worktree) | function | ×0 | ×0 | The checkout of the default branch, created when there is none. | `src/backend/routes/file_git.py:172-176` |
-| [`delete_worktree_branch`](#interface-delete_worktree_branch) | function | ×0 | ×0 | Delete a local branch. 409 when it is not fully merged and *force* is off. | `src/backend/routes/file_git.py:189-194` |
-| [`list_changed_files`](#interface-list_changed_files) | function | ×0 | ×0 | Files at or below *root* that differ from HEAD. `counts=false` leaves out line counts and stamps. | `src/backend/routes/file_git.py:99-114` |
-| [`list_worktrees`](#interface-list_worktrees) | function | ×0 | ×0 | Worktrees of the clone mounted at *root*. | `src/backend/routes/file_git.py:137-160` |
-| [`read_diff_content`](#interface-read_diff_content) | function | ×0 | ×0 | HEAD and working-tree text of *path*, relative to *root*. 422 when it cannot be compared as text. | `src/backend/routes/file_git.py:127-133` |
-| [`read_file_diff`](#interface-read_file_diff) | function | ×0 | ×0 | Unified patch of *path*, relative to *root*, against HEAD. `supported=false` without a text diff. | `src/backend/routes/file_git.py:118-123` |
-| [`remove_worktree`](#interface-remove_worktree) | function | ×0 | ×0 | Remove a worktree, keeping its branch. 409 when it holds uncommitted changes and *force* is off. | `src/backend/routes/file_git.py:180-185` |
+| [`create_worktree`](#interface-create_worktree) | function | ×0 | ×0 | Pull `base` and create a worktree off it with the new branch `name`. | `src/backend/routes/file_git.py:165-169` |
+| [`default_worktree`](#interface-default_worktree) | function | ×0 | ×0 | The checkout of the default branch, created when there is none. | `src/backend/routes/file_git.py:173-177` |
+| [`delete_worktree_branch`](#interface-delete_worktree_branch) | function | ×0 | ×0 | Delete a local branch. 409 when it is not fully merged and *force* is off. | `src/backend/routes/file_git.py:190-195` |
+| [`list_changed_files`](#interface-list_changed_files) | function | ×0 | ×0 | Files at or below *root* that differ from HEAD. `counts=false` leaves out line counts and stamps. | `src/backend/routes/file_git.py:99-115` |
+| [`list_worktrees`](#interface-list_worktrees) | function | ×0 | ×0 | Worktrees of the clone mounted at *root*. | `src/backend/routes/file_git.py:138-161` |
+| [`read_diff_content`](#interface-read_diff_content) | function | ×0 | ×0 | HEAD and working-tree text of *path*, relative to *root*. 422 when it cannot be compared as text. | `src/backend/routes/file_git.py:128-134` |
+| [`read_file_diff`](#interface-read_file_diff) | function | ×0 | ×0 | Unified patch of *path*, relative to *root*, against HEAD. `supported=false` without a text diff. | `src/backend/routes/file_git.py:119-124` |
+| [`remove_worktree`](#interface-remove_worktree) | function | ×0 | ×0 | Remove a worktree, keeping its branch. 409 when it holds uncommitted changes and *force* is off. | `src/backend/routes/file_git.py:181-186` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_git.py:16` |
 
 <a id="interface-CreateWorktreeBody"></a>
@@ -131,7 +131,7 @@ class WorktreeListResponse(BaseModel)
 
 <a id="interface-create_worktree"></a>
 
-**`create_worktree`** · `src/backend/routes/file_git.py:164-168` · function · ×0 files · ×0 uses
+**`create_worktree`** · `src/backend/routes/file_git.py:165-169` · function · ×0 files · ×0 uses
 
 ```python
 def create_worktree(body: CreateWorktreeBody, roots: FileRoots = Depends(get_file_roots)) -> RootFile
@@ -141,7 +141,7 @@ Pull `base` and create a worktree off it with the new branch `name`.
 
 <a id="interface-default_worktree"></a>
 
-**`default_worktree`** · `src/backend/routes/file_git.py:172-176` · function · ×0 files · ×0 uses
+**`default_worktree`** · `src/backend/routes/file_git.py:173-177` · function · ×0 files · ×0 uses
 
 ```python
 def default_worktree(body: DefaultWorktreeBody, roots: FileRoots = Depends(get_file_roots)) -> RootFile
@@ -151,7 +151,7 @@ The checkout of the default branch, created when there is none.
 
 <a id="interface-delete_worktree_branch"></a>
 
-**`delete_worktree_branch`** · `src/backend/routes/file_git.py:189-194` · function · ×0 files · ×0 uses
+**`delete_worktree_branch`** · `src/backend/routes/file_git.py:190-195` · function · ×0 files · ×0 uses
 
 ```python
 def delete_worktree_branch(
@@ -163,7 +163,7 @@ Delete a local branch. 409 when it is not fully merged and *force* is off.
 
 <a id="interface-list_changed_files"></a>
 
-**`list_changed_files`** · `src/backend/routes/file_git.py:99-114` · function · ×0 files · ×0 uses
+**`list_changed_files`** · `src/backend/routes/file_git.py:99-115` · function · ×0 files · ×0 uses
 
 ```python
 def list_changed_files(
@@ -175,7 +175,7 @@ Files at or below *root* that differ from HEAD. `counts=false` leaves out line c
 
 <a id="interface-list_worktrees"></a>
 
-**`list_worktrees`** · `src/backend/routes/file_git.py:137-160` · function · ×0 files · ×0 uses
+**`list_worktrees`** · `src/backend/routes/file_git.py:138-161` · function · ×0 files · ×0 uses
 
 ```python
 def list_worktrees(
@@ -189,7 +189,7 @@ Only the clone, the default branch's checkout, mounted folders and *checkout* ha
 
 <a id="interface-read_diff_content"></a>
 
-**`read_diff_content`** · `src/backend/routes/file_git.py:127-133` · function · ×0 files · ×0 uses
+**`read_diff_content`** · `src/backend/routes/file_git.py:128-134` · function · ×0 files · ×0 uses
 
 ```python
 def read_diff_content(
@@ -201,7 +201,7 @@ HEAD and working-tree text of *path*, relative to *root*. 422 when it cannot be 
 
 <a id="interface-read_file_diff"></a>
 
-**`read_file_diff`** · `src/backend/routes/file_git.py:118-123` · function · ×0 files · ×0 uses
+**`read_file_diff`** · `src/backend/routes/file_git.py:119-124` · function · ×0 files · ×0 uses
 
 ```python
 def read_file_diff(root: str = Query(...), path: str = Query(...), roots: FileRoots = Depends(get_file_roots)) -> FileDiffResponse
@@ -211,7 +211,7 @@ Unified patch of *path*, relative to *root*, against HEAD. `supported=false` wit
 
 <a id="interface-remove_worktree"></a>
 
-**`remove_worktree`** · `src/backend/routes/file_git.py:180-185` · function · ×0 files · ×0 uses
+**`remove_worktree`** · `src/backend/routes/file_git.py:181-186` · function · ×0 files · ×0 uses
 
 ```python
 def remove_worktree(

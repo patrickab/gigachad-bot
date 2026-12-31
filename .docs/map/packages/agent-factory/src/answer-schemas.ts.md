@@ -49,17 +49,17 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`workspaceTargetsSchema`](#interface-workspaceTargetsSchema) | constant | ×2 | ×2 |  | `packages/agent-factory/src/answer-schemas.ts:10-22` |
-| [`duePlansSchema`](#interface-duePlansSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:183` |
+| [`duePlansSchema`](#interface-duePlansSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:186` |
 | [`gateProgressSchema`](#interface-gateProgressSchema) | constant | ×1 | ×1 | The file `gate-progress/&lt;id>.json` in the factory home (contract gate-progress). | `packages/agent-factory/src/answer-schemas.ts:161-172` |
 | [`gateTestsSchema`](#interface-gateTestsSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:152-159` |
-| [`listedDecisionsSchema`](#interface-listedDecisionsSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:211` |
-| [`listedTasksSchema`](#interface-listedTasksSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:186` |
-| [`registeredRepositoriesSchema`](#interface-registeredRepositoriesSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:176` |
-| [`removedTaskSchema`](#interface-removedTaskSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:206` |
-| [`taskDiffBaseSchema`](#interface-taskDiffBaseSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:202-204` |
-| [`taskLocationSchema`](#interface-taskLocationSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:189-200` |
-| [`PUBLISHED_TYPES`](#interface-PUBLISHED_TYPES) | constant | ×0 | ×0 | The published answer types that have a schema, by type name. | `packages/agent-factory/src/answer-schemas.ts:318-345` |
-| [`PYTHON_MODELS`](#interface-PYTHON_MODELS) | constant | ×0 | ×0 | What Python code reads, by class name. | `packages/agent-factory/src/answer-schemas.ts:286-315` |
+| [`listedDecisionsSchema`](#interface-listedDecisionsSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:214` |
+| [`listedTasksSchema`](#interface-listedTasksSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:189` |
+| [`registeredRepositoriesSchema`](#interface-registeredRepositoriesSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:176-179` |
+| [`removedTaskSchema`](#interface-removedTaskSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:209` |
+| [`taskDiffBaseSchema`](#interface-taskDiffBaseSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:205-207` |
+| [`taskLocationSchema`](#interface-taskLocationSchema) | constant | ×1 | ×1 |  | `packages/agent-factory/src/answer-schemas.ts:192-203` |
+| [`PUBLISHED_TYPES`](#interface-PUBLISHED_TYPES) | constant | ×0 | ×0 | The published answer types that have a schema, by type name. | `packages/agent-factory/src/answer-schemas.ts:321-348` |
+| [`PYTHON_MODELS`](#interface-PYTHON_MODELS) | constant | ×0 | ×0 | What Python code reads, by class name. | `packages/agent-factory/src/answer-schemas.ts:289-318` |
 
 <a id="interface-workspaceTargetsSchema"></a>
 
@@ -71,7 +71,7 @@ export const workspaceTargetsSchema
 
 <a id="interface-duePlansSchema"></a>
 
-**`duePlansSchema`** · `packages/agent-factory/src/answer-schemas.ts:183` · constant · ×1 files · ×1 uses
+**`duePlansSchema`** · `packages/agent-factory/src/answer-schemas.ts:186` · constant · ×1 files · ×1 uses
 
 ```ts
 export const duePlansSchema
@@ -97,7 +97,7 @@ export const gateTestsSchema
 
 <a id="interface-listedDecisionsSchema"></a>
 
-**`listedDecisionsSchema`** · `packages/agent-factory/src/answer-schemas.ts:211` · constant · ×1 files · ×1 uses
+**`listedDecisionsSchema`** · `packages/agent-factory/src/answer-schemas.ts:214` · constant · ×1 files · ×1 uses
 
 ```ts
 export const listedDecisionsSchema
@@ -105,7 +105,7 @@ export const listedDecisionsSchema
 
 <a id="interface-listedTasksSchema"></a>
 
-**`listedTasksSchema`** · `packages/agent-factory/src/answer-schemas.ts:186` · constant · ×1 files · ×1 uses
+**`listedTasksSchema`** · `packages/agent-factory/src/answer-schemas.ts:189` · constant · ×1 files · ×1 uses
 
 ```ts
 export const listedTasksSchema
@@ -113,7 +113,7 @@ export const listedTasksSchema
 
 <a id="interface-registeredRepositoriesSchema"></a>
 
-**`registeredRepositoriesSchema`** · `packages/agent-factory/src/answer-schemas.ts:176` · constant · ×1 files · ×1 uses
+**`registeredRepositoriesSchema`** · `packages/agent-factory/src/answer-schemas.ts:176-179` · constant · ×1 files · ×1 uses
 
 ```ts
 export const registeredRepositoriesSchema
@@ -121,7 +121,7 @@ export const registeredRepositoriesSchema
 
 <a id="interface-removedTaskSchema"></a>
 
-**`removedTaskSchema`** · `packages/agent-factory/src/answer-schemas.ts:206` · constant · ×1 files · ×1 uses
+**`removedTaskSchema`** · `packages/agent-factory/src/answer-schemas.ts:209` · constant · ×1 files · ×1 uses
 
 ```ts
 export const removedTaskSchema
@@ -129,7 +129,7 @@ export const removedTaskSchema
 
 <a id="interface-taskDiffBaseSchema"></a>
 
-**`taskDiffBaseSchema`** · `packages/agent-factory/src/answer-schemas.ts:202-204` · constant · ×1 files · ×1 uses
+**`taskDiffBaseSchema`** · `packages/agent-factory/src/answer-schemas.ts:205-207` · constant · ×1 files · ×1 uses
 
 ```ts
 export const taskDiffBaseSchema
@@ -137,7 +137,7 @@ export const taskDiffBaseSchema
 
 <a id="interface-taskLocationSchema"></a>
 
-**`taskLocationSchema`** · `packages/agent-factory/src/answer-schemas.ts:189-200` · constant · ×1 files · ×1 uses
+**`taskLocationSchema`** · `packages/agent-factory/src/answer-schemas.ts:192-203` · constant · ×1 files · ×1 uses
 
 ```ts
 export const taskLocationSchema
@@ -145,7 +145,7 @@ export const taskLocationSchema
 
 <a id="interface-PUBLISHED_TYPES"></a>
 
-**`PUBLISHED_TYPES`** · `packages/agent-factory/src/answer-schemas.ts:318-345` · constant · ×0 files · ×0 uses
+**`PUBLISHED_TYPES`** · `packages/agent-factory/src/answer-schemas.ts:321-348` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PUBLISHED_TYPES: { readonly [typeName: string]: Schema }
@@ -155,7 +155,7 @@ The published answer types that have a schema, by type name.
 
 <a id="interface-PYTHON_MODELS"></a>
 
-**`PYTHON_MODELS`** · `packages/agent-factory/src/answer-schemas.ts:286-315` · constant · ×0 files · ×0 uses
+**`PYTHON_MODELS`** · `packages/agent-factory/src/answer-schemas.ts:289-318` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PYTHON_MODELS: { readonly [className: string]: Schema }

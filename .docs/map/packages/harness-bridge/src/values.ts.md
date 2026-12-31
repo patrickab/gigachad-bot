@@ -83,7 +83,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`isPlainObject`](#interface-isPlainObject) | function | ×26 | ×70 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:5` |
 | [`errorText`](#interface-errorText) | function | ×14 | ×26 | The message of a caught `error`; its string form when it is no `Error`. | `packages/harness-bridge/src/values.ts:27-29` |
-| [`parsedJson`](#interface-parsedJson) | function | ×9 | ×13 | The JSON value of `text`; `undefined` when it is no JSON. | `packages/harness-bridge/src/values.ts:32-38` |
+| [`parsedJson`](#interface-parsedJson) | function | ×9 | ×14 | The JSON value of `text`; `undefined` when it is no JSON. | `packages/harness-bridge/src/values.ts:32-38` |
 | [`isFilledString`](#interface-isFilledString) | function | ×6 | ×23 | Whether `value` is a string with more than whitespace. | `packages/harness-bridge/src/values.ts:12-14` |
 | [`isStringList`](#interface-isStringList) | function | ×6 | ×25 |  | `packages/harness-bridge/src/values.ts:16-18` |
 | [`pageOf`](#interface-pageOf) | function | ×3 | ×5 | One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`. | `packages/harness-bridge/src/values.ts:41-47` |
@@ -113,7 +113,7 @@ The message of a caught `error`; its string form when it is no `Error`.
 
 <a id="interface-parsedJson"></a>
 
-**`parsedJson`** · `packages/harness-bridge/src/values.ts:32-38` · function · ×9 files · ×13 uses
+**`parsedJson`** · `packages/harness-bridge/src/values.ts:32-38` · function · ×9 files · ×14 uses
 
 ```ts
 export function parsedJson(text: string): Json | undefined

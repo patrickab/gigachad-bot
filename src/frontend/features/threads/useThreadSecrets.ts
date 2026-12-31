@@ -1,5 +1,6 @@
 // The open secret requests of one agent thread, kept current while mounted, and their answers, which are only passed on.
 import { useCallback, useEffect, useRef, useState } from "react"
+import { useAreReadsDue } from "@/contexts/FirstPaintContext"
 import {
   answerThreadSecret, approveThreadPasskey, declineThreadSecret, fetchThreadSecrets, liveThread, observeThreadSocket,
 } from "@/lib/client"
@@ -37,7 +38,9 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
     )
   }, [threadId])
 
+  const areReadsDue = useAreReadsDue()
   useEffect(() => {
+    if (!areReadsDue) return
     const isThisThread = (changedThreadId: ThreadId) => changedThreadId === threadId
     const unobserve = observeThreadSocket({
       onSecretsChanged: (changedThreadId) => { if (isThisThread(changedThreadId)) reread() },
@@ -52,7 +55,7 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
       release()
       unobserve()
     }
-  }, [threadId, reread])
+  }, [threadId, reread, areReadsDue])
 
   const answer = useCallback(async (requestId: string, secretAnswer: string) => {
     await answerThreadSecret(threadId, requestId, secretAnswer)

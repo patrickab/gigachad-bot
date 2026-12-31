@@ -47,8 +47,8 @@ Chat replies and text recognition come back as event streams from a POST request
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×27 | ×37 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
-| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×27 | ×241 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
-| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×24 | ×222 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
+| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×27 | ×242 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
+| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×24 | ×223 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`, absolute (also `blob:` and `data:`) or a backend path from `/api` on. Rejects with `ApiError`… | `src/frontend/lib/client/http/bytes.ts:6-8` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×6 | The multipart body of an upload, the file under `file`. | `src/frontend/lib/client/http/request.ts:205-211` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | function | ×4 | ×3 |  | `src/frontend/lib/client/http/request.ts:45-47` |
@@ -58,6 +58,7 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`getDeviceId`](http/deviceId.ts.md#interface-getDeviceId) | function | ×2 | ×2 | Undefined when storage keeps nothing (server render, blocked storage). | `src/frontend/lib/client/http/deviceId.ts:7-13` |
 | [`post`](http/request.ts.md#interface-post) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/request.ts:200-202` |
 | [`sseStream`](http/request.ts.md#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the events of the answer. Reading them throws `ApiError` on a non-2xx. | `src/frontend/lib/client/http/request.ts:191-198` |
+| [`ApiInit`](http/request.ts.md#interface-ApiInit) | type | ×1 | ×1 | - `retryOffline` sends also a POST again while the backend is unreachable: only for one that is safe to repeat | `src/frontend/lib/client/http/request.ts:65` |
 | [`UnansweredRequestError`](http/sse.ts.md#interface-UnansweredRequestError) | class | ×1 | ×1 | No answer came to the request that opens a stream: a stream that breaks once answered throws a plain `TypeError`. | `src/frontend/lib/client/http/sse.ts:15` |
 | [`applyToolCallEvent`](http/streaming.ts.md#interface-applyToolCallEvent) | function | ×1 | ×1 | Changes the tool calls of `msg` in place; progress or a result of a call it does not hold is dropped. | `src/frontend/lib/client/http/streaming.ts:40-59` |
 | [`decodeChatStreamEvent`](http/streaming.ts.md#interface-decodeChatStreamEvent) | function | ×1 | ×1 | Null for an event name this app does not know, as a newer backend may send. Throws on malformed JSON. | `src/frontend/lib/client/http/streaming.ts:18-37` |
@@ -74,7 +75,7 @@ export class ApiError extends Error
 
 A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them.
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:138` · constant · ×27 files · ×241 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:138` · constant · ×27 files · ×242 uses
 
 ```ts
 export const apiClient
@@ -82,7 +83,7 @@ export const apiClient
 
 The HTTP client typed by the backend's schema; read results through `dataOf`.
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:149-151` · function · ×24 files · ×222 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:149-151` · function · ×24 files · ×223 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -155,6 +156,15 @@ export function sseStream(path: string, body: Record<string, unknown>): SSEStrea
 ```
 
 POSTs `body` as JSON and streams the events of the answer. Reading them throws `ApiError` on a non-2xx.
+
+**`ApiInit`** · `src/frontend/lib/client/http/request.ts:65` · type · ×1 files · ×1 uses
+
+```ts
+export type ApiInit
+```
+
+- `retryOffline` sends also a POST again while the backend is unreachable: only for one that is safe to repeat
+- `keepalive` lets a change the user made, such as a deletion or revocation, reach the backend while the page unloads
 
 **`UnansweredRequestError`** · `src/frontend/lib/client/http/sse.ts:15` · class · ×1 files · ×1 uses
 

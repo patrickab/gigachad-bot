@@ -4,18 +4,16 @@
 import { useEffect, useState } from "react"
 import { usePageVisible } from "@/hooks/usePolling"
 import { fetchRootDiffFiles, watchCheckouts } from "@/lib/client"
-import type { DiffStatus } from "@/lib/domain/files"
+import type { DiffStatus, RootDiffFiles } from "@/lib/domain/files"
 
 export type GitMark = DiffStatus | "dirty"
 type Marks = ReadonlyMap<string, GitMark>
 
 const isSame = (a: Marks | undefined, b: Marks) => a?.size === b.size && [...a].every(([path, mark]) => b.get(path) === mark)
 
-async function readMarks(root: string): Promise<Marks> {
-  // Also refused for a root that is no git repository
-  const result = await fetchRootDiffFiles(root, false).catch(() => null)
+function marksOf(root: string, files: RootDiffFiles["files"]): Marks {
   const marks = new Map<string, GitMark>()
-  for (const file of result?.files ?? []) {
+  for (const file of files) {
     const path = `${root.replace(/\/+$/, "")}/${file.path}`
     marks.set(path, file.status)
     for (let at = path.lastIndexOf("/"); at > root.length; at = path.lastIndexOf("/", at - 1)) marks.set(path.slice(0, at), "dirty")
@@ -27,6 +25,7 @@ async function readMarks(root: string): Promise<Marks> {
  * The mark of a file or folder under the `roots` (absolute paths), undefined when clean. A folder holding changes is "dirty".
  *
  * - Follows changes on disk while the page is visible
+ * - The window's focus reads only the roots that the server does not watch or whose last read failed
  * - A root that is no git repository or cannot be read has no marks
  */
 export function useGitStatus(roots: readonly string[]): (path: string) => GitMark | undefined {
@@ -37,26 +36,31 @@ export function useGitStatus(roots: readonly string[]): (path: string) => GitMar
 
   useEffect(() => {
     if (!isReading) return
-    const watchedRoots = rootsKey.split("\n")
+    const shownRoots = rootsKey.split("\n")
     let isCurrent = true
     let startedReads = 0
     const shownReadByRoot = new Map<string, number>()
+    const unwatchedRoots = new Set<string>()
+    const failedRoots = new Set<string>()
     const read = async (root: string) => {
       const ownRead = ++startedReads
-      const marks = await readMarks(root)
+      const result = await fetchRootDiffFiles(root, false).catch(() => null)
       const isOvertaken = ownRead < (shownReadByRoot.get(root) ?? 0)
       if (!isCurrent || isOvertaken) return
       shownReadByRoot.set(root, ownRead)
+      if (result) failedRoots.delete(root)
+      else failedRoots.add(root)
+      const marks = marksOf(root, result?.files ?? [])
       setMarksByRoot((previous) => isSame(previous.get(root), marks) ? previous : new Map(previous).set(root, marks))
     }
-    const readAll = () => watchedRoots.forEach((root) => void read(root))
-    readAll()
-    window.addEventListener("focus", readAll)
-    const stopWatching = watchCheckouts(watchedRoots, (root) => void read(root))
+    const readUnreported = () => new Set([...unwatchedRoots, ...failedRoots]).forEach((root) => void read(root))
+    shownRoots.forEach((root) => void read(root))
+    window.addEventListener("focus", readUnreported)
+    const stopWatching = watchCheckouts(shownRoots, (root) => void read(root), { onUnwatched: (root) => unwatchedRoots.add(root) })
     return () => {
       isCurrent = false
       stopWatching()
-      window.removeEventListener("focus", readAll)
+      window.removeEventListener("focus", readUnreported)
     }
   }, [isReading, rootsKey])
   // Marks of a root that was removed stay in the state

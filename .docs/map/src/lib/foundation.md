@@ -77,15 +77,15 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
 | [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×18 | ×26 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
 | [`ContractModel`](foundation/upstream.py.md#interface-ContractModel) | class | ×15 | ×165 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
-| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×13 | ×20 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
+| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×13 | ×23 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×11 | ×11 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
-| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×10 | ×23 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
+| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×10 | ×24 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×6 | ×6 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
+| [`run_git`](foundation/git.py.md#interface-run_git) | function | ×6 | ×10 | Run git in *directory*, with *env* added to the inherited environment. | `src/lib/foundation/git.py:39-59` |
 | [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×5 | ×6 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:32-38` |
 | [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×5 | ×7 | The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree. | `src/lib/foundation/git.py:121-132` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | The MIME type *path*'s suffix stands for, plain text for an unknown one. | `src/lib/foundation/mime.py:9-18` |
 | [`repeat`](foundation/background.py.md#interface-repeat) | function | ×5 | ×6 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
-| [`run_git`](foundation/git.py.md#interface-run_git) | function | ×5 | ×8 | Run git in *directory*, with *env* added to the inherited environment. | `src/lib/foundation/git.py:39-59` |
 | [`user_program_environment`](foundation/process_owner.py.md#interface-user_program_environment) | function | ×5 | ×6 | This process's environment without `BACKEND_ONLY_ENV` and without its virtualenv on PATH. | `src/lib/foundation/process_owner.py:76-81` |
 | [`validate_answer`](foundation/upstream.py.md#interface-validate_answer) | function | ×5 | ×6 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:99-109` |
 | [`MachineFileError`](foundation/machine_settings.py.md#interface-MachineFileError) | class | ×4 | ×4 | The machine file is refused, the message names the file and the entry at fault, if there is one. | `src/lib/foundation/machine_settings.py:13-14` |
@@ -93,6 +93,7 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`TextMergeError`](foundation/text_merge.py.md#interface-TextMergeError) | class | ×4 | ×5 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
 | [`address`](foundation/addresses.py.md#interface-address) | function | ×4 | ×4 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:33-35` |
 | [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:92-94` |
+| [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×4 | ×4 | `main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir. | `src/lib/foundation/git.py:139-164` |
 | [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:58-60` |
 | [`TextMergeConflict`](foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
 | [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
@@ -103,16 +104,15 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`load_json`](foundation/json_io.py.md#interface-load_json) | function | ×3 | ×7 | Parse *content*, ValueError when it is malformed. | `src/lib/foundation/json_io.py:9-15` |
 | [`process_stat`](foundation/process_owner.py.md#interface-process_stat) | function | ×3 | ×7 | The `ProcessStat` of *pid*, None when there is no such process. | `src/lib/foundation/process_owner.py:56-67` |
 | [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
-| [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×3 | ×3 | `main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir. | `src/lib/foundation/git.py:139-164` |
 | [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:153-156` |
 | [`text_over`](foundation/text_merge.py.md#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:26-36` |
 | [`unreachable`](foundation/upstream.py.md#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:86-91` |
 | [`AnswerModel`](foundation/upstream.py.md#interface-AnswerModel) | class | ×2 | ×36 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:39-48` |
 | [`FailureLog`](foundation/background.py.md#interface-FailureLog) | class | ×2 | ×3 | Warns of a subject's failure once, until it changes or a success follows. | `src/lib/foundation/background.py:33-48` |
 | [`IMAGE_SUFFIXES`](foundation/mime.py.md#interface-IMAGE_SUFFIXES) | constant | ×2 | ×2 |  | `src/lib/foundation/mime.py:6` |
-| [`LANDED_HISTORY_MERGE`](foundation/git_worktree.py.md#interface-LANDED_HISTORY_MERGE) | constant | ×2 | ×2 |  | `src/lib/foundation/git_worktree.py:32` |
+| [`LANDED_HISTORY_MERGE`](foundation/git_worktree.py.md#interface-LANDED_HISTORY_MERGE) | constant | ×2 | ×2 |  | `src/lib/foundation/git_worktree.py:34` |
 | [`PREVIEW_PORTS`](foundation/addresses.py.md#interface-PREVIEW_PORTS) | constant | ×2 | ×5 |  | `src/lib/foundation/addresses.py:30` |
-| [`TIMEOUT_SECONDS`](foundation/upstream.py.md#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/foundation/upstream.py:18` |
+| [`TIMEOUT_SECONDS`](foundation/upstream.py.md#interface-TIMEOUT_SECONDS) | constant | ×2 | ×8 |  | `src/lib/foundation/upstream.py:18` |
 | [`TtlCache`](foundation/ttl_cache.py.md#interface-TtlCache) | class | ×2 | ×5 | Holds the last computed value until it is *seconds* old. Threads that miss at the same time each compute. | `src/lib/foundation/ttl_cache.py:12-29` |
 | [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×2 | ×2 |  | `src/lib/foundation/git.py:113-118` |
 | [`is_recording`](../../perf/recorder.py.md#interface-is_recording) | re-export | ×2 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:21` |
@@ -131,13 +131,13 @@ The backend and its libraries share these modules, so that rules such as how git
 | [`MachineSettings`](foundation/machine_settings.py.md#interface-MachineSettings) | class | ×1 | ×2 | The effective value of every entry. `packages/machine-settings/README.md` says what each means. | `src/lib/foundation/machine_settings.py:22-37` |
 | [`Outcome`](../../perf/recorder.py.md#interface-Outcome) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:16` |
 | [`action`](../../perf/recorder.py.md#interface-action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:18` |
-| [`branches_with_unmerged_work`](foundation/git_worktree.py.md#interface-branches_with_unmerged_work) | function | ×1 | ×2 | Those of *branches* (each with its target branch) that hold work their target lacks, uncommitted files included. | `src/lib/foundation/git_worktree.py:173-190` |
+| [`branches_with_unmerged_work`](foundation/git_worktree.py.md#interface-branches_with_unmerged_work) | function | ×1 | ×2 | Those of *branches* (each with its target branch) that hold work their target lacks, uncommitted files included. | `src/lib/foundation/git_worktree.py:235-252` |
 | [`cancel_jobs`](foundation/heavy_jobs.py.md#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:54-59` |
 | [`data_dir`](../../perf/recorder.py.md#interface-data_dir) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:20` |
 | [`extract_json_from_llm`](foundation/llm_json.py.md#interface-extract_json_from_llm) | function | ×1 | ×1 | The first JSON object in *text*, without the prose or code fence around it. ValueError when none parses. | `src/lib/foundation/llm_json.py:7-13` |
 | [`is_machine_scarce`](foundation/machine_settings.py.md#interface-is_machine_scarce) | function | ×1 | ×1 | Whether CPU or memory is scarce now; raises as `machine_settings` does. | `src/lib/foundation/machine_settings.py:46-48` |
 | [`is_same_text`](foundation/text_merge.py.md#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines. A missing final newline does not count. | `src/lib/foundation/text_merge.py:39-41` |
-| [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:90-105` |
+| [`list_worktrees`](foundation/git_worktree.py.md#interface-list_worktrees) | function | ×1 | ×1 | The clone first, then its worktrees by path. Missing and prunable worktrees are skipped. | `src/lib/foundation/git_worktree.py:103-118` |
 | [`merge_theirs`](foundation/text_merge.py.md#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*. Where both changed a line or inserted at one place, *ours* is dropped. | `src/lib/foundation/text_merge.py:44-50` |
 | [`reset_cancel`](foundation/heavy_jobs.py.md#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:62-63` |
 | [`run_heavy_job`](foundation/heavy_jobs.py.md#interface-run_heavy_job) | function | ×1 | ×1 | Run *program* of `src/heavy_jobs/`, `HeavyJobFailedError` when it fails or does not write the file *result*. | `src/lib/foundation/heavy_jobs.py:125-162` |
@@ -183,7 +183,7 @@ class ContractModel(BaseModel)
 
 A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields.
 
-**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×13 files · ×20 uses
+**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×13 files · ×23 uses
 
 ```python
 class GitError(RuntimeError)
@@ -201,7 +201,7 @@ Replace *path*, whose directory must exist, with *content*.
 
 *mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
 
-**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×10 files · ×23 uses
+**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×10 files · ×24 uses
 
 ```python
 def git_text(
@@ -222,6 +222,25 @@ def machine_settings() -> MachineSettings
 ```
 
 Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`.
+
+**`run_git`** · `src/lib/foundation/git.py:39-59` · function · ×6 files · ×10 uses
+
+```python
+def run_git(
+    directory: Path,
+    *args: str,
+    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
+    text: bool = True,
+    check: bool = True,
+    env: Mapping[str, str] | None = None,
+    errors: str | None = None,
+    stdin: str | None = None,
+) -> subprocess.CompletedProcess
+```
+
+Run git in *directory*, with *env* added to the inherited environment.
+
+*errors* is how text output that is not UTF-8 is decoded, as for `bytes.decode`: by default it raises.
 
 **`async_file_lock`** · `src/lib/foundation/file_lock.py:32-38` · function · ×5 files · ×6 uses
 
@@ -260,25 +279,6 @@ async def repeat(
 Run now and *every_seconds* after each run's end, until cancelled.
 
 A run that fails is logged with *failure_message*; the next one then comes after *retry_seconds*, if given.
-
-**`run_git`** · `src/lib/foundation/git.py:39-59` · function · ×5 files · ×8 uses
-
-```python
-def run_git(
-    directory: Path,
-    *args: str,
-    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
-    text: bool = True,
-    check: bool = True,
-    env: Mapping[str, str] | None = None,
-    errors: str | None = None,
-    stdin: str | None = None,
-) -> subprocess.CompletedProcess
-```
-
-Run git in *directory*, with *env* added to the inherited environment.
-
-*errors* is how text output that is not UTF-8 is decoded, as for `bytes.decode`: by default it raises.
 
 **`user_program_environment`** · `src/lib/foundation/process_owner.py:76-81` · function · ×5 files · ×6 uses
 
@@ -335,6 +335,16 @@ def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
 ```
 
 *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants.
+
+**`remembered_main_checkout`** · `src/lib/foundation/git.py:139-164` · function · ×4 files · ×4 uses
+
+```python
+def remembered_main_checkout(directory: Path) -> Path | None
+```
+
+`main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir.
+
+A later change of `core.bare` or `core.worktree` goes unnoticed.
 
 **`tls_context`** · `src/lib/foundation/upstream.py:58-60` · function · ×4 files · ×5 uses
 
@@ -412,16 +422,6 @@ The `ProcessStat` of *pid*, None when there is no such process.
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-record)
 
-**`remembered_main_checkout`** · `src/lib/foundation/git.py:139-164` · function · ×3 files · ×3 uses
-
-```python
-def remembered_main_checkout(directory: Path) -> Path | None
-```
-
-`main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir.
-
-A later change of `core.bare` or `core.worktree` goes unnoticed.
-
 **`stop_owned`** · `src/lib/foundation/process_owner.py:153-156` · function · ×3 files · ×3 uses
 
 ```python
@@ -471,7 +471,7 @@ Warns of a subject's failure once, until it changes or a success follows.
 IMAGE_SUFFIXES
 ```
 
-**`LANDED_HISTORY_MERGE`** · `src/lib/foundation/git_worktree.py:32` · constant · ×2 files · ×2 uses
+**`LANDED_HISTORY_MERGE`** · `src/lib/foundation/git_worktree.py:34` · constant · ×2 files · ×2 uses
 
 ```python
 LANDED_HISTORY_MERGE
@@ -483,7 +483,7 @@ LANDED_HISTORY_MERGE
 PREVIEW_PORTS
 ```
 
-**`TIMEOUT_SECONDS`** · `src/lib/foundation/upstream.py:18` · constant · ×2 files · ×7 uses
+**`TIMEOUT_SECONDS`** · `src/lib/foundation/upstream.py:18` · constant · ×2 files · ×8 uses
 
 ```python
 TIMEOUT_SECONDS
@@ -605,7 +605,7 @@ Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-Outcome)
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-action)
 
-**`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:173-190` · function · ×1 files · ×2 uses
+**`branches_with_unmerged_work`** · `src/lib/foundation/git_worktree.py:235-252` · function · ×1 files · ×2 uses
 
 ```python
 def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, str]]) -> set[str]
@@ -652,7 +652,7 @@ def is_same_text(one: str, other: str) -> bool
 
 Whether both texts have the same lines. A missing final newline does not count.
 
-**`list_worktrees`** · `src/lib/foundation/git_worktree.py:90-105` · function · ×1 files · ×1 uses
+**`list_worktrees`** · `src/lib/foundation/git_worktree.py:103-118` · function · ×1 files · ×1 uses
 
 ```python
 def list_worktrees(repository: Path) -> list[Worktree]

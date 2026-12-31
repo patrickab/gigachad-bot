@@ -2,16 +2,16 @@
 
 Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 
-The desktop app's rendering of a thread's items (the phone UI has its own), used for live threads, the session picker's previews and read-only session files. It groups items into turns, folds reasoning and tool work away behind the answer, and shows where context was folded, pruned or injected. The features that draw single item types plug in through registries.
+The desktop app's rendering of a thread's items (the phone UI has its own), used for live threads, the session picker's previews and read-only session files. It groups items into turns, folds reasoning and tool work away behind the answer, and shows where context was folded or injected. The features that draw single item types plug in through registries.
 
 Consumes:
 - The harness-neutral transcript: items, the streamed item and the thread's status
 - Item identity: thread items are replaced, never mutated; turn identity and the tool rows' memo rely on it
 - The registries of item, UI-part and tool-call renderers
-- The active tab, for the factory events' Alt+V switch
+- The enclosing tab's id, under which the factory events' Alt+V switch is kept
 
 Provides:
-- The whole conversation column with search reveal, fork and edit of settled turns
+- The whole conversation column with search reveal, and for settled turns editing the prompt and removing the later turns
 - Registration of the Pi item, shell, widget, factory, zettelkasten and codemode renderers on import
 - Images a tool call returned stay visible when its details are closed, its turn is collapsed or the call is pruned
 
@@ -19,18 +19,17 @@ Invariants:
 - Only the newest turn receives the streamed item
 - A turn whose prompt, items and live flag are unchanged stays the same object across transcripts
 - A finished call's run object is the same for as long as its item object is
-- Fork and edit are offered on settled turns only; fork also needs a checkpoint
-- Jumps use negative sequence numbers, so they never collide with a search hit's
+- Editing and removing later turns are offered on settled turns only; removal only where the next card belongs to another turn of the harness, which is removed as a whole
 
 State:
-- Open folds, pruned-context store, current jump, attachment preview and previous turn objects per mounted transcript
+- Open folds, attachment preview and previous turn objects per mounted transcript
 - Runs of finished calls in a module-level WeakMap keyed by item
 
 Facts:
 - What a settled turn shows from outside its own items must come from a context or a subscribed store
-- The fold index and pruned index are recomputed from the whole transcript on each new items array
+- The fold index is recomputed from the whole transcript on each new items array
+- Traces of pruned context are left out: a pruned call shows as an ordinary one
 - A call without a result gets a new run object on every render of its live turn
-- Which reasoning belongs to a pruned call is inferred from the order of the items
 - A read call is never folded into the process details
 - Neighbouring factory notices share one row
 - A merged wave's summary, taken from an injected factory notice, shows without a click also in a collapsed turn's preview, above the answer; a closed context fold still hides it with its turns
@@ -97,14 +96,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | The last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:459-509` |
+| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | The last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:458-508` |
 | [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | A search in the transcript: the hit to reveal, the scroll root it is painted in and the bar above the turns. | `src/frontend/features/pi/ThreadTranscript.tsx:67` |
 | [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | Actions of a settled turn; an absent one shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:59-64` |
 | [`UserItem`](#interface-UserItem) | type | ×1 | ×1 |  | `src/frontend/features/pi/ThreadTranscript.tsx:50` |
 
 <a id="interface-ThreadTranscript"></a>
 
-**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:459-509` · function · ×4 files · ×5 uses
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:458-508` · function · ×4 files · ×5 uses
 
 ```tsx
 export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, interactive = false }: {

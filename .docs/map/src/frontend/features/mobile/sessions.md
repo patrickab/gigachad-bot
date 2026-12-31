@@ -25,6 +25,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/features/mobile/`](../mobile.md)
+- [`src/frontend/features/mobile/chat/`](chat.md)
 - [`src/frontend/features/settings/`](../settings.md)
 - [`src/frontend/features/threads/`](../threads.md)
 - [`src/frontend/hooks/`](../../hooks.md)
@@ -43,10 +44,10 @@ Agent sessions and chats come from separate sources, and this directory merges t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:25-82` |
+| [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:30-87` |
 | [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:125-192` |
 
-**`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:25-82` · function · ×1 files · ×1 uses
+**`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:30-87` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionActions({ row, onDone, onGone }: {

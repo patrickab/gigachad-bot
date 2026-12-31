@@ -341,9 +341,10 @@ Deeper behavior from here on.
     agree: `RECENT_TASKS_MS` (`task/task-views.ts` of the package) and `RECENT_DAYS` (`features/factory/panel/fastLaneCards.ts`)
   - A list has one read at a time, and equal reads share one CLI run (`lib/factory_client/factory_cli.py` `factory_read`): each run costs
     the host a CPU core for a second or more, and overlapping ones overloaded it
-  - catching up plan starts: at its start and every 5 minutes the backend asks the factory, per repository, to start the
-    plans that are due. The factory alone decides what is due and never starts a plan twice, so several backends may
-    sweep at once; a preview backend never does
+  - catching up plan starts: at its start and every 5 minutes the backend asks the factory to start the plans that are
+    due, per repository with a brainstorm (every registered one with a release whose `repos.list` does not say which).
+    One backend process of the host sweeps at a time, another takes over when it ends; a preview backend never does.
+    The factory alone decides what is due and never starts a plan twice
   - images attached to a request or message: `POST /api/factory/images` (`lib/factory_client/factory_images.py`, stored in
     `~/.cache/gigachad/factory-images/`), their absolute paths appended to the text for the coder to open
 - **Frontend** (`src/frontend/features/factory/`): board, task view (timeline plus a message box), settings, all

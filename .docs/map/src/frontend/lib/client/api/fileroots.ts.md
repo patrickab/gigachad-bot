@@ -42,14 +42,14 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`loadFileViewerText`](#interface-loadFileViewerText) | function | ×12 | ×21 |  | `src/frontend/lib/client/api/fileroots.ts:80-83` |
 | [`writeRootFile`](#interface-writeRootFile) | function | ×8 | ×8 | Write a mounted file. | `src/frontend/lib/client/api/fileroots.ts:75-78` |
-| [`listRootFiles`](#interface-listRootFiles) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`addFileRoot`](#interface-addFileRoot) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:46-48` |
+| [`fileRootTree`](#interface-fileRootTree) | function | ×2 | ×2 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/client/api/fileroots.ts:42-44` |
+| [`listRootFiles`](#interface-listRootFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`ShownFolders`](#interface-ShownFolders) | interface | ×1 | ×3 | What a read of the mount tree lists besides the mounts and their own entries. | `src/frontend/lib/client/api/fileroots.ts:32-39` |
 | [`attachRootFile`](#interface-attachRootFile) | function | ×1 | ×1 | Attach the file at `path` as a live reference, without a copy. | `src/frontend/lib/client/api/fileroots.ts:86-97` |
 | [`browseDirectories`](#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:60-62` |
 | [`cloneFileRoot`](#interface-cloneFileRoot) | function | ×1 | ×1 | Clone an https or ssh git link into `~/git/&lt;repository>` on the backend host and mount it. | `src/frontend/lib/client/api/fileroots.ts:51-53` |
 | [`fileRootPaths`](#interface-fileRootPaths) | function | ×1 | ×1 | The absolute paths of the mounts that exist, without listing their files. | `src/frontend/lib/client/api/fileroots.ts:26-29` |
-| [`fileRootTree`](#interface-fileRootTree) | function | ×1 | ×1 | Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead. | `src/frontend/lib/client/api/fileroots.ts:42-44` |
 | [`fileRootsEnabled`](#interface-fileRootsEnabled) | function | ×1 | ×1 | Whether any file root is mounted, without listing its files. | `src/frontend/lib/client/api/fileroots.ts:21-23` |
 | [`readFileRootRendered`](#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:64-67` |
 | [`removeFileRoot`](#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:55-57` |
@@ -76,20 +76,30 @@ Write a mounted file.
   rejects with ApiError 409, without writing, when they touch the same lines or the file is a `.canvas` or `.ipynb`
 - Without `base` the file is overwritten whatever it holds
 
-<a id="interface-listRootFiles"></a>
-
-**`listRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:10-12` · function · ×3 files · ×3 uses
-
-```ts
-export async function listRootFiles(): Promise<{ enabled: boolean; files: RootFile[] }>
-```
-
 <a id="interface-addFileRoot"></a>
 
 **`addFileRoot`** · `src/frontend/lib/client/api/fileroots.ts:46-48` · function · ×2 files · ×2 uses
 
 ```ts
 export async function addFileRoot(path: string): Promise<void>
+```
+
+<a id="interface-fileRootTree"></a>
+
+**`fileRootTree`** · `src/frontend/lib/client/api/fileroots.ts:42-44` · function · ×2 files · ×2 uses
+
+```ts
+export async function fileRootTree({ worktrees = [], expanded = [], whole = [] }: ShownFolders = {}, signal?: AbortSignal): Promise<RootTree>
+```
+
+Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead.
+
+<a id="interface-listRootFiles"></a>
+
+**`listRootFiles`** · `src/frontend/lib/client/api/fileroots.ts:10-12` · function · ×2 files · ×2 uses
+
+```ts
+export async function listRootFiles(): Promise<{ enabled: boolean; files: RootFile[] }>
 ```
 
 <a id="interface-ShownFolders"></a>
@@ -141,16 +151,6 @@ export async function fileRootPaths(): Promise<string[]>
 ```
 
 The absolute paths of the mounts that exist, without listing their files.
-
-<a id="interface-fileRootTree"></a>
-
-**`fileRootTree`** · `src/frontend/lib/client/api/fileroots.ts:42-44` · function · ×1 files · ×1 uses
-
-```ts
-export async function fileRootTree({ worktrees = [], expanded = [], whole = [] }: ShownFolders = {}, signal?: AbortSignal): Promise<RootTree>
-```
-
-Every mount's tree, a mount listed with one of its `worktrees` shows that worktree instead.
 
 <a id="interface-fileRootsEnabled"></a>
 

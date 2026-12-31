@@ -13,6 +13,7 @@ Consumes:
 Provides:
 - The production backend process
 - The PATH that factory runners started by the backend inherit: the factory command, bun and pi
+- A CPU weight of 1000, so that on busy cores the backend goes before the agent shells beside it in app.slice, which weigh 100 each
 
 Invariants:
 - GIGACHAD_GENAI_HOST_URL and PI_GATEWAY_PORT name the port gigachad-bot-genai-host.service listens on; without them the backend and its sandbox containers use development's 8300

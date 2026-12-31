@@ -9,9 +9,11 @@ Consumes:
 - The files of the repository or session folder for `@` completion, and the agent's commands plus the user's skills for `/` and `$`
 - The waiting passage comments of the draft, which join a prompt
 - Upload of pasted videos into the session folder, which returns the path to mention
+- The enclosing tab's item and the session inbox's order, to move on to a neighbouring session
 
 Provides:
 - One submit per send: the action, its images with the attachments they came from, and how it queues during a run
+- In an agent tab, Ctrl+Enter sends and then opens the inbox's next session in the tab; on an empty composer Ctrl+Enter and Alt+Enter only move on
 - A report of each typed edit, so the owner can load the commands only then
 - Insertion of quoted text, chips, files or stored attachments from outside, each applied once by its id
 - The insertions that put a message back into a composer: one that failed elsewhere, or one taken off the queue to be changed
@@ -32,7 +34,7 @@ Facts:
 - A prompt sent into a running turn starts no `send` record: its first output waits for the step the model is in
 - The `@` file list is loaded once per file scope when the composer mounts and stays empty when that read fails
 - Uploads go under the draft key with its slashes replaced: a launcher's key holds the repository's path, and the backend refuses slashes in an upload's conversation
-- Escape during a run is caught before the input sees it
+- Escape during a run is caught before the input sees it, unless a mode is open and the key does not come from a window
 - While a text question is open, the next send is its answer and not a prompt; choice questions use the completion menu
 - Only images and videos are accepted; a video is sent as an `@path` mention
 - The terminal tool's status line (`agent-proc`) renders inside the box as a button that opens the terminal on this thread's processes

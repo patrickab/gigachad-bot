@@ -185,6 +185,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── edits.ts                          Applies an agent's exact text replacements to a text it wrote earlier, so it need not send the whole text again.
 │   │   │   ├── findings.ts                       The agent tool by which a thread's agent reports a problem it noticed, stored with the repository's findings.
 │   │   │   ├── host.ts                           Starts the MCP tool server that gives agent threads gigachad's own tools, and runs the tools' lifecycle hooks.
+│   │   │   ├── htmlToMarkdown.ts                 Worker thread that turns the HTML page it is started with into Markdown of the page's readable content. Posts the…
 │   │   │   ├── index.ts                          The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
 │   │   │   ├── intercom.ts                       Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages.
 │   │   │   ├── memory.ts                         The agent tools for the user's long-term memory: browse, read, remember and edit topics.
@@ -716,7 +717,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── connectorRelay.ts         Lets agent sessions reach MCP servers that need a login without any session holding the login.
 │   │   │   │   │   ├── contextUsage.ts           Answers how full a session's context window is and what fills it, and announces changes.
 │   │   │   │   │   ├── dialogs.ts                Carries the questions, status lines and notices of Pi's extensions to clients and takes back the answers.
-│   │   │   │   │   ├── eventLog.ts               Stores the engine's events on disk and delivers them to clients, replaying from where they left off.
+│   │   │   │   │   ├── eventLog.ts               Keeps the engine's events on disk and delivers them to clients, replaying from where they left off.
 │   │   │   │   │   ├── fork.ts                   Creates a new session that continues a copy of an existing one, whole or up to a checkpoint.
 │   │   │   │   │   ├── images.ts                 Returns an image of a session's conversation by its id, and declares image support for messages.
 │   │   │   │   │   ├── injectedContext.ts        Puts information from outside, such as a finished background process, into a running or idle session.
@@ -1433,6 +1434,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── PillPopover.tsx               A pill-shaped button that opens an animated panel above or below it; the base of the app's pickers.
 │   │   │       ├── PillTabs.tsx                  A row of pill buttons to choose one option, usable as plain toggles or as accessible tabs.
 │   │   │       ├── PopoverSelector.tsx           A dropdown to pick one item from a list, with optional category tabs, footer and a settings view.
+│   │   │       ├── ReplacedTexts.tsx             Messages with the user's text that a file does not hold, to copy it from: another writer changed the same lines, or a…
 │   │   │       ├── SaveAsModal.tsx               Small dialog asking for one name, e.g. to save a chat; Enter submits.
 │   │   │       ├── SelectionCard.tsx             Floating card beside selected text, closed by Escape or a press outside.
 │   │   │       ├── SessionCard.tsx               Entry of one agent session or chat in a picker: state, title, age and place or search snippet.
@@ -1482,6 +1484,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │           ├── TopBarFit.tsx             Defines how a top bar and the page below share room: collapsing controls, page offset and clipping.
 │   │   │           └── TopBarSlots.tsx           Named places in a top bar into which the screen below renders its controls.
 │   │   ├── contexts/                             State the parts of the desktop workspace share: projects, settings, the current tab and undoable deletions.
+│   │   │   ├── FirstPaintContext.tsx             Lets a view show its content before it reads what stands beside it: under `ReadsAfterFirstPaint`, reads that ask…
 │   │   │   ├── HostScaleContext.ts               Tells embedded content the zoom of the canvas it sits in, so it can magnify along with it.
 │   │   │   ├── KeyScope.tsx                      Keeps keyboard shortcuts of floating boxes, such as canvas windows, apart from those of the app around them.
 │   │   │   ├── ProjectContext.tsx                Gives the app its project list and the actions to create, rename, archive and delete projects.
@@ -1583,7 +1586,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── NeovimEditor.tsx              Runs Neovim in the browser: a terminal connected to a Neovim process on the backend, plus its view.
 │   │   │   │   ├── OCRPanel.tsx                  Full-pane panel that turns an image into LaTeX: streamed text to edit, rendered preview and an AI edit chat.
 │   │   │   │   ├── RawFileView.tsx               Read-only view of an image or PDF file on disk that refreshes when the file changes.
-│   │   │   │   ├── ReplacedTexts.tsx             Messages with the user's text that another writer's change to the same lines replaced, to copy it from. They outlive…
 │   │   │   │   ├── RootFileView.tsx              Shows a file from disk in the tab's side panel by its type, and offers a read-only preview of any file.
 │   │   │   │   ├── ShellTerminal.tsx             Floating terminal windows, one per tab, running a login shell on the backend host.
 │   │   │   │   ├── TextDocumentEditor.tsx        Editor for text documents with edit and rendered preview, in Neovim or in the browser's code editor.
@@ -1663,7 +1665,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── diff/                         Code review views: show changed files as a diff, take comments on lines and send or copy them as one review.
 │   │   │   │   │   ├── DiffSurface.tsx           The diff view: a tree of changed files beside each file's diff and its review comments.
 │   │   │   │   │   ├── DiffViewer.tsx            Folder diff view of a git checkout: live changes, line notes, copying the review, editing a file in Neovim.
-│   │   │   │   │   ├── FileSection.tsx           Renders one file of a diff, unified or side by side, with its review notes under their lines
+│   │   │   │   │   ├── FileSection.tsx           Renders one file of a diff, unified or side by side, with its review notes under their lines.
 │   │   │   │   │   ├── LazyDiffViewer.ts         Loads the code review views (folder diff, branch diff) on demand, in the browser only.
 │   │   │   │   │   ├── ReviewAnnotations.tsx     Shows review notes and the note editor below a diff line, with edit and delete
 │   │   │   │   │   ├── branchPatch.ts            Parses a branch's diff from the backend into files for the diff view
@@ -1674,6 +1676,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── useDiffLayout.ts          Decides whether a diff is shown unified or side by side, from the user's setting and the pane width.
 │   │   │   │   │   ├── useDiffNeovim.ts          Opens a changed file in Neovim against its committed version, saves it and follows changes on disk
 │   │   │   │   │   ├── useDiffScroll.ts          Keeps the selected file of a diff in step with scrolling, and jumps to files and review notes
+│   │   │   │   │   ├── useDrawnRows.ts           How much of a diff is drawn: first what a pane shows, then by itself the rest, or all at once on request.
 │   │   │   │   │   ├── useReviewSession.ts       Runs a diff's review: pending notes, the open draft, and sending the review to a receiver or the clipboard
 │   │   │   │   │   └── useRootDiff.ts            Keeps the changed files and patches of a git checkout up to date for the folder diff, without polling while idle
 │   │   │   │   ├── neovimDisplay.ts              The browser terminal that shows a Neovim session and passes keys and size changes to it.
@@ -1855,7 +1858,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── SessionActions.tsx        The bottom-sheet actions on one session or chat on the phone: pin, archive, restore and delete.
 │   │   │   │   │   ├── SessionsScreen.tsx        The phone's start screen: agent sessions and chats in one searchable, filterable list.
 │   │   │   │   │   └── sessionEntries.ts         Merges agent sessions, chats and search hits into the one list the phone shows.
-│   │   │   │   ├── thread/                       One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises.
+│   │   │   │   ├── thread/                       One agent session on the phone: its live conversation, worktree changes, factory work and subagents.
 │   │   │   │   │   ├── ImageViewer.tsx           The phone's full-screen view of one session image: swiping walks the others, Back closes it. Its state lies above the…
 │   │   │   │   │   ├── ShownView.tsx             The phone's full-screen view of a widget, file or app preview that an agent session shows.
 │   │   │   │   │   ├── ThreadBriefing.tsx        The session's briefing above the phone's message field: its bottom line, which unfolds to the news, the open decisions…
@@ -1907,7 +1910,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── NotebookEditor.tsx            The notebook editor: JupyterLab's notebook panel wired to the app's files, kernels, theme and toolbar.
 │   │   │   │   ├── NotebookToolbar.tsx           The notebook's controls, in the top bar or file panel header: run, interrupt, restart, add cell, kernel picker.
 │   │   │   │   ├── notebook-theme.css            Gives the notebook editor the app's look: maps app colors and fonts onto JupyterLab's and hides unused chrome.
-│   │   │   │   ├── notebookSync.ts               Reads and writes notebook file text, and merges a change made on disk into the notebook open in the editor.
+│   │   │   │   ├── notebookSync.ts               Reads and writes notebook files, merges disk changes into the open notebook and finds typed lines that got lost.
 │   │   │   │   ├── notebookText.ts               Converts a notebook to one plain text with `# %%` cell markers for Neovim, and applies edited text back.
 │   │   │   │   ├── notebookTextStore.ts          Links an open notebook to its Neovim session: pushes the notebook's text out and takes saved text back in.
 │   │   │   │   ├── outputRenderers.tsx           Shows Markdown and Plotly output in notebooks with the app's own components instead of JupyterLab's renderers.
@@ -2203,7 +2206,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── schedules.ts              Backend calls to manage the user's scheduled tasks, which run an agent at set times.
 │   │   │   │   │   ├── shareLinks.ts             Backend calls to create, check, revoke and open share links for documents and canvases.
 │   │   │   │   │   ├── system.ts                 Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy.
-│   │   │   │   │   ├── threadWorkspace.ts        Backend calls for a thread's code workspace and preview, and the lists of threads with unmerged work or subagents.
+│   │   │   │   │   ├── threadWorkspace.ts        Backend calls for a thread's code workspace and preview, its subagents, and the lists of threads with such work.
 │   │   │   │   │   ├── threads.ts                Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests.
 │   │   │   │   │   ├── uploads.ts                Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again.
 │   │   │   │   │   ├── vaultAccess.ts            What agents may use of the owner's password managers, for logins with host access. Only references travel, never a…
@@ -2227,6 +2230,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── resource.ts               The shared cache for a value read from the backend, so many views share one copy and one request.
 │   │   │   │   │   ├── resources.ts              Holds the app-wide backend values (models, agents, projects, documents, mounts, chats) and keeps them current.
 │   │   │   │   │   ├── sessionRows.ts            Provides the rows of every agent session list, with status dots, unread marks, forks and search.
+│   │   │   │   │   ├── threadChanges.ts          Keeps values current that change with a thread: hears which threads changed and paces the reads this causes, among them…
 │   │   │   │   │   ├── threadLists.ts            Shares the catalogue of agent engines and their models with all views, and starts or forks agent threads.
 │   │   │   │   │   ├── threadTypes.ts            Defines the thread and transcript shapes every agent view renders, whichever engine runs the thread.
 │   │   │   │   │   ├── threadUsage.ts            Shares an agent thread's token and cost sums between views and adds each ended turn to them.
@@ -2652,7 +2656,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`deploy/install-systemd-service.sh`](map/deploy/install-systemd-service.sh.md) — Installing the app's systemd user services
 - [`deploy/tailscale-serve.sh`](map/deploy/tailscale-serve.sh.md) — Tailnet access setup, run by hand for production and by run-backend.sh --tailscale in development
 - [`factory.yaml`](map/factory.yaml.md) — The agent factory's settings for this repository
-- [`factory/gates.sh`](map/factory/gates.sh.md) — Checks and tests, run by hand and by the factory
 - [`factory/preview.sh`](map/factory/preview.sh.md) — Review preview of a wave, called by the factory
 - [`factory/preview_findings.ts`](map/factory/preview_findings.ts.md) — factory/preview.sh findings <preview url>
 - [`factory/preview_seed.py`](map/factory/preview_seed.py.md) — on_claim step of factory.yaml for a claimed app
@@ -2705,7 +2708,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`packages/memory-store/ts/user_memory/index.ts`](map/packages/memory-store/ts/user_memory/index.ts.md) — Library entry `memory-store/user-memory`
 - [`packages/merge-queue/src/index.ts`](map/packages/merge-queue/src/index.ts.md) — Public API of merge-queue
 - [`perf/bench/bundle_size.py`](map/perf/bench/bundle_size.py.md) — `python -m perf.bench.bundle_size`
-- [`perf/bench/page.py`](map/perf/bench/page.py.md) — `python -m perf.bench.page`
 - [`perf/bench/search.py`](map/perf/bench/search.py.md) — `python -m perf.bench.search`
 - [`perf/compact.py`](map/perf/compact.py.md) — `python -m perf.compact`, run by the backend or by hand
 - [`perf/factory_export.py`](map/perf/factory_export.py.md) — `python -m perf.factory_export [--all]`
@@ -2721,7 +2723,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`roles/workbench-markdown.role.md`](map/roles/workbench-markdown.role.md.md) — Role `workbench-markdown`
 - [`roles/workbench-notebook.role.md`](map/roles/workbench-notebook.role.md.md) — Role `workbench-notebook`
 - [`roles/workbench-pdf.role.md`](map/roles/workbench-pdf.role.md.md) — Role `workbench-pdf`
-- [`run-backend.sh`](map/run-backend.sh.md) — Backend with its helper services
 - [`run-frontend.sh`](map/run-frontend.sh.md) — Frontend development server
 - [`run-genai-host.sh`](map/run-genai-host.sh.md) — genai-host launcher
 - [`run-pi-engine.sh`](map/run-pi-engine.sh.md) — Pi engine launcher

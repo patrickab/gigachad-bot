@@ -6,10 +6,10 @@ import { useCallback, useEffect, useEffectEvent, useRef } from "react"
 /**
  * Run the latest scheduled action once `delayMs` passed without another `schedule`, at the latest `maxWaitMs` after the first one waiting.
  *
- * - `flush()` runs a pending action now, `cancel()` drops it
+ * - `flush()` runs a pending action now, `cancel()` drops it, `isPending()` tells whether one waits
  * - A pending action still runs after unmount, unless the owner cancels or flushes it in its own cleanup
  */
-export function useDebouncedCall(delayMs: number, maxWaitMs?: number): { schedule: (action: () => void) => void; flush: () => void; cancel: () => void } {
+export function useDebouncedCall(delayMs: number, maxWaitMs?: number): { schedule: (action: () => void) => void; flush: () => void; cancel: () => void; isPending: () => boolean } {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pending = useRef<(() => void) | null>(null)
   const firstAt = useRef(0)
@@ -34,7 +34,9 @@ export function useDebouncedCall(delayMs: number, maxWaitMs?: number): { schedul
     timer.current = setTimeout(flush, Math.min(delayMs, untilMax))
   }, [flush, delayMs, maxWaitMs])
 
-  return { schedule, flush, cancel }
+  const isPending = useCallback(() => pending.current !== null, [])
+
+  return { schedule, flush, cancel, isPending }
 }
 
 /**

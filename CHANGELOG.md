@@ -2,6 +2,201 @@
 
 # 2026-12-31
 
+## fix(perf): leave the setup question's answer time out of send figures
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- Performance records: a first message that opens the repository setup question is now timed from your answer, so your answering time no longer counts as sending time. Figures recorded earlier keep the error
+- Phone: a chat no longer pulls you back to the end when you scroll up a little while it is still loading
+- Agents are told of a merge conflict again when handing over a review result gets no answer, even twice in a row
+
+<details><summary>What changed</summary>
+
+- `NewThreadTab` restarts the `send` interaction once the setup question is settled, only for prompts and only when the question was really shown. `useSetupQuestion` exposes `isPutOff` for that, and `ask` now always shows the question
+- Attachment tiles and chips read their project without following the front tab, so they should no longer render on each tab switch (not measured)
+- One shared hook, `useIsOverviewShown`, tells whether a session's overview is shown
+
+</details>
+
+## perf(app): switch tabs and open sessions without redrawing everything
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- Switching between tabs is much faster, above all with the sidebar open
+- The whole transcript of a freshly opened session is there about a second sooner
+- On the phone, an opened session shows its newest messages first and fills in the older ones by itself; returning to a session is much faster
+- On the phone, a session or chat keeps following its newest message when an image loads late
+- A full view over the center keeps its width while it slides in together with the left sidebar
+
+<details><summary>What changed</summary>
+
+- Inside a tab, key handlers ask `useReadTabActive` and readers of the tab use `useSteadyTab`: `useTab` and `useTabActive` render their component on every tab switch
+- Below `ReadsAfterFirstPaint`, which wraps each agent thread, the shared loading hooks send their requests only after the first paint
+- Transcript pages are parsed and written off the backend's event loop; a new field of `ItemsAnswer` must also be added in `_items_response`
+
+</details>
+
+## perf(app): show opened diffs, files and plans sooner
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- A session's diff shows its first lines much sooner, above all with many changed files. The rest follows by itself, without scrolling
+- On the phone, the first LaTeX document you open after loading the page shows its PDF in about half the time
+- The plans overview opens about a third sooner while its group Landed is open
+- In the LaTeX workbench on the desktop, Neovim appears about a quarter sooner
+
+<details><summary>What changed</summary>
+
+- A long diff draws 150 rows first and the rest once the pane keeps its width. The record `open_diff.first` marks the first lines, and `open_diff.shown` now marks the whole diff, so it is not comparable with older desktop records
+- Checking access to a worktree outside the mounted folders normally no longer reads the record of every worktree. The changed files, worktree list and branch diff reads also start fewer git processes
+- Neovim's socket and terminal code load while the file's text is still being read; Neovim itself still starts with the text
+- `preloadPdfViewer` loads the PDF viewer and its worker while a LaTeX document is prepared on the phone
+
+</details>
+
+## fix(gates): end hung runs early and report a full disk as broken
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- Production builds of the web app no longer check types, which the checks before a merge already do. They finish faster and no longer refuse code those checks accepted.
+- Starting the development backend now applies changed PostgreSQL settings, such as the limit of 300 connections, to a container that is already running.
+- A check run that prints nothing for 10 minutes ends by itself and frees its cores, instead of holding them for up to 30 minutes.
+- A full disk is reported as a broken environment instead of a failed test.
+- Large check runs finish sooner when only 2 or 3 cores are free.
+
+<details><summary>What changed</summary>
+
+- `factory/gates.sh` exits with 75 when all steps are silent for 600 s (the desktop build is exempt), and when a failed step's log holds the system's no-space error or the script itself cannot write.
+- On 2 or 3 booked cores, the Python and agent-factory suites get two workers each. The agent-factory suite orders its files by the times of the newest recorded run.
+- `next build` always sets `typescript.ignoreBuildErrors`, so the TypeScript 7 check of the gates is the only one.
+- `import tests` points the state home, the Pi agent folder and the memory store at paths that cannot be written. A script that writes there fails loudly.
+- `run-backend.sh` runs `compose up` for PostgreSQL at every start.
+
+</details>
+
+## perf(genai-host): keep heavy work of one thread from stalling others
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- Chats and agent threads keep responding while another agent takes a browser screenshot or fetches a large web page
+- Opening a long agent session holds up the other threads far less
+- A slow disk or a stuck process on the machine no longer freezes all agent threads
+- After a crash of the Pi service, a turn that had already finished no longer asks you to send it again
+
+<details><summary>What changed</summary>
+
+- Run `deploy/install-systemd-service.sh` once after the deploy: only then do genai-host and the Pi engine get their higher CPU weight (`CPUWeight=1000`)
+- The Pi service stores its event log and running-turns record in the background: if it is killed, clients that reconnect may miss its last events, but still get the end of a turn, possibly twice
+- Before rolling back to an older release after the Pi service was killed with turns running, remove `~/.pi/agent/harness-bridge/running-turns.json`: the older service probably fails to start with it (not tried)
+
+</details>
+
+## perf(backend): cut event loop stalls at startup and during use
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- After a restart, the app answers its first page without the long pause it used to have: the backend no longer stops for up to 3 s to build its routes. On a heavily loaded machine a short pause can remain
+- With several projects open, watching their folders for changes holds up the rest of the app far less
+- On a busy machine the app's backend can get CPU ahead of agents' shells, and so do the notebooks, terminals and PDF parsing it starts. This needs `deploy/install-systemd-service.sh` run once by hand after the deploy
+
+<details><summary>What changed</summary>
+
+- The backend builds all API routes while it starts, then keeps the objects of the start out of Python's garbage collection: a full collection right after the start takes under 1 ms instead of about 130 ms
+- One backend process per host sweeps for due plans. Backends that share a state folder, such as development and production, share that sweep
+- `repos.list` of the factory also answers `with_brainstorm`, and the sweep asks only those repositories. With a factory release that lacks the field it asks all of them
+- `deploy/gigachad-bot.service` sets `CPUWeight=1000`
+
+</details>
+
+## fix(sidebar): keep asking about the branch of a removed worktree
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- After you remove a worktree in the sidebar, the question whether to delete its branch now stays until you answer or dismiss it. Before, it could vanish on its own and the branch stayed without you being asked.
+
+## fix(perf): measure real stutter and complete desktop benchmark rounds
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- The performance report's long frames now show real stutter: time in which the page only slept no longer counts
+- The page benchmark (`uv run python -m perf.bench.page`) runs its desktop rounds to the end, with Neovim on or off, and so also gives figures for diffs, plans, the task board and sending a message
+- Long frames recorded before this change still hold slept time: leave those out when you compare across it
+
+<details><summary>What changed</summary>
+
+- A long frame with 250 ms or more not blocked gives no record; `perf/README.md` has the filter for older records
+- The benchmark's `open_plans.shown` ends at the sidebar's list of all plans; the graph is opened afterwards and not part of that wait
+- The open measurement on bursts of transcript reads is closed: 572k reads on 27 December, 24k on 30 December
+
+</details>
+
+## fix(notebook): offer text that could not be saved after closing
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- Text you typed just before closing a notebook no longer disappears without a word: if it could not be saved, or the file changed in the same place, a message shows your lines to copy
+- The message also tells you when only something else, such as a cell's output, stayed unsaved
+- Closing a notebook tries once more to save changes whose last save had failed
+
+<details><summary>What changed</summary>
+
+- `ReplacedTexts.tsx` moved from `features/editor` to `components/ui`, so that the notebook can use the message too
+- `lostCellTexts` in `notebookSync.ts` finds the typed lines that a merge or a failed save loses
+
+</details>
+
+## fix(chat): drop the unsent draft of a deleted chat
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- Deleting a chat now also deletes the unsent text you left in its message box, on desktop and phone. A later chat with the same file name no longer opens with that old text. If you undo the deletion, your text stays.
+
+## perf(app): poll only for what can have changed while the page is open
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- An open page now sends far fewer requests to the server in the background, most of all when many sessions are listed and little is happening
+- Reports and open decisions of a session show up when they are announced, instead of at the next 3 to 5 second check
+- A folder's worktree list in the sidebar is refreshed only while its row is open. When you open a row, the last known list shows at once and is then updated
+
+<details><summary>What changed</summary>
+
+- New route `POST /api/threads/workspaces`: the page names the version it holds of each session's workspace and gets back only the states that differ. A read slower than 1.5 s is named as late, and the page then reads it by itself
+- Briefings and the open session log are read on `threads_changed` notices and when the socket opens or reopens (`lib/client/state/threadChanges.ts`), no longer on a timer
+- Subagents are asked for every 3 s only while one is starting, queued or running, otherwise every 30 s during a running turn
+- When the window gets the focus, changed files are read only for folders the server does not watch or whose last read failed
+
+</details>
+
+## fix(threads): keep agents going through engine and quota outages
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- A review's result now reaches the agent even if the agent engine or the backend goes down while it is handed over. An approved review then merges as usual
+- Agents can still report their fixes for a review after their worktree was reopened
+- When Claude refuses a call and its quota cannot be read, Pi moves to your next saved account that may have room, at most once a minute. It spends no API credit on that guess
+- If one tool call runs very long, you may read that a review is stuck although its result still arrives
+
+<details><summary>What changed</summary>
+
+- `engine.inject` takes an optional `key`: a repeated call with the same key gives the session the text only once
+- An account left without a readable quota rests for 5 minutes, in memory only, and never counts towards all accounts being used up
+
+</details>
+
+## perf(threads): start from a spare without waiting for the factory
+
+*Brainstorm plan perf-round-2026-12-31-1712*
+
+- A new session in a project you used recently no longer waits for the agent factory to list the repository's branches, a step that took about 150 ms on every start and now takes about 10 ms. The first start after a branch changed or the backend restarted can still take the old time.
+
+<details><summary>What changed</summary>
+
+- `list_targets` answers from memory while the repository's branches, default branch and registration are unchanged; whoever changes what `workspaceTargets` in the factory reads must change both
+- The upkeep of the prepared threads, once a minute, also replaces one that no longer fits the repository's worktree setup
+
+</details>
+
 ## feat(ui): map graph in its card, two fingers pan every canvas
 
 *Interactive session*

@@ -70,8 +70,8 @@ export function ListRow({ title, mark, meta, end, note, actions = [], label, isS
 }
 
 /** The card around a `StatusCardHead` and what belongs below it. */
-export function StatusCard({ name, children }: { name: string; children: ReactNode }) {
-  return <div role="group" aria-label={name} className="flex min-w-0 flex-col gap-0.5 rounded-lg bg-surface-elevated px-3 py-1.5 text-[11px] text-ink-muted">{children}</div>
+export function StatusCard({ name, className, children }: { name: string; className?: string; children: ReactNode }) {
+  return <div role="group" aria-label={name} className={cn("flex min-w-0 flex-col gap-0.5 rounded-lg bg-surface-elevated px-3 py-1.5 text-[11px] text-ink-muted", className)}>{children}</div>
 }
 
 /** The line at the top of a `StatusCard`. */

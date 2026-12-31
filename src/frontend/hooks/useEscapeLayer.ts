@@ -4,11 +4,11 @@
 
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 import { keyScopeOf, useKeyScope } from "@/contexts/KeyScope"
-import { useTabActive } from "@/contexts/TabContext"
+import { useReadTabActive } from "@/contexts/TabContext"
 import { isKeyOwnedByTarget } from "@/lib/utils"
 
 interface EscapeLayer {
-  isTabActive: boolean
+  readIsTabActive: () => boolean
   /** The box the layer lies in, null for the app itself. */
   scope: RefObject<HTMLElement | null> | null
   /** Whether the layer has a say in a key pressed here; one without a say is skipped. */
@@ -24,21 +24,21 @@ const layers: RefObject<EscapeLayer>[] = []
 function handleEscape(event: KeyboardEvent) {
   if (event.key !== "Escape" || event.isComposing || isKeyOwnedByTarget(event)) return
   const box = keyScopeOf(event.target)
-  const top = layers.findLast(({ current }) => current.isTabActive && (current.scope?.current ?? null) === box && current.covers(event.target as Node))?.current
+  const top = layers.findLast(({ current }) => current.readIsTabActive() && (current.scope?.current ?? null) === box && current.covers(event.target as Node))?.current
   if (!top?.onEscape) return
   event.preventDefault()
   event.stopImmediatePropagation()
   top.onEscape()
 }
 
-function useLayer(layer: Omit<EscapeLayer, "isTabActive" | "scope">, active: boolean) {
-  const isTabActive = useTabActive()
+function useLayer(layer: Omit<EscapeLayer, "readIsTabActive" | "scope">, active: boolean) {
+  const readIsTabActive = useReadTabActive()
   const scope = useKeyScope()
-  const layerRef = useRef<EscapeLayer>({ ...layer, isTabActive, scope })
+  const layerRef = useRef<EscapeLayer>({ ...layer, readIsTabActive, scope })
   useLayoutEffect(() => {
-    layerRef.current = { ...layer, isTabActive, scope }
+    layerRef.current = { ...layer, readIsTabActive, scope }
   })
-  // Without `isTabActive`: registered anew when the tab returns, a component's layer would land above those of the components inside it
+  // Not registered anew when the tab returns: a component's layer would land above those of the components inside it
   useEffect(() => {
     if (!active) return
     if (layers.length === 0) window.addEventListener("keydown", handleEscape, true)

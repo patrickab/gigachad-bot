@@ -1,5 +1,5 @@
 // The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and names
-// that work. A deleted session's draft on this phone goes with it.
+// that work. A deleted session's or chat's draft on this phone goes with it.
 "use client"
 
 import { useState } from "react"
@@ -8,13 +8,18 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { unmergedWarning } from "@/features/threads/threadWorkspace"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { archiveSessionRow, cascadeDelete, deleteSessionRow, pinSessionRow, type SessionRow } from "@/lib/client"
+import { chatDraftKey } from "../chat/newChat"
 import { forgetDraft, threadDraftKey } from "../drafts"
 import { SheetRow } from "../ui"
 
 /** Deleting a chat takes its branches along, as on the desktop. */
 export function ChatActions({ historyFile, onGone }: { historyFile: string; onGone: () => void }) {
   const [isConfirming, setConfirming] = useState(false)
-  const { run: remove, error } = useAsyncAction(() => cascadeDelete(historyFile).then(onGone), "The chat could not be deleted")
+  const { run: remove, error } = useAsyncAction(async () => {
+    const { deleted } = await cascadeDelete(historyFile)
+    deleted.forEach((deletedFile) => forgetDraft(chatDraftKey(deletedFile)))
+    onGone()
+  }, "The chat could not be deleted")
   return <>
     <ErrorText className="px-3 py-1">{error}</ErrorText>
     <SheetRow icon={Trash2} danger label={isConfirming ? "Yes, delete this chat" : "Delete"} onClick={() => isConfirming ? void remove() : setConfirming(true)} />

@@ -27,14 +27,23 @@ Facts:
 
 - [`src/frontend/features/mobile/chat/ChatConversation.tsx`](ChatConversation.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../new/NewSession.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionActions.tsx`](../sessions/SessionActions.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`chatDraftKey`](#interface-chatDraftKey) | constant | ×2 | ×3 |  | `src/frontend/features/mobile/chat/newChat.ts:9` |
 | [`beginChat`](#interface-beginChat) | function | ×1 | ×1 | Resolves the history file of the new chat. | `src/frontend/features/mobile/chat/newChat.ts:20-30` |
-| [`chatDraftKey`](#interface-chatDraftKey) | constant | ×1 | ×2 |  | `src/frontend/features/mobile/chat/newChat.ts:9` |
 | [`chatTitleOf`](#interface-chatTitleOf) | function | ×1 | ×1 | The first line of the chat's first message, cut at a word. | `src/frontend/features/mobile/chat/newChat.ts:12-17` |
+
+<a id="interface-chatDraftKey"></a>
+
+**`chatDraftKey`** · `src/frontend/features/mobile/chat/newChat.ts:9` · constant · ×2 files · ×3 uses
+
+```ts
+export const chatDraftKey
+```
 
 <a id="interface-beginChat"></a>
 
@@ -45,14 +54,6 @@ export async function beginChat(first: DraftMessage, model: string, projectSlug:
 ```
 
 Resolves the history file of the new chat.
-
-<a id="interface-chatDraftKey"></a>
-
-**`chatDraftKey`** · `src/frontend/features/mobile/chat/newChat.ts:9` · constant · ×1 files · ×2 uses
-
-```ts
-export const chatDraftKey
-```
 
 <a id="interface-chatTitleOf"></a>
 

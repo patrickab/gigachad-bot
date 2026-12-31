@@ -56,14 +56,14 @@ These modules are how the app works with real files on the host's disk: the fold
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](host_files/file_roots.py.md#interface-FileRoots) | class | ×20 | ×85 |  | `src/lib/host_files/file_roots.py:69-292` |
+| [`FileRoots`](host_files/file_roots.py.md#interface-FileRoots) | class | ×20 | ×85 |  | `src/lib/host_files/file_roots.py:69-296` |
 | [`DiskFiles`](host_files/disk_files.py.md#interface-DiskFiles) | class | ×6 | ×13 |  | `src/lib/host_files/disk_files.py:44-86` |
 | [`project_folder`](host_files/project_folder.py.md#interface-project_folder) | function | ×4 | ×4 |  | `src/lib/host_files/project_folder.py:22-25` |
 | [`FileWatcher`](host_files/file_watch.py.md#interface-FileWatcher) | class | ×2 | ×5 | Tells *on_change* the changed paths of one watch set, spelled as the caller gave them. | `src/lib/host_files/file_watch.py:122-206` |
 | [`PostgresFileRootRepository`](host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×2 | ×2 |  | `src/lib/host_files/file_roots_repository.py:40-90` |
 | [`belongs_to`](host_files/project_folder.py.md#interface-belongs_to) | function | ×2 | ×2 | Whether the project is linked to *folder*, or is unlinked and named like it. | `src/lib/host_files/project_folder.py:15-19` |
 | [`CheckoutReport`](host_files/checkout_watch.py.md#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:45-55` |
-| [`CheckoutWatcher`](host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Watches a set of checkouts and tells *on_report* about each by the path the caller gave. | `src/lib/host_files/checkout_watch.py:256-299` |
+| [`CheckoutWatcher`](host_files/checkout_watch.py.md#interface-CheckoutWatcher) | class | ×1 | ×2 | Watches a set of checkouts and tells *on_report* about each by the path the caller gave. | `src/lib/host_files/checkout_watch.py:262-305` |
 | [`all_mounted_folders`](host_files/file_roots_repository.py.md#interface-all_mounted_folders) | function | ×1 | ×1 | The mounted folders of every user as registered, some with `~` for the home directory. | `src/lib/host_files/file_roots_repository.py:14-18` |
 | [`build_tree`](host_files/file_walk.py.md#interface-build_tree) | function | ×1 | ×1 | Nodes of the folders and files below *directory*, folders first. Folders without listed files are left out. | `src/lib/host_files/file_walk.py:173-193` |
 | [`fill_placeholder`](host_files/tex_source.py.md#interface-fill_placeholder) | function | ×1 | ×1 | *line* with *path* in place of its first image placeholder, None without one. | `src/lib/host_files/tex_source.py:71-74` |
@@ -76,7 +76,7 @@ These modules are how the app works with real files on the host's disk: the fold
 | [`search_files`](host_files/file_search.py.md#interface-search_files) | function | ×1 | ×1 | The *limit* best matches of *query* as ``{path, name}``, best first. Within *folder* only its files, by their path in… | `src/lib/host_files/file_search.py:89-105` |
 | [`walk_files`](host_files/file_walk.py.md#interface-walk_files) | function | ×1 | ×1 | Yield the listed files at any depth below *base*. | `src/lib/host_files/file_walk.py:148-155` |
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:69-292` · class · ×20 files · ×85 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:69-296` · class · ×20 files · ×85 uses
 
 ```python
 class FileRoots
@@ -128,7 +128,7 @@ What the watch tells of a checkout.
 - `SAVED`: the git state is the same, but a file that counts as changed was written again
 - `UNWATCHED`: more than `MAX_FOLDERS` folders, the last report of this checkout
 
-**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:256-299` · class · ×1 files · ×2 uses
+**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:262-305` · class · ×1 files · ×2 uses
 
 ```python
 class CheckoutWatcher

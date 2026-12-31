@@ -36,6 +36,7 @@ Facts:
 - [`src/frontend/components/ui/Disclosure.tsx`](../../components/ui/Disclosure.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
+- [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](FactoryCard.tsx.md)
 - [`src/frontend/features/pi/factoryCard.ts`](factoryCard.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
@@ -53,15 +54,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryEvent`](#interface-FactoryEvent) | function | ×2 | ×2 |  | `src/frontend/features/pi/factoryView.tsx:70-95` |
-| [`FactoryView`](#interface-FactoryView) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factoryView.tsx:20-23` |
-| [`FactoryViewProvider`](#interface-FactoryViewProvider) | constant | ×1 | ×2 | Keep its value stable: every factory event of the tab reads it. | `src/frontend/features/pi/factoryView.tsx:28` |
-| [`useIsAgentTextShown`](#interface-useIsAgentTextShown) | function | ×1 | ×1 | Whether the tab shows the agent's text. While `active`, Alt+V toggles it from anywhere but a terminal. | `src/frontend/features/pi/factoryView.tsx:50-62` |
-| [`FACTORY_VIEW_STORAGE_KEY`](#interface-FACTORY_VIEW_STORAGE_KEY) | constant | ×0 | ×0 | Followed by the tab's id. | `src/frontend/features/pi/factoryView.tsx:18` |
+| [`FactoryEvent`](#interface-FactoryEvent) | function | ×2 | ×2 |  | `src/frontend/features/pi/factoryView.tsx:72-97` |
+| [`FactoryView`](#interface-FactoryView) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factoryView.tsx:21-24` |
+| [`FactoryViewProvider`](#interface-FactoryViewProvider) | constant | ×1 | ×2 | Keep its value stable: every factory event of the tab reads it. | `src/frontend/features/pi/factoryView.tsx:29` |
+| [`useIsAgentTextShown`](#interface-useIsAgentTextShown) | function | ×1 | ×1 | Whether the tab shows the agent's text. While `active` and the tab in front, Alt+V toggles it from anywhere but a… | `src/frontend/features/pi/factoryView.tsx:51-64` |
+| [`FACTORY_VIEW_STORAGE_KEY`](#interface-FACTORY_VIEW_STORAGE_KEY) | constant | ×0 | ×0 | Followed by the tab's id. | `src/frontend/features/pi/factoryView.tsx:19` |
 
 <a id="interface-FactoryEvent"></a>
 
-**`FactoryEvent`** · `src/frontend/features/pi/factoryView.tsx:70-95` · function · ×2 files · ×2 uses
+**`FactoryEvent`** · `src/frontend/features/pi/factoryView.tsx:72-97` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FactoryEvent({ card, text }: FactoryEventProps)
@@ -69,7 +70,7 @@ export function FactoryEvent({ card, text }: FactoryEventProps)
 
 <a id="interface-FactoryView"></a>
 
-**`FactoryView`** · `src/frontend/features/pi/factoryView.tsx:20-23` · interface · ×1 files · ×1 uses
+**`FactoryView`** · `src/frontend/features/pi/factoryView.tsx:21-24` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface FactoryView
@@ -77,7 +78,7 @@ export interface FactoryView
 
 <a id="interface-FactoryViewProvider"></a>
 
-**`FactoryViewProvider`** · `src/frontend/features/pi/factoryView.tsx:28` · constant · ×1 files · ×2 uses
+**`FactoryViewProvider`** · `src/frontend/features/pi/factoryView.tsx:29` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const FactoryViewProvider
@@ -87,17 +88,17 @@ Keep its value stable: every factory event of the tab reads it.
 
 <a id="interface-useIsAgentTextShown"></a>
 
-**`useIsAgentTextShown`** · `src/frontend/features/pi/factoryView.tsx:50-62` · function · ×1 files · ×1 uses
+**`useIsAgentTextShown`** · `src/frontend/features/pi/factoryView.tsx:51-64` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useIsAgentTextShown(tabId: string | null, active: boolean): boolean
 ```
 
-Whether the tab shows the agent's text. While `active`, Alt+V toggles it from anywhere but a terminal.
+Whether the tab shows the agent's text. While `active` and the tab in front, Alt+V toggles it from anywhere but a terminal.
 
 <a id="interface-FACTORY_VIEW_STORAGE_KEY"></a>
 
-**`FACTORY_VIEW_STORAGE_KEY`** · `src/frontend/features/pi/factoryView.tsx:18` · constant · ×0 files · ×0 uses
+**`FACTORY_VIEW_STORAGE_KEY`** · `src/frontend/features/pi/factoryView.tsx:19` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const FACTORY_VIEW_STORAGE_KEY

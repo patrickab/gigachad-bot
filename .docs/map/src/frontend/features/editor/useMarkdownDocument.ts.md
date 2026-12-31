@@ -8,7 +8,7 @@ One Markdown file on disk, edited in its rendered page or as text. Both save by 
 
 ## Imports
 
-- [`src/frontend/features/editor/ReplacedTexts.tsx`](ReplacedTexts.tsx.md)
+- [`src/frontend/components/ui/ReplacedTexts.tsx`](../../components/ui/ReplacedTexts.tsx.md)
 - [`src/frontend/features/editor/usePreviewEdits.ts`](usePreviewEdits.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)

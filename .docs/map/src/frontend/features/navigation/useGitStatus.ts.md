@@ -4,7 +4,7 @@ Tells the sidebar which files in mounted folders have uncommitted git changes, a
 
 Consumes:
 - The backend's list of changed files per root (without line counts), with paths relative to that root
-- The file watch's notices of a changed git checkout
+- The file watch's notices of a changed git checkout, and of checkouts the server does not watch
 
 Provides:
 - A lookup by absolute path: the change status of a file, `dirty` for a folder above a changed one, undefined when clean
@@ -15,9 +15,11 @@ Invariants:
 
 State:
 - The last read marks per root, in memory
+- Which roots are unwatched or failed to read, for as long as the watch of one set of roots lasts
 
 Facts:
-- Reads happen when the sidebar opens, when the roots change, when the window regains focus (all roots) and when a root's checkout changes on disk (that root), never on a timer
+- All roots are read when the hook starts, when the roots change and when the page shows again, a root alone when its checkout changes on disk, never on a timer
+- The window regaining focus reads only the roots the server does not watch and those whose last read failed
 - Nothing is read while the page is hidden
 - A root that is no git repository or cannot be read has no marks and raises no error
 - The root folder itself is never marked, only folders below it
@@ -40,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useGitStatus`](#interface-useGitStatus) | function | ×1 | ×1 | The mark of a file or folder under the `roots` (absolute paths), undefined when clean. A folder holding changes is… | `src/frontend/features/navigation/useGitStatus.ts:32-64` |
+| [`useGitStatus`](#interface-useGitStatus) | function | ×1 | ×1 | The mark of a file or folder under the `roots` (absolute paths), undefined when clean. A folder holding changes is… | `src/frontend/features/navigation/useGitStatus.ts:31-68` |
 | [`GitMark`](#interface-GitMark) | type | ×0 | ×0 |  | `src/frontend/features/navigation/useGitStatus.ts:9` |
 
 <a id="interface-useGitStatus"></a>
 
-**`useGitStatus`** · `src/frontend/features/navigation/useGitStatus.ts:32-64` · function · ×1 files · ×1 uses
+**`useGitStatus`** · `src/frontend/features/navigation/useGitStatus.ts:31-68` · function · ×1 files · ×1 uses
 
 ```ts
 export function useGitStatus(roots: readonly string[]): (path: string) => GitMark | undefined
@@ -54,6 +56,7 @@ export function useGitStatus(roots: readonly string[]): (path: string) => GitMar
 The mark of a file or folder under the `roots` (absolute paths), undefined when clean. A folder holding changes is "dirty".
 
 - Follows changes on disk while the page is visible
+- The window's focus reads only the roots that the server does not watch or whose last read failed
 - A root that is no git repository or cannot be read has no marks
 
 <a id="interface-GitMark"></a>

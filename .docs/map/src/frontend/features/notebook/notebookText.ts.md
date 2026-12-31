@@ -39,7 +39,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`applyNotebookText`](#interface-applyNotebookText) | function | ×1 | ×1 | Make `model` hold the cells of `text`, in its order. A cell that stays, moves or is edited keeps its id, metadata and… | `src/frontend/features/notebook/notebookText.ts:195-214` |
+| [`applyNotebookText`](#interface-applyNotebookText) | function | ×1 | ×1 | Make `model` hold the cells of `text`, in its order. A cell that stays, moves or is edited keeps its id, metadata and… | `src/frontend/features/notebook/notebookText.ts:175-194` |
 | [`cellAtLine`](#interface-cellAtLine) | function | ×1 | ×1 | Index of the cell of `text` that holds the 1-based `line` (its marker or body), 0 before the first marker, null when… | `src/frontend/features/notebook/notebookText.ts:82-88` |
 | [`modelText`](#interface-modelText) | function | ×1 | ×5 |  | `src/frontend/features/notebook/notebookText.ts:39-41` |
 | [`TextCell`](#interface-TextCell) | interface | ×0 | ×0 |  | `src/frontend/features/notebook/notebookText.ts:9-12` |
@@ -48,7 +48,7 @@ Facts:
 
 <a id="interface-applyNotebookText"></a>
 
-**`applyNotebookText`** · `src/frontend/features/notebook/notebookText.ts:195-214` · function · ×1 files · ×1 uses
+**`applyNotebookText`** · `src/frontend/features/notebook/notebookText.ts:175-194` · function · ×1 files · ×1 uses
 
 ```ts
 export function applyNotebookText(model: SharedNotebookLike, text: string): void

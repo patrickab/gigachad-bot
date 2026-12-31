@@ -27,6 +27,7 @@ State:
 - Per connection: the Neovim process, the browser questions still unanswered and a queue of outgoing notices.
 
 Facts:
+- The browser connects before it has read the file, so the socket can close before the `open` frame; that ends quietly, without a process.
 - Disconnecting discards unsaved edits.
 - Notices go through one queue because one task per frame could reorder them.
 - Input already flows while the session connects, so a prompt from the user's config at startup can be answered.
@@ -71,7 +72,7 @@ Facts:
 | [`WriteMessage`](#interface-WriteMessage) | class | ×0 | ×0 | Save the buffer of *path* like `:w` when it has unsaved edits, answered by `written`. | `src/backend/routes/neovim.py:105-109` |
 | [`disk_file`](#interface-disk_file) | function | ×0 | ×0 | The readable file of the document *path*, None for a logical key and a path outside the file roots. | `src/backend/routes/neovim.py:207-214` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/neovim.py:39` |
-| [`neovim_session`](#interface-neovim_session) | function | ×0 | ×0 |  | `src/backend/routes/neovim.py:417-453` |
+| [`neovim_session`](#interface-neovim_session) | function | ×0 | ×0 |  | `src/backend/routes/neovim.py:417-455` |
 | [`notebook_buffer`](#interface-notebook_buffer) | function | ×0 | ×0 | The resolved name for the notebook text *path*, None unless a readable notebook lies beside it. | `src/backend/routes/neovim.py:217-223` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/neovim.py:41` |
 | [`working_directory`](#interface-working_directory) | function | ×0 | ×0 | The mounted root that holds the document *path*, else the home directory. | `src/backend/routes/neovim.py:199-204` |
@@ -240,7 +241,7 @@ log
 
 <a id="interface-neovim_session"></a>
 
-**`neovim_session`** · `src/backend/routes/neovim.py:417-453` · function · ×0 files · ×0 uses
+**`neovim_session`** · `src/backend/routes/neovim.py:417-455` · function · ×0 files · ×0 uses
 
 ```python
 async def neovim_session(

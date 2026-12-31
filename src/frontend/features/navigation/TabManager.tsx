@@ -8,7 +8,7 @@ import { isEditableTarget } from "@/lib/utils"
 import { PICKER_PANEL_RADIUS_PX } from "@/components/ui/CommandPicker"
 import { returnClosedView } from "@/components/ui/snap-view/openViews"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
-import { piThreadOf, ChromeTabContext, ShowTabContext, TabActivityContext, TabContext, TabPeekContext, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { piThreadOf, ChromeTabContext, ShowTabContext, TabActivityContext, TabPeekContext, TabProvider, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useStore } from "@/hooks/useStore"
@@ -168,8 +168,7 @@ function TabScope({ tab, isActive, updateTab, replaceItem, children }: {
 }) {
   // One stable set: consumers list the actions as effect dependencies
   const [actions] = useState(() => tabActions(tab.id, updateTab, replaceItem))
-  const value = useMemo<TabContextValue>(() => ({ tab, isActive, ...actions }), [tab, isActive, actions])
-  return <TabContext.Provider value={value}>{children}</TabContext.Provider>
+  return <TabProvider tab={tab} isActive={isActive} actions={actions}>{children}</TabProvider>
 }
 
 /** Provides the tab in front, whichever it is, to the app's chrome. */

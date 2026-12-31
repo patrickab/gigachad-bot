@@ -8,6 +8,7 @@ It prepares the document as the desktop workbench does. Changes made elsewhere, 
 Consumes:
 - The backend's preparation of a listed document, which yields its path on disk
 - The LaTeX project of the file and the shared build hook, which rebuilds on changes in the project folder
+- The file tree of the mounted folders, for the LaTeX source files of a project
 - The phone's source editor, which saves the file and keeps unsaved edits
 
 Provides:
@@ -22,6 +23,8 @@ Facts:
 - The Markdown view must not be remounted on a file change: it follows the file itself, and a remount would send the reader to the top
 - A failed build keeps showing the newest PDF on disk, with the build's errors above it
 - A LaTeX project without a root file shows a notice; no root can be chosen here
+- The source list asks for a tree with only the project folder listed completely, since listing every mounted file takes seconds; nested mounts list a file more than once, so paths are deduplicated
+- For a listed LaTeX document the PDF viewer is preloaded before prepare and build, so the built PDF does not wait for its code
 
 ## Directory
 
@@ -29,6 +32,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/LazyPdfViewer.tsx`](../../../components/content/LazyPdfViewer.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../MobileScreen.tsx.md)
 - [`src/frontend/features/mobile/files/SourceEditor.tsx`](../files/SourceEditor.tsx.md)
@@ -39,6 +43,7 @@ Facts:
 - [`src/frontend/hooks/useLatexBuild.ts`](../../../hooks/useLatexBuild.ts.md)
 - [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
 - [`src/frontend/lib/domain/latex.ts`](../../../lib/domain/latex.ts.md)
 - [`src/frontend/lib/domain/workbench.ts`](../../../lib/domain/workbench.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
@@ -53,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentScreen`](#interface-DocumentScreen) | function | ×1 | ×1 | `listedPath` is a stored key or a disk path. | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:36-105` |
+| [`DocumentScreen`](#interface-DocumentScreen) | function | ×1 | ×1 | `listedPath` is a stored key or a disk path. | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:45-117` |
 
 <a id="interface-DocumentScreen"></a>
 
-**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:36-105` · function · ×1 files · ×1 uses
+**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:45-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DocumentScreen({ listedPath }: { listedPath: string })

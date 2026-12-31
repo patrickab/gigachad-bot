@@ -15,14 +15,18 @@ Provides:
 Invariants:
 - The service's own Pi processes never count: they are recognised as its descendants
 - A session whose file does not exist is held by nobody
+- The process list is read without blocking the event loop, which streams every session's events
 
 Facts:
 - It is a heuristic: a terminal Pi whose command line names no session counts only for sessions of its working folder, and only once the file was written from outside after that Pi started
 - A Pi whose command line names a session holds only the sessions that name fits, no others in the same folder; a partial id fits every session whose id starts with it
-- A Pi in RPC mode that names no session holds only sessions of its working folder created up to 30 seconds after its start, and none when run with `--no-session`
+- A Pi in RPC mode that names no session holds only sessions of its working folder created up to 30 seconds after its start
+- A Pi run with `--no-session` holds none
+- A process counts as Pi when its command line starts with the service's Pi command or its program is named `pi`
 - Start times are derived from the uptime, so a changed wall clock shifts them; one second of tolerance is allowed
 - Processes that vanish or cannot be read are skipped, so another user's Pi is not seen
-- The check runs before every session write on the loop that streams every session's events: of most processes only `cmdline` is read, the reads are synchronous to cost less CPU, and they yield between batches
+- Of a process that is no Pi and no ancestor of one only `cmdline` is read; 100 processes are read at a time to bound the open files
+- The reads are asynchronous on purpose: the kernel holds back a read of `/proc/<pid>/cmdline` while that process dumps core (skills/analyze-performance/open-measurements.md)
 
 ## Directory
 
@@ -36,17 +40,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PROCESS_DIRECTORY`](#interface-PROCESS_DIRECTORY) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:34` |
-| [`SessionFacts`](#interface-SessionFacts) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:22-30` |
-| [`listProcesses`](#interface-listProcesses) | function | ×1 | ×1 | The running Pi processes and their ancestors. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:124-146` |
-| [`outsideWriterOf`](#interface-outsideWriterOf) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:60-74` |
-| [`ProcessEntry`](#interface-ProcessEntry) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:13-20` |
-| [`ServiceIdentity`](#interface-ServiceIdentity) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:32` |
-| [`piArgumentsOf`](#interface-piArgumentsOf) | function | ×0 | ×0 | Pi's own arguments, `null` when `argv` runs no Pi. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:53-58` |
+| [`PROCESS_DIRECTORY`](#interface-PROCESS_DIRECTORY) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:32` |
+| [`SessionFacts`](#interface-SessionFacts) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:20-28` |
+| [`listProcesses`](#interface-listProcesses) | function | ×1 | ×1 | The running Pi processes and their ancestors. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:119-139` |
+| [`outsideWriterOf`](#interface-outsideWriterOf) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:55-69` |
+| [`ProcessEntry`](#interface-ProcessEntry) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:11-18` |
+| [`ServiceIdentity`](#interface-ServiceIdentity) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:30` |
+| [`piArgumentsOf`](#interface-piArgumentsOf) | function | ×0 | ×0 | Pi's own arguments, `null` when `argv` runs no Pi. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:48-53` |
 
 <a id="interface-PROCESS_DIRECTORY"></a>
 
-**`PROCESS_DIRECTORY`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:34` · constant · ×1 files · ×1 uses
+**`PROCESS_DIRECTORY`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:32` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PROCESS_DIRECTORY
@@ -54,7 +58,7 @@ export const PROCESS_DIRECTORY
 
 <a id="interface-SessionFacts"></a>
 
-**`SessionFacts`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:22-30` · type · ×1 files · ×1 uses
+**`SessionFacts`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:20-28` · type · ×1 files · ×1 uses
 
 ```ts
 export type SessionFacts
@@ -62,7 +66,7 @@ export type SessionFacts
 
 <a id="interface-listProcesses"></a>
 
-**`listProcesses`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:124-146` · function · ×1 files · ×1 uses
+**`listProcesses`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:119-139` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listProcesses(
@@ -75,7 +79,7 @@ The running Pi processes and their ancestors.
 
 <a id="interface-outsideWriterOf"></a>
 
-**`outsideWriterOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:60-74` · function · ×1 files · ×1 uses
+**`outsideWriterOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:55-69` · function · ×1 files · ×1 uses
 
 ```ts
 export function outsideWriterOf(
@@ -87,7 +91,7 @@ export function outsideWriterOf(
 
 <a id="interface-ProcessEntry"></a>
 
-**`ProcessEntry`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:13-20` · type · ×0 files · ×0 uses
+**`ProcessEntry`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:11-18` · type · ×0 files · ×0 uses
 
 ```ts
 export type ProcessEntry
@@ -95,7 +99,7 @@ export type ProcessEntry
 
 <a id="interface-ServiceIdentity"></a>
 
-**`ServiceIdentity`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:32` · type · ×0 files · ×0 uses
+**`ServiceIdentity`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:30` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServiceIdentity
@@ -103,7 +107,7 @@ export type ServiceIdentity
 
 <a id="interface-piArgumentsOf"></a>
 
-**`piArgumentsOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:53-58` · function · ×0 files · ×0 uses
+**`piArgumentsOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:48-53` · function · ×0 files · ×0 uses
 
 ```ts
 export function piArgumentsOf(argv: readonly string[], piCommand: readonly string[]): string[] | null

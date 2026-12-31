@@ -13,6 +13,7 @@ Provides:
 - A data layer (`lib/client`) that app code reaches only through its entry and that stays free of React and browser globals, its tests excepted
 - Tauri reachable only from `lib/platform`, except in scripts written as text, which lint does not see: the inline theme script of `app/layout.tsx` reads Tauri's global; Jupyter libraries only from `features/notebook`
 - Panels loaded on demand cannot be imported statically; type imports, tests, the panels themselves and `features/factory/TaskView.tsx` may
+- An accessibility check that refuses a control without a name outside tests, because screen readers and the agents' browser tool find a button by its name only; it misses some icon buttons
 
 Invariants:
 - Imports between the frontend's folders are forbidden unless a policy allows them
@@ -35,8 +36,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:88-235` |
+| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:88-236` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/eslint.config.mjs:88-235` · unknown · ×0 files · ×0 uses
+**`default`** · `src/frontend/eslint.config.mjs:88-236` · unknown · ×0 files · ×0 uses

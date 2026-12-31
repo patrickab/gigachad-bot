@@ -7,6 +7,7 @@ import { GitBranch } from "lucide-react"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useMarkTabActivity } from "@/contexts/TabContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
+import { ReadsAfterFirstPaint } from "@/contexts/FirstPaintContext"
 import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer"
 import { CommandPicker } from "@/components/ui/CommandPicker"
 import { useLoaded } from "@/hooks/useLoaded"
@@ -137,15 +138,16 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carrie
 
   if (threadId) {
     return (
-      <ThreadTab
-        key={threadId}
-        threadId={threadId}
-        repo={repo}
-        slots={slots}
-        modelProps={modelProps}
-        firstSubmit={started?.threadId === threadId ? started.submit : null}
-        onFirstSubmitted={clearFirstSubmit}
-      />
+      <ReadsAfterFirstPaint key={threadId}>
+        <ThreadTab
+          threadId={threadId}
+          repo={repo}
+          slots={slots}
+          modelProps={modelProps}
+          firstSubmit={started?.threadId === threadId ? started.submit : null}
+          onFirstSubmitted={clearFirstSubmit}
+        />
+      </ReadsAfterFirstPaint>
     )
   }
   if (sessionId) return <LegacySessionTab sessionId={sessionId} topBar={<PiTopBar slots={slots} header={null} modelProps={modelProps} />} onOpened={openThread} />
@@ -299,15 +301,17 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
   const start = async (submit: PiSubmit): Promise<SendOutcome> => {
     // Before the first wait: a second message sent meanwhile would start a second thread
     setStarting(true)
-    // Asked before anything is timed or marked: the answer may take the user minutes
     const known = branches === undefined ? await fetchThreadBranches(repo).catch(() => null) : branches
     // A picked branch has a setup of its own
-    const answer = known?.no_worktree === "unconfigured" && pickedBranch === null ? await setup.ask() : "later"
+    const isQuestionShown = known?.no_worktree === "unconfigured" && pickedBranch === null && !setup.isPutOff()
+    const answer = isQuestionShown ? await setup.ask() : "later"
     if (answer === "cancelled") {
       setStarting(false)
       cancelInteraction("send")
       return "refused"
     }
+    // The answer may take the user minutes: the composer's `send` starts over, before `new_session` so that the creation keeps that trace
+    if (isQuestionShown && submit.action.kind === "prompt") startInteraction("send")
     startInteraction("new_session")
     // Only the last used model depends on what the defaults set
     const needsDefaults = !threadDefaults && !pickedModel && lastUsedModel !== null

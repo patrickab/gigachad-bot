@@ -94,7 +94,7 @@ Facts:
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`unreachable`](#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:86-91` |
 | [`AnswerModel`](#interface-AnswerModel) | class | ×2 | ×36 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:39-48` |
-| [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/foundation/upstream.py:18` |
+| [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×8 |  | `src/lib/foundation/upstream.py:18` |
 | [`upstream_url`](#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:63-65` |
 | [`HOP_BY_HOP_HEADERS`](#interface-HOP_BY_HOP_HEADERS) | constant | ×0 | ×0 |  | `src/lib/foundation/upstream.py:15-17` |
 | [`MAX_NAMED_FAULTS`](#interface-MAX_NAMED_FAULTS) | constant | ×0 | ×0 |  | `src/lib/foundation/upstream.py:19` |
@@ -212,7 +212,7 @@ An answer in camelCase that is written in snake_case: it reads both names and ig
 
 <a id="interface-TIMEOUT_SECONDS"></a>
 
-**`TIMEOUT_SECONDS`** · `src/lib/foundation/upstream.py:18` · constant · ×2 files · ×7 uses
+**`TIMEOUT_SECONDS`** · `src/lib/foundation/upstream.py:18` · constant · ×2 files · ×8 uses
 
 ```python
 TIMEOUT_SECONDS

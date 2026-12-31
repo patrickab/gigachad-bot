@@ -20,14 +20,23 @@ from backend.identity import get_request_identity
 from backend.routes import thread_workspace, threads
 from lib.factory_client import factory_changes, factory_cli, factory_workspaces
 from lib.factory_client.factory_cli import FactoryCallError
+from lib.factory_client.factory_workspaces import WorkspaceReview
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import workspace_preview
 from lib.previews.preview_runtime import PreviewError
 from lib.previews.workspace_preview import WorkspacePreview
-from lib.threads import engine, thread_sends, thread_workspaces, workspace_follow_up_store, workspace_follow_ups
+from lib.threads import (
+    engine,
+    thread_sends,
+    thread_workspaces,
+    workspace_follow_up_store,
+    workspace_follow_ups,
+    workspace_reviews,
+)
 from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_ui_parts import ThreadUiParts
+from lib.threads.workspace_reviews import FixReport, NoReviewToAnswer
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.factory_workspaces import workspace_answer
 from tests.support.git import git
@@ -206,7 +215,7 @@ class FakeEngine:
         self.asked_keys.append(message_key)
         return "turn" if message_key in self.sent_keys else None
 
-    async def inject(self, thread_id, text, summary, outcome="info") -> str:
+    async def inject(self, thread_id, text, summary, outcome="info", *, key: str | None = None) -> str:
         if self.inject_failure is not None:
             raise self.inject_failure
         self.injected.append(text)
@@ -333,6 +342,56 @@ def test_a_worktree_start_runs_the_thread_in_the_workspace_folder_with_its_conte
     assert not Path(context_file).is_relative_to(worktree)
     assert factory.calls[0] == ("workspaces.open", {"repo": str(repo), "title": "work", "owner": str(user)})
     assert client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["id"] == WORKSPACE_ID
+
+
+def _changes(client, versions: dict[str, str | None]) -> dict[str, Any]:
+    response = client.post("/api/threads/workspaces", json={"versions": versions})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_shared_read_answers_only_states_that_differ_from_the_held_ones(client, folders, factory, pool, user):
+    thread_id = _start(client, folders)
+    ThreadOwners(pool, user).register("plain")
+    first = _changes(client, {thread_id: None, "plain": None})["changed"]
+    held = {each: change["version"] for each, change in first.items()}
+    assert first[thread_id]["state"] == client.get(f"/api/threads/{thread_id}/workspace").json()
+    assert first["plain"]["state"] == {"workspace": None, "preview": None}
+
+    assert _changes(client, held) == {"changed": {}, "failed": {}, "late": []}
+
+    factory.view["branch"] = "ws/renamed"
+    second = _changes(client, held)["changed"]
+    assert second.keys() == {thread_id}
+    assert second[thread_id]["state"]["workspace"]["branch"] == "ws/renamed"
+
+
+@pytest.mark.parametrize(
+    ("failure", "entry"),
+    [
+        pytest.param(FactoryCallError("failed", "no answer"), {"failed": {"broken": "no answer"}, "late": []}, id="refusal"),
+        pytest.param(RuntimeError("a fault"), {"failed": {"broken": "a fault"}, "late": []}, id="unexpected"),
+        pytest.param(None, {"failed": {}, "late": ["broken"]}, id="hanging"),
+    ],
+)
+def test_a_thread_that_fails_or_hangs_in_the_shared_read_leaves_the_others(client, folders, pool, user, monkeypatch, failure, entry):
+    thread_id = _start(client, folders)
+    ThreadOwners(pool, user).register("broken")
+    read = thread_workspaces.reconciled_workspace_of
+
+    async def read_or_fail(pool, each: str) -> Any:
+        if each != "broken":
+            return await read(pool, each)
+        if failure is None:
+            await asyncio.Event().wait()
+        raise failure
+
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", read_or_fail)
+
+    answer = _changes(client, {"broken": None, thread_id: None})
+
+    assert answer.pop("changed").keys() == {thread_id}
+    assert answer == entry
 
 
 def test_the_state_tells_uncommitted_changes_as_they_come_and_go(client, folders):
@@ -605,6 +664,30 @@ def test_no_sync_while_the_thread_runs(client, folders, fake_engine, factory):
     assert response.status_code == 204
     assert "workspaces.sync" not in factory.actions()
     assert fake_engine.sent == ["steer"]
+
+
+def test_answers_given_after_a_reopening_are_stored_with_the_review_they_belong_to(client, folders, factory, pool):
+    thread_id, other_thread_id = _start(client, folders), _start(client, folders)
+    finding = {"id": "f1", "severity": "medium", "file": "a.py", "line": 1, "claim": "Wrong", "failing_scenario": None, "fix": None}
+    review = WorkspaceReview.model_validate({"state": "done", "verdict": "changes", "findings": [finding], "has_brief": True})
+    answer = {"finding": "f1", "answer": "fixed", "reason": "Done"}
+    report = FixReport.model_validate({"summary": "Fixed it.", "findings": [answer]})
+    workspace_reviews.record_start(pool, "ws-of-another", other_thread_id)
+    workspace_reviews.record_end(pool, "ws-of-another", review)
+    with pytest.raises(NoReviewToAnswer):
+        asyncio.run(thread_workspaces.report_fixes(pool, thread_id, report))
+    workspace_reviews.record_start(pool, WORKSPACE_ID, thread_id)
+    workspace_reviews.record_end(pool, WORKSPACE_ID, review)
+    factory.end("released")
+    assert _send(client, thread_id, "go on").status_code == 204
+    assert factory.view["id"] != WORKSPACE_ID
+
+    asyncio.run(thread_workspaces.report_fixes(pool, thread_id, report))
+
+    [settled] = workspace_reviews.findings_to_settle(pool, WORKSPACE_ID)
+    assert (settled.answer, settled.reason) == ("fixed", "Done")
+    with pytest.raises(NoReviewToAnswer):
+        asyncio.run(thread_workspaces.report_fixes(pool, thread_id, report))
 
 
 @pytest.mark.parametrize("ended_state", ["landed", "released"])

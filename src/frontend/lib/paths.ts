@@ -30,6 +30,9 @@ export function appPath(path: string): string {
   return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`
 }
 
+/** pdf.js's worker, which next.config.mjs copies into public/. */
+export const PDF_WORKER_URL = appPath("/pdf.worker.min.mjs")
+
 /** The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. */
 export function sessionKey(name: string): string {
   const previewId = process.env.NEXT_PUBLIC_PREVIEW_ID

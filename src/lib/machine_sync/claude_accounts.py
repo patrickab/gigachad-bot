@@ -62,6 +62,9 @@ _LIMIT_RETRY_SECONDS = 60
 _LONGEST_REST = timedelta(hours=1)
 # Long enough to redeem a banked limit reset, which works only for the account in use
 _OWNERS_CHOICE_HOLDS = timedelta(minutes=15)
+# While the quota cannot be read: calls under way before a switch are refused later, which says nothing of the new account
+_SWITCH_SETTLES = timedelta(minutes=1)
+_GUESSED_REST = timedelta(minutes=5)
 _ASKED_POLL_SECONDS = 1
 # Many agents reach the limit at once: one look answers all refused before it, and that all is used up holds a little longer
 _LOOKS_APART = timedelta(seconds=5)
@@ -300,6 +303,8 @@ class LimitWatch:
         self._active: str | None = None
         self._active_chosen_at: datetime | None = None
         self._owners_choice_until: datetime | None = None
+        # Apart from `_rests_until`, since a guess must not count towards all accounts being used up
+        self._guessed_rests_until: dict[str, datetime] = {}
         # The accounts there were when all were found used up, and until when
         self._found: tuple[set[str | None], datetime] | None = None
 
@@ -316,7 +321,8 @@ class LimitWatch:
 
         Returns until when no account has room, None while one has or may have. An account someone else chose since the last
         look is kept for a while, used up or not. *is_asked*: a call was just refused, so a cached report is too old.
-        Raises `UsageUnavailable` when Anthropic does not tell the quota and nothing found before still holds.
+        Raises `UsageUnavailable` when Anthropic does not tell the quota and nothing found before still holds; an asked
+        look then takes the refusal as the sign that the account in use is used up, and may have switched.
         """
         # A switch renews the login it takes, and two hosts renewing one could end it
         may_switch = self.may_switch
@@ -324,6 +330,8 @@ class LimitWatch:
             used_up_until = self._leave_used_up(is_asked) if may_switch else self._ask_switching_host(is_asked)
         except provider_usage.UsageUnavailable:
             if self._found is None or self._found[0] != self._names() or self._found[1] <= datetime.now(UTC):
+                if may_switch:
+                    self._look_without_quota(is_asked)
                 raise
             return self._found[1]
         self._found = None if used_up_until is None else (self._names(), used_up_until)
@@ -355,25 +363,20 @@ class LimitWatch:
         is_used_up = provider_usage.used_up_until(CLAUDE, refresh=is_asked) is not None
         held = accounts(self._pool)
         now = datetime.now(UTC)
-        if held.active is not None:
-            chosen_at = active_chosen_at(self._pool)
-            if self._is_changed_by_owner(held.active, chosen_at):
-                self._owners_choice_until = now + _OWNERS_CHOICE_HOLDS
-            self._active, self._active_chosen_at = held.active, chosen_at
-            if not is_used_up:
-                self._rests_until.pop(held.active, None)
-                _note_limits(self._pool, held.active, rests_until=None)
         if held.active is None:
             return None
+        self._note_active(held.active, now)
+        if not is_used_up:
+            self._rests_until.pop(held.active, None)
+            _note_limits(self._pool, held.active, rests_until=None)
         has_session_window = _session_windows(self._pool)
-        rested = [name for name in held.others if self._rests_until.get(name, now) <= now]
-        # An account never used counts as one with a 5 h window: using it tells
-        candidates = sorted(rested, key=lambda name: not has_session_window.get(name, True))
-        if candidates and self._owners_choice_until is not None and now < self._owners_choice_until:
+        candidates = self._candidates(held.others, has_session_window, now)
+        if candidates and self._is_owners_choice_held(now):
             return None
         if not is_used_up:
             if not has_session_window.get(held.active, True):
-                self._return_to_session_window(held.active, [name for name in candidates if has_session_window.get(name)], now)
+                with_session_window = [name for name in candidates if has_session_window.get(name)]
+                self._return_to_session_window(held.active, self._without_guessed_rests(with_session_window, now), now)
             return None
         # The first answer may be up to a minute old
         used_up_until = provider_usage.used_up_until(CLAUDE, refresh=True)
@@ -387,6 +390,44 @@ class LimitWatch:
             # It may be used up too. Ends, since every account left this way rests
             return self._leave_used_up(is_asked=True)
         return min([used_up_until, *(self._rests_until[name] for name in held.others)])
+
+    def _look_without_quota(self, is_asked: bool) -> None:
+        """Notice an owner's choice and, if a call was refused, move Pi to the next account that may have room."""
+        held = accounts(self._pool)
+        now = datetime.now(UTC)
+        if held.active is None:
+            return
+        self._note_active(held.active, now)
+        is_settling = self._active_chosen_at is not None and now - self._active_chosen_at < _SWITCH_SETTLES
+        if not is_asked or is_settling or self._is_owners_choice_held(now):
+            return
+        candidates = self._candidates(held.others, _session_windows(self._pool), now)
+        chosen = self._switch_to_first(self._without_guessed_rests(candidates, now), held.active, now)
+        if chosen is None:
+            return
+        self._guessed_rests_until[held.active] = now + _GUESSED_REST
+        log.warning(
+            "A call on Claude account %s was refused and its quota could not be read, Pi now uses %s", held.active, chosen
+        )
+
+    def _note_active(self, active: str, now: datetime) -> None:
+        """Remember the account in use, and hold it for a while when the owner chose it since the last look."""
+        chosen_at = active_chosen_at(self._pool)
+        if self._is_changed_by_owner(active, chosen_at):
+            self._owners_choice_until = now + _OWNERS_CHOICE_HOLDS
+        self._active, self._active_chosen_at = active, chosen_at
+
+    def _is_owners_choice_held(self, now: datetime) -> bool:
+        return self._owners_choice_until is not None and now < self._owners_choice_until
+
+    def _candidates(self, others: list[str], has_session_window: dict[str, bool], now: datetime) -> list[str]:
+        """Those of *others* that may have room, in the order to try them."""
+        rested = [name for name in others if self._rests_until.get(name, now) <= now]
+        # An account never used counts as one with a 5 h window: using it tells
+        return sorted(rested, key=lambda name: not has_session_window.get(name, True))
+
+    def _without_guessed_rests(self, names: list[str], now: datetime) -> list[str]:
+        return [name for name in names if self._guessed_rests_until.get(name, now) <= now]
 
     def _return_to_session_window(self, active: str, candidates: list[str], now: datetime) -> None:
         chosen = self._switch_to_first(candidates, active, now)

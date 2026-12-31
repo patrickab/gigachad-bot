@@ -28,17 +28,18 @@ Facts:
 ## Imported by
 
 - [`src/backend/jupyter_service.py`](../jupyter_service.py.md)
+- [`src/backend/routes/thread_workspace.py`](thread_workspace.py.md)
 - [`src/backend/server.py`](../server.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UPSTREAM_ERRORS`](#interface-UPSTREAM_ERRORS) | constant | ×2 | ×2 |  | `src/backend/routes/upstream.py:16-18` |
+| [`UPSTREAM_ERRORS`](#interface-UPSTREAM_ERRORS) | constant | ×3 | ×3 |  | `src/backend/routes/upstream.py:16-18` |
 
 <a id="interface-UPSTREAM_ERRORS"></a>
 
-**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:16-18` · constant · ×2 files · ×2 uses
+**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:16-18` · constant · ×3 files · ×3 uses
 
 ```python
 UPSTREAM_ERRORS

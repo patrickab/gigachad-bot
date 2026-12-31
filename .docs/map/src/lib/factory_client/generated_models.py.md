@@ -16,7 +16,7 @@ Invariants:
 
 Facts:
 - Many fields default to None because an older factory release leaves them out of its answer
-- `failing_scenario`, `is_settled` and `must_fix` carry explicit aliases that keep them in snake_case on the wire
+- `failing_scenario`, `is_settled`, `must_fix` and `with_brainstorm` carry explicit aliases that keep them in snake_case on the wire
 
 ## Directory
 
@@ -44,28 +44,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RecordedConflict`](#interface-RecordedConflict) | class | ×3 | ×5 |  | `src/lib/factory_client/generated_models.py:28-34` |
-| [`WorkspaceTargets`](#interface-WorkspaceTargets) | class | ×3 | ×5 | The branches a workspace can fork from and land on; `current` is the one it takes when none is named. | `src/lib/factory_client/generated_models.py:16-22` |
-| [`FindingAnswer`](#interface-FindingAnswer) | class | ×2 | ×5 |  | `src/lib/factory_client/generated_models.py:284-290` |
-| [`FindingRuling`](#interface-FindingRuling) | class | ×2 | ×2 |  | `src/lib/factory_client/generated_models.py:300-306` |
-| [`FindingToSettle`](#interface-FindingToSettle) | class | ×2 | ×5 | One earlier finding as a review is given it. | `src/lib/factory_client/generated_models.py:309-319` |
-| [`FindingTranslation`](#interface-FindingTranslation) | class | ×2 | ×6 |  | `src/lib/factory_client/generated_models.py:331-335` |
+| [`RecordedConflict`](#interface-RecordedConflict) | class | ×3 | ×6 |  | `src/lib/factory_client/generated_models.py:28-34` |
+| [`WorkspaceTargets`](#interface-WorkspaceTargets) | class | ×3 | ×6 | The branches a workspace can fork from and land on; `current` is the one it takes when none is named. | `src/lib/factory_client/generated_models.py:16-22` |
+| [`FindingAnswer`](#interface-FindingAnswer) | class | ×2 | ×5 |  | `src/lib/factory_client/generated_models.py:286-292` |
+| [`FindingRuling`](#interface-FindingRuling) | class | ×2 | ×2 |  | `src/lib/factory_client/generated_models.py:302-308` |
+| [`FindingToSettle`](#interface-FindingToSettle) | class | ×2 | ×5 | One earlier finding as a review is given it. | `src/lib/factory_client/generated_models.py:311-321` |
+| [`FindingTranslation`](#interface-FindingTranslation) | class | ×2 | ×6 |  | `src/lib/factory_client/generated_models.py:333-337` |
 | [`GateProgress`](#interface-GateProgress) | class | ×2 | ×3 | How far the gates of a landing or full run are. | `src/lib/factory_client/generated_models.py:191-206` |
-| [`RegisteredRepositories`](#interface-RegisteredRepositories) | class | ×2 | ×2 |  | `src/lib/factory_client/generated_models.py:209-211` |
+| [`RegisteredRepositories`](#interface-RegisteredRepositories) | class | ×2 | ×2 |  | `src/lib/factory_client/generated_models.py:209-213` |
 | [`Workspace`](#interface-Workspace) | class | ×2 | ×17 | A workspace as the factory reports it, without what only its other clients read. | `src/lib/factory_client/generated_models.py:148-171` |
 | [`WorkspaceBase`](#interface-WorkspaceBase) | class | ×2 | ×2 | What a workspace of the factory and one shown in the browser have in common. | `src/lib/factory_client/generated_models.py:126-145` |
-| [`DuePlans`](#interface-DuePlans) | class | ×1 | ×1 | The answer of `plans.start` when no plan is named. | `src/lib/factory_client/generated_models.py:221-224` |
+| [`DuePlans`](#interface-DuePlans) | class | ×1 | ×1 | The answer of `plans.start` when no plan is named. | `src/lib/factory_client/generated_models.py:223-226` |
 | [`EarlierFinding`](#interface-EarlierFinding) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:81-87` |
 | [`Finding`](#interface-Finding) | class | ×1 | ×1 | A review finding as the factory holds it. | `src/lib/factory_client/generated_models.py:61-78` |
-| [`ListedDecision`](#interface-ListedDecision) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:274-277` |
-| [`ListedDecisions`](#interface-ListedDecisions) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:280-281` |
-| [`ListedTasks`](#interface-ListedTasks) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:231-232` |
-| [`RemovedTask`](#interface-RemovedTask) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:258-260` |
-| [`Ruling`](#interface-Ruling) | class | ×1 | ×3 |  | `src/lib/factory_client/generated_models.py:293-297` |
+| [`ListedDecision`](#interface-ListedDecision) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:276-279` |
+| [`ListedDecisions`](#interface-ListedDecisions) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:282-283` |
+| [`ListedTasks`](#interface-ListedTasks) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:233-234` |
+| [`RemovedTask`](#interface-RemovedTask) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:260-262` |
+| [`Ruling`](#interface-Ruling) | class | ×1 | ×3 |  | `src/lib/factory_client/generated_models.py:295-299` |
 | [`Severity`](#interface-Severity) | constant | ×1 | ×5 |  | `src/lib/factory_client/generated_models.py:58` |
-| [`TaskDiffBase`](#interface-TaskDiffBase) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:253-255` |
-| [`TaskLocation`](#interface-TaskLocation) | class | ×1 | ×2 | Where a task's code is, of the answer of `tasks.get`. | `src/lib/factory_client/generated_models.py:240-250` |
-| [`TranslatedFinding`](#interface-TranslatedFinding) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:322-328` |
+| [`TaskDiffBase`](#interface-TaskDiffBase) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:255-257` |
+| [`TaskLocation`](#interface-TaskLocation) | class | ×1 | ×2 | Where a task's code is, of the answer of `tasks.get`. | `src/lib/factory_client/generated_models.py:242-252` |
+| [`TranslatedFinding`](#interface-TranslatedFinding) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:324-330` |
 | [`WorkspaceLandFailure`](#interface-WorkspaceLandFailure) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:44-48` |
 | [`WorkspaceLanded`](#interface-WorkspaceLanded) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:37-41` |
 | [`WorkspaceReviewDone`](#interface-WorkspaceReviewDone) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:90-103` |
@@ -73,18 +73,18 @@ Facts:
 | [`WorkspaceState`](#interface-WorkspaceState) | constant | ×1 | ×4 |  | `src/lib/factory_client/generated_models.py:25` |
 | [`WorkspaceSync`](#interface-WorkspaceSync) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:178-179` |
 | [`WorkspacesListAnswer`](#interface-WorkspacesListAnswer) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:174-175` |
-| [`DecisionCard`](#interface-DecisionCard) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:263-266` |
-| [`DecisionOnBehalf`](#interface-DecisionOnBehalf) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:269-271` |
-| [`DuePlan`](#interface-DuePlan) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:214-218` |
+| [`DecisionCard`](#interface-DecisionCard) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:265-268` |
+| [`DecisionOnBehalf`](#interface-DecisionOnBehalf) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:271-273` |
+| [`DuePlan`](#interface-DuePlan) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:216-220` |
 | [`GateTests`](#interface-GateTests) | class | ×0 | ×0 | What the running gate did of its tests. | `src/lib/factory_client/generated_models.py:182-188` |
-| [`ListedTask`](#interface-ListedTask) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:227-228` |
-| [`TaskBranchSettings`](#interface-TaskBranchSettings) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:235-237` |
+| [`ListedTask`](#interface-ListedTask) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:229-230` |
+| [`TaskBranchSettings`](#interface-TaskBranchSettings) | class | ×0 | ×0 |  | `src/lib/factory_client/generated_models.py:237-239` |
 | [`WorkspaceFixTask`](#interface-WorkspaceFixTask) | class | ×0 | ×0 | The factory task that repairs the target after a failed full run. | `src/lib/factory_client/generated_models.py:106-110` |
 | [`WorkspaceFullRun`](#interface-WorkspaceFullRun) | class | ×0 | ×0 | The full gates on the landed commit. | `src/lib/factory_client/generated_models.py:113-123` |
 
 <a id="interface-RecordedConflict"></a>
 
-**`RecordedConflict`** · `src/lib/factory_client/generated_models.py:28-34` · class · ×3 files · ×5 uses
+**`RecordedConflict`** · `src/lib/factory_client/generated_models.py:28-34` · class · ×3 files · ×6 uses
 
 ```python
 class RecordedConflict(AnswerModel)
@@ -92,7 +92,7 @@ class RecordedConflict(AnswerModel)
 
 <a id="interface-WorkspaceTargets"></a>
 
-**`WorkspaceTargets`** · `src/lib/factory_client/generated_models.py:16-22` · class · ×3 files · ×5 uses
+**`WorkspaceTargets`** · `src/lib/factory_client/generated_models.py:16-22` · class · ×3 files · ×6 uses
 
 ```python
 class WorkspaceTargets(AnswerModel)
@@ -102,7 +102,7 @@ The branches a workspace can fork from and land on; `current` is the one it take
 
 <a id="interface-FindingAnswer"></a>
 
-**`FindingAnswer`** · `src/lib/factory_client/generated_models.py:284-290` · class · ×2 files · ×5 uses
+**`FindingAnswer`** · `src/lib/factory_client/generated_models.py:286-292` · class · ×2 files · ×5 uses
 
 ```python
 class FindingAnswer(AnswerModel)
@@ -110,7 +110,7 @@ class FindingAnswer(AnswerModel)
 
 <a id="interface-FindingRuling"></a>
 
-**`FindingRuling`** · `src/lib/factory_client/generated_models.py:300-306` · class · ×2 files · ×2 uses
+**`FindingRuling`** · `src/lib/factory_client/generated_models.py:302-308` · class · ×2 files · ×2 uses
 
 ```python
 class FindingRuling(AnswerModel)
@@ -118,7 +118,7 @@ class FindingRuling(AnswerModel)
 
 <a id="interface-FindingToSettle"></a>
 
-**`FindingToSettle`** · `src/lib/factory_client/generated_models.py:309-319` · class · ×2 files · ×5 uses
+**`FindingToSettle`** · `src/lib/factory_client/generated_models.py:311-321` · class · ×2 files · ×5 uses
 
 ```python
 class FindingToSettle(AnswerModel)
@@ -128,7 +128,7 @@ One earlier finding as a review is given it.
 
 <a id="interface-FindingTranslation"></a>
 
-**`FindingTranslation`** · `src/lib/factory_client/generated_models.py:331-335` · class · ×2 files · ×6 uses
+**`FindingTranslation`** · `src/lib/factory_client/generated_models.py:333-337` · class · ×2 files · ×6 uses
 
 ```python
 class FindingTranslation(AnswerModel)
@@ -146,7 +146,7 @@ How far the gates of a landing or full run are.
 
 <a id="interface-RegisteredRepositories"></a>
 
-**`RegisteredRepositories`** · `src/lib/factory_client/generated_models.py:209-211` · class · ×2 files · ×2 uses
+**`RegisteredRepositories`** · `src/lib/factory_client/generated_models.py:209-213` · class · ×2 files · ×2 uses
 
 ```python
 class RegisteredRepositories(AnswerModel)
@@ -174,7 +174,7 @@ What a workspace of the factory and one shown in the browser have in common.
 
 <a id="interface-DuePlans"></a>
 
-**`DuePlans`** · `src/lib/factory_client/generated_models.py:221-224` · class · ×1 files · ×1 uses
+**`DuePlans`** · `src/lib/factory_client/generated_models.py:223-226` · class · ×1 files · ×1 uses
 
 ```python
 class DuePlans(AnswerModel)
@@ -202,7 +202,7 @@ A review finding as the factory holds it.
 
 <a id="interface-ListedDecision"></a>
 
-**`ListedDecision`** · `src/lib/factory_client/generated_models.py:274-277` · class · ×1 files · ×1 uses
+**`ListedDecision`** · `src/lib/factory_client/generated_models.py:276-279` · class · ×1 files · ×1 uses
 
 ```python
 class ListedDecision(AnswerModel)
@@ -210,7 +210,7 @@ class ListedDecision(AnswerModel)
 
 <a id="interface-ListedDecisions"></a>
 
-**`ListedDecisions`** · `src/lib/factory_client/generated_models.py:280-281` · class · ×1 files · ×1 uses
+**`ListedDecisions`** · `src/lib/factory_client/generated_models.py:282-283` · class · ×1 files · ×1 uses
 
 ```python
 class ListedDecisions(AnswerModel)
@@ -218,7 +218,7 @@ class ListedDecisions(AnswerModel)
 
 <a id="interface-ListedTasks"></a>
 
-**`ListedTasks`** · `src/lib/factory_client/generated_models.py:231-232` · class · ×1 files · ×1 uses
+**`ListedTasks`** · `src/lib/factory_client/generated_models.py:233-234` · class · ×1 files · ×1 uses
 
 ```python
 class ListedTasks(AnswerModel)
@@ -226,7 +226,7 @@ class ListedTasks(AnswerModel)
 
 <a id="interface-RemovedTask"></a>
 
-**`RemovedTask`** · `src/lib/factory_client/generated_models.py:258-260` · class · ×1 files · ×1 uses
+**`RemovedTask`** · `src/lib/factory_client/generated_models.py:260-262` · class · ×1 files · ×1 uses
 
 ```python
 class RemovedTask(AnswerModel)
@@ -234,7 +234,7 @@ class RemovedTask(AnswerModel)
 
 <a id="interface-Ruling"></a>
 
-**`Ruling`** · `src/lib/factory_client/generated_models.py:293-297` · class · ×1 files · ×3 uses
+**`Ruling`** · `src/lib/factory_client/generated_models.py:295-299` · class · ×1 files · ×3 uses
 
 ```python
 class Ruling(AnswerModel)
@@ -250,7 +250,7 @@ Severity
 
 <a id="interface-TaskDiffBase"></a>
 
-**`TaskDiffBase`** · `src/lib/factory_client/generated_models.py:253-255` · class · ×1 files · ×1 uses
+**`TaskDiffBase`** · `src/lib/factory_client/generated_models.py:255-257` · class · ×1 files · ×1 uses
 
 ```python
 class TaskDiffBase(AnswerModel)
@@ -258,7 +258,7 @@ class TaskDiffBase(AnswerModel)
 
 <a id="interface-TaskLocation"></a>
 
-**`TaskLocation`** · `src/lib/factory_client/generated_models.py:240-250` · class · ×1 files · ×2 uses
+**`TaskLocation`** · `src/lib/factory_client/generated_models.py:242-252` · class · ×1 files · ×2 uses
 
 ```python
 class TaskLocation(AnswerModel)
@@ -268,7 +268,7 @@ Where a task's code is, of the answer of `tasks.get`.
 
 <a id="interface-TranslatedFinding"></a>
 
-**`TranslatedFinding`** · `src/lib/factory_client/generated_models.py:322-328` · class · ×1 files · ×1 uses
+**`TranslatedFinding`** · `src/lib/factory_client/generated_models.py:324-330` · class · ×1 files · ×1 uses
 
 ```python
 class TranslatedFinding(AnswerModel)
@@ -332,7 +332,7 @@ class WorkspacesListAnswer(AnswerModel)
 
 <a id="interface-DecisionCard"></a>
 
-**`DecisionCard`** · `src/lib/factory_client/generated_models.py:263-266` · class · ×0 files · ×0 uses
+**`DecisionCard`** · `src/lib/factory_client/generated_models.py:265-268` · class · ×0 files · ×0 uses
 
 ```python
 class DecisionCard(AnswerModel)
@@ -340,7 +340,7 @@ class DecisionCard(AnswerModel)
 
 <a id="interface-DecisionOnBehalf"></a>
 
-**`DecisionOnBehalf`** · `src/lib/factory_client/generated_models.py:269-271` · class · ×0 files · ×0 uses
+**`DecisionOnBehalf`** · `src/lib/factory_client/generated_models.py:271-273` · class · ×0 files · ×0 uses
 
 ```python
 class DecisionOnBehalf(AnswerModel)
@@ -348,7 +348,7 @@ class DecisionOnBehalf(AnswerModel)
 
 <a id="interface-DuePlan"></a>
 
-**`DuePlan`** · `src/lib/factory_client/generated_models.py:214-218` · class · ×0 files · ×0 uses
+**`DuePlan`** · `src/lib/factory_client/generated_models.py:216-220` · class · ×0 files · ×0 uses
 
 ```python
 class DuePlan(AnswerModel)
@@ -366,7 +366,7 @@ What the running gate did of its tests.
 
 <a id="interface-ListedTask"></a>
 
-**`ListedTask`** · `src/lib/factory_client/generated_models.py:227-228` · class · ×0 files · ×0 uses
+**`ListedTask`** · `src/lib/factory_client/generated_models.py:229-230` · class · ×0 files · ×0 uses
 
 ```python
 class ListedTask(AnswerModel)
@@ -374,7 +374,7 @@ class ListedTask(AnswerModel)
 
 <a id="interface-TaskBranchSettings"></a>
 
-**`TaskBranchSettings`** · `src/lib/factory_client/generated_models.py:235-237` · class · ×0 files · ×0 uses
+**`TaskBranchSettings`** · `src/lib/factory_client/generated_models.py:237-239` · class · ×0 files · ×0 uses
 
 ```python
 class TaskBranchSettings(AnswerModel)

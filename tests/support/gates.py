@@ -50,6 +50,11 @@ if (!existsSync(marker)) {
 test("passes", () => {});
 """
 PASSING_BUN = 'import { test } from "bun:test";\ntest("runs", () => {});\n'
+# A fake `bun` that notes in the home's `events` which folder got how many workers.
+BUN_STUB = """
+for argument in "$@"; do [[ $argument != --parallel=* ]] || echo "${PWD##*/} ${argument#*=}" >>"$HOME/events"; done
+echo "Ran 1 test across 1 file."
+"""
 
 
 @pytest.fixture(scope="module", name="repository_copy")

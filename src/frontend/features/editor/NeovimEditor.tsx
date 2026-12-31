@@ -24,7 +24,8 @@ export interface NeovimDocument {
   /** Absolute for a file on disk, so Neovim starts in its mounted root. Another path under the same key renames the buffer. */
   path: string
   filename: string
-  content: string
+  /** Null while it is being read: the session connects meanwhile, and Neovim starts with the text. */
+  content: string | null
   base_content?: string
   /** The buffer holds a notebook as percent text and is never read from or written to disk. Shift+Enter and Ctrl+Enter run its cells. */
   notebook?: boolean
@@ -53,7 +54,7 @@ const NOTHING_UNSAVED: ReadonlyMap<string, string> = new Map()
  * - `saveUnsaved(path)` saves that buffer like `:w` and rejects with the reason when the text was not stored. Without a session there is nothing to save
  */
 export function useNeovimTerminal(document: NeovimDocument | null, save: (text: string, path: string, base: string) => Promise<string>, onQuit: (restart: () => void) => void, options: NeovimOptions = {}) {
-  const [terminal, setTerminal] = useState<TerminalHandle | null>(null)
+  const [display, setDisplay] = useState<NeovimDisplay | null>(null)
   const [status, setStatus] = useState<NeovimStatus>({ state: "running" })
   const [generation, setGeneration] = useState(0)
   const restart = useCallback(() => setGeneration((value) => value + 1), [])
@@ -78,14 +79,34 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
   useEffect(() => {
     const opened = readDocument()
     if (documentKey === null || !opened) return
-    const askKeymap = readOptions().askKeymap ?? false
     const shownPath = () => readOptions().shownPath?.() ?? readDocument()?.path ?? opened.path
     const session = createNeovimSession()
     sessionRef.current = session
     let openedDisplay: NeovimDisplay | null = null
     let isClosed = false
 
-    const start = async () => {
+    // Needs neither the terminal nor the text, so it does not wait for them
+    session.connect({
+      output: (bytes) => openedDisplay?.write(bytes),
+      save: (text, path, base) => saveText(text, path, base),
+      readClipboard: readClipboardForPaste,
+      yanked: (text) => { copyText(text).catch(() => {}) }, // No button to show a failure on
+      unsavedChanged: (path, text) => setUnsaved((current) => {
+        const next = new Map(current)
+        if (text === null) next.delete(path)
+        else next.set(path, text)
+        return next
+      }),
+      left: () => openedDisplay?.giveFocusBack(),
+      appEvent: (event) => dispatchNeovimEvent(readOptions().on ?? {}, event),
+      ended: (exitCode, closeCode) => {
+        setUnsaved(NOTHING_UNSAVED)
+        if (exitCode === 0) quit(restart)
+        else setStatus({ state: "stopped", message: stoppedMessage(exitCode, closeCode) })
+      },
+    })
+
+    const createDisplay = async () => {
       let libraries
       try {
         libraries = await loadTerminalLibraries()
@@ -96,7 +117,7 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
         return
       }
       if (isClosed) return
-      const display = createNeovimDisplay(libraries, {
+      openedDisplay = createNeovimDisplay(libraries, {
         isConnected: session.isOpen,
         hasCellKeys: opened.notebook ?? false,
         onInput: session.sendInput,
@@ -105,46 +126,36 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
         // The buffer is drawn, which is when an opened file counts as shown
         onRedrawn: () => interactionPainted("open_file", "shown", { key: shownPath() }),
       })
-      openedDisplay = display
-      storePastedImages(display.host, shownPath, {
+      storePastedImages(openedDisplay.host, shownPath, {
         onStored: (image) => session.send({ type: "insert_image", path: image.placeholder_path, reference: image.reference }),
         onFailed: (message) => session.send({ type: "message", text: message }),
       })
-      session.connect(() => ({ type: "open", path: opened.path, filename: opened.filename, content: opened.content, base_content: opened.base_content, notebook: opened.notebook, ...display.size(), ask_keymap: askKeymap }), {
-        output: display.write,
-        save: (text, path, base) => saveText(text, path, base),
-        readClipboard: readClipboardForPaste,
-        yanked: (text) => { copyText(text).catch(() => {}) }, // No button to show a failure on
-        unsavedChanged: (path, text) => setUnsaved((current) => {
-          const next = new Map(current)
-          if (text === null) next.delete(path)
-          else next.set(path, text)
-          return next
-        }),
-        left: display.giveFocusBack,
-        appEvent: (event) => dispatchNeovimEvent(readOptions().on ?? {}, event),
-        ended: (exitCode, closeCode) => {
-          setUnsaved(NOTHING_UNSAVED)
-          if (exitCode === 0) quit(restart)
-          else setStatus({ state: "stopped", message: stoppedMessage(exitCode, closeCode) })
-        },
-      })
-      setStatus({ state: "running" })
-      setTerminal(display.terminal)
+      setDisplay(openedDisplay)
     }
-    void start()
+    void createDisplay()
 
     return () => {
       isClosed = true
       sessionRef.current = null
       session.close()
       openedDisplay?.dispose()
-      setTerminal(null)
+      setDisplay(null)
+      setStatus({ state: "running" })
       setUnsaved(NOTHING_UNSAVED)
     }
   }, [documentKey, generation, restart])
 
-  return { terminal, status, restart, send, unsaved, saveUnsaved }
+  const isTextRead = document !== null && document.content !== null
+  // After the slot's effect has placed the terminal, so Neovim starts in its final size
+  useEffect(() => {
+    const opened = readDocument()
+    if (display === null || !isTextRead || !opened || opened.content === null) return
+    const { path, filename, content, base_content, notebook } = opened
+    const ask_keymap = readOptions().askKeymap ?? false
+    sessionRef.current?.open(() => ({ type: "open", path, filename, content, base_content, notebook, ...display.size(), ask_keymap }))
+  }, [display, isTextRead])
+
+  return { terminal: display?.terminal ?? null, status, restart, send, unsaved, saveUnsaved }
 }
 
 function stoppedMessage(exitCode: number | null, closeCode: number): string {

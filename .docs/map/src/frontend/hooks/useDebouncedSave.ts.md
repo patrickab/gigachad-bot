@@ -5,7 +5,7 @@ React hooks that delay an action until input goes quiet, and autosave a value on
 One hook debounces any action for sources that change outside React state. The other builds on it to autosave a React value after a pause and once more when the component unmounts.
 
 Provides:
-- The debounced call can be flushed or cancelled by its owner, and an optional maximum wait makes a never-quiet source still run
+- The debounced call can be flushed or cancelled by its owner and tells whether an action is waiting; an optional maximum wait makes a never-quiet source still run
 - Autosave writes the last value on unmount, so edits inside the debounce window are not lost
 
 Invariants:
@@ -29,25 +29,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDebouncedCall`](#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, at the latest `maxWaitMs` after the… | `src/frontend/hooks/useDebouncedSave.ts:12-38` |
-| [`useDebouncedSave`](#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount, null saves nothing. The returned… | `src/frontend/hooks/useDebouncedSave.ts:44-61` |
+| [`useDebouncedCall`](#interface-useDebouncedCall) | function | ×1 | ×1 | Run the latest scheduled action once `delayMs` passed without another `schedule`, at the latest `maxWaitMs` after the… | `src/frontend/hooks/useDebouncedSave.ts:12-40` |
+| [`useDebouncedSave`](#interface-useDebouncedSave) | function | ×1 | ×1 | Autosave `value` once it has been quiet for `delayMs`, and once more on unmount, null saves nothing. The returned… | `src/frontend/hooks/useDebouncedSave.ts:46-63` |
 
 <a id="interface-useDebouncedCall"></a>
 
-**`useDebouncedCall`** · `src/frontend/hooks/useDebouncedSave.ts:12-38` · function · ×1 files · ×1 uses
+**`useDebouncedCall`** · `src/frontend/hooks/useDebouncedSave.ts:12-40` · function · ×1 files · ×1 uses
 
 ```ts
-export function useDebouncedCall(delayMs: number, maxWaitMs?: number): { schedule: (action: () => void) => void; flush: () => void; cancel: () => void }
+export function useDebouncedCall(delayMs: number, maxWaitMs?: number): { schedule: (action: () => void) => void; flush: () => void; cancel: () => void; isPending: () => boolean }
 ```
 
 Run the latest scheduled action once `delayMs` passed without another `schedule`, at the latest `maxWaitMs` after the first one waiting.
 
-- `flush()` runs a pending action now, `cancel()` drops it
+- `flush()` runs a pending action now, `cancel()` drops it, `isPending()` tells whether one waits
 - A pending action still runs after unmount, unless the owner cancels or flushes it in its own cleanup
 
 <a id="interface-useDebouncedSave"></a>
 
-**`useDebouncedSave`** · `src/frontend/hooks/useDebouncedSave.ts:44-61` · function · ×1 files · ×1 uses
+**`useDebouncedSave`** · `src/frontend/hooks/useDebouncedSave.ts:46-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDebouncedSave<T>(value: T | null, save: (value: T, force: boolean) => void, delayMs: number): (force?: boolean) => void

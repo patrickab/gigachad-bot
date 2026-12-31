@@ -2,7 +2,7 @@
 
 Manual of harness-bridge: how apps run agents through it, configure roles, places and agents, and serve tools to them.
 
-The reference for anyone calling the package or changing its external API. It covers the adapter principle, role files, places (agent config layered from global, role, project, agent and thread), agents (who a thread is, as opposed to how a role runs it, and how one agent file is run alone), the library of installed agents, skills and connectors, login kinds, changing a running session's setup, sending a message at most once, asking an agent something outside its conversation, the Pi engine with its read-only sessions and limits, the tool server and the conformance suite (the tests every engine must pass). Message pools, through which agents message each other, have a document of their own that it links to.
+The reference for anyone calling the package or changing its external API. It covers the adapter principle, role files, places (agent config layered from global, role, project, agent and thread), agents (who a thread is, as opposed to how a role runs it, and how one agent file is run alone), the library of installed agents, skills and connectors, login kinds, changing a running session's setup, sending a message at most once, asking an agent something outside its conversation, the Pi engine with its read-only sessions and limits, the tool server, subagents (hidden sessions a session starts for one task each) and the conformance suite (the tests every engine must pass). Message pools, through which agents message each other, have a document of their own that it links to.
 
 Consumes:
 - The behaviour of the package's entries, which it describes by hand
@@ -27,7 +27,9 @@ Provides:
 - The systemd slice a session's Pi process can be put in, and its default
 - Who may start the Pi service: a consumer whose systemd unit ends its whole cgroup connects with `runningServiceOnly` and leaves the start to a long-lived process
 - How a consumer gets an engine apart from the user's Pi sessions (`sessionsDir`) and a service that ends with its process group (`ownService`)
-- That one Pi service serves a state dir until its shutdown is complete, and the limits of that: Linux only, one network namespace, a hanging shutdown blocks the state dir
+- That one Pi service serves a state dir until its shutdown is complete, and the limits of that: Linux only, one network namespace, a hanging shutdown, also on a disk that does not answer, blocks the state dir
+- What the Pi service keeps durable: events are delivered before they are stored, so a killed service may lose the last ones but never a turn's end, and a client may then see `turn.ended` twice
+- How a turn cut off by a crash ends, when it gets an `error` notice and what of the waiting messages is lost
 - When the service removes idle session event logs, after which an older session cursor is `cursor_expired`
 - What a read-only session needs on the machine (bubblewrap, GNU `env`, unprivileged user namespaces) and what its read-only mount does not cover
 - That `search` needs ripgrep (`rg`) on the service's PATH and rejects `unavailable` without it
@@ -43,6 +45,7 @@ Provides:
 - What `injectContext` with a `key` guarantees and what its caller does after a rejection: repeat the call with the same key
 - That a wake with a key can be repeated, and how a consumer whose tokens are bound to ids of its own has wakes reach the engine (`engineSessionOf`)
 - How a session the engine does not run reads pool messages from the event stream and confirms them
+- What subagents guarantee: who gets their reports and is woken, the limit per parent, what a restart and a deleted parent do
 
 Facts:
 - A project's place file counts only as committed on the default branch: uncommitted edits and other branches have no effect

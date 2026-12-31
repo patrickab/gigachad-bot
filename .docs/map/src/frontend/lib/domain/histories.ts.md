@@ -32,14 +32,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchMeta`](#interface-BranchMeta) | type | ×4 | ×8 | Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed. | `src/frontend/lib/domain/histories.ts:10` |
+| [`BranchMeta`](#interface-BranchMeta) | type | ×4 | ×9 | Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed. | `src/frontend/lib/domain/histories.ts:10` |
 | [`BranchChild`](#interface-BranchChild) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:12` |
 | [`ChatHistoriesResponse`](#interface-ChatHistoriesResponse) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:7` |
 | [`ChatHistory`](#interface-ChatHistory) | type | ×1 | ×2 | A saved chat as `GET /chat-histories/&lt;file>` returns it, with the revision it was read at. | `src/frontend/lib/domain/histories.ts:15` |
 
 <a id="interface-BranchMeta"></a>
 
-**`BranchMeta`** · `src/frontend/lib/domain/histories.ts:10` · type · ×4 files · ×8 uses
+**`BranchMeta`** · `src/frontend/lib/domain/histories.ts:10` · type · ×4 files · ×9 uses
 
 ```ts
 export type BranchMeta

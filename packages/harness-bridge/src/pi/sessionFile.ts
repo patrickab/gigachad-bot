@@ -1,7 +1,12 @@
 // Reads the content of a Pi session file: its header, its entries and the active branch. The types name only the
 // fields the engine reads.
+import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 import { EngineError, type Json } from "harness-bridge";
+import { NEWLINE } from "../files";
 import { isPlainObject, parsedJson } from "../values";
+
+/** Bytes parsed between two turns of the event loop: some tens of ms of work on a loaded machine. */
+const SLICE_BYTES = 2 * 1024 * 1024;
 
 export type PiSessionHeader = {
   type: "session";
@@ -114,9 +119,37 @@ export type PiSessionFile = { header: PiSessionHeader; entries: PiEntry[] };
 /** The header and the entries in file order, without broken lines; `invalid_input` for a file without a header. */
 export function parseSessionFile(content: string | Uint8Array): PiSessionFile {
   const lines = linesOf(content);
-  const header = parsedJson(lines[0] ?? "");
-  if (!isHeader(header)) throw new EngineError("invalid_input", "The session file has no valid Pi session header");
-  return { header, entries: entriesOf(lines) };
+  return { header: headerOf(lines[0] ?? ""), entries: entriesOf(lines) };
+}
+
+/**
+ * `parseSessionFile` with turns of the event loop between slices of the content and one before it answers.
+ * `finish` is applied to the header and each entry within their slice.
+ */
+export async function parseSessionFileInSlices(
+  content: Buffer,
+  finish: <Value>(value: Value) => Value,
+): Promise<PiSessionFile> {
+  const decoder = new TextDecoder();
+  let header: PiSessionHeader | undefined;
+  const entries: PiEntry[] = [];
+  let sliceBytes = 0;
+  for (const lineBytes of byteLinesOf(content)) {
+    const line = decoder.decode(lineBytes);
+    if (header === undefined) {
+      header = finish(headerOf(line));
+    } else {
+      const entry = parsedJson(line);
+      if (isEntry(entry)) entries.push(finish(entry));
+    }
+    sliceBytes += lineBytes.length;
+    if (sliceBytes >= SLICE_BYTES) {
+      await yieldToEventLoop();
+      sliceBytes = 0;
+    }
+  }
+  await yieldToEventLoop();
+  return { header: header!, entries };
 }
 
 /** The entries of a part of a session file, in file order. */
@@ -147,6 +180,22 @@ export function customMessageOf(entry: PiCustomMessageEntry): PiCustomMessage {
 function linesOf(content: string | Uint8Array): string[] {
   const text = typeof content === "string" ? content : new TextDecoder().decode(content);
   return text.split("\n");
+}
+
+/** The lines `linesOf` answers, undecoded and one at a time. */
+function* byteLinesOf(content: Buffer): Generator<Buffer> {
+  let start = 0;
+  for (let end = content.indexOf(NEWLINE); end !== -1; end = content.indexOf(NEWLINE, start)) {
+    yield content.subarray(start, end);
+    start = end + 1;
+  }
+  yield content.subarray(start);
+}
+
+function headerOf(line: string): PiSessionHeader {
+  const header = parsedJson(line);
+  if (!isHeader(header)) throw new EngineError("invalid_input", "The session file has no valid Pi session header");
+  return header;
 }
 
 function entriesOf(lines: readonly string[]): PiEntry[] {

@@ -4,8 +4,8 @@
 // - Works with AppShell, TabManager, TabContent and the sidebar
 // - The thread socket is stubbed too: the sidebar shows the connection state, so each of its changes commits it once more
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { useContext, useEffect } from "react"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { useCallback, useContext, useEffect } from "react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import { fakeTab } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
@@ -77,6 +77,20 @@ vi.mock("@/features/navigation/Sidebar", async (importOriginal) => {
       useMounted("Sidebar")
       useEffect(() => bump(renders, "branches"), [branches])
       return <Profiler id="Sidebar" onRender={() => bump(renders, "Sidebar")}><Sidebar {...props} /></Profiler>
+    },
+  }
+})
+// The real tree, the renders of its rows without children counted by row id
+vi.mock("@/components/ui/file-tree/FileTree", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/ui/file-tree/FileTree")>()
+  return {
+    ...actual,
+    FileTree: function CountedTree({ renderBeforeItem, ...props }: React.ComponentProps<typeof actual.FileTree>) {
+      const countRow = useCallback<NonNullable<typeof renderBeforeItem>>((item) => {
+        bump(renders, `row ${item.id}`)
+        return renderBeforeItem?.(item)
+      }, [renderBeforeItem])
+      return <actual.FileTree {...props} renderBeforeItem={countRow} />
     },
   }
 })
@@ -284,6 +298,23 @@ describe("chrome mounts, tab switch and chat save renders", () => {
 
   it("a switch renders the two tabs it swaps, nothing else", async () => {
     expect(await count(nextTabKey)).toEqual({ a: 1, b: 1, c: 0, sidebar: 1, branches: 0 })
+  })
+
+  it("a switch renders only the sidebar rows whose marking changes", async () => {
+    cleanup()
+    localStorage.setItem("sidebar-collapsed", "false")
+    render(<AppShell />)
+    await flush()
+    await openEveryTab()
+    const chats = within(screen.getByRole("group", { name: "Chats contents" }))
+    const markedChats = () => chats.getAllByRole("button", { current: "page" }).map((row) => row.textContent)
+    expect(markedChats()).toEqual(["a"])
+
+    await count(nextTabKey)
+
+    expect(markedChats()).toEqual(["b"])
+    const renderedRows = [...renders.keys()].filter((piece) => piece.startsWith("row "))
+    expect(renderedRows).toEqual(["row a.json", "row b.json"])
   })
 
   // The sidebar shows the refreshed history list

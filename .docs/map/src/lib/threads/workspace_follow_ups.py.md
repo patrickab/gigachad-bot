@@ -11,24 +11,29 @@ Consumes:
 
 Provides:
 - `carry_on_forever`: follow-ups advanced every 2 s, targets followed every 30 s, unused workspaces parked every 10 min
-- A review result given to the agent with every finding by id and what to do next
+- A review result given to the agent with every finding by id and what to do next, retried until the engine answers
 - Up to two agent fixes of a failed landing before the merge is left to the user
 - Conflicts the factory recorded told to the idle opener's agent
 - Release of an open workspace whose threads rested an hour and whose folder no process uses
+- A notice to the user once a step failed 8 times in a row; it is then tried every 5 min
 
 Invariants:
-- A text the engine may have taken is not sent twice: only an unreached or outdated engine, or a `conflict` or `client_outdated` refusal, allows a retry
-- A merge starts only after the awaited turn completed, no message is queued and no session works in the worktree
+- A text sent without a key that the engine may have taken is not sent again
+- A review's result goes under the key `review-result:<workspace>:<request_id>`, so an unanswered try stays in step `telling` and is repeated
+- A merge starts only after the awaited turn, if any, completed and no session works in the worktree; a message queued for a thread working there holds it back
 
 State:
-- Per process: the pause before a failed step is retried, by thread, and the last reported tip per repository and target
+- Per process: each failing step's count and retry time by thread, and the last reported tip per repository and target
 
 Facts:
-- A step found claimed as `telling` or `asking` under the lock belonged to a dead worker and is left to the user
-- A step that raised is retried without end, the pause doubling up to 60 s; only the first failure logs a traceback
+- A wake found in `telling` or a merge in `asking` under the lock belonged to a dead worker and is left to the user; a review in `telling` is handed over again
+- A result for a running turn is sent outside the continuation lock: the engine answers only after the turn's current step, and the user's messages must get through meanwhile
+- A repeated result into a running turn carries the workspace's recorded conflict instead of merging the target in again
+- The engine drops a retried result when it holds the earlier try's text, so a retry that was delivered or went unanswered unmarks as told a conflict with a file not marked told before it, to be told again
+- A step that raised is retried without end, the pause doubling up to 60 s until the 8th failure; only the first failure logs a traceback
 - A wake has 15 tries: a busy session or factory costs one, most other failures use all at once, an unavailable engine costs 5 or 1
 - A review that ends without state `done` ends the follow-up: the agent is told nothing and no merge follows
-- The disputed findings are read and the target merged in before the step `telling`, which a restart never repeats
+- The target is merged in before the step `telling`, from which on a held merge is not reinstated
 - Threads and openers for which `is_foreign_thread` holds are skipped
 
 ## Directory
@@ -75,16 +80,16 @@ Facts:
 | [`POLL_SECONDS`](#interface-POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:45` |
 | [`REPORT_TURN`](#interface-REPORT_TURN) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:63-69` |
 | [`REQUESTED_TURN`](#interface-REQUESTED_TURN) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:76` |
-| [`ReportedTips`](#interface-ReportedTips) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:699` |
+| [`ReportedTips`](#interface-ReportedTips) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:727` |
 | [`STUCK_AFTER_FAILURES`](#interface-STUCK_AFTER_FAILURES) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:47` |
 | [`STUCK_RETRY_SECONDS`](#interface-STUCK_RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:48` |
-| [`advance`](#interface-advance) | function | ×0 | ×0 | Take the next step of every pending follow-up and due worktree request, but for those another round is at. | `src/lib/threads/workspace_follow_ups.py:156-162` |
-| [`carry_on_forever`](#interface-carry_on_forever) | function | ×0 | ×0 | Advance the pending follow-ups, follow the target branches and park unused workspaces. | `src/lib/threads/workspace_follow_ups.py:836-844` |
-| [`follow_targets`](#interface-follow_targets) | function | ×0 | ×0 | Report moved target branches and have recorded conflicts resolved, for this backend's open workspaces. | `src/lib/threads/workspace_follow_ups.py:702-707` |
+| [`advance`](#interface-advance) | function | ×0 | ×0 | Take the next step of every pending follow-up and due worktree request, but for those another round is at. | `src/lib/threads/workspace_follow_ups.py:158-164` |
+| [`carry_on_forever`](#interface-carry_on_forever) | function | ×0 | ×0 | Advance the pending follow-ups, follow the target branches and park unused workspaces. | `src/lib/threads/workspace_follow_ups.py:864-872` |
+| [`follow_targets`](#interface-follow_targets) | function | ×0 | ×0 | Report moved target branches and have recorded conflicts resolved, for this backend's open workspaces. | `src/lib/threads/workspace_follow_ups.py:730-735` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_ups.py:43` |
-| [`park_unused`](#interface-park_unused) | function | ×0 | ×0 | Give back the slot of every workspace of this backend that rested for `PARK_AFTER`; failures are only logged. | `src/lib/threads/workspace_follow_ups.py:779-787` |
-| [`report_moved_targets`](#interface-report_moved_targets) | function | ×0 | ×0 | Tell the factory each target whose tip is not in *reported*, and add it there unless that failed. | `src/lib/threads/workspace_follow_ups.py:710-724` |
-| [`tell_conflicts`](#interface-tell_conflicts) | function | ×0 | ×0 | Have each idle agent resolve the conflict the factory recorded; failures are only logged. | `src/lib/threads/workspace_follow_ups.py:727-733` |
+| [`park_unused`](#interface-park_unused) | function | ×0 | ×0 | Give back the slot of every workspace of this backend that rested for `PARK_AFTER`; failures are only logged. | `src/lib/threads/workspace_follow_ups.py:807-815` |
+| [`report_moved_targets`](#interface-report_moved_targets) | function | ×0 | ×0 | Tell the factory each target whose tip is not in *reported*, and add it there unless that failed. | `src/lib/threads/workspace_follow_ups.py:738-752` |
+| [`tell_conflicts`](#interface-tell_conflicts) | function | ×0 | ×0 | Have each idle agent resolve the conflict the factory recorded; failures are only logged. | `src/lib/threads/workspace_follow_ups.py:755-761` |
 
 <a id="interface-CONFLICT_HINT"></a>
 
@@ -208,7 +213,7 @@ REQUESTED_TURN
 
 <a id="interface-ReportedTips"></a>
 
-**`ReportedTips`** · `src/lib/threads/workspace_follow_ups.py:699` · constant · ×0 files · ×0 uses
+**`ReportedTips`** · `src/lib/threads/workspace_follow_ups.py:727` · constant · ×0 files · ×0 uses
 
 ```python
 ReportedTips
@@ -232,7 +237,7 @@ STUCK_RETRY_SECONDS
 
 <a id="interface-advance"></a>
 
-**`advance`** · `src/lib/threads/workspace_follow_ups.py:156-162` · function · ×0 files · ×0 uses
+**`advance`** · `src/lib/threads/workspace_follow_ups.py:158-164` · function · ×0 files · ×0 uses
 
 ```python
 async def advance(pool: ConnectionPool) -> None
@@ -242,7 +247,7 @@ Take the next step of every pending follow-up and due worktree request, but for 
 
 <a id="interface-carry_on_forever"></a>
 
-**`carry_on_forever`** · `src/lib/threads/workspace_follow_ups.py:836-844` · function · ×0 files · ×0 uses
+**`carry_on_forever`** · `src/lib/threads/workspace_follow_ups.py:864-872` · function · ×0 files · ×0 uses
 
 ```python
 async def carry_on_forever(pool: ConnectionPool) -> None
@@ -252,7 +257,7 @@ Advance the pending follow-ups, follow the target branches and park unused works
 
 <a id="interface-follow_targets"></a>
 
-**`follow_targets`** · `src/lib/threads/workspace_follow_ups.py:702-707` · function · ×0 files · ×0 uses
+**`follow_targets`** · `src/lib/threads/workspace_follow_ups.py:730-735` · function · ×0 files · ×0 uses
 
 ```python
 async def follow_targets(pool: ConnectionPool, reported: ReportedTips) -> None
@@ -270,7 +275,7 @@ log
 
 <a id="interface-park_unused"></a>
 
-**`park_unused`** · `src/lib/threads/workspace_follow_ups.py:779-787` · function · ×0 files · ×0 uses
+**`park_unused`** · `src/lib/threads/workspace_follow_ups.py:807-815` · function · ×0 files · ×0 uses
 
 ```python
 async def park_unused(pool: ConnectionPool) -> None
@@ -280,7 +285,7 @@ Give back the slot of every workspace of this backend that rested for `PARK_AFTE
 
 <a id="interface-report_moved_targets"></a>
 
-**`report_moved_targets`** · `src/lib/threads/workspace_follow_ups.py:710-724` · function · ×0 files · ×0 uses
+**`report_moved_targets`** · `src/lib/threads/workspace_follow_ups.py:738-752` · function · ×0 files · ×0 uses
 
 ```python
 async def report_moved_targets(workspaces: list[RestingWorkspace], reported: ReportedTips) -> None
@@ -290,7 +295,7 @@ Tell the factory each target whose tip is not in *reported*, and add it there un
 
 <a id="interface-tell_conflicts"></a>
 
-**`tell_conflicts`** · `src/lib/threads/workspace_follow_ups.py:727-733` · function · ×0 files · ×0 uses
+**`tell_conflicts`** · `src/lib/threads/workspace_follow_ups.py:755-761` · function · ×0 files · ×0 uses
 
 ```python
 async def tell_conflicts(pool: ConnectionPool, workspaces: list[RestingWorkspace]) -> None

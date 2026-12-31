@@ -9,6 +9,7 @@ A full view over the center of a tab: a card of its own with the usual gap aroun
 ## Imports
 
 - [`src/frontend/components/ui/SidePanel.tsx`](SidePanel.tsx.md)
+- [`src/frontend/components/ui/center.ts`](center.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -21,16 +22,16 @@ A full view over the center of a tab: a card of its own with the usual gap aroun
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CENTER_SURFACE_CLASS`](#interface-CENTER_SURFACE_CLASS) | constant | ×2 | ×2 | For the surface a card may cover, the card directly follows it. | `src/frontend/components/ui/CenterCard.tsx:10` |
-| [`COVERS_CENTER_CLASS`](#interface-COVERS_CENTER_CLASS) | constant | ×1 | ×1 | Hides the surface before it. | `src/frontend/components/ui/CenterCard.tsx:12` |
-| [`CenterCard`](#interface-CenterCard) | function | ×1 | ×2 | `children` over the surface before it, a sibling with `CENTER_SURFACE_CLASS`. Unmount it on `onShut`, not when it… | `src/frontend/components/ui/CenterCard.tsx:31-53` |
-| [`OVER_CENTER_CLASS`](#interface-OVER_CENTER_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/CenterCard.tsx:13` |
-| [`centerCardClass`](#interface-centerCardClass) | function | ×1 | ×1 | Place of a card that is or was over the center, and what it does to the surface beneath. | `src/frontend/components/ui/CenterCard.tsx:16-20` |
-| [`useLaidOver`](#interface-useLaidOver) | function | ×1 | ×1 | Whether a card lies over the center: until it slid off, so that the surface beneath is not laid out anew on the way.… | `src/frontend/components/ui/CenterCard.tsx:23-28` |
+| [`CENTER_SURFACE_CLASS`](#interface-CENTER_SURFACE_CLASS) | constant | ×2 | ×2 | For the surface a card may cover, the card directly follows it. | `src/frontend/components/ui/CenterCard.tsx:11` |
+| [`COVERS_CENTER_CLASS`](#interface-COVERS_CENTER_CLASS) | constant | ×1 | ×1 | Hides the surface before it. | `src/frontend/components/ui/CenterCard.tsx:13` |
+| [`CenterCard`](#interface-CenterCard) | function | ×1 | ×2 | `children` over the surface before it, a sibling with `CENTER_SURFACE_CLASS`. Unmount it on `onShut`, not when it… | `src/frontend/components/ui/CenterCard.tsx:32-65` |
+| [`OVER_CENTER_CLASS`](#interface-OVER_CENTER_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/CenterCard.tsx:14` |
+| [`centerCardClass`](#interface-centerCardClass) | function | ×1 | ×1 | Place of a card that is or was over the center, and what it does to the surface beneath. | `src/frontend/components/ui/CenterCard.tsx:17-21` |
+| [`useLaidOver`](#interface-useLaidOver) | function | ×1 | ×1 | Whether a card lies over the center: until it slid off, so that the surface beneath is not laid out anew on the way.… | `src/frontend/components/ui/CenterCard.tsx:24-29` |
 
 <a id="interface-CENTER_SURFACE_CLASS"></a>
 
-**`CENTER_SURFACE_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:10` · constant · ×2 files · ×2 uses
+**`CENTER_SURFACE_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:11` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const CENTER_SURFACE_CLASS
@@ -40,7 +41,7 @@ For the surface a card may cover, the card directly follows it.
 
 <a id="interface-COVERS_CENTER_CLASS"></a>
 
-**`COVERS_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:12` · constant · ×1 files · ×1 uses
+**`COVERS_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:13` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const COVERS_CENTER_CLASS
@@ -50,7 +51,7 @@ Hides the surface before it.
 
 <a id="interface-CenterCard"></a>
 
-**`CenterCard`** · `src/frontend/components/ui/CenterCard.tsx:31-53` · function · ×1 files · ×2 uses
+**`CenterCard`** · `src/frontend/components/ui/CenterCard.tsx:32-65` · function · ×1 files · ×2 uses
 
 ```tsx
 export function CenterCard({ label, isOpen, onShut, children }: { label: string; isOpen: boolean; onShut: () => void; children: ReactNode })
@@ -60,7 +61,7 @@ export function CenterCard({ label, isOpen, onShut, children }: { label: string;
 
 <a id="interface-OVER_CENTER_CLASS"></a>
 
-**`OVER_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:13` · constant · ×1 files · ×1 uses
+**`OVER_CENTER_CLASS`** · `src/frontend/components/ui/CenterCard.tsx:14` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const OVER_CENTER_CLASS
@@ -68,7 +69,7 @@ export const OVER_CENTER_CLASS
 
 <a id="interface-centerCardClass"></a>
 
-**`centerCardClass`** · `src/frontend/components/ui/CenterCard.tsx:16-20` · function · ×1 files · ×1 uses
+**`centerCardClass`** · `src/frontend/components/ui/CenterCard.tsx:17-21` · function · ×1 files · ×1 uses
 
 ```tsx
 export function centerCardClass({ isOver, isLaidOver, isOpen }: { isOver: boolean; isLaidOver: boolean; isOpen: boolean }): string
@@ -78,7 +79,7 @@ Place of a card that is or was over the center, and what it does to the surface 
 
 <a id="interface-useLaidOver"></a>
 
-**`useLaidOver`** · `src/frontend/components/ui/CenterCard.tsx:23-28` · function · ×1 files · ×1 uses
+**`useLaidOver`** · `src/frontend/components/ui/CenterCard.tsx:24-29` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useLaidOver(isOver: boolean, isOpen: boolean): { isLaidOver: boolean; onShut: () => void }

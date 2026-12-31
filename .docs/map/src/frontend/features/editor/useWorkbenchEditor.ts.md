@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - Changes from outside Neovim are pushed into its buffer and merged there into unsaved edits, on the file's change event or when the owner asks for a fresh read
 - The text it holds per file follows the disk also while no session takes the change (stopped or Neovim off), for a rendered view and a restart
-- Jumping to a line in any file: the jump waits for the file's buffer and for a session still opening; in the shown file a stopped session refuses it with a notice
+- Jumping to a line in any file: the jump waits for the file's buffer and for the first file's text; in the shown file a stopped session refuses it with a notice
 - Refused commands of the owner and files that did not open reach the owner as a notice; a refused push of a disk change does not
 
 Invariants:
@@ -25,6 +25,7 @@ State:
 - Per open file its text on disk as last read or saved, held both as state and as a ref for callbacks between renders
 
 Facts:
+- The session connects while the first file is still being read; a failed read of that file ends it
 - Neovim's saves are written over the base the session names; the stored text the write answers becomes the synced text, reaches the owner's `onSaved` and goes back to the buffer, a refused write changes none of these
 - The push of a disk change ignores the session's answer: withholding the text on a refusal would let a rendered view edit and write back the old text
 - The synced text is not the buffer's text: unsaved edits are only in Neovim
@@ -58,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:67-243` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:67-245` |
 | [`WorkbenchEditor`](#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:36-57` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:67-243` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:67-245` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor

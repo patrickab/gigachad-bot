@@ -28,6 +28,8 @@ Facts:
 - At most the newest 20 turns mount at first
 - Until the reader first interacts (wheel, touch, pointer or key on the scroller), a resize observer keeps it at the end
 - A scroll made for the reader where the pointer cannot reach the column, through `lib/readerScroll`, counts as such an interaction
+- Collapsed previews check whether they are in view only after the column has placed its scroll: before that the cards lie elsewhere
+- Whether the tab is in front is read at each key press, so a switch of tabs renders no column
 - The cards are clipped only while the top bar's controls cover the column, by `roundedPageClip`, which the workbench's PDF pane uses too
 - Jumping to a turn re-reads its position every frame and holds it after landing
 - The clip also clips hit-testing, so wheel events on the parent are forwarded
@@ -64,7 +66,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConversationColumn`](#interface-ConversationColumn) | function | ×3 | ×3 | Every turn as a card, open or collapsed to its header over a preview. | `src/frontend/features/conversation/ConversationColumn.tsx:160-604` |
+| [`ConversationColumn`](#interface-ConversationColumn) | function | ×3 | ×3 | Every turn as a card, open or collapsed to its header over a preview. | `src/frontend/features/conversation/ConversationColumn.tsx:160-607` |
 | [`ConversationTurn`](#interface-ConversationTurn) | interface | ×3 | ×4 | One question and its answer. | `src/frontend/features/conversation/ConversationColumn.tsx:34-43` |
 | [`ConversationReveal`](#interface-ConversationReveal) | interface | ×2 | ×2 | A turn to mount, open, scroll to and hold in view, once per `seq`. | `src/frontend/features/conversation/ConversationColumn.tsx:46-51` |
 | [`scrollToTurn`](#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn to the top of the view, false when it is not mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:118-122` |
@@ -73,7 +75,7 @@ Facts:
 
 <a id="interface-ConversationColumn"></a>
 
-**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:160-604` · function · ×3 files · ×3 uses
+**`ConversationColumn`** · `src/frontend/features/conversation/ConversationColumn.tsx:160-607` · function · ×3 files · ×3 uses
 
 ```tsx
 export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, searchText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>)

@@ -7,9 +7,11 @@ Turns the shared session list into the tree rows of the workspace sidebar, under
 Consumes:
 - The shared list of session rows and their live statuses
 - The checkout and worktree rules of `threads/sessionCheckouts`
+- From the caller of the sidebar hook, a function that reads the tab in front at the time of the call
 
 Provides:
 - A Sessions folder per directory, without archived sessions, with forks nested under their parent and an action to start a session
+- The row id of a session: the sidebar hook does not mark the session in front, its caller does that by this id
 - The checkouts that hold unarchived sessions but lie outside every mounted folder
 - The status and unread marks of a session or a group of them
 - A delete that removes the session and its composer draft and sends the front tab to the start page if it shows that session once the delete is done
@@ -18,6 +20,8 @@ State:
 - Deleted rows are hidden in the component while their delete runs and shown again when it is refused or fails; pins change the shared list itself
 
 Facts:
+- The sidebar hook takes the tab through a stable read function instead of reading it while rendering, so it does not render on a tab switch
+- Pressing the row of the session in front does not reopen it but is handed to the factory view (`pressSessionInFront`)
 - Each session's checkout is resolved once per list refresh, not once per directory
 - A delete in the sidebar first asks before unmerged work goes; the shared delete step does not ask
 - The composer draft is removed with the session, else it would stay in `localStorage` for good
@@ -47,6 +51,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/navigation/SidebarBody.tsx`](../navigation/SidebarBody.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../navigation/TabPicker.tsx.md)
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](PiSessionPicker.tsx.md)
@@ -57,9 +62,12 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PiStatusDot`](#interface-PiStatusDot) | function | ×2 | ×2 | Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it. | `src/frontend/features/pi/usePiSidebar.tsx:53-56` |
-| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent. The caller… | `src/frontend/features/pi/usePiSidebar.tsx:94-175` |
+| [`ReadFront`](#interface-ReadFront) | type | ×2 | ×2 | The tab in front at the time of the call. | `src/frontend/features/pi/usePiSidebar.tsx:68` |
+| [`sessionRowId`](#interface-sessionRowId) | constant | ×1 | ×1 | Id of a session's sidebar row. | `src/frontend/features/pi/usePiSidebar.tsx:95` |
+| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent. The caller… | `src/frontend/features/pi/usePiSidebar.tsx:109-187` |
 | [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 |  | `src/frontend/features/pi/usePiSidebar.tsx:58-60` |
-| [`useSessionDelete`](#interface-useSessionDelete) | function | ×1 | ×1 | Deletes a session and its composer draft; the front tab falls back to the start page if it shows the session by then. | `src/frontend/features/pi/usePiSidebar.tsx:68-80` |
+| [`useReadFront`](#interface-useReadFront) | function | ×1 | ×1 | A stable function: those who only get it do not render on a tab switch. | `src/frontend/features/pi/usePiSidebar.tsx:71-76` |
+| [`useSessionDelete`](#interface-useSessionDelete) | function | ×1 | ×1 | `deleteSession` for the enclosing tab, in the app's chrome the tab in front. | `src/frontend/features/pi/usePiSidebar.tsx:89-92` |
 | [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses`. | `src/frontend/features/pi/usePiSidebar.tsx:63-65` |
 | [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:29-33` |
 | [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:36-46` |
@@ -74,12 +82,33 @@ export function PiStatusDot({ status, isSupervisor, progress = null }: { status:
 
 Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it.
 
-<a id="interface-usePiSidebar"></a>
+<a id="interface-ReadFront"></a>
 
-**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:94-175` · function · ×1 files · ×1 uses
+**`ReadFront`** · `src/frontend/features/pi/usePiSidebar.tsx:68` · type · ×2 files · ×2 uses
 
 ```tsx
-export function usePiSidebar({ onOpen, workspaceActions }: {
+export type ReadFront
+```
+
+The tab in front at the time of the call.
+
+<a id="interface-sessionRowId"></a>
+
+**`sessionRowId`** · `src/frontend/features/pi/usePiSidebar.tsx:95` · constant · ×1 files · ×1 uses
+
+```tsx
+export const sessionRowId
+```
+
+Id of a session's sidebar row.
+
+<a id="interface-usePiSidebar"></a>
+
+**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:109-187` · function · ×1 files · ×1 uses
+
+```tsx
+export function usePiSidebar({ readFront, onOpen, workspaceActions }: {
+  readFront: ReadFront
   onOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
   /** Extra icon actions on a directory row, keyed by its directory, `reportError` fills the section's error line. */
   workspaceActions?: (directory: string, label: string, reportError: (message: string) => void) => NonNullable<FileTreeItem["actions"]>
@@ -87,7 +116,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
 ```
 
 Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent.
-The caller renders `dialog`, which asks before unmerged work is deleted.
+The caller renders `dialog`, which asks before unmerged work is deleted, and marks the row of the session in front.
 
 <a id="interface-usePiThreadUnread"></a>
 
@@ -97,15 +126,25 @@ The caller renders `dialog`, which asks before unmerged work is deleted.
 export function usePiThreadUnread(threadId: string | null): boolean
 ```
 
+<a id="interface-useReadFront"></a>
+
+**`useReadFront`** · `src/frontend/features/pi/usePiSidebar.tsx:71-76` · function · ×1 files · ×1 uses
+
+```tsx
+export function useReadFront(): ReadFront
+```
+
+A stable function: those who only get it do not render on a tab switch.
+
 <a id="interface-useSessionDelete"></a>
 
-**`useSessionDelete`** · `src/frontend/features/pi/usePiSidebar.tsx:68-80` · function · ×1 files · ×1 uses
+**`useSessionDelete`** · `src/frontend/features/pi/usePiSidebar.tsx:89-92` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useSessionDelete(): (row: SessionRow) => Promise<void>
 ```
 
-Deletes a session and its composer draft; the front tab falls back to the start page if it shows the session by then.
+`deleteSession` for the enclosing tab, in the app's chrome the tab in front.
 
 <a id="interface-PiSessionsDot"></a>
 

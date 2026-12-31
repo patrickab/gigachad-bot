@@ -3,7 +3,7 @@
 "use client"
 
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
-import { useTabActive } from "@/contexts/TabContext"
+import { useReadTabActive } from "@/contexts/TabContext"
 import { isEditableTarget } from "@/lib/utils"
 import { useEventListener } from "./useEventListener"
 
@@ -17,15 +17,15 @@ function isDialogOpen(): boolean {
 
 /** Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to act on. */
 export function usePlainKeys(shortcuts: Record<string, (() => void) | undefined>): void {
-  const isTabActive = useTabActive()
+  const readIsTabActive = useReadTabActive()
   const isOwnKeyTarget = useIsOwnKeyTarget()
   useEventListener("window", "keydown", (event) => {
     const run = shortcuts[event.key.toLowerCase()]
-    if (!run || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat || event.isComposing || event.defaultPrevented) return
+    if (!run || !readIsTabActive() || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.repeat || event.isComposing || event.defaultPrevented) return
     if (!isOwnKeyTarget(event.target) || isEditableTarget(event.target, { includeSelect: true }) || isDialogOpen()) return
     const isForControl = event.key === "Enter" && event.target instanceof Element && event.target.matches(PRESSED_BY_ENTER)
     if (isForControl) return
     event.preventDefault()
     run()
-  }, { active: isTabActive })
+  })
 }

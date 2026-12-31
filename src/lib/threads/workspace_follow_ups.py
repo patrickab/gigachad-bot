@@ -91,6 +91,8 @@ MESSAGE_INTERRUPTED = (
 _ENGINE_FAILURES = (engine.EngineRejected, engine.EngineUnavailable, engine.EngineBadResponse, engine.ThreadNotFound)
 # With `_UNDELIVERED_CODES`, the only failures that prove the engine did not take the text.
 _UNDELIVERED = (engine.EngineUnreached, engine.EngineOutdated)
+# The engine may have taken the text or not.
+_UNANSWERED = (engine.EngineUnavailable, engine.EngineBadResponse)
 _FACTORY_FAILURES = (FactoryCallError, FactoryCliMissing)
 _UNREADABLE_WORKSPACE = (*_FACTORY_FAILURES, UpstreamContractError, UpstreamRequestFailed)
 
@@ -272,10 +274,8 @@ async def _advance_review(pool: ConnectionPool, thread_id: str, pending: Pending
     match pending.step:
         case "starting":
             await _settle_interrupted_start(pool, thread_id, "reviewing", "The review was interrupted while it started.")
-        case "reviewing":
+        case "reviewing" | "telling":  # `telling`: an earlier try may have reached the agent, or its worker died
             await _act_on_review_end(pool, thread_id, pending)
-        case "telling":  # its worker died: the agent may have the result, so it is not told again
-            await _leave_review_to_user(pool, thread_id, "handing its result to the agent was interrupted")
 
 
 async def _act_on_review_end(pool: ConnectionPool, thread_id: str, pending: PendingReview) -> None:
@@ -290,18 +290,25 @@ async def _act_on_review_end(pool: ConnectionPool, thread_id: str, pending: Pend
         await workspace_follow_up_store.end_follow_up(pool, thread_id)
         return
     async with thread_workspaces.worktree_for_agent(pool, thread_id, workspace) as place:
-        if place is not None:
+        if place is not None and not place.is_running:
             await _hand_over_review(pool, thread_id, pending, place, review)
+    if place is not None and place.is_running:
+        # Outside the lock: the engine answers once the turn read the result, and the user's messages must get through till then.
+        await _hand_over_review(pool, thread_id, pending, place, review)
 
 
 async def _hand_over_review(
     pool: ConnectionPool, thread_id: str, pending: PendingReview, place: TurnPlace, review: WorkspaceReview
 ) -> None:
-    # Read before the step `telling`, in which a failed read would lose the result.
+    """Give the agent the result, then schedule the merge it approved. An unanswered try raises and stays in `telling`."""
+    step_before = pending.step
     disputed_ids = await asyncio.to_thread(workspace_reviews.disputed_ids, pool, place.workspace.id)
-    # Before the step `telling`, which a restart never repeats: the sync can take long and tells the agent nothing yet.
-    conflict = await _merge_target_in(pool, thread_id, place)
-    if not await workspace_follow_up_store.move_follow_up(pool, thread_id, "reviewing", "telling"):
+    is_retry = step_before == "telling"
+    # Read before the retry's sync marks its own conflict: these the earlier try may have carried.
+    told_files_before = await thread_workspaces.told_conflict_files(pool, thread_id)
+    # Before the step `telling`, from which on a hold is not lifted: the sync can take long.
+    conflict = await _conflict_for_result(pool, thread_id, place, is_retry=is_retry)
+    if not await workspace_follow_up_store.move_follow_up(pool, thread_id, step_before, "telling"):
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)
         return
@@ -310,6 +317,8 @@ async def _hand_over_review(
     if isinstance(pending_now, PendingReview):
         pending = pending_now
     number = pending.review_number
+    # The engine drops a retry's text when it holds the earlier try's, which may not have named these files.
+    is_conflict_maybe_unread = is_retry and conflict is not None and not told_files_before.issuperset(conflict.files)
     try:
         is_approved = review.verdict == "approve"
         outcome: engine.InjectionOutcome = "success" if is_approved else "warning"
@@ -320,18 +329,37 @@ async def _hand_over_review(
         if conflict is not None:
             text = f"{thread_workspaces.conflict_message(conflict)}\n\n{text}"
         text = _with_way_back(place, text)
-        turn = await engine.inject(thread_id, text, _review_summary(review, number), outcome)
+        key = f"review-result:{place.workspace.id}:{pending.request_id}"
+        turn = await engine.inject(thread_id, text, _review_summary(review, number), outcome, key=key)
     except _ENGINE_FAILURES as exc:
         if _is_undelivered(exc):
             if conflict is not None:
                 await thread_workspaces.untell_conflict(pool, thread_id)
-            await workspace_follow_up_store.move_follow_up(pool, thread_id, "telling", "reviewing")
+            # An earlier try may have reached the agent: then the step stays `telling`.
+            await workspace_follow_up_store.move_follow_up(pool, thread_id, "telling", step_before)
+        elif isinstance(exc, _UNANSWERED):
+            if is_conflict_maybe_unread:
+                await thread_workspaces.untell_conflict(pool, thread_id)
+            raise
         else:
             await _leave_review_to_user(pool, thread_id, f"the agent could not be given its result: {exc}")
         return
+    if is_conflict_maybe_unread:
+        await thread_workspaces.untell_conflict(pool, thread_id)
     if is_approved and await thread_workspaces.merge_after_review(pool, thread_id, turn, pending):
         return
     await workspace_follow_up_store.end_follow_up(pool, thread_id)
+
+
+async def _conflict_for_result(
+    pool: ConnectionPool, thread_id: str, place: TurnPlace, *, is_retry: bool
+) -> WorkspaceConflict | None:
+    """The conflict that belongs into the review's result; a retry repeats the earlier try's, which the agent may not have."""
+    if is_retry and place.is_running:
+        return place.workspace.conflict
+    if is_retry:
+        await thread_workspaces.untell_conflict(pool, thread_id)
+    return await _merge_target_in(pool, thread_id, place)
 
 
 def _review_summary(review: WorkspaceReview, number: int) -> str:

@@ -4,6 +4,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
+import { centerGrowth } from "./center"
 import { SIDE_CARD_INSET_PX, SidePanel } from "./SidePanel"
 
 /** For the surface a card may cover, the card directly follows it. */
@@ -31,21 +32,32 @@ export function useLaidOver(isOver: boolean, isOpen: boolean): { isLaidOver: boo
 export function CenterCard({ label, isOpen, onShut, children }: { label: string; isOpen: boolean; onShut: () => void; children: ReactNode }) {
   const card = useRef<HTMLElement>(null)
   const [centerWidth, setCenterWidth] = useState(0)
+  const hasArrived = useRef(false)
+  useLayoutEffect(() => {
+    if (!isOpen) hasArrived.current = false
+  }, [isOpen])
   useLayoutEffect(() => {
     const center = card.current?.parentElement
     if (!center) return
     const measure = () => {
       const { width } = center.getBoundingClientRect()
       // A hidden tab measures 0, its width stays
-      if (width > 0) setCenterWidth(width)
+      if (width === 0) return
+      // Sliding in while the left sidebar eases too, it heads for the width the center ends up with: its content is laid out once
+      const growth = hasArrived.current ? 0 : centerGrowth.get()()
+      setCenterWidth(Math.round(width + growth))
     }
     measure()
     const observer = new ResizeObserver(measure)
     observer.observe(center)
-    return () => observer.disconnect()
+    const unsubscribe = centerGrowth.subscribe(measure)
+    return () => {
+      observer.disconnect()
+      unsubscribe()
+    }
   }, [])
   return (
-    <SidePanel ref={card} side="right" label={label} open={isOpen} onShut={onShut} isOverCenter
+    <SidePanel ref={card} side="right" label={label} open={isOpen} onShut={onShut} onArrived={() => { hasArrived.current = true }} isOverCenter
       width={Math.max(0, centerWidth - 2 * SIDE_CARD_INSET_PX.side)} className={centerCardClass({ isOver: isOpen, isLaidOver: true, isOpen })}>
       {children}
     </SidePanel>

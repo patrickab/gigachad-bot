@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 
 import pytest
-from starlette.websockets import WebSocketState
+from starlette.websockets import WebSocketDisconnect, WebSocketState
 
 from backend import websocket_origin
 from backend.routes import neovim as neovim_route
@@ -703,7 +703,10 @@ class _Browser:
         self.closed = code
 
     async def receive_json(self) -> dict:
-        return json.loads((await self._incoming.get())["text"])
+        message = await self._incoming.get()
+        if message["type"] == "websocket.disconnect":
+            raise WebSocketDisconnect
+        return json.loads(message["text"])
 
     async def receive(self) -> dict:
         return await self._incoming.get()
@@ -764,6 +767,20 @@ async def _browsing(monkeypatch, file: Path, **opening):
     finally:
         browser.leave()
         await asyncio.wait_for(serving, 10)
+
+
+async def test_a_browser_that_leaves_before_opening_a_file_starts_no_neovim(tmp_path, monkeypatch):
+    monkeypatch.setattr(websocket_origin, "CORS_ORIGINS", ["*"])
+    monkeypatch.setattr(neovim_route, "is_neovim_installed", lambda: True)
+    spawned = []
+    monkeypatch.setattr(NeovimSession, "spawn", lambda *args, **options: spawned.append(args))
+    browser = _Browser()
+    browser.leave()
+
+    await neovim_route.neovim_session(browser, request_identity(), mounted_roots(tmp_path))
+
+    assert browser.closed is None
+    assert spawned == []
 
 
 @requires_nvim

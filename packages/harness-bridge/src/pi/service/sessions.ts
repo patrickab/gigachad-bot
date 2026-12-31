@@ -57,9 +57,12 @@ export type RunningTurn = {
 
 type NoticeItem = Extract<TranscriptItem, { type: "notice" }>;
 
+/** `isEndStored` answers once the write of the turn's end event is over; `true` for a turn that has none. */
+type TurnEndedListener = (id: SessionId, turn: RunningTurn, isEndStored: Promise<boolean>) => void;
+
 type RunningTurnState = RunningTurn & {
-  /** Later calls answer the first call's promise. */
-  end(result: TurnResult): Promise<void>;
+  /** Later calls answer the first call's promise. `isEndStored` is left out for a turn that ends without an end event. */
+  end(result: TurnResult, isEndStored?: Promise<boolean>): Promise<void>;
   /** Until then a cancel ends the turn without Pi. */
   hasReachedPi: boolean;
   /** Resolves once the turn's Pi process holds the whole file; stays pending when the turn ends without one. */
@@ -78,10 +81,10 @@ export class Sessions {
   /** Settles once the process answered its first request or is gone. */
   private readonly startUpsDone = new WeakMap<LiveSession, Promise<unknown>>();
   private readonly connectorSessions = new WeakMap<LiveSession, ConnectorSession>();
-  private readonly turnEndedListeners: ((id: SessionId) => void)[] = [];
+  private readonly turnEndedListeners: TurnEndedListener[] = [];
   private readonly liveSessionListeners: ((live: LiveSession) => void)[] = [];
   private readonly transcriptItemProviders: ((id: SessionId) => readonly TranscriptItem[])[] = [];
-  private readonly turnStartingListeners: ((id: SessionId, turn: RunningTurn, live: LiveSession) => void)[] = [];
+  private readonly turnStartingListeners: ((turn: RunningTurn, live: LiveSession) => Promise<void>)[] = [];
   private readonly noticesBySession = new Map<SessionId, NoticeItem[]>();
   /** Keyed on the entries `sessionFiles` answers, so each lives exactly as long as they do. */
   private readonly storedConversations = new WeakMap<readonly PiEntry[], Conversation>();
@@ -201,6 +204,8 @@ export class Sessions {
   ): Promise<void> {
     await this.writeThroughPi(id, async (live) => {
       turn.processStarted.resolve();
+      // Before the last look for a cancel: one that comes while the listeners work still ends the turn without Pi
+      await this.tellTurnStarting(turn, live);
       const isWanted = await isStillWanted();
       if (turn.isCancelled || !isWanted) {
         await turn.end(TURN_CANCELLED);
@@ -208,7 +213,6 @@ export class Sessions {
         return;
       }
       turn.hasReachedPi = true;
-      for (const listener of this.turnStartingListeners) listener(id, turn, live);
       const { result } = await this.startTurnInPi(live, turn, prompt);
       accepted.resolve();
       await result;
@@ -239,7 +243,7 @@ export class Sessions {
         this.noticeOutsideEntries(live, turn.id).catch((error: unknown) => {
           console.error(`Pi session ${live.id}: outside entries after turn ${turn.id} could not be read:`, error);
         }),
-      ended: (turnResult) => turn.end(turnResult),
+      ended: (turnResult, isEndStored) => turn.end(turnResult, isEndStored),
     };
   }
 
@@ -249,7 +253,10 @@ export class Sessions {
     const turn = this.recordRunningTurn(live.id, key);
     turn.processStarted.resolve();
     turn.hasReachedPi = true;
-    for (const listener of this.turnStartingListeners) listener(live.id, turn, live);
+    // Not awaited: Pi runs already
+    this.tellTurnStarting(turn, live).catch((error: unknown) => {
+      console.error(`Pi session ${live.id}: a step before turn ${turn.id}, started by Pi, failed:`, error);
+    });
     const runUnderWay = { id: live.id, file: live.file, isUnderWay: true } as const;
     this.api.withSessionWriter(runUnderWay, () => turn.result).catch((error: unknown) => {
       console.error(`Pi session ${live.id}: turn ${turn.id}, started by Pi, is not recorded as an own write:`, error);
@@ -308,9 +315,16 @@ export class Sessions {
     this.api.appendEvent({ type: "item.added", session: id, at: item.at, item });
   }
 
-  /** Calls `listener` synchronously as a turn is handed to its Pi process, before its marker is sent. */
-  onTurnStarting(listener: (id: SessionId, turn: RunningTurn, live: LiveSession) => void): void {
+  /**
+   * Calls `listener` before a turn's marker is sent to its Pi process; the turn waits for it, and fails when it rejects.
+   * A run Pi started by itself does not wait. The turn can still be cancelled afterwards.
+   */
+  onTurnStarting(listener: (turn: RunningTurn, live: LiveSession) => Promise<void>): void {
     this.turnStartingListeners.push(listener);
+  }
+
+  private async tellTurnStarting(turn: RunningTurn, live: LiveSession): Promise<void> {
+    await Promise.all(this.turnStartingListeners.map((listener) => listener(turn, live)));
   }
 
   /** Cancels the running turn unless it has reached its Pi process; answers whether it did. */
@@ -321,8 +335,8 @@ export class Sessions {
     return true;
   }
 
-  /** Calls `listener` synchronously as a turn stops running, before its session is announced. */
-  onTurnEnded(listener: (id: SessionId) => void): void {
+  /** Calls `listener` synchronously as a turn stops running, after its end event and before its session is announced. */
+  onTurnEnded(listener: TurnEndedListener): void {
     this.turnEndedListeners.push(listener);
   }
 
@@ -536,7 +550,8 @@ export class Sessions {
         const ms = performance.now() - startedAt;
         record({ area: "session", name: "prompt_sent", ms, outcome, detail: { thread: id } });
       },
-      end: (result) => (ending ??= this.endRunningTurn(id, turn, () => ended.resolve(result))),
+      end: (result, isEndStored = Promise.resolve(true)) =>
+        (ending ??= this.endRunningTurn(id, turn, isEndStored, () => ended.resolve(result))),
     };
     this.runningTurns.set(id, turn);
     this.unresolvedResults.set(turn.id, turn.result);
@@ -544,9 +559,14 @@ export class Sessions {
   }
 
   /** Resolves the turn's result last, so whoever awaits it finds the turn's last event logged. */
-  private async endRunningTurn(id: SessionId, turn: RunningTurnState, resolveResult: () => void): Promise<void> {
+  private async endRunningTurn(
+    id: SessionId,
+    turn: RunningTurnState,
+    isEndStored: Promise<boolean>,
+    resolveResult: () => void,
+  ): Promise<void> {
     if (this.runningTurns.get(id) === turn) this.runningTurns.delete(id);
-    for (const listener of this.turnEndedListeners) listener(id);
+    for (const listener of this.turnEndedListeners) listener(id, turn, isEndStored);
     try {
       await this.announceSession(id);
     } catch (error) {
@@ -580,7 +600,12 @@ export class Sessions {
   }
 
   private async closeAll(): Promise<void> {
-    await Promise.all([...this.liveSessions.values()].map((live) => live.close()));
+    const closings = [...this.liveSessions.values()].map(async (live) => {
+      await live.close();
+      // Until the end of a turn cut off by the close is logged
+      await live.inEventOrder(async () => {});
+    });
+    await Promise.all(closings);
   }
 }
 

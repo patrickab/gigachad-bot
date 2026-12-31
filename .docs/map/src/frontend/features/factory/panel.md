@@ -4,18 +4,18 @@ The agent factory's views in the app: plans and their progress, decisions awaiti
 
 The agent factory has coding agents work in the background; these views are where its owner follows that work, answers and corrects the agents, and sees where money and time went. A wave is a batch of tasks built and merged together, and a brainstorm is the factory's record of plans, ideas, questions and decisions. The app shell, the other factory screens and the coding-agent tab show these views.
 
-Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read the factory's answers through reads shared between views; the factory overview reads only while it is shown. Plain TypeScript models (brainstormOverview.ts, then brainstormDocument.ts and decideInbox.ts) turn the brainstorm into cards, documents and the inbox of open decisions, which the components draw. The owner's changes to the brainstorm go back as the planning session, and the factory refuses an edit of a field that changed meanwhile. A failed read of the brainstorm keeps the last answer and reports why.
+Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read the factory's answers through reads shared between views; the factory overview reads only while it is shown. Plain TypeScript models (brainstormOverview.ts, then brainstormDocument.ts and decideInbox.ts) turn the brainstorm into cards, documents and the inbox of open decisions, which the components draw. The owner's changes to the brainstorm go back under the session the view belongs to, without which the factory refuses them, and the factory refuses an edit of a field that changed meanwhile. A failed read of the brainstorm keeps the last answer and reports why.
 
 ## Boundaries
 
-- The coding-agent feature (`features/pi`) may import this directory but not the rest of `features/factory` (agentWindow.ts)
+- The coding-agent feature (`features/pi`) may import this directory but not the rest of `features/factory` (src/frontend/eslint.config.mjs)
 
 ## Where to change
 
 - Which section, card or status a plan, idea or task gets: `src/frontend/features/factory/panel/brainstormOverview.ts`, `src/frontend/features/factory/panel/fastLaneCards.ts`, `src/frontend/features/factory/panel/planTree.ts`
 - Add a section to a plan or idea page (needs a heading and its content): `src/frontend/features/factory/panel/BrainstormDocument.tsx`, `src/frontend/features/factory/panel/brainstormDocument.ts`
 - How the user answers, edits or deletes a brainstorm item: `src/frontend/features/factory/panel/BrainstormCards.tsx`, `src/frontend/features/factory/panel/useBrainstorm.ts`
-- Show more of a session's waves (a new part of the factory's answer must be asked for): `src/frontend/features/factory/panel/useSessionWaves.ts`
+- Show more of a session's waves (a new part of the factory's answer must also be asked for in `lib/client/state/factoryViews.ts`): `src/frontend/features/factory/panel/useSessionWaves.ts`
 - Add or rearrange a section of the analytics page: `src/frontend/features/factory/panel/InsightCharts.tsx`, `src/frontend/features/factory/panel/WaveAnalytics.tsx`
 
 ## Parent
@@ -116,10 +116,10 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`FactorySetupForm`](panel/setup/FactorySetupForm.tsx.md#interface-FactorySetupForm) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:30-39` |
 | [`FactorySidebar`](panel/FactorySidebar.tsx.md#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` |
 | [`OpenAgentWindow`](panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 | Takes the factory's handle of the agent: `coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ... | `src/frontend/features/factory/panel/agentWindow.ts:10` |
-| [`OverviewActions`](panel/BrainstormCards.tsx.md#interface-OverviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:33-41` |
+| [`OverviewActions`](panel/BrainstormCards.tsx.md#interface-OverviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` |
 | [`OverviewCard`](panel/brainstormOverview.ts.md#interface-OverviewCard) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:103` |
 | [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×2 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` |
-| [`RefusalNotice`](panel/BrainstormCards.tsx.md#interface-RefusalNotice) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:403-410` |
+| [`RefusalNotice`](panel/BrainstormCards.tsx.md#interface-RefusalNotice) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` |
 | [`SessionFactory`](panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 |  | `src/frontend/features/factory/panel/useSessionWaves.ts:11-23` |
 | [`SlimTreeContext`](panel/PlanTree.tsx.md#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:52` |
 | [`SpecificationDetails`](panel/BrainstormDocument.tsx.md#interface-SpecificationDetails) | function | ×1 | ×1 | What a specification asks for and the work on it, its texts edited in place. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:181-193` |
@@ -130,7 +130,7 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`useCardRuns`](panel/cardRuns.ts.md#interface-useCardRuns) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/cardRuns.ts:15-39` |
 | [`usePlanPages`](panel/usePlanPages.ts.md#interface-usePlanPages) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/usePlanPages.ts:23-42` |
 | [`useSessionWaves`](panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi… | `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` |
-| [`useSetupQuestion`](panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` |
+| [`useSetupQuestion`](panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` |
 
 **`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×6 files · ×8 uses
 
@@ -307,7 +307,7 @@ export type OpenAgentWindow
 
 Takes the factory's handle of the agent: `coder:<taskId>`, `orchestrator:<waveId>`, ...
 
-**`OverviewActions`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:33-41` · interface · ×1 files · ×1 uses
+**`OverviewActions`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface OverviewActions
@@ -327,7 +327,7 @@ export interface PlanDiscussion
 
 The chat a document is discussed with.
 
-**`RefusalNotice`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:403-410` · function · ×1 files · ×1 uses
+**`RefusalNotice`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismiss: () => void })
@@ -406,7 +406,7 @@ export function useSessionWaves(sessionId: string | null): SessionFactory
 
 The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi session, reads nothing.
 
-**`useSetupQuestion`** · `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` · function · ×1 files · ×1 uses
+**`useSetupQuestion`** · `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSetupQuestion(repo: string)

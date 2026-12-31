@@ -8,7 +8,7 @@ import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not lo
 
 const attach = vi.hoisted(() => vi.fn())
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ enabled: false }) }))
-vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
+vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true, useReadTabActive: () => () => true }))
 vi.mock("@/lib/client/api/references", () => ({ attachReference: attach }))
 vi.mock("@/components/content/AssistantChat", () => ({
   AssistantChat: () => null,

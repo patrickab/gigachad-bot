@@ -47,6 +47,38 @@ def test_default_branch_falls_back_to_main_checkout_not_an_arbitrary_branch(clon
         git_worktree.default_worktree(clone.repository)
 
 
+@pytest.mark.parametrize(
+    ("setup", "default", "base"),
+    [
+        # `origin/HEAD` still names a branch that was pruned
+        ([("update-ref", "-d", "refs/remotes/origin/main")], "main", "dev"),
+        ([("remote", "remove", "origin")], "dev", "dev"),
+        ([("remote", "remove", "origin"), ("checkout", "-q", "--detach")], None, "dev"),
+        ([("remote", "remove", "origin"), ("checkout", "-q", "--orphan", "unborn")], "unborn", "dev"),
+    ],
+)
+def test_the_overview_agrees_with_the_single_questions(clone, setup, default, base):
+    for command in setup:
+        git(clone.repository, *command)
+
+    overview = git_worktree.overview(clone.repository)
+
+    assert (overview.default_branch, overview.default_base, overview.compared_base) == (default, base, base)
+    assert git_worktree.default_branch(clone.repository) == default
+    assert overview.branches == ["dev"]
+    assert overview.worktrees == git_worktree.list_worktrees(clone.repository)
+
+
+def test_a_base_that_exists_only_on_origin_is_not_compared_against(clone):
+    git(clone.repository, "checkout", "-q", "--detach")
+    git(clone.repository, "branch", "-D", "dev")
+    git(clone.repository, "update-ref", "-d", "refs/remotes/origin/dev")
+
+    overview = git_worktree.overview(clone.repository)
+
+    assert (overview.default_base, overview.compared_base, overview.branches) == ("main", None, ["main"])
+
+
 def _listed_by_git(repository):
     return [Path(worktree.path) for worktree in git_worktree.list_worktrees(repository) if not worktree.is_main]
 
@@ -68,7 +100,7 @@ def test_worktrees_read_from_the_git_folder_equal_those_git_lists(clone, tmp_pat
 @pytest.mark.parametrize("local_branch", [False, True])
 def test_default_checkout_creates_and_reuses_without_pulling_or_changing_main(clone, local_branch):
     assert git_worktree.default_branch(clone.repository) == "main"
-    assert git_worktree.default_base_branch(git_worktree.branches(clone.repository), "main") == "dev"
+    assert git_worktree.default_base_branch(git_worktree.overview(clone.repository).branches, "main") == "dev"
     assert git_worktree.default_base_branch(["feature", "main"], "main") == "main"
     assert git_worktree.default_base_branch(["feature"], None) == "feature"
     if local_branch:
@@ -167,9 +199,6 @@ def test_status_counts_uncommitted_files_and_commits_against_the_base(clone):
     _commit(clone.repository, "base.md", "moved on\n")
 
     assert git_worktree.status(Path(worktree.path), "dev") == git_worktree.WorktreeStatus(changed_files=1, ahead=2, behind=1)
-    assert git_worktree.local_branch(clone.repository, "dev") == "dev"
-    assert git_worktree.local_branch(clone.repository, "missing") is None
-    assert git_worktree.local_branch(clone.repository, None) is None
 
 
 def test_removal_needs_force_for_uncommitted_work_and_keeps_the_branch(clone):
@@ -181,7 +210,7 @@ def test_removal_needs_force_for_uncommitted_work_and_keeps_the_branch(clone):
     git_worktree.remove_worktree(clone.repository, worktree.path, force=True)
 
     assert not Path(worktree.path).exists()
-    assert "feature" in git_worktree.branches(clone.repository)
+    assert git(clone.repository, "branch", "--list", "feature") != ""
     with pytest.raises(git_worktree.WorktreeError, match="cannot be removed"):
         git_worktree.remove_worktree(clone.repository, str(clone.repository))
 
@@ -253,7 +282,7 @@ def test_deleting_an_unmerged_branch_needs_force(clone):
         git_worktree.delete_branch(clone.repository, "feature")
     git_worktree.delete_branch(clone.repository, "feature", force=True)
 
-    assert "feature" not in git_worktree.branches(clone.repository)
+    assert git(clone.repository, "branch", "--list", "feature") == ""
 
 
 def test_a_mounted_clone_admits_its_worktrees_and_shows_the_active_one(clone, tmp_path):

@@ -8,7 +8,7 @@ Consumes:
 - The browser sessions adapter, which starts the thread's browser and refuses actions while the user holds control
 - The backend's workspace preview opener, asked before an address of this machine is opened
 - harness-bridge's page-after-failure helper
-- The photon image library, to scale and encode screenshots
+- Bun's image API (`Bun.Image`), which scales and encodes screenshots off the event loop
 
 Provides:
 - Screenshots as JPEG images scaled to the pixel budget of the requested level
@@ -19,6 +19,7 @@ Invariants:
 - Flags and commands that would name another session, profile or browser or change launch settings are refused before agent-browser is called
 - A command not known as read-only counts as an action, so it is refused while the user holds control
 - The backend decides whether an opened local address is the thread's preview and starts it; for an agent this is what starts it
+- Screenshots are scaled off the event loop, which genai-host shares with its other requests
 
 State:
 - The last truncated outputs per session, in memory
@@ -50,14 +51,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserTools`](#interface-browserTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/browser.ts:76` |
-| [`ScreenshotLevel`](#interface-ScreenshotLevel) | type | ×0 | ×0 |  | `genai-host/src/tools/browser.ts:13` |
-| [`createBrowserTools`](#interface-createBrowserTools) | function | ×0 | ×0 |  | `genai-host/src/tools/browser.ts:96-168` |
-| [`registerBrowserTools`](#interface-registerBrowserTools) | function | ×0 | ×0 | The `browser` tool over `browser`, whose browsers end when idle, with their session and, without a user scope to… | `genai-host/src/tools/browser.ts:79-94` |
+| [`browserTools`](#interface-browserTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/browser.ts:75` |
+| [`ScreenshotLevel`](#interface-ScreenshotLevel) | type | ×0 | ×0 |  | `genai-host/src/tools/browser.ts:12` |
+| [`createBrowserTools`](#interface-createBrowserTools) | function | ×0 | ×0 |  | `genai-host/src/tools/browser.ts:95-167` |
+| [`registerBrowserTools`](#interface-registerBrowserTools) | function | ×0 | ×0 | The `browser` tool over `browser`, whose browsers end when idle, with their session and, without a user scope to… | `genai-host/src/tools/browser.ts:78-93` |
 
 <a id="interface-browserTools"></a>
 
-**`browserTools`** · `genai-host/src/tools/browser.ts:76` · constant · ×1 files · ×1 uses
+**`browserTools`** · `genai-host/src/tools/browser.ts:75` · constant · ×1 files · ×1 uses
 
 ```ts
 export const browserTools: ToolFactory
@@ -65,7 +66,7 @@ export const browserTools: ToolFactory
 
 <a id="interface-ScreenshotLevel"></a>
 
-**`ScreenshotLevel`** · `genai-host/src/tools/browser.ts:13` · type · ×0 files · ×0 uses
+**`ScreenshotLevel`** · `genai-host/src/tools/browser.ts:12` · type · ×0 files · ×0 uses
 
 ```ts
 export type ScreenshotLevel
@@ -73,7 +74,7 @@ export type ScreenshotLevel
 
 <a id="interface-createBrowserTools"></a>
 
-**`createBrowserTools`** · `genai-host/src/tools/browser.ts:96-168` · function · ×0 files · ×0 uses
+**`createBrowserTools`** · `genai-host/src/tools/browser.ts:95-167` · function · ×0 files · ×0 uses
 
 ```ts
 export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPreview): Tool[]
@@ -81,7 +82,7 @@ export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPrevi
 
 <a id="interface-registerBrowserTools"></a>
 
-**`registerBrowserTools`** · `genai-host/src/tools/browser.ts:79-94` · function · ×0 files · ×0 uses
+**`registerBrowserTools`** · `genai-host/src/tools/browser.ts:78-93` · function · ×0 files · ×0 uses
 
 ```ts
 export function registerBrowserTools({ lifecycle, requestBackend }: ToolDeps, browser: AgentBrowser, hasUserScope = canUseUserScope()): Tool[]

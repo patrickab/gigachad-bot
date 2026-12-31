@@ -8,8 +8,10 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 import time
 from typing import Any, Literal, Self, get_args
+from urllib.parse import quote
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -33,7 +35,7 @@ from lib.factory_client.generated_models import (
     WorkspaceSync,
     WorkspaceTargets,
 )
-from lib.foundation.git import GitError, git_text
+from lib.foundation.git import GitError, git_text, remembered_main_checkout, run_git
 
 ENDED_STATES: frozenset[WorkspaceState] = frozenset({"landed", "released"})
 WORKING_STATES: frozenset[WorkspaceState] = frozenset({"landing", "reviewing"})
@@ -55,6 +57,12 @@ SEVERITIES: tuple[Severity, ...] = get_args(Severity)  # most severe first
 _OLDER_SEVERITIES: dict[str, Severity] = {"blocker": "critical", "major": "high", "minor": "medium"}
 _FINDING_LINE = re.compile(r"(?P<file>\S+?)(?::(?P<line>\d+))? (?P<severity>\w+): (?P<claim>.+)", re.DOTALL)
 _FINDING_ID_LENGTH = 12
+# The worktree folder of a pi-slot, whose branch is no target.
+_SLOT_FOLDER = re.compile(r"/slot-\d+$")
+# The factory's default branch is the one `origin/HEAD` names, else the first of these that exists.
+_FALLBACK_DEFAULT_BRANCHES = ("main", "master")
+_LOCAL_REFS = "refs/heads/"
+_ORIGIN_REFS = "refs/remotes/origin/"
 
 
 def read_severity(name: str) -> Severity:
@@ -185,8 +193,30 @@ def _finding_line_parts(line: str) -> dict[str, str | None]:
         return unfit
 
 
+@dataclass(frozen=True)
+class _TargetSources:
+    """What the factory answers a repository's targets from: while it stays the same, so does the answer."""
+
+    checkout: Path  # the primary one
+    origin_head: str
+    refs: tuple[str, ...]
+
+
+_remembered_targets: dict[Path, tuple[_TargetSources, WorkspaceTargets]] = {}  # by primary checkout
+
+
 async def list_targets(repo: Path) -> WorkspaceTargets:
-    return factory_cli.validated(WorkspaceTargets, await _call("workspaces.targets", {"repo": str(repo)}))
+    """The targets of *repo*'s repository as they are now; callers must not change the answer, which others share."""
+    # Read before the call: a change during it makes the next read ask again.
+    sources = await asyncio.to_thread(_target_sources, repo)
+    if sources is not None:
+        remembered = _remembered_targets.get(sources.checkout)
+        if remembered is not None and remembered[0] == sources:
+            return remembered[1]
+    targets = factory_cli.validated(WorkspaceTargets, await _call("workspaces.targets", {"repo": str(repo)}))
+    if sources is not None:
+        _remembered_targets[sources.checkout] = (sources, targets)
+    return targets
 
 
 async def open_workspace(
@@ -344,6 +374,55 @@ def _answer_sources(workspace_id: str) -> _AnswerSources | None:
         return None
     answered_record = {name: value for name, value in record.items() if name not in UNANSWERED_FIELDS}
     return _AnswerSources(answered_record, branch_tips)
+
+
+def _target_sources(folder: Path) -> _TargetSources | None:
+    """The sources for *folder*'s repository; None when they cannot be read or it is not registered."""
+    try:
+        checkout = remembered_main_checkout(folder)
+        if checkout is None or not _is_registered(checkout):
+            return None
+        origin_head = _origin_head(checkout)
+        return _TargetSources(checkout, origin_head, _target_refs(checkout, origin_head))
+    except (OSError, ValueError, subprocess.SubprocessError, GitError):
+        return None
+
+
+def _is_registered(checkout: Path) -> bool:
+    encoded = quote(str(checkout), safe="!'()*")  # as JavaScript's `encodeURIComponent`
+    return (factory_changes.factory_home() / "repos" / f"{encoded}.yaml").is_file()
+
+
+def _origin_head(checkout: Path) -> str:
+    """The ref `origin/HEAD` names, also a missing one; '' when unset."""
+    asked = run_git(checkout, "symbolic-ref", "-q", f"{_ORIGIN_REFS}HEAD", check=False)
+    is_unreadable = asked.returncode > 1  # 1 says it is unset
+    if is_unreadable:
+        raise GitError(asked.stderr.strip())
+    return asked.stdout.strip()
+
+
+def _target_refs(checkout: Path, origin_head: str) -> tuple[str, ...]:
+    """The listed branches with their tips and the checked out one marked, and which default branch candidates exist.
+
+    Tips of slot branches and of `origin` are left out, as the answer does not depend on them.
+    """
+    default_names = list(_FALLBACK_DEFAULT_BRANCHES)
+    if origin_head.startswith(_ORIGIN_REFS):
+        default_names.append(origin_head.removeprefix(_ORIGIN_REFS))
+    remote_candidates = [_ORIGIN_REFS + name for name in default_names]
+    default_candidates = {_LOCAL_REFS + name for name in default_names} | set(remote_candidates)
+
+    line_format = "--format=%(HEAD)%09%(refname)%09%(objectname)%09%(worktreepath)"
+    listed = git_text(checkout, "for-each-ref", line_format, "refs/heads", *remote_candidates, errors="surrogateescape")
+    refs = []
+    for line in listed.split("\n")[:-1]:
+        head_mark, ref, tip, worktree = line.split("\t", 3)
+        if ref.startswith(_LOCAL_REFS) and not _SLOT_FOLDER.search(worktree):
+            refs.append(f"{head_mark}{ref} {tip}")
+        elif ref in default_candidates:
+            refs.append(ref)
+    return tuple(refs)
 
 
 def _is_still_answered_by(sources: _AnswerSources, view: dict[str, Any]) -> bool:
