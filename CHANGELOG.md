@@ -1,5 +1,24 @@
 <!-- Written on every merge: do not edit by hand. -->
 
+# 2027-01-01
+
+## feat(ui): file tree reads as one calm list
+
+*Interactive session*
+
+- **File tree:** all rows are as large as the session names, with one row height and one indent per level
+- **Structure:** no chevrons on folders; faint lines carry the tree and folders end in `/`
+- **Commit state:** changed files and folders keep their coloured names, without letters beside them
+- **Plus:** shows only on hover or keyboard focus, always on touch screens
+- **Canvases:** stand as their own block above the files
+
+<details><summary>What changed</summary>
+
+- `FileTree.tsx` and `TreeGuides.tsx` carry the new look, so the changes view beside a diff has it too; it keeps its `M`, `A` and `U` letters
+- The factory's plan tree keeps its old text size and lines
+
+</details>
+
 # 2026-12-31
 
 ## refactor(pi): open sessions straight in their chat

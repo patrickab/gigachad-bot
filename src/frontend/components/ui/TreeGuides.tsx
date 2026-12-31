@@ -13,6 +13,10 @@ export const TREE_LINE_HEIGHT_PX = 20
 /** Below a mark's middle: where the guide down to a row's children starts. */
 const MARK_HALF_PX = 6
 const TEXT_GAP_PX = 4
+/** One indentation level of a tree whose rows have no mark of their own. */
+export const TREE_STEP_PX = 14
+const ELBOW_WIDTH_PX = 6
+const QUIET_GUIDE = "absolute bg-divider-strong"
 
 /** A row's frame. */
 export const TREE_ROW = "relative w-full text-left hover:bg-hover"
@@ -44,21 +48,16 @@ export function TreeContinuingGuides({ continues }: { continues: readonly boolea
 
 /** For rows laid out in the flow: a guide down a whole `relative` block, below the mark whose slot starts at `left`. */
 export function TreeGuide({ left }: { left: number }) {
-  return <span aria-hidden className={cn(GUIDE, "inset-y-0 w-px")} style={{ left: left + INDENT_PX / 2 }} />
+  return <span aria-hidden className={cn(QUIET_GUIDE, "inset-y-0 w-px")} style={{ left: left + INDENT_PX / 2 }} />
 }
 
-/** From the parent's guide to a `relative` row that starts at its own mark; the last child also ends the guide. */
+/** From the parent's guide to a `relative` row one `TREE_STEP_PX` further in; the last child also ends the guide. */
 export function TreeElbow({ isLast }: { isLast: boolean }) {
-  const style = { left: -INDENT_PX / 2 }
+  const left = INDENT_PX / 2 - TREE_STEP_PX
   return <>
-    {isLast && <span aria-hidden className={cn(GUIDE, "top-0 h-1/2 w-px")} style={style} />}
-    <span aria-hidden className={cn(GUIDE, "top-1/2 h-px")} style={{ ...style, width: INDENT_PX / 2 }} />
+    {isLast && <span aria-hidden className={cn(QUIET_GUIDE, "top-0 h-1/2 w-px")} style={{ left }} />}
+    <span aria-hidden className={cn(QUIET_GUIDE, "top-1/2 h-px")} style={{ left, width: ELBOW_WIDTH_PX }} />
   </>
-}
-
-/** From below the mark of a `relative` row down to its children. */
-export function TreeStem() {
-  return <span aria-hidden className={cn(GUIDE, "bottom-0 w-px")} style={{ left: INDENT_PX / 2, top: `calc(50% + ${MARK_HALF_PX}px)` }} />
 }
 
 /** A chevron that turns while its row is open. */
