@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useEffect } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { announceFileChange, type OpenedWorkbenchChat } from "@/lib/client"
+import type { FileTreeNode } from "@/lib/domain/files"
 import type { LatexBuild, TexProject } from "@/lib/domain/latex"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { DocumentScreen } from "../workbench/DocumentScreen"
@@ -11,6 +12,7 @@ const api = vi.hoisted(() => ({
   buildLatex: vi.fn<(root: string) => Promise<LatexBuild>>(),
   loadTexProject: vi.fn<(path: string) => Promise<TexProject>>(),
   prepareWorkbench: vi.fn(async (path: string) => ({ path })),
+  fileRootTree: vi.fn(async (): Promise<{ enabled: boolean; tree: FileTreeNode[] }> => ({ enabled: true, tree: [] })),
   openWorkbenchChat: vi.fn(),
   sendToThread: vi.fn<(threadId: string, text: string) => Promise<void>>(),
   fetchThread: vi.fn(),
@@ -35,7 +37,9 @@ vi.mock("@/lib/client/streams/changes", async (importOriginal) => ({ ...await im
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), usePathname: () => "/m/document" }))
 
 const viewerMounted = vi.hoisted(() => vi.fn())
+const preloadPdfViewer = vi.hoisted(() => vi.fn())
 vi.mock("@/components/content/LazyPdfViewer", () => ({
+  preloadPdfViewer,
   LazyPdfViewer: function FakePdfViewer({ url, documentKey }: { url: string; documentKey?: string }) {
     useEffect(() => { viewerMounted() }, [])
     return <div data-testid="pdf" data-key={documentKey}>{decodeURIComponent(url)}</div>
@@ -92,6 +96,49 @@ describe("DocumentScreen while its document changes", () => {
     await waitFor(() => expect(screen.getByTestId("pdf").textContent).toContain("out-b.pdf"))
     expect(viewerMounted).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId("pdf").dataset.key).toBe(documentKey)
+  })
+})
+
+describe("DocumentScreen ahead of the PDF", () => {
+  it("asks for the PDF viewer while the build of a LaTeX document still runs", async () => {
+    api.loadTexProject.mockResolvedValue(project)
+    api.buildLatex.mockReturnValueOnce(new Promise(() => {}))
+    render(<DocumentScreen listedPath={ROOT} />)
+    await waitFor(() => expect(api.buildLatex).toHaveBeenCalled())
+    expect(preloadPdfViewer).toHaveBeenCalled()
+  })
+
+  it("does not ask for the PDF viewer for a Markdown document", async () => {
+    api.loadFileViewerText.mockResolvedValueOnce("notes")
+    render(<DocumentScreen listedPath={NOTES} />)
+    await screen.findByText("notes")
+    expect(preloadPdfViewer).not.toHaveBeenCalled()
+  })
+})
+
+describe("DocumentScreen's source picker", () => {
+  const file = (path: string): FileTreeNode => ({ name: path.split("/").pop()!, path, type: "file" })
+  const folder = (path: string, children: FileTreeNode[]): FileTreeNode => ({ name: path.split("/").pop()!, path, type: "folder", children })
+
+  it("lists the LaTeX files of the project's folder and its subfolders, sorted, and no file outside it", async () => {
+    const chapters = folder(`${FOLDER}/chapters`, [file(`${FOLDER}/chapters/ch10.tex`), file(`${FOLDER}/chapters/ch2.tex`)])
+    const thesis = folder(FOLDER, [chapters, file(ROOT), file(`${FOLDER}/refs.bib`), file(`${FOLDER}/figure.png`)])
+    const home: FileTreeNode = { name: "me", path: "/home/me", type: "root", children: [thesis, file("/home/me/other.tex")] }
+    // The folder is mounted itself too, so the tree holds its root file twice
+    const mountedFolder: FileTreeNode = { name: "thesis", path: FOLDER, type: "root", children: [file(ROOT)] }
+    api.fileRootTree.mockResolvedValue({ enabled: true, tree: [home, mountedFolder] })
+    api.loadTexProject.mockResolvedValue(project)
+    api.buildLatex.mockResolvedValue(buildOf("out.pdf"))
+    api.loadFileViewerText.mockResolvedValue("text")
+    render(<DocumentScreen listedPath={ROOT} />)
+    await screen.findByTestId("pdf")
+
+    fireEvent.click(screen.getByRole("button", { name: "Source" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Source file" }))
+
+    const offered = screen.getAllByRole("button", { name: /\.(tex|bib|png)$/ }).map((row) => row.textContent)
+    expect(offered).toEqual(["chapters/ch2.tex", "chapters/ch10.tex", "main.tex", "refs.bib"])
+    expect(api.fileRootTree).toHaveBeenCalledWith({ whole: [FOLDER] })
   })
 })
 

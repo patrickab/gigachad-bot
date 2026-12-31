@@ -26,6 +26,7 @@ import type {
   AgentEntry, IdeaCard, OverviewCard, OverviewDot, PlanCard, QuestionLine, SpecificationLine, TaskLine,
 } from "./brainstormOverview"
 import { ConventionalTitle, PlanTree, useTreeViewAction } from "./PlanTree"
+import type { PlanTree as PlanTreeModel } from "./planTree"
 import { formatCost } from "@/lib/domain/factory"
 import { UnloadedPlan } from "./UnloadedPlan"
 import type { BrainstormData } from "./useBrainstorm"
@@ -121,11 +122,12 @@ function useRecordEditing(entry: RecordEntry, actions: OverviewActions, plan?: P
       onSave={(typed, reason) => saveText({ entry, opened: renameOpened, field: EDITABLE_FIELDS[entry.record].title, isLines: false, actions }, typed, reason)}
       onDone={() => setRenameOpened(null)} />
   )
-  const [isAsking, setIsAsking] = useState(false)
+  // Null until first asked: a mounted dialog per card makes opening a long list slow. Then it stays, to close animated
+  const [isAsking, setIsAsking] = useState<boolean | null>(null)
   const isBuilding = plan?.isBuilding === true
   const remove = () => void actions.run(() => isBuilding ? actions.brainstorm.stop(plan.id) : actions.brainstorm.purge(entry.record, entry.item.id))
   const removal = isBuilding ? { icon: Square, label: "Stop" } : { icon: Trash2, label: "Delete" }
-  const dialog = plan !== undefined && (
+  const dialog = plan !== undefined && isAsking !== null && (
     <ConfirmDialog open={isAsking} icon={removal.icon} title={`${removal.label} ${plan.title}?`} confirmLabel={removal.label}
       body={isBuilding ? "Running work ends and the plan moves back to Planning. Finished work is kept." : "The plan and its specifications are deleted for good. Code already built stays."}
       onConfirm={() => { setIsAsking(false); remove() }} onCancel={() => setIsAsking(false)} />
@@ -439,6 +441,9 @@ function DecideLink({ label, onShow }: { label: string; onShow: () => void }) {
   )
 }
 
+/** Lets the browser skip ended plans out of view, of which there are many. Only they start closed, so only their height (without padding) is known. */
+const offScreenClass = (tree: PlanTreeModel) => tree.status === "done" ? "[content-visibility:auto] [contain-intrinsic-height:auto_54px]" : undefined
+
 /** One idea or plan; its title opens its document, its open questions lead to the Decide inbox. */
 export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
@@ -477,7 +482,7 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
   )
   const hasBelowTitle = isUnstartedPlan || refusal !== null || hasOpenQuestions
   return (
-    <StatusCard name={card.title}>
+    <StatusCard name={card.title} className={card.kind === "plan" ? offScreenClass(card.tree) : undefined}>
       {card.kind === "plan"
         ? <PlanTree tree={card.tree} unloadedPart={card.isLoaded ? undefined : <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />} planTitle={card.title} planHeader={titleRow} planHeaderEditor={editor || undefined} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
           onOpenSpecification={openSpecification} />
@@ -495,7 +500,7 @@ export function FastLaneCardView({ card }: { card: FastLaneCard }) {
     meta: ["fast lane", card.stateLabel, card.cost !== null && card.cost > 0 && formatCost(card.cost)].filter(Boolean).join(" · "),
   }
   return (
-    <StatusCard name={card.title}>
+    <StatusCard name={card.title} className={offScreenClass(card.tree)}>
       <PlanTree tree={card.tree} planTitle={card.title} planHeader={header} />
     </StatusCard>
   )

@@ -81,6 +81,12 @@ const socketOf = (count: number) => waitFor(() => {
   return latestSocket()
 })
 
+/** Accept `socket` and wait until Neovim is started over it, which also takes the terminal and the text. */
+async function startSession(socket: FakeSocket) {
+  act(() => socket.open())
+  await waitFor(() => expect(socket.frames).not.toEqual([]))
+}
+
 const MAIN = "/home/me/thesis/main.tex"
 const CHAPTER = "/home/me/thesis/chapters/intro.tex"
 const RENAMED = "/home/me/thesis/chapters/opening.tex"
@@ -239,7 +245,7 @@ describe("useWorkbenchEditor", () => {
       const socket = await socketOf(1)
       expect(socket.frames).toEqual([])
 
-      act(() => socket.open())
+      await startSession(socket)
       expect(socket.frames[0]).toMatchObject({ type: "open", path: MAIN, content: textOf(MAIN) })
       expect(socket.frames.slice(1)).toEqual([
         { type: "open_file", path: MAIN, line: 3, column: 0 },
@@ -256,8 +262,52 @@ describe("useWorkbenchEditor", () => {
       await act(async () => reading.resolve("text"))
 
       const socket = await socketOf(1)
-      act(() => socket.open())
+      await startSession(socket)
       expect(socket.frames.slice(1)).toEqual([{ type: "open_file", path: MAIN, line: 7, column: 0 }])
+    })
+
+    /** An editor whose session is connected while the text of `MAIN` is still being read. */
+    async function openWhileReading() {
+      const reading = Promise.withResolvers<string>()
+      api.loadFileViewerText.mockImplementation(async (path) => path === MAIN ? reading.promise : textOf(path))
+      const view = renderHook(({ path }) => useWorkbenchEditor({ path, enabled: true, ...callbacks() }), { initialProps: { path: MAIN } })
+      const socket = await socketOf(1)
+      act(() => socket.open())
+      await waitFor(() => expect(view.result.current.terminal).not.toBeNull())
+      return { ...view, socket, reading }
+    }
+
+    it("starts Neovim with a file's text only once that is read", async () => {
+      const { socket, reading } = await openWhileReading()
+      expect(socket.frames).toEqual([])
+      await act(async () => reading.resolve("text"))
+      expect(socket.frames).toMatchObject([{ type: "open", path: MAIN, content: "text" }])
+    })
+
+    it("starts no Neovim for a file that cannot be read", async () => {
+      const { result, socket, reading } = await openWhileReading()
+      await act(async () => reading.reject(new Error("gone")))
+      expect(result.current.loadError).not.toBeNull()
+      expect(socket.isClosedByClient).toBe(true)
+      expect(socket.frames).toEqual([])
+      expect(FakeSocket.instances).toHaveLength(1)
+    })
+
+    it("starts no Neovim for a file closed while it is read", async () => {
+      const { unmount, socket, reading } = await openWhileReading()
+      unmount()
+      await act(async () => reading.resolve("text"))
+      expect(socket.isClosedByClient).toBe(true)
+      expect(socket.frames).toEqual([])
+    })
+
+    it("shows the file that replaced one still being read, each with its own text", async () => {
+      const { rerender, result, socket, reading } = await openWhileReading()
+      rerender({ path: CHAPTER })
+      await act(async () => reading.resolve("text"))
+      await waitFor(() => expect(socket.frames).toHaveLength(2))
+      expect(socket.frames).toMatchObject([{ type: "open", path: MAIN, content: "text" }, { type: "open_file", path: CHAPTER }])
+      expect([...result.current.synced.current]).toEqual([[MAIN, "text"], [CHAPTER, textOf(CHAPTER)]])
     })
 
     it("sends nothing that waited for a closed session to the next one", async () => {
@@ -266,7 +316,7 @@ describe("useWorkbenchEditor", () => {
       act(() => result.current.restart())
       const next = await socketOf(2)
 
-      act(() => next.open())
+      await startSession(next)
       // The file in front, without the line asked for before
       expect(next.frames).toMatchObject([{ type: "open", path: MAIN }, { type: "open_file", path: CHAPTER }])
       expect(closed.frames).toEqual([])

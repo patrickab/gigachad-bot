@@ -23,6 +23,7 @@ import type { ReviewNote } from "./review"
 import { Annotations } from "./ReviewAnnotations"
 import { LAYOUTS, useDiffLayout } from "./useDiffLayout"
 import { jumpToNote, useDiffScroll } from "./useDiffScroll"
+import { useDrawnRows } from "./useDrawnRows"
 import { NO_NOTES, type Draft, type ReviewActions } from "./useReviewSession"
 import type { FilePatch } from "./useRootDiff"
 
@@ -56,24 +57,30 @@ function askedPassage({ anchor, bounds, lines }: SelectedComment): AskProps["pas
   return { document: { key: anchor.path, name, isReadable: anchor.side === "new" }, text, lines, bounds, anchor: { quote: text, before: "", after: "", at: 0, hash: "" } }
 }
 
-function useDiffRecords({ files, patches, unavailable, isInFront }: {
+function useDiffRecords({ files, patches, unavailable, isInFront, isLayoutKnown, isComplete }: {
   files: DiffSurfaceFile[] | undefined
   patches: Record<string, FilePatch>
   unavailable: string | undefined
   isInFront: boolean
+  isLayoutKnown: boolean
+  /** All that was read is drawn. */
+  isComplete: boolean
 }) {
   const fileCount = files?.length
   const firstFile = files?.[0]
   const isFirstPatchRead = !firstFile || firstFile.isTooLarge || patches[firstFile.path] !== undefined
-  const hasContent = files !== undefined && isFirstPatchRead
+  const hasContent = files !== undefined && isFirstPatchRead && isLayoutKnown
 
   useEffect(() => {
     if (isInFront && fileCount !== undefined) return showSurface("diff", fileCount)
   }, [isInFront, fileCount])
   useEffect(() => {
     if (unavailable) cancelInteraction("open_diff")
-    else if (isInFront && hasContent) interactionPainted("open_diff", "shown", { count: fileCount })
-  }, [unavailable, isInFront, hasContent, fileCount])
+    else if (isInFront && hasContent) {
+      interactionPainted("open_diff", "first", { count: fileCount })
+      if (isComplete) interactionPainted("open_diff", "shown", { count: fileCount })
+    }
+  }, [unavailable, isInFront, hasContent, isComplete, fileCount])
 }
 
 /** While a file opens or is edited, no other file can be selected. */
@@ -124,12 +131,13 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   const { selected, registerSection, jumpToFile, trackScroll } = useDiffScroll(scrollContainer, shown, isBlocked)
   const { layout, choose: chooseLayout, split } = useDiffLayout(scrollContainer)
   const { notesByPath, draft, setDraft, actions, patches } = review
+  const { rowLimitOf, isComplete, drawAll } = useDrawnRows(scrollContainer, files, patches)
   const { selected: selectionAction, clear: clearSelectionAction } = useLiveSelection(scrollContainer, (container) => selectedComment(container, patches))
 
   const isTabActive = useTabActive()
   const surface = useRef<HTMLDivElement>(null)
   const claim = useSidebarTakeover(surface, isTabActive && isShown, "companion", onClose)
-  useDiffRecords({ files, patches, unavailable, isInFront: isTabActive && isShown })
+  useDiffRecords({ files, patches, unavailable, isInFront: isTabActive && isShown, isLayoutKnown: split !== null, isComplete })
   const [asked, setAsked] = useState<SelectedComment | null>(null)
   // The card or comment opened on it replaces the selection, grown to whole words
   const takeSelection = (seen: SelectedComment): SelectedComment => {
@@ -149,8 +157,9 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   const selectFile = useCallback((path: string) => {
     if (isBlocked) return
     clearEditError?.()
+    drawAll()
     jumpToFile(path)
-  }, [isBlocked, clearEditError, jumpToFile])
+  }, [isBlocked, clearEditError, drawAll, jumpToFile])
 
   const placeholder = unavailable ?? (!files ? "Loading changes" : files.length === 0 ? "No changes" : null)
 
@@ -195,17 +204,18 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
           const arrow = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0
           if (!arrow || notesByPath.size === 0 || event.target instanceof HTMLTextAreaElement || event.altKey || isModKey(event) || event.shiftKey) return
           event.preventDefault()
+          drawAll()
           jumpToNote(event.currentTarget, arrow)
         }}
         className={cn("@container min-h-0 flex-1 overflow-y-auto px-4 pb-4 focus-visible:-outline-offset-1", isEditing && "hidden")}
       >
         {placeholder !== null ? <Placeholder>{placeholder}</Placeholder>
           : <div className="flex w-full flex-col gap-4">
-            {shown.map((file) => <FileSection
+            {split !== null && shown.map((file, index) => rowLimitOf(index) > 0 && <FileSection
               key={file.path} path={file.path} added={file.added} removed={file.removed} patch={patches[file.path]} isTooLarge={file.isTooLarge}
               editable={!!editing && editing.isEditable(file)} opening={isOpening} openingThis={editing?.openingPath === file.path}
               onEdit={editing?.editFile ?? noEdit} register={registerSection}
-              split={split} notes={notesByPath.get(file.path) ?? NO_NOTES} draft={draft?.anchor.path === file.path ? draft : null}
+              split={split} rowLimit={rowLimitOf(index)} notes={notesByPath.get(file.path) ?? NO_NOTES} draft={draft?.anchor.path === file.path ? draft : null}
               actions={actions}
             />)}
           </div>}

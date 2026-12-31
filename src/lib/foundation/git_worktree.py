@@ -28,6 +28,8 @@ _NETWORK_TIMEOUT_SECONDS = 120
 _CLONE_TIMEOUT_SECONDS = 600
 # Under these replace refs a landed commit also has the landed branch as a parent; `commandEnv` of the agent factory sets it.
 _LANDED_HISTORY_ENV = {"GIT_REPLACE_REF_BASE": "refs/factory/landed/"}
+_LOCAL_REFS = "refs/heads/"
+_ORIGIN_REFS = "refs/remotes/origin/"
 # The merge to tell an agent to run: its shell lacks that variable, without which it reports conflicts the factory has not.
 LANDED_HISTORY_MERGE = " ".join(f"{name}={value}" for name, value in _LANDED_HISTORY_ENV.items()) + " git merge"
 
@@ -59,6 +61,17 @@ class Worktree:
     path: str
     branch: str | None
     is_main: bool
+
+
+@dataclass(frozen=True)
+class CloneOverview:
+    """A clone's branches and worktrees. *compared_base* is *default_base* when that is a local branch."""
+
+    branches: list[str]
+    default_branch: str | None
+    default_base: str | None
+    compared_base: str | None
+    worktrees: list[Worktree]
 
 
 @dataclass(frozen=True)
@@ -107,18 +120,46 @@ def list_worktrees(repository: Path) -> list[Worktree]:
 
 def linked_worktree_paths(clone: Path) -> list[Path]:
     """The folders `list_worktrees` names besides *clone*, found without starting a process."""
-    paths = []
-    for record in (clone / ".git" / "worktrees").glob("*/gitdir"):
-        try:
-            content = os.fsdecode(record.read_bytes()).rstrip()
-        except OSError:  # git skips an unreadable record, also one removed meanwhile
-            continue
-        # The record names the worktree's `.git` file, absolute or relative to the record's own folder.
-        dot_git = (record.parent / content).resolve()
-        is_kept = dot_git.exists() or (record.parent / "locked").exists()
-        if dot_git.name == ".git" and dot_git.parent.is_dir() and is_kept:
-            paths.append(dot_git.parent)
-    return sorted(paths)
+    records = (clone / ".git" / "worktrees").glob("*/gitdir")
+    return sorted(path for record in records if (path := _recorded_worktree(record.parent)))
+
+
+def _recorded_worktree(record: Path) -> Path | None:
+    """The worktree folder that *record*, a folder in a clone's `.git/worktrees`, names; None when git would skip it."""
+    try:
+        content = os.fsdecode((record / "gitdir").read_bytes()).rstrip()
+    except OSError:  # unreadable, or removed meanwhile
+        return None
+    # The record names the worktree's `.git` file, absolute or relative to the record's own folder.
+    dot_git = (record / content).resolve()
+    is_kept = dot_git.exists() or (record / "locked").exists()
+    return dot_git.parent if dot_git.name == ".git" and dot_git.parent.is_dir() and is_kept else None
+
+
+def _claimed_record(folder: Path) -> Path | None:
+    """The record that the `.git` file of *folder* points to, None without such a file. A claim, not proof."""
+    dot_git = folder / ".git"
+    try:
+        if not dot_git.is_file():
+            return None
+        content = os.fsdecode(dot_git.read_bytes()).rstrip()
+        return (folder / content.removeprefix("gitdir: ")).resolve() if content.startswith("gitdir: ") else None
+    except (OSError, ValueError):
+        return None
+
+
+def confirmed_worktree(target: Path, clones: Iterable[Path]) -> Path | None:
+    """The innermost linked worktree of *clones* at or above *target* whose `.git` file and clone's record name each other.
+
+    Reads only the records such files point to. None does not rule a worktree out: `linked_worktree_paths` also lists
+    one whose `.git` file is gone or points elsewhere.
+    """
+    record_folders = {clone / ".git" / "worktrees" for clone in clones}
+    for folder in (target, *target.parents):
+        record = _claimed_record(folder)
+        if record and record.parent in record_folders and _recorded_worktree(record) == folder:
+            return folder
+    return None
 
 
 def _has_origin(repository: Path) -> bool:
@@ -129,20 +170,29 @@ def _ref_exists(repository: Path, ref: str) -> bool:
     return git_ok(repository, "rev-parse", "--verify", "--quiet", ref)
 
 
-def branches(repository: Path) -> list[str]:
-    """The names of the local branches and of those only on `origin`, sorted."""
-    names = _git(repository, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").split()
-    short = {name.removeprefix("refs/heads/").removeprefix("refs/remotes/origin/") for name in names}
+def _branch_refs(repository: Path) -> dict[str, str]:
+    """The local and `origin` branch refs, each with the ref it points to, empty unless symbolic."""
+    listing = _git(repository, "for-each-ref", "--format=%(refname) %(symref)", _LOCAL_REFS, _ORIGIN_REFS)
+    return dict(line.split(" ", 1) for line in listing.splitlines())
+
+
+def _short_names(refs: Iterable[str]) -> list[str]:
+    short = {ref.removeprefix(_LOCAL_REFS).removeprefix(_ORIGIN_REFS) for ref in refs}
     short.discard("HEAD")
     return sorted(short, key=str.casefold)
 
 
+def _origin_default_branch(repository: Path) -> str | None:
+    try:
+        return _git(repository, "symbolic-ref", "--short", f"{_ORIGIN_REFS}HEAD").strip().removeprefix("origin/")
+    except GitError:
+        return None
+
+
 def default_branch(repository: Path) -> str | None:
     """Origin's symbolic default branch, falling back to the main checkout's branch."""
-    try:
-        return _git(repository, "symbolic-ref", "--short", "refs/remotes/origin/HEAD").strip().removeprefix("origin/")
-    except GitError:
-        pass
+    if origin_default := _origin_default_branch(repository):
+        return origin_default
     try:
         return _git(repository, "symbolic-ref", "--short", "HEAD").strip()
     except GitError:
@@ -156,9 +206,21 @@ def default_base_branch(known: list[str], default: str | None) -> str | None:
     return default or (known[0] if known else None)
 
 
-def local_branch(repository: Path, name: str | None) -> str | None:
-    """*name* when it is a local branch of *repository*, else None."""
-    return name if name and _ref_exists(repository, f"refs/heads/{name}") else None
+def overview(clone: Path) -> CloneOverview:
+    """The names of the local and `origin` branches, and what `default_branch` and `list_worktrees` answer.
+
+    Asks git less often than those questions one by one.
+    """
+    refs = _branch_refs(clone)
+    worktrees = list_worktrees(clone)
+    known = _short_names(refs)
+    listed_default = refs.get(f"{_ORIGIN_REFS}HEAD", "").removeprefix(_ORIGIN_REFS)
+    checked_out = next((worktree.branch for worktree in worktrees if worktree.is_main), None)
+    # The listing leaves out an `origin/HEAD` whose branch was pruned, which still names the default.
+    default = listed_default or _origin_default_branch(clone) or checked_out
+    base = default_base_branch(known, default)
+    compared = base if f"{_LOCAL_REFS}{base}" in refs else None
+    return CloneOverview(known, default, base, compared, worktrees)
 
 
 def status(worktree: Path, base: str | None) -> WorktreeStatus:

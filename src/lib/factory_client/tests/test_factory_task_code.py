@@ -160,6 +160,23 @@ def test_missing_code_or_target_is_unavailable(task, worktree, gone):
         task_diff(unavailable)
 
 
+NO_SUCH_COMMIT = "0" * 40
+
+
+@pytest.mark.parametrize(
+    ("target", "branch", "factory_base", "problem"),
+    [
+        ("gone", "task", None, "Target branch gone"),
+        ("gone", "task", "main", "Target branch gone"),
+        ("main", "gone", "main", "Branch gone"),
+        ("main", "task", NO_SUCH_COMMIT, "The commit 00000000"),
+    ],
+)
+def test_a_gone_ref_is_named(task, target, branch, factory_base, problem):
+    with pytest.raises(TaskCodeUnavailable, match=problem):
+        task_diff(replace(task, target=target, branch=branch), factory_base)
+
+
 def test_a_worktree_on_a_branch_without_a_commit_is_unavailable(task, worktree):
     git(worktree, "update-ref", "-d", "refs/heads/task")
 

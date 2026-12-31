@@ -28,8 +28,10 @@ export interface NeovimSessionHandlers {
 }
 
 export interface NeovimSession {
-  /** Start Neovim. `openFrame` is read once the socket is open. */
-  connect: (openFrame: () => OpenFrame, handlers: NeovimSessionHandlers) => void
+  /** Open the socket. Neovim starts with `open`, which can come later. */
+  connect: (handlers: NeovimSessionHandlers) => void
+  /** Start Neovim, once the socket is there. `openFrame` is read then. */
+  open: (openFrame: () => OpenFrame) => void
   isOpen: () => boolean
   /** False when the command was not taken. */
   send: (command: NeovimCommand) => boolean
@@ -46,13 +48,16 @@ export interface NeovimSession {
 export function createNeovimSession(): NeovimSession {
   let socket: WebSocket | null = null
   let isClosed = false
+  let requestedOpen: (() => OpenFrame) | null = null
+  let isOpenSent = false
   // Null once the session is open or over
   let waiting: NeovimCommand[] | null = []
   let sentSize: TerminalSize | null = null
   let isBackgroundLight: boolean | null = null
   const writes = new Set<Write>()
 
-  const isOpen = () => socket?.readyState === WebSocket.OPEN
+  const isConnected = () => socket?.readyState === WebSocket.OPEN
+  const isOpen = () => isOpenSent && isConnected()
   const sendFrame = (frame: NeovimCommand | NeovimSessionFrame) => { if (isOpen()) socket?.send(JSON.stringify(frame)) }
 
   const send = (command: NeovimCommand) => {
@@ -91,7 +96,18 @@ export function createNeovimSession(): NeovimSession {
     }
   }
 
-  const connect = (openFrame: () => OpenFrame, handlers: NeovimSessionHandlers) => {
+  const startNeovim = () => {
+    if (requestedOpen === null || isOpenSent || !isConnected()) return
+    const frame = requestedOpen()
+    isOpenSent = true
+    sentSize = { rows: frame.rows, cols: frame.cols }
+    sendFrame(frame)
+    waiting?.forEach(sendFrame)
+    waiting = null
+    if (isBackgroundLight !== null) sendFrame({ type: "background", light: isBackgroundLight })
+  }
+
+  const connect = (handlers: NeovimSessionHandlers) => {
     let exitCode: number | null = null
     const receive = (report: NeovimReport) => {
       switch (report.type) {
@@ -108,14 +124,7 @@ export function createNeovimSession(): NeovimSession {
 
     socket = new WebSocket(neovimSessionUrl())
     socket.binaryType = "arraybuffer"
-    socket.onopen = () => {
-      const frame = openFrame()
-      sentSize = { rows: frame.rows, cols: frame.cols }
-      sendFrame(frame)
-      waiting?.forEach(sendFrame)
-      waiting = null
-      if (isBackgroundLight !== null) sendFrame({ type: "background", light: isBackgroundLight })
-    }
+    socket.onopen = startNeovim
     socket.onmessage = ({ data }: MessageEvent<ArrayBuffer | string>) => {
       if (typeof data === "string") receive(JSON.parse(data))
       else handlers.output(new Uint8Array(data))
@@ -130,6 +139,10 @@ export function createNeovimSession(): NeovimSession {
 
   return {
     connect,
+    open: (openFrame) => {
+      requestedOpen = openFrame
+      startNeovim()
+    },
     isOpen,
     send,
     sendInput: (bytes) => { if (isOpen()) socket?.send(bytes) },

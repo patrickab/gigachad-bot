@@ -431,6 +431,32 @@ def test_diff_routes_admit_linked_worktrees_anywhere_for_host_access_only(tmp_pa
         assert roots.root_of(str(linked / "src" / "new.md")) == linked
 
 
+def test_without_host_access_only_worktrees_a_mounted_clone_records_are_admitted(tmp_path):
+    mounted, unmounted = tmp_path / "mounted", tmp_path / "unmounted"
+    for clone in (mounted, unmounted):
+        clone.mkdir()
+        git(clone, "init", "-q", "-b", "main")
+        git(clone, "commit", "-q", "--allow-empty", "-m", "init")
+    linked, removed, foreign = tmp_path / "linked", tmp_path / "removed", tmp_path / "foreign"
+    git(mounted, "worktree", "add", "-q", str(linked), "-b", "linked")
+    git(mounted, "worktree", "add", "-q", str(removed), "-b", "removed")
+    git(mounted, "worktree", "remove", str(removed))
+    git(unmounted, "worktree", "add", "-q", str(foreign), "-b", "foreign")
+    (linked / "src").mkdir()
+    removed.mkdir()
+    claiming = tmp_path / "claiming"
+    claiming.mkdir()
+    # Both claim a record of the mounted clone: one that names another folder, and one that is gone
+    (claiming / ".git").write_text((linked / ".git").read_text())
+    (removed / ".git").write_text(f"gitdir: {mounted}/.git/worktrees/removed\n")
+    roots = mounted_roots(mounted)
+
+    assert roots.root_of(str(linked)) == linked
+    assert roots.root_of(str(linked / "src")) == linked
+    for refused in (claiming, foreign, removed):
+        assert not roots.contains(refused), refused
+
+
 @pytest.mark.parametrize("host_access", [False, True])
 def test_host_access_reaches_unmounted_files_but_never_credentials(tmp_path, monkeypatch, host_access):
     home, outside = tmp_path / "home", tmp_path / "outside"
