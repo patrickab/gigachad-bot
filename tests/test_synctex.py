@@ -49,7 +49,10 @@ def build_document(vault: Path, files: dict[str, str]) -> BuiltDocument:
         get_user_scope: RecordingScope(),
     }
     client = route_client(latex_route.router, overrides=overrides)
-    assert client.post("/api/latex/build", json={"path": str(root)}).json()["ok"] is True
+    # A module's fixture builds before any test has its scratch folders, and a build locks in the state home.
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setenv("XDG_STATE_HOME", str(vault.parent / "state-home"))
+        assert client.post("/api/latex/build", json={"path": str(root)}).json()["ok"] is True
     return BuiltDocument(client, root)
 
 

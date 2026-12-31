@@ -159,6 +159,40 @@ def test_every_test_runner_gets_exactly_the_booked_cores_as_workers(booked_run_e
     assert workers == [str(BOOKED_CORES)] * 6  # two of them the Python files'
 
 
+BUN_STUB = """
+for argument in "$@"; do [[ $argument != --parallel=* ]] || echo "${PWD##*/} ${argument#*=}" >>"$HOME/events"; done
+echo "Ran 1 test across 1 file."
+"""
+
+
+@pytest.fixture
+def large_run_workers(repository_copy: Path) -> Iterator[Callable[[int], dict[str, int]]]:
+    """`large_run_workers(cores)`: the workers each suite gets in a full run of python and all packages on so many cores."""
+    home = repository_copy.parent / "home"
+    sample = "tests/test_first_sample.py"
+    second_sample = "tests/test_second_sample.py"
+
+    def workers(cores: int) -> dict[str, int]:
+        (home / "events").unlink(missing_ok=True)
+        run_gates(repository_copy, "python", "packages", FACTORY_TEST_JOBS=str(cores))
+        events = "\n".join(run_events(repository_copy))
+        return {suite: int(count) for suite, count in re.findall(r"^(pytest|agent-factory)(?: workers=| )(\d+)$", events, re.M)}
+
+    with sample_tests(repository_copy, dict.fromkeys([sample, second_sample], WORKER_COUNT_PYTEST)):
+        # The python step in full runs what `testpaths` names.
+        (repository_copy / "pyproject.toml").write_text(f'[tool.pytest.ini_options]\ntestpaths = ["{sample}", "{second_sample}"]\n')
+        home.mkdir(exist_ok=True)
+        fake_command(home, "bun", BUN_STUB)
+        yield workers
+        (home / "bun").unlink()
+        git(repository_copy, "checkout", "-q", "pyproject.toml")
+
+
+@pytest.mark.parametrize(("cores", "workers"), [(2, 2), (3, 2), (5, 3), (12, 7)])
+def test_the_long_suites_of_a_large_run_share_the_cores_but_get_more_than_one_worker(large_run_workers, cores, workers) -> None:
+    assert large_run_workers(cores) == {"pytest": workers, "agent-factory": workers}
+
+
 # Refuses to run the booked command: which cores a run asks for is known by then.
 REFUSING_SLOT = """
 [[ $1 == slot ]] || { echo "factory slot"; exit; }

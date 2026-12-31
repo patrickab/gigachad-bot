@@ -65,7 +65,7 @@ From the repository root:
   ```
 
 - Windows: only on Windows, `cargo tauri build` makes the NSIS installer (CI does)
-- `APP_RELEASE_BUILD=1 npm run build` exports without the type check and with Turbopack's cache: seconds instead of a minute
+- `APP_RELEASE_BUILD=1 npm run build` exports with Turbopack's cache, so a rebuild takes a fraction of the time
 - `cargo tauri build` embeds `src/frontend/out` into the binary: it fails when the export is missing, and a changed export
   needs a rebuild
 - `cargo test` in `src/desktop` needs `src/frontend/out` to exist (the build step embeds it); the desktop gate builds

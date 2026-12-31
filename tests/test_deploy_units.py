@@ -144,6 +144,21 @@ def run_backend_launcher(checkout: Path) -> subprocess.CompletedProcess[str]:
     return run_script(checkout / "run-backend.sh", environment, "--prod", timeout=30)
 
 
+@pytest.mark.parametrize("is_running", [True, False], ids=["already running", "not running"])
+def test_backend_launcher_brings_postgres_up_and_stops_only_the_one_it_started(tmp_path: Path, *, is_running: bool):
+    checkout = checkout_with_backend_launcher(tmp_path, "exit 0")
+    docker_calls = tmp_path / "docker-calls"
+    running_services = "postgres" if is_running else ""
+    docker = f'echo "$*" >>"{docker_calls}"; [[ $* != *" ps "* ]] || echo {running_services}\n'
+    fake_command(checkout / ".venv/bin", "docker", docker)
+
+    run_backend_launcher(checkout)
+
+    commands = [call.split("--project-name gigachad-prod ")[1] for call in docker_calls.read_text().splitlines()]
+    assert "up --detach --wait postgres" in commands
+    assert ("stop postgres" in commands) != is_running
+
+
 @pytest.mark.parametrize("is_during_startup", [True, False], ids=["during startup", "after the backend started"])
 @pytest.mark.parametrize(
     ("service", "program", "first_argument", "health_url_part"),

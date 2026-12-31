@@ -41,7 +41,7 @@ change log + SSE                    |-- /v1 completion gateway
 - **Never block the event loop**: store, file and git IO blocks, so its handler is a plain `def` or uses `asyncio.to_thread`. One blocking `async def` stalls every request and stream of the worker (`tests/test_route_concurrency.py`).
 - **Several workers run in production**: state in process memory is per worker. What all must see goes through PostgreSQL (rows, `NOTIFY`, advisory locks), a file lock or a single process of its own.
 - The Jupyter service, the plugin service or PostgreSQL failing its health check fails the launch too. Once running, one of the backend's services ending ends the others.
-- PostgreSQL runs in Docker, one container per profile: development `127.0.0.1:5432`, production `127.0.0.2:5433`. Previews and app slots of both keep their databases on the development server.
+- PostgreSQL runs in Docker, one container per profile: development `127.0.0.1:5432`, production `127.0.0.2:5433`. Previews and app slots of both keep their databases on the development server. Every launch brings the container to `compose.yaml`, recreating a changed one on its data volume, which drops its open connections.
 - In development genai-host restarts itself only after a commit that touches `genai-host/`, `packages/` or `bun.lock`. Uncommitted edits need a restart by hand.
 - `openai` is imported on first use: a module-level import moves its cost into startup.
 - Upstream failures escape the routes and are mapped once, in `UPSTREAM_ERRORS` (`routes/upstream.py`): unavailable 503, unexpected answer 502, a refusal keeps its status. A preview that cannot be set up (`PreviewError`) answers 503 there too. LikeC4 failures are mapped in `server.py`.

@@ -27,7 +27,7 @@ for (const [name, source] of Object.entries(PUBLIC_RUNTIME_FILES)) {
   cpSync(source, path.join(frontendDir, "public", name), { recursive: true });
 }
 
-// Set by .github/workflows/desktop.yml: skips the type check, which every change passed before it landed, and caches the build.
+// Set by .github/workflows/desktop.yml: caches the build.
 const isAppReleaseBuild = process.env.APP_RELEASE_BUILD === "1";
 const localBackend = addresses.development.backend;
 
@@ -49,7 +49,8 @@ const nextConfig = {
   reactCompiler: true,
   // Compiles inside Turbopack, not in Node helper processes. A page failing with a ReferenceError on a class name: vercel/next.js#100376.
   experimental: { turbopackRustReactCompiler: true, turbopackFileSystemCacheForBuild: isAppReleaseBuild },
-  typescript: { ignoreBuildErrors: isAppReleaseBuild },
+  // The gates' `types` step is the only type check: Next would repeat it with TypeScript 5.9, which refuses code 7 accepts.
+  typescript: { ignoreBuildErrors: true },
   // A factory preview is served under a path of the preview gate (factory.yaml sets it), `appPath` reads the same variable.
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   // Inlined, because deploy/addresses.json lies outside Turbopack's root.

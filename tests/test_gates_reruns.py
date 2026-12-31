@@ -282,6 +282,81 @@ def test_a_run_whose_step_hangs_ends_and_leaves_nothing_running(repository, home
     assert still_running([int((home / "hanging").read_text())], CLEAN_UP_SECONDS) == []
 
 
+SHORT_SILENCE_SECONDS = 3
+PRINTING_LONGER_THAN_THE_SILENCE = "for second in 1 2 3 4 5 6; do echo $second; sleep 1; done"
+
+
+@pytest.fixture
+def short_silence(repository) -> None:
+    replace_in_script(repository, "SILENCE_LIMIT_SECONDS=600", f"SILENCE_LIMIT_SECONDS={SHORT_SILENCE_SECONDS}")
+    replace_in_script(repository, "SILENCE_CHECK_SECONDS=5", "SILENCE_CHECK_SECONDS=1")
+
+
+@pytest.mark.usefixtures("short_silence")
+@pytest.mark.parametrize("is_booked", [True, False], ids=["on cores of its own", "on the caller's cores"])
+def test_a_run_whose_steps_fall_silent_ends_and_leaves_nothing_running(repository, home, is_booked) -> None:
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", 'echo $$ >"$HOME/hanging"; echo "last test"; exec sleep 300')
+    fake_command(home, "factory", BOOKING)
+
+    exit_code, output = gates_run(repository, home, "frontend", FACTORY_SLOT_HELD="" if is_booked else "1")
+
+    assert exit_code == 75, "\n".join(output)
+    assert output[-1].startswith(f"broken environment: frontend printed nothing for {SHORT_SILENCE_SECONDS} s (logs: ")
+    kept_logs = repository / output[-1].split("(logs: ")[1].removesuffix(")")
+    assert any("last test" in log.read_text() for log in kept_logs.iterdir())
+    assert still_running([int((home / "hanging").read_text())], CLEAN_UP_SECONDS) == []
+
+
+@pytest.mark.usefixtures("short_silence")
+def test_a_step_that_keeps_printing_is_not_ended(repository, home) -> None:
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", PRINTING_LONGER_THAN_THE_SILENCE)
+
+    exit_code, output = gates_run(repository, home, "frontend")
+
+    assert exit_code == 0, "\n".join(output)
+
+
+NO_SPACE = "No space left on device"
+TITLE_OF_NO_SPACE = "infra: no space left"
+
+
+@pytest.mark.parametrize(
+    ("vitest", "expected_exit_code"),
+    [
+        ("echo test >/dev/full", 75),
+        ("echo \"Error: ENOSPC: no space left on device, open '/tmp/a'\"; exit 1", 75),
+        # NO_SPACE keeps this source line, which pytest prints on a failure, from matching the gate's own pattern.
+        (f"echo \"[Error: ENOSPC: {NO_SPACE}, open '/tmp/a'] {{\"; exit 1", 75),
+        (f"printf '\\0\\n'; echo 'Error: {NO_SPACE}'; exit 1", 75),
+        (f"echo ' ✓ {TITLE_OF_NO_SPACE}'; echo ' FAIL  a.test.ts > fails'; exit 1", 1),
+        (f"echo ' FAIL  a.test.ts > {TITLE_OF_NO_SPACE} on device'; exit 1", 1),
+        ("""echo ' 3|  throw new Error("ENOSPC: no space left on device, write");'; exit 1""", 1),
+        (f"echo 'Error: {NO_SPACE}'", 0),
+    ],
+    ids=[
+        "the system's error",
+        "node's error",
+        "node's error without a stack",
+        "a NUL byte in the log",
+        "a title beside a failure",
+        "the title that failed",
+        "a line of source",
+        "a pass",
+    ],
+)
+def test_only_a_failure_with_the_systems_no_space_error_is_a_broken_environment(
+    repository, home, vitest, expected_exit_code
+) -> None:
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", vitest)
+
+    exit_code, output = gates_run(repository, home, "frontend")
+
+    # The gate that runs this test would take the inner run's error in a failure message for its own full disk.
+    answer = "\n".join(output).replace(" ", "·")
+    is_named_in_last_line = NO_SPACE.lower() in output[-1].lower()
+    assert (exit_code, is_named_in_last_line) == (expected_exit_code, expected_exit_code == 75), answer
+
+
 @pytest.fixture
 def desktop_build(repository, home) -> None:
     """A full run of the frontend alone, and a passing desktop build of fake tools.
@@ -380,6 +455,16 @@ def test_the_desktop_build_has_a_time_limit_of_its_own_in_the_one_call(
     else:
         assert exit_code == 75, "\n".join(output)
         assert output[-1].startswith(f"broken environment: {hung_step} did not end within {SHORT_LIMIT_SECONDS} s")
+
+
+@pytest.mark.usefixtures("desktop_build", "short_silence")
+@pytest.mark.parametrize("arguments", [["--with-changed-desktop"], ["frontend", "desktop"]], ids=["the one call", "named steps"])
+def test_a_desktop_build_may_be_silent_for_longer_than_the_other_steps(repository, home, arguments) -> None:
+    fake_command(home, "npm", f"sleep {SHORT_SILENCE_SECONDS + 3}")
+
+    exit_code, output = gates_run(repository, home, *arguments)
+
+    assert exit_code == 0, "\n".join(output)
 
 
 def test_a_clean_run_prints_no_trailer(repository, home) -> None:

@@ -44,8 +44,9 @@
 #   again as `factory slot --use suite|probe -- bash factory/gates.sh --booked-steps` (`run_booked_steps`). That inner run takes the
 #   selection from a file, runs the steps and leaves their exit codes in another; the outer one selects, repairs and
 #   reports. Steps that take longer than 30 minutes, the wait for cores not counted, are ended as a broken environment, so
-#   that one that hangs does not keep the cores (`watch_steps`). Nothing is booked inside a booking (FACTORY_SLOT_HELD, as in
-#   the factory's own gate runs), without a `factory` that has `slot`, or by --dry-run
+#   that one that hangs does not keep the cores (`watch_steps`), as are steps of which none printed anything for
+#   SILENCE_LIMIT_SECONDS, except beside the desktop build (`watch_silence`). Nothing is booked inside a booking
+#   (FACTORY_SLOT_HELD, as in the factory's own gate runs), without a `factory` that has `slot`, or by --dry-run
 # - Output, once all ended: a passed step is one line (and one per flaky run), a failed one the summary of its failures
 #   (`summary`: failing tests with their error, type and lint errors), at most 50 lines, and the path of its full log, kept in
 #   `<git common dir>/check-logs/` (the last 20 runs, and the last 20 with test times). The factory hands the last
@@ -81,7 +82,9 @@
 #   one of lint, types or openapi, which cannot end differently (`is_settled`). Names are arguments of this script
 # - Exit 0 passed or no step reaches the change, 1 a step failed, 2 refused arguments, 75 (EX_TEMPFAIL) the environment is
 #   broken (missing tools or packages, no .venv, an empty submodule, a refused machine file, a PostgreSQL container that does not come
-#   up, steps that hang): the factory blocks the task as `infra` instead of asking the coder to fix it. Last line: the reason.
+#   up, steps that hang, a disk without space or inodes): the factory blocks the task as `infra` instead of asking the coder to fix it.
+#   Last line: the reason. A full disk counts when a failed step's log holds the system's error for it (`disk_full_error`), or when a
+#   run that does not pass, also one with refused arguments, ends while it can write no file (`full_folder`)
 # - --changed: the change is the diff from the merge base with the target branch (the local branch named as origin's
 #   HEAD, else `main`, else `master`) to the working tree, untracked files included. Paths map to steps
 #   (`set_reached_steps`): documentation reaches none, a path no rule knows every step but desktop. Without a merge base nothing
@@ -202,17 +205,17 @@ fi
 # all the run created, its temp folder $2 last. It starts the container itself: a `docker run` killed with the run could
 # still create one after the clean-up.
 own_run() {
-    local run_pid="$1" folder="$2" attempt to_owner to_run
+    local run_pid="$1" folder="$2" attempt to_owner to_run message=""
     local container="${folder##*/}"
     # Opened for reading and writing: that never blocks, and keeps the pipe's end open when the run is killed.
     exec {to_owner}<>"$folder/to-owner" {to_run}<>"$folder/to-run"
-    while [[ ! -e $folder/ended ]] && running "$run_pid"; do
+    while [[ $message != ended ]] && running "$run_pid"; do
         if [[ -e $folder/postgres-wanted && ! -e $folder/postgres-started ]]; then
             start_postgres "$container" "$folder" >"$folder/postgres-log" 2>&1 || touch "$folder/postgres-failed"
             touch "$folder/postgres-started"
         fi
         # The run wakes its owner (`tell_owner`). The limit is for a killed run, which cannot.
-        read -r -t 0.2 -u "$to_owner" || true
+        read -r -t 0.2 -u "$to_owner" message || true
     done
     [[ ! -e $folder/postgres-wanted ]] || timeout 60 docker rm --force --volumes "$container"
     # Again while a process that is still ending writes to the folder, or a test left a folder it cannot write to.
@@ -239,7 +242,7 @@ start_postgres() {
 if [[ -z ${GIGACHAD_CHECK_CLEAN:-} ]]; then
     run_folder="$(mktemp -d "${TMPDIR:-/tmp}/gates.XXXXXX")" || exit "$INFRA"
     # How the run and its owner wake each other, without either asking again and again.
-    mkfifo "$run_folder/to-owner" "$run_folder/to-run" || exit "$INFRA"
+    mkfifo "$run_folder/to-owner" "$run_folder/to-run" || { rm -rf "$run_folder"; exit "$INFRA"; }
     # Without TMPDIR, so that no run's clean-up takes the owner of another for one of its processes.
     setsid env -i HOME="$HOME" PATH="$PATH" bash -c "
         source deploy/lib.sh
@@ -274,22 +277,48 @@ tell_owner() {
     echo 1<>"$TMPDIR/to-owner"
 }
 
-# Tells the run's owner that the run ended, and waits until it removed everything.
+# Tells the run's owner that the run ended, through the pipe as a full disk takes no file, and waits until it removed
+# everything.
 end_run() {
     local to_owner to_run tick
     # No child process from here on, the owner would kill it.
-    # Both are opened first: once `ended` exists, the owner may remove the folder at any moment.
+    # Both are opened first: once the owner knows, it may remove the folder at any moment.
     exec {to_owner}<>"$TMPDIR/to-owner" {to_run}<>"$TMPDIR/to-run"
-    : >"$TMPDIR/ended"
-    echo >&"$to_owner"
+    echo ended >&"$to_owner"
     for ((tick = 0; tick < 150; tick++)); do
         [[ -e $TMPDIR ]] || return 0
         read -r -t 0.2 -u "$to_run" || true
     done
     printf 'note: %s could not be removed\n' "$TMPDIR" >&2
 }
+
+# Enough to need a new block on any file system.
+DISK_PROBE_BYTES=65536
+
+# The system's error for the first folder this script writes to that takes no new file for lack of space or inodes. Fails
+# when there is none.
+full_folder() {
+    local folder probe error
+    for folder in "$TMPDIR" "$(git rev-parse --git-common-dir)"; do
+        probe="$folder/gates-disk-probe.$BASHPID"
+        error="$({ LC_ALL=C; printf '%*s' "$DISK_PROBE_BYTES" '' >"$probe"; } 2>&1)" || true
+        rm -f "$probe"
+        [[ $error != *'No space left on device'* ]] || { printf '%s: No space left on device\n' "$folder"; return 0; }
+    done
+    return 1
+}
+
+# The end of a run. On a full disk any command of this script can fail: that is a broken environment too.
+finish_run() {
+    local status=$? reason=""
+    if [[ $status -ne 0 && $status -ne $INFRA ]] && reason="$(full_folder)"; then
+        printf '\nbroken environment: %s\n' "$reason" >&2
+    fi
+    end_run
+    [[ -z $reason ]] || exit "$INFRA"
+}
 # The booked part of a run is not its end.
-[[ ${1:-} == --booked-steps ]] || trap end_run EXIT
+[[ ${1:-} == --booked-steps ]] || trap finish_run EXIT
 
 # For this process alone, no step or test sees them: where to report the named tests and the progress, and the session
 # `factory slot` books for.
@@ -2157,7 +2186,19 @@ remove_old_logs() {
     done < <(ls -1dt "$1"/*/ 2>/dev/null)
 }
 
-logs="$(mktemp -d)"
+# The system's error for a full disk as the runners, shells and tools print it: at the end of a line, but for the call it
+# failed in, the path, Rust's code or the bracket and fields node adds to an error without a stack. So
+# neither a test's title with its duration nor a quoted line of source matches.
+NO_SPACE_ERROR="no space left on device( \(os error 28\)|, [a-z]+( '[^\"]*')?|: '[^\"]*')?(\]( \{.*)?)?\$"
+
+# Why the disk is what failed step $1: the last such error in its log, or a folder that is full now, as then the log may
+# have lost its lines. Fails when it is not. Lines that name a failed or skipped test end in its title. NUL bytes go
+# first, as grep drops the lines of a log it takes for binary.
+disk_full_error() {
+    tr -d '\0' <"$logs/$1" | grep -vE '^ FAIL |^skipped test: ' | grep -iE "$NO_SPACE_ERROR" | tail -n 1 || full_folder
+}
+
+logs="$(mktemp -d)" || exit "$INFRA"
 kept="$(git rev-parse --git-common-dir)/check-logs/$(date +%Y%m%d-%H%M%S)-$$"
 declare -A pids exit_codes skipped
 # `suite` for a large run, `probe` for any other (`booking_use`). Empty until it is known, and in a named run, which starts
@@ -2165,6 +2206,8 @@ declare -A pids exit_codes skipped
 run_use=""
 start_step() {
     local step=$1
+    # On a full disk the shell's error is the last line.
+    : >"$logs/$step" || exit "$INFRA"
     if has_passed_before "$step"; then
         printf 'passed on these files before, skipped\n' >"$logs/$step"
         (exit 0) &
@@ -2177,6 +2220,7 @@ wait_for_step() {
     [[ -z ${exit_codes[$1]:-} ]] || return 0
     exit_codes[$1]=0
     wait "${pids[$1]}" || exit_codes[$1]=$?
+    if [[ ${exit_codes[$1]} -ne 0 ]] && disk_full_error "$1" >/dev/null; then exit_codes[$1]=$INFRA; fi
 }
 
 # Whether step $1 of this run has tests to run.
@@ -2191,15 +2235,18 @@ executes_agent_factory() {
 
 # How many workers suite $1 (a step, or packages/agent-factory) gets. A small run keeps the runners from competing by its
 # size alone: each has all of them. In a large one python and agent-factory, which run side by side and wait a lot, share
-# them with some overlap, and a short suite beside a long one gets a quarter.
+# them with some overlap, and a short suite beside a long one gets a quarter. On 2 or 3 cores the two get 2 each, as with
+# one worker they leave cores idle. Measured: agent-factory's suite took 476 instead of 573 s on 2 cores, the whole run
+# 539 instead of 738 s. In each of three runs with 3 workers each, a test failed that passed alone.
 share_of_workers() {
-    local suite="$1" share="$all_workers"
+    local suite="$1" share="$all_workers" long_suite_share=$((all_workers * 3 / 5))
+    if [[ $long_suite_share -lt 2 && $all_workers -ge 2 ]]; then long_suite_share=2; fi
     # Named packages run in turn, so each can be the long one.
     [[ $suite != packages || ${#package_targets[@]} -eq 0 ]] || suite=packages/agent-factory
     if [[ $run_use == suite ]]; then
         case "$suite" in
-            python) ! executes_agent_factory || share=$((all_workers * 3 / 5)) ;;
-            packages/agent-factory) ! executes python || share=$((all_workers * 3 / 5)) ;;
+            python) ! executes_agent_factory || share=$long_suite_share ;;
+            packages/agent-factory) ! executes python || share=$long_suite_share ;;
             packages) ! { executes python || executes_agent_factory; } || share=$((all_workers / 4)) ;;
             genai-host) ! { executes frontend || executes python || executes packages; } || share=$((all_workers / 4)) ;;
         esac
@@ -2216,6 +2263,31 @@ watch_steps() {
     exec {silent_pipe}<> <(:)
     read -r -t "$STEPS_LIMIT_SECONDS" -u "$silent_pipe" || true
     kill -USR1 $$
+}
+
+# How long all steps together may print nothing. A healthy run is silent while its last test file runs (at most 77 s in 133
+# recorded suites), a bun test uses up its limit twice (120 s) or packages are still being copied (5 minutes).
+SILENCE_LIMIT_SECONDS=600
+SILENCE_CHECK_SECONDS=5
+
+# The files the steps print to: their logs, and those the test runners fill until a step's log gets them at their end. Runs
+# `find` action $@ on them. A file may vanish meanwhile.
+find_outputs() {
+    find "$logs" "$TMPDIR" -maxdepth 1 -type f \( -path "$logs/*" -o -name 'tmp.*' \) "$@" 2>/dev/null || true
+}
+
+# Tells this run to end once no output has grown for $1 seconds.
+watch_silence() {
+    local limit_seconds="$1" silent_seconds=0 sizes last_sizes="" silent_pipe
+    exec {silent_pipe}<> <(:)
+    while [[ $silent_seconds -lt $limit_seconds ]]; do
+        read -r -t "$SILENCE_CHECK_SECONDS" -u "$silent_pipe" || true
+        silent_seconds=$((silent_seconds + SILENCE_CHECK_SECONDS))
+        sizes="$(find_outputs -printf '%p %s\n' | sort)"
+        [[ $sizes == "$last_sizes" ]] || silent_seconds=0
+        last_sizes="$sizes"
+    done
+    kill -USR2 $$
 }
 
 # How many test files of suite $1 this run executes.
@@ -2237,18 +2309,26 @@ watch_progress() {
     exec "$python" factory/test_progress.py "$progress_file" "$TMPDIR" "$logs/python" "$python_total" "$other_total"
 }
 
-# Ends this run as a broken environment: a step that hangs would hold the booked cores for good, and every other run waits
-# for them. The owner of the run (`own_run`) and the core budget end what the steps started. Keeps the logs, and the output
+# Ends this run as a broken environment, $1 says why: a step that hangs would hold the booked cores for good, and every
+# other run waits for them. The owner of the run (`own_run`) and the core budget end what the steps started. Keeps the logs, and the output
 # so far of the test runners, which a step's log gets at their end.
 end_hung_run() {
     local step hung=()
     for step in "${!pids[@]}"; do
         ! kill -0 "${pids[$step]}" 2>/dev/null || hung+=("$step")
     done
-    mkdir -p "$kept"
-    find "$logs" "$TMPDIR" -maxdepth 1 -type f \( -path "$logs/*" -o -name 'tmp.*' \) -exec cp -t "$kept" {} + || true
-    printf 'broken environment: %s did not end within %s s (logs: %s)\n' "${hung[*]}" "$STEPS_LIMIT_SECONDS" "$kept" >&2
+    mkdir -p "$kept" || true
+    find_outputs -exec cp -t "$kept" {} +
+    printf 'broken environment: %s %s (logs: %s)\n' "${hung[*]}" "$1" "$kept" >&2
     exit "$INFRA"
+}
+
+# Ends the process that array `watchers` of `run_steps` holds as $1, if any.
+stop_watcher() {
+    [[ -n ${watchers[$1]:-} ]] || return 0
+    kill "${watchers[$1]}" 2>/dev/null || true
+    wait "${watchers[$1]}" 2>/dev/null || true
+    unset "watchers[$1]"
 }
 
 # Runs the steps, in the one place that knows their order: side by side, but in a large run python and packages start once
@@ -2256,13 +2336,19 @@ end_hung_run() {
 # .next/types, which the types step reads. With --with-changed-desktop a build after a step that did not pass is not
 # started and gets no exit code.
 run_steps() {
-    local step late=() watchers=()
-    trap end_hung_run USR1
+    local step watcher late=() silence_limit_seconds
+    local -A watchers=()
+    # A test may be silent as long as the caller's --timeout allows it.
+    silence_limit_seconds=$((SILENCE_LIMIT_SECONDS + ${test_timeout_seconds:-0}))
+    trap 'end_hung_run "did not end within $STEPS_LIMIT_SECONDS s"' USR1
+    trap 'end_hung_run "printed nothing for $silence_limit_seconds s"' USR2
     watch_steps &
-    watchers=($!)
+    watchers[limit]=$!
+    watch_silence "$silence_limit_seconds" &
+    watchers[silence]=$!
     if [[ -n $progress_file && $dry_run -eq 0 ]] && ! is_named_run; then
         watch_progress >/dev/null 2>&1 &
-        watchers+=($!)
+        watchers[progress]=$!
     fi
     [[ -n $run_use || $dry_run -eq 1 ]] || is_named_run || run_use="$(booking_use)"
     for step in "${steps[@]}"; do
@@ -2282,16 +2368,16 @@ run_steps() {
     if [[ " ${steps[*]} " == *" desktop "* ]] && ! { [[ $with_changed_desktop -eq 1 ]] && has_step_not_passed; }; then
         if [[ $with_changed_desktop -eq 1 ]]; then
             # A limit of its own, as in the second call this option replaces.
-            kill "${watchers[0]}" 2>/dev/null || true
-            wait "${watchers[0]}" 2>/dev/null || true
+            stop_watcher limit
             watch_steps &
-            watchers[0]=$!
+            watchers[limit]=$!
         fi
+        # The build links for minutes without a line of output.
+        stop_watcher silence
         start_step desktop
         wait_for_step desktop
     fi
-    kill "${watchers[@]}" 2>/dev/null || true
-    wait "${watchers[@]}" 2>/dev/null || true
+    for watcher in "${!watchers[@]}"; do stop_watcher "$watcher"; done
 }
 
 # Whether one of the steps that ended failed or had a broken environment.
@@ -2448,7 +2534,8 @@ run_booked_steps() {
     # In the background: a signal ends `wait` at once, a foreground command would hold it back.
     "${with_machine_file[@]}" ${caller_session:+PI_SESSION_ID="$caller_session"} factory slot --use "$use" -- bash factory/gates.sh --booked-steps &
     wait $! || status=$?
-    [[ ! -f $exit_codes_file ]] || return 0
+    # Empty when the disk was full.
+    [[ ! -s $exit_codes_file ]] || return 0
     [[ $status -eq 127 || $status -eq $INFRA ]] || printf 'broken environment: the booked steps broke off with exit code %s\n' "$status" >&2
     exit "$INFRA"
 }
@@ -2457,7 +2544,7 @@ if [[ $booked_steps -eq 1 ]]; then
     source "$selection_file"
     run_steps
     write_test_report
-    declare -p exit_codes >"$exit_codes_file"
+    declare -p exit_codes >"$exit_codes_file" || exit "$INFRA"
     exit 0
 fi
 
@@ -2489,7 +2576,7 @@ for step in "${steps[@]}"; do
     code=${exit_codes[$step]}
     if [[ $code -eq $INFRA ]]; then
         broken+=("$step")
-        reasons+=("$(tail -n 1 "$logs/$step")")
+        reasons+=("$(disk_full_error "$step" || tail -n 1 "$logs/$step")")
     elif [[ $code -ne 0 ]]; then
         failed+=("$step")
     elif [[ $reuse -eq 1 && $dry_run -eq 0 ]] && ! has_passed_before "$step" && ! lacked_a_service "$step"; then
