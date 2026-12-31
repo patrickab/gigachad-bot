@@ -46,9 +46,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DraftMessage`](#interface-DraftMessage) | interface | ×4 | ×6 |  | `src/frontend/features/mobile/drafts.ts:10-13` |
-| [`updateDraft`](#interface-updateDraft) | function | ×4 | ×5 |  | `src/frontend/features/mobile/drafts.ts:51-57` |
+| [`readDraft`](#interface-readDraft) | function | ×4 | ×5 |  | `src/frontend/features/mobile/drafts.ts:36-49` |
+| [`updateDraft`](#interface-updateDraft) | function | ×4 | ×6 |  | `src/frontend/features/mobile/drafts.ts:51-57` |
 | [`useDraft`](#interface-useDraft) | function | ×4 | ×5 |  | `src/frontend/features/mobile/drafts.ts:112-115` |
-| [`readDraft`](#interface-readDraft) | function | ×3 | ×4 |  | `src/frontend/features/mobile/drafts.ts:36-49` |
 | [`threadDraftKey`](#interface-threadDraftKey) | constant | ×3 | ×3 |  | `src/frontend/features/mobile/drafts.ts:32` |
 | [`addToDraft`](#interface-addToDraft) | function | ×2 | ×3 |  | `src/frontend/features/mobile/drafts.ts:64-69` |
 | [`submitDraft`](#interface-submitDraft) | function | ×2 | ×2 | Send the draft unless one is on its way. A rejection of `send` puts the message back in front, with the reason. | `src/frontend/features/mobile/drafts.ts:82-97` |
@@ -64,9 +64,17 @@ Facts:
 export interface DraftMessage
 ```
 
+<a id="interface-readDraft"></a>
+
+**`readDraft`** · `src/frontend/features/mobile/drafts.ts:36-49` · function · ×4 files · ×5 uses
+
+```ts
+export function readDraft(key: string): Draft
+```
+
 <a id="interface-updateDraft"></a>
 
-**`updateDraft`** · `src/frontend/features/mobile/drafts.ts:51-57` · function · ×4 files · ×5 uses
+**`updateDraft`** · `src/frontend/features/mobile/drafts.ts:51-57` · function · ×4 files · ×6 uses
 
 ```ts
 export function updateDraft(key: string, change: Partial<Draft>)
@@ -78,14 +86,6 @@ export function updateDraft(key: string, change: Partial<Draft>)
 
 ```ts
 export function useDraft(key: string): Draft
-```
-
-<a id="interface-readDraft"></a>
-
-**`readDraft`** · `src/frontend/features/mobile/drafts.ts:36-49` · function · ×3 files · ×4 uses
-
-```ts
-export function readDraft(key: string): Draft
 ```
 
 <a id="interface-threadDraftKey"></a>

@@ -85,7 +85,7 @@ Opening a view records it in one store of open views, saved in sessionStorage so
 | [`OpenView`](snap-view/openViews.ts.md#interface-OpenView) | interface | ×3 | ×5 |  | `src/frontend/components/ui/snap-view/openViews.ts:17-35` |
 | [`SnapRect`](snap-view/openViews.ts.md#interface-SnapRect) | interface | ×3 | ×4 |  | `src/frontend/components/ui/snap-view/openViews.ts:7` |
 | [`SnapSlot`](snap-view/SnapContent.tsx.md#interface-SnapSlot) | function | ×3 | ×9 | Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that… | `src/frontend/components/ui/snap-view/SnapContent.tsx:51-68` |
-| [`openSidebarTool`](snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×3 | ×3 | Show the tool at `path`: in its window when it has one, else as the mode of the tab in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:235-240` |
+| [`openSidebarTool`](snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×3 | ×3 | Show the tool at `path`: in its window when it has one, else as the mode of the tab in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:238-243` |
 | [`useOpenItem`](snap-view/SnapContent.tsx.md#interface-useOpenItem) | function | ×3 | ×3 | Shows an item in the tabs, for the content of a view. | `src/frontend/components/ui/snap-view/SnapContent.tsx:153-155` |
 | [`OwnSnapContent`](snap-view/SnapContent.tsx.md#interface-OwnSnapContent) | function | ×2 | ×6 | Content of the view `id` that the calling tab renders itself, so it keeps the tab's contexts and state wherever it… | `src/frontend/components/ui/snap-view/SnapContent.tsx:99-121` |
 | [`SIDEBAR_DOCK`](snap-view/openViews.ts.md#interface-SIDEBAR_DOCK) | constant | ×2 | ×3 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:38` |
@@ -97,7 +97,7 @@ Opening a view records it in one store of open views, saved in sessionStorage so
 | [`isSidebarTool`](snap-view/sidebarTools.ts.md#interface-isSidebarTool) | function | ×2 | ×2 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:92-94` |
 | [`ownedViewId`](snap-view/openViews.ts.md#interface-ownedViewId) | function | ×2 | ×2 | Id of the view of `kind` that tab `owner` renders itself, open or not. | `src/frontend/components/ui/snap-view/openViews.ts:106-108` |
 | [`returnView`](snap-view/openViews.ts.md#interface-returnView) | function | ×2 | ×3 | Give the view back to the tab that owns it, which shows it in full again. | `src/frontend/components/ui/snap-view/openViews.ts:228-230` |
-| [`toggleMode`](snap-view/sidebarTools.ts.md#interface-toggleMode) | function | ×2 | ×2 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes. | `src/frontend/components/ui/snap-view/sidebarTools.ts:221-227` |
+| [`toggleMode`](snap-view/sidebarTools.ts.md#interface-toggleMode) | function | ×2 | ×2 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes. | `src/frontend/components/ui/snap-view/sidebarTools.ts:224-230` |
 | [`useModeRepo`](snap-view/sidebarTools.ts.md#interface-useModeRepo) | function | ×2 | ×2 | The checkout the mode `kind` was opened for in the tab in front, null when it follows the session. | `src/frontend/components/ui/snap-view/sidebarTools.ts:82-85` |
 | [`useSidebarView`](snap-view/SidebarView.tsx.md#interface-useSidebarView) | function | ×2 | ×2 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:20-22` |
 | [`BarButton`](snap-view/SnapBar.tsx.md#interface-BarButton) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/SnapBar.tsx:11-17` |
@@ -125,16 +125,18 @@ Opening a view records it in one store of open views, saved in sessionStorage so
 | [`isInWindow`](snap-view/ModeKeys.tsx.md#interface-isInWindow) | function | ×1 | ×1 | Whether `target` lies in a floating window, whose Escape is its own. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:17-21` |
 | [`isModeOpen`](snap-view/sidebarTools.ts.md#interface-isModeOpen) | constant | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:176` |
 | [`lastModeRepo`](snap-view/sidebarTools.ts.md#interface-lastModeRepo) | constant | ×1 | ×1 | The checkout a mode was last opened for, null before the first. | `src/frontend/components/ui/snap-view/sidebarTools.ts:79` |
+| [`leaveMode`](snap-view/sidebarTools.ts.md#interface-leaveMode) | function | ×1 | ×1 | Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:192-201` |
 | [`modeRepo`](snap-view/sidebarTools.ts.md#interface-modeRepo) | function | ×1 | ×1 | `useModeRepo` outside of rendering. | `src/frontend/components/ui/snap-view/sidebarTools.ts:73-76` |
 | [`openView`](snap-view/openViews.ts.md#interface-openView) | function | ×1 | ×1 | Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:94-103` |
 | [`relocateViewProject`](snap-view/openViews.ts.md#interface-relocateViewProject) | function | ×1 | ×1 | Point the views of project `oldSlug` at `newSlug`, also where the slug is part of the path. | `src/frontend/components/ui/snap-view/openViews.ts:251-257` |
 | [`returnClosedView`](snap-view/openViews.ts.md#interface-returnClosedView) | function | ×1 | ×2 | Give tab `owner` its own view back when that was closed; one still in a window or panel stays there. | `src/frontend/components/ui/snap-view/openViews.ts:233-236` |
-| [`returnToDefaultView`](snap-view/sidebarTools.ts.md#interface-returnToDefaultView) | function | ×1 | ×1 | After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the… | `src/frontend/components/ui/snap-view/sidebarTools.ts:215-218` |
+| [`returnToDefaultView`](snap-view/sidebarTools.ts.md#interface-returnToDefaultView) | function | ×1 | ×1 | After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the… | `src/frontend/components/ui/snap-view/sidebarTools.ts:218-221` |
 | [`showCompanion`](snap-view/sidebarTools.ts.md#interface-showCompanion) | function | ×1 | ×1 | Show the mode's companion beside the tab in front, which has one of its own. | `src/frontend/components/ui/snap-view/sidebarTools.ts:170-174` |
 | [`showStage`](snap-view/content.ts.md#interface-showStage) | function | ×1 | ×1 | Show `path` of `kind` in the middle of the tab in front, over its chat, or as a window without a tab. | `src/frontend/components/ui/snap-view/content.ts:22-26` |
 | [`sidebarToolKinds`](snap-view/defineSnapView.ts.md#interface-sidebarToolKinds) | function | ×1 | ×1 | The kinds with a `sidebarTool`, in the order of their buttons. | `src/frontend/components/ui/snap-view/defineSnapView.ts:62-64` |
-| [`stepOutOfMode`](snap-view/sidebarTools.ts.md#interface-stepOutOfMode) | function | ×1 | ×1 | Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether… | `src/frontend/components/ui/snap-view/sidebarTools.ts:210-212` |
+| [`stepOutOfMode`](snap-view/sidebarTools.ts.md#interface-stepOutOfMode) | function | ×1 | ×1 | Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether… | `src/frontend/components/ui/snap-view/sidebarTools.ts:213-215` |
 | [`stepOutOfTab`](snap-view/content.ts.md#interface-stepOutOfTab) | constant | ×1 | ×2 | One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open. | `src/frontend/components/ui/snap-view/content.ts:14` |
+| [`uncoverTab`](snap-view/sidebarTools.ts.md#interface-uncoverTab) | constant | ×1 | ×1 | Close what covers the whole tab in front. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:210` |
 | [`useFrontContent`](snap-view/content.ts.md#interface-useFrontContent) | function | ×1 | ×1 | The view of one of `kinds` that came to the front last, one on screen before a covered one; null without any. | `src/frontend/components/ui/snap-view/content.ts:38-45` |
 | [`useIsInSidebar`](snap-view/sidebarTools.ts.md#interface-useIsInSidebar) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:96-98` |
 | [`useReportCovered`](snap-view/content.ts.md#interface-useReportCovered) | function | ×1 | ×1 | Reports from a side panel whether something covers the view `id` docked in it. | `src/frontend/components/ui/snap-view/content.ts:48-54` |
@@ -251,7 +253,7 @@ export function SnapSlot({ id, isFront = false, className }: { id: string; isFro
 
 Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that one goes, the next takes over.
 
-**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:235-240` · function · ×3 files · ×3 uses
+**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:238-243` · function · ×3 files · ×3 uses
 
 ```ts
 export function openSidebarTool(tool: SnapViewKind, path: string)
@@ -344,7 +346,7 @@ export function returnView(id: string)
 
 Give the view back to the tab that owns it, which shows it in full again.
 
-**`toggleMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:221-227` · function · ×2 files · ×2 uses
+**`toggleMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:224-230` · function · ×2 files · ×2 uses
 
 ```ts
 export function toggleMode(tool: SnapViewKind, { repo = null, isOfRepo = false }: { repo?: string | null; isOfRepo?: boolean } = {})
@@ -560,6 +562,14 @@ export const lastModeRepo
 
 The checkout a mode was last opened for, null before the first.
 
+**`leaveMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:192-201` · function · ×1 files · ×1 uses
+
+```ts
+export function leaveMode(): boolean
+```
+
+Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one.
+
 **`modeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:73-76` · function · ×1 files · ×1 uses
 
 ```ts
@@ -592,7 +602,7 @@ export function returnClosedView(owner: string)
 
 Give tab `owner` its own view back when that was closed; one still in a window or panel stays there.
 
-**`returnToDefaultView`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:215-218` · function · ×1 files · ×1 uses
+**`returnToDefaultView`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:218-221` · function · ×1 files · ×1 uses
 
 ```ts
 export function returnToDefaultView()
@@ -624,7 +634,7 @@ export function sidebarToolKinds(): SnapViewKind[]
 
 The kinds with a `sidebarTool`, in the order of their buttons.
 
-**`stepOutOfMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:210-212` · function · ×1 files · ×1 uses
+**`stepOutOfMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:213-215` · function · ×1 files · ×1 uses
 
 ```ts
 export function stepOutOfMode(): boolean
@@ -639,6 +649,14 @@ export const stepOutOfTab
 ```
 
 One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open.
+
+**`uncoverTab`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:210` · constant · ×1 files · ×1 uses
+
+```ts
+export const uncoverTab
+```
+
+Close what covers the whole tab in front. Tells whether there was anything.
 
 **`useFrontContent`** · `src/frontend/components/ui/snap-view/content.ts:38-45` · function · ×1 files · ×1 uses
 

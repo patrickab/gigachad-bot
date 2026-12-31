@@ -139,17 +139,18 @@ The factory is released separately, so its answers to the supported actions pass
 | [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×83 |  | `src/frontend/lib/domain/types.ts:120-127` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
-| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×11 | ×12 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
+| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×10 | ×14 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×10 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×10 | ×17 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:137` |
+| [`SessionDecision`](domain/threads.ts.md#interface-SessionDecision) | type | ×9 | ×19 | What a session's agent left to the user; open until `answeredAt` is set. | `src/frontend/lib/domain/threads.ts:213` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
 | [`ThreadWorkspace`](domain/threads.ts.md#interface-ThreadWorkspace) | type | ×9 | ×26 | The factory workspace a thread works in; `follow_up` is what the backend does next by itself. | `src/frontend/lib/domain/threads.ts:267` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | type | ×8 | ×10 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:47` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:257` |
-| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×8 | ×69 |  | `src/frontend/lib/domain/threads.ts:19` |
+| [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×8 | ×71 |  | `src/frontend/lib/domain/threads.ts:19` |
 | [`isArchitecturePath`](domain/architecturePaths.ts.md#interface-isArchitecturePath) | constant | ×8 | ×11 |  | `src/frontend/lib/domain/architecturePaths.ts:4` |
 | [`ContextBreakdown`](domain/threads.ts.md#interface-ContextBreakdown) | type | ×7 | ×14 | Where the thread's context tokens go; `estimated` parts are not measured. | `src/frontend/lib/domain/threads.ts:53` |
 | [`EdgeStyle`](domain/edgeRouting.ts.md#interface-EdgeStyle) | type | ×7 | ×9 | How connections are drawn: a preference of the window or canvas hosting the graph. | `src/frontend/lib/domain/edgeRouting.ts:10` |
@@ -204,7 +205,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`PI_HARNESS`](domain/threads.ts.md#interface-PI_HARNESS) | constant | ×4 | ×8 | The id of Pi as gigachad runs it, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:315` |
 | [`RootFile`](domain/files.ts.md#interface-RootFile) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:7` |
 | [`RouteCard`](domain/edgeRouting.ts.md#interface-RouteCard) | interface | ×4 | ×14 |  | `src/frontend/lib/domain/edgeRouting.ts:14-19` |
-| [`SessionDecision`](domain/threads.ts.md#interface-SessionDecision) | type | ×4 | ×11 | What a session's agent left to the user; open until `answeredAt` is set. | `src/frontend/lib/domain/threads.ts:213` |
+| [`SessionLog`](domain/threads.ts.md#interface-SessionLog) | type | ×4 | ×6 | Reports newest first, decisions oldest first. | `src/frontend/lib/domain/threads.ts:217` |
 | [`TASK_STATE_LABELS`](domain/factory.ts.md#interface-TASK_STATE_LABELS) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/factory.ts:76-87` |
 | [`TexProject`](domain/latex.ts.md#interface-TexProject) | type | ×4 | ×6 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:19` |
 | [`ThreadCommand`](domain/threads.ts.md#interface-ThreadCommand) | type | ×4 | ×6 | A command of the harness or its extensions, such as Pi's `/compact`; `description` is empty when it has none. | `src/frontend/lib/domain/threads.ts:239` |
@@ -240,6 +241,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`SEVERITIES`](domain/severities.ts.md#interface-SEVERITIES) | constant | ×3 | ×4 | Most severe first. | `src/frontend/lib/domain/severities.ts:4` |
 | [`SKILL_CALL`](domain/threads.ts.md#interface-SKILL_CALL) | constant | ×3 | ×3 | Matches a text that opens with `$&lt;name>`, whether or not a skill has that name. | `src/frontend/lib/domain/threads.ts:242` |
 | [`ScheduledTask`](domain/schedules.ts.md#interface-ScheduledTask) | type | ×3 | ×21 |  | `src/frontend/lib/domain/schedules.ts:6` |
+| [`SessionLogEntry`](domain/threads.ts.md#interface-SessionLogEntry) | type | ×3 | ×5 | What a session's agent reported: `status` its bottom line, `done` Markdown; `answeredAt`: when the user next wrote to… | `src/frontend/lib/domain/threads.ts:211` |
 | [`Severity`](domain/severities.ts.md#interface-Severity) | type | ×3 | ×3 |  | `src/frontend/lib/domain/severities.ts:6` |
 | [`ShortenedOutput`](domain/threads.ts.md#interface-ShortenedOutput) | interface | ×3 | ×3 | Where the whole of a shortened tool output is read (`fetchToolOutput`), and how long it is. | `src/frontend/lib/domain/threads.ts:123-127` |
 | [`SkillSummary`](domain/threads.ts.md#interface-SkillSummary) | type | ×3 | ×2 | A skill of the user's library, called as `$&lt;name>`. | `src/frontend/lib/domain/threads.ts:251` |
@@ -414,8 +416,6 @@ The factory is released separately, so its answers to the supported actions pass
 | [`RunningKernel`](domain/jupyter.ts.md#interface-RunningKernel) | type | ×1 | ×1 | The kernel running for one notebook path. | `src/frontend/lib/domain/jupyter.ts:13` |
 | [`SEVERITY_NAMES`](domain/severities.ts.md#interface-SEVERITY_NAMES) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/severities.ts:8` |
 | [`ScheduleDraft`](domain/schedules.ts.md#interface-ScheduleDraft) | interface | ×1 | ×4 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:14-28` |
-| [`SessionLog`](domain/threads.ts.md#interface-SessionLog) | type | ×1 | ×1 | Reports newest first, decisions oldest first. | `src/frontend/lib/domain/threads.ts:217` |
-| [`SessionLogEntry`](domain/threads.ts.md#interface-SessionLogEntry) | type | ×1 | ×2 | What a session's agent reported: `status` its bottom line, `done` Markdown; `answeredAt`: when the user next wrote to… | `src/frontend/lib/domain/threads.ts:211` |
 | [`ShellRun`](domain/threads.ts.md#interface-ShellRun) | interface | ×1 | ×2 | A finished `!` or `!!` run; `context`: its output is for the agent too, `contextPending` until the next message took it… | `src/frontend/lib/domain/threads.ts:353-361` |
 | [`Side`](domain/edgeRouting.ts.md#interface-Side) | type | ×1 | ×1 |  | `src/frontend/lib/domain/edgeRouting.ts:12` |
 | [`SynctexClickedSource`](domain/latex.ts.md#interface-SynctexClickedSource) | type | ×1 | ×1 | The source of a double-clicked spot in the PDF, with the 0-based UTF-8 byte `column` of the clicked character, 0 when… | `src/frontend/lib/domain/latex.ts:25` |
@@ -554,14 +554,6 @@ export type FactoryTask
 
 A row of `tasks.list`.
 
-**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×11 files · ×12 uses
-
-```ts
-export type BrainstormRef
-```
-
-The repository and store of a session's brainstorm.
-
 **`ModelRef`** · `src/frontend/lib/domain/threads.ts:74` · type · ×11 files · ×21 uses
 
 ```ts
@@ -569,6 +561,14 @@ export type ModelRef
 ```
 
 The model a thread runs; `thinking` is null for the harness's own level.
+
+**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×10 files · ×14 uses
+
+```ts
+export type BrainstormRef
+```
+
+The repository and store of a session's brainstorm.
 
 **`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×10 files · ×23 uses
 
@@ -603,6 +603,14 @@ export type ProjectListItem
 export type ModelsResponse
 ```
 
+**`SessionDecision`** · `src/frontend/lib/domain/threads.ts:213` · type · ×9 files · ×19 uses
+
+```ts
+export type SessionDecision
+```
+
+What a session's agent left to the user; open until `answeredAt` is set.
+
 **`TakenBackMessage`** · `src/frontend/lib/domain/threads.ts:71` · type · ×9 files · ×9 uses
 
 ```ts
@@ -635,7 +643,7 @@ export type OutgoingImage
 
 An image the user attaches to a message, its bytes base64-encoded.
 
-**`ThreadId`** · `src/frontend/lib/domain/threads.ts:19` · type · ×8 files · ×69 uses
+**`ThreadId`** · `src/frontend/lib/domain/threads.ts:19` · type · ×8 files · ×71 uses
 
 ```ts
 export type ThreadId
@@ -1037,13 +1045,13 @@ export type RootFile
 export interface RouteCard extends Rect
 ```
 
-**`SessionDecision`** · `src/frontend/lib/domain/threads.ts:213` · type · ×4 files · ×11 uses
+**`SessionLog`** · `src/frontend/lib/domain/threads.ts:217` · type · ×4 files · ×6 uses
 
 ```ts
-export type SessionDecision
+export type SessionLog
 ```
 
-What a session's agent left to the user; open until `answeredAt` is set.
+Reports newest first, decisions oldest first.
 
 **`TASK_STATE_LABELS`** · `src/frontend/lib/domain/factory.ts:76-87` · constant · ×4 files · ×5 uses
 
@@ -1283,6 +1291,14 @@ Matches a text that opens with `$<name>`, whether or not a skill has that name.
 ```ts
 export type ScheduledTask
 ```
+
+**`SessionLogEntry`** · `src/frontend/lib/domain/threads.ts:211` · type · ×3 files · ×5 uses
+
+```ts
+export type SessionLogEntry
+```
+
+What a session's agent reported: `status` its bottom line, `done` Markdown; `answeredAt`: when the user next wrote to it.
 
 **`Severity`** · `src/frontend/lib/domain/severities.ts:6` · type · ×3 files · ×3 uses
 
@@ -2524,22 +2540,6 @@ export interface ScheduleDraft
 ```
 
 What the form holds; only the fields of its `frequency` count.
-
-**`SessionLog`** · `src/frontend/lib/domain/threads.ts:217` · type · ×1 files · ×1 uses
-
-```ts
-export type SessionLog
-```
-
-Reports newest first, decisions oldest first.
-
-**`SessionLogEntry`** · `src/frontend/lib/domain/threads.ts:211` · type · ×1 files · ×2 uses
-
-```ts
-export type SessionLogEntry
-```
-
-What a session's agent reported: `status` its bottom line, `done` Markdown; `answeredAt`: when the user next wrote to it.
 
 **`ShellRun`** · `src/frontend/lib/domain/threads.ts:353-361` · interface · ×1 files · ×2 uses
 

@@ -69,7 +69,7 @@ from lib.threads import (
     user_threads,
 )
 from lib.threads.own_threads import is_foreign_thread
-from lib.threads.session_log import Briefing, SessionDecision, SessionLogEntry, SessionLogs
+from lib.threads.session_log import Briefing, SessionDecision, SessionLogEntry, SessionLogs, SessionTopic
 from lib.threads.thread_configs import AgentRef, Deviations
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
@@ -266,10 +266,22 @@ WIDGET_PAGE_HEADERS = {
 class SessionLogAnswer(ContractModel):
     entries: list[SessionLogEntry]
     decisions: list[SessionDecision]
+    topics: list[SessionTopic]
 
 
 class BriefingsAnswer(ContractModel):
     briefings: dict[str, Briefing]
+
+
+class SeenReportsBody(ContractModel):
+    until: datetime
+    """When the newest report the user has read was made."""
+
+
+class RejectedDecisionBody(ContractModel):
+    code: str
+    asked_at: datetime
+    """Which question the user saw under the code."""
 
 
 class UiPartsAnswer(ContractModel):
@@ -791,11 +803,12 @@ async def post_steer_pending(thread_id: EngineThread, message_id: str) -> None:
 
 @http_router.post("/{thread_id}/remove-turn")
 async def post_remove_turn(
-    thread_id: EngineThread, body: RemoveTurnBody, pool: Pool, announce: AnnounceChanged
+    thread_id: EngineThread, body: RemoveTurnBody, pool: Pool, logs: Logs, announce: AnnounceChanged
 ) -> RemoveTurnAnswer:
     """Remove the turn and every later one; answers which."""
     dropped_turns = await engine.remove_turn(thread_id, body.turn, body.restore_files)
     await thread_workspaces.forget_told_notes(pool, thread_id)
+    await asyncio.to_thread(logs.forget_told_rejections, thread_id)
     announce(thread_id)
     return RemoveTurnAnswer(dropped_turns=dropped_turns)
 
@@ -830,11 +843,25 @@ async def post_secret_answer(
 
 @http_router.get("/{thread_id}/log")
 async def get_session_log(thread_id: OwnedThread, logs: Logs) -> SessionLogAnswer:
-    """What the thread's agent reported, newest first, and every decision it asked for."""
-    entries, decisions = await asyncio.gather(
-        asyncio.to_thread(logs.entries, thread_id), asyncio.to_thread(logs.decisions, thread_id)
+    """What the thread's agent reported, newest first, every decision it asked for and the history by topic."""
+    entries, decisions, topics = await asyncio.gather(
+        asyncio.to_thread(logs.entries, thread_id),
+        asyncio.to_thread(logs.decisions, thread_id),
+        asyncio.to_thread(logs.topics, thread_id),
     )
-    return SessionLogAnswer(entries=entries, decisions=decisions)
+    return SessionLogAnswer(entries=entries, decisions=decisions, topics=topics)
+
+
+@http_router.post("/{thread_id}/log/seen", status_code=status.HTTP_204_NO_CONTENT)
+async def mark_reports_seen(thread_id: OwnedThread, body: SeenReportsBody, logs: Logs) -> None:
+    """The user closed the news: its reports become history."""
+    await asyncio.to_thread(logs.mark_seen, thread_id, body.until)
+
+
+@http_router.post("/{thread_id}/log/reject", status_code=status.HTTP_204_NO_CONTENT)
+async def reject_decision(thread_id: OwnedThread, body: RejectedDecisionBody, logs: Logs) -> None:
+    """The user closed a decision without an answer; one already answered stays as it is."""
+    await asyncio.to_thread(logs.reject, thread_id, body.code, body.asked_at)
 
 
 @http_router.get("/{thread_id}/ui-parts")

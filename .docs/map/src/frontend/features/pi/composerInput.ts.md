@@ -46,7 +46,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadView.tsx`](ThreadView.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](projectThread.ts.md)
-- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](session-page/BriefingPanel.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](session-page/SessionOverview.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](useSkillCommands.ts.md)
 

@@ -3847,11 +3847,51 @@ export interface paths {
         };
         /**
          * Get Session Log
-         * @description What the thread's agent reported, newest first, and every decision it asked for.
+         * @description What the thread's agent reported, newest first, every decision it asked for and the history by topic.
          */
         get: operations["get_session_log_api_threads__thread_id__log_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/log/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Reports Seen
+         * @description The user closed the news: its reports become history.
+         */
+        post: operations["mark_reports_seen_api_threads__thread_id__log_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/threads/{thread_id}/log/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Decision
+         * @description The user closed a decision without an answer; one already answered stays as it is.
+         */
+        post: operations["reject_decision_api_threads__thread_id__log_reject_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4331,6 +4371,26 @@ export interface paths {
          * @description Append the agent's report to its session's log; 409 when it settles a decision never asked.
          */
         post: operations["post_session_report_api_internal_tools_threads__thread_id__log_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/threads/{thread_id}/log/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Session Topics
+         * @description What the agent wrote of each topic, for it to go on from.
+         */
+        get: operations["get_session_topics_api_internal_tools_threads__thread_id__log_topics_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7633,6 +7693,16 @@ export interface components {
             /** Levels */
             levels: string[];
         };
+        /** RejectedDecisionBody */
+        RejectedDecisionBody: {
+            /** Code */
+            code: string;
+            /**
+             * Askedat
+             * Format: date-time
+             */
+            askedAt: string;
+        };
         /**
          * Relief
          * @description What a call that reached the limit does next: repeat with `key` until `until`, or without one on Pi's login.
@@ -8109,6 +8179,14 @@ export interface components {
             /** Requests */
             requests: components["schemas"]["SecretRequest"][];
         };
+        /** SeenReportsBody */
+        SeenReportsBody: {
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+        };
         /** SelectQuestion */
         SelectQuestion: {
             /** Id */
@@ -8167,6 +8245,8 @@ export interface components {
             answer: string;
             /** Answeredat */
             answeredAt: string | null;
+            /** Topic */
+            topic: string;
         };
         /** SessionLogAnswer */
         SessionLogAnswer: {
@@ -8174,6 +8254,8 @@ export interface components {
             entries: components["schemas"]["SessionLogEntry"][];
             /** Decisions */
             decisions: components["schemas"]["SessionDecision"][];
+            /** Topics */
+            topics: components["schemas"]["SessionTopic"][];
         };
         /** SessionLogEntry */
         SessionLogEntry: {
@@ -8188,6 +8270,8 @@ export interface components {
             done: string;
             /** Answeredat */
             answeredAt: string | null;
+            /** Topic */
+            topic: string;
         };
         /**
          * SessionReport
@@ -8201,10 +8285,32 @@ export interface components {
              * @default
              */
             done: string;
+            /**
+             * Topic
+             * @default
+             */
+            topic: string;
+            /** History */
+            history?: string[];
             /** Decisions */
             decisions?: components["schemas"]["Decision"][];
             /** Settled */
             settled?: components["schemas"]["SettledDecision"][];
+        };
+        /**
+         * SessionTopic
+         * @description What the session did on one subject, in the few lines its agent keeps of it.
+         */
+        SessionTopic: {
+            /** Title */
+            title: string;
+            /** History */
+            history: string[];
+            /**
+             * Updatedat
+             * Format: date-time
+             */
+            updatedAt: string;
         };
         /**
          * SettingChange
@@ -17668,6 +17774,80 @@ export interface operations {
             };
         };
     };
+    mark_reports_seen_api_threads__thread_id__log_seen_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenReportsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_decision_api_threads__thread_id__log_reject_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectedDecisionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_ui_parts_api_threads__thread_id__ui_parts_get: {
         parameters: {
             query?: never;
@@ -18661,6 +18841,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_topics_api_internal_tools_threads__thread_id__log_topics_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionTopic"][];
+                };
             };
             /** @description Validation Error */
             422: {

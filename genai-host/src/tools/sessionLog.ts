@@ -1,15 +1,27 @@
-// The `session_log` tool: the agent reports where its session's task stands, for the briefing above its chat.
+// The `session_log` tool: the agent reports the checkpoints of its session, for its overview and the cards at the end of its chat.
 import { answerUnlessRefused, refusal, type AppThreadTool, type ToolFactory } from "./deps.ts";
 import { threadPath } from "./backend.ts";
 import { asRecord } from "../json.ts";
 
-const MAX_STATUS_LENGTH = 120;
 const MIN_OPTIONS = 2;
 const DECISION_FIELDS = ["code", "question", "background"] as const;
 
 const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 /** One plain line: the briefing shows it without Markdown, and the backend finds an answer by the line it stands on. */
 const line = (value: unknown): string => text(value).replaceAll("`", "").replace(/\s+/g, " ");
+
+/** The bullets of a list, also of one written as a Markdown text, each on one line without its marker. */
+function bulletsOf(value: unknown): string[] {
+  const lines = Array.isArray(value) ? value : text(value).split("\n");
+  return lines.map((bullet) => text(bullet).replace(/\s+/g, " ").replace(/^[-*] /, "")).filter(Boolean);
+}
+
+interface Topic {
+  title: string;
+  history: string[];
+}
+
+const topicList = (topics: Topic[]): string => topics.map(({ title, history }) => [title, ...history.map((bullet) => `- ${bullet}`)].join("\n")).join("\n\n") || "none yet";
 
 type Decision = Record<(typeof DECISION_FIELDS)[number] | "recommendation" | "about", string> & { options: string[] };
 
@@ -35,40 +47,39 @@ export const sessionLogTools: ToolFactory = (deps) => {
   const tool: AppThreadTool = {
     isForAppThreadsOnly: true,
     name: "session_log",
-    description:
-      "Report where the task of this session stands. The user follows many sessions through these reports instead of reading the chats: " +
-      "the newest one heads the briefing above the chat, together with the open decisions; each `done` stays in the session's log. " +
-      "You must call it once, right before the reply that ends a turn, whenever the user gave you something to do or the turn changed, built, ran or measured something, " +
-      "however small, also when nothing had to be changed or you are blocked; never after a turn that only answered or discussed. Merges and landed waves are added by themselves: do not log them. " +
-      "Then keep the reply short and do not repeat the report in it.",
+    description: "Log a milestone of this session for the user's overview: a usable result, a decision, a blocker. Never progress or passing checks.",
     inputSchema: {
       type: "object",
       properties: {
-        status: { type: "string", description: `The bottom line in one plain sentence, at most ${MAX_STATUS_LENGTH} characters: what is true now that matters to the user, not what you did, e.g. "Test runs take 127 s instead of 204 s". Leave open decisions out, they show below it` },
+        topic: { type: "string", description: 'The big subject in 1 to 3 words, reused while it goes on, e.g. "Session overview"' },
+        status: { type: "string", description: 'The shortest title that carries the whole message, e.g. "Second press opens factory view", not "New press order"' },
         done: {
-          type: "string",
-          description:
-            "Markdown, 1 to 5 short bullets: what changed or was measured since the last report, with before and after, for someone who looks back " +
-            "in weeks. Link what matters (pull request, page). Omit when nothing got done",
+          type: "array",
+          items: { type: "string" },
+          description: "Only what the title leaves open, in short bullets. Often omitted",
+        },
+        history: {
+          type: "array",
+          items: { type: "string" },
+          description: "All milestones of the topic so far, a few words each: replaces its list. Leave it out to get your lists back, nothing is logged then",
         },
         decisions: {
           type: "array",
-          description:
-            "Decisions that wait for the user and are new, or whose text you improve. Those of earlier reports stay open by themselves until they are answered: do not repeat them",
+          description: "New or reworded decisions only: earlier ones stay open by themselves",
           items: {
             type: "object",
             properties: {
-              code: { type: "string", description: "Its reference point in the chat, e.g. D4, or Q2 for an open question. Never reuse a code for another question" },
-              question: { type: "string", description: "What has to be decided or answered, in one short plain sentence" },
-              background: { type: "string", description: "Markdown in the form that serves this decision best (prose, bullets, a small table, a diagram): what the user has to know to decide without opening the chat. Do not hint at your recommendation" },
+              code: { type: "string", description: "Its code in the chat, e.g. D4, or Q2 for an open question. Never reused" },
+              question: { type: "string", description: "One short plain sentence" },
+              background: { type: "string", description: "Markdown: what the user must know to decide without the chat, without hinting at your recommendation" },
               options: {
                 type: "array",
                 items: { type: "string" },
                 minItems: MIN_OPTIONS,
-                description: "The real alternatives, each a short plain phrase that says what happens; shown as O1, O2, ... in this order. Omit for a question the user answers in their own words",
+                description: "The alternatives as short phrases, shown as O1, O2, ... Omit for an open question",
               },
-              recommendation: { type: "string", description: "Markdown: which option you recommend and why, naming what speaks against it. Folded away until the user opens it, so that it does not bias them. Omit when you have no clear one" },
-              about: { type: "string", description: "The id of the factory record it belongs to, e.g. plan-3 or question-7 of your brainstorm; the briefing links it" },
+              recommendation: { type: "string", description: "Markdown: your choice, why, and what speaks against it" },
+              about: { type: "string", description: "Id of its factory record, e.g. plan-3" },
             },
             required: [...DECISION_FIELDS],
             additionalProperties: false,
@@ -76,24 +87,24 @@ export const sessionLogTools: ToolFactory = (deps) => {
         },
         settled: {
           type: "array",
-          description: "Open decisions that no longer wait: the user decided them in the chat in their own words, or they became moot. Answers picked in the briefing are settled already",
+          description: "Open decisions the user decided in other words, or that became moot",
           items: {
             type: "object",
             properties: {
               code: { type: "string" },
-              answer: { type: "string", description: "What the user decided, or why it is moot, in a few words" },
+              answer: { type: "string", description: "The outcome in a few words" },
             },
             required: ["code", "answer"],
             additionalProperties: false,
           },
         },
       },
-      required: ["status"],
+      required: ["topic", "status"],
       additionalProperties: false,
     },
     async call(input, { session }) {
-      const status = line(input.status);
-      if (!status || status.length > MAX_STATUS_LENGTH) return refusal(`Pass \`status\` as one sentence of at most ${MAX_STATUS_LENGTH} characters.`);
+      const [topic, status, done, history] = [line(input.topic), line(input.status), bulletsOf(input.done), bulletsOf(input.history)];
+      if (!topic || !status) return refusal("Pass a `topic` and a `status`.");
       const decisions = Array.isArray(input.decisions) ? input.decisions.map(decisionOf) : [];
       const settled = Array.isArray(input.settled) ? input.settled.map(settledOf) : [];
       const isIncomplete = decisions.some((decision) => DECISION_FIELDS.some((field) => decision[field] === ""));
@@ -102,7 +113,12 @@ export const sessionLogTools: ToolFactory = (deps) => {
       if (hasSingleOption) return refusal(`Give at least ${MIN_OPTIONS} \`options\`, or none for an open question.`);
       if (settled.some(({ code, answer }) => !code || !answer)) return refusal("Give everything `settled` its `code` and `answer`.");
       return answerUnlessRefused(async () => {
-        await deps.requestBackend("POST", threadPath(session, "log"), { body: { status, done: text(input.done), decisions, settled } });
+        if (history.length === 0) {
+          const topics = await deps.requestBackend<Topic[]>("GET", threadPath(session, "log/topics"));
+          return `Nothing was logged: pass \`history\`, the whole list of the topic. The topics so far:\n\n${topicList(topics)}`;
+        }
+        const news = done.map((bullet) => `- ${bullet}`).join("\n");
+        await deps.requestBackend("POST", threadPath(session, "log"), { body: { topic, status, done: news, history, decisions, settled } });
         return "Logged.";
       });
     },

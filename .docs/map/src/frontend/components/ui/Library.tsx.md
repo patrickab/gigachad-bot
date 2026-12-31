@@ -36,11 +36,12 @@ Facts:
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../../features/pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../../features/pi/findings/FindingsOverview.tsx.md)
-- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../../features/pi/session-page/BriefingPanel.tsx.md)
+- [`src/frontend/features/pi/session-page/NewsCard.tsx`](../../features/pi/session-page/NewsCard.tsx.md)
 - [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../features/pi/session-page/Orchestrators.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/session-page/snapSessionLog.tsx`](../../features/pi/session-page/snapSessionLog.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../../features/schedules/ScheduledTasks.tsx.md)
+- [`src/frontend/features/threads/DecisionCard.tsx`](../../features/threads/DecisionCard.tsx.md)
 - [`src/frontend/features/zettelkasten/Note.tsx`](../../features/zettelkasten/Note.tsx.md)
 - [`src/frontend/features/zettelkasten/Zettelkasten.tsx`](../../features/zettelkasten/Zettelkasten.tsx.md)
 
@@ -49,7 +50,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LIBRARY_CLASS`](#interface-LIBRARY_CLASS) | constant | ×11 | ×12 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
-| [`LIBRARY_ICON_CLASS`](#interface-LIBRARY_ICON_CLASS) | constant | ×8 | ×19 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
+| [`LIBRARY_ICON_CLASS`](#interface-LIBRARY_ICON_CLASS) | constant | ×9 | ×21 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
 | [`LibraryNote`](#interface-LibraryNote) | function | ×7 | ×24 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
 | [`LibraryPageHead`](#interface-LibraryPageHead) | function | ×6 | ×6 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
 | [`LibraryScroll`](#interface-LibraryScroll) | function | ×5 | ×12 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
@@ -71,7 +72,7 @@ The box around a library. Its parts take their layout from the width of this box
 
 <a id="interface-LIBRARY_ICON_CLASS"></a>
 
-**`LIBRARY_ICON_CLASS`** · `src/frontend/components/ui/Library.tsx:16` · constant · ×8 files · ×19 uses
+**`LIBRARY_ICON_CLASS`** · `src/frontend/components/ui/Library.tsx:16` · constant · ×9 files · ×21 uses
 
 ```tsx
 export const LIBRARY_ICON_CLASS

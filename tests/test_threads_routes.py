@@ -261,6 +261,8 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/secrets", None),
     ("POST", "/secrets/r1", {"value": "hunter2"}),
     ("GET", "/log", None),
+    ("POST", "/log/seen", {"until": "2026-01-02T10:00:00Z"}),
+    ("POST", "/log/reject", {"code": "D1", "askedAt": "2026-01-02T10:00:00Z"}),
     ("GET", "/ui-parts", None),
     ("GET", "/plots/call-1", None),
     ("GET", "/widgets/w1/page", None),
@@ -703,6 +705,11 @@ def _ask_decision(pool, thread_id: str) -> None:
     SessionLogs(pool).add(thread_id, SessionReport(status="Blocked", decisions=[decision]))
 
 
+def _reject_decision(pool) -> None:
+    logs = SessionLogs(pool)
+    logs.reject("mine", "D1", logs.decisions("mine")[0].asked_at)
+
+
 def _answer_of_decision(user_id: UUID) -> str:
     return _client(user_id).get("/api/threads/mine/log").json()["decisions"][0]["answer"]
 
@@ -727,6 +734,88 @@ def test_a_command_that_starts_a_turn_answers_the_decision_in_its_arguments(fake
 
     assert response.status_code == 204
     assert _answer_of_decision(alice) == answer
+
+
+def test_a_rejected_decision_is_closed_and_told_to_the_agent_once(fake, pool, alice):
+    _ask_decision(pool, "mine")
+    client = _client(alice)
+
+    asked_at = client.get("/api/threads/mine/log").json()["decisions"][0]["askedAt"]
+    rejected = client.post("/api/threads/mine/log/reject", json={"code": "D1", "askedAt": asked_at})
+    for text in ("go on", "and then?"):
+        client.post("/api/threads/mine/send", json={"text": text})
+
+    assert rejected.status_code == 204
+    assert _answer_of_decision(alice) == "Rejected"
+    first, second = [arguments[1] for name, arguments in fake.calls if name == "send"]
+    assert first.startswith("go on\n\n<agent-notice>The user rejected D1:")
+    assert second == "and then?"
+
+
+def test_a_rejection_is_told_anew_when_its_message_was_taken_back(fake, pool, alice):
+    _ask_decision(pool, "mine")
+    logs = SessionLogs(pool)
+    _reject_decision(pool)
+    fake.waiting_text = f"later\n\n{thread_sends._rejection_notice(logs.take_untold_rejections('mine', ''))}"
+
+    taken = _client(alice).post("/api/threads/mine/pending/p1/take-back")
+
+    assert taken.json()["text"] == "later"
+    assert logs.take_untold_rejections("mine", "") == ["D1"]
+
+
+def test_a_rejection_leaves_another_question_asked_under_its_code_open(pool, alice):
+    _ask_decision(pool, "mine")
+    logs = SessionLogs(pool)
+    seen_at = logs.decisions("mine")[0].asked_at
+    reworded = Decision(code="D1", question="Ship it on Monday?", background="Tests pass.")
+    logs.add("mine", SessionReport(status="Blocked", decisions=[reworded]))
+
+    logs.reject("mine", "D1", seen_at)
+
+    assert logs.decisions("mine")[0].answered_at is None
+    assert logs.take_untold_rejections("mine", "") == []
+
+
+def _sent_texts(fake) -> list[str]:
+    return [arguments[1] for name, arguments in fake.calls if name == "send"]
+
+
+def test_a_rejection_is_told_anew_after_a_refused_send(fake, pool, alice, monkeypatch):
+    _ask_decision(pool, "mine")
+    _reject_decision(pool)
+
+    async def refused(*_: object) -> None:
+        raise engine.EngineRejected(400, "bad input", "invalid_input")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(engine, "send", refused)
+        assert _client(alice).post("/api/threads/mine/send", json={"text": "go on"}).status_code == 400
+    _client(alice).post("/api/threads/mine/send", json={"text": "go on"})
+
+    assert "The user rejected D1" in _sent_texts(fake)[-1]
+
+
+def test_a_rejection_is_told_anew_when_a_turn_was_removed(fake, pool, alice):
+    _ask_decision(pool, "mine")
+    _reject_decision(pool)
+    client = _client(alice)
+
+    client.post("/api/threads/mine/send", json={"text": "go on"})
+    client.post("/api/threads/mine/remove-turn", json={"turn": "t2"})
+    client.post("/api/threads/mine/send", json={"text": "go on, but smaller"})
+
+    assert "The user rejected D1" in _sent_texts(fake)[-1]
+
+
+def test_a_message_that_answers_a_rejected_decision_does_not_reject_it(fake, pool, alice):
+    _ask_decision(pool, "mine")
+    _reject_decision(pool)
+
+    _client(alice).post("/api/threads/mine/send", json={"text": ANSWER})
+
+    assert _sent_texts(fake) == [ANSWER]
+    assert _answer_of_decision(alice) == "O1 Yes"
 
 
 def test_a_delivered_message_is_answered_as_sent_although_its_decision_cannot_be_settled(fake, pool, alice, monkeypatch):

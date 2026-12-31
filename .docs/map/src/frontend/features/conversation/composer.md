@@ -69,6 +69,7 @@ Other parts of the app can stage a chip, a labeled text appended to the next mes
 | [`composerDraftText`](composer/useComposerDraft.ts.md#interface-composerDraftText) | function | ×2 | ×2 | The message the composer of `draftKey` would send now, without its attachments. | `src/frontend/features/conversation/composer/useComposerDraft.ts:58-61` |
 | [`forgetComposerDraft`](composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×2 | ×2 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
 | [`moveComposerDraft`](composer/useComposerDraft.ts.md#interface-moveComposerDraft) | function | ×2 | ×3 | Move the text, chips, attachments and comments of `from` behind those of `to`. Attachments `fitting` leaves out are… | `src/frontend/features/conversation/composer/useComposerDraft.ts:48-55` |
+| [`stagedChips`](composer/composerChips.ts.md#interface-stagedChips) | function | ×2 | ×3 |  | `src/frontend/features/conversation/composer/composerChips.ts:45-47` |
 | [`tabDraftKey`](composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
 | [`COMPOSER_MENU_CLASS`](composer/ComposerControls.tsx.md#interface-COMPOSER_MENU_CLASS) | constant | ×1 | ×1 |  | `src/frontend/features/conversation/composer/ComposerControls.tsx:11` |
 | [`ChatContext`](composer/ChatInput.tsx.md#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:94-99` |
@@ -77,7 +78,6 @@ Other parts of the app can stage a chip, a labeled text appended to the next mes
 | [`DraftPicker`](composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown instead of suggestions. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:100-107` |
 | [`newChatDraftKey`](composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab. | `src/frontend/features/conversation/composer/useComposerDraft.ts:21-23` |
 | [`stageChip`](composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×1 | Stage a chip after those already waiting in the composer of `draftKey`, which need not be open. | `src/frontend/features/conversation/composer/composerChips.ts:41-43` |
-| [`stagedChips`](composer/composerChips.ts.md#interface-stagedChips) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/composerChips.ts:45-47` |
 | [`updateComposerDraft`](composer/useComposerDraft.ts.md#interface-updateComposerDraft) | function | ×1 | ×1 | Change the text of `draftKey` without following it, as `useComposerDraft` does. | `src/frontend/features/conversation/composer/useComposerDraft.ts:43-45` |
 | [`useComposerChips`](composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of the composer of `draftKey`, null keeps them in memory only. | `src/frontend/features/conversation/composer/composerChips.ts:74-85` |
 | [`useComposerDraft`](composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×1 | ×1 | The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. | `src/frontend/features/conversation/composer/useComposerDraft.ts:64-70` |
@@ -156,6 +156,12 @@ export function moveComposerDraft(from: string, to: string, fitting?: (attachmen
 
 Move the text, chips, attachments and comments of `from` behind those of `to`. Attachments `fitting` leaves out are dropped: not every composer can send what another took.
 
+**`stagedChips`** · `src/frontend/features/conversation/composer/composerChips.ts:45-47` · function · ×2 files · ×3 uses
+
+```ts
+export function stagedChips(draftKey: string): readonly ComposerChip[]
+```
+
 **`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` · function · ×2 files · ×3 uses
 
 ```ts
@@ -215,12 +221,6 @@ export function stageChip(draftKey: string, { label, text }: { label: string; te
 ```
 
 Stage a chip after those already waiting in the composer of `draftKey`, which need not be open.
-
-**`stagedChips`** · `src/frontend/features/conversation/composer/composerChips.ts:45-47` · function · ×1 files · ×1 uses
-
-```ts
-export function stagedChips(draftKey: string): readonly ComposerChip[]
-```
 
 **`updateComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:43-45` · function · ×1 files · ×1 uses
 

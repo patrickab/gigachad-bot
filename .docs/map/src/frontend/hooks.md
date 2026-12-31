@@ -147,9 +147,9 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×41 | ×76 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
+| [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×40 | ×75 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
-| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×38 | ×65 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
+| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×38 | ×64 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×32 | ×36 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×31 | ×38 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×21 | ×24 | Current time in ms, renewed every `intervalMs` while `active`. | `src/frontend/hooks/useNowMs.ts:7-15` |
@@ -162,6 +162,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:13-26` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×8 | ×8 | `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:47-49` |
 | [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the page, the app tab and the view itself… | `src/frontend/hooks/useFactoryRead.ts:25-43` |
+| [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×6 | ×6 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`useRequiredContext`](hooks/useRequiredContext.ts.md#interface-useRequiredContext) | function | ×6 | ×7 | Throws `message` when used outside the provider. | `src/frontend/hooks/useRequiredContext.ts:7-11` |
 | [`useRootFileDocument`](hooks/useRootFileDocument.ts.md#interface-useRootFileDocument) | function | ×6 | ×6 | Load, edit and save one file the backend serves, and follow the changes others make to it. | `src/frontend/hooks/useRootFileDocument.ts:140-297` |
 | [`FileLoadFailure`](hooks/useRootFileDocument.ts.md#interface-FileLoadFailure) | type | ×5 | ×6 |  | `src/frontend/hooks/useRootFileDocument.ts:9` |
@@ -169,7 +170,6 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useFileOpening`](hooks/useFileOpening.ts.md#interface-useFileOpening) | function | ×5 | ×6 |  | `src/frontend/hooks/useFileOpening.ts:7-12` |
 | [`useFollowFiles`](hooks/useFollowFiles.ts.md#interface-useFollowFiles) | function | ×5 | ×5 | Call `onChange` with the path of every file in `files`, or inside `folders`, that changes: absolute paths on disk or… | `src/frontend/hooks/useFollowFiles.ts:14-33` |
 | [`useOutsidePress`](hooks/useOutsidePress.ts.md#interface-useOutsidePress) | function | ×5 | ×5 | Call `onOutside` on a press outside `ref` while `active`. | `src/frontend/hooks/useOutsidePress.ts:8-16` |
-| [`usePageVisible`](hooks/usePolling.ts.md#interface-usePageVisible) | function | ×5 | ×5 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 | [`usePaletteKey`](hooks/usePaletteKey.ts.md#interface-usePaletteKey) | function | ×5 | ×6 | A key that changes with the custom theme, once its colors rest rather than on every step of a slider. | `src/frontend/hooks/usePaletteKey.ts:13-15` |
 | [`usePlainKeys`](hooks/usePlainKeys.ts.md#interface-usePlainKeys) | function | ×5 | ×5 | Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to… | `src/frontend/hooks/usePlainKeys.ts:16-26` |
 | [`usePreviewModels`](hooks/usePreviewModels.ts.md#interface-usePreviewModels) | function | ×5 | ×5 | Outside a preview, shows and picks models unchanged. | `src/frontend/hooks/usePreviewModels.ts:21-37` |
@@ -221,7 +221,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×1 | ×1 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:34-78` |
 | [`writeStoredString`](hooks/useStoredString.ts.md#interface-writeStoredString) | function | ×1 | ×1 | Null removes the key. Readers in this tab see the change. | `src/frontend/hooks/useStoredString.ts:20-24` |
 
-**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:9` · function · ×41 files · ×76 uses
+**`useEventListener`** · `src/frontend/hooks/useEventListener.ts:9` · function · ×40 files · ×75 uses
 
 ```ts
 export function useEventListener<K extends keyof WindowEventMap>(target: "window", type: K, handler: (event: WindowEventMap[K]) => void, options?: ListenerOptions): void
@@ -237,7 +237,7 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×38 files · ×65 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×38 files · ×64 uses
 
 ```ts
 export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
@@ -356,6 +356,14 @@ export function useFactoryRead<A extends FactoryReadAction>(
 The answer of a view's declared read (null reads nothing), kept current while the page, the app tab and the view itself show.
 A failed read keeps the last `answer` and sets `error`, with the factory's own word for it in `errorCode`. `refresh` never rejects.
 
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×6 files · ×6 uses
+
+```ts
+export function usePageVisible(): boolean
+```
+
+Whether the page is visible: not in a background browser tab or a minimized window.
+
 **`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:7-11` · function · ×6 files · ×7 uses
 
 ```ts
@@ -416,14 +424,6 @@ export function useOutsidePress(
 ```
 
 Call `onOutside` on a press outside `ref` while `active`.
-
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×5 files · ×5 uses
-
-```ts
-export function usePageVisible(): boolean
-```
-
-Whether the page is visible: not in a background browser tab or a minimized window.
 
 **`usePaletteKey`** · `src/frontend/hooks/usePaletteKey.ts:13-15` · function · ×5 files · ×6 uses
 

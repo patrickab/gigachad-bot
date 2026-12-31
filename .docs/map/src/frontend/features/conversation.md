@@ -111,6 +111,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`readAnswerPassage`](conversation/answerPassage.ts.md#interface-readAnswerPassage) | function | ×2 | ×2 | `range`, the current selection, when it lies in one answer. | `src/frontend/features/conversation/answerPassage.ts:11-15` |
 | [`scrollToRange`](conversation/useTextHighlights.ts.md#interface-scrollToRange) | function | ×2 | ×2 | Instant: a smooth scroll would race the sentinel that loads an earlier page | `src/frontend/features/conversation/useTextHighlights.ts:103-108` |
 | [`scrollToTurn`](conversation/ConversationColumn.tsx.md#interface-scrollToTurn) | function | ×2 | ×2 | Scrolls the turn to the top of the view, false when it is not mounted. | `src/frontend/features/conversation/ConversationColumn.tsx:118-122` |
+| [`stagedChips`](conversation/composer/composerChips.ts.md#interface-stagedChips) | function | ×2 | ×3 |  | `src/frontend/features/conversation/composer/composerChips.ts:45-47` |
 | [`tabDraftKey`](conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×2 | ×3 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
 | [`useConversationRecording`](conversation/useConversationRecording.ts.md#interface-useConversationRecording) | function | ×2 | ×2 | Report the conversation while the enclosing tab is in front, and the steps of the send `watch` waits for. | `src/frontend/features/conversation/useConversationRecording.ts:67-84` |
 | [`useSendWatch`](conversation/useConversationRecording.ts.md#interface-useSendWatch) | function | ×2 | ×2 |  | `src/frontend/features/conversation/useConversationRecording.ts:62-64` |
@@ -137,7 +138,6 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`runResultText`](conversation/tools/ToolRowFrame.tsx.md#interface-runResultText) | function | ×1 | ×3 | The result's text, null before there is one; a long one is shortened. | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:12-15` |
 | [`saveAttachmentEdit`](conversation/attachments.ts.md#interface-saveAttachmentEdit) | function | ×1 | ×1 | `attachment` holding `text`, or what its source stored for it when it is a reference. `base` is the text the edit was… | `src/frontend/features/conversation/attachments.ts:56-61` |
 | [`stageChip`](conversation/composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×1 | Stage a chip after those already waiting in the composer of `draftKey`, which need not be open. | `src/frontend/features/conversation/composer/composerChips.ts:41-43` |
-| [`stagedChips`](conversation/composer/composerChips.ts.md#interface-stagedChips) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/composerChips.ts:45-47` |
 | [`toolBaseName`](conversation/tools/format.ts.md#interface-toolBaseName) | function | ×1 | ×1 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:11-13` |
 | [`updateComposerDraft`](conversation/composer/useComposerDraft.ts.md#interface-updateComposerDraft) | function | ×1 | ×1 | Change the text of `draftKey` without following it, as `useComposerDraft` does. | `src/frontend/features/conversation/composer/useComposerDraft.ts:43-45` |
 | [`useComposerChips`](conversation/composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of the composer of `draftKey`, null keeps them in memory only. | `src/frontend/features/conversation/composer/composerChips.ts:74-85` |
@@ -449,6 +449,12 @@ export function scrollToTurn(root: HTMLElement, key: string): boolean
 
 Scrolls the turn to the top of the view, false when it is not mounted.
 
+**`stagedChips`** · `src/frontend/features/conversation/composer/composerChips.ts:45-47` · function · ×2 files · ×3 uses
+
+```ts
+export function stagedChips(draftKey: string): readonly ComposerChip[]
+```
+
 **`tabDraftKey`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` · function · ×2 files · ×3 uses
 
 ```ts
@@ -646,12 +652,6 @@ export function stageChip(draftKey: string, { label, text }: { label: string; te
 ```
 
 Stage a chip after those already waiting in the composer of `draftKey`, which need not be open.
-
-**`stagedChips`** · `src/frontend/features/conversation/composer/composerChips.ts:45-47` · function · ×1 files · ×1 uses
-
-```ts
-export function stagedChips(draftKey: string): readonly ComposerChip[]
-```
 
 **`toolBaseName`** · `src/frontend/features/conversation/tools/format.ts:11-13` · function · ×1 files · ×1 uses
 

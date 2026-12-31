@@ -49,7 +49,7 @@ Facts:
 - [`src/frontend/features/editor/diff/review.ts`](../../../features/editor/diff/review.ts.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../../features/pi/ThreadTranscript.tsx.md)
-- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../../../features/pi/session-page/BriefingPanel.tsx.md)
+- [`src/frontend/features/pi/session-page/NewsCard.tsx`](../../../features/pi/session-page/NewsCard.tsx.md)
 - [`src/frontend/features/workbench/quote.ts`](../../../features/workbench/quote.ts.md)
 - [`src/frontend/lib/answerSegments.ts`](../../../lib/answerSegments.ts.md)
 

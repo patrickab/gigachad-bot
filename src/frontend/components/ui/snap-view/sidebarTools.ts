@@ -206,9 +206,12 @@ function closeStage(): boolean {
   return stage !== undefined
 }
 
+/** Close what covers the whole tab in front. Tells whether there was anything. */
+export const uncoverTab = (): boolean => uncoverCenter() || closeStage()
+
 /** Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether there was one. */
 export function stepOutOfMode(): boolean {
-  return uncoverCenter() || closeStage() || closePagesOverCompanion() || leaveMode()
+  return uncoverTab() || closePagesOverCompanion() || leaveMode()
 }
 
 /** After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the sidebar nothing happens. */

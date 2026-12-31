@@ -9,33 +9,49 @@ let server: TestToolServer;
 
 beforeEach(async () => {
   reports = [];
-  const requestBackend = (async (_method, _path, options) => void reports.push(options?.body)) as BackendRequest;
+  const requestBackend = (async (method, _path, options) => method === "GET" ? TOPICS : void reports.push(options?.body)) as BackendRequest;
   server = await startToolServer({ tools: sessionLogTools(fakeToolDeps({ requestBackend })) });
 });
 afterEach(() => server.close());
 
+const TOPICS = [{ title: "Speed", history: ["Runs take 127 s"], updatedAt: "2026-01-02T10:00:00Z" }];
+const REPORT = { topic: "Release", status: "Shipped", history: ["Version 2 is out"] };
 const DECISION = { code: "D1", question: "Ship it?", background: "Tests pass.", recommendation: "It is ready.", about: "plan-3" };
 
 test("a report reaches the backend with every field, those left out empty", async () => {
-  const result = await server.callTool("session_log", { status: " Shipped ", decisions: [DECISION], settled: [{ code: "D0", answer: "Yes" }] });
+  const result = await server.callTool("session_log", { ...REPORT, status: " Shipped ", decisions: [DECISION], settled: [{ code: "D0", answer: "Yes" }] });
 
   expect(result.isError).toBe(false);
-  expect(reports).toEqual([{ status: "Shipped", done: "", decisions: [{ ...DECISION, options: [] }], settled: [{ code: "D0", answer: "Yes" }] }]);
+  expect(reports).toEqual([{ ...REPORT, done: "", decisions: [{ ...DECISION, options: [] }], settled: [{ code: "D0", answer: "Yes" }] }]);
 });
 
 test.each([
-  ["no status", { status: " " }],
-  ["a status that is no single sentence", { status: "x".repeat(121) }],
-  ["a decision with a single option", { status: "Stuck", decisions: [{ ...DECISION, options: ["Now"] }] }],
-  ["a settled decision without its answer", { status: "Going on", settled: [{ code: "D1" }] }],
-  ["a decision without background", { status: "Stuck", decisions: [{ ...DECISION, background: "" }] }],
+  ["no status", { ...REPORT, status: " " }],
+  ["no topic", { ...REPORT, topic: "" }],
+  ["a decision with a single option", { ...REPORT, status: "Stuck", decisions: [{ ...DECISION, options: ["Now"] }] }],
+  ["a settled decision without its answer", { ...REPORT, settled: [{ code: "D1" }] }],
+  ["a decision without background", { ...REPORT, status: "Stuck", decisions: [{ ...DECISION, background: "" }] }],
 ])("%s is refused and nothing is logged", async (_case, input) => {
   expect((await server.callTool("session_log", input)).isError).toBe(true);
   expect(reports).toEqual([]);
 });
 
 test("a question and its options become one plain line each, by which an answer is found", async () => {
-  await server.callTool("session_log", { status: "Stuck", decisions: [{ ...DECISION, question: "Ship\n `it`?", options: ["Now", "Next\nweek"] }] });
+  await server.callTool("session_log", { ...REPORT, status: "Stuck", decisions: [{ ...DECISION, question: "Ship\n `it`?", options: ["Now", "Next\nweek"] }] });
 
   expect(reports).toMatchObject([{ decisions: [{ question: "Ship it?", options: ["Now", "Next week"] }] }]);
+});
+
+test("news is taken as a list of bullets and as a Markdown list", async () => {
+  await server.callTool("session_log", { ...REPORT, done: ["First", "**Second**"] });
+  await server.callTool("session_log", { ...REPORT, done: "- First\n- **Second**" });
+
+  expect(reports).toMatchObject([{ done: "- First\n- **Second**" }, { done: "- First\n- **Second**" }]);
+});
+
+test("a report without its topic's history logs nothing and shows the lists to go on from", async () => {
+  const result = await server.callTool("session_log", { topic: "Speed", status: "Runs take 90 s" });
+
+  expect(JSON.stringify(result)).toContain("Runs take 127 s");
+  expect(reports).toEqual([]);
 });

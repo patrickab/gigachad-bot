@@ -48,7 +48,7 @@ from lib.threads.scheduled_tasks import (
     TaskDefinition,
 )
 from lib.threads.secret_allow_list import AllowListRefused, SecretNameUnknown
-from lib.threads.session_log import SessionReport, UnknownDecision
+from lib.threads.session_log import SessionReport, SessionTopic, UnknownDecision
 from lib.threads.thread_configs import ThreadConfig
 from lib.threads.thread_owners import ThreadNotOwned
 from lib.threads.thread_secrets import (
@@ -189,6 +189,12 @@ async def post_session_report(thread_id: str, report: SessionReport, logs: Logs)
     """Append the agent's report to its session's log; 409 when it settles a decision never asked."""
     with http_errors((ThreadNotOwned, 404, "Thread not found"), (UnknownDecision, 409, None)):
         await asyncio.to_thread(logs.add, thread_id, report)
+
+
+@router.get("/threads/{thread_id}/log/topics")
+async def get_session_topics(thread_id: str, logs: Logs) -> list[SessionTopic]:
+    """What the agent wrote of each topic, for it to go on from."""
+    return await asyncio.to_thread(logs.topics, thread_id)
 
 
 class WidgetView(ContractModel):

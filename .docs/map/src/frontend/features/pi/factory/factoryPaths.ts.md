@@ -29,8 +29,8 @@ Facts:
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
-- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../session-page/BriefingPanel.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../session-page/SessionLog.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../session-page/SessionOverview.tsx.md)
 
 ## Interfaces
 

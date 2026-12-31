@@ -120,6 +120,17 @@ describe("mapping engine items", () => {
 
     expect(state.transcript.items[0]).toMatchObject({ kind: "user", text: "Fix this  please", contextLabels: ["main.py"], images: [{ mimeType: "image/jpeg" }] })
   })
+
+  const notice = "<agent-notice>A merge follows, call `hold_merge` to stop it.</agent-notice>"
+  it.each([
+    ["one message", `one\n\n${notice}`, "one"],
+    ["several notices", `one\n\n${notice}\n\n${notice}`, "one"],
+    ["messages the engine joined", `one\n\n${notice}\n\ntwo\n\n${notice}`, "one\n\ntwo"],
+  ])("leaves out of a user's message what was added for the agent alone: %s", (_case, text, shown) => {
+    const state = loadThreadState(THREAD, [{ ...base, id: "u", type: "user", content: [{ type: "text", text }] }], "idle")
+
+    expect(state.transcript.items[0]).toMatchObject({ kind: "user", text: shown })
+  })
 })
 
 describe("live progress", () => {

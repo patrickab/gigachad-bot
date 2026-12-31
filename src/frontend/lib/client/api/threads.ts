@@ -3,7 +3,7 @@
 import type { components } from "../generated/openapi"
 import type {
   ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
-  Briefing, OutgoingImage, PendingMessage, SendMode, SessionLog, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadConfiguration, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
+  Briefing, OutgoingImage, PendingMessage, SendMode, SessionDecision, SessionLog, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadConfiguration, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
 import type { PlotFigure } from "@/lib/domain/types"
@@ -300,6 +300,16 @@ export async function fetchBriefings(signal?: AbortSignal): Promise<Record<Threa
 
 export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog> {
   return dataOf(apiClient.GET("/api/threads/{thread_id}/log", { params: threadParams(threadId), signal }))
+}
+
+/** The user has read the reports up to the one made at `until`. */
+export async function markReportsSeen(threadId: ThreadId, until: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/threads/{thread_id}/log/seen", { params: threadParams(threadId), body: { until } }))
+}
+
+/** Close an open decision without an answer; another question asked under its code meanwhile stays open. */
+export async function rejectDecision(threadId: ThreadId, { code, askedAt }: Pick<SessionDecision, "code" | "askedAt">): Promise<void> {
+  await dataOf(apiClient.POST("/api/threads/{thread_id}/log/reject", { params: threadParams(threadId), body: { code, askedAt } }))
 }
 
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage> {

@@ -74,7 +74,7 @@ Facts:
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../features/navigation/ProviderUsage.tsx.md)
 - [`src/frontend/features/pi/ThreadPreviewPanel.tsx`](../features/pi/ThreadPreviewPanel.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionBriefing.tsx`](../features/pi/session-page/SessionBriefing.tsx.md)
+- [`src/frontend/features/pi/session-page/useOverviewOnEntry.ts`](../features/pi/session-page/useOverviewOnEntry.ts.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](../features/settings/ModelSettingsPanel.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../features/settings/PromptEditor.tsx.md)
 - [`src/frontend/features/settings/useModelSettings.tsx`](../features/settings/useModelSettings.tsx.md)

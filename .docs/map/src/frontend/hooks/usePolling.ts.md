@@ -35,6 +35,7 @@ Facts:
 - [`src/frontend/features/pi/ThreadSubagents.tsx`](../features/pi/ThreadSubagents.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../features/pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../features/pi/findings/FindingsOverview.tsx.md)
+- [`src/frontend/features/pi/session-page/NewsCard.tsx`](../features/pi/session-page/NewsCard.tsx.md)
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../features/settings/MachinesWindow.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../features/threads/threadSessions.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../features/threads/threadWorkspace.ts.md)
@@ -48,7 +49,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`usePolling`](#interface-usePolling) | function | ×15 | ×17 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
-| [`usePageVisible`](#interface-usePageVisible) | function | ×7 | ×7 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
+| [`usePageVisible`](#interface-usePageVisible) | function | ×8 | ×8 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 
 <a id="interface-usePolling"></a>
 
@@ -66,7 +67,7 @@ Run `load` at once and then every `intervalMs`, never twice at the same time.
 
 <a id="interface-usePageVisible"></a>
 
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×7 files · ×7 uses
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:28-30` · function · ×8 files · ×8 uses
 
 ```ts
 export function usePageVisible(): boolean

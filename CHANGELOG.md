@@ -2,6 +2,28 @@
 
 # 2026-12-31
 
+## feat(pi): open sessions on an overview and log checkpoints
+
+*Interactive session*
+
+- **Overview first:** a session with a report opens on what is new, its open decisions and a short history by topic
+- **Press again** for the chat with its factory view, once more for the chat alone. `Esc` goes straight to the chat
+- **Decisions wait in the chat:** a card after the last turn stays until you answer or reject it, and news from while you were away waits there too. The panel above the message box and `Alt+B` are gone
+- **Milestones instead of turns:** agents are asked to log only what matters, in the shortest line that says it all
+- **Less noise:** merges fold into one row of the session log, and the note on a merge that follows no longer shows in your messages
+
+<details><summary>What changed</summary>
+
+- Table `thread_topics`, `topic` columns and `is_rejection_untold` (`db/schema/0067_thread_topics.sql`)
+- `session_log` takes `topic` and `history`; brevity is asked for by the prompt
+- `POST /api/threads/{id}/log/seen` marks reports as read, `/log/reject` closes the question the user saw and tells the agent with the next message
+- `shownOverviews` and `useOverviewOnEntry` decide when the overview shows
+- `pressSessionInFront` replaces `toggleFactoryOfSession`, for the inbox and the project list
+- `<agent-notice>` marks text meant for the agent alone
+- `logDays` removed
+
+</details>
+
 ## feat(diff): give a session's diff the chat's place, without bars
 
 *Interactive session*

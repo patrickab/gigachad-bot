@@ -21,7 +21,7 @@ Provides:
 ## Imported by
 
 - [`src/frontend/features/mobile/thread/ThreadBriefing.tsx`](../features/mobile/thread/ThreadBriefing.tsx.md)
-- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](../features/pi/session-page/BriefingPanel.tsx.md)
+- [`src/frontend/features/pi/session-page/NewsCard.tsx`](../features/pi/session-page/NewsCard.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/zettelkasten/useZettelkasten.ts`](../features/zettelkasten/useZettelkasten.ts.md)

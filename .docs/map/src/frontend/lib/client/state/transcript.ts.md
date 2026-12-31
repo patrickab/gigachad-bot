@@ -52,17 +52,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadThreadState`](#interface-loadThreadState) | function | ×2 | ×2 | The state of a transcript just read, behind an imported thread's `history`. | `src/frontend/lib/client/state/transcript.ts:43-51` |
-| [`applyThreadEvents`](#interface-applyThreadEvents) | function | ×1 | ×1 | `state` after `events`, in order. Returns `state` itself when `events` is empty. | `src/frontend/lib/client/state/transcript.ts:85-90` |
-| [`emptyThreadState`](#interface-emptyThreadState) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/transcript.ts:15-30` |
-| [`withEarlierItems`](#interface-withEarlierItems) | function | ×1 | ×1 | `state` with the older page `items` in front of its items; `earlier` is what that page still leaves out. | `src/frontend/lib/client/state/transcript.ts:54-68` |
-| [`withLiveProgress`](#interface-withLiveProgress) | function | ×1 | ×1 | `state` read anew, with what only events tell (the activity, a running call's output) kept from `previous`. | `src/frontend/lib/client/state/transcript.ts:33-40` |
-| [`withToolStatusLines`](#interface-withToolStatusLines) | function | ×1 | ×2 | `state` with the thread's tool-server status lines replaced and merged into `statusLines`. | `src/frontend/lib/client/state/transcript.ts:78-82` |
-| [`withUiParts`](#interface-withUiParts) | function | ×1 | ×3 | `state` with the thread's UI-only parts replaced and placed among its items. | `src/frontend/lib/client/state/transcript.ts:71-75` |
+| [`loadThreadState`](#interface-loadThreadState) | function | ×2 | ×2 | The state of a transcript just read, behind an imported thread's `history`. | `src/frontend/lib/client/state/transcript.ts:45-53` |
+| [`applyThreadEvents`](#interface-applyThreadEvents) | function | ×1 | ×1 | `state` after `events`, in order. Returns `state` itself when `events` is empty. | `src/frontend/lib/client/state/transcript.ts:87-92` |
+| [`emptyThreadState`](#interface-emptyThreadState) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/transcript.ts:17-32` |
+| [`withEarlierItems`](#interface-withEarlierItems) | function | ×1 | ×1 | `state` with the older page `items` in front of its items; `earlier` is what that page still leaves out. | `src/frontend/lib/client/state/transcript.ts:56-70` |
+| [`withLiveProgress`](#interface-withLiveProgress) | function | ×1 | ×1 | `state` read anew, with what only events tell (the activity, a running call's output) kept from `previous`. | `src/frontend/lib/client/state/transcript.ts:35-42` |
+| [`withToolStatusLines`](#interface-withToolStatusLines) | function | ×1 | ×2 | `state` with the thread's tool-server status lines replaced and merged into `statusLines`. | `src/frontend/lib/client/state/transcript.ts:80-84` |
+| [`withUiParts`](#interface-withUiParts) | function | ×1 | ×3 | `state` with the thread's UI-only parts replaced and placed among its items. | `src/frontend/lib/client/state/transcript.ts:73-77` |
 
 <a id="interface-loadThreadState"></a>
 
-**`loadThreadState`** · `src/frontend/lib/client/state/transcript.ts:43-51` · function · ×2 files · ×2 uses
+**`loadThreadState`** · `src/frontend/lib/client/state/transcript.ts:45-53` · function · ×2 files · ×2 uses
 
 ```ts
 export function loadThreadState(
@@ -74,7 +74,7 @@ The state of a transcript just read, behind an imported thread's `history`.
 
 <a id="interface-applyThreadEvents"></a>
 
-**`applyThreadEvents`** · `src/frontend/lib/client/state/transcript.ts:85-90` · function · ×1 files · ×1 uses
+**`applyThreadEvents`** · `src/frontend/lib/client/state/transcript.ts:87-92` · function · ×1 files · ×1 uses
 
 ```ts
 export function applyThreadEvents(state: ThreadState, threadId: string, events: readonly EngineEvent[]): ThreadState
@@ -84,7 +84,7 @@ export function applyThreadEvents(state: ThreadState, threadId: string, events: 
 
 <a id="interface-emptyThreadState"></a>
 
-**`emptyThreadState`** · `src/frontend/lib/client/state/transcript.ts:15-30` · function · ×1 files · ×1 uses
+**`emptyThreadState`** · `src/frontend/lib/client/state/transcript.ts:17-32` · function · ×1 files · ×1 uses
 
 ```ts
 export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState
@@ -92,7 +92,7 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState
 
 <a id="interface-withEarlierItems"></a>
 
-**`withEarlierItems`** · `src/frontend/lib/client/state/transcript.ts:54-68` · function · ×1 files · ×1 uses
+**`withEarlierItems`** · `src/frontend/lib/client/state/transcript.ts:56-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function withEarlierItems(state: ThreadState, threadId: string, items: TranscriptItem[], earlier: EarlierItems | null): ThreadState
@@ -102,7 +102,7 @@ export function withEarlierItems(state: ThreadState, threadId: string, items: Tr
 
 <a id="interface-withLiveProgress"></a>
 
-**`withLiveProgress`** · `src/frontend/lib/client/state/transcript.ts:33-40` · function · ×1 files · ×1 uses
+**`withLiveProgress`** · `src/frontend/lib/client/state/transcript.ts:35-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function withLiveProgress(state: ThreadState, threadId: string, previous: ThreadState): ThreadState
@@ -112,7 +112,7 @@ export function withLiveProgress(state: ThreadState, threadId: string, previous:
 
 <a id="interface-withToolStatusLines"></a>
 
-**`withToolStatusLines`** · `src/frontend/lib/client/state/transcript.ts:78-82` · function · ×1 files · ×2 uses
+**`withToolStatusLines`** · `src/frontend/lib/client/state/transcript.ts:80-84` · function · ×1 files · ×2 uses
 
 ```ts
 export function withToolStatusLines(state: ThreadState, threadId: string, lines: ToolStatusLine[]): ThreadState
@@ -122,7 +122,7 @@ export function withToolStatusLines(state: ThreadState, threadId: string, lines:
 
 <a id="interface-withUiParts"></a>
 
-**`withUiParts`** · `src/frontend/lib/client/state/transcript.ts:71-75` · function · ×1 files · ×3 uses
+**`withUiParts`** · `src/frontend/lib/client/state/transcript.ts:73-77` · function · ×1 files · ×3 uses
 
 ```ts
 export function withUiParts(state: ThreadState, threadId: string, parts: UiPart[]): ThreadState

@@ -67,6 +67,19 @@ def test_a_decision_stays_open_through_messages_and_reports_that_do_not_name_it(
     assert _briefing(alice)["openDecisions"] == 1
 
 
+def test_closing_the_news_marks_what_was_read_and_leaves_later_reports_and_decisions(pool):
+    alice = thread_owner(pool, "mine")
+    _report("mine", status="Read", decisions=[DECISION])
+    read = SessionLogs(pool).entries("mine")[0]
+    _report("mine", status="Arrived meanwhile")
+
+    SessionLogs(pool).mark_seen("mine", read.at)
+
+    seen = {entry.status: entry.answered_at is not None for entry in SessionLogs(pool).entries("mine")}
+    assert seen == {"Read": True, "Arrived meanwhile": False}
+    assert _briefing(alice)["openDecisions"] == 1
+
+
 def test_a_message_answers_the_decisions_it_names_and_leaves_the_others_open(pool):
     alice = thread_owner(pool, "mine")
     _report("mine", status="Blocked", decisions=[DECISION, {**DECISION, "code": "D2"}, {**DECISION, "code": "D11"}])
@@ -158,3 +171,26 @@ def test_a_report_is_refused_without_genai_hosts_token_or_for_an_unknown_thread(
 
     assert _report("mine", headers={"Authorization": "Bearer wrong"}, status="x") == 401
     assert _report("unknown", status="x") == 404
+
+
+def test_a_topic_keeps_the_newest_history_and_its_reports_keep_their_texts(pool):
+    alice = thread_owner(pool, "mine")
+    _report("mine", status="Before the topics")
+    _report("mine", topic="Speed", status="Slow", history=["Runs take 204 s"], decisions=[DECISION])
+    _report("mine", topic="Looks", status="Restyled", history=["New look"])
+    _report("mine", topic="Speed", status="Fast", history=["Runs take 127 s, not 204 s"])
+    _report("mine", topic="Looks", status="A report without a list")
+
+    log = _get(alice, "mine/log").json()
+
+    topics = {topic["title"]: topic["history"] for topic in log["topics"]}
+    assert topics == {"Speed": ["Runs take 127 s, not 204 s"], "Looks": ["New look"]}
+    assert [(entry["topic"], entry["status"]) for entry in log["entries"]][1:] == [
+        ("Speed", "Fast"),
+        ("Looks", "Restyled"),
+        ("Speed", "Slow"),
+        ("", "Before the topics"),
+    ]
+    assert log["decisions"][0]["topic"] == "Speed"
+    read_by_agent = route_client(tool_server.router).get("/api/internal/tools/threads/mine/log/topics", headers=AUTHORIZED)
+    assert read_by_agent.json() == log["topics"]

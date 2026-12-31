@@ -24,7 +24,7 @@ Facts:
 - [`src/frontend/features/mobile/files/ArchitectureFileView.tsx`](../features/mobile/files/ArchitectureFileView.tsx.md)
 - [`src/frontend/features/mobile/files/PdfFileView.tsx`](../features/mobile/files/PdfFileView.tsx.md)
 - [`src/frontend/features/pi/BrowserPanel.tsx`](../features/pi/BrowserPanel.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionBriefing.tsx`](../features/pi/session-page/SessionBriefing.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../features/pi/session-page/SessionOverview.tsx.md)
 - [`src/frontend/features/settings/NetworkMap.tsx`](../features/settings/NetworkMap.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../features/workbench/WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](../features/workbench/WorkbenchSplit.tsx.md)

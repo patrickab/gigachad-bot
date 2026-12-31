@@ -31,7 +31,7 @@ Provides:
 - [`src/frontend/app/_components/AppShell.tsx`](../../../app/_components/AppShell.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../SessionInbox.tsx.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../factory/snapFactoryView.tsx.md)
-- [`src/frontend/features/pi/session-page/BriefingPanel.tsx`](BriefingPanel.tsx.md)
+- [`src/frontend/features/pi/session-page/NewsCard.tsx`](NewsCard.tsx.md)
 
 ## Interfaces
 

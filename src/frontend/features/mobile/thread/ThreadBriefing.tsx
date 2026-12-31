@@ -1,18 +1,21 @@
-// The session's briefing above the phone's message field: its bottom line, which unfolds to what got done and the open decisions.
+// The session's briefing above the phone's message field: its bottom line, which unfolds to the news, the open decisions and the history.
 // A picked option is a line of the draft, so it goes out with whatever else is typed.
 "use client"
 
 import { useState } from "react"
 import { ChevronUp } from "lucide-react"
-import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { answerLine, withPickedOption } from "@/features/threads/decisionAnswers"
+import { answerLine, withoutAnswer, withPickedOption } from "@/features/threads/decisionAnswers"
 import { DecisionCard } from "@/features/threads/DecisionCard"
+import { newsOf, openDecisionsOf } from "@/features/threads/sessionHistory"
+import { SessionHistory, SessionNews } from "@/features/threads/SessionHistory"
 import { useBriefings } from "@/features/threads/threadWorkspace"
+import { useRejections } from "@/features/threads/useRejections"
 import { useRefreshed } from "@/hooks/useRefreshed"
 import { fetchSessionLog } from "@/lib/client"
+import type { SessionDecision } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
-import { threadDraftKey, updateDraft, useDraft } from "../drafts"
+import { readDraft, threadDraftKey, updateDraft, useDraft } from "../drafts"
 
 const REFRESH_MS = 3_000
 
@@ -35,21 +38,37 @@ export function ThreadBriefing({ threadId }: { threadId: string }) {
 }
 
 function BriefingDetails({ threadId }: { threadId: string }) {
-  const draftKey = threadDraftKey(threadId)
-  const { text } = useDraft(draftKey)
   const { value: log, error } = useRefreshed(threadId, (signal) => fetchSessionLog(threadId, signal), { intervalMs: REFRESH_MS, active: true, fallback: "Could not read the briefing" })
-  const latest = log?.entries.at(0)
-  const open = log?.decisions.filter(({ answeredAt }) => !answeredAt) ?? []
-  const lines = text.split("\n")
+  const { reject, isRejected, errorOf } = useRejections(threadId)
+  const open = log ? openDecisionsOf(log).filter((decision) => !isRejected(decision)) : []
   return (
     <div className="max-h-[45dvh] overflow-y-auto pb-2">
       <ErrorText>{error}</ErrorText>
-      {latest && <h2 className="gc-markdown text-pretty font-semibold">{latest.status}</h2>}
-      {latest?.done && <div className="mt-1"><LaTeXMarkdown content={latest.done} /></div>}
+      {log && <SessionNews reports={newsOf(log)} />}
       {open.map((decision) => (
-        <DecisionCard key={decision.code} decision={decision} touch isPicked={(index) => lines.includes(answerLine(decision, index))}
-          onPick={(index) => updateDraft(draftKey, { text: withPickedOption(text, decision, index) })} />
+        <Decision key={decision.code} threadId={threadId} decision={decision} error={errorOf(decision)} onReject={(dropAnswer) => reject(decision, dropAnswer)} />
       ))}
+      {log && <SessionHistory log={log} className="pt-6" />}
     </div>
+  )
+}
+
+interface DecisionProps {
+  threadId: string
+  decision: SessionDecision
+  error: string | null
+  /** Rejects it, and drops its answer from the draft once that went through. */
+  onReject: (dropAnswer: () => void) => void
+}
+
+function Decision({ threadId, decision, error, onReject }: DecisionProps) {
+  const draftKey = threadDraftKey(threadId)
+  const { text } = useDraft(draftKey)
+  const lines = text.split("\n")
+  // Read anew: the user may have typed on or sent while the rejection was under way
+  const dropAnswer = () => updateDraft(draftKey, { text: withoutAnswer(readDraft(draftKey).text, decision) })
+  return (
+    <DecisionCard decision={decision} touch isPicked={(index) => lines.includes(answerLine(decision, index))}
+      onPick={(index) => updateDraft(draftKey, { text: withPickedOption(text, decision, index) })} onReject={() => onReject(dropAnswer)} error={error} />
   )
 }

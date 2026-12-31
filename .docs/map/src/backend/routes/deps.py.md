@@ -115,7 +115,7 @@ Facts:
 | [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×11 | The file at *path*, 403 outside the allowed roots and 404 when none lies there. | `src/backend/routes/deps.py:226-229` |
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:48` |
 | [`FOREIGN_THREAD`](#interface-FOREIGN_THREAD) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:54-56` |
-| [`Logs`](#interface-Logs) | constant | ×2 | ×6 |  | `src/backend/routes/deps.py:93` |
+| [`Logs`](#interface-Logs) | constant | ×2 | ×10 |  | `src/backend/routes/deps.py:93` |
 | [`ThreadOpenToPreviews`](#interface-ThreadOpenToPreviews) | constant | ×2 | ×5 |  | `src/backend/routes/deps.py:124` |
 | [`ToolStatus`](#interface-ToolStatus) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:100` |
 | [`UiParts`](#interface-UiParts) | constant | ×2 | ×7 |  | `src/backend/routes/deps.py:86` |
@@ -260,7 +260,7 @@ FOREIGN_THREAD
 
 <a id="interface-Logs"></a>
 
-**`Logs`** · `src/backend/routes/deps.py:93` · constant · ×2 files · ×6 uses
+**`Logs`** · `src/backend/routes/deps.py:93` · constant · ×2 files · ×10 uses
 
 ```python
 Logs

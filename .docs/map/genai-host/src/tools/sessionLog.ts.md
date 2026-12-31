@@ -1,6 +1,6 @@
 # `genai-host/src/tools/sessionLog.ts`
 
-The `session_log` tool: the agent reports where its session's task stands, for the briefing above its chat.
+The `session_log` tool: the agent reports the checkpoints of its session, for its overview and the cards at the end of…
 
 ## Directory
 
@@ -20,11 +20,11 @@ The `session_log` tool: the agent reports where its session's task stands, for t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sessionLogTools`](#interface-sessionLogTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/sessionLog.ts:33-111` |
+| [`sessionLogTools`](#interface-sessionLogTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/sessionLog.ts:45-127` |
 
 <a id="interface-sessionLogTools"></a>
 
-**`sessionLogTools`** · `genai-host/src/tools/sessionLog.ts:33-111` · constant · ×1 files · ×1 uses
+**`sessionLogTools`** · `genai-host/src/tools/sessionLog.ts:45-127` · constant · ×1 files · ×1 uses
 
 ```ts
 export const sessionLogTools: ToolFactory

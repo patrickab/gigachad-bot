@@ -34,7 +34,7 @@ Facts:
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../features/mobile/files/FileBrowser.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/pi/frontThread.ts`](../features/pi/frontThread.ts.md)
-- [`src/frontend/features/pi/session-page/openBriefings.ts`](../features/pi/session-page/openBriefings.ts.md)
+- [`src/frontend/features/pi/session-page/shownOverviews.ts`](../features/pi/session-page/shownOverviews.ts.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../features/schedules/TaskForm.tsx.md)
 - [`src/frontend/features/store/libraryItems.ts`](../features/store/libraryItems.ts.md)

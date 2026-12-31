@@ -97,7 +97,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0063_thread_log_entries.sql           What a session's agent told the user about its work, one row per report; the newest row heads the session's briefing.…
 │       ├── 0064_claude_account_limits.sql        What the limit watch learned of each Claude account while Pi used it: Anthropic tells only the quota of the account in…
 │       ├── 0065_thread_limit_waits.sql           Threads whose last turn failed on a used-up usage limit and that go on by themselves once there is quota again. Written…
-│       └── 0066_child_sessions.sql               Sessions an agent session started to work for it. Written only by `threads/child_sessions.py`.
+│       ├── 0066_child_sessions.sql               Sessions an agent session started to work for it. Written only by `threads/child_sessions.py`.
+│       └── 0067_thread_topics.sql                The history of a session in topics: what the user reads of it once they have seen the reports. The agent rewrites a…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-backup.service               systemd service that runs one backup of production's database, started by its weekly timer.
@@ -192,7 +193,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── runners.ts                        The agent tools that reserve a place for a job on one of the user's machines and tell the agent how to run it there.
 │   │   │   ├── schedule.ts                       The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs.
 │   │   │   ├── secrets.ts                        The agent tools that ask the user for a secret and list the secret names a role may use, never showing values.
-│   │   │   ├── sessionLog.ts                     The `session_log` tool: the agent reports where its session's task stands, for the briefing above its chat.
+│   │   │   ├── sessionLog.ts                     The `session_log` tool: the agent reports the checkpoints of its session, for its overview and the cards at the end of…
 │   │   │   ├── subagents.ts                      The `spawn_subagent` tool of app threads: a hidden session on the thread's folder for one task, over harness-bridge's…
 │   │   │   ├── web.ts                            The agent tools for searching the web and reading a web page as Markdown.
 │   │   │   ├── widget.ts                         The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it.
@@ -1845,7 +1846,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── thread/                       One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises.
 │   │   │   │   │   ├── ImageViewer.tsx           The phone's full-screen view of one session image: swiping walks the others, Back closes it. Its state lies above the…
 │   │   │   │   │   ├── ShownView.tsx             The phone's full-screen view of a widget, file or app preview that an agent session shows.
-│   │   │   │   │   ├── ThreadBriefing.tsx        The session's briefing above the phone's message field: its bottom line, which unfolds to what got done and the open…
+│   │   │   │   │   ├── ThreadBriefing.tsx        The session's briefing above the phone's message field: its bottom line, which unfolds to the news, the open decisions…
 │   │   │   │   │   ├── ThreadChanges.tsx         The phone view of an agent thread's worktree: its state, merge and review actions, preview and diff with comments.
 │   │   │   │   │   ├── ThreadConversation.tsx    An agent's conversation on the phone: live transcript, notices and questions, message field and model choice
 │   │   │   │   │   ├── ThreadFactory.tsx         The phone thread view of the factory work a session supervises: its waves and the agents at work for it.
@@ -1976,13 +1977,14 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── repoWiki.ts                   Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
 │   │   │   │   ├── searchFocus.ts                Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.
 │   │   │   │   ├── session-page/                 ?
-│   │   │   │   │   ├── BriefingPanel.tsx         What an unfolded briefing shows, looking like an answer of the chat: the newest report and the open decisions. A picked…
+│   │   │   │   │   ├── NewsCard.tsx              The news of a session on a card of its own, looking like an answer of the chat: it waits until the user closes it or…
 │   │   │   │   │   ├── Orchestrators.tsx         The running orchestrators of a session: one row per wave, unfolding to the specification it builds.
-│   │   │   │   │   ├── SessionBriefing.tsx       The button on a session's composer that unfolds its latest report and open decisions above it.
 │   │   │   │   │   ├── SessionLog.tsx            Shows what one session works on and did: running orchestrators, then reports, decisions and landings by day.
-│   │   │   │   │   ├── openBriefings.ts          Holds which sessions have their briefing unfolded above the composer.
+│   │   │   │   │   ├── SessionOverview.tsx       The overview of a session, and what of it waits at the end of its chat. A picked option waits as a chip in the composer.
 │   │   │   │   │   ├── sessionLog.ts             Sorts a session's reports, decisions and landings into days, and builds the chip that answers a decision.
-│   │   │   │   │   └── snapSessionLog.tsx        Registers a session's work and log as views that open beside the chat.
+│   │   │   │   │   ├── shownOverviews.ts         The threads whose overview stands in place of their chat.
+│   │   │   │   │   ├── snapSessionLog.tsx        Registers a session's work and log as views that open beside the chat.
+│   │   │   │   │   └── useOverviewOnEntry.ts     When the overview of a session stands in place of its chat.
 │   │   │   │   ├── types.ts                      Defines the shapes of Pi's custom messages, commands, models and blocking dialogs as the Pi tab reads them.
 │   │   │   │   ├── usePiSidebar.tsx              Builds the sidebar's Sessions folders with status, pins and deletes, and says what deleting a session does
 │   │   │   │   ├── useSkillCommands.ts           Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library.
@@ -2045,17 +2047,20 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── DecisionCard.tsx              A decision a session's agent left to the user: its question, what to know, the options to pick from and the folded…
 │   │   │   │   ├── PendingMessages.tsx           The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now.
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
+│   │   │   │   ├── SessionHistory.tsx            A session's reports as the user reads them: the news in full, and what they have seen as short lists by topic that…
 │   │   │   │   ├── WorkspaceProgress.tsx         Shows how far a workspace's merge or full run is: the share done, the time left and the list of checks.
 │   │   │   │   ├── WorkspaceSteps.tsx            Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone
 │   │   │   │   ├── decisionAnswers.ts            How a picked option travels: as a line of the user's message, which the backend reads (`ANSWER_ARROW` in…
 │   │   │   │   ├── mergeSteps.ts                 Turns a workspace's record into the steps to its target: review and fix rounds, merge and full run
 │   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.
 │   │   │   │   ├── sessionCheckouts.ts           Decides which checkout, folder and worktree an agent session is shown under, on desktop and phone.
+│   │   │   │   ├── sessionHistory.ts             What a session's log becomes once it is read: a report is news until the user writes again or closes it, then its…
 │   │   │   │   ├── skillText.ts                  Recognises the skill text a sent message starts with and shows it as the short `/skill:` call the user typed.
 │   │   │   │   ├── threadLists.ts                Gives components the catalogue of agent engines and their models.
 │   │   │   │   ├── threadSessions.ts             Gives components the live session list, each session's status dot and the match of a search by title and folder.
 │   │   │   │   ├── threadUsage.ts                Gives components an agent thread's token and cost totals, kept current while the thread is shown.
 │   │   │   │   ├── threadWorkspace.ts            Gives components the state of an agent thread's workspace, its status label and actions, and the unmerged threads.
+│   │   │   │   ├── useRejections.ts              Closing decisions without an answer: one leaves its list at once and comes back with the reason when that is refused.
 │   │   │   │   ├── useSupervisedWork.ts          Tells the session inbox which supervising sessions have factory waves building, reviewing or merging.
 │   │   │   │   ├── useThread.ts                  Connects a view to one agent thread: its live transcript and status, and the actions a user can take on it.
 │   │   │   │   ├── useThreadBranches.ts          Gives the start screen the git branches a new agent session in a folder can start from.

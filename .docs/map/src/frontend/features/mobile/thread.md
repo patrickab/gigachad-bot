@@ -16,7 +16,7 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 | ------------------------------------------------------------ | --- |
 | [`ImageViewer.tsx`](thread/ImageViewer.tsx.md)               | The phone's full-screen view of one session image: swiping walks the others, Back closes it. Its state lies above the… |
 | [`ShownView.tsx`](thread/ShownView.tsx.md)                   | The phone's full-screen view of a widget, file or app preview that an agent session shows. |
-| [`ThreadBriefing.tsx`](thread/ThreadBriefing.tsx.md)         | The session's briefing above the phone's message field: its bottom line, which unfolds to what got done and the open… |
+| [`ThreadBriefing.tsx`](thread/ThreadBriefing.tsx.md)         | The session's briefing above the phone's message field: its bottom line, which unfolds to the news, the open decisions… |
 | [`ThreadChanges.tsx`](thread/ThreadChanges.tsx.md)           | The phone view of an agent thread's worktree: its state, merge and review actions, preview and diff with comments. |
 | [`ThreadConversation.tsx`](thread/ThreadConversation.tsx.md) | An agent's conversation on the phone: live transcript, notices and questions, message field and model choice |
 | [`ThreadFactory.tsx`](thread/ThreadFactory.tsx.md)           | The phone thread view of the factory work a session supervises: its waves and the agents at work for it. |

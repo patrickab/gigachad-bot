@@ -35,6 +35,7 @@ When the backend writes a user's documents, assets or list of vault folders, it 
 | [`0064_claude_account_limits.sql`](schema/0064_claude_account_limits.sql.md)         | What the limit watch learned of each Claude account while Pi used it: Anthropic tells only the quota of the account in… |
 | [`0065_thread_limit_waits.sql`](schema/0065_thread_limit_waits.sql.md)               | Threads whose last turn failed on a used-up usage limit and that go on by themselves once there is quota again. Written… |
 | [`0066_child_sessions.sql`](schema/0066_child_sessions.sql.md)                       | Sessions an agent session started to work for it. Written only by `threads/child_sessions.py`. |
+| [`0067_thread_topics.sql`](schema/0067_thread_topics.sql.md)                         | The history of a session in topics: what the user reads of it once they have seen the reports. The agent rewrites a… |
 
 ## Entry points
 

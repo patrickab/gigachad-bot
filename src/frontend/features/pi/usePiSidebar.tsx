@@ -12,13 +12,14 @@ import { piDraftKey } from "./composerInput"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { overallShare, type GateProgress } from "@/features/threads/WorkspaceProgress"
 import { useNowMs } from "@/hooks/useNowMs"
-import { isSessionInside, piSessionRepository, piSessionWorktree, usePiRepositories } from "@/features/threads/sessionCheckouts"
+import { isSessionInside, piSessionFolder, piSessionRepository, piSessionWorktree, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import {
   sessionGroupMark, sessionStatusMark, useNowUntil, useSessionRows, useSessionStatuses, useThreadSessionStatus, type SessionStatusMark,
 } from "@/features/threads/threadSessions"
 import {
   deleteSessionRow, pinSessionRow, sessionForest, type PiRepository, type SessionNode, type SessionRow, type SessionStatus,
 } from "@/lib/client"
+import { pressSessionInFront } from "./factory/snapFactoryView"
 import { PATH_COLLATOR, isInside, trimSlash } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 
@@ -133,6 +134,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
 
   const open = (row: SessionRow, projectSlug: string | null) => {
     setError("")
+    if (row.key === shownThreadId) return pressSessionInFront(row.key, piSessionFolder(row, repositories))
     onOpen?.(threadItem(row.thread, projectSlug))
   }
 

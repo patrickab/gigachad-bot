@@ -9,6 +9,8 @@ import type { EarlierItems, ThreadImage, ThreadItem, ThreadState, TimedStatusTex
 
 /** Names of Pi extension output that older transcripts carry as tool calls. */
 const PI_EXTENSION_TOOL_PREFIXES = ["pi.custom/", "pi.entry/", "pi.widget/"]
+/** What the backend adds to a message for the agent alone; the engine may join several messages into one, each with its own. */
+const AGENT_NOTICES = /\s*<agent-notice>[^<]*<\/agent-notice>(?=\n\n|$)/g
 /** `[label](t3-context://v1/...)`: a context reference older transcripts carry in user text. */
 const CONTEXT_REFERENCE = /\[([^\]]*)\]\(t3-context:\/\/v1\/[^)]*\)/g
 
@@ -433,7 +435,7 @@ class ThreadDraft {
           })
           .trim()
         const images = item.content.flatMap((part) => part.type === "image" ? [this.image(part.image)] : [])
-        return { kind: "user", itemId: item.id, text, images, contextLabels }
+        return { kind: "user", itemId: item.id, text: text.replace(AGENT_NOTICES, ""), images, contextLabels }
       }
       case "assistant":
       case "reasoning":
