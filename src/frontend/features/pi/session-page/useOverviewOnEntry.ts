@@ -8,21 +8,20 @@ import { isWaiting } from "@/features/threads/sessionHistory"
 import { useBriefings } from "@/features/threads/threadWorkspace"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { usePlainKeys } from "@/hooks/usePlainKeys"
-import { useStore } from "@/hooks/useStore"
 import { enterFromOverview } from "../factory/snapFactoryView"
-import { leaveOverview, showOverview, shownOverviews } from "./shownOverviews"
+import { leaveOverview, showOverview, useIsOverviewShown } from "./shownOverviews"
 
 /**
- * Whether the overview is shown. Entering a session where something waits for the user opens it. Enter leads to the chat with its work beside it, Escape to the chat alone.
+ * Shows and leaves the overview. Entering a session where something waits for the user opens it. Enter leads to the chat with its work beside it, Escape to the chat alone.
  * Once nothing waits any more the chat is back.
  * Not for a search hit (`isSearching`), which is in the chat, nor for the chat beside a file.
  */
-export function useOverviewOnEntry(threadId: string, isSearching: boolean): boolean {
+export function useOverviewOnEntry(threadId: string, isSearching: boolean): void {
   const isActive = useTabActive()
   const tab = useTabValue()?.tab
   const isSession = tab !== undefined && piThreadOf(tab) === threadId
   const briefings = useBriefings(isActive)
-  const isShown = useStore(shownOverviews, (shown) => shown[threadId] === true)
+  const isShown = useIsOverviewShown(threadId)
   const isEntering = useRef(true)
   const hasWaiting = isWaiting(briefings?.[threadId])
 
@@ -51,5 +50,4 @@ export function useOverviewOnEntry(threadId: string, isSearching: boolean): bool
     if (!leaveMode()) returnToDefaultView()
   }, isShown && isActive)
   usePlainKeys({ enter: isShown ? () => enterFromOverview(threadId) : undefined })
-  return isShown
 }

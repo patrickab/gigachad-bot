@@ -18,7 +18,7 @@ import { useComposerDraft } from "@/features/conversation/composer/useComposerDr
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { enterFromOverview } from "./factory/snapFactoryView"
-import { leaveOverview, shownOverviews } from "./session-page/shownOverviews"
+import { leaveOverview, useIsOverviewShown } from "./session-page/shownOverviews"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { useOverviewOnEntry } from "./session-page/useOverviewOnEntry"
 import { piDraftKey } from "./composerInput"
@@ -324,7 +324,7 @@ export function ThreadView({
     wasRunning.current = isRunning
   }, [isRunning, markActivity])
   const composerRef = useRef<ChatInputHandle>(null)
-  const isOverview = useStore(shownOverviews, (shown) => shown[threadId] === true)
+  const isOverview = useIsOverviewShown(threadId)
   const briefingRef = useMemo(() => brainstormRef ?? { repo: cwd, store: cwd }, [brainstormRef, cwd])
   const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit && !isOverview)
   const { mountColumn } = dock

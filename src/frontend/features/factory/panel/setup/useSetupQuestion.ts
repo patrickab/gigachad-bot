@@ -1,5 +1,5 @@
 // The setup form as a question before a session starts: `ask` waits until the user saved the form, put it off or closed it.
-// "Not now" is remembered per repository in this browser, and `ask` then answers "later" at once.
+// "Not now" is remembered per repository in this browser: check `isPutOff` before asking.
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -20,8 +20,8 @@ export function useSetupQuestion(repo: string) {
     answerRef.current?.(given)
     answerRef.current = null
   }
+  const isPutOff = () => readStorage(declinedKey(repo)) !== null
   const ask = (): Promise<SetupAnswer> => {
-    if (readStorage(declinedKey(repo)) !== null) return Promise.resolve("later")
     answerRef.current?.("cancelled")
     setOpen(true)
     return new Promise((resolve) => { answerRef.current = resolve })
@@ -32,6 +32,7 @@ export function useSetupQuestion(repo: string) {
   }
   return {
     ask,
+    isPutOff,
     dialog: { repo, open: isOpen, onClose: () => answer("cancelled"), onSaved: () => answer("saved"), dismiss: { label: "Not now", run: decline } },
   }
 }

@@ -1096,7 +1096,10 @@ def test_a_repeated_result_still_names_the_conflict(client, pool, factory, fake_
     assert text.startswith("This worktree conflicts with `master` in `README.md`.")
 
 
-def test_a_conflict_that_appears_between_two_tries_of_the_result_is_still_told(client, pool, factory, fake_engine, monkeypatch):
+@pytest.mark.parametrize("is_second_answer_lost", [False, True])
+def test_a_conflict_that_appears_between_two_tries_of_the_result_is_still_told(
+    client, pool, factory, fake_engine, monkeypatch, is_second_answer_lost
+):
     monkeypatch.setattr(workspace_follow_ups, "POLL_SECONDS", 0)
     _start_review(pool)
     factory.finish_review()
@@ -1104,6 +1107,10 @@ def test_a_conflict_that_appears_between_two_tries_of_the_result_is_still_told(c
     _advance(pool)
     fake_engine.lost_answer = None
     factory.conflict = CONFLICT
+    if is_second_answer_lost:
+        fake_engine.failure = engine.EngineUnavailable("connection closed")
+        _advance(pool)
+        fake_engine.failure = None
     _advance(pool)
     _follow(pool)
 

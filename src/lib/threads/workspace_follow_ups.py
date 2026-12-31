@@ -317,6 +317,8 @@ async def _hand_over_review(
     if isinstance(pending_now, PendingReview):
         pending = pending_now
     number = pending.review_number
+    # The engine drops a retry's text when it holds the earlier try's, which may not have named these files.
+    is_conflict_maybe_unread = is_retry and conflict is not None and not told_files_before.issuperset(conflict.files)
     try:
         is_approved = review.verdict == "approve"
         outcome: engine.InjectionOutcome = "success" if is_approved else "warning"
@@ -336,12 +338,13 @@ async def _hand_over_review(
             # An earlier try may have reached the agent: then the step stays `telling`.
             await workspace_follow_up_store.move_follow_up(pool, thread_id, "telling", step_before)
         elif isinstance(exc, _UNANSWERED):
+            if is_conflict_maybe_unread:
+                await thread_workspaces.untell_conflict(pool, thread_id)
             raise
         else:
             await _leave_review_to_user(pool, thread_id, f"the agent could not be given its result: {exc}")
         return
-    # The engine drops a retry's text when it holds the earlier try's, which may not have named these files.
-    if is_retry and conflict is not None and not told_files_before.issuperset(conflict.files):
+    if is_conflict_maybe_unread:
         await thread_workspaces.untell_conflict(pool, thread_id)
     if is_approved and await thread_workspaces.merge_after_review(pool, thread_id, turn, pending):
         return

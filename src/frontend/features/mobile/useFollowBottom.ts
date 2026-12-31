@@ -31,7 +31,8 @@ export function useFollowBottom() {
     const wasFollowing = isFollowingRef.current
     // A scroll event may arrive after the content has grown again
     isFollowingRef.current = distanceFromEnd < BOTTOM_SLACK_PX || (wasFollowing && !isScrolledUp(scroller))
-    if (distanceFromEnd <= 1 || !wasFollowing) endScrollTopRef.current = scroller.scrollTop
+    // The end, not the reader's place: one who came to rest just above it still counts as scrolled up
+    if (distanceFromEnd <= 1 || !wasFollowing) endScrollTopRef.current = scroller.scrollHeight - scroller.clientHeight
   }, [isScrolledUp])
 
   // Content gets its real height only once drawn, and the keyboard or a growing message field shrinks the view: both would

@@ -98,6 +98,7 @@ Reading interactions:
 - A failed or abandoned action leaves no record of the steps it did not reach
 - Requests that begin after the content of the last step is committed are not part of the interaction
 - A message sent into a running turn is not a `send`
+- A first message that had to wait for the repository setup question counts its `send`, like `new_session`, from the answer
 - The file and tab pickers usually record no `preview`: they open on a mounted folder and on the tab in front, which have none
 - On the phone:
   - In a chat, `send.own_message` ends when the message stands there as sent, not at its dimmed preview

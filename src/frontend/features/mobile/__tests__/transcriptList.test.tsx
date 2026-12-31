@@ -174,6 +174,21 @@ describe("a transcript just opened", () => {
     const rowsAbove = 1 + shownItems().indexOf(readItem)
     expect(scroller.scrollTop).toBe(rowsAbove * ROW_HEIGHT_PX)
   })
+
+  it("never pulls back a reader who scrolled up a little, within reach of the end", () => {
+    const scroller = renderTranscript("scrolled-a-little")
+    while (scroller.scrollHeight < 2 * VIEWPORT_HEIGHT_PX) passFrames(1)
+    const distanceFromEnd = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
+    scrollTo(scroller, scroller.scrollHeight - scroller.clientHeight - 20)
+
+    // jsdom sends no scroll event for the place a step keeps
+    for (let frame = 0; frame < PAGE_SIZE; frame += 1) {
+      passFrames(1)
+      fireEvent.scroll(scroller)
+    }
+    expect(shownItems()).toHaveLength(PAGE_SIZE)
+    expect(distanceFromEnd()).toBe(20)
+  })
 })
 
 describe("items not loaded yet", () => {
