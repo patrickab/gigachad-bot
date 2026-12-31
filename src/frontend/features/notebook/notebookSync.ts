@@ -1,4 +1,7 @@
-/** Reads and writes notebook files (nbformat) and merges a change made on disk into the notebook open in the editor. */
+/**
+ * Reads and writes notebook files (nbformat), merges a change made on disk into the notebook open in the editor,
+ * and tells which of the user's cell texts a stored notebook lacks.
+ */
 
 import { jsonEqual } from "@/lib/domain/canvasDocument"
 import { isRecord } from "@/lib/utils"
@@ -475,4 +478,62 @@ export function applyIncomingNotebook(model: SharedNotebookLike, base: NotebookC
 
 export function notebookOf(model: SharedNotebookLike): NotebookContent {
   return model.toJSON() as NotebookContent
+}
+
+export type IndexPair = [number, number]
+
+/** Longest common subsequence of `a[aFrom, aTo)` and `b[bFrom, bTo)` as index pairs in order. */
+export function longestCommonSubsequence<A, B>(a: A[], b: B[], [aFrom, aTo, bFrom, bTo]: number[], equal: (x: A, y: B) => boolean): IndexPair[] {
+  const [n, m] = [aTo - aFrom, bTo - bFrom]
+  const lengths = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0))
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      lengths[i][j] = equal(a[aFrom + i], b[bFrom + j]) ? lengths[i + 1][j + 1] + 1 : Math.max(lengths[i + 1][j], lengths[i][j + 1])
+    }
+  }
+  const pairs: IndexPair[] = []
+  for (let i = 0, j = 0; i < n && j < m;) {
+    if (equal(a[aFrom + i], b[bFrom + j])) pairs.push([aFrom + i++, bFrom + j++])
+    else if (lengths[i + 1][j] >= lengths[i][j + 1]) i++
+    else j++
+  }
+  return pairs
+}
+
+/** The lines of `text` that `other` lacks, compared in order. */
+function linesMissingIn(other: string, text: string): string[] {
+  const [lines, otherLines] = [text.split("\n"), other.split("\n")]
+  // Comparing all lines takes quadratic memory, and edits mostly leave both ends alone
+  let start = 0
+  while (start < lines.length && start < otherLines.length && lines[start] === otherLines[start]) start++
+  let [end, otherEnd] = [lines.length, otherLines.length]
+  while (end > start && otherEnd > start && lines[end - 1] === otherLines[otherEnd - 1]) {
+    end--
+    otherEnd--
+  }
+  const common = longestCommonSubsequence(lines, otherLines, [start, end, start, otherEnd], (a, b) => a === b)
+  const shared = new Set(common.map(([index]) => index))
+  return lines.slice(start, end).filter((_, offset) => !shared.has(start + offset))
+}
+
+const sourceOf = (cell: NotebookCellContent | undefined) => (joinLines(cell?.source) ?? "") as string
+
+/**
+ * The lines the user typed since `base` that `stored` lacks, one text per cell of `current` that has any.
+ * Without unique ids in all three notebooks their cells are compared as one text, as an added cell shifts the positions.
+ */
+export function lostCellTexts(base: NotebookContent, current: NotebookContent, stored: NotebookContent): string[] {
+  const lostOf = (was: string, now: string, kept: string) => {
+    const missing = new Set(linesMissingIn(kept, now))
+    return linesMissingIn(was, now).filter((line) => missing.has(line)).join("\n")
+  }
+  const isMatchedById = [base, current, stored].every(({ cells }) => hasUniqueIds(cells))
+  if (!isMatchedById) {
+    const wholeText = ({ cells }: NotebookContent) => cells.map(sourceOf).join("\n")
+    return [lostOf(wholeText(base), wholeText(current), wholeText(stored))].filter((text) => text.trim() !== "")
+  }
+  const [baseCells, storedCells] = [base, stored].map(({ cells }) => new Map(cells.map((cell) => [cell.id, cell])))
+  return current.cells
+    .map((cell) => lostOf(sourceOf(baseCells.get(cell.id)), sourceOf(cell), sourceOf(storedCells.get(cell.id))))
+    .filter((text) => text.trim() !== "")
 }

@@ -1,13 +1,16 @@
 // Loads one notebook file, saves the editor's changes to it and merges changes made elsewhere into the open notebook.
+// Once the editor is closed, an app-wide message offers what the last save could not store.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
+import { offerLostText } from "@/components/ui/ReplacedTexts"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useDebouncedCall } from "@/hooks/useDebouncedSave"
 import { isRefusedOverStored, useRootFileDocument, type DocumentCodec, type FileLoadFailure } from "@/hooks/useRootFileDocument"
 import { writeRootFile } from "@/lib/client"
 import {
   applyIncomingNotebook,
+  lostCellTexts,
   normalizeNotebook,
   notebookOf,
   parseNotebook,
@@ -60,40 +63,64 @@ function savedModel(model: SharedNotebookLike, saved: DiskState | null): DiskSta
   return diskStateOf(serializeNotebook(content, saved.original))
 }
 
+/** `lostCellTexts` as the one text a message offers. */
+const lostText = (...notebooks: Parameters<typeof lostCellTexts>) => lostCellTexts(...notebooks).join("\n\n")
+
 /**
  * Load, save and follow the notebook file at `path`. A new `path` is a rename and does not reload.
  *
  * - `initial`: the notebook to create the editor from, null while loading. Later changes only reach the bound model
  * - `bindModel`: hands over the editor's model, whose changes are then saved by themselves, or null when it goes away
  * - `save`: writes at once, resolves false when that failed
+ * - Unmounting saves what is not stored yet. Typed text that is lost then is offered in a message of `ReplacedTexts`
  */
 export function useNotebookFile(path: string) {
   const write = useCallback((text: string, base: string) => writeRootFile(path, text, base), [path])
   const modelRef = useRef<SharedNotebookLike | null>(null)
   const runningSaves = useRef(new Set<ModelSave>())
+  const isClosed = useRef(false)
+  const hasFailedSave = useRef(false)
   const file = useRootFileDocument({
     path,
     codec: NOTEBOOK_CODEC,
     write,
     blankWhenMissing: false,
     followsRename: true,
-    onFollowed: (incoming, _path, replaced) => {
+    onFollowed: (incoming, followedPath, replaced) => {
       const model = modelRef.current
       for (const running of runningSaves.current) {
         if (running.model !== model) running.lastMerged ??= replaced
       }
       if (!model || model.isDisposed || !replaced) return
-      if (incoming.normalized !== replaced.normalized) applyIncomingNotebook(model, replaced.base, incoming.base)
+      if (incoming.normalized === replaced.normalized) return
+      const edited = notebookOf(model)
+      applyIncomingNotebook(model, replaced.base, incoming.base)
+      if (!isClosed.current) return
+      const dropped = lostText(replaced.base, edited, notebookOf(model))
+      if (dropped) offerLostText(followedPath, dropped, "replaced")
     },
   })
   // A rename gives new functions, which the callbacks of the bound model must reach
-  const latest = useRef(file)
-  useEffect(() => { latest.current = file })
+  const latest = useRef({ ...file, path })
+  useEffect(() => { latest.current = { ...file, path } })
 
   const [initial, setInitial] = useState<NotebookContent | null>(null)
   if (initial === null && file.value) setInitial(file.value.base)
   const initialRef = useRef(initial)
   useEffect(() => { initialRef.current = initial })
+
+  const { schedule, flush, cancel, isPending } = useDebouncedCall(NOTEBOOK_SAVE_DELAY_MS, NOTEBOOK_SAVE_MAX_WAIT_MS)
+
+  /** Offer what the closed editor's `failed` save left unsaved, unless another save of the same model may still store it. */
+  const reportUnsaved = useCallback((failed: ModelSave) => {
+    const isRunning = [...runningSaves.current].some((running) => running.model === failed.model)
+    // Only the bound model's changes are scheduled: `bindModel` flushes before it changes models
+    const isScheduled = failed.model === modelRef.current && isPending()
+    const saved = latest.current.saved()
+    if (!isClosed.current || isRunning || isScheduled || !saved) return
+    const base = failed.lastMerged ?? saved
+    offerLostText(latest.current.path, lostText(base.base, notebookOf(failed.model), saved.base), "unsaved")
+  }, [isPending])
 
   const persistModel = useCallback(async (model: SharedNotebookLike) => {
     const running: ModelSave = { model, lastMerged: null }
@@ -110,12 +137,16 @@ export function useNotebookFile(path: string) {
         if (!isRefusedOverStored(error)) throw error
         return persist()
       })
-    } finally {
       runningSaves.current.delete(running)
+      hasFailedSave.current = false
+    } catch (error) {
+      runningSaves.current.delete(running)
+      hasFailedSave.current = true
+      reportUnsaved(running)
+      throw error
     }
-  }, [])
+  }, [reportUnsaved])
   const { run: runSave, error: saveFailure } = useAsyncAction(persistModel, "Save failed")
-  const { schedule, flush, cancel } = useDebouncedCall(NOTEBOOK_SAVE_DELAY_MS, NOTEBOOK_SAVE_MAX_WAIT_MS)
 
   const save = useCallback(async () => {
     cancel()
@@ -143,7 +174,14 @@ export function useNotebookFile(path: string) {
   }, [flush, schedule, runSave])
 
   // The model stays bound: React's development remount keeps it
-  useEffect(() => () => flush(), [flush])
+  useEffect(() => {
+    isClosed.current = false
+    return () => {
+      isClosed.current = true
+      if (hasFailedSave.current) void save()
+      else flush()
+    }
+  }, [flush, save])
 
   const readFailure = file.loadError && LOAD_FAILURES[file.loadError]
   // An open notebook stays shown when a later read fails: taking it away would lose its unsaved changes

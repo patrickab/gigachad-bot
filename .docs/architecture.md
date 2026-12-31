@@ -450,7 +450,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 - **Proxy** `/api/jupyter/server/`: an allowlist of kernel, session and status paths. The server's token is added there and reaches neither the browser nor a kernel. Contents and terminals of the Jupyter Server are closed on purpose.
 - **Kernels** start only through `POST /api/jupyter/kernel` and are keyed by the notebook's resolved path. A rename moves the kernel, a delete or closing the browser window's last tab of it ends it, also when another device shows it. Two idle hours cull it once no browser is connected.
 - **Environments**: a `.venv` near the notebook is offered as a kernel. A missing `ipykernel` is installed into it on first start.
-- **Files**: the file API owns load and save, the library only edits the model. Saving keeps the file's formatting and skips equal content. Incoming edits merge per cell; where both sides changed a field, the file wins.
+- **Files**: the file API owns load and save, the library only edits the model. Saving keeps the file's formatting and skips equal content. Incoming edits merge per cell; where both sides changed a field, the file wins. Cell text the last save loses after the editor closed is offered in the app-wide message (`components/ui/ReplacedTexts.tsx`).
 - **With Neovim** the model in the browser is the only truth. Neovim holds the notebook as percent text (`notebookText.ts`), and `:w` is refused while the notebook holds a change that text has not seen.
 - **Dependency traps**: the package overrides and the ban on patch-package are in [AGENTS.md](../AGENTS.md#packages).
 

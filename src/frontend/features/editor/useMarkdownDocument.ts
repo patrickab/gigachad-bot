@@ -2,10 +2,10 @@
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react"
+import { offerReplacedText } from "@/components/ui/ReplacedTexts"
 import { TEXT_CODEC, useRootFileDocument, type FileLoadFailure } from "@/hooks/useRootFileDocument"
 import { writeRootFile } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
-import { offerReplacedText } from "./ReplacedTexts"
 import { usePreviewEdits } from "./usePreviewEdits"
 
 const TYPING_SAVE_MS = 400

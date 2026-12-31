@@ -6,8 +6,8 @@ import { SettingsProvider } from "@/contexts/SettingsContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import { StartupReadProvider } from "@/contexts/StartupReadContext"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
+import { ReplacedTexts } from "@/components/ui/ReplacedTexts"
 import { AppShell } from "@/app/_components/AppShell"
-import { ReplacedTexts } from "@/features/editor/ReplacedTexts"
 
 export function App() {
   return (
