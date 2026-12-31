@@ -2,6 +2,20 @@
 
 # 2026-12-31
 
+## style(ui): soften all text like ink on paper
+
+*Interactive session*
+
+- All text in the app now has soft, slightly blurred edges with a faint sharp core, like ink on paper
+- Emoji take on a tint of the text color around them
+
+<details><summary>What changed</summary>
+
+- One global rule in `src/frontend/app/globals.css` draws each letter at 40% opacity over a 0.8px blurred copy in its own color
+- Not checked on a real conversation with code blocks and formulas
+
+</details>
+
 ## feat(threads): general subagents that wake their session once
 
 *Interactive session*

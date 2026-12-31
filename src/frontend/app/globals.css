@@ -323,6 +323,13 @@ html {
    touch-action: pan-x pan-y; /* scrolling stays, page-level pinch-zoom (palm on sidebar/header) doesn't */
  }
 
+/* Ink on paper: a blurred glyph in the text's color, with a faint sharp core that keeps it in focus.
+   Set on every element, because an inherited shadow keeps the color of the body */
+*, ::before, ::after, ::placeholder {
+  -webkit-text-fill-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-shadow: 0 0 0.8px currentColor;
+}
+
 
 /* The style alone: the `text-wrap` shorthand also turns wrapping on, which undoes `truncate` */
 h1, h2, h3 {
