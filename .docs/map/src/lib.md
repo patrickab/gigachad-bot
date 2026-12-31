@@ -65,7 +65,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FileRoots`](lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×16 | ×75 |  | `src/lib/host_files/file_roots.py:69-292` |
-| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×13 | ×54 |  | `src/lib/storage/postgres_pool.py:105-118` |
+| [`get_postgres_pool`](lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×14 | ×59 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`ProjectStore`](lib/content/project_store.py.md#interface-ProjectStore) | class | ×9 | ×33 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
 | [`UpstreamUnavailable`](lib/foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×9 | ×9 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
 | [`AssetStore`](lib/storage/asset_store.py.md#interface-AssetStore) | class | ×8 | ×27 | One user's binary assets. | `src/lib/storage/asset_store.py:45-173` |
@@ -74,11 +74,11 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`InvalidStorageKey`](lib/storage/data_store.py.md#interface-InvalidStorageKey) | class | ×6 | ×7 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:33-34` |
 | [`StorageNotFoundError`](lib/storage/data_store.py.md#interface-StorageNotFoundError) | class | ×6 | ×11 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
 | [`UpstreamRequestFailed`](lib/foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×6 | ×7 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
+| [`ContractModel`](lib/foundation/upstream.py.md#interface-ContractModel) | class | ×5 | ×71 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`DiskFiles`](lib/host_files/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×11 |  | `src/lib/host_files/disk_files.py:44-86` |
 | [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×5 | ×6 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
-| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×11 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
+| [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×13 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`ArchitectureStore`](lib/content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | The architecture workspace at one location of *files*. | `src/lib/content/architecture_workspace.py:154-241` |
-| [`ContractModel`](lib/foundation/upstream.py.md#interface-ContractModel) | class | ×4 | ×63 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`ModelProviderStore`](lib/model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:135-191` |
 | [`ThreadImports`](lib/threads/thread_imports.py.md#interface-ThreadImports) | class | ×4 | ×5 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
 | [`UpstreamContractError`](lib/foundation/upstream.py.md#interface-UpstreamContractError) | class | ×4 | ×6 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
@@ -95,6 +95,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`Relocate`](lib/content/document_service.py.md#interface-Relocate) | constant | ×3 | ×5 |  | `src/lib/content/document_service.py:44` |
 | [`TextMergeConflict`](lib/foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
 | [`TextMergeError`](lib/foundation/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
+| [`ThreadSecrets`](lib/threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×3 | ×5 | The secret requests of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_secrets.py:89-255` |
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×11 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:83-84` |
 | [`record`](../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:153-156` |
@@ -127,15 +128,14 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`SandboxRunner`](lib/assistant/agent_sandbox_adapter.py.md#interface-SandboxRunner) | class | ×2 | ×3 |  | `src/lib/assistant/agent_sandbox_adapter.py:19-20` |
 | [`ScheduledTask`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTask) | class | ×2 | ×8 | `next_run_at` is None while the task is paused and once a single run is over. | `src/lib/threads/scheduled_tasks.py:97-104` |
 | [`ScheduledTasks`](lib/threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 |  | `src/lib/threads/scheduled_tasks.py:233-366` |
-| [`SecretReferenceRefused`](lib/threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×2 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:52-53` |
-| [`SecretRequestNotFound`](lib/threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×2 | The thread has no such request, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:44-45` |
+| [`SecretReferenceRefused`](lib/threads/thread_secrets.py.md#interface-SecretReferenceRefused) | class | ×2 | ×7 | A reference that cannot be used: malformed, of another scheme, or not resolvable now. | `src/lib/threads/thread_secrets.py:53-54` |
+| [`SecretRequestNotFound`](lib/threads/thread_secrets.py.md#interface-SecretRequestNotFound) | class | ×2 | ×4 | The thread has no such request, or it is not in the state the operation needs. | `src/lib/threads/thread_secrets.py:45-46` |
 | [`SessionLogs`](lib/threads/session_log.py.md#interface-SessionLogs) | class | ×2 | ×4 | The logs of every thread; whether the user owns a thread is for the caller to check. | `src/lib/threads/session_log.py:198-350` |
 | [`SessionTopic`](lib/threads/session_log.py.md#interface-SessionTopic) | class | ×2 | ×2 | What the session did on one subject, in the few lines its agent keeps of it. | `src/lib/threads/session_log.py:101-108` |
 | [`ShareLinks`](lib/content/share_links.py.md#interface-ShareLinks) | class | ×2 | ×5 | The owner's side: create, inspect and revoke the links of their own resources. | `src/lib/content/share_links.py:94-131` |
 | [`TaskCodeUnavailable`](lib/factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×2 | ×3 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:32-33` |
 | [`TaskDefinition`](lib/threads/scheduled_tasks.py.md#interface-TaskDefinition) | class | ×2 | ×5 | Either `cwd`, the folder each run starts a new thread in (on `model`, None for the default one), or `thread_id`. | `src/lib/threads/scheduled_tasks.py:74-82` |
 | [`TaskDiff`](lib/factory_client/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:56-64` |
-| [`ThreadSecrets`](lib/threads/thread_secrets.py.md#interface-ThreadSecrets) | class | ×2 | ×4 | The secret requests of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_secrets.py:78-217` |
 | [`ThreadToolStatus`](lib/threads/thread_tool_status.py.md#interface-ThreadToolStatus) | class | ×2 | ×5 | Status lines and notices of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_tool_status.py:50-96` |
 | [`ThreadUiParts`](lib/threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The parts of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_ui_parts.py:62-169` |
 | [`ToolNotice`](lib/threads/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:41-47` |
@@ -166,6 +166,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`AgentRef`](lib/threads/thread_configs.py.md#interface-AgentRef) | class | ×1 | ×2 | An agent in one version; None stands for whatever version is current. | `src/lib/threads/thread_configs.py:62-72` |
 | [`AgentSandboxRunnerAdapter`](lib/assistant/agent_sandbox_adapter.py.md#interface-AgentSandboxRunnerAdapter) | class | ×1 | ×1 | Runs scripts side by side, those beyond `_MAX_PARALLEL_SCRIPTS` once an earlier one ends. | `src/lib/assistant/agent_sandbox_adapter.py:23-37` |
 | [`AllowListRefused`](lib/threads/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/threads/secret_allow_list.py:20-21` |
+| [`BITWARDEN_REFERENCE`](lib/threads/thread_secrets.py.md#interface-BITWARDEN_REFERENCE) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:35` |
 | [`BackgroundJobs`](lib/foundation/background.py.md#interface-BackgroundJobs) | class | ×1 | ×2 | Coroutines that run until they are stopped together. | `src/lib/foundation/background.py:51-65` |
 | [`Briefing`](lib/threads/session_log.py.md#interface-Briefing) | class | ×1 | ×1 | A session's newest report and how many of its decisions wait. | `src/lib/threads/session_log.py:112-120` |
 | [`C4Model`](lib/content/c4_service.py.md#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; all but its parse errors passes through to the browser as is. | `src/lib/content/c4_service.py:35-40` |
@@ -216,13 +217,14 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`LinkedSession`](lib/threads/workbench_chats.py.md#interface-LinkedSession) | class | ×1 | ×1 | The threads of a file: the active one (null: a new one starts), all in the order they were linked, and in `moved` those… | `src/lib/threads/workbench_chats.py:47-53` |
 | [`Login`](lib/model_access/generated_models.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:94-100` |
 | [`LoginMethod`](lib/model_access/generated_models.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:86` |
-| [`MAX_REQUEST_TIMEOUT_SECONDS`](lib/threads/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:32` |
+| [`MAX_REQUEST_TIMEOUT_SECONDS`](lib/threads/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×2 |  | `src/lib/threads/thread_secrets.py:32` |
 | [`Machine`](lib/machine_sync/machines.py.md#interface-Machine) | class | ×1 | ×3 | A machine of the user. A `host` runs gigachad itself, a `workhorse` only takes jobs. | `src/lib/machine_sync/machines.py:92-115` |
 | [`MachineFileError`](lib/foundation/machine_settings.py.md#interface-MachineFileError) | class | ×1 | ×1 | The machine file is refused, the message names the file and the entry at fault, if there is one. | `src/lib/foundation/machine_settings.py:13-14` |
 | [`MachineSettingsUnavailable`](lib/foundation/machine_settings.py.md#interface-MachineSettingsUnavailable) | class | ×1 | ×1 | The settings could not be read, e.g. without `bun` on PATH. Nothing is known about the machine file. | `src/lib/foundation/machine_settings.py:17-18` |
 | [`MachineStatus`](lib/machine_sync/machines.py.md#interface-MachineStatus) | class | ×1 | ×1 | What a machine reported just now; with a `problem` it takes no work and the rest is unknown or partial. | `src/lib/machine_sync/machines.py:127-140` |
 | [`MessageAlreadySent`](lib/threads/thread_workspaces.py.md#interface-MessageAlreadySent) | class | ×1 | ×1 | The thread holds a message with this key: the send is a repeat and must change nothing. | `src/lib/threads/thread_workspaces.py:98-99` |
 | [`MutationKind`](lib/content/canvas_store.py.md#interface-MutationKind) | constant | ×1 | ×1 |  | `src/lib/content/canvas_store.py:28` |
+| [`NAME_PATTERN`](lib/threads/secret_allow_list.py.md#interface-NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:15` |
 | [`NEW_DOCUMENT_SUFFIXES`](lib/content/workbench.py.md#interface-NEW_DOCUMENT_SUFFIXES) | constant | ×1 | ×1 |  | `src/lib/content/workbench.py:22` |
 | [`NameTaken`](lib/storage/data_store.py.md#interface-NameTaken) | class | ×1 | ×1 | Something else already has the name or key an item was to get. | `src/lib/storage/data_store.py:25-26` |
 | [`NeovimSession`](lib/host_programs/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process editing temporary copies of documents, each identified by its app path. | `src/lib/host_programs/neovim_session.py:149-504` |
@@ -231,9 +233,10 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`NoReviewToAnswer`](lib/threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:43-44` |
 | [`NoRunner`](lib/machine_sync/machines.py.md#interface-NoRunner) | class | ×1 | ×1 | No machine can take the task; the message says why for each. | `src/lib/machine_sync/machines.py:84-85` |
 | [`NotReading`](lib/threads/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:102-108` |
+| [`ONE_PASSWORD_REFERENCE`](lib/threads/thread_secrets.py.md#interface-ONE_PASSWORD_REFERENCE) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:36` |
 | [`OpenedChat`](lib/threads/workbench_chats.py.md#interface-OpenedChat) | class | ×1 | ×1 | The opened chat of a file. Only a PDF has `pdf_text`, only LaTeX has `templates`, the folder of the template sets. | `src/lib/threads/workbench_chats.py:63-71` |
 | [`Outcome`](../perf/recorder.py.md#interface-Outcome) | re-export | ×1 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:16` |
-| [`OutcomeState`](lib/threads/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:41` |
+| [`OutcomeState`](lib/threads/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×2 |  | `src/lib/threads/thread_secrets.py:41` |
 | [`OverruleRequest`](lib/threads/decisions.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/threads/decisions.py:69-77` |
 | [`PDFS`](lib/storage/storage_namespace.py.md#interface-PDFS) | constant | ×1 | ×2 |  | `src/lib/storage/storage_namespace.py:19` |
 | [`PLOTLY_MEDIA_TYPE`](lib/assistant/sandbox_files.py.md#interface-PLOTLY_MEDIA_TYPE) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_files.py:17` |
@@ -263,9 +266,9 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`SHARE_LINK`](lib/content/share_links.py.md#interface-SHARE_LINK) | constant | ×1 | ×1 |  | `src/lib/content/share_links.py:33` |
 | [`SYS_OCR_TEXT_EXTRACTION`](lib/assistant/non_user_prompts.py.md#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×1 | ×1 |  | `src/lib/assistant/non_user_prompts.py:4-24` |
 | [`Schedule`](lib/threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:61-71` |
-| [`SecretHandleUnusable`](lib/threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:48-49` |
-| [`SecretNameUnknown`](lib/threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:24-25` |
-| [`SecretRequest`](lib/threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 | An open request as the browser gets it: never give it the reference or the value. | `src/lib/threads/thread_secrets.py:61-69` |
+| [`SecretHandleUnusable`](lib/threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:49-50` |
+| [`SecretNameUnknown`](lib/threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×2 |  | `src/lib/threads/secret_allow_list.py:24-25` |
+| [`SecretRequest`](lib/threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 | An open request as the browser gets it: never give it the reference or the value. | `src/lib/threads/thread_secrets.py:62-72` |
 | [`SessionBusy`](lib/threads/thread_workspaces.py.md#interface-SessionBusy) | class | ×1 | ×1 | The same works in a moment, once the session has moved or its running turn ended. | `src/lib/threads/thread_workspaces.py:94-95` |
 | [`SessionDecision`](lib/threads/session_log.py.md#interface-SessionDecision) | class | ×1 | ×1 | A decision with what became of it: open until `answered_at` is set. | `src/lib/threads/session_log.py:83-97` |
 | [`SessionLogEntry`](lib/threads/session_log.py.md#interface-SessionLogEntry) | class | ×1 | ×1 |  | `src/lib/threads/session_log.py:72-79` |
@@ -326,6 +329,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 | [`document_meta`](lib/content/document_library.py.md#interface-document_meta) | function | ×1 | ×2 | Path, name and MIME type of the document at the storage key or absolute *path*. | `src/lib/content/document_library.py:10-13` |
 | [`factory_actions`](lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:95-100` |
 | [`factory_home`](lib/factory_client/factory_changes.py.md#interface-factory_home) | function | ×1 | ×2 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
+| [`fetch_reference`](lib/threads/thread_secrets.py.md#interface-fetch_reference) | function | ×1 | ×1 | The value behind `bw://&lt;item>/&lt;field>` or `op://&lt;vault>/&lt;item>/&lt;field>`, fetched from its password manager now. | `src/lib/threads/thread_secrets.py:275-281` |
 | [`find_grant`](lib/content/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/content/share_links.py:134-147` |
 | [`finding_answers`](lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
 | [`folders_shown`](lib/host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | The folders a tree lists: *expanded* ones and the folders directly in them, all in *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:55-66` |
@@ -389,7 +393,7 @@ Starting, forking, side questions, archiving and deleting of a user's agent thre
 class FileRoots
 ```
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×13 files · ×54 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×14 files · ×59 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
@@ -462,6 +466,14 @@ class UpstreamRequestFailed(Exception)
 
 The upstream service refused the request, `status` and `message` are its own.
 
+**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×5 files · ×71 uses
+
+```python
+class ContractModel(BaseModel)
+```
+
+A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields.
+
 **`DiskFiles`** · `src/lib/host_files/disk_files.py:44-86` · class · ×5 files · ×11 uses
 
 ```python
@@ -476,7 +488,7 @@ class GitError(RuntimeError)
 
 A git command failed, with git's own message (or the timeout/OS error).
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×11 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×5 files · ×13 uses
 
 ```python
 class ThreadNotOwned(LookupError)
@@ -491,14 +503,6 @@ class ArchitectureStore
 ```
 
 The architecture workspace at one location of *files*.
-
-**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×4 files · ×63 uses
-
-```python
-class ContractModel(BaseModel)
-```
-
-A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields.
 
 **`ModelProviderStore`** · `src/lib/model_access/model_provider_store.py:135-191` · class · ×4 files · ×7 uses
 
@@ -621,6 +625,14 @@ class TextMergeError(RuntimeError)
 ```
 
 `git` is missing or `git merge-file` failed.
+
+**`ThreadSecrets`** · `src/lib/threads/thread_secrets.py:89-255` · class · ×3 files · ×5 uses
+
+```python
+class ThreadSecrets
+```
+
+The secret requests of every thread; whether the user owns the thread is for the caller to check.
 
 **`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:83-84` · class · ×3 files · ×11 uses
 
@@ -842,7 +854,7 @@ class ScheduledTask(TaskDefinition)
 class ScheduledTasks
 ```
 
-**`SecretReferenceRefused`** · `src/lib/threads/thread_secrets.py:52-53` · class · ×2 files · ×2 uses
+**`SecretReferenceRefused`** · `src/lib/threads/thread_secrets.py:53-54` · class · ×2 files · ×7 uses
 
 ```python
 class SecretReferenceRefused(ValueError)
@@ -850,7 +862,7 @@ class SecretReferenceRefused(ValueError)
 
 A reference that cannot be used: malformed, of another scheme, or not resolvable now.
 
-**`SecretRequestNotFound`** · `src/lib/threads/thread_secrets.py:44-45` · class · ×2 files · ×2 uses
+**`SecretRequestNotFound`** · `src/lib/threads/thread_secrets.py:45-46` · class · ×2 files · ×4 uses
 
 ```python
 class SecretRequestNotFound(LookupError)
@@ -905,14 +917,6 @@ class TaskDiff(BaseModel)
 ```
 
 *files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit.
-
-**`ThreadSecrets`** · `src/lib/threads/thread_secrets.py:78-217` · class · ×2 files · ×4 uses
-
-```python
-class ThreadSecrets
-```
-
-The secret requests of every thread; whether the user owns the thread is for the caller to check.
 
 **`ThreadToolStatus`** · `src/lib/threads/thread_tool_status.py:50-96` · class · ×2 files · ×5 uses
 
@@ -1155,6 +1159,12 @@ class AllowListRefused(ValueError)
 ```
 
 The allow-list file is shared with group or others, or holds a malformed line or a repeated name.
+
+**`BITWARDEN_REFERENCE`** · `src/lib/threads/thread_secrets.py:35` · constant · ×1 files · ×1 uses
+
+```python
+BITWARDEN_REFERENCE
+```
 
 **`BackgroundJobs`** · `src/lib/foundation/background.py:51-65` · class · ×1 files · ×2 uses
 
@@ -1523,7 +1533,7 @@ class Login(ContractModel)
 LoginMethod
 ```
 
-**`MAX_REQUEST_TIMEOUT_SECONDS`** · `src/lib/threads/thread_secrets.py:32` · constant · ×1 files · ×1 uses
+**`MAX_REQUEST_TIMEOUT_SECONDS`** · `src/lib/threads/thread_secrets.py:32` · constant · ×1 files · ×2 uses
 
 ```python
 MAX_REQUEST_TIMEOUT_SECONDS
@@ -1573,6 +1583,12 @@ The thread holds a message with this key: the send is a repeat and must change n
 
 ```python
 MutationKind
+```
+
+**`NAME_PATTERN`** · `src/lib/threads/secret_allow_list.py:15` · constant · ×1 files · ×1 uses
+
+```python
+NAME_PATTERN
 ```
 
 **`NEW_DOCUMENT_SUFFIXES`** · `src/lib/content/workbench.py:22` · constant · ×1 files · ×1 uses
@@ -1637,6 +1653,12 @@ class NotReading(Exception)
 
 The agent asked for a worktree though it can change files where it is.
 
+**`ONE_PASSWORD_REFERENCE`** · `src/lib/threads/thread_secrets.py:36` · constant · ×1 files · ×1 uses
+
+```python
+ONE_PASSWORD_REFERENCE
+```
+
 **`OpenedChat`** · `src/lib/threads/workbench_chats.py:63-71` · class · ×1 files · ×1 uses
 
 ```python
@@ -1649,7 +1671,7 @@ The opened chat of a file. Only a PDF has `pdf_text`, only LaTeX has `templates`
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-Outcome)
 
-**`OutcomeState`** · `src/lib/threads/thread_secrets.py:41` · constant · ×1 files · ×1 uses
+**`OutcomeState`** · `src/lib/threads/thread_secrets.py:41` · constant · ×1 files · ×2 uses
 
 ```python
 OutcomeState
@@ -1877,7 +1899,7 @@ Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offse
 
 `biweekly` skips every other week of a `cron` that names one weekday and time.
 
-**`SecretHandleUnusable`** · `src/lib/threads/thread_secrets.py:48-49` · class · ×1 files · ×1 uses
+**`SecretHandleUnusable`** · `src/lib/threads/thread_secrets.py:49-50` · class · ×1 files · ×1 uses
 
 ```python
 class SecretHandleUnusable(SecretRequestNotFound)
@@ -1885,13 +1907,13 @@ class SecretHandleUnusable(SecretRequestNotFound)
 
 The request holds no reference to fetch: still open, declined, or answered with a value.
 
-**`SecretNameUnknown`** · `src/lib/threads/secret_allow_list.py:24-25` · class · ×1 files · ×1 uses
+**`SecretNameUnknown`** · `src/lib/threads/secret_allow_list.py:24-25` · class · ×1 files · ×2 uses
 
 ```python
 class SecretNameUnknown(LookupError)
 ```
 
-**`SecretRequest`** · `src/lib/threads/thread_secrets.py:61-69` · class · ×1 files · ×1 uses
+**`SecretRequest`** · `src/lib/threads/thread_secrets.py:62-72` · class · ×1 files · ×1 uses
 
 ```python
 class SecretRequest
@@ -2362,6 +2384,14 @@ def factory_home() -> Path
 ```
 
 The factory's state folder in Pi's agent folder.
+
+**`fetch_reference`** · `src/lib/threads/thread_secrets.py:275-281` · function · ×1 files · ×1 uses
+
+```python
+def fetch_reference(reference: str) -> str
+```
+
+The value behind `bw://<item>/<field>` or `op://<vault>/<item>/<field>`, fetched from its password manager now.
 
 **`find_grant`** · `src/lib/content/share_links.py:134-147` · function · ×1 files · ×2 uses
 

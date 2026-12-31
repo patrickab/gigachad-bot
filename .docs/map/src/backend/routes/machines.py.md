@@ -26,6 +26,7 @@ Provides:
 - [`src/lib/machine_sync/claude_api_keys.py`](../../lib/machine_sync/claude_api_keys.py.md)
 - [`src/lib/machine_sync/login_sync.py`](../../lib/machine_sync/login_sync.py.md)
 - [`src/lib/machine_sync/machines.py`](../../lib/machine_sync/machines.py.md)
+- [`src/lib/machine_sync/vault_access.py`](../../lib/machine_sync/vault_access.py.md)
 - [`src/lib/storage/postgres_pool.py`](../../lib/storage/postgres_pool.py.md)
 
 ## Imported by
@@ -40,8 +41,9 @@ Provides:
 | [`get_machine_statuses`](#interface-get_machine_statuses) | function | ×0 | ×0 | Ask every machine that has a task now, which takes seconds when one does not answer. | `src/backend/routes/machines.py:37-41` |
 | [`get_machines`](#interface-get_machines) | function | ×0 | ×0 |  | `src/backend/routes/machines.py:22-24` |
 | [`post_claude_api_keys`](#interface-post_claude_api_keys) | function | ×0 | ×0 | The Claude API keys this host has newer than the asking one, and their spending. Holds secrets. | `src/backend/routes/machines.py:60-63` |
-| [`post_claude_limit`](#interface-post_claude_limit) | function | ×0 | ×0 | Until when all Claude accounts are used up, checked now; null unless this host may switch them. | `src/backend/routes/machines.py:67-69` |
+| [`post_claude_limit`](#interface-post_claude_limit) | function | ×0 | ×0 | Until when all Claude accounts are used up, checked now; null unless this host may switch them. | `src/backend/routes/machines.py:73-75` |
 | [`post_logins`](#interface-post_logins) | function | ×0 | ×0 | The logins this host has newer than the asking one. Holds secrets. | `src/backend/routes/machines.py:52-56` |
+| [`post_vault_access`](#interface-post_vault_access) | function | ×0 | ×0 | What agents may use of the vaults, as far as this host has it newer than the asking one. | `src/backend/routes/machines.py:67-69` |
 | [`put_machines`](#interface-put_machines) | function | ×0 | ×0 | Replace the whole list. | `src/backend/routes/machines.py:28-33` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/machines.py:13-18` |
 
@@ -85,7 +87,7 @@ The Claude API keys this host has newer than the asking one, and their spending.
 
 <a id="interface-post_claude_limit"></a>
 
-**`post_claude_limit`** · `src/backend/routes/machines.py:67-69` · function · ×0 files · ×0 uses
+**`post_claude_limit`** · `src/backend/routes/machines.py:73-75` · function · ×0 files · ×0 uses
 
 ```python
 async def post_claude_limit() -> claude_api_keys.Finding | None
@@ -102,6 +104,16 @@ def post_logins(held: dict[str, login_sync.HeldLogin], response: Response) -> di
 ```
 
 The logins this host has newer than the asking one. Holds secrets.
+
+<a id="interface-post_vault_access"></a>
+
+**`post_vault_access`** · `src/backend/routes/machines.py:67-69` · function · ×0 files · ×0 uses
+
+```python
+def post_vault_access(held: list[vault_access.HeldEntry]) -> list[vault_access.StoredEntry]
+```
+
+What agents may use of the vaults, as far as this host has it newer than the asking one.
 
 <a id="interface-put_machines"></a>
 

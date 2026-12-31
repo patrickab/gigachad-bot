@@ -51,9 +51,9 @@ The backend and the other packages of the backend's library reach the database t
 | --- | --- | --- | --- | --- | --- |
 | [`AssetStore`](storage/asset_store.py.md#interface-AssetStore) | class | ×16 | ×63 | One user's binary assets. | `src/lib/storage/asset_store.py:45-173` |
 | [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×16 | ×30 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
+| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×16 | ×65 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×15 | ×52 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
 | [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×15 | ×18 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:33-34` |
-| [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×60 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×15 | ×20 | *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:154-170` |
 | [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×11 | ×35 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
 | [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×10 | ×17 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:21-22` |
@@ -134,6 +134,12 @@ class StorageNotFoundError(StorageError, FileNotFoundError)
 
 No file is stored under the key.
 
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×16 files · ×65 uses
+
+```python
+def get_postgres_pool() -> ConnectionPool
+```
+
 **`DataStore`** · `src/lib/storage/data_store.py:70-117` · class · ×15 files · ×52 uses
 
 ```python
@@ -152,12 +158,6 @@ class InvalidStorageKey(ValueError)
 ```
 
 The key is empty, absolute or leaves the storage root.
-
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×15 files · ×60 uses
-
-```python
-def get_postgres_pool() -> ConnectionPool
-```
 
 **`validate_key`** · `src/lib/storage/data_store.py:154-170` · function · ×15 files · ×20 uses
 

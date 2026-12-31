@@ -52,6 +52,8 @@ export type AgentBrowser = {
   readPage(session: SessionId): Promise<BrowserPageCopy>;
   viewerOpened(session: SessionId): void;
   viewerClosed(session: SessionId): void;
+  /** Keeps `releaseIdle` from closing the session's browser until the returned function is called. */
+  keepOpen(session: SessionId): () => void;
   /**
    * Closes every browser that went unused and unwatched for the idle window, keeping its profile, and tries again to
    * remove what is left of deleted threads. While the machine is scarce a shorter window counts, watched or not.
@@ -78,7 +80,7 @@ export type BrowserSessionsOptions = {
   now?: () => number;
 };
 
-class HumanHoldsControlError extends Error {
+export class HumanHoldsControlError extends Error {
   constructor() {
     super(
       "The user holds control of this browser right now, so action commands are refused. " +
@@ -146,6 +148,8 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
   /** By agent-browser name: the thread of a browser an earlier genai-host started is unknown. */
   const leftoverSeenAtMs = new Map<string, number>();
   const viewerCounts = new Map<SessionId, number>();
+  /** Calls that need the browser to stay as it is, e.g. while the user decides. */
+  const keepOpenCounts = new Map<SessionId, number>();
   const idleReleaseMs = options.idleReleaseMs ?? DEFAULT_IDLE_RELEASE_MS;
   const scarceReleaseMs = options.scarceReleaseMs ?? DEFAULT_SCARCE_RELEASE_MS;
   const isScarce = options.isScarce ?? (() => false);
@@ -292,9 +296,19 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     if (lastUsedAtMs.has(session)) lastUsedAtMs.set(session, now());
   }
 
+  function keepOpen(session: SessionId): () => void {
+    keepOpenCounts.set(session, (keepOpenCounts.get(session) ?? 0) + 1);
+    return () => {
+      const remaining = (keepOpenCounts.get(session) ?? 0) - 1;
+      if (remaining > 0) keepOpenCounts.set(session, remaining);
+      else keepOpenCounts.delete(session);
+      if (lastUsedAtMs.has(session)) lastUsedAtMs.set(session, now());
+    };
+  }
+
   function isIdle(session: SessionId, usedAtMs: number, isMachineShort: boolean): boolean {
     const { holder, isAgentActing } = control(session);
-    if (isAgentActing || holder === "human") return false;
+    if (isAgentActing || holder === "human" || keepOpenCounts.has(session)) return false;
     const unusedMs = now() - usedAtMs;
     if (isMachineShort && unusedMs >= scarceReleaseMs) return true;
     return !viewerCounts.has(session) && unusedMs >= idleReleaseMs;
@@ -396,6 +410,7 @@ export function createBrowserSessions(options: BrowserSessionsOptions): AgentBro
     readPage,
     viewerOpened,
     viewerClosed,
+    keepOpen,
     releaseIdle,
     releaseAll,
     close,

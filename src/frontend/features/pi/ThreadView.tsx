@@ -509,6 +509,7 @@ export function ThreadView({
       key={request.requestId}
       request={request}
       onAnswer={(reference) => secrets.answer(request.requestId, reference)}
+      onApprove={(approval) => secrets.approve(request.requestId, approval)}
       onDecline={() => secrets.decline(request.requestId)}
     />
   ))

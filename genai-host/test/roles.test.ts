@@ -94,6 +94,11 @@ describe("role files", () => {
     expect((definition.extras as PiExtras).codemode).toBe(true);
   });
 
+  test("coding may sign in with passkeys", async () => {
+    const role = await loadRole(CODING_ROLE);
+    expect(role.serverTools.gigachad).toEqual(expect.arrayContaining(["use_passkey", "create_passkey"]));
+  });
+
   test("coding drives its browser through gigachad's browser tool, not an MCP server of its own", async () => {
     const role = await loadRole(CODING_ROLE);
     expect(role.serverTools.gigachad).toContain("browser");

@@ -54,6 +54,7 @@ Facts:
 - [`src/frontend/features/projects/ProjectDashboard.tsx`](../../features/projects/ProjectDashboard.tsx.md)
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../../features/settings/MachinesWindow.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../../features/settings/PromptEditor.tsx.md)
+- [`src/frontend/features/settings/VaultAccessWindow.tsx`](../../features/settings/VaultAccessWindow.tsx.md)
 - [`src/frontend/features/sign-in/SignInDialog.tsx`](../../features/sign-in/SignInDialog.tsx.md)
 - [`src/frontend/features/store/StoreWindow.tsx`](../../features/store/StoreWindow.tsx.md)
 
@@ -61,7 +62,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatingWindow`](#interface-FloatingWindow) | function | ×19 | ×42 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
+| [`FloatingWindow`](#interface-FloatingWindow) | function | ×20 | ×44 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
 | [`FloatingPanel`](#interface-FloatingPanel) | function | ×2 | ×4 | A floating window's panel: fades and grows in, instantly under reduced motion or when `isInstant`. | `src/frontend/components/ui/FloatingWindow.tsx:101-130` |
 | [`FLOATING_PANEL_CLASS`](#interface-FLOATING_PANEL_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/FloatingWindow.tsx:49` |
 | [`WindowHeader`](#interface-WindowHeader) | function | ×1 | ×1 | The header of a floating window, for content that decides itself what it shows. Outside a window it has no close button. | `src/frontend/components/ui/FloatingWindow.tsx:68-70` |
@@ -69,7 +70,7 @@ Facts:
 
 <a id="interface-FloatingWindow"></a>
 
-**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:161-163` · function · ×19 files · ×42 uses
+**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:161-163` · function · ×20 files · ×44 uses
 
 ```tsx
 export function FloatingWindow(props: FloatingWindowProps)

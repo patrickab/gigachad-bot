@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Response
 
 from backend.http_plumbing import UnquotedRoute, http_errors
 from backend.identity import host_access_only
-from lib.machine_sync import claude_accounts, claude_api_keys, login_sync, machines
+from lib.machine_sync import claude_accounts, claude_api_keys, login_sync, machines, vault_access
 from lib.machine_sync.machines import HostChoice, Machine, MachinesFileInvalid, MachineStatus
 from lib.storage.postgres_pool import get_postgres_pool
 
@@ -61,6 +61,12 @@ def post_claude_api_keys(held: dict[str, claude_api_keys.HeldKey], response: Res
     """The Claude API keys this host has newer than the asking one, and their spending. Holds secrets."""
     response.headers["Cache-Control"] = "no-store"
     return claude_api_keys.newer_than(get_postgres_pool(), held)
+
+
+@router.post("/vault-access")
+def post_vault_access(held: list[vault_access.HeldEntry]) -> list[vault_access.StoredEntry]:
+    """What agents may use of the vaults, as far as this host has it newer than the asking one."""
+    return vault_access.newer_than(get_postgres_pool(), held)
 
 
 @router.post("/claude-limit")

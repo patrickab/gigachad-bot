@@ -48,6 +48,7 @@ Facts:
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/backend/routes/upstream.py`](../../backend/routes/upstream.py.md)
+- [`src/backend/routes/vault_access.py`](../../backend/routes/vault_access.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
 - [`src/lib/content/c4_service.py`](../content/c4_service.py.md)
@@ -67,6 +68,7 @@ Facts:
 - [`src/lib/threads/child_sessions.py`](../threads/child_sessions.py.md)
 - [`src/lib/threads/decisions.py`](../threads/decisions.py.md)
 - [`src/lib/threads/engine.py`](../threads/engine.py.md)
+- [`src/lib/threads/passkeys.py`](../threads/passkeys.py.md)
 - [`src/lib/threads/review_translations.py`](../threads/review_translations.py.md)
 - [`src/lib/threads/scheduled_tasks.py`](../threads/scheduled_tasks.py.md)
 - [`src/lib/threads/session_log.py`](../threads/session_log.py.md)
@@ -84,7 +86,7 @@ Facts:
 | [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×19 | ×33 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
 | [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
 | [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×18 | ×26 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
-| [`ContractModel`](#interface-ContractModel) | class | ×13 | ×156 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
+| [`ContractModel`](#interface-ContractModel) | class | ×15 | ×165 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`validate_answer`](#interface-validate_answer) | function | ×5 | ×6 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:99-109` |
 | [`tls_context`](#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:58-60` |
 | [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
@@ -130,7 +132,7 @@ The upstream service answered in an unknown shape.
 
 <a id="interface-ContractModel"></a>
 
-**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×13 files · ×156 uses
+**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×15 files · ×165 uses
 
 ```python
 class ContractModel(BaseModel)

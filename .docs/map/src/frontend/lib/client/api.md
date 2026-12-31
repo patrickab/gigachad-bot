@@ -55,6 +55,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`threadWorkspace.ts`](api/threadWorkspace.ts.md) | Backend calls for a thread's code workspace and preview, and the lists of threads with unmerged work or subagents. |
 | [`threads.ts`](api/threads.ts.md)                 | Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests. |
 | [`uploads.ts`](api/uploads.ts.md)                 | Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again. |
+| [`vaultAccess.ts`](api/vaultAccess.ts.md)         | What agents may use of the owner's password managers, for logins with host access. Only references travel, never a… |
 | [`workbench.ts`](api/workbench.ts.md)             | Backend calls that prepare a file for the workbench editor and open the agent chat attached to it. |
 | [`zettelkasten.ts`](api/zettelkasten.ts.md)       | Backend calls to search, read, edit, move and delete the user's linked notes (zettelkasten) and their folders. |
 
@@ -124,7 +125,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`fetchPiRepositories`](api/pi.ts.md#interface-fetchPiRepositories) | function | ×2 | ×2 | Git checkouts directly under `~/git` a Pi session may start in. | `src/frontend/lib/client/api/pi.ts:14-16` |
 | [`fetchPrompts`](api/models.ts.md#interface-fetchPrompts) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:32-35` |
 | [`fetchRootDiffFiles`](api/git.ts.md#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:33-35` |
-| [`fetchSessionLog`](api/threads.ts.md#interface-fetchSessionLog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:301-303` |
+| [`fetchSessionLog`](api/threads.ts.md#interface-fetchSessionLog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:307-309` |
 | [`fetchThread`](api/threads.ts.md#interface-fetchThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:68-70` |
 | [`fetchThreadCommands`](api/threads.ts.md#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:182-185` |
 | [`fetchThreadDefaults`](api/threads.ts.md#interface-fetchThreadDefaults) | function | ×2 | ×2 | The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a… | `src/frontend/lib/client/api/threads.ts:41-43` |
@@ -132,7 +133,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`fetchThreadHistory`](api/threads.ts.md#interface-fetchThreadHistory) | function | ×2 | ×2 | An imported thread's history before the import, read from its original file. | `src/frontend/lib/client/api/threads.ts:138-142` |
 | [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | re-export | ×2 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreadItems`](api/threads.ts.md#interface-fetchThreadItems) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:86-91` |
-| [`fetchThreadUsage`](api/threads.ts.md#interface-fetchThreadUsage) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:315-317` |
+| [`fetchThreadUsage`](api/threads.ts.md#interface-fetchThreadUsage) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:321-323` |
 | [`findSynctexSource`](api/latex.ts.md#interface-findSynctexSource) | function | ×2 | ×2 | The source spot of a double-click in the PDF built from *root*. Rejects with ApiError 404 when there is none, 503… | `src/frontend/lib/client/api/latex.ts:20-23` |
 | [`hostKey`](api/system.ts.md#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:118` |
 | [`listAllChats`](api/chat.ts.md#interface-listAllChats) | function | ×2 | ×2 | Every chat of the user, newest first. | `src/frontend/lib/client/api/chat.ts:102-105` |
@@ -144,7 +145,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`postSideQuestion`](api/threads.ts.md#interface-postSideQuestion) | function | ×2 | ×2 | A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. | `src/frontend/lib/client/api/threads.ts:245-247` |
 | [`readArchitecture`](api/architecture.ts.md#interface-readArchitecture) | function | ×2 | ×2 | The whole model: every view, with saved positions applied; empty for a project without an architecture. | `src/frontend/lib/client/api/architecture.ts:14-16` |
 | [`readThreadWorkspaceDiff`](api/threadWorkspace.ts.md#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code changes, uncommitted ones included, against where its branch left the target or the thread started. | `src/frontend/lib/client/api/threadWorkspace.ts:69-71` |
-| [`reportWidgetError`](api/threads.ts.md#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent with the next message. | `src/frontend/lib/client/api/threads.ts:320-323` |
+| [`reportWidgetError`](api/threads.ts.md#interface-reportWidgetError) | function | ×2 | ×2 | Hand a script error of a shown widget to the thread's agent with the next message. | `src/frontend/lib/client/api/threads.ts:326-329` |
 | [`retryThreadWorkspace`](api/threadWorkspace.ts.md#interface-retryThreadWorkspace) | function | ×2 | ×2 | Merge the workspace again after a failed merge, checks included. | `src/frontend/lib/client/api/threadWorkspace.ts:44-46` |
 | [`runThreadCommand`](api/threads.ts.md#interface-runThreadCommand) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:192-194` |
 | [`searchChats`](api/chat.ts.md#interface-searchChats) | function | ×2 | ×2 | Chats whose question or answer text holds `query` (case-insensitive), newest first, at most `limit` (1..100) chats. | `src/frontend/lib/client/api/chat.ts:108-111` |
@@ -178,6 +179,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`ThreadItemsRange`](api/threads.ts.md#interface-ThreadItemsRange) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`ThreadItemsRange`](api/threads.ts.md#interface-ThreadItemsRange) | interface | ×1 | ×1 | Which part of a transcript to read: the newest page, or the one before item `before`; it reaches back to item `since`,… | `src/frontend/lib/client/api/threads.ts:80-84` |
 | [`UsageReset`](api/system.ts.md#interface-UsageReset) | type | ×1 | ×4 |  | `src/frontend/lib/client/api/system.ts:19` |
+| [`VaultAccessEntry`](api/vaultAccess.ts.md#interface-VaultAccessEntry) | type | ×1 | ×2 |  | `src/frontend/lib/client/api/vaultAccess.ts:5` |
 | [`ZettelkastenNote`](api/zettelkasten.ts.md#interface-ZettelkastenNote) | type | ×1 | ×1 | A note with its Markdown text. | `src/frontend/lib/client/api/zettelkasten.ts:8` |
 | [`addDocument`](api/documents.ts.md#interface-addDocument) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/documents.ts:30-32` |
 | [`addProjectCard`](api/projects.ts.md#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:39-42` |
@@ -185,6 +187,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`answerSignIn`](api/logins.ts.md#interface-answerSignIn) | function | ×1 | ×1 | Answer an open question; rejects with ApiError 409 when it is no longer open. | `src/frontend/lib/client/api/logins.ts:27-29` |
 | [`answerThreadDialog`](api/threads.ts.md#interface-answerThreadDialog) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:196-199` |
 | [`answerThreadSecret`](api/threads.ts.md#interface-answerThreadSecret) | function | ×1 | ×1 | Answer with a `bw://` or `op://` reference, which the backend resolves, or the literal value; rejects with ApiError 422… | `src/frontend/lib/client/api/threads.ts:277-282` |
+| [`approveThreadPasskey`](api/threads.ts.md#interface-approveThreadPasskey) | function | ×1 | ×1 | Approve a passkey request; rejects with ApiError 422 and the reason when the vault cannot be used now. | `src/frontend/lib/client/api/threads.ts:285-288` |
 | [`archiveThread`](api/threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`browseDirectories`](api/fileroots.ts.md#interface-browseDirectories) | function | ×1 | ×1 | List a backend directory for picking a workspace; `~` is the backend user's home. | `src/frontend/lib/client/api/fileroots.ts:60-62` |
 | [`buildLatex`](api/latex.ts.md#interface-buildLatex) | function | ×1 | ×1 | Compile the `.tex` file at *path*. A TeX error resolves with `ok: false`, a missing TeX install rejects with ApiError… | `src/frontend/lib/client/api/latex.ts:6-8` |
@@ -204,7 +207,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`createWorkbenchDocument`](api/workbench.ts.md#interface-createWorkbenchDocument) | function | ×1 | ×1 | Create workbench document *name* (`.tex` or `.md`) of project *slug* on disk, listed in its files. Resolves to its path. | `src/frontend/lib/client/api/workbench.ts:22-25` |
 | [`createWorktree`](api/git.ts.md#interface-createWorktree) | function | ×1 | ×1 | Pull `base`, then branch worktree `name` off it, returns the new worktree's path. | `src/frontend/lib/client/api/git.ts:12-14` |
 | [`createZettelkastenFolder`](api/zettelkasten.ts.md#interface-createZettelkastenFolder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/zettelkasten.ts:47-49` |
-| [`declineThreadSecret`](api/threads.ts.md#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:284-287` |
+| [`declineThreadSecret`](api/threads.ts.md#interface-declineThreadSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:290-293` |
 | [`deleteArchitectureSources`](api/architecture.ts.md#interface-deleteArchitectureSources) | function | ×1 | ×1 | Deletes the files together, rejected while the remaining files still use what they declare. | `src/frontend/lib/client/api/architecture.ts:44-47` |
 | [`deleteAttachment`](api/uploads.ts.md#interface-deleteAttachment) | function | ×1 | ×3 |  | `src/frontend/lib/client/api/uploads.ts:93-96` |
 | [`deleteProject`](api/projects.ts.md#interface-deleteProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:27-29` |
@@ -226,7 +229,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`fetchBranchMeta`](api/chat.ts.md#interface-fetchBranchMeta) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:43-45` |
 | [`fetchBranchMeta`](api/chat.ts.md#interface-fetchBranchMeta) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:7` |
 | [`fetchBriefings`](api/threads.ts.md#interface-fetchBriefings) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
-| [`fetchBriefings`](api/threads.ts.md#interface-fetchBriefings) | function | ×1 | ×1 | The briefing of each session that has a report, by thread id. | `src/frontend/lib/client/api/threads.ts:296-299` |
+| [`fetchBriefings`](api/threads.ts.md#interface-fetchBriefings) | function | ×1 | ×1 | The briefing of each session that has a report, by thread id. | `src/frontend/lib/client/api/threads.ts:302-305` |
 | [`fetchChatSkills`](api/chat.ts.md#interface-fetchChatSkills) | function | ×1 | ×1 | The skills a plain chat calls by opening a message with `$&lt;name>`. | `src/frontend/lib/client/api/chat.ts:25-27` |
 | [`fetchChatTools`](api/chat.ts.md#interface-fetchChatTools) | function | ×1 | ×1 | The names of the tools a chat may enable. | `src/frontend/lib/client/api/chat.ts:114-116` |
 | [`fetchChatTools`](api/chat.ts.md#interface-fetchChatTools) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/chat.ts | `src/frontend/lib/client/api/index.ts:7` |
@@ -272,18 +275,19 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`fetchThreadContextUsage`](api/threads.ts.md#interface-fetchThreadContextUsage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threads.ts:264-266` |
 | [`fetchThreadPending`](api/threads.ts.md#interface-fetchThreadPending) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreadPending`](api/threads.ts.md#interface-fetchThreadPending) | function | ×1 | ×1 | The messages waiting for delivery, oldest first; rejects with ApiError 409 when the harness has neither steer nor queue. | `src/frontend/lib/client/api/threads.ts:217-219` |
-| [`fetchThreadPlot`](api/threads.ts.md#interface-fetchThreadPlot) | function | ×1 | ×1 | The figure of a plot the thread's agent showed, by the id of its part. | `src/frontend/lib/client/api/threads.ts:326-329` |
+| [`fetchThreadPlot`](api/threads.ts.md#interface-fetchThreadPlot) | function | ×1 | ×1 | The figure of a plot the thread's agent showed, by the id of its part. | `src/frontend/lib/client/api/threads.ts:332-335` |
 | [`fetchThreadSecrets`](api/threads.ts.md#interface-fetchThreadSecrets) | function | ×1 | ×1 | The thread's open secret requests, oldest first. | `src/frontend/lib/client/api/threads.ts:269-272` |
 | [`fetchThreadToolStatus`](api/threads.ts.md#interface-fetchThreadToolStatus) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreadToolStatus`](api/threads.ts.md#interface-fetchThreadToolStatus) | function | ×1 | ×1 | The tool-server status lines set now on the thread. | `src/frontend/lib/client/api/threads.ts:239-242` |
 | [`fetchThreadUiParts`](api/threads.ts.md#interface-fetchThreadUiParts) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
-| [`fetchThreadUiParts`](api/threads.ts.md#interface-fetchThreadUiParts) | function | ×1 | ×1 | The thread's UI-only tool output, oldest first. | `src/frontend/lib/client/api/threads.ts:290-293` |
+| [`fetchThreadUiParts`](api/threads.ts.md#interface-fetchThreadUiParts) | function | ×1 | ×1 | The thread's UI-only tool output, oldest first. | `src/frontend/lib/client/api/threads.ts:296-299` |
 | [`fetchThreadUsage`](api/threads.ts.md#interface-fetchThreadUsage) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreads`](api/threads.ts.md#interface-fetchThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`fetchThreads`](api/threads.ts.md#interface-fetchThreads) | function | ×1 | ×1 | Every listed thread, or only `threadIds`; one the list does not show is left out of the answer. | `src/frontend/lib/client/api/threads.ts:56-58` |
 | [`fetchToolOutput`](api/threads.ts.md#interface-fetchToolOutput) | function | ×1 | ×1 | The whole text of a tool output that the items carry shortened. | `src/frontend/lib/client/api/threads.ts:94-97` |
 | [`fetchUsageReport`](api/threads.ts.md#interface-fetchUsageReport) | function | ×1 | ×1 | The usage dashboard's report; `refresh` counts sessions that changed since the last refresh too. | `src/frontend/lib/client/api/threads.ts:255-262` |
 | [`fetchUserSettings`](api/system.ts.md#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:86-88` |
+| [`fetchVaultAccess`](api/vaultAccess.ts.md#interface-fetchVaultAccess) | function | ×1 | ×2 |  | `src/frontend/lib/client/api/vaultAccess.ts:7-9` |
 | [`fetchWorkbenchChats`](api/workbench.ts.md#interface-fetchWorkbenchChats) | function | ×1 | ×1 | The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. | `src/frontend/lib/client/api/workbench.ts:90-93` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | function | ×1 | ×1 | The clone's worktrees, with counts for those the sidebar shows; `checkout` names the selected one. | `src/frontend/lib/client/api/git.ts:7-9` |
 | [`fetchWorktrees`](api/git.ts.md#interface-fetchWorktrees) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/api/index.ts:11` |
@@ -321,7 +325,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`loadTemplateSets`](api/latex.ts.md#interface-loadTemplateSets) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/latex.ts | `src/frontend/lib/client/api/index.ts:29` |
 | [`loadTemplateSets`](api/latex.ts.md#interface-loadTemplateSets) | function | ×1 | ×1 | The template sets a new presentation can start from. | `src/frontend/lib/client/api/latex.ts:58-60` |
 | [`localFile`](api/uploads.ts.md#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, undefined once it is no longer kept. | `src/frontend/lib/client/api/uploads.ts:51-53` |
-| [`markReportsSeen`](api/threads.ts.md#interface-markReportsSeen) | function | ×1 | ×1 | The user has read the reports up to the one made at `until`. | `src/frontend/lib/client/api/threads.ts:306-308` |
+| [`markReportsSeen`](api/threads.ts.md#interface-markReportsSeen) | function | ×1 | ×1 | The user has read the reports up to the one made at `until`. | `src/frontend/lib/client/api/threads.ts:312-314` |
 | [`mergeBranch`](api/chat.ts.md#interface-mergeBranch) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:83-85` |
 | [`moveHistoryItem`](api/chat.ts.md#interface-moveHistoryItem) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/chat.ts:75-77` |
 | [`moveProjectCard`](api/projects.ts.md#interface-moveProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:44-47` |
@@ -357,13 +361,14 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`readTopic`](api/memory.ts.md#interface-readTopic) | function | ×1 | ×1 | A topic with its facts. | `src/frontend/lib/client/api/memory.ts:11-13` |
 | [`readUnmergedThreads`](api/threadWorkspace.ts.md#interface-readUnmergedThreads) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
 | [`readUnmergedThreads`](api/threadWorkspace.ts.md#interface-readUnmergedThreads) | function | ×1 | ×1 | The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included. | `src/frontend/lib/client/api/threadWorkspace.ts:15-17` |
-| [`rejectDecision`](api/threads.ts.md#interface-rejectDecision) | function | ×1 | ×1 | Close an open decision without an answer; another question asked under its code meanwhile stays open. | `src/frontend/lib/client/api/threads.ts:311-313` |
+| [`rejectDecision`](api/threads.ts.md#interface-rejectDecision) | function | ×1 | ×1 | Close an open decision without an answer; another question asked under its code meanwhile stays open. | `src/frontend/lib/client/api/threads.ts:317-319` |
 | [`releaseObjectUrl`](api/uploads.ts.md#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:31-36` |
 | [`removeClaudeAccount`](api/system.ts.md#interface-removeClaudeAccount) | function | ×1 | ×1 | Forget a subscription Pi does not use now. | `src/frontend/lib/client/api/system.ts:33-35` |
 | [`removeClaudeApiKey`](api/system.ts.md#interface-removeClaudeApiKey) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:49-51` |
 | [`removeFileRoot`](api/fileroots.ts.md#interface-removeFileRoot) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:55-57` |
 | [`removeStoreItem`](api/library.ts.md#interface-removeStoreItem) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/library.ts:35-37` |
 | [`removeThreadTurn`](api/threads.ts.md#interface-removeThreadTurn) | function | ×1 | ×1 | Remove `turn` and every later turn; answers them, oldest first. Rejects with ApiError 409 while a turn runs. No event… | `src/frontend/lib/client/api/threads.ts:210-214` |
+| [`removeVaultAccess`](api/vaultAccess.ts.md#interface-removeVaultAccess) | function | ×1 | ×2 | Take the entry from agents on every host; the password manager keeps its item. | `src/frontend/lib/client/api/vaultAccess.ts:20-22` |
 | [`removeWorktree`](api/git.ts.md#interface-removeWorktree) | function | ×1 | ×2 | Throws ApiError 409 when the worktree holds uncommitted changes and `force` is off. | `src/frontend/lib/client/api/git.ts:22-24` |
 | [`renameProject`](api/projects.ts.md#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:35-37` |
 | [`renameThread`](api/threads.ts.md#interface-renameThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
@@ -377,11 +382,13 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`revokeShare`](api/shareLinks.ts.md#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:31-33` |
 | [`runScheduledTask`](api/schedules.ts.md#interface-runScheduledTask) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/schedules.ts:23-25` |
 | [`runThreadShell`](api/threads.ts.md#interface-runThreadShell) | function | ×1 | ×1 | Run a shell command in the thread's folder; with `context` its output goes to the agent with the next message. | `src/frontend/lib/client/api/threads.ts:154-156` |
+| [`saveAllowedSecret`](api/vaultAccess.ts.md#interface-saveAllowedSecret) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/vaultAccess.ts:11-13` |
 | [`saveClaudeApiKey`](api/system.ts.md#interface-saveClaudeApiKey) | function | ×1 | ×1 | Store or replace the API key of `account`; its credit of `monthlyUsd` renews on `renewalDay` of each month. | `src/frontend/lib/client/api/system.ts:45-47` |
 | [`saveMachines`](api/system.ts.md#interface-saveMachines) | function | ×1 | ×1 | Replace the whole list. | `src/frontend/lib/client/api/system.ts:131-133` |
 | [`saveModelDefaults`](api/models.ts.md#interface-saveModelDefaults) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:28-30` |
 | [`saveModelProviders`](api/models.ts.md#interface-saveModelProviders) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:13-18` |
 | [`saveModelTabOrder`](api/models.ts.md#interface-saveModelTabOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:20-22` |
+| [`savePasskeyAccess`](api/vaultAccess.ts.md#interface-savePasskeyAccess) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/vaultAccess.ts:15-17` |
 | [`savePrompt`](api/models.ts.md#interface-savePrompt) | function | ×1 | ×1 | Save the prompt `slug`, over the stored one when it exists. | `src/frontend/lib/client/api/models.ts:55-57` |
 | [`savePromptOrder`](api/models.ts.md#interface-savePromptOrder) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/models.ts:63-65` |
 | [`searchRootFiles`](api/fileroots.ts.md#interface-searchRootFiles) | function | ×1 | ×2 | The files that match `query` best, ranked on the host; only those in `folder` when given. A blank query prepares the… | `src/frontend/lib/client/api/fileroots.ts:15-18` |
@@ -764,7 +771,7 @@ export async function fetchRootDiffFiles(root: string, counts = true): Promise<R
 
 Files of the git working tree at a mounted root that differ from HEAD.
 
-**`fetchSessionLog`** · `src/frontend/lib/client/api/threads.ts:301-303` · function · ×2 files · ×2 uses
+**`fetchSessionLog`** · `src/frontend/lib/client/api/threads.ts:307-309` · function · ×2 files · ×2 uses
 
 ```ts
 export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog>
@@ -812,7 +819,7 @@ Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interfac
 export async function fetchThreadItems(threadId: ThreadId, { signal, ...range }: ThreadItemsRange & { signal?: AbortSignal } = {}): Promise<ThreadItemsPage>
 ```
 
-**`fetchThreadUsage`** · `src/frontend/lib/client/api/threads.ts:315-317` · function · ×2 files · ×2 uses
+**`fetchThreadUsage`** · `src/frontend/lib/client/api/threads.ts:321-323` · function · ×2 files · ×2 uses
 
 ```ts
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage>
@@ -904,7 +911,7 @@ export function readThreadWorkspaceDiff(threadId: ThreadId, since: DiffStart = "
 
 The workspace's code changes, uncommitted ones included, against where its branch left the target or the thread started.
 
-**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:320-323` · function · ×2 files · ×2 uses
+**`reportWidgetError`** · `src/frontend/lib/client/api/threads.ts:326-329` · function · ×2 files · ×2 uses
 
 ```ts
 export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void>
@@ -1127,6 +1134,12 @@ Which part of a transcript to read: the newest page, or the one before item `bef
 export type UsageReset
 ```
 
+**`VaultAccessEntry`** · `src/frontend/lib/client/api/vaultAccess.ts:5` · type · ×1 files · ×2 uses
+
+```ts
+export type VaultAccessEntry
+```
+
 **`ZettelkastenNote`** · `src/frontend/lib/client/api/zettelkasten.ts:8` · type · ×1 files · ×1 uses
 
 ```ts
@@ -1176,6 +1189,14 @@ export function answerThreadSecret(threadId: ThreadId, requestId: string, answer
 ```
 
 Answer with a `bw://` or `op://` reference, which the backend resolves, or the literal value; rejects with ApiError 422 and the reason when refused.
+
+**`approveThreadPasskey`** · `src/frontend/lib/client/api/threads.ts:285-288` · function · ×1 files · ×1 uses
+
+```ts
+export function approveThreadPasskey(threadId: ThreadId, requestId: string, approval: PasskeyApprovalAnswer): Promise<void>
+```
+
+Approve a passkey request; rejects with ApiError 422 and the reason when the vault cannot be used now.
 
 **`archiveThread`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×1 uses
 
@@ -1320,7 +1341,7 @@ Pull `base`, then branch worktree `name` off it, returns the new worktree's path
 export async function createZettelkastenFolder(folder: string): Promise<void>
 ```
 
-**`declineThreadSecret`** · `src/frontend/lib/client/api/threads.ts:284-287` · function · ×1 files · ×1 uses
+**`declineThreadSecret`** · `src/frontend/lib/client/api/threads.ts:290-293` · function · ×1 files · ×1 uses
 
 ```ts
 export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void>
@@ -1454,7 +1475,7 @@ Defined in [`src/frontend/lib/client/api/chat.ts`](api/chat.ts.md#interface-fetc
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchBriefings)
 
-**`fetchBriefings`** · `src/frontend/lib/client/api/threads.ts:296-299` · function · ×1 files · ×1 uses
+**`fetchBriefings`** · `src/frontend/lib/client/api/threads.ts:302-305` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchBriefings(signal?: AbortSignal): Promise<Record<ThreadId, Briefing>>
@@ -1750,7 +1771,7 @@ export function fetchThreadPending(threadId: ThreadId): Promise<PendingMessage[]
 
 The messages waiting for delivery, oldest first; rejects with ApiError 409 when the harness has neither steer nor queue.
 
-**`fetchThreadPlot`** · `src/frontend/lib/client/api/threads.ts:326-329` · function · ×1 files · ×1 uses
+**`fetchThreadPlot`** · `src/frontend/lib/client/api/threads.ts:332-335` · function · ×1 files · ×1 uses
 
 ```ts
 export function fetchThreadPlot(threadId: ThreadId, callId: string): Promise<PlotFigure>
@@ -1782,7 +1803,7 @@ The tool-server status lines set now on the thread.
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](api/threads.ts.md#interface-fetchThreadUiParts)
 
-**`fetchThreadUiParts`** · `src/frontend/lib/client/api/threads.ts:290-293` · function · ×1 files · ×1 uses
+**`fetchThreadUiParts`** · `src/frontend/lib/client/api/threads.ts:296-299` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchThreadUiParts(threadId: ThreadId): Promise<UiPart[]>
@@ -1833,6 +1854,12 @@ export async function fetchUserSettings(): Promise<UserSettingsData>
 ```
 
 The signed-in user's settings; unset ones are absent.
+
+**`fetchVaultAccess`** · `src/frontend/lib/client/api/vaultAccess.ts:7-9` · function · ×1 files · ×2 uses
+
+```ts
+export function fetchVaultAccess(): Promise<VaultAccessEntry[]>
+```
 
 **`fetchWorkbenchChats`** · `src/frontend/lib/client/api/workbench.ts:90-93` · function · ×1 files · ×1 uses
 
@@ -2076,7 +2103,7 @@ export function localFile(url: string): File | undefined
 
 The file this page uploaded as the attachment at `url`, undefined once it is no longer kept.
 
-**`markReportsSeen`** · `src/frontend/lib/client/api/threads.ts:306-308` · function · ×1 files · ×1 uses
+**`markReportsSeen`** · `src/frontend/lib/client/api/threads.ts:312-314` · function · ×1 files · ×1 uses
 
 ```ts
 export async function markReportsSeen(threadId: ThreadId, until: string): Promise<void>
@@ -2320,7 +2347,7 @@ export function readUnmergedThreads(signal?: AbortSignal): Promise<ThreadId[]>
 
 The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included.
 
-**`rejectDecision`** · `src/frontend/lib/client/api/threads.ts:311-313` · function · ×1 files · ×1 uses
+**`rejectDecision`** · `src/frontend/lib/client/api/threads.ts:317-319` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rejectDecision(threadId: ThreadId, { code, askedAt }: Pick<SessionDecision, "code" | "askedAt">): Promise<void>
@@ -2370,6 +2397,14 @@ export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { resto
 
 Remove `turn` and every later turn; answers them, oldest first. Rejects with ApiError 409 while a turn runs.
 No event announces the removed items: read the items again afterwards.
+
+**`removeVaultAccess`** · `src/frontend/lib/client/api/vaultAccess.ts:20-22` · function · ×1 files · ×2 uses
+
+```ts
+export function removeVaultAccess({ kind, name }: VaultAccessEntry): Promise<void>
+```
+
+Take the entry from agents on every host; the password manager keeps its item.
 
 **`removeWorktree`** · `src/frontend/lib/client/api/git.ts:22-24` · function · ×1 files · ×2 uses
 
@@ -2455,6 +2490,12 @@ export function runThreadShell(threadId: ThreadId, command: string, context: boo
 
 Run a shell command in the thread's folder; with `context` its output goes to the agent with the next message.
 
+**`saveAllowedSecret`** · `src/frontend/lib/client/api/vaultAccess.ts:11-13` · function · ×1 files · ×1 uses
+
+```ts
+export function saveAllowedSecret(name: string, reference: string): Promise<void>
+```
+
 **`saveClaudeApiKey`** · `src/frontend/lib/client/api/system.ts:45-47` · function · ×1 files · ×1 uses
 
 ```ts
@@ -2487,6 +2528,12 @@ export async function saveModelProviders(providers: ModelProvider[]): Promise<Mo
 
 ```ts
 export async function saveModelTabOrder(order: string[]): Promise<ModelsResponse>
+```
+
+**`savePasskeyAccess`** · `src/frontend/lib/client/api/vaultAccess.ts:15-17` · function · ×1 files · ×1 uses
+
+```ts
+export function savePasskeyAccess(site: string, isAlwaysAllowed: boolean): Promise<void>
 ```
 
 **`savePrompt`** · `src/frontend/lib/client/api/models.ts:55-57` · function · ×1 files · ×1 uses

@@ -80,10 +80,10 @@ Facts:
 | [`SectionHeading`](#interface-SectionHeading) | function | ×8 | ×34 |  | `src/frontend/features/mobile/ui.tsx:227-234` |
 | [`BottomSheet`](#interface-BottomSheet) | function | ×7 | ×18 |  | `src/frontend/features/mobile/ui.tsx:53-62` |
 | [`Segments`](#interface-Segments) | function | ×7 | ×7 | Views or filters side by side; scrolls sideways when they do not fit. | `src/frontend/features/mobile/ui.tsx:264-285` |
-| [`QUIET_BUTTON`](#interface-QUIET_BUTTON) | constant | ×5 | ×8 |  | `src/frontend/features/mobile/ui.tsx:18` |
+| [`QUIET_BUTTON`](#interface-QUIET_BUTTON) | constant | ×5 | ×9 |  | `src/frontend/features/mobile/ui.tsx:18` |
 | [`SheetRow`](#interface-SheetRow) | function | ×5 | ×17 | The issues lie beside the button, as a button must not hold their controls; its `after:` press area spans them | `src/frontend/features/mobile/ui.tsx:131-160` |
 | [`LinkRow`](#interface-LinkRow) | function | ×4 | ×9 |  | `src/frontend/features/mobile/ui.tsx:207-225` |
-| [`PRIMARY_BUTTON`](#interface-PRIMARY_BUTTON) | constant | ×4 | ×8 |  | `src/frontend/features/mobile/ui.tsx:17` |
+| [`PRIMARY_BUTTON`](#interface-PRIMARY_BUTTON) | constant | ×4 | ×9 |  | `src/frontend/features/mobile/ui.tsx:17` |
 | [`useFilePainted`](#interface-useFilePainted) | function | ×4 | ×4 |  | `src/frontend/features/mobile/ui.tsx:31-40` |
 | [`Choice`](#interface-Choice) | interface | ×3 | ×6 |  | `src/frontend/features/mobile/ui.tsx:162-169` |
 | [`SearchField`](#interface-SearchField) | function | ×3 | ×3 |  | `src/frontend/features/mobile/ui.tsx:245-261` |
@@ -173,7 +173,7 @@ Views or filters side by side; scrolls sideways when they do not fit.
 
 <a id="interface-QUIET_BUTTON"></a>
 
-**`QUIET_BUTTON`** · `src/frontend/features/mobile/ui.tsx:18` · constant · ×5 files · ×8 uses
+**`QUIET_BUTTON`** · `src/frontend/features/mobile/ui.tsx:18` · constant · ×5 files · ×9 uses
 
 ```tsx
 export const QUIET_BUTTON
@@ -219,7 +219,7 @@ export function LinkRow({ href, onClick, icon: Icon, label, detail, trailing }: 
 
 <a id="interface-PRIMARY_BUTTON"></a>
 
-**`PRIMARY_BUTTON`** · `src/frontend/features/mobile/ui.tsx:17` · constant · ×4 files · ×8 uses
+**`PRIMARY_BUTTON`** · `src/frontend/features/mobile/ui.tsx:17` · constant · ×4 files · ×9 uses
 
 ```tsx
 export const PRIMARY_BUTTON

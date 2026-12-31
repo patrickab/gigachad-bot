@@ -1,10 +1,10 @@
 // The sidebar's settings popover: system prompt, web search guidance, theme, display switches, the desktop app's server
-// settings, and the host-access actions (store, machines, redeploy).
+// settings, and the host-access actions (store, machines, passkeys and secrets, redeploy).
 "use client"
 
 import { useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { Blend, CalendarClock, MessagesSquare, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, Settings, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
+import { Blend, CalendarClock, MessagesSquare, Palette, Waves, Check, ChevronDown, ChevronUp, ImageDown, KeyRound, Settings, BookOpen, Globe, Pencil, SquareTerminal, Store, Network, Rocket, type LucideIcon } from "lucide-react"
 import { DesktopModeSetting, ServerAddressSetting } from "./ServerAddress"
 import { ThemeSection } from "./ThemeSection"
 import { SMALL_FIELD_CLASS, SMALL_ICON_BUTTON_CLASS } from "@/components/ui/controlClasses"
@@ -28,6 +28,7 @@ interface SettingsMenuProps {
   onOpenSchedules: () => void
   onOpenStore: () => void
   onOpenMachines: () => void
+  onOpenVaultAccess: () => void
   searchEnabled: boolean
 }
 
@@ -70,6 +71,7 @@ export function SettingsMenu({
   onOpenSchedules,
   onOpenStore,
   onOpenMachines,
+  onOpenVaultAccess,
   searchEnabled,
 }: SettingsMenuProps) {
   const [promptOpen, setPromptOpen] = useState(false)
@@ -228,6 +230,14 @@ export function SettingsMenu({
                 >
                   <Network className="h-3.5 w-3.5" />
                   gigachad network
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { onOpenVaultAccess(); close() }}
+                  className={ACTION_ROW_CLASS}
+                >
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Passkeys and secrets
                 </button>
                 <button
                   type="button"

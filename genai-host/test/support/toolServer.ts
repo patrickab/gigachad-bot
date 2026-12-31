@@ -212,6 +212,9 @@ export function fakeToolDeps(overrides: ToolDepsOverrides = {}): FakeToolDeps {
       request: async () => notFaked("secrets.request"),
       allowedNames: async () => notFaked("secrets.allowedNames"),
       resolve: async () => notFaked("secrets.resolve"),
+      usePasskey: async () => notFaked("secrets.usePasskey"),
+      requestPasskey: async () => notFaked("secrets.requestPasskey"),
+      storePasskey: async () => notFaked("secrets.storePasskey"),
       ...secretOverrides,
     },
   };

@@ -89,7 +89,7 @@ def test_an_opened_request_is_listed_open_for_its_thread_only(secrets, alice):
     requests = client.get("/api/threads/mine/secrets").json()["requests"]
 
     assert [request["requestId"] for request in requests] == [first, second]
-    assert set(requests[0]) == {"requestId", "name", "purpose", "createdAt"}
+    assert set(requests[0]) == {"requestId", "kind", "name", "purpose", "createdAt"}
     assert (requests[0]["name"], requests[0]["purpose"]) == ("GITHUB_TOKEN", "push the branch")
 
 

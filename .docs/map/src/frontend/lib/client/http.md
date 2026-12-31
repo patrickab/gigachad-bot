@@ -46,9 +46,9 @@ Chat replies and text recognition come back as event streams from a POST request
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×27 | ×241 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
 | [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×26 | ×36 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
-| [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×26 | ×236 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
-| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×23 | ×217 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
+| [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×24 | ×222 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`, absolute (also `blob:` and `data:`) or a backend path from `/api` on. Rejects with `ApiError`… | `src/frontend/lib/client/http/bytes.ts:6-8` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×6 | The multipart body of an upload, the file under `file`. | `src/frontend/lib/client/http/request.ts:205-211` |
 | [`currentConnectionPool`](http/request.ts.md#interface-currentConnectionPool) | function | ×4 | ×3 |  | `src/frontend/lib/client/http/request.ts:45-47` |
@@ -65,6 +65,14 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`request`](http/request.ts.md#interface-request) | function | ×1 | ×1 | The JSON answer of the backend route at `path`, which starts below `/api`. | `src/frontend/lib/client/http/request.ts:182-184` |
 | [`settleRunningToolCalls`](http/streaming.ts.md#interface-settleRunningToolCalls) | function | ×1 | ×1 | Ends the tool calls of `msg` that still run as failed with `reason`, in place. | `src/frontend/lib/client/http/streaming.ts:62-80` |
 
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:138` · constant · ×27 files · ×241 uses
+
+```ts
+export const apiClient
+```
+
+The HTTP client typed by the backend's schema; read results through `dataOf`.
+
 **`ApiError`** · `src/frontend/lib/client/http/request.ts:13-18` · class · ×26 files · ×36 uses
 
 ```ts
@@ -73,15 +81,7 @@ export class ApiError extends Error
 
 A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them.
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:138` · constant · ×26 files · ×236 uses
-
-```ts
-export const apiClient
-```
-
-The HTTP client typed by the backend's schema; read results through `dataOf`.
-
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:149-151` · function · ×23 files · ×217 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:149-151` · function · ×24 files · ×222 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>

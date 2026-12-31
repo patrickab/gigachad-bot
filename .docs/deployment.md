@@ -270,6 +270,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 - Install `bw` and/or `op` on the backend unit's `PATH`, for the service user.
 - Bitwarden: `export BW_SESSION=<output of bw unlock --raw>`. The session ends when the vault locks: renew the value and restart the backend.
 - 1Password: `export OP_SERVICE_ACCOUNT_TOKEN=<token>` (non-interactive, preferred), or `OP_SESSION_<account>` from a signed-in `op`.
+- Passkeys of agents (`src/lib/threads/passkeys.py`) lie in items of their own: with 1Password in a vault named `gigachad`, which the service account needs read and write access to; with Bitwarden in the account `bw` is logged in to. Agents share the service user, so an approval is no hard boundary: log `bw` in to an account that holds only what agents may use.
 - Check the credentials as the service user: `bash -c 'source ~/.secrets; bw get item <item> >/dev/null'` or `bash -c 'source ~/.secrets; op read op://<vault>/<item>/<field> >/dev/null'` exits 0.
 - Check the running backend has them, without printing values (the unit's `MainPID` is the `run-backend.sh` wrapper, whose environment predates `~/.secrets`: read the uvicorn process): `tr '\0' '\n' < /proc/$(pgrep -f -o 'uvicorn src.backend.server:app')/environ | grep -c '^\(BW_SESSION\|OP_SERVICE_ACCOUNT_TOKEN\|OP_SESSION_\)'` prints at least 1. Restart the backend after any change.
 
@@ -331,7 +332,8 @@ Tool server (MCP server `gigachad` inside genai-host, `genai-host/src/tools/`: t
 
 Secret allow list (names agents may use through `terminal` `start` `secrets` and `list_secrets`):
 
-- File `~/.config/gigachad/secrets.env` (`GIGACHAD_SECRETS_FILE` overrides), owner-maintained, outside every repository; missing means an empty list; re-read on every use.
+- File `~/.config/gigachad/secrets.env` (`GIGACHAD_SECRETS_FILE` overrides), owner-maintained, outside every repository; a missing file adds no names; re-read on every use.
+- Names saved under Settings, "Passkeys and secrets" (table `vault_access`), count as well and are the same on every host. This host's file wins for a name in both, and a refused file blocks both.
 - Mode `600`: a file readable or writable by group or others is refused whole, like one with a malformed line.
 - Lines `NAME=<value>`, `NAME` matching `^[A-Z_][A-Z0-9_]*$`; blank lines and `#` comments skipped. A value starting `bw://` or `op://` is resolved by the backend's CLI at use ("Provision thread secret requests"), anything else is literal.
 - Role restriction: a sidecar `roles/<role>.secrets` lists the names that role may use, one per line; no sidecar means every allow-listed name. Terminal Pi (role `supervisor`) is never restricted.

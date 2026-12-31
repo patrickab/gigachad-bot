@@ -99,7 +99,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       ├── 0065_thread_limit_waits.sql           Threads whose last turn failed on a used-up usage limit and that go on by themselves once there is quota again. Written…
 │       ├── 0066_child_sessions.sql               Sessions an agent session started to work for it. Written only by `threads/child_sessions.py`.
 │       ├── 0067_thread_topics.sql                The history of a session in topics: what the user reads of it once they have seen the reports. The agent rewrites a…
-│       └── 0068_stuck_follow_up_told.sql         The follow-up or worktree request, as it was stored, whose repeated failure the user was told of; NULL once a step…
+│       ├── 0068_stuck_follow_up_told.sql         The follow-up or worktree request, as it was stored, whose repeated failure the user was told of; NULL once a step…
+│       └── 0069_vault_access.sql                 What agents may use from the owner's password managers: only references (`bw://`, `op://`), never a secret itself.…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
 │   ├── gigachad-bot-backup.service               systemd service that runs one backup of production's database, started by its weekly timer.
@@ -186,6 +187,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── index.ts                          The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool.
 │   │   │   ├── intercom.ts                       Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages.
 │   │   │   ├── memory.ts                         The agent tools for the user's long-term memory: browse, read, remember and edit topics.
+│   │   │   ├── passkeyAuthenticator.ts           Signs in or registers with a passkey in a running Chrome: a virtual authenticator exists only while one button of the…
+│   │   │   ├── passkeys.ts                       The `use_passkey` and `create_passkey` tools: the user approves, the thread's browser signs, the agent never gets a key.
 │   │   │   ├── plot.ts                           The agent tool that draws an interactive Plotly figure, as numbered drafts first, then shown to the user.
 │   │   │   ├── plugins.ts                        The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use.
 │   │   │   ├── preview.ts                        The agent tool that opens a file of the thread's working directory in the user's file panel.
@@ -1163,6 +1166,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── threads.py                        The web app's API for agent threads: create, list, send to, fork and delete them, and follow them over sockets.
 │   │   │   ├── tool_server.py                    Internal API giving genai-host what only the backend has: secrets, widgets, plugins, schedules, merging, logins.
 │   │   │   ├── upstream.py                       Turns failures of previews and of services the backend uses into HTTP errors, for routes that let them escape.
+│   │   │   ├── vault_access.py                   `/api/vault-access`: which secrets and passkeys of the owner's password managers agents may use. Host access only.
 │   │   │   └── workbench.py                      HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats.
 │   │   ├── server.py                             The backend application: puts together all routes, browser access rules, background services and the built web app.
 │   │   ├── sync.py                               Passes database change notifications on to each user's open browser tabs, so devices stay in sync.
@@ -2029,6 +2033,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── SettingsMenu.tsx              The settings menu in the sidebar: system prompt, web search guidance, theme, display switches and host actions.
 │   │   │   │   ├── ThemeSection.tsx              The theme part of the settings menu: presets, accent colour and surface brightness, previewed on the whole app.
 │   │   │   │   ├── ThemeToggle.tsx               The button that switches the app between light and dark theme.
+│   │   │   │   ├── VaultAccessWindow.tsx         The "Passkeys and secrets" window: what agents may use of Bitwarden and 1Password, on every host of the gigachad…
 │   │   │   │   └── useModelSettings.tsx          Holds the state of the "Manage models" view and saves its changes, with the line showing a failed save.
 │   │   │   ├── sharing/                          Public share links: the panel that creates or revokes a resource's link, and the lookup of what a link opens.
 │   │   │   │   ├── ShareButton.tsx               The share button and panel for one resource: create, copy, replace or revoke its public link.
@@ -2053,6 +2058,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── threads/                          Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 │   │   │   │   ├── BulletLine.tsx                One line of what waits for the user: its bullet unfolds the details where it has any.
 │   │   │   │   ├── DecisionCard.tsx              What a session's agent left to the user, one line each: pressing a line shows its answers, its bullet unfolds the…
+│   │   │   │   ├── PasskeyApproval.tsx           What the user answers when an agent wants to use the passkey of a site or to register one of its own there.
 │   │   │   │   ├── PendingMessages.tsx           The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now.
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
 │   │   │   │   ├── SessionHistory.tsx            A session's reports as the user reads them: the news one line each, and what they have seen as short lists by topic…
@@ -2184,6 +2190,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── threadWorkspace.ts        Backend calls for a thread's code workspace and preview, and the lists of threads with unmerged work or subagents.
 │   │   │   │   │   ├── threads.ts                Backend calls for agent threads: start, send, interrupt, rewind, fork, read transcripts and answer requests.
 │   │   │   │   │   ├── uploads.ts                Uploads, parses and deletes chat attachments, and keeps recent media in memory to avoid downloading it again.
+│   │   │   │   │   ├── vaultAccess.ts            What agents may use of the owner's password managers, for logins with host access. Only references travel, never a…
 │   │   │   │   │   ├── workbench.ts              Backend calls that prepare a file for the workbench editor and open the agent chat attached to it.
 │   │   │   │   │   └── zettelkasten.ts           Backend calls to search, read, edit, move and delete the user's linked notes (zettelkasten) and their folders.
 │   │   │   │   ├── http/                         The frontend's HTTP access to the backend: typed requests, file downloads, streamed replies and the device id.
@@ -2457,7 +2464,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── machines.py                       Knows the user's machines and reserves one of them for a heavy task.
 │       │   ├── pyproject.toml                    Manifest of the machine-sync package: declares the libraries its modules need in the Python workspace.
 │       │   ├── settings_sync.py                  Keeps a user's settings, model choices and system prompts the same on every host.
-│       │   └── usage_sync.py                     Copies the other hosts' token usage records, so the usage dashboard counts all of the user's machines.
+│       │   ├── usage_sync.py                     Copies the other hosts' token usage records, so the usage dashboard counts all of the user's machines.
+│       │   └── vault_access.py                   Which secrets and passkeys of the owner's password managers agents may use, the same on every host.
 │       ├── model_access/                         The backend's access to language models: model calls, the model catalogue, stored prompts and usage figures.
 │       │   ├── __init__.py                       Empty file that makes the language model access folder a Python package.
 │       │   ├── completions.py                    Streams the backend's model calls through genai-host's OpenAI-compatible gateway and builds their messages and images.
@@ -2504,6 +2512,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │           ├── factory_sessions.py               A background sweep that makes terminal Pi sessions threads of the owner, so they show in the app.
 │           ├── limit_resumes.py                  Lets the user's threads go on by themselves after a usage limit stopped them.
 │           ├── own_threads.py                    Keeps a preview of the app from changing agent threads it did not create itself.
+│           ├── passkeys.py                       Passkeys of agents in Bitwarden and 1Password: each lies as JSON in the field `passkey` of an item of its own.
 │           ├── pi_pastes.py                      Stores videos pasted into an agent chat inside the session's folder so the agent can look at them
 │           ├── pyproject.toml                    Manifest declaring the dependencies of the backend's agent threads package.
 │           ├── repository_index.py               Keeps the list of folders on the host where a coding session may start.

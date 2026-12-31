@@ -417,6 +417,20 @@ describe("idle release", () => {
     expect(await sessions.releaseIdle()).toEqual([basename(agentBrowser.profileDirectory)]);
   });
 
+  test("a browser kept open for a pending call stays, also while the machine is scarce", async () => {
+    await callBrowser({ command: "open example.com" });
+    await mkdir(agentBrowser.profileDirectory, { recursive: true });
+    const letGo = sessions.keepOpen(TEST_SESSION);
+    isScarce = true;
+    nowMs = 2 * IDLE_RELEASE_MS;
+    expect(await sessions.releaseIdle()).toEqual([]);
+
+    letGo();
+    expect(await sessions.releaseIdle()).toEqual([]);
+    nowMs += SCARCE_RELEASE_MS;
+    expect(await sessions.releaseIdle()).toEqual([basename(agentBrowser.profileDirectory)]);
+  });
+
   test("while the machine is scarce 5 unused minutes are enough, watched or not", async () => {
     await callBrowser({ command: "open example.com" });
     sessions.viewerOpened(TEST_SESSION);

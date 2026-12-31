@@ -22,6 +22,11 @@ export const LazyStoreWindow = dynamic(
   { ssr: false },
 )
 
+export const LazyVaultAccessWindow = dynamic(
+  () => import("./VaultAccessWindow").then((m) => ({ default: m.VaultAccessWindow })),
+  { ssr: false },
+)
+
 export const LazyMachinesWindow = dynamic(
   () => import("./MachinesWindow").then((m) => ({ default: m.MachinesWindow })),
   { ssr: false },

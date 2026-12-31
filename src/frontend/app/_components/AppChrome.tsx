@@ -14,7 +14,7 @@ import type { ChatReveal, ChatRevealHit } from "@/features/chat/ChatContainer"
 import { ChatPicker } from "@/features/chat/ChatPicker"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { PiSessionPicker } from "@/features/pi/PiSessionPicker"
-import { LazyMachinesWindow, LazyPromptEditor, LazyStoreWindow } from "@/features/settings/LazySettings"
+import { LazyMachinesWindow, LazyPromptEditor, LazyStoreWindow, LazyVaultAccessWindow } from "@/features/settings/LazySettings"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { cn } from "@/lib/utils"
 import { AppSidebar } from "./AppSidebar"
@@ -35,6 +35,8 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
   const [storeOpen, setStoreOpen] = useState(false)
   const openStore = useCallback(() => setStoreOpen(true), [])
   const [machinesOpen, setMachinesOpen] = useState(false)
+  const [vaultAccessOpen, setVaultAccessOpen] = useState(false)
+  const openVaultAccess = useCallback(() => setVaultAccessOpen(true), [])
   const openMachines = useCallback(() => setMachinesOpen(true), [])
   const { tab } = useTab()
   const { projects } = useProject()
@@ -60,7 +62,7 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
       {/* The one card of sidebar and right panel where they meet */}
       {isJoined && <div aria-hidden className={cn(SIDEBAR_CARD_CLASS, "pointer-events-none absolute inset-x-5 bottom-5 top-3.5")} />}
       <ErrorBoundary resetLabel="Reload sidebar">
-        <AppSidebar onOpenProject={onOpenProject} onProjectRenamed={onProjectRenamed} onNewChat={onNewChat} onOpenItem={onOpenItem} onEditPrompts={editPrompts} onOpenStore={openStore} onOpenMachines={openMachines} reveal={reveal} />
+        <AppSidebar onOpenProject={onOpenProject} onProjectRenamed={onProjectRenamed} onNewChat={onNewChat} onOpenItem={onOpenItem} onEditPrompts={editPrompts} onOpenStore={openStore} onOpenMachines={openMachines} onOpenVaultAccess={openVaultAccess} reveal={reveal} />
       </ErrorBoundary>
       {/* Kept at full size under the sidebar, so nothing in it is laid out anew */}
       <div className={cn("contents", isCoveringCenter && "invisible")} inert={isCoveringCenter}>{children}</div>
@@ -71,6 +73,7 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
         <PiSessionPicker onOpenItem={onOpenItem} />
         {promptEditorOpen && <LazyPromptEditor onClose={() => setPromptEditorOpen(false)} />}
         {storeOpen && <LazyStoreWindow onClose={() => setStoreOpen(false)} />}
+        {vaultAccessOpen && <LazyVaultAccessWindow onClose={() => setVaultAccessOpen(false)} />}
         {machinesOpen && <LazyMachinesWindow onClose={() => setMachinesOpen(false)} />}
       </ErrorBoundary>
     </div>

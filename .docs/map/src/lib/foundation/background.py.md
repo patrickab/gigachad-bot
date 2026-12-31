@@ -30,6 +30,7 @@ Facts:
 - [`src/lib/machine_sync/login_sync.py`](../machine_sync/login_sync.py.md)
 - [`src/lib/machine_sync/settings_sync.py`](../machine_sync/settings_sync.py.md)
 - [`src/lib/machine_sync/usage_sync.py`](../machine_sync/usage_sync.py.md)
+- [`src/lib/machine_sync/vault_access.py`](../machine_sync/vault_access.py.md)
 - [`src/lib/model_access/usage_report.py`](../model_access/usage_report.py.md)
 - [`src/lib/previews/preview_cleanup.py`](../previews/preview_cleanup.py.md)
 - [`src/lib/threads/child_sessions.py`](../threads/child_sessions.py.md)

@@ -53,6 +53,8 @@ Facts:
 - [`genai-host/src/tools/findings.ts`](tools/findings.ts.md)
 - [`genai-host/src/tools/host.ts`](tools/host.ts.md)
 - [`genai-host/src/tools/intercom.ts`](tools/intercom.ts.md)
+- [`genai-host/src/tools/passkeyAuthenticator.ts`](tools/passkeyAuthenticator.ts.md)
+- [`genai-host/src/tools/passkeys.ts`](tools/passkeys.ts.md)
 - [`genai-host/src/tools/plot.ts`](tools/plot.ts.md)
 - [`genai-host/src/tools/plugins.ts`](tools/plugins.ts.md)
 - [`genai-host/src/tools/process.ts`](tools/process.ts.md)
@@ -70,8 +72,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isRecord`](#interface-isRecord) | function | ×17 | ×38 | False for null and arrays. | `genai-host/src/json.ts:11-13` |
-| [`errorMessage`](#interface-errorMessage) | function | ×16 | ×31 |  | `genai-host/src/json.ts:20-22` |
+| [`isRecord`](#interface-isRecord) | function | ×18 | ×39 | False for null and arrays. | `genai-host/src/json.ts:11-13` |
+| [`errorMessage`](#interface-errorMessage) | function | ×17 | ×33 |  | `genai-host/src/json.ts:20-22` |
 | [`asRecord`](#interface-asRecord) | function | ×8 | ×15 | `value` when `isRecord` holds for it, else an empty object. | `genai-host/src/json.ts:16-18` |
 | [`readIfPresent`](#interface-readIfPresent) | function | ×7 | ×18 |  | `genai-host/src/json.ts:24-31` |
 | [`jsonFileRecord`](#interface-jsonFileRecord) | function | ×6 | ×6 | A value kept in the JSON file `path`, readable by its owner only; in memory without `path`. | `genai-host/src/json.ts:56-72` |
@@ -81,7 +83,7 @@ Facts:
 
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `genai-host/src/json.ts:11-13` · function · ×17 files · ×38 uses
+**`isRecord`** · `genai-host/src/json.ts:11-13` · function · ×18 files · ×39 uses
 
 ```ts
 export function isRecord(value: unknown): value is Record<string, unknown>
@@ -91,7 +93,7 @@ False for null and arrays.
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `genai-host/src/json.ts:20-22` · function · ×16 files · ×31 uses
+**`errorMessage`** · `genai-host/src/json.ts:20-22` · function · ×17 files · ×33 uses
 
 ```ts
 export function errorMessage(error: unknown): string

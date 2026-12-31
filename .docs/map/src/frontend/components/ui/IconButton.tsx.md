@@ -59,6 +59,7 @@ Provides:
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../../features/settings/MachinesWindow.tsx.md)
 - [`src/frontend/features/settings/NetworkMap.tsx`](../../features/settings/NetworkMap.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](../../features/settings/PromptEditor.tsx.md)
+- [`src/frontend/features/settings/VaultAccessWindow.tsx`](../../features/settings/VaultAccessWindow.tsx.md)
 - [`src/frontend/features/sharing/ShareButton.tsx`](../../features/sharing/ShareButton.tsx.md)
 - [`src/frontend/features/store/StoreDetail.tsx`](../../features/store/StoreDetail.tsx.md)
 - [`src/frontend/features/threads/DecisionCard.tsx`](../../features/threads/DecisionCard.tsx.md)
@@ -70,11 +71,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×49 | ×96 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
+| [`IconButton`](#interface-IconButton) | function | ×50 | ×97 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×49 files · ×96 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×50 files · ×97 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)

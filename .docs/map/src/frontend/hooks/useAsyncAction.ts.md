@@ -48,6 +48,7 @@ Facts:
 - [`src/frontend/features/settings/PromptEditor.tsx`](../features/settings/PromptEditor.tsx.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](../features/settings/ServerAddress.tsx.md)
 - [`src/frontend/features/settings/SettingsMenu.tsx`](../features/settings/SettingsMenu.tsx.md)
+- [`src/frontend/features/settings/VaultAccessWindow.tsx`](../features/settings/VaultAccessWindow.tsx.md)
 - [`src/frontend/features/sign-in/SignInControl.tsx`](../features/sign-in/SignInControl.tsx.md)
 - [`src/frontend/features/store/AddConnector.tsx`](../features/store/AddConnector.tsx.md)
 - [`src/frontend/features/zettelkasten/useZettelkasten.ts`](../features/zettelkasten/useZettelkasten.ts.md)
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAsyncAction`](#interface-useAsyncAction) | function | ×31 | ×38 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
+| [`useAsyncAction`](#interface-useAsyncAction) | function | ×32 | ×39 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 
 <a id="interface-useAsyncAction"></a>
 
-**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:8-32` · function · ×31 files · ×38 uses
+**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:8-32` · function · ×32 files · ×39 uses
 
 ```ts
 export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>, fallback: string | ((...args: A) => string)): {

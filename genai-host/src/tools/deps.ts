@@ -2,6 +2,7 @@
 import type { InjectedContext, Json, SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { BackendError, type BackendRequest } from "./backend.ts";
+import type { Passkey } from "./passkeyAuthenticator.ts";
 
 export type ToolDeps = {
   /** Undefined for a session the engine does not know (a terminal Pi's). */
@@ -51,6 +52,12 @@ export type SecretStore = {
   allowedNames(role: string): Promise<string[]>;
   /** The value of an allow-listed name or of a request handle of this session; rejects with a message naming why. */
   resolve(session: SessionId, role: string, secret: string): Promise<string>;
+  /** The passkey for a page on `host`, once the user approved unless they always allow it; rejects when agents have none. */
+  usePasskey(session: SessionId, host: string, purpose: string, signal: AbortSignal): Promise<{ passkey: Passkey } | { declined: true }>;
+  /** Asks the user whether agents may register a passkey with the site of `host`. */
+  requestPasskey(session: SessionId, host: string, purpose: string, signal: AbortSignal): Promise<{ handle: string } | { declined: true }>;
+  /** Stores a new passkey in the vault the user chose when they answered `handle`. */
+  storePasskey(session: SessionId, handle: string, passkey: Passkey): Promise<void>;
 };
 
 export type ToolFactory = (deps: ToolDeps) => Tool[];

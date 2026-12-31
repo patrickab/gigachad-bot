@@ -108,10 +108,10 @@ Facts:
 | [`get_document_store`](#interface-get_document_store) | function | ×5 | ×16 |  | `src/backend/routes/deps.py:142-143` |
 | [`get_thread_owners`](#interface-get_thread_owners) | function | ×5 | ×6 |  | `src/backend/routes/deps.py:67-68` |
 | [`get_disk_files`](#interface-get_disk_files) | function | ×4 | ×8 |  | `src/backend/routes/deps.py:253-254` |
+| [`get_pool`](#interface-get_pool) | function | ×4 | ×6 |  | `src/backend/routes/deps.py:59-60` |
 | [`Configs`](#interface-Configs) | constant | ×3 | ×10 |  | `src/backend/routes/deps.py:107` |
-| [`Secrets`](#interface-Secrets) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:79` |
+| [`Secrets`](#interface-Secrets) | constant | ×3 | ×11 |  | `src/backend/routes/deps.py:79` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:172-173` |
-| [`get_pool`](#interface-get_pool) | function | ×3 | ×5 |  | `src/backend/routes/deps.py:59-60` |
 | [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×11 | The file at *path*, 403 outside the allowed roots and 404 when none lies there. | `src/backend/routes/deps.py:226-229` |
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:48` |
 | [`FOREIGN_THREAD`](#interface-FOREIGN_THREAD) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:54-56` |
@@ -200,6 +200,14 @@ def get_thread_owners(identity: RequestIdentity = Depends(get_request_identity))
 def get_disk_files(roots: FileRoots = Depends(get_file_roots), scope: UserScope = Depends(get_user_scope)) -> DiskFiles
 ```
 
+<a id="interface-get_pool"></a>
+
+**`get_pool`** · `src/backend/routes/deps.py:59-60` · function · ×4 files · ×6 uses
+
+```python
+def get_pool() -> ConnectionPool
+```
+
 <a id="interface-Configs"></a>
 
 **`Configs`** · `src/backend/routes/deps.py:107` · constant · ×3 files · ×10 uses
@@ -210,7 +218,7 @@ Configs
 
 <a id="interface-Secrets"></a>
 
-**`Secrets`** · `src/backend/routes/deps.py:79` · constant · ×3 files · ×8 uses
+**`Secrets`** · `src/backend/routes/deps.py:79` · constant · ×3 files · ×11 uses
 
 ```python
 Secrets
@@ -222,14 +230,6 @@ Secrets
 
 ```python
 def get_model_provider_store(docs: DataStore = Depends(get_document_store)) -> ModelProviderStore
-```
-
-<a id="interface-get_pool"></a>
-
-**`get_pool`** · `src/backend/routes/deps.py:59-60` · function · ×3 files · ×5 uses
-
-```python
-def get_pool() -> ConnectionPool
 ```
 
 <a id="interface-resolve_allowed"></a>

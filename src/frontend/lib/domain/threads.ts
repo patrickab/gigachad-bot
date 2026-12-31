@@ -294,8 +294,9 @@ export type ThreadServerFrame =
   /** The decided list changed: read it again. */
   | { type: "decided_changed" }
 
-/** A secret an agent asked for, open until the user answers or declines it. */
+/** A secret or passkey an agent asked for, open until the user answers or declines it. For a passkey `name` is the host of the page that asks. */
 export type OpenSecretRequest = Schemas["SecretRequest"]
+export type PasskeyApprovalAnswer = Schemas["PasskeyApproval"]
 
 const DEFAULT_THINKING = "medium"
 

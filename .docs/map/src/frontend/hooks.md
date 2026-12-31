@@ -150,8 +150,8 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×40 | ×75 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
 | [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×39 | ×66 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×38 | ×40 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×32 | ×39 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 | [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×32 | ×36 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
-| [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×31 | ×38 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×21 | ×24 | Current time in ms, renewed every `intervalMs` while `active`. | `src/frontend/hooks/useNowMs.ts:7-15` |
 | [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×21 | ×33 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×14 | ×16 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
@@ -245,15 +245,7 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×32 files · ×36 uses
-
-```ts
-export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): LoadedValue<T>
-```
-
-What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable.
-
-**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:8-32` · function · ×31 files · ×38 uses
+**`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:8-32` · function · ×32 files · ×39 uses
 
 ```ts
 export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>, fallback: string | ((...args: A) => string)): {
@@ -265,6 +257,14 @@ export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Prom
 ```
 
 `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments.
+
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×32 files · ×36 uses
+
+```ts
+export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): LoadedValue<T>
+```
+
+What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable.
 
 **`useNowMs`** · `src/frontend/hooks/useNowMs.ts:7-15` · function · ×21 files · ×24 uses
 

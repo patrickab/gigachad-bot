@@ -11,7 +11,7 @@ import { useThreadSecrets } from "../useThreadSecrets"
 const THREAD = "t1"
 
 function secretRequest(requestId: string): OpenSecretRequest {
-  return { requestId, name: `NAME_${requestId}`, purpose: "deploy", createdAt: AT }
+  return { requestId, kind: "secret", name: `NAME_${requestId}`, purpose: "deploy", createdAt: AT }
 }
 
 let thread: FakeThread

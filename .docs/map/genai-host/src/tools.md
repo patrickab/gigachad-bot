@@ -32,36 +32,38 @@ Much of the work survives a restart or a failure through files. A terminal proce
 
 ## Contents
 
-| Name                                                | Description |
-| --------------------------------------------------- | --- |
-| [`backend.ts`](tools/backend.ts.md)                 | The one authenticated request function by which genai-host calls the Python backend, and the store of typed-in secrets. |
-| [`browser.ts`](tools/browser.ts.md)                 | The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots. |
-| [`browserSessions.ts`](tools/browserSessions.ts.md) | Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up. |
-| [`browserStream.ts`](tools/browserStream.ts.md)     | WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back. |
-| [`chatTools.ts`](tools/chatTools.ts.md)             | Lets chat completions call a small set of the app's agent tools without an agent thread. |
-| [`childEnv.ts`](tools/childEnv.ts.md)               | Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own. |
-| [`childSessions.ts`](tools/childSessions.ts.md)     | The tools with which a session starts child sessions, messages and lists them; the backend runs them and wakes the… |
-| [`deps.ts`](tools/deps.ts.md)                       | Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend. |
-| [`edits.ts`](tools/edits.ts.md)                     | Applies an agent's exact text replacements to a text it wrote earlier, so it need not send the whole text again. |
-| [`findings.ts`](tools/findings.ts.md)               | The agent tool by which a thread's agent reports a problem it noticed, stored with the repository's findings. |
-| [`host.ts`](tools/host.ts.md)                       | Starts the MCP tool server that gives agent threads gigachad's own tools, and runs the tools' lifecycle hooks. |
-| [`index.ts`](tools/index.ts.md)                     | The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool. |
-| [`intercom.ts`](tools/intercom.ts.md)               | Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages. |
-| [`memory.ts`](tools/memory.ts.md)                   | The agent tools for the user's long-term memory: browse, read, remember and edit topics. |
-| [`plot.ts`](tools/plot.ts.md)                       | The agent tool that draws an interactive Plotly figure, as numbered drafts first, then shown to the user. |
-| [`plugins.ts`](tools/plugins.ts.md)                 | The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use. |
-| [`preview.ts`](tools/preview.ts.md)                 | The agent tool that opens a file of the thread's working directory in the user's file panel. |
-| [`process.ts`](tools/process.ts.md)                 | The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends. |
-| [`publicFetch.ts`](tools/publicFetch.ts.md)         | Fetches a URL from public internet addresses only, so a caller cannot reach this machine or its networks through it. |
-| [`runners.ts`](tools/runners.ts.md)                 | The agent tools that reserve a place for a job on one of the user's machines and tell the agent how to run it there. |
-| [`schedule.ts`](tools/schedule.ts.md)               | The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs. |
-| [`secrets.ts`](tools/secrets.ts.md)                 | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
-| [`sessionLog.ts`](tools/sessionLog.ts.md)           | The `session_log` tool: the agent reports the checkpoints of its session, for its log and the cards at the end of its… |
-| [`subagents.ts`](tools/subagents.ts.md)             | The `spawn_subagent` tool of app threads: a hidden session on the thread's folder for one task, over harness-bridge's… |
-| [`web.ts`](tools/web.ts.md)                         | The agent tools for searching the web and reading a web page as Markdown. |
-| [`widget.ts`](tools/widget.ts.md)                   | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
-| [`workspace.ts`](tools/workspace.ts.md)             | The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in. |
-| [`zettelkasten.ts`](tools/zettelkasten.ts.md)       | The agent tools that search the user's notes (zettelkasten) and write new ones. |
+| Name                                                          | Description |
+| ------------------------------------------------------------- | --- |
+| [`backend.ts`](tools/backend.ts.md)                           | The one authenticated request function by which genai-host calls the Python backend, and the store of typed-in secrets. |
+| [`browser.ts`](tools/browser.ts.md)                           | The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots. |
+| [`browserSessions.ts`](tools/browserSessions.ts.md)           | Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up. |
+| [`browserStream.ts`](tools/browserStream.ts.md)               | WebSocket route that streams a thread's browser live to the user's Browser panel and passes the user's input back. |
+| [`chatTools.ts`](tools/chatTools.ts.md)                       | Lets chat completions call a small set of the app's agent tools without an agent thread. |
+| [`childEnv.ts`](tools/childEnv.ts.md)                         | Decides what processes started by genai-host inherit: an environment without secrets, and a systemd scope of their own. |
+| [`childSessions.ts`](tools/childSessions.ts.md)               | The tools with which a session starts child sessions, messages and lists them; the backend runs them and wakes the… |
+| [`deps.ts`](tools/deps.ts.md)                                 | Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend. |
+| [`edits.ts`](tools/edits.ts.md)                               | Applies an agent's exact text replacements to a text it wrote earlier, so it need not send the whole text again. |
+| [`findings.ts`](tools/findings.ts.md)                         | The agent tool by which a thread's agent reports a problem it noticed, stored with the repository's findings. |
+| [`host.ts`](tools/host.ts.md)                                 | Starts the MCP tool server that gives agent threads gigachad's own tools, and runs the tools' lifecycle hooks. |
+| [`index.ts`](tools/index.ts.md)                               | The list of the agent tool modules genai-host's tool server offers, all but the `intercom` tool. |
+| [`intercom.ts`](tools/intercom.ts.md)                         | Decides which agent sessions can message each other through the `intercom` tool, and opens the store of their messages. |
+| [`memory.ts`](tools/memory.ts.md)                             | The agent tools for the user's long-term memory: browse, read, remember and edit topics. |
+| [`passkeyAuthenticator.ts`](tools/passkeyAuthenticator.ts.md) | Signs in or registers with a passkey in a running Chrome: a virtual authenticator exists only while one button of the… |
+| [`passkeys.ts`](tools/passkeys.ts.md)                         | The `use_passkey` and `create_passkey` tools: the user approves, the thread's browser signs, the agent never gets a key. |
+| [`plot.ts`](tools/plot.ts.md)                                 | The agent tool that draws an interactive Plotly figure, as numbered drafts first, then shown to the user. |
+| [`plugins.ts`](tools/plugins.ts.md)                           | The agent tools that list a project's plugins and run their actions, the same ones the plugin pages use. |
+| [`preview.ts`](tools/preview.ts.md)                           | The agent tool that opens a file of the thread's working directory in the user's file panel. |
+| [`process.ts`](tools/process.ts.md)                           | The agent tool for long-running and interactive terminal processes in tmux, telling the agent when one ends. |
+| [`publicFetch.ts`](tools/publicFetch.ts.md)                   | Fetches a URL from public internet addresses only, so a caller cannot reach this machine or its networks through it. |
+| [`runners.ts`](tools/runners.ts.md)                           | The agent tools that reserve a place for a job on one of the user's machines and tell the agent how to run it there. |
+| [`schedule.ts`](tools/schedule.ts.md)                         | The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs. |
+| [`secrets.ts`](tools/secrets.ts.md)                           | The agent tools that ask the user for a secret and list the secret names a role may use, never showing values. |
+| [`sessionLog.ts`](tools/sessionLog.ts.md)                     | The `session_log` tool: the agent reports the checkpoints of its session, for its log and the cards at the end of its… |
+| [`subagents.ts`](tools/subagents.ts.md)                       | The `spawn_subagent` tool of app threads: a hidden session on the thread's folder for one task, over harness-bridge's… |
+| [`web.ts`](tools/web.ts.md)                                   | The agent tools for searching the web and reading a web page as Markdown. |
+| [`widget.ts`](tools/widget.ts.md)                             | The agent tool that shows the user a small HTML page beside the chat, such as a chart or mock-up, and edits it. |
+| [`workspace.ts`](tools/workspace.ts.md)                       | The agent tools that have a thread's work reviewed and merged, hold that merge, or ask for a worktree to edit in. |
+| [`zettelkasten.ts`](tools/zettelkasten.ts.md)                 | The agent tools that search the user's notes (zettelkasten) and write new ones. |
 
 ## Imports from
 
@@ -89,14 +91,14 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 |  | `genai-host/src/tools/browserStream.ts:27-46` |
 | [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 | Two tools instead of one per action: a thread's tools are fixed by its grant | `genai-host/src/tools/plugins.ts:16` |
 | [`SPAWN_SUBAGENT_TOOL_NAME`](tools/subagents.ts.md#interface-SPAWN_SUBAGENT_TOOL_NAME) | constant | ×1 | ×2 |  | `genai-host/src/tools/subagents.ts:15` |
-| [`TOOL_FACTORIES`](tools/index.ts.md#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:20` |
-| [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:22` |
-| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:58-69` |
-| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×1 | The running app's browsers. | `genai-host/src/tools/browserSessions.ts:111-115` |
+| [`TOOL_FACTORIES`](tools/index.ts.md#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:21` |
+| [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:23` |
+| [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:59-70` |
+| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×1 | The running app's browsers. | `genai-host/src/tools/browserSessions.ts:113-117` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 |  | `genai-host/src/tools/childEnv.ts:35-44` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:81-249` |
 | [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:123-130` |
-| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:71-174` |
+| [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:72-175` |
 | [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 |  | `genai-host/src/tools/backend.ts:68-70` |
 | [`toolsStateDir`](tools/process.ts.md#interface-toolsStateDir) | constant | ×1 | ×1 |  | `genai-host/src/tools/process.ts:43` |
 
@@ -155,25 +157,25 @@ Two tools instead of one per action: a thread's tools are fixed by its grant
 export const SPAWN_SUBAGENT_TOOL_NAME
 ```
 
-**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:20` · constant · ×1 files · ×1 uses
+**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:21` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_FACTORIES: readonly ToolFactory[]
 ```
 
-**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:22` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:23` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_STATE_PATH
 ```
 
-**`ToolHost`** · `genai-host/src/tools/host.ts:58-69` · type · ×1 files · ×2 uses
+**`ToolHost`** · `genai-host/src/tools/host.ts:59-70` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolHost
 ```
 
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:111-115` · constant · ×1 files · ×1 uses
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:113-117` · constant · ×1 files · ×1 uses
 
 ```ts
 export const browserSessions: AgentBrowser
@@ -201,7 +203,7 @@ export async function runningTerminal(session: SessionId, socketPath = DEFAULT_O
 
 Where the running processes of `session` can be attached to, null when none runs.
 
-**`startToolHost`** · `genai-host/src/tools/host.ts:71-174` · function · ×1 files · ×1 uses
+**`startToolHost`** · `genai-host/src/tools/host.ts:72-175` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({

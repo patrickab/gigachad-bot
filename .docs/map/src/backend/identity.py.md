@@ -66,6 +66,7 @@ Facts:
 - [`src/backend/routes/terminal.py`](routes/terminal.py.md)
 - [`src/backend/routes/thread_workspace.py`](routes/thread_workspace.py.md)
 - [`src/backend/routes/threads.py`](routes/threads.py.md)
+- [`src/backend/routes/vault_access.py`](routes/vault_access.py.md)
 - [`src/backend/routes/workbench.py`](routes/workbench.py.md)
 - [`src/backend/websocket_origin.py`](websocket_origin.py.md)
 
@@ -73,7 +74,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`host_access_only`](#interface-host_access_only) | function | ×19 | ×19 | Route dependency that answers 403 to a login without host access and to a request a page of another site sent. | `src/backend/identity.py:96-105` |
+| [`host_access_only`](#interface-host_access_only) | function | ×20 | ×20 | Route dependency that answers 403 to a login without host access and to a request a page of another site sent. | `src/backend/identity.py:96-105` |
 | [`get_request_identity`](#interface-get_request_identity) | function | ×16 | ×26 | The user behind a request; 401 without a login, 403 when the login is not approved. | `src/backend/identity.py:67-89` |
 | [`RequestIdentity`](#interface-RequestIdentity) | class | ×14 | ×24 |  | `src/backend/identity.py:31-35` |
 | [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×1 | ×2 |  | `src/backend/identity.py:26` |
@@ -87,7 +88,7 @@ Facts:
 
 <a id="interface-host_access_only"></a>
 
-**`host_access_only`** · `src/backend/identity.py:96-105` · function · ×19 files · ×19 uses
+**`host_access_only`** · `src/backend/identity.py:96-105` · function · ×20 files · ×20 uses
 
 ```python
 def host_access_only(feature: str) -> DependsMarker

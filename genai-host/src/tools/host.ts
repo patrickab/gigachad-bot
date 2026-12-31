@@ -13,6 +13,7 @@ import { askCheapModel } from "../gateway/cheapModel.ts";
 import { readIfPresent } from "../json.ts";
 import { BackendError, createBackendRequest, isConnectionRefused, SecretValues, threadPath, withoutSecretRoutes, type BackendRequest } from "./backend.ts";
 import { chatTokens, handleChatTools } from "./chatTools.ts";
+import type { Passkey } from "./passkeyAuthenticator.ts";
 import { isForAppThreadsOnly, type PublishedUiPart, type SecretStore, type ToolDeps, type ToolFactory } from "./deps.ts";
 import { knownSession, openIntercom } from "./intercom.ts";
 import { openThreadSubagents } from "./subagents.ts";
@@ -366,6 +367,17 @@ function secretStore(requestBackend: BackendRequest, secretValues: SecretValues,
         throw error;
       }
     },
+    async usePasskey(session, host, purpose, signal) {
+      const body = { threadId: session, host, purpose };
+      const answer = await requestBackend<{ state: string; passkey?: Passkey }>("POST", "/secrets/passkeys/use", { body, signal });
+      return answer.passkey ? { passkey: answer.passkey } : { declined: true };
+    },
+    async requestPasskey(session, host, purpose, signal) {
+      const body = { threadId: session, host, purpose };
+      const outcome = await requestBackend<SecretRequestOutcome>("POST", "/secrets/passkeys/request", { body, signal });
+      return outcome.state === "answered" ? { handle: outcome.handle } : { declined: true };
+    },
+    storePasskey: (session, handle, passkey) => requestBackend("POST", "/secrets/passkeys/store", { body: { threadId: session, handle, passkey } }),
     allowedNames,
     resolve: (session, role, secret) => (SECRET_NAME.test(secret) ? resolveName(role, secret) : resolveHandle(session, secret)),
   };

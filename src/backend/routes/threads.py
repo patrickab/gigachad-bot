@@ -53,13 +53,14 @@ from lib.factory_client import factory_agent_sessions, mounted_repositories
 from lib.factory_client.factory_workspaces import WorkspaceTargets
 from lib.foundation.upstream import ContractModel, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.host_files.file_roots import FileRoots
-from lib.machine_sync import machines, usage_sync
+from lib.machine_sync import machines, usage_sync, vault_access
 from lib.model_access import genai_host, pi_session_files, usage_report
 from lib.model_access.completions import THUMBNAIL_MIME, image_thumbnail
 from lib.model_access.generated_models import SubagentReport, SubagentRow
 from lib.storage.postgres_pool import get_postgres_pool
 from lib.threads import (
     engine,
+    passkeys,
     repository_index,
     spare_threads,
     thread_imports,
@@ -73,7 +74,7 @@ from lib.threads.session_log import Briefing, SessionDecision, SessionLogEntry, 
 from lib.threads.thread_configs import AgentRef, Deviations
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
-from lib.threads.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
+from lib.threads.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound, ThreadSecrets
 from lib.threads.thread_tool_status import StatusLine
 from lib.threads.thread_ui_parts import UiPart
 from lib.threads.thread_workspaces import MessageAlreadySent, SessionsAtWork, WorkspaceEnded
@@ -234,18 +235,25 @@ class LegacyItemsAnswer(ContractModel):
     after: str | None = None
 
 
+class PasskeyApproval(ContractModel):
+    is_always_allowed: bool
+    vault: passkeys.Vault | None = None
+    """Where a new passkey goes; only for a request to create one."""
+
+
 class SecretAnswerBody(ContractModel):
-    """Exactly one of a reference, a value or `decline: true`."""
+    """Exactly one of a reference, a value, `decline: true` or, for a passkey request, an approval."""
 
     reference: str | None = None
     value: SecretStr | None = None
     decline: Literal[True] | None = None
+    approval: PasskeyApproval | None = None
 
     @model_validator(mode="after")
     def _is_one_answer(self) -> "SecretAnswerBody":
-        given_answers = [answer for answer in (self.reference, self.value, self.decline) if answer is not None]
+        given_answers = [answer for answer in (self.reference, self.value, self.decline, self.approval) if answer is not None]
         if len(given_answers) != 1:
-            raise ValueError("Send exactly one of a reference, a value or decline: true")
+            raise ValueError("Send exactly one of a reference, a value, an approval or decline: true")
         return self
 
 
@@ -827,19 +835,43 @@ async def get_secrets(thread_id: OwnedThread, secrets: Secrets) -> SecretRequest
 
 @http_router.post("/{thread_id}/secrets/{request_id}", status_code=204)
 async def post_secret_answer(
-    thread_id: ThreadOpenToPreviews, request_id: str, body: SecretAnswerBody, secrets: Secrets
+    thread_id: ThreadOpenToPreviews, request_id: str, body: SecretAnswerBody, secrets: Secrets, pool: Pool
 ) -> None:
     """Answer an open request or decline it; a reference that does not resolve now answers 422 with the reason."""
     with http_errors((SecretRequestNotFound, 404, SECRET_REQUEST_NOT_FOUND), (SecretReferenceRefused, 422, None)):
         if body.reference is not None:
             await asyncio.to_thread(secrets.answer, thread_id, request_id, body.reference)
+        elif body.approval is not None:
+            await asyncio.to_thread(_approve_passkey, pool, secrets, thread_id, request_id, body.approval)
         elif body.value is not None:
-            await asyncio.to_thread(secrets.require_open, thread_id, request_id)
+            await asyncio.to_thread(secrets.require_open, thread_id, request_id, "secret")
             # The value goes to genai-host alone, never into the database
             await genai_host.put_secret_value(request_id, thread_id, body.value.get_secret_value())
             await asyncio.to_thread(secrets.answer_by_value, thread_id, request_id)
         else:
             await asyncio.to_thread(secrets.decline, thread_id, request_id)
+
+
+def _approve_passkey(
+    pool: ConnectionPool, secrets: ThreadSecrets, thread_id: str, request_id: str, approval: PasskeyApproval
+) -> None:
+    secrets.require_open(thread_id, request_id)
+    request = secrets.approval(thread_id, request_id)
+    if request.kind == "secret":
+        raise SecretReferenceRefused("This request needs a secret, not an approval")
+    if request.kind == "create_passkey":
+        if approval.vault is None:
+            raise SecretReferenceRefused("Choose the vault the new passkey goes to")
+        passkeys.require_usable(approval.vault)
+        secrets.approve(thread_id, request_id, approval.vault, is_always_allowed=approval.is_always_allowed)
+        return
+    entry = vault_access.passkey_for_host(pool, request.name)
+    if entry is None:
+        raise SecretReferenceRefused(f"Agents have no passkey for {request.name} any more")
+    passkeys.fetch(entry.reference)
+    secrets.approve(thread_id, request_id, entry.reference, is_always_allowed=approval.is_always_allowed)
+    if approval.is_always_allowed:
+        vault_access.set_always_allowed(pool, "passkey", entry.name, True)
 
 
 @http_router.get("/{thread_id}/log")

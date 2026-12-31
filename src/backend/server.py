@@ -58,6 +58,7 @@ from backend.routes import (
     thread_workspace,
     threads,
     tool_server,
+    vault_access,
     workbench,
 )
 from backend.routes.upstream import UPSTREAM_ERRORS
@@ -76,6 +77,7 @@ from lib.foundation.process_owner import reap_orphans, stop_owned
 from lib.host_files.file_roots_repository import all_mounted_folders
 from lib.host_programs import jupyter_service, plugin_service
 from lib.machine_sync import claude_accounts, claude_api_keys, login_sync, settings_sync, usage_sync
+from lib.machine_sync import vault_access as vault_access_sync
 from lib.model_access import ollama_models, usage_report
 from lib.previews import preview_cleanup
 from lib.storage.data_store import NameTaken, StorageConflictError
@@ -166,6 +168,7 @@ def start_background_jobs() -> BackgroundJobs:
             renewal_turn = login_sync.RenewalTurn()
             jobs.start("login-sync", login_sync.sync_forever(pool, renewal_turn))
             jobs.start("claude-api-key-sync", claude_api_keys.sync_forever(pool))
+            jobs.start("vault-access-sync", vault_access_sync.sync_forever(pool))
             jobs.start("claude-limit-watch", claude_accounts.leave_used_up_forever(pool, renewal_turn))
     return jobs
 
@@ -273,6 +276,7 @@ for _router in (
     workbench.router,
     deploy.router,
     machines.router,
+    vault_access.router,
     logins.router,
     library.router,
     file_roots.router,

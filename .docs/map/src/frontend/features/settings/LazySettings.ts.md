@@ -21,6 +21,7 @@ Invariants:
 - [`src/frontend/features/settings/MachinesWindow.tsx`](MachinesWindow.tsx.md)
 - [`src/frontend/features/settings/ModelSettingsPanel.tsx`](ModelSettingsPanel.tsx.md)
 - [`src/frontend/features/settings/PromptEditor.tsx`](PromptEditor.tsx.md)
+- [`src/frontend/features/settings/VaultAccessWindow.tsx`](VaultAccessWindow.tsx.md)
 - [`src/frontend/features/store/StoreWindow.tsx`](../store/StoreWindow.tsx.md)
 - [`src/frontend/features/store/storeTabs.ts`](../store/storeTabs.ts.md)
 
@@ -33,14 +34,15 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyMachinesWindow`](#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:25-28` |
+| [`LazyMachinesWindow`](#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:30-33` |
 | [`LazyModelSettingsPanel`](#interface-LazyModelSettingsPanel) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:12-15` |
 | [`LazyPromptEditor`](#interface-LazyPromptEditor) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:7-10` |
 | [`LazyStoreWindow`](#interface-LazyStoreWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:17-23` |
+| [`LazyVaultAccessWindow`](#interface-LazyVaultAccessWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:25-28` |
 
 <a id="interface-LazyMachinesWindow"></a>
 
-**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:25-28` · constant · ×1 files · ×1 uses
+**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:30-33` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyMachinesWindow
@@ -68,4 +70,12 @@ export const LazyPromptEditor
 
 ```ts
 export const LazyStoreWindow
+```
+
+<a id="interface-LazyVaultAccessWindow"></a>
+
+**`LazyVaultAccessWindow`** · `src/frontend/features/settings/LazySettings.ts:25-28` · constant · ×1 files · ×1 uses
+
+```ts
+export const LazyVaultAccessWindow
 ```

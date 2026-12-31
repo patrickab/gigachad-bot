@@ -5,10 +5,11 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
+import { isPasskeyRequest, PasskeyApproval, passkeyRequestTitle } from "@/features/threads/PasskeyApproval"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import type { Json, LiveThreadState } from "@/lib/client"
-import type { DialogRequest, OpenSecretRequest } from "@/lib/domain/threads"
+import type { DialogRequest, OpenSecretRequest, PasskeyApprovalAnswer } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
 import { FIELD, PRIMARY_BUTTON, QUIET_BUTTON } from "../ui"
 
@@ -79,9 +80,10 @@ function DialogCard({ request, onAnswer }: { request: DialogRequest; onAnswer: (
   )
 }
 
-function SecretCard({ request, onAnswer, onDecline }: {
+function SecretCard({ request, onAnswer, onApprove, onDecline }: {
   request: OpenSecretRequest
   onAnswer: (answer: string) => Promise<void>
+  onApprove: (approval: PasskeyApprovalAnswer) => Promise<void>
   onDecline: () => Promise<void>
 }) {
   const [answer, setAnswer] = useState("")
@@ -92,6 +94,14 @@ function SecretCard({ request, onAnswer, onDecline }: {
     if (!trimmedAnswer || isBusy) return
     if (await run(() => onAnswer(trimmedAnswer))) setAnswer("")
   }
+
+  if (isPasskeyRequest(request)) return (
+    <RequestCard label={`Passkey ${request.name}`} title={passkeyRequestTitle(request)} message={request.purpose}>
+      <ErrorText>{error}</ErrorText>
+      <PasskeyApproval request={request} isBusy={isBusy} primaryClassName={PRIMARY_BUTTON} quietClassName={QUIET_BUTTON}
+        onApprove={(approval) => void run(() => onApprove(approval))} onDecline={() => void run(onDecline)} />
+    </RequestCard>
+  )
 
   return (
     <RequestCard label={`Secret ${request.name}`} title={request.name} message={request.purpose}>
@@ -140,6 +150,7 @@ export function ThreadRequests({ threadId }: { threadId: string }) {
           key={request.requestId}
           request={request}
           onAnswer={(answer) => secrets.answer(request.requestId, answer)}
+          onApprove={(approval) => secrets.approve(request.requestId, approval)}
           onDecline={() => secrets.decline(request.requestId)}
         />
       ))}

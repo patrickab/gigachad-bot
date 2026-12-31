@@ -34,11 +34,12 @@ interface AppSidebarProps {
   onEditPrompts: () => void
   onOpenStore: () => void
   onOpenMachines: () => void
+  onOpenVaultAccess: () => void
   reveal: ChatReveal
 }
 
 // Takes only stable callbacks and stores the chat stream never touches, so streamed tokens do not re-render navigation
-export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenStore, onOpenMachines, reveal }: AppSidebarProps) {
+export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenStore, onOpenMachines, onOpenVaultAccess, reveal }: AppSidebarProps) {
   const { tab, updateConfig } = useTab()
   const { searchEnabled } = useEnabledTools()
   const neovimEnabled = useNeovimSetting().enabled
@@ -47,8 +48,8 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   const workbenches = useMemo(() => WORKBENCH_KINDS.filter((kind) => hostAccess && (kind === "markdown" || neovimEnabled)), [hostAccess, neovimEnabled])
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS
   const renderSettings = useCallback(() => (
-    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenSchedules={openSchedules} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} searchEnabled={searchEnabled} />
-  ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenStore, onOpenMachines, searchEnabled])
+    <SettingsMenu prompts={prompts} config={tab.config} onConfigChange={updateConfig} onEditPrompts={onEditPrompts} onOpenSchedules={openSchedules} onOpenStore={onOpenStore} onOpenMachines={onOpenMachines} onOpenVaultAccess={onOpenVaultAccess} searchEnabled={searchEnabled} />
+  ), [prompts, tab.config, updateConfig, onEditPrompts, onOpenStore, onOpenMachines, onOpenVaultAccess, searchEnabled])
   // Another chat's reveal marks no question of this one
   const activeQaIndex = reveal.historyFile === tab.historyFile ? reveal.qaIndex : null
 

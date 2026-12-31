@@ -39,6 +39,7 @@ BITWARDEN_LOGIN_FIELDS = ("username", "password")
 RequestState = Literal["open", "answered", "declined"]
 SettledState = Literal["answered", "declined"]
 OutcomeState = Literal["answered", "declined", "timedOut"]
+RequestKind = Literal["secret", "use_passkey", "create_passkey"]
 
 
 class SecretRequestNotFound(LookupError):
@@ -67,6 +68,8 @@ class SecretRequest:
     name: str
     purpose: str
     created_at: datetime
+    kind: RequestKind = "secret"
+    """For a passkey `name` is the host of the page that asks."""
 
 
 @dataclass(frozen=True)
@@ -75,20 +78,28 @@ class SecretRequestOutcome:
     state: OutcomeState
 
 
+@dataclass(frozen=True)
+class Approval:
+    kind: RequestKind
+    name: str
+    reference: str | None
+    is_always_allowed: bool
+
+
 class ThreadSecrets:
     """The secret requests of every thread; whether the user owns the thread is for the caller to check."""
 
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
 
-    def open(self, thread_id: str, name: str, purpose: str) -> str:
+    def open(self, thread_id: str, name: str, purpose: str, kind: RequestKind = "secret") -> str:
         """Open a request and return its id, the handle `resolve` takes once it is answered."""
         request_id = str(uuid4())
         try:
             with self._pool.connection() as connection, connection.transaction():
                 connection.execute(
-                    "INSERT INTO thread_secret_requests (request_id, thread_id, name, purpose) VALUES (%s, %s, %s, %s)",
-                    (request_id, thread_id, name, purpose),
+                    "INSERT INTO thread_secret_requests (request_id, thread_id, name, purpose, kind) VALUES (%s, %s, %s, %s, %s)",
+                    (request_id, thread_id, name, purpose, kind),
                 )
                 _notify(connection, thread_id)
         except psycopg.errors.ForeignKeyViolation as exc:
@@ -100,7 +111,7 @@ class ThreadSecrets:
         with self._pool.connection() as connection:
             _decline_abandoned(connection, [thread_id])
             rows = connection.execute(
-                "SELECT request_id, name, purpose, created_at FROM thread_secret_requests"
+                "SELECT request_id, name, purpose, created_at, kind FROM thread_secret_requests"
                 " WHERE thread_id = %s AND state = 'open' ORDER BY created_at",
                 (thread_id,),
             ).fetchall()
@@ -118,13 +129,28 @@ class ThreadSecrets:
 
     def answer(self, thread_id: str, request_id: str, reference: str) -> None:
         """Settle an open request with a reference that resolves now; a refused reference leaves it open."""
-        self.require_open(thread_id, request_id)
+        self.require_open(thread_id, request_id, "secret")
         fetch_reference(reference)
         self._settle(thread_id, request_id, "answered", reference)
 
     def answer_by_value(self, thread_id: str, request_id: str) -> None:
         """Settle an open request as answered with a value genai-host already holds."""
         self._settle(thread_id, request_id, "answered", None, is_by_value=True)
+
+    def approve(self, thread_id: str, request_id: str, reference: str, *, is_always_allowed: bool) -> None:
+        """Settle an open passkey request; *reference* is the passkey's, or the vault a new one goes to."""
+        self._settle(thread_id, request_id, "answered", reference, is_always_allowed=is_always_allowed)
+
+    def approval(self, thread_id: str, request_id: str) -> Approval:
+        with self._pool.connection() as connection:
+            row = connection.execute(
+                "SELECT kind, name, reference, is_always_allowed FROM thread_secret_requests"
+                " WHERE request_id = %s AND thread_id = %s",
+                (request_id, thread_id),
+            ).fetchone()
+        if row is None:
+            raise SecretRequestNotFound(f"No secret request {request_id} for thread {thread_id}")
+        return Approval(*row)
 
     def decline(self, thread_id: str, request_id: str) -> None:
         self._settle(thread_id, request_id, "declined", None)
@@ -134,9 +160,11 @@ class ThreadSecrets:
             with suppress(SecretRequestNotFound):  # settled meanwhile
                 self.decline(thread_id, request.request_id)
 
-    async def request(self, thread_id: str, name: str, purpose: str, timeout_seconds: float) -> SecretRequestOutcome:
+    async def request(
+        self, thread_id: str, name: str, purpose: str, timeout_seconds: float, kind: RequestKind = "secret"
+    ) -> SecretRequestOutcome:
         """Open a request and wait until it settles; one still open after *timeout_seconds* is declined."""
-        request_id = await asyncio.to_thread(self.open, thread_id, name, purpose)
+        request_id = await asyncio.to_thread(self.open, thread_id, name, purpose, kind)
         try:
             state: OutcomeState = await self.wait(request_id, timeout_seconds)
         except TimeoutError:
@@ -152,7 +180,8 @@ class ThreadSecrets:
         """The value behind the reference that answered the thread's request *handle*, fetched now."""
         with self._pool.connection() as connection:
             row = connection.execute(
-                "SELECT state, reference FROM thread_secret_requests WHERE request_id = %s AND thread_id = %s",
+                "SELECT state, reference FROM thread_secret_requests"
+                " WHERE request_id = %s AND thread_id = %s AND kind = 'secret'",
                 (handle, thread_id),
             ).fetchone()
         if row is None:
@@ -191,26 +220,35 @@ class ThreadSecrets:
             raise SecretRequestNotFound(f"No secret request {request_id}")
         return row[0], row[1]
 
-    def require_open(self, thread_id: str, request_id: str) -> None:
-        """Raise `SecretRequestNotFound` unless the request is among the thread's open ones."""
+    def require_open(self, thread_id: str, request_id: str, kind: RequestKind | None = None) -> None:
+        """Raise `SecretRequestNotFound` unless the request is among the thread's open ones, of *kind* if given."""
         with self._pool.connection() as connection:
             _decline_abandoned(connection, [thread_id])
             row = connection.execute(
-                "SELECT 1 FROM thread_secret_requests WHERE request_id = %s AND thread_id = %s AND state = 'open'",
-                (request_id, thread_id),
+                "SELECT 1 FROM thread_secret_requests WHERE request_id = %s AND thread_id = %s AND state = 'open'"
+                " AND kind = coalesce(%s, kind)",
+                (request_id, thread_id, kind),
             ).fetchone()
         if row is None:
             raise SecretRequestNotFound(f"No open secret request {request_id} for thread {thread_id}")
 
     def _settle(
-        self, thread_id: str, request_id: str, state: SettledState, reference: str | None, *, is_by_value: bool = False
+        self,
+        thread_id: str,
+        request_id: str,
+        state: SettledState,
+        reference: str | None,
+        *,
+        is_by_value: bool = False,
+        is_always_allowed: bool = False,
     ) -> None:
         with self._pool.connection() as connection, connection.transaction():
             row = connection.execute(
                 "UPDATE thread_secret_requests"
-                " SET state = %s, reference = %s, answered_by_value = %s, settled_at = clock_timestamp()"
+                " SET state = %s, reference = %s, answered_by_value = %s, is_always_allowed = %s,"
+                " settled_at = clock_timestamp()"
                 " WHERE request_id = %s AND thread_id = %s AND state = 'open' RETURNING 1",
-                (state, reference, is_by_value, request_id, thread_id),
+                (state, reference, is_by_value, is_always_allowed, request_id, thread_id),
             ).fetchone()
             if row is None:
                 raise SecretRequestNotFound(f"No open secret request {request_id} for thread {thread_id}")
@@ -239,13 +277,13 @@ def fetch_reference(reference: str) -> str:
     if bitwarden := BITWARDEN_REFERENCE.fullmatch(reference):
         return _fetch_bitwarden(bitwarden["item"], bitwarden["field"])
     if ONE_PASSWORD_REFERENCE.fullmatch(reference):
-        return _run_cli(["op", "read", "--no-newline", reference])
+        return run_cli(["op", "read", "--no-newline", reference])
     raise SecretReferenceRefused("Expected a reference bw://<item>/<field> or op://<vault>/<item>/<field>")
 
 
 def _fetch_bitwarden(item_name: str, field: str) -> str:
     try:
-        item = json.loads(_run_cli(["bw", "get", "item", item_name, "--nointeraction"]))
+        item = json.loads(run_cli(["bw", "get", "item", item_name, "--nointeraction"]))
     except json.JSONDecodeError:
         # `from None`: the output may hold the item's secrets.
         raise SecretUnresolvable(f"The bw CLI answered for {item_name!r} with something other than item JSON") from None
@@ -260,12 +298,12 @@ def _fetch_bitwarden(item_name: str, field: str) -> str:
     return value
 
 
-def _run_cli(command: list[str]) -> str:
+def run_cli(command: list[str], stdin: str = "") -> str:
     """The CLI's standard output; the first line of its error output is the message of a refusal."""
     program = command[0]
     try:
         completed = subprocess.run(
-            command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS
+            command, input=stdin, capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS
         )
     except FileNotFoundError as exc:
         raise SecretUnresolvable(f"The {program} CLI is not installed on the server") from exc

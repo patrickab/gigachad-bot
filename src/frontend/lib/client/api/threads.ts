@@ -2,7 +2,7 @@
 // The schema leaves the engine's data in the answers (items, context usage) untyped, so those are cast unchecked.
 import type { components } from "../generated/openapi"
 import type {
-  ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest,
+  ContextBreakdown, ContextUsage, Harness, ImageRef, Json, ModelRef, OpenSecretRequest, PasskeyApprovalAnswer,
   Briefing, OutgoingImage, PendingMessage, SendMode, SessionDecision, SessionLog, SkillSummary, TakenBackMessage, ThreadBranches, ThreadCommand, ThreadConfiguration, ThreadDefaults, ThreadId, ThreadImage, ThreadItem, ThreadSearchResult, ThreadSummary, ThreadUsage,
   ToolStatusLine, TranscriptItem, TurnId, UiPart,
 } from "@/lib/domain/threads"
@@ -279,6 +279,12 @@ export function answerThreadSecret(threadId: ThreadId, requestId: string, answer
   const body = isReference ? { reference: answer } : { value: answer }
   const path = { ...threadKey(threadId), request_id: requestId }
   return dataOf(apiClient.POST("/api/threads/{thread_id}/secrets/{request_id}", { params: { path }, body }))
+}
+
+/** Approve a passkey request; rejects with ApiError 422 and the reason when the vault cannot be used now. */
+export function approveThreadPasskey(threadId: ThreadId, requestId: string, approval: PasskeyApprovalAnswer): Promise<void> {
+  const path = { ...threadKey(threadId), request_id: requestId }
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/secrets/{request_id}", { params: { path }, body: { approval } }))
 }
 
 export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void> {

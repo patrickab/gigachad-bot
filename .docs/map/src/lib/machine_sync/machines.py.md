@@ -32,6 +32,7 @@ Facts:
 - [`src/lib/machine_sync/login_sync.py`](login_sync.py.md)
 - [`src/lib/machine_sync/settings_sync.py`](settings_sync.py.md)
 - [`src/lib/machine_sync/usage_sync.py`](usage_sync.py.md)
+- [`src/lib/machine_sync/vault_access.py`](vault_access.py.md)
 
 ## Interfaces
 

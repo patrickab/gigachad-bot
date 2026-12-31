@@ -1664,6 +1664,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machines/vault-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Vault Access
+         * @description What agents may use of the vaults, as far as this host has it newer than the asking one.
+         */
+        post: operations["post_vault_access_api_machines_vault_access_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/machines/claude-limit": {
         parameters: {
             query?: never;
@@ -1678,6 +1698,83 @@ export interface paths {
          * @description Until when all Claude accounts are used up, checked now; null unless this host may switch them.
          */
         post: operations["post_claude_limit_api_machines_claude_limit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vault-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Vault Access */
+        get: operations["get_vault_access_api_vault_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vault-access/secrets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Allowed Secret
+         * @description Let agents use a secret by name without asking, on every host.
+         */
+        put: operations["put_allowed_secret_api_vault_access_secrets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vault-access/passkeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Passkey Access
+         * @description Choose whether agents ask before each use of a site's passkey.
+         */
+        put: operations["put_passkey_access_api_vault_access_passkeys_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/vault-access/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Vault Access
+         * @description Take an entry from agents on every host; the password manager keeps its item.
+         */
+        post: operations["remove_vault_access_api_vault_access_remove_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4635,6 +4732,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/internal/tools/secrets/passkeys/use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Use Passkey
+         * @description The passkey for a page on `host`, once the user approved unless they always allow it; 404 without one.
+         */
+        post: operations["post_use_passkey_api_internal_tools_secrets_passkeys_use_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/secrets/passkeys/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Request Passkey
+         * @description Ask the user whether the agent may register a passkey of its own with the page's site.
+         */
+        post: operations["post_request_passkey_api_internal_tools_secrets_passkeys_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/internal/tools/secrets/passkeys/store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post New Passkey
+         * @description Store a registered passkey in the vault the user chose and let agents use it as they approved.
+         */
+        post: operations["post_new_passkey_api_internal_tools_secrets_passkeys_store_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/internal/tools/plugins": {
         parameters: {
             query?: never;
@@ -5167,6 +5324,13 @@ export interface components {
             origin: string | null;
             /** Issues */
             issues: (components["schemas"]["MissingLayerIssue"] | components["schemas"]["SignInIssue"] | components["schemas"]["UnappliedFieldIssue"])[];
+        };
+        /** AllowedSecret */
+        AllowedSecret: {
+            /** Name */
+            name: string;
+            /** Reference */
+            reference: string;
         };
         /** AnnotationCanvas */
         AnnotationCanvas: {
@@ -6533,6 +6697,24 @@ export interface components {
             source: "builtin" | "extension" | "skill" | "prompt";
         };
         /**
+         * HeldEntry
+         * @description What a host tells of an entry when it asks another one.
+         */
+        HeldEntry: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "secret" | "passkey";
+            /** Name */
+            name: string;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+        };
+        /**
          * HeldKey
          * @description What a host tells of a key when it asks another one.
          */
@@ -7075,6 +7257,14 @@ export interface components {
             /** Template */
             template?: string | null;
         };
+        /** NewPasskeyBody */
+        NewPasskeyBody: {
+            /** Threadid */
+            threadId: string;
+            /** Handle */
+            handle: string;
+            passkey: components["schemas"]["Passkey"];
+        };
         /** NewSourceFile */
         NewSourceFile: {
             /** Path */
@@ -7279,6 +7469,60 @@ export interface components {
             is_agent: boolean;
             /** Records */
             records: components["schemas"]["PageRecord"][];
+        };
+        /**
+         * Passkey
+         * @description A credential as Chrome's virtual authenticator takes and gives it; all but the site is base64.
+         */
+        Passkey: {
+            /** Credentialid */
+            credentialId: string;
+            /**
+             * Privatekey
+             * Format: password
+             */
+            privateKey: string;
+            /** Rpid */
+            rpId: string;
+            /** Userhandle */
+            userHandle: string;
+        };
+        /** PasskeyAccess */
+        PasskeyAccess: {
+            /** Site */
+            site: string;
+            /** Isalwaysallowed */
+            isAlwaysAllowed: boolean;
+        };
+        /** PasskeyAnswer */
+        PasskeyAnswer: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "answered" | "declined" | "timedOut";
+            passkey?: components["schemas"]["Passkey"] | null;
+        };
+        /** PasskeyApproval */
+        PasskeyApproval: {
+            /** Isalwaysallowed */
+            isAlwaysAllowed: boolean;
+            /** Vault */
+            vault?: ("bitwarden" | "onePassword") | null;
+        };
+        /** PasskeyRequestBody */
+        PasskeyRequestBody: {
+            /** Threadid */
+            threadId: string;
+            /** Host */
+            host: string;
+            /** Purpose */
+            purpose: string;
+            /**
+             * Timeoutseconds
+             * @default 600
+             */
+            timeoutSeconds: number;
         };
         /**
          * PastedVideo
@@ -8123,7 +8367,7 @@ export interface components {
         };
         /**
          * SecretAnswerBody
-         * @description Exactly one of a reference, a value or `decline: true`.
+         * @description Exactly one of a reference, a value, `decline: true` or, for a passkey request, an approval.
          */
         SecretAnswerBody: {
             /** Reference */
@@ -8132,6 +8376,7 @@ export interface components {
             value?: string | null;
             /** Decline */
             decline?: true | null;
+            approval?: components["schemas"]["PasskeyApproval"] | null;
         };
         /** SecretNames */
         SecretNames: {
@@ -8154,6 +8399,12 @@ export interface components {
              * Format: date-time
              */
             createdAt: string;
+            /**
+             * Kind
+             * @default secret
+             * @enum {string}
+             */
+            kind: "secret" | "use_passkey" | "create_passkey";
         };
         /** SecretRequestAnswer */
         SecretRequestAnswer: {
@@ -8620,6 +8871,28 @@ export interface components {
             nextCursor: string | null;
             /** Notice */
             notice: string | null;
+        };
+        /**
+         * StoredEntry
+         * @description An entry on its way to another host; `reference` is None once removed.
+         */
+        StoredEntry: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "secret" | "passkey";
+            /** Name */
+            name: string;
+            /** Reference */
+            reference: string | null;
+            /** Is Always Allowed */
+            is_always_allowed: boolean;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
         };
         /**
          * StoredImage
@@ -9449,6 +9722,30 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VaultAccessEntry */
+        VaultAccessEntry: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "secret" | "passkey";
+            /** Name */
+            name: string;
+            /** Reference */
+            reference: string;
+            /** Isalwaysallowed */
+            isAlwaysAllowed: boolean;
+        };
+        /** VaultEntryKey */
+        VaultEntryKey: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "secret" | "passkey";
+            /** Name */
+            name: string;
         };
         /** WidgetErrorBody */
         WidgetErrorBody: {
@@ -13232,6 +13529,43 @@ export interface operations {
             };
         };
     };
+    post_vault_access_api_machines_vault_access_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeldEntry"][];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoredEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     post_claude_limit_api_machines_claude_limit_post: {
         parameters: {
             query?: never;
@@ -13253,6 +13587,144 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Finding"] | null;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_vault_access_api_vault_access_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultAccessEntry"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_allowed_secret_api_vault_access_secrets_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllowedSecret"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_passkey_access_api_vault_access_passkeys_put: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyAccess"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_vault_access_api_vault_access_remove_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Tailscale-User-Login"?: string | null;
+                "Tailscale-App-Capabilities"?: string | null;
+                "X-Device-Id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VaultEntryKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -19323,6 +19795,109 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ResolvedSecret"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_use_passkey_api_internal_tools_secrets_passkeys_use_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PasskeyAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_request_passkey_api_internal_tools_secrets_passkeys_request_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasskeyRequestBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SecretRequestAnswer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_new_passkey_api_internal_tools_secrets_passkeys_store_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPasskeyBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

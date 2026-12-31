@@ -45,6 +45,7 @@ Facts:
 - [`src/backend/routes/sync.py`](../../backend/routes/sync.py.md)
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
+- [`src/backend/routes/vault_access.py`](../../backend/routes/vault_access.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/backend/sync.py`](../../backend/sync.py.md)
 - [`src/lib/threads/decisions.py`](../threads/decisions.py.md)
@@ -58,7 +59,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×15 | ×60 |  | `src/lib/storage/postgres_pool.py:105-118` |
+| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×16 | ×65 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`listen`](#interface-listen) | function | ×6 | ×7 | The payloads sent to *channel* of the pool's database from now on, over a connection outside the pool. | `src/lib/storage/postgres_pool.py:129-137` |
 | [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:121-125` |
 | [`COMMENTS_AND_STRINGS`](#interface-COMMENTS_AND_STRINGS) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:26` |
@@ -68,7 +69,7 @@ Facts:
 
 <a id="interface-get_postgres_pool"></a>
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×15 files · ×60 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×16 files · ×65 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool

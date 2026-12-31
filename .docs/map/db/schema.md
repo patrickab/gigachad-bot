@@ -37,6 +37,7 @@ When the backend writes a user's documents, assets or list of vault folders, it 
 | [`0066_child_sessions.sql`](schema/0066_child_sessions.sql.md)                       | Sessions an agent session started to work for it. Written only by `threads/child_sessions.py`. |
 | [`0067_thread_topics.sql`](schema/0067_thread_topics.sql.md)                         | The history of a session in topics: what the user reads of it once they have seen the reports. The agent rewrites a… |
 | [`0068_stuck_follow_up_told.sql`](schema/0068_stuck_follow_up_told.sql.md)           | The follow-up or worktree request, as it was stored, whose repeated failure the user was told of; NULL once a step… |
+| [`0069_vault_access.sql`](schema/0069_vault_access.sql.md)                           | What agents may use from the owner's password managers: only references (`bw://`, `op://`), never a secret itself.… |
 
 ## Entry points
 

@@ -34,6 +34,7 @@ Setting up a new host from scratch: [deployment.md, "Bring up a new machine"](de
   - Removing an account leaves its key, which goes on paying until it is removed itself
   - Anthropic tells nobody the balance: the credits' bar is an estimate from the calls gigachad made on the key. Only used-up credits that Anthropic refused are certain
   - Mistral calls move from the Vibe plan to the API budget the same way, with the one key Pi has
+- What agents may use of Bitwarden and 1Password is the same on every host (`src/lib/machine_sync/vault_access.py`): the names, sites and references of secrets and passkeys and whether agents ask first, never a secret. Each host fetches the secrets itself, so `bw` or `op` has to be logged in there ([deployment.md](deployment.md#4-provide-secrets-and-configuration)).
 - Everything else stays on the machine it was made on: sessions, files, the list of machines, other keys and logins (`~/.secrets`, Claude Code, Codex). A synced model answers only where its login exists. Switching the host opens the other machine's gigachad, it does not move a session.
 - HTTPS and SSH are separate permissions: a host you can open may still refuse jobs, and the other way round.
 

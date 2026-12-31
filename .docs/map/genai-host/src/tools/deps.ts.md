@@ -30,6 +30,7 @@ Facts:
 ## Imports
 
 - [`genai-host/src/tools/backend.ts`](backend.ts.md)
+- [`genai-host/src/tools/passkeyAuthenticator.ts`](passkeyAuthenticator.ts.md)
 
 ## Imported by
 
@@ -39,6 +40,7 @@ Facts:
 - [`genai-host/src/tools/host.ts`](host.ts.md)
 - [`genai-host/src/tools/index.ts`](index.ts.md)
 - [`genai-host/src/tools/memory.ts`](memory.ts.md)
+- [`genai-host/src/tools/passkeys.ts`](passkeys.ts.md)
 - [`genai-host/src/tools/plot.ts`](plot.ts.md)
 - [`genai-host/src/tools/plugins.ts`](plugins.ts.md)
 - [`genai-host/src/tools/preview.ts`](preview.ts.md)
@@ -57,19 +59,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolFactory`](#interface-ToolFactory) | type | ×18 | ×18 |  | `genai-host/src/tools/deps.ts:56` |
-| [`ToolDeps`](#interface-ToolDeps) | type | ×9 | ×12 |  | `genai-host/src/tools/deps.ts:6-32` |
-| [`answerUnlessRefused`](#interface-answerUnlessRefused) | function | ×6 | ×15 | The text `ask` answers; a refusal of the backend becomes the tool's error answer, anything else is thrown. | `genai-host/src/tools/deps.ts:61-68` |
-| [`refusal`](#interface-refusal) | constant | ×5 | ×25 |  | `genai-host/src/tools/deps.ts:58` |
-| [`AppThreadTool`](#interface-AppThreadTool) | type | ×3 | ×6 | A tool only threads started in the app may get, never a Pi running in a terminal. | `genai-host/src/tools/deps.ts:71` |
-| [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result. | `genai-host/src/tools/deps.ts:45` |
-| [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:47-54` |
-| [`isForAppThreadsOnly`](#interface-isForAppThreadsOnly) | function | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:73-75` |
-| [`ToolLifecycle`](#interface-ToolLifecycle) | type | ×0 | ×0 | Hooks a tool factory registers while it is called; one that rejects is logged and stops neither the others nor the host. | `genai-host/src/tools/deps.ts:35-42` |
+| [`ToolFactory`](#interface-ToolFactory) | type | ×19 | ×19 |  | `genai-host/src/tools/deps.ts:63` |
+| [`ToolDeps`](#interface-ToolDeps) | type | ×10 | ×13 |  | `genai-host/src/tools/deps.ts:7-33` |
+| [`answerUnlessRefused`](#interface-answerUnlessRefused) | function | ×6 | ×15 | The text `ask` answers; a refusal of the backend becomes the tool's error answer, anything else is thrown. | `genai-host/src/tools/deps.ts:68-75` |
+| [`refusal`](#interface-refusal) | constant | ×6 | ×31 |  | `genai-host/src/tools/deps.ts:65` |
+| [`AppThreadTool`](#interface-AppThreadTool) | type | ×3 | ×6 | A tool only threads started in the app may get, never a Pi running in a terminal. | `genai-host/src/tools/deps.ts:78` |
+| [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result. | `genai-host/src/tools/deps.ts:46` |
+| [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:48-61` |
+| [`isForAppThreadsOnly`](#interface-isForAppThreadsOnly) | function | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:80-82` |
+| [`ToolLifecycle`](#interface-ToolLifecycle) | type | ×0 | ×0 | Hooks a tool factory registers while it is called; one that rejects is logged and stops neither the others nor the host. | `genai-host/src/tools/deps.ts:36-43` |
 
 <a id="interface-ToolFactory"></a>
 
-**`ToolFactory`** · `genai-host/src/tools/deps.ts:56` · type · ×18 files · ×18 uses
+**`ToolFactory`** · `genai-host/src/tools/deps.ts:63` · type · ×19 files · ×19 uses
 
 ```ts
 export type ToolFactory
@@ -77,7 +79,7 @@ export type ToolFactory
 
 <a id="interface-ToolDeps"></a>
 
-**`ToolDeps`** · `genai-host/src/tools/deps.ts:6-32` · type · ×9 files · ×12 uses
+**`ToolDeps`** · `genai-host/src/tools/deps.ts:7-33` · type · ×10 files · ×13 uses
 
 ```ts
 export type ToolDeps
@@ -85,7 +87,7 @@ export type ToolDeps
 
 <a id="interface-answerUnlessRefused"></a>
 
-**`answerUnlessRefused`** · `genai-host/src/tools/deps.ts:61-68` · function · ×6 files · ×15 uses
+**`answerUnlessRefused`** · `genai-host/src/tools/deps.ts:68-75` · function · ×6 files · ×15 uses
 
 ```ts
 export async function answerUnlessRefused(ask: () => Promise<string>): Promise<ToolResult>
@@ -95,7 +97,7 @@ The text `ask` answers; a refusal of the backend becomes the tool's error answer
 
 <a id="interface-refusal"></a>
 
-**`refusal`** · `genai-host/src/tools/deps.ts:58` · constant · ×5 files · ×25 uses
+**`refusal`** · `genai-host/src/tools/deps.ts:65` · constant · ×6 files · ×31 uses
 
 ```ts
 export const refusal
@@ -103,7 +105,7 @@ export const refusal
 
 <a id="interface-AppThreadTool"></a>
 
-**`AppThreadTool`** · `genai-host/src/tools/deps.ts:71` · type · ×3 files · ×6 uses
+**`AppThreadTool`** · `genai-host/src/tools/deps.ts:78` · type · ×3 files · ×6 uses
 
 ```ts
 export type AppThreadTool
@@ -113,7 +115,7 @@ A tool only threads started in the app may get, never a Pi running in a terminal
 
 <a id="interface-PublishedUiPart"></a>
 
-**`PublishedUiPart`** · `genai-host/src/tools/deps.ts:45` · type · ×1 files · ×2 uses
+**`PublishedUiPart`** · `genai-host/src/tools/deps.ts:46` · type · ×1 files · ×2 uses
 
 ```ts
 export type PublishedUiPart
@@ -123,7 +125,7 @@ A UI-only part a tool publishes by itself, outside a call's result.
 
 <a id="interface-SecretStore"></a>
 
-**`SecretStore`** · `genai-host/src/tools/deps.ts:47-54` · type · ×1 files · ×1 uses
+**`SecretStore`** · `genai-host/src/tools/deps.ts:48-61` · type · ×1 files · ×1 uses
 
 ```ts
 export type SecretStore
@@ -131,7 +133,7 @@ export type SecretStore
 
 <a id="interface-isForAppThreadsOnly"></a>
 
-**`isForAppThreadsOnly`** · `genai-host/src/tools/deps.ts:73-75` · function · ×1 files · ×1 uses
+**`isForAppThreadsOnly`** · `genai-host/src/tools/deps.ts:80-82` · function · ×1 files · ×1 uses
 
 ```ts
 export function isForAppThreadsOnly(tool: Tool): tool is AppThreadTool
@@ -139,7 +141,7 @@ export function isForAppThreadsOnly(tool: Tool): tool is AppThreadTool
 
 <a id="interface-ToolLifecycle"></a>
 
-**`ToolLifecycle`** · `genai-host/src/tools/deps.ts:35-42` · type · ×0 files · ×0 uses
+**`ToolLifecycle`** · `genai-host/src/tools/deps.ts:36-43` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolLifecycle

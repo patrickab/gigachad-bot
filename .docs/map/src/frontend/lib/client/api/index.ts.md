@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/lib/client/api/threadWorkspace.ts`](threadWorkspace.ts.md)
 - [`src/frontend/lib/client/api/threads.ts`](threads.ts.md)
 - [`src/frontend/lib/client/api/uploads.ts`](uploads.ts.md)
+- [`src/frontend/lib/client/api/vaultAccess.ts`](vaultAccess.ts.md)
 - [`src/frontend/lib/client/api/workbench.ts`](workbench.ts.md)
 - [`src/frontend/lib/client/api/zettelkasten.ts`](zettelkasten.ts.md)
 - [`src/frontend/lib/client/http/request.ts`](../http/request.ts.md)

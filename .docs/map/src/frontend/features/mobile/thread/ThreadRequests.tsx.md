@@ -25,6 +25,7 @@ Facts:
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
+- [`src/frontend/features/threads/PasskeyApproval.tsx`](../../threads/PasskeyApproval.tsx.md)
 - [`src/frontend/features/threads/useThread.ts`](../../threads/useThread.ts.md)
 - [`src/frontend/features/threads/useThreadSecrets.ts`](../../threads/useThreadSecrets.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../../hooks/useAsyncAction.ts.md)
@@ -40,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadRequests`](#interface-ThreadRequests) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadRequests.tsx:120-148` |
+| [`ThreadRequests`](#interface-ThreadRequests) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadRequests.tsx:130-159` |
 
 <a id="interface-ThreadRequests"></a>
 
-**`ThreadRequests`** · `src/frontend/features/mobile/thread/ThreadRequests.tsx:120-148` · function · ×1 files · ×1 uses
+**`ThreadRequests`** · `src/frontend/features/mobile/thread/ThreadRequests.tsx:130-159` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadRequests({ threadId }: { threadId: string })

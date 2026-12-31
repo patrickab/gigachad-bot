@@ -20,6 +20,7 @@ The user runs the app on several hosts of one private network. This package exch
 | [`pyproject.toml`](machine_sync/pyproject.toml.md)         | Manifest of the machine-sync package: declares the libraries its modules need in the Python workspace. |
 | [`settings_sync.py`](machine_sync/settings_sync.py.md)     | Keeps a user's settings, model choices and system prompts the same on every host. |
 | [`usage_sync.py`](machine_sync/usage_sync.py.md)           | Copies the other hosts' token usage records, so the usage dashboard counts all of the user's machines. |
+| [`vault_access.py`](machine_sync/vault_access.py.md)       | Which secrets and passkeys of the owner's password managers agents may use, the same on every host. |
 
 ## Imports from
 

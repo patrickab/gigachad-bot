@@ -147,7 +147,7 @@ def test_a_secret_request_for_an_unknown_thread_is_404(alice):
     assert response.status_code == 404
 
 
-def test_names_lists_the_allow_list_sorted(allow_list):
+def test_names_lists_the_allow_list_sorted(pool, allow_list):
     response = _internal_client().get("/api/internal/tools/secrets/names", headers=AUTHORIZED)
 
     assert response.json() == {"names": ["BROKEN", "LITERAL", "REFERENCED"]}

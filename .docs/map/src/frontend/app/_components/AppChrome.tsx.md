@@ -50,11 +50,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppChrome`](#interface-AppChrome) | function | ×1 | ×2 |  | `src/frontend/app/_components/AppChrome.tsx:32-78` |
+| [`AppChrome`](#interface-AppChrome) | function | ×1 | ×2 |  | `src/frontend/app/_components/AppChrome.tsx:32-81` |
 
 <a id="interface-AppChrome"></a>
 
-**`AppChrome`** · `src/frontend/app/_components/AppChrome.tsx:32-78` · function · ×1 files · ×2 uses
+**`AppChrome`** · `src/frontend/app/_components/AppChrome.tsx:32-81` · function · ×1 files · ×2 uses
 
 ```tsx
 export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewChat, onOpenItem, reveal, children }: AppChromeProps)

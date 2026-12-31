@@ -1,9 +1,9 @@
 // The open secret requests of one agent thread, kept current while mounted, and their answers, which are only passed on.
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
-  answerThreadSecret, declineThreadSecret, fetchThreadSecrets, liveThread, observeThreadSocket,
+  answerThreadSecret, approveThreadPasskey, declineThreadSecret, fetchThreadSecrets, liveThread, observeThreadSocket,
 } from "@/lib/client"
-import type { OpenSecretRequest, ThreadId } from "@/lib/domain/threads"
+import type { OpenSecretRequest, PasskeyApprovalAnswer, ThreadId } from "@/lib/domain/threads"
 import { describeError } from "@/lib/utils"
 
 export interface ThreadSecrets {
@@ -12,6 +12,7 @@ export interface ThreadSecrets {
   error: string | null
   /** Answer with a `bw://` or `op://` reference or a literal value; rejects with the reason when it is refused. */
   answer: (requestId: string, answer: string) => Promise<void>
+  approve: (requestId: string, approval: PasskeyApprovalAnswer) => Promise<void>
   decline: (requestId: string) => Promise<void>
 }
 
@@ -58,6 +59,11 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
     reread()
   }, [threadId, reread])
 
+  const approve = useCallback(async (requestId: string, approval: PasskeyApprovalAnswer) => {
+    await approveThreadPasskey(threadId, requestId, approval)
+    reread()
+  }, [threadId, reread])
+
   const decline = useCallback(async (requestId: string) => {
     await declineThreadSecret(threadId, requestId)
     reread()
@@ -68,6 +74,7 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
     requests: isCurrentThread ? read.requests : [],
     error: isCurrentThread ? read.error : null,
     answer,
+    approve,
     decline,
   }
 }

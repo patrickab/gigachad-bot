@@ -2,6 +2,24 @@
 
 # 2026-12-31
 
+## feat(secrets): let agents sign in with approved passkeys
+
+*Interactive session*
+
+- Agents can create passkeys of their own and sign in to websites with them
+- You approve on a card, on desktop and phone: **Once**, **Always for this site** or **Decline**
+- **Settings > Passkeys and secrets** shows and changes what agents may use without asking
+- Sites and access rules sync across your gigachad hosts, the keys stay in Bitwarden or 1Password
+- Each host needs its own vault login before agents can use passkeys there
+
+<details><summary>What changed</summary>
+
+- New agent tools `use_passkey` and `create_passkey`: the key is in the browser only while the button is pressed
+- New table `vault_access`, synced between hosts, the newest change wins
+- Secrets allowed in the settings work beside `~/.config/gigachad/secrets.env`
+
+</details>
+
 ## fix(pi): show a session's news first, a factory only where there is one
 
 *Interactive session*

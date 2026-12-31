@@ -57,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | Takes only stable callbacks and stores the chat stream never touches, so streamed tokens do not re-render navigation | `src/frontend/app/_components/AppSidebar.tsx:41-85` |
+| [`AppSidebar`](#interface-AppSidebar) | constant | ×1 | ×1 | Takes only stable callbacks and stores the chat stream never touches, so streamed tokens do not re-render navigation | `src/frontend/app/_components/AppSidebar.tsx:42-86` |
 
 <a id="interface-AppSidebar"></a>
 
-**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:41-85` · constant · ×1 files · ×1 uses
+**`AppSidebar`** · `src/frontend/app/_components/AppSidebar.tsx:42-86` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const AppSidebar

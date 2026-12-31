@@ -74,6 +74,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`threads.py`](routes/threads.py.md)                   | The web app's API for agent threads: create, list, send to, fork and delete them, and follow them over sockets. |
 | [`tool_server.py`](routes/tool_server.py.md)           | Internal API giving genai-host what only the backend has: secrets, widgets, plugins, schedules, merging, logins. |
 | [`upstream.py`](routes/upstream.py.md)                 | Turns failures of previews and of services the backend uses into HTTP errors, for routes that let them escape. |
+| [`vault_access.py`](routes/vault_access.py.md)         | `/api/vault-access`: which secrets and passkeys of the owner's password managers agents may use. Host access only. |
 | [`workbench.py`](routes/workbench.py.md)               | HTTP routes of the workbench: open LaTeX, Markdown and PDF files, create the first two, each with its own agent chats. |
 
 ## Imports from

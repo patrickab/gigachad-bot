@@ -29,14 +29,15 @@ Facts:
 ## Imported by
 
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
+- [`src/backend/routes/vault_access.py`](../../backend/routes/vault_access.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AllowListRefused`](#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/threads/secret_allow_list.py:20-21` |
-| [`SecretNameUnknown`](#interface-SecretNameUnknown) | class | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:24-25` |
-| [`NAME_PATTERN`](#interface-NAME_PATTERN) | constant | ×0 | ×0 |  | `src/lib/threads/secret_allow_list.py:15` |
+| [`NAME_PATTERN`](#interface-NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:15` |
+| [`SecretNameUnknown`](#interface-SecretNameUnknown) | class | ×1 | ×2 |  | `src/lib/threads/secret_allow_list.py:24-25` |
 | [`REFERENCE_PREFIXES`](#interface-REFERENCE_PREFIXES) | constant | ×0 | ×0 |  | `src/lib/threads/secret_allow_list.py:16` |
 | [`SHARED_MODE_BITS`](#interface-SHARED_MODE_BITS) | constant | ×0 | ×0 |  | `src/lib/threads/secret_allow_list.py:17` |
 | [`allow_list_path`](#interface-allow_list_path) | function | ×0 | ×0 |  | `src/lib/threads/secret_allow_list.py:28-30` |
@@ -54,20 +55,20 @@ class AllowListRefused(ValueError)
 
 The allow-list file is shared with group or others, or holds a malformed line or a repeated name.
 
-<a id="interface-SecretNameUnknown"></a>
-
-**`SecretNameUnknown`** · `src/lib/threads/secret_allow_list.py:24-25` · class · ×1 files · ×1 uses
-
-```python
-class SecretNameUnknown(LookupError)
-```
-
 <a id="interface-NAME_PATTERN"></a>
 
-**`NAME_PATTERN`** · `src/lib/threads/secret_allow_list.py:15` · constant · ×0 files · ×0 uses
+**`NAME_PATTERN`** · `src/lib/threads/secret_allow_list.py:15` · constant · ×1 files · ×1 uses
 
 ```python
 NAME_PATTERN
+```
+
+<a id="interface-SecretNameUnknown"></a>
+
+**`SecretNameUnknown`** · `src/lib/threads/secret_allow_list.py:24-25` · class · ×1 files · ×2 uses
+
+```python
+class SecretNameUnknown(LookupError)
 ```
 
 <a id="interface-REFERENCE_PREFIXES"></a>

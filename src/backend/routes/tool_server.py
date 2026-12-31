@@ -12,10 +12,11 @@ from typing import Annotated, Any, Literal
 import uuid
 
 from fastapi import APIRouter, Body, Depends, Header, HTTPException, Response
+from psycopg_pool import ConnectionPool
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
-from backend.routes.deps import Configs, Logs, Secrets, ToolStatus, UiParts, get_sandbox_runner
+from backend.routes.deps import Configs, Logs, Secrets, ToolStatus, UiParts, get_pool, get_sandbox_runner
 from backend.routes.scheduled_tasks import REFUSALS as TASK_REFUSALS
 from config import is_production
 from lib.assistant import plot_image, plots
@@ -30,14 +31,14 @@ from lib.foundation.git import main_checkout, repository_top
 from lib.foundation.upstream import ContractModel
 from lib.host_programs import plugin_service, plugins
 from lib.host_programs.plugins import Plugin, PluginFailed, PluginNotFound
-from lib.machine_sync import claude_accounts, claude_api_keys
+from lib.machine_sync import claude_accounts, claude_api_keys, vault_access
 from lib.machine_sync.claude_accounts import AccountRefused
 from lib.machine_sync.login_sync import LoginsUnreadable
 from lib.machine_sync.machines import MachinesFileInvalid, NoRunner, Runner, RunnerRequest, request_runner
 from lib.model_access import genai_host
 from lib.previews import workspace_preview
 from lib.storage.postgres_pool import get_postgres_pool
-from lib.threads import child_sessions, engine, secret_allow_list, thread_owners, thread_workspaces
+from lib.threads import child_sessions, engine, passkeys, secret_allow_list, thread_owners, thread_workspaces
 from lib.threads.child_sessions import ChildRefused, ChildSession
 from lib.threads.scheduled_tasks import (
     PROMPT_MAX_LENGTH,
@@ -57,6 +58,7 @@ from lib.threads.thread_secrets import (
     SecretHandleUnusable,
     SecretReferenceRefused,
     SecretRequestNotFound,
+    fetch_reference,
 )
 from lib.threads.thread_tool_status import NoticeLevel, ToolNotice
 from lib.threads.thread_ui_parts import UiPart
@@ -72,6 +74,7 @@ from lib.threads.thread_workspaces import (
 from lib.threads.workspace_follow_up_store import FollowUpPending
 from lib.threads.workspace_reviews import DisputeUndecided, FixReport, NoReviewToAnswer
 
+Pool = Annotated[ConnectionPool, Depends(get_pool)]
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
 UNAUTHORIZED = "genai-host's bearer token is required"
 WORKSPACE_REFUSALS = (
@@ -358,13 +361,15 @@ async def post_thread_config(thread_id: str, body: ThreadConfig, configs: Config
 
 
 @router.get("/secrets/names")
-async def get_secret_names() -> SecretNames:
+async def get_secret_names(pool: Pool) -> SecretNames:
     with http_errors((AllowListRefused, 422, None)):
-        return SecretNames(names=await asyncio.to_thread(secret_allow_list.allowed_names))
+        in_file = await asyncio.to_thread(secret_allow_list.allowed_names)
+    in_settings = await asyncio.to_thread(vault_access.secret_references, pool)
+    return SecretNames(names=sorted({*in_file, *in_settings}))
 
 
 @router.post("/secrets/resolve")
-async def post_resolve(body: ResolveByName | ResolveByHandle, secrets: Secrets) -> ResolvedSecret:
+async def post_resolve(body: ResolveByName | ResolveByHandle, secrets: Secrets, pool: Pool) -> ResolvedSecret:
     """The value of a secret on the owner's allow list, or of the thread's answered request."""
     with http_errors(
         (SecretNameUnknown, 404, None),
@@ -374,10 +379,84 @@ async def post_resolve(body: ResolveByName | ResolveByHandle, secrets: Secrets) 
         (AllowListRefused, 422, None),
     ):
         if isinstance(body, ResolveByName):
-            value = await asyncio.to_thread(secret_allow_list.resolve, body.name)
+            value = await asyncio.to_thread(_allowed_secret, pool, body.name)
         else:
             value = await asyncio.to_thread(secrets.resolve, body.thread_id, body.handle)
     return ResolvedSecret(value=value)
+
+
+def _allowed_secret(pool: ConnectionPool, name: str) -> str:
+    """The value of *name*; this host's file wins over the settings every host shares."""
+    if name in secret_allow_list.allowed_names():
+        return secret_allow_list.resolve(name)
+    references = vault_access.secret_references(pool)
+    if name not in references:
+        raise SecretNameUnknown(f"{name!r} is not on the secret allow list")
+    return fetch_reference(references[name])
+
+
+class PasskeyRequestBody(ContractModel):
+    thread_id: str
+    host: str
+    """Of the page that asks for the passkey, as genai-host read it from the browser."""
+    purpose: str
+    timeout_seconds: float = Field(default=DEFAULT_REQUEST_TIMEOUT_SECONDS, gt=0, le=MAX_REQUEST_TIMEOUT_SECONDS)
+
+
+class PasskeyAnswer(ContractModel):
+    state: OutcomeState
+    passkey: passkeys.Passkey | None = None
+
+
+class NewPasskeyBody(ContractModel):
+    thread_id: str
+    handle: str
+    passkey: passkeys.Passkey
+
+
+@router.post("/secrets/passkeys/use", response_model_exclude_none=True)
+async def post_use_passkey(body: PasskeyRequestBody, secrets: Secrets, pool: Pool) -> PasskeyAnswer:
+    """The passkey for a page on `host`, once the user approved unless they always allow it; 404 without one."""
+    entry = await asyncio.to_thread(vault_access.passkey_for_host, pool, body.host)
+    if entry is None:
+        raise HTTPException(status_code=404, detail=f"Agents have no passkey for {body.host}")
+    reference = entry.reference
+    if not entry.is_always_allowed:
+        with http_errors((ThreadNotOwned, 404, "Thread not found")):
+            outcome = await secrets.request(body.thread_id, body.host, body.purpose, body.timeout_seconds, "use_passkey")
+        if outcome.state != "answered":
+            return PasskeyAnswer(state=outcome.state)
+        # The passkey may have been replaced while the request was open
+        approval = await asyncio.to_thread(secrets.approval, body.thread_id, outcome.request_id)
+        reference = approval.reference or reference
+    with http_errors((SecretReferenceRefused, 422, None)):
+        return PasskeyAnswer(state="answered", passkey=await asyncio.to_thread(passkeys.fetch, reference))
+
+
+@router.post("/secrets/passkeys/request", response_model_exclude_none=True)
+async def post_request_passkey(body: PasskeyRequestBody, secrets: Secrets) -> SecretRequestAnswer:
+    """Ask the user whether the agent may register a passkey of its own with the page's site."""
+    with http_errors((ThreadNotOwned, 404, "Thread not found")):
+        outcome = await secrets.request(body.thread_id, body.host, body.purpose, body.timeout_seconds, "create_passkey")
+    handle = outcome.request_id if outcome.state == "answered" else None
+    return SecretRequestAnswer(state=outcome.state, handle=handle)
+
+
+@router.post("/secrets/passkeys/store", status_code=204)
+def post_new_passkey(body: NewPasskeyBody, secrets: Secrets, pool: Pool) -> None:
+    """Store a registered passkey in the vault the user chose and let agents use it as they approved."""
+    with http_errors((SecretRequestNotFound, 404, None), (SecretReferenceRefused, 422, None)):
+        approval = secrets.approval(body.thread_id, body.handle)
+        site = body.passkey.rp_id
+        is_approved_site = approval.name == site or approval.name.endswith(f".{site}")
+        if approval.kind != "create_passkey" or approval.reference is None or not is_approved_site:
+            raise SecretRequestNotFound(f"The user approved no new passkey for {site}")
+        vault: passkeys.Vault = "bitwarden" if approval.reference == "bitwarden" else "onePassword"
+        reference = passkeys.store(vault, body.passkey)
+    entry = vault_access.VaultEntry(
+        kind="passkey", name=site, reference=reference, is_always_allowed=approval.is_always_allowed
+    )
+    vault_access.save(pool, entry)
 
 
 class PluginAction(ContractModel):

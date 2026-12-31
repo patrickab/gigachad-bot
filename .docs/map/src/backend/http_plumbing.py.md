@@ -76,6 +76,7 @@ Facts:
 - [`src/backend/routes/thread_workspace.py`](routes/thread_workspace.py.md)
 - [`src/backend/routes/threads.py`](routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](routes/tool_server.py.md)
+- [`src/backend/routes/vault_access.py`](routes/vault_access.py.md)
 - [`src/backend/routes/workbench.py`](routes/workbench.py.md)
 - [`src/backend/server.py`](server.py.md)
 - [`src/backend/ui.py`](ui.py.md)
@@ -84,8 +85,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`http_errors`](#interface-http_errors) | function | ×28 | ×157 | Turn an exception into the `HTTPException` of the first rule that names it; others pass through. | `src/backend/http_plumbing.py:33-41` |
-| [`UnquotedRoute`](#interface-UnquotedRoute) | class | ×4 | ×4 | Refuses a malformed request without FastAPI's echo of what was sent. | `src/backend/http_plumbing.py:44-59` |
+| [`http_errors`](#interface-http_errors) | function | ×29 | ×163 | Turn an exception into the `HTTPException` of the first rule that names it; others pass through. | `src/backend/http_plumbing.py:33-41` |
+| [`UnquotedRoute`](#interface-UnquotedRoute) | class | ×5 | ×5 | Refuses a malformed request without FastAPI's echo of what was sent. | `src/backend/http_plumbing.py:44-59` |
 | [`content_policy`](#interface-content_policy) | function | ×3 | ×5 | Headers that keep a user's file from running script on the API's origin. | `src/backend/http_plumbing.py:149-152` |
 | [`live_stream`](#interface-live_stream) | function | ×2 | ×2 | Serve long-lived SSE events, pinging idle connections so proxies keep them open. | `src/backend/http_plumbing.py:117-119` |
 | [`stream_completion`](#interface-stream_completion) | function | ×2 | ×2 | Stream a completion: `token` events with raw text, one `usage` event, then `done` or `error`. | `src/backend/http_plumbing.py:95-103` |
@@ -101,7 +102,7 @@ Facts:
 
 <a id="interface-http_errors"></a>
 
-**`http_errors`** · `src/backend/http_plumbing.py:33-41` · function · ×28 files · ×157 uses
+**`http_errors`** · `src/backend/http_plumbing.py:33-41` · function · ×29 files · ×163 uses
 
 ```python
 def http_errors(*rules: Rule) -> Iterator[None]
@@ -111,7 +112,7 @@ Turn an exception into the `HTTPException` of the first rule that names it; othe
 
 <a id="interface-UnquotedRoute"></a>
 
-**`UnquotedRoute`** · `src/backend/http_plumbing.py:44-59` · class · ×4 files · ×4 uses
+**`UnquotedRoute`** · `src/backend/http_plumbing.py:44-59` · class · ×5 files · ×5 uses
 
 ```python
 class UnquotedRoute(APIRoute)

@@ -59,7 +59,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ThreadOwners`](#interface-ThreadOwners) | class | ×13 | ×31 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
-| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×12 | ×18 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
+| [`ThreadNotOwned`](#interface-ThreadNotOwned) | class | ×12 | ×20 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`SparePlace`](#interface-SparePlace) | class | ×2 | ×6 | What a spare thread was started for, in the order of its columns; '' stands for no branch or agent. | `src/lib/threads/thread_owners.py:68-75` |
 | [`announce_change`](#interface-announce_change) | function | ×2 | ×6 | Tell every worker that the thread's entry in the lists changed, once *connection*'s transaction commits. | `src/lib/threads/thread_owners.py:78-80` |
 | [`created_thread_ids`](#interface-created_thread_ids) | function | ×1 | ×1 | The threads the backends of this host created; `OSError` when their file exists but cannot be read. | `src/lib/threads/thread_owners.py:45-50` |
@@ -83,7 +83,7 @@ The threads one user owns.
 
 <a id="interface-ThreadNotOwned"></a>
 
-**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×12 files · ×18 uses
+**`ThreadNotOwned`** · `src/lib/threads/thread_owners.py:64-65` · class · ×12 files · ×20 uses
 
 ```python
 class ThreadNotOwned(LookupError)

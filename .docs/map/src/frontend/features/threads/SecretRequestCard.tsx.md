@@ -25,6 +25,7 @@ Facts:
 - [`src/frontend/components/ui/ElevatedContainer.tsx`](../../components/ui/ElevatedContainer.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
+- [`src/frontend/features/threads/PasskeyApproval.tsx`](PasskeyApproval.tsx.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -36,16 +37,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SecretRequestCard`](#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:14-72` |
+| [`SecretRequestCard`](#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:16-89` |
 
 <a id="interface-SecretRequestCard"></a>
 
-**`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:14-72` · function · ×1 files · ×1 uses
+**`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:16-89` · function · ×1 files · ×1 uses
 
 ```tsx
-export function SecretRequestCard({ request, onAnswer, onDecline }: {
+export function SecretRequestCard({ request, onAnswer, onApprove, onDecline }: {
   request: OpenSecretRequest
   onAnswer: (answer: string) => Promise<void>
+  onApprove: (approval: PasskeyApprovalAnswer) => Promise<void>
   onDecline: () => Promise<void>
 })
 ```

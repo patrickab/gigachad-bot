@@ -31,6 +31,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | ----------------------------------------------------------- | --- |
 | [`BulletLine.tsx`](threads/BulletLine.tsx.md)               | One line of what waits for the user: its bullet unfolds the details where it has any. |
 | [`DecisionCard.tsx`](threads/DecisionCard.tsx.md)           | What a session's agent left to the user, one line each: pressing a line shows its answers, its bullet unfolds the… |
+| [`PasskeyApproval.tsx`](threads/PasskeyApproval.tsx.md)     | What the user answers when an agent wants to use the passkey of a site or to register one of its own there. |
 | [`PendingMessages.tsx`](threads/PendingMessages.tsx.md)     | The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now. |
 | [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md) | The card in which a user answers or declines an agent's request for a secret such as a password or token. |
 | [`SessionHistory.tsx`](threads/SessionHistory.tsx.md)       | A session's reports as the user reads them: the news one line each, and what they have seen as short lists by topic… |
@@ -117,7 +118,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`useThreadCapabilities`](threads/useThread.ts.md#interface-useThreadCapabilities) | function | ×2 | ×2 | What the thread's harness can do, empty until known. Features gate on it, never on a harness name. | `src/frontend/features/threads/useThread.ts:112-119` |
 | [`useThreadConfiguration`](threads/useThread.ts.md#interface-useThreadConfiguration) | function | ×2 | ×2 | The thread's configuration, not kept live: read on mount and by `readAgain`, undefined until read. | `src/frontend/features/threads/useThread.ts:14-17` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:237-245` |
-| [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:18-73` |
+| [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:19-80` |
 | [`useThreadSessionStatus`](threads/threadSessions.ts.md#interface-useThreadSessionStatus) | function | ×2 | ×2 | The status of thread `threadId`, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:25-30` |
 | [`useWholeTranscript`](threads/useThread.ts.md#interface-useWholeTranscript) | function | ×2 | ×2 | Load the rest of the transcript in the background while `isShown`; answers whether some of it is still missing. | `src/frontend/features/threads/useThread.ts:97-101` |
 | [`withoutAnswer`](threads/decisionAnswers.ts.md#interface-withoutAnswer) | function | ×2 | ×2 | `draft` without its lines that answer `decision`; unchanged when it has none. | `src/frontend/features/threads/decisionAnswers.ts:30-34` |
@@ -129,7 +130,8 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`GateProgress`](threads/WorkspaceProgress.tsx.md#interface-GateProgress) | type | ×1 | ×1 |  | `src/frontend/features/threads/WorkspaceProgress.tsx:8` |
 | [`Handled`](threads/sessionHistory.ts.md#interface-Handled) | interface | ×1 | ×3 | What the user has seen and answered of a log, newest first. | `src/frontend/features/threads/sessionHistory.ts:5-8` |
 | [`HandledItems`](threads/SessionHistory.tsx.md#interface-HandledItems) | function | ×1 | ×1 | Reports and answered decisions, folded behind their count. Nothing without any. | `src/frontend/features/threads/SessionHistory.tsx:43-52` |
-| [`SecretRequestCard`](threads/SecretRequestCard.tsx.md#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:14-72` |
+| [`PasskeyApproval`](threads/PasskeyApproval.tsx.md#interface-PasskeyApproval) | function | ×1 | ×1 |  | `src/frontend/features/threads/PasskeyApproval.tsx:19-47` |
+| [`SecretRequestCard`](threads/SecretRequestCard.tsx.md#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:16-89` |
 | [`SessionStatusMark`](threads/threadSessions.ts.md#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot. | `src/frontend/features/threads/threadSessions.ts:39-45` |
 | [`SkillBlock`](threads/skillText.ts.md#interface-SkillBlock) | interface | ×1 | ×1 |  | `src/frontend/features/threads/skillText.ts:3-8` |
 | [`ThreadActions`](threads/useThread.ts.md#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:19-32` |
@@ -142,11 +144,13 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`heldSupervisedWork`](threads/useSupervisedWork.ts.md#interface-heldSupervisedWork) | function | ×1 | ×1 | Finds a session's factory work in the last answer read; reads nothing itself. | `src/frontend/features/threads/useSupervisedWork.ts:35-37` |
 | [`historyOf`](threads/sessionHistory.ts.md#interface-historyOf) | function | ×1 | ×1 | The topics with anything the user has seen since the landing at `landedAt`, the last reported on first; what has no… | `src/frontend/features/threads/sessionHistory.ts:36-45` |
 | [`isAnswerTo`](threads/decisionAnswers.ts.md#interface-isAnswerTo) | constant | ×1 | ×1 | Whether `text` answers `decision`, whatever the choice. | `src/frontend/features/threads/decisionAnswers.ts:23` |
+| [`isPasskeyRequest`](threads/PasskeyApproval.tsx.md#interface-isPasskeyRequest) | constant | ×1 | ×1 |  | `src/frontend/features/threads/PasskeyApproval.tsx:14` |
 | [`isSessionInside`](threads/sessionCheckouts.ts.md#interface-isSessionInside) | function | ×1 | ×1 | Whether the checkout of `row`, or its cwd without one, lies inside `directory`. | `src/frontend/features/threads/sessionCheckouts.ts:64-66` |
 | [`isWaiting`](threads/sessionHistory.ts.md#interface-isWaiting) | constant | ×1 | ×1 | Whether the session has news or an open decision for the user. | `src/frontend/features/threads/sessionHistory.ts:23` |
 | [`mergeFailure`](threads/mergeSteps.ts.md#interface-mergeFailure) | function | ×1 | ×1 | Why the workspace's merge stands still until the user acts, null while nothing failed or the agent is on it. | `src/frontend/features/threads/mergeSteps.ts:96-103` |
 | [`offeredActions`](threads/threadWorkspace.ts.md#interface-offeredActions) | function | ×1 | ×2 | The actions the factory accepts now. | `src/frontend/features/threads/threadWorkspace.ts:122-127` |
 | [`overallShare`](threads/WorkspaceProgress.tsx.md#interface-overallShare) | function | ×1 | ×1 | The share done of all gates, 0 to 1. Each weighs its usual time, or all the same while one is unknown. | `src/frontend/features/threads/WorkspaceProgress.tsx:41-47` |
+| [`passkeyRequestTitle`](threads/PasskeyApproval.tsx.md#interface-passkeyRequestTitle) | constant | ×1 | ×1 |  | `src/frontend/features/threads/PasskeyApproval.tsx:16-17` |
 | [`piSessionWorktree`](threads/sessionCheckouts.ts.md#interface-piSessionWorktree) | function | ×1 | ×1 | The worktree a session ran in, null in the checkout itself and in a numbered worktree of the factory. | `src/frontend/features/threads/sessionCheckouts.ts:44-47` |
 | [`piSessionsInside`](threads/sessionCheckouts.ts.md#interface-piSessionsInside) | function | ×1 | ×1 |  | `src/frontend/features/threads/sessionCheckouts.ts:68-70` |
 | [`renderHarnessItem`](threads/renderers.ts.md#interface-renderHarnessItem) | function | ×1 | ×1 | `item` as its renderer draws it, `fallback()` without one. | `src/frontend/features/threads/renderers.ts:31-34` |
@@ -435,7 +439,7 @@ export function useThreadFollowUps(threadId: string): HeldFollowUps
 
 The thread's held follow-ups, shared by every view of the thread.
 
-**`useThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:18-73` · function · ×2 files · ×2 uses
+**`useThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:19-80` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadSecrets(threadId: ThreadId): ThreadSecrets
@@ -523,12 +527,26 @@ export function HandledItems({ handled: { reports, decisions } }: { handled: Han
 
 Reports and answered decisions, folded behind their count. Nothing without any.
 
-**`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:14-72` · function · ×1 files · ×1 uses
+**`PasskeyApproval`** · `src/frontend/features/threads/PasskeyApproval.tsx:19-47` · function · ×1 files · ×1 uses
 
 ```tsx
-export function SecretRequestCard({ request, onAnswer, onDecline }: {
+export function PasskeyApproval({ request, isBusy, onApprove, onDecline, primaryClassName, quietClassName }: {
+  request: OpenSecretRequest
+  isBusy: boolean
+  onApprove: (approval: PasskeyApprovalAnswer) => void
+  onDecline: () => void
+  primaryClassName: string
+  quietClassName: string
+})
+```
+
+**`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:16-89` · function · ×1 files · ×1 uses
+
+```tsx
+export function SecretRequestCard({ request, onAnswer, onApprove, onDecline }: {
   request: OpenSecretRequest
   onAnswer: (answer: string) => Promise<void>
+  onApprove: (approval: PasskeyApprovalAnswer) => Promise<void>
   onDecline: () => Promise<void>
 })
 ```
@@ -623,6 +641,12 @@ export const isAnswerTo
 
 Whether `text` answers `decision`, whatever the choice.
 
+**`isPasskeyRequest`** · `src/frontend/features/threads/PasskeyApproval.tsx:14` · constant · ×1 files · ×1 uses
+
+```tsx
+export const isPasskeyRequest
+```
+
 **`isSessionInside`** · `src/frontend/features/threads/sessionCheckouts.ts:64-66` · function · ×1 files · ×1 uses
 
 ```ts
@@ -662,6 +686,12 @@ export function overallShare(progress: GateProgress, now: number): number
 ```
 
 The share done of all gates, 0 to 1. Each weighs its usual time, or all the same while one is unknown.
+
+**`passkeyRequestTitle`** · `src/frontend/features/threads/PasskeyApproval.tsx:16-17` · constant · ×1 files · ×1 uses
+
+```tsx
+export const passkeyRequestTitle
+```
 
 **`piSessionWorktree`** · `src/frontend/features/threads/sessionCheckouts.ts:44-47` · function · ×1 files · ×1 uses
 
