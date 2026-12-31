@@ -33,11 +33,11 @@ The open decisions of a session, on its overview and in its log. A picked answer
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OpenDecisions`](#interface-OpenDecisions) | function | ×2 | ×2 | What waits for the user's answer, nothing without any. | `src/frontend/features/pi/session-page/OpenDecisions.tsx:29-43` |
+| [`OpenDecisions`](#interface-OpenDecisions) | function | ×2 | ×2 | What waits for the user's answer, nothing without any. | `src/frontend/features/pi/session-page/OpenDecisions.tsx:31-45` |
 
 <a id="interface-OpenDecisions"></a>
 
-**`OpenDecisions`** · `src/frontend/features/pi/session-page/OpenDecisions.tsx:29-43` · function · ×2 files · ×2 uses
+**`OpenDecisions`** · `src/frontend/features/pi/session-page/OpenDecisions.tsx:31-45` · function · ×2 files · ×2 uses
 
 ```tsx
 export function OpenDecisions({ threadId, brainstormRef, log, className }: { threadId: string; brainstormRef: BrainstormRef; log: SessionLog; className?: string })

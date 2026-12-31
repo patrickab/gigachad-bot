@@ -18,10 +18,12 @@ import { itemPath } from "../factory/factoryPaths"
 import { factoryItemView } from "../factory/snapFactoryView"
 import { answerChip, stagedAnswer } from "./sessionLog"
 
+interface TitledRecord { id: string; title?: string; plan_name?: string }
+
 /** A plan has a name where the other records have a title. */
 const titleOf = (brainstorm: Brainstorm | null, id: string): string | undefined => {
-  const items: { id: string; title?: string; plan_name?: string }[] = Object.values(brainstorm?.logs ?? {}).flatMap(({ items }) => items)
-  const record = items.find((item) => item.id === id)
+  const logs: { items: TitledRecord[] }[] = Object.values(brainstorm?.logs ?? {})
+  const record = logs.flatMap(({ items }) => items).find((item) => item.id === id)
   return record?.title ?? record?.plan_name
 }
 

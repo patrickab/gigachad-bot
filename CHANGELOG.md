@@ -2,6 +2,18 @@
 
 # 2026-12-31
 
+## fix(ui): build the open decisions after an incremental type check
+
+*Interactive session*
+
+- Production's UI builds again, so the repo map, the factory's plan graph and analytics and the new file trees can arrive there
+
+<details><summary>What changed</summary>
+
+- The list of open decisions states the type of its records explicitly: TypeScript 5.9 misread it when a build reused the type check results of the previous one
+
+</details>
+
 ## feat(ui): repo map and plan graph open inside the app's own layout
 
 *Interactive session*
