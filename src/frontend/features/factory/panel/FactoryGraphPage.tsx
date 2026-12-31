@@ -1,4 +1,4 @@
-// The graph of a repository's plans with the links between them, opened from the factory overview's head.
+// The graph of a repository's plans with the links between them.
 // - A press on a card lights what it is linked to and shows its brief beside the graph; its agent is one press further, on that page
 // - Local shows the plans of the page's sessions; sessions without a plan see all
 "use client"

@@ -31,6 +31,7 @@ Facts:
 - [`src/frontend/app/_components/AppChrome.tsx`](../app/_components/AppChrome.tsx.md)
 - [`src/frontend/app/_components/AppShell.tsx`](../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/FloatViewButton.tsx`](../app/_components/FloatViewButton.tsx.md)
+- [`src/frontend/app/_components/TabContent.tsx`](../app/_components/TabContent.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
 - [`src/frontend/components/content/AssistantChat.tsx`](../components/content/AssistantChat.tsx.md)
@@ -49,6 +50,7 @@ Facts:
 - [`src/frontend/components/diagram/PictureHost.tsx`](../components/diagram/PictureHost.tsx.md)
 - [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
 - [`src/frontend/components/ui/BoardColumn.tsx`](../components/ui/BoardColumn.tsx.md)
+- [`src/frontend/components/ui/CenterCard.tsx`](../components/ui/CenterCard.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Composer.tsx`](../components/ui/Composer.tsx.md)
 - [`src/frontend/components/ui/ComposerMicButton.tsx`](../components/ui/ComposerMicButton.tsx.md)
@@ -335,7 +337,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×166 | ×470 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×168 | ×472 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×75 | ×100 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×48 | ×66 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×18 | ×18 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
@@ -354,7 +356,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×166 files · ×470 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×168 files · ×472 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

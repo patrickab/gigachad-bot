@@ -15,6 +15,8 @@
   --gc-dark-paper: oklch(var(--gc-dark-level-low) 0.006 70);
   --gc-dark-surface: oklch(calc(var(--gc-dark-level-low) + (var(--gc-dark-level-high) - var(--gc-dark-level-low)) * var(--gc-dark-level-split)) 0.007 70);
   --gc-dark-surface-elevated: oklch(var(--gc-dark-level-high) 0.008 70);
+  /* Code blocks: in dark mode a step above every surface and warmer, in light mode, where white is the ceiling, the paper */
+  --gc-dark-code-surface: oklch(calc(var(--gc-dark-level-high) + 3%) 0.012 70);
   /* Red, reserved for destructive actions */
   --gc-dark-danger: oklch(68% 0.20 25);
   /* Yellow, a caution short of danger (e.g. a filling context window) */
@@ -55,6 +57,7 @@
   --gc-light-paper: oklch(94.8% 0.008 85);
   --gc-light-surface: oklch(97.6% 0.005 85);
   --gc-light-surface-elevated: oklch(100% 0 85);
+  --gc-light-code-surface: var(--gc-light-paper);
   --gc-light-danger: oklch(52% 0.22 25);
   --gc-light-warning: oklch(56% 0.14 80);
   --gc-light-working: oklch(50% 0.15 250);

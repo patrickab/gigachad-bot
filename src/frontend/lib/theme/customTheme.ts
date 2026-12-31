@@ -159,6 +159,11 @@ function surfacesOf(theme: CustomTheme, mode: ThemeName): Surfaces {
   return [level(low, surfaceChroma[0]), level(low + (high - low) * split, surfaceChroma[1]), level(high, surfaceChroma[2])]
 }
 
+/** Behind code blocks: in dark mode a step above every surface, in light mode the lowest one. Code reads worst here. */
+function codeSurfaceOf([paper, , [lightness, chroma, hue]]: Surfaces, mode: ThemeName): Oklch {
+  return mode === "dark" ? inGamut(lightness + CODE_SURFACE_STEP.lightness, chroma + CODE_SURFACE_STEP.chroma, hue) : paper
+}
+
 /** The contrast each role reaches on every surface; roles fainter on purpose keep that of the app's own look. */
 const FLOORS = Object.fromEntries((["dark", "light"] as const).map((mode) => {
   const surfaces = surfacesOf(DEFAULT_THEME, mode)
@@ -176,6 +181,8 @@ const FLOORS = Object.fromEntries((["dark", "light"] as const).map((mode) => {
 const QUIET_CODE = 2.6
 /** About the most vivid color of the code scheme. */
 const VIVID_CODE_CHROMA = 0.2
+/** What the dark code surface adds to the highest surface: lightness in percent, and chroma. */
+const CODE_SURFACE_STEP = { lightness: 3, chroma: 0.004 }
 const CODE_HUES = Array.from({ length: 24 }, (_, index) => index * 15)
 
 export interface Accent {
@@ -189,6 +196,7 @@ export interface Accent {
 
 export interface ThemeColors {
   surfaces: Surfaces
+  codeSurface: Oklch
   roles: Record<FittedRole, Oklch>
   /** Null without an accent. */
   accent: Accent | null
@@ -215,6 +223,7 @@ export function themeColors(theme: CustomTheme, mode: ThemeName): ThemeColors {
   const fitted = (role: FittedRole, hue: number) => fit([roles[role][0], roles[role][1], hue], FLOORS[mode][role], surfaces, mode)
   return {
     surfaces,
+    codeSurface: codeSurfaceOf(surfaces, mode),
     roles: Object.fromEntries([
       ...TEXT_ROLES.map((role) => [role, fitted(role, theme.tint > 0 ? theme.hue : roles[role][2])]),
       ...STATUS_ROLES.map((role) => [role, fitted(role, roles[role][2])]),
@@ -228,12 +237,13 @@ export function themeVariables(theme: CustomTheme): Record<string, string> {
   const variables: Record<string, string> = {}
   for (const mode of ["dark", "light"] as const) {
     const set = (name: string, value: string) => { variables[`--gc-${mode}-${name}`] = value }
-    const { surfaces, roles, accent } = themeColors(theme, mode)
+    const { surfaces, codeSurface, roles, accent } = themeColors(theme, mode)
     const [paper, surface, elevated] = surfaces
     const { overlayStep, overlayChroma } = BASE[mode]
     set("paper", toCss(paper))
     set("surface", toCss(surface))
     set("surface-elevated", toCss(elevated))
+    set("code-surface", toCss(codeSurface))
     set("overlay", toCss(inGamut(clamp(paper[0] + overlayStep, 0, 100), Math.max(paper[1], overlayChroma), paper[2])))
     for (const [role, color] of Object.entries(roles)) set(role, toCss(color))
     // Plotly and the Jupyter toolkit read no oklch()
@@ -241,8 +251,8 @@ export function themeVariables(theme: CustomTheme): Record<string, string> {
     set("chart-grid", `rgb(${toBytes(toOklab(elevated).map((channel, index) => channel + (ink[index] - channel) * GRID_INK_SHARE) as Channels).join(", ")})`)
     set("notebook-paper", `#${toBytes(toOklab(paper)).map((byte) => byte.toString(16).padStart(2, "0")).join("")}`)
     // The code scheme is the user's own and may change on the server, so CSS only holds its lightness to these limits
-    set("code-limit", codeLimit(READABLE, VIVID_CODE_CHROMA, surfaces, mode))
-    set("code-limit-quiet", codeLimit(QUIET_CODE, 0, surfaces, mode))
+    set("code-limit", codeLimit(READABLE, VIVID_CODE_CHROMA, codeSurface, mode))
+    set("code-limit-quiet", codeLimit(QUIET_CODE, 0, codeSurface, mode))
     if (!accent) continue
     set("accent", toCss(accent.fill))
     set("accent-on", toCss(accent.on))
@@ -252,14 +262,12 @@ export function themeVariables(theme: CustomTheme): Record<string, string> {
 }
 
 /** The lightness, 0 to 1, from which code of any hue reaches `ratio` on every surface. */
-function codeLimit(ratio: number, chroma: number, surfaces: Surfaces, mode: ThemeName): string {
-  // The surface that text of this mode reads worst on
-  const hardest = mode === "dark" ? surfaces[2] : surfaces[0]
+function codeLimit(ratio: number, chroma: number, codeSurface: Oklch, mode: ThemeName): string {
   const step = mode === "dark" ? 0.5 : -0.5
-  let lightness = hardest[0]
+  let limit = codeSurface[0]
   const end = mode === "dark" ? 100 : 0
-  while (lightness !== end && CODE_HUES.some((hue) => contrast([lightness, chroma, hue], hardest) < ratio)) lightness = clamp(lightness + step, 0, 100)
-  return (lightness / 100).toFixed(3)
+  while (limit !== end && CODE_HUES.some((hue) => contrast([limit, chroma, hue], codeSurface) < ratio)) limit = clamp(limit + step, 0, 100)
+  return (limit / 100).toFixed(3)
 }
 
 const derivedTheme = (theme: CustomTheme): DerivedTheme => ({ variables: themeVariables(theme), accent: theme.chroma > 0 })

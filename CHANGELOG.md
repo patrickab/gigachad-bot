@@ -2,6 +2,23 @@
 
 # 2026-12-31
 
+## feat(ui): full views glide in as cards, factory row only promotes
+
+*Interactive session*
+
+- The factory in the sidebar shows only the promotion above your plans; without anything to promote the row is gone
+- Full views over the chat are rounded cards with the usual gap and glide in and out, like a session's diff
+- Code blocks stand out by a lighter, warm background instead of a border
+
+<details><summary>What changed</summary>
+
+- `CenterCard` is the shared building block of the diff and the stage
+- A closed stage keeps its content until it slid away
+- `--code-surface` is the new color role of code blocks; custom themes keep code readable on it
+- The graph of all plans, analytics and agent docs have no button any more, their pages are still in the code
+
+</details>
+
 ## feat(perf): link every tool call to its supervisor, wave and release
 
 *Interactive session*

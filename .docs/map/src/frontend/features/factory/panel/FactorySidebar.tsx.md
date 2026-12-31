@@ -63,16 +63,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-141` |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The Decide inbox, then the brainstorm's groups of cards. | `src/frontend/features/factory/panel/FactorySidebar.tsx:215-357` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-138` |
+| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The Decide inbox, then the brainstorm's groups of cards. | `src/frontend/features/factory/panel/FactorySidebar.tsx:212-354` |
 | [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | Brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last. | `src/frontend/features/factory/panel/FactorySidebar.tsx:90-97` |
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-141` · function · ×1 files · ×2 uses
+**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-138` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, pages, ...items }: {
+export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
   brainstormRef: BrainstormRef
   /** Whether the session itself plans; else the repository's plans show in full. */
   hasBrainstorm: boolean
@@ -85,8 +85,6 @@ export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnI
   error?: string | null
   /** Offers to plan in the session, for one that does not yet. */
   planHere?: ReactNode
-  /** The buttons of the factory's other pages. */
-  pages?: ReactNode
 } & Pick<FactoryBrainstormProps, "onOpenItem" | "selectedId" | "revealDecisionId" | "onRevealed">)
 ```
 
@@ -94,7 +92,7 @@ The factory overview of the brainstorm's repository, read only while `isShown`.
 
 <a id="interface-FactoryBrainstorm"></a>
 
-**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:215-357` · function · ×0 files · ×0 uses
+**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:212-354` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryBrainstorm({

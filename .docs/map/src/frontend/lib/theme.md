@@ -37,7 +37,7 @@ A user's own theme is a few values: one hue, an accent strength, a tint and two 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CustomTheme`](theme/customTheme.ts.md#interface-CustomTheme) | type | ×2 | ×8 |  | `src/frontend/lib/theme/customTheme.ts:8` |
-| [`applyCustomTheme`](theme/customTheme.ts.md#interface-applyCustomTheme) | function | ×2 | ×5 | Shows `theme` on `&lt;html>` at once, null the app's own look; `data-palette` follows once the colors rest, for views that… | `src/frontend/lib/theme/customTheme.ts:271-277` |
+| [`applyCustomTheme`](theme/customTheme.ts.md#interface-applyCustomTheme) | function | ×2 | ×5 | Shows `theme` on `&lt;html>` at once, null the app's own look; `data-palette` follows once the colors rest, for views that… | `src/frontend/lib/theme/customTheme.ts:279-285` |
 | [`ACCENTS`](theme/customTheme.ts.md#interface-ACCENTS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:21-25` |
 | [`DEFAULT_THEME`](theme/customTheme.ts.md#interface-DEFAULT_THEME) | constant | ×1 | ×1 | The app's own look, as the values the controls start from. | `src/frontend/lib/theme/customTheme.ts:16` |
 | [`LEGACY_THEME_KEYS`](theme/startupTheme.ts.md#interface-LEGACY_THEME_KEYS) | constant | ×1 | ×1 | Keys of a browser that has not cached its user settings yet. | `src/frontend/lib/theme/startupTheme.ts:7` |
@@ -45,14 +45,14 @@ A user's own theme is a few values: one hue, an accent strength, a tint and two 
 | [`PASTEL_CHROMA`](theme/customTheme.ts.md#interface-PASTEL_CHROMA) | constant | ×1 | ×4 | Accent strength a hue starts with when there was no accent. | `src/frontend/lib/theme/customTheme.ts:19` |
 | [`PRESETS`](theme/customTheme.ts.md#interface-PRESETS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:30-39` |
 | [`USER_SETTINGS_CACHE_KEY`](theme/startupTheme.ts.md#interface-USER_SETTINGS_CACHE_KEY) | constant | ×1 | ×3 |  | `src/frontend/lib/theme/startupTheme.ts:4` |
-| [`accentFill`](theme/customTheme.ts.md#interface-accentFill) | constant | ×1 | ×5 | The accent's fill at a strength of 0 to 100 percent. | `src/frontend/lib/theme/customTheme.ts:198` |
+| [`accentFill`](theme/customTheme.ts.md#interface-accentFill) | constant | ×1 | ×5 | The accent's fill at a strength of 0 to 100 percent. | `src/frontend/lib/theme/customTheme.ts:206` |
 | [`inGamut`](theme/customTheme.ts.md#interface-inGamut) | function | ×1 | ×1 | The color with the most chroma up to `chroma` that sRGB can show. | `src/frontend/lib/theme/customTheme.ts:123-127` |
 | [`linearToSrgb`](theme/customTheme.ts.md#interface-linearToSrgb) | constant | ×1 | ×1 | The sRGB channel, 0 to 1, of a linear one. | `src/frontend/lib/theme/customTheme.ts:107` |
 | [`luminanceOfLinear`](theme/customTheme.ts.md#interface-luminanceOfLinear) | constant | ×1 | ×1 | Relative luminance as WCAG defines it, of linear channels from 0 to 1. | `src/frontend/lib/theme/customTheme.ts:110` |
 | [`oklabToLinear`](theme/customTheme.ts.md#interface-oklabToLinear) | function | ×1 | ×1 | Linear sRGB, outside 0 to 1 when the screen cannot show the color. | `src/frontend/lib/theme/customTheme.ts:95-104` |
-| [`rememberCustomTheme`](theme/customTheme.ts.md#interface-rememberCustomTheme) | function | ×1 | ×1 | Keeps `theme` in this browser for the next start, null forgets it. | `src/frontend/lib/theme/customTheme.ts:280-283` |
+| [`rememberCustomTheme`](theme/customTheme.ts.md#interface-rememberCustomTheme) | function | ×1 | ×1 | Keeps `theme` in this browser for the next start, null forgets it. | `src/frontend/lib/theme/customTheme.ts:288-291` |
 | [`startupThemeScript`](theme/startupTheme.ts.md#interface-startupThemeScript) | function | ×1 | ×1 | The inline script that shows the stored theme; dark without glass where none is stored. | `src/frontend/lib/theme/startupTheme.ts:44-46` |
-| [`themeColors`](theme/customTheme.ts.md#interface-themeColors) | function | ×1 | ×3 | The colors `theme` gives one mode. | `src/frontend/lib/theme/customTheme.ts:212-224` |
+| [`themeColors`](theme/customTheme.ts.md#interface-themeColors) | function | ×1 | ×3 | The colors `theme` gives one mode. | `src/frontend/lib/theme/customTheme.ts:220-233` |
 | [`toCss`](theme/customTheme.ts.md#interface-toCss) | constant | ×1 | ×13 |  | `src/frontend/lib/theme/customTheme.ts:129` |
 
 **`CustomTheme`** · `src/frontend/lib/theme/customTheme.ts:8` · type · ×2 files · ×8 uses
@@ -61,7 +61,7 @@ A user's own theme is a few values: one hue, an accent strength, a tint and two 
 export type CustomTheme
 ```
 
-**`applyCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:271-277` · function · ×2 files · ×5 uses
+**`applyCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:279-285` · function · ×2 files · ×5 uses
 
 ```ts
 export function applyCustomTheme(theme: CustomTheme | null)
@@ -119,7 +119,7 @@ export const PRESETS: { name: string; theme: CustomTheme }[]
 export const USER_SETTINGS_CACHE_KEY
 ```
 
-**`accentFill`** · `src/frontend/lib/theme/customTheme.ts:198` · constant · ×1 files · ×5 uses
+**`accentFill`** · `src/frontend/lib/theme/customTheme.ts:206` · constant · ×1 files · ×5 uses
 
 ```ts
 export const accentFill
@@ -159,7 +159,7 @@ export function oklabToLinear([lightness, a, b]: Channels): Channels
 
 Linear sRGB, outside 0 to 1 when the screen cannot show the color.
 
-**`rememberCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:280-283` · function · ×1 files · ×1 uses
+**`rememberCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:288-291` · function · ×1 files · ×1 uses
 
 ```ts
 export function rememberCustomTheme(theme: CustomTheme | null)
@@ -175,7 +175,7 @@ export function startupThemeScript(): string
 
 The inline script that shows the stored theme; dark without glass where none is stored.
 
-**`themeColors`** · `src/frontend/lib/theme/customTheme.ts:212-224` · function · ×1 files · ×3 uses
+**`themeColors`** · `src/frontend/lib/theme/customTheme.ts:220-233` · function · ×1 files · ×3 uses
 
 ```ts
 export function themeColors(theme: CustomTheme, mode: ThemeName): ThemeColors

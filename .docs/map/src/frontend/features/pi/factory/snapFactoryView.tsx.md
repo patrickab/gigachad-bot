@@ -47,32 +47,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryItemView`](#interface-factoryItemView) | constant | ×4 | ×7 | `path` is `itemPath`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:29-36` |
-| [`factoryView`](#interface-factoryView) | constant | ×2 | ×2 | `path` is a decision to show, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:63-75` |
+| [`factoryItemView`](#interface-factoryItemView) | constant | ×4 | ×6 | `path` is `itemPath`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:29-36` |
 | [`pressSessionInFront`](#interface-pressSessionInFront) | function | ×2 | ×2 | A press on the session in front, which belongs to the checkout `project`: from its chat alone to the chat with its… | `src/frontend/features/pi/factory/snapFactoryView.tsx:87-94` |
-| [`factoryAnalyticsView`](#interface-factoryAnalyticsView) | constant | ×1 | ×1 | `path` is the thread whose waves can be picked, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:39-46` |
-| [`factoryDocsView`](#interface-factoryDocsView) | constant | ×1 | ×1 | What an agent loads of the map of the repository at `path`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:49-56` |
+| [`factoryView`](#interface-factoryView) | constant | ×1 | ×1 | `path` is a decision to show, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:63-75` |
 | [`showFactoryOfSession`](#interface-showFactoryOfSession) | function | ×1 | ×1 | Show the factory of the session in front, whichever project it was open for, without the pages opened for another… | `src/frontend/features/pi/factory/snapFactoryView.tsx:78-81` |
+| [`factoryAnalyticsView`](#interface-factoryAnalyticsView) | constant | ×0 | ×0 | `path` is the thread whose waves can be picked, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:39-46` |
+| [`factoryDocsView`](#interface-factoryDocsView) | constant | ×0 | ×0 | What an agent loads of the map of the repository at `path`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:49-56` |
 
 <a id="interface-factoryItemView"></a>
 
-**`factoryItemView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:29-36` · constant · ×4 files · ×7 uses
+**`factoryItemView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:29-36` · constant · ×4 files · ×6 uses
 
 ```tsx
 export const factoryItemView
 ```
 
 `path` is `itemPath`.
-
-<a id="interface-factoryView"></a>
-
-**`factoryView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:63-75` · constant · ×2 files · ×2 uses
-
-```tsx
-export const factoryView
-```
-
-`path` is a decision to show, "" for none.
 
 <a id="interface-pressSessionInFront"></a>
 
@@ -85,25 +75,15 @@ export function pressSessionInFront(project: string)
 A press on the session in front, which belongs to the checkout `project`: from its chat alone to
 the chat with its factory, also over that of another project, and from there back to the chat alone as Escape does.
 
-<a id="interface-factoryAnalyticsView"></a>
+<a id="interface-factoryView"></a>
 
-**`factoryAnalyticsView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:39-46` · constant · ×1 files · ×1 uses
-
-```tsx
-export const factoryAnalyticsView
-```
-
-`path` is the thread whose waves can be picked, "" for none.
-
-<a id="interface-factoryDocsView"></a>
-
-**`factoryDocsView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:49-56` · constant · ×1 files · ×1 uses
+**`factoryView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:63-75` · constant · ×1 files · ×1 uses
 
 ```tsx
-export const factoryDocsView
+export const factoryView
 ```
 
-What an agent loads of the map of the repository at `path`.
+`path` is a decision to show, "" for none.
 
 <a id="interface-showFactoryOfSession"></a>
 
@@ -114,3 +94,23 @@ export function showFactoryOfSession()
 ```
 
 Show the factory of the session in front, whichever project it was open for, without the pages opened for another session.
+
+<a id="interface-factoryAnalyticsView"></a>
+
+**`factoryAnalyticsView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:39-46` · constant · ×0 files · ×0 uses
+
+```tsx
+export const factoryAnalyticsView
+```
+
+`path` is the thread whose waves can be picked, "" for none.
+
+<a id="interface-factoryDocsView"></a>
+
+**`factoryDocsView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:49-56` · constant · ×0 files · ×0 uses
+
+```tsx
+export const factoryDocsView
+```
+
+What an agent loads of the map of the repository at `path`.

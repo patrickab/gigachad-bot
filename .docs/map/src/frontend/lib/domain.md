@@ -140,10 +140,10 @@ The factory is released separately, so its answers to the supported actions pass
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×83 |  | `src/frontend/lib/domain/types.ts:120-127` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
-| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×10 | ×13 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×10 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×10 | ×17 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
+| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×9 | ×12 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:137` |
 | [`SessionDecision`](domain/threads.ts.md#interface-SessionDecision) | type | ×9 | ×21 | What a session's agent left to the user; open until `answeredAt` is set. | `src/frontend/lib/domain/threads.ts:213` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
@@ -562,14 +562,6 @@ export type ModelRef
 
 The model a thread runs; `thinking` is null for the harness's own level.
 
-**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×10 files · ×13 uses
-
-```ts
-export type BrainstormRef
-```
-
-The repository and store of a session's brainstorm.
-
 **`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×10 files · ×23 uses
 
 ```ts
@@ -596,6 +588,14 @@ export type ProjectListItem
 
 `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:
 `linked_root`, what the user linked, else the mount named like its slug.
+
+**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×9 files · ×12 uses
+
+```ts
+export type BrainstormRef
+```
+
+The repository and store of a session's brainstorm.
 
 **`ModelsResponse`** · `src/frontend/lib/domain/types.ts:137` · type · ×9 files · ×25 uses
 

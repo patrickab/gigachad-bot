@@ -34,14 +34,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThemeName`](#interface-ThemeName) | type | ×3 | ×11 |  | `src/frontend/lib/palette.ts:11` |
+| [`ThemeName`](#interface-ThemeName) | type | ×3 | ×12 |  | `src/frontend/lib/palette.ts:11` |
 | [`readToken`](#interface-readToken) | function | ×3 | ×6 | The role's color in the active theme; a neutral one where no stylesheet applies. | `src/frontend/lib/palette.ts:26-34` |
 | [`activeThemeName`](#interface-activeThemeName) | function | ×2 | ×2 |  | `src/frontend/lib/palette.ts:20-23` |
 | [`DARK_PAPER_HEX`](#interface-DARK_PAPER_HEX) | constant | ×1 | ×1 | The dark theme's paper, for the browser's and phone's own bars, which read no CSS variable. | `src/frontend/lib/palette.ts:4` |
 
 <a id="interface-ThemeName"></a>
 
-**`ThemeName`** · `src/frontend/lib/palette.ts:11` · type · ×3 files · ×11 uses
+**`ThemeName`** · `src/frontend/lib/palette.ts:11` · type · ×3 files · ×12 uses
 
 ```ts
 export type ThemeName

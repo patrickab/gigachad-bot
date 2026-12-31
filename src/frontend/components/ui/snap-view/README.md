@@ -31,7 +31,7 @@ openSnapView(plotView, { path, projectSlug })
 | Region | Holds | Opened with |
 |---|---|---|
 | Navigator (left sidebar) | the mode's list | `enterMode`, `toggleMode` |
-| Stage (middle, over the chat) | one large view, e.g. the graph of all plans | `showStage` |
+| Stage (middle, over the chat) | one large view, a `CenterCard` like a session's diff: it slides in and back, its content stays until it is gone | `showStage` |
 | Inspector (side panel) | details of what was picked | `showContent` |
 
 - `scope` decides where its button is: `app` in the sidebar's head (memory, zettelkasten), `project` in the project's strip (factory, findings), `settings` in the settings menu (scheduled tasks)

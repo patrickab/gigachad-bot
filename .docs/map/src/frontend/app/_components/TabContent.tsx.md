@@ -41,6 +41,7 @@ Facts:
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](useTabChat.ts.md)
 - [`src/frontend/app/_components/useTabRecording.ts`](useTabRecording.ts.md)
+- [`src/frontend/components/ui/CenterCard.tsx`](../../components/ui/CenterCard.tsx.md)
 - [`src/frontend/components/ui/ErrorBoundary.tsx`](../../components/ui/ErrorBoundary.tsx.md)
 - [`src/frontend/components/ui/SaveAsModal.tsx`](../../components/ui/SaveAsModal.tsx.md)
 - [`src/frontend/components/ui/snap-view/Stage.tsx`](../../components/ui/snap-view/Stage.tsx.md)
@@ -64,6 +65,7 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../lib/domain/types.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -73,13 +75,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewChatNotice`](#interface-NewChatNotice) | interface | ×1 | ×1 | What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. | `src/frontend/app/_components/TabContent.tsx:35-38` |
-| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed | `src/frontend/app/_components/TabContent.tsx:51-53` |
-| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat. While a reply streams into a hidden tab, it keeps the messages it had. | `src/frontend/app/_components/TabContent.tsx:59-65` |
+| [`NewChatNotice`](#interface-NewChatNotice) | interface | ×1 | ×1 | What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. | `src/frontend/app/_components/TabContent.tsx:37-40` |
+| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed | `src/frontend/app/_components/TabContent.tsx:53-55` |
+| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat. While a reply streams into a hidden tab, it keeps the messages it had. | `src/frontend/app/_components/TabContent.tsx:61-67` |
 
 <a id="interface-NewChatNotice"></a>
 
-**`NewChatNotice`** · `src/frontend/app/_components/TabContent.tsx:35-38` · interface · ×1 files · ×1 uses
+**`NewChatNotice`** · `src/frontend/app/_components/TabContent.tsx:37-40` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface NewChatNotice
@@ -89,7 +91,7 @@ What the composer of the new chat in tab `tabId` tells from the start, until a m
 
 <a id="interface-TabContent"></a>
 
-**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:51-53` · constant · ×1 files · ×1 uses
+**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:53-55` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TabContent
@@ -99,7 +101,7 @@ This wrapper reads no context, so its memo holds: a tab switch re-renders only t
 
 <a id="interface-TabChat"></a>
 
-**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:59-65` · function · ×0 files · ×0 uses
+**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:61-67` · function · ×0 files · ×0 uses
 
 ```tsx
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">)

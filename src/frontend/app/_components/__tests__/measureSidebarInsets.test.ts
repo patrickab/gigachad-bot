@@ -29,7 +29,10 @@ function renderSurface(runsUnderSidebars: boolean) {
   const tab = place(document.createElement("div"), { clientWidth: 1000 })
   const main = place(document.createElement("main"), { offsetLeft: 20, offsetWidth: 640 })
   const surface = document.createElement("div")
-  main.append(surface)
+  // The app wraps the surface, e.g. in the stage that can cover it
+  const wrapper = place(document.createElement("div"), { offsetLeft: 0, offsetWidth: 640 })
+  wrapper.append(surface)
+  main.append(wrapper)
   tab.append(main)
   stack.append(tab)
   const surfaceRef = { current: surface }

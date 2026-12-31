@@ -49,12 +49,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×26 | ×37 |  | `src/frontend/lib/store.ts:10-24` |
+| [`createStore`](#interface-createStore) | function | ×26 | ×38 |  | `src/frontend/lib/store.ts:10-24` |
 | [`Store`](#interface-Store) | interface | ×6 | ×6 | `set` replaces the value and calls every subscriber before it returns. | `src/frontend/lib/store.ts:4-8` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×26 files · ×37 uses
+**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×26 files · ×38 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

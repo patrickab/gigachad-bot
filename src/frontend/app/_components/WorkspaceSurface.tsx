@@ -139,8 +139,10 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
   useLayoutEffect(() => {
     const surface = surfaceRef.current
     if (!surface || !runsUnderSidebars) return
-    const main = surface.parentElement!
-    const tab = main.parentElement!
+    const main = surface.closest("main")
+    const tab = main?.parentElement
+    // Outside a tab no sidebar stands beside it
+    if (!main || !tab) return
     const stack = main.closest<HTMLElement>("[data-tab-stack]")
     // Not a custom property: an inherited one restyles every element of the surface on each drag frame
     const update = () => {

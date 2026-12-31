@@ -50,7 +50,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryReleaseRow`](#interface-FactoryReleaseRow) | function | ×1 | ×2 | `children` as a row, tinted and with a promote button while the factory is behind its master. | `src/frontend/features/factory/panel/FactoryRelease.tsx:56-85` |
+| [`FactoryReleaseRow`](#interface-FactoryReleaseRow) | function | ×1 | ×2 | `children` as a row, tinted and with a promote button while the factory is behind its master. Without either it takes… | `src/frontend/features/factory/panel/FactoryRelease.tsx:56-85` |
 
 <a id="interface-FactoryReleaseRow"></a>
 
@@ -60,8 +60,8 @@ Facts:
 export function FactoryReleaseRow({ isShown, children }: {
   /** False while mounted but hidden: the release status is then not read. */
   isShown: boolean
-  children: ReactNode
+  children?: ReactNode
 })
 ```
 
-`children` as a row, tinted and with a promote button while the factory is behind its master.
+`children` as a row, tinted and with a promote button while the factory is behind its master. Without either it takes no space.

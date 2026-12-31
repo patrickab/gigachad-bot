@@ -11,7 +11,7 @@ import { useStore } from "@/hooks/useStore"
 import { createStore } from "@/lib/store"
 import { useIsContentShown } from "./content"
 import { snapViewKind } from "./defineSnapView"
-import { openViews, placeView, type OpenView } from "./openViews"
+import { leavingStages, openViews, placeView, type OpenView } from "./openViews"
 
 const hosts = new Map<string, HTMLElement>()
 /** Holds the content of views no slot shows. */
@@ -154,9 +154,11 @@ export function useOpenItem(): (item: WorkspaceItem, inNewTab?: boolean) => void
   return useContext(OpenItemContext)
 }
 
-/** The content of every open view. Render it once, inside the providers the views need. */
+/** The content of every open view, and of a closed stage until it slid away. Render it once, inside the providers the views need. */
 export function SnapContentLayer({ onOpenItem = openNothing }: { onOpenItem?: (item: WorkspaceItem, inNewTab?: boolean) => void }) {
-  const views = useStore(openViews)
+  const open = useStore(openViews)
+  const leaving = useStore(leavingStages)
+  const views = [...open, ...leaving]
   return (
     <OpenItemContext value={onOpenItem}>
       <div ref={(element) => { parking = element }} hidden />

@@ -54,7 +54,7 @@ Facts:
 | [`SnapControls`](#interface-SnapControls) | function | ×2 | ×2 | Where a frame's bar shows the controls of view `id`. | `src/frontend/components/ui/snap-view/SnapContent.tsx:126-138` |
 | [`InSnapBar`](#interface-InSnapBar) | function | ×1 | ×2 | Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. | `src/frontend/components/ui/snap-view/SnapContent.tsx:141-144` |
 | [`OpenItemProvider`](#interface-OpenItemProvider) | constant | ×1 | ×2 | Lets `useOpenItem` work in views that fill a tab. | `src/frontend/components/ui/snap-view/SnapContent.tsx:150` |
-| [`SnapContentLayer`](#interface-SnapContentLayer) | function | ×1 | ×1 | The content of every open view. Render it once, inside the providers the views need. | `src/frontend/components/ui/snap-view/SnapContent.tsx:158-167` |
+| [`SnapContentLayer`](#interface-SnapContentLayer) | function | ×1 | ×1 | The content of every open view, and of a closed stage until it slid away. Render it once, inside the providers the… | `src/frontend/components/ui/snap-view/SnapContent.tsx:158-169` |
 
 <a id="interface-SnapSlot"></a>
 
@@ -119,10 +119,10 @@ Lets `useOpenItem` work in views that fill a tab.
 
 <a id="interface-SnapContentLayer"></a>
 
-**`SnapContentLayer`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:158-167` · function · ×1 files · ×1 uses
+**`SnapContentLayer`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:158-169` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SnapContentLayer({ onOpenItem = openNothing }: { onOpenItem?: (item: WorkspaceItem, inNewTab?: boolean) => void })
 ```
 
-The content of every open view. Render it once, inside the providers the views need.
+The content of every open view, and of a closed stage until it slid away. Render it once, inside the providers the views need.

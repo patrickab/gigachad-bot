@@ -100,7 +100,7 @@ const cardCountOf = (listed: readonly ListedSection[]): number =>
   listed.reduce((count, { section, fastLaneCards }) => count + section.cards.length + fastLaneCards.length, 0)
 
 /** The factory overview of the brainstorm's repository, read only while `isShown`. */
-export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, pages, ...items }: {
+export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
   brainstormRef: BrainstormRef
   /** Whether the session itself plans; else the repository's plans show in full. */
   hasBrainstorm: boolean
@@ -113,8 +113,6 @@ export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnI
   error?: string | null
   /** Offers to plan in the session, for one that does not yet. */
   planHere?: ReactNode
-  /** The buttons of the factory's other pages. */
-  pages?: ReactNode
 } & Pick<FactoryBrainstormProps, "onOpenItem" | "selectedId" | "revealDecisionId" | "onRevealed">) {
   const scroller = useRef<HTMLDivElement>(null)
   const [planScope, setPlanScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
@@ -124,7 +122,6 @@ export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnI
     <div className={cn(LIBRARY_CLASS, "flex-col")}>
       <FactoryReleaseRow isShown={isShown}>
         {ownIds !== null && <ViewSwitch label="Plans of" value={planScope} onChange={setPlanScope} options={PLAN_SCOPES} {...ROW_SWITCH_CLASSES} />}
-        <span className="ml-auto flex items-center">{pages}</span>
       </FactoryReleaseRow>
       {error && <ErrorText className="px-3 py-1">Factory not updated: {error}</ErrorText>}
       <SidePanelScroll className="px-2 py-2" scrollerRef={scroller}>

@@ -62,8 +62,37 @@ function uncovered(views: readonly OpenView[]): readonly OpenView[] {
   return views.map((view) => isCoveredInSidebar(view) ? { ...view, dockedIn: SIDEBAR_DOCK } : view)
 }
 
+/** Stages that were closed and still slide away, whose content stays until then. */
+export const leavingStages = createStore<readonly OpenView[]>([])
+/** Ids of the tabs that show a closed stage on its way. */
+const tabsHoldingStages = new Set<string>()
+
+/** Forget the closed stage of tab `tabId`, which slid away. */
+export function endLeavingStage(tabId: string) {
+  if (leavingStages.get().some((view) => view.dockedIn === tabId)) leavingStages.set(leavingStages.get().filter((view) => view.dockedIn !== tabId))
+}
+
+/** Keep closed stages of tab `tabId` until `endLeavingStage`, for as long as the returned function did not run. */
+export function holdLeavingStages(tabId: string): () => void {
+  tabsHoldingStages.add(tabId)
+  return () => {
+    tabsHoldingStages.delete(tabId)
+    endLeavingStage(tabId)
+  }
+}
+
+/** Keep the stages that close with `next`. One that shows elsewhere or makes room for another stage is no longer needed. */
+function keepClosedStages(next: readonly OpenView[]) {
+  const isHeld = (view: OpenView) => view.isStage === true && view.dockedIn !== null && tabsHoldingStages.has(view.dockedIn)
+  const isStillNeeded = (stage: OpenView) => !next.some((view) => view.id === stage.id || (view.isStage && view.dockedIn === stage.dockedIn))
+  const before = leavingStages.get()
+  const closed = openViews.get().filter(isHeld)
+  if (before.length > 0 || closed.length > 0) leavingStages.set([...before, ...closed].filter(isStillNeeded))
+}
+
 function update(views: readonly OpenView[]) {
   const next = uncovered(views)
+  keepClosedStages(next)
   openViews.set(next)
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next))
@@ -174,7 +203,9 @@ function sidebarKind(): string | undefined {
 
 /** Fill the middle of tab `tabId` with a view of `kind`, in place of the one there before. Returns its id. */
 export function showOnStage(kind: string, params: SnapParams, tabId: string): string {
-  const id = findView(kind, params)?.id ?? crypto.randomUUID()
+  // One opened again while it slides away goes on where it was
+  const isLeaving = (view: OpenView) => view.dockedIn === tabId && view.kind === kind && view.path === params.path && view.projectSlug === params.projectSlug
+  const id = (findView(kind, params) ?? leavingStages.get().find(isLeaving))?.id ?? crypto.randomUUID()
   const others = openViews.get().filter((view) => view.id !== id && !(view.isStage && view.dockedIn === tabId))
   update([...others, { ...params, id, kind, rect: floatingRect(id), dockedIn: tabId, isStage: true, mode: sidebarKind() }])
   return id

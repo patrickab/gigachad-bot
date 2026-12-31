@@ -1,5 +1,5 @@
 /* Fenced code and diagrams (`CodeBlock`, `MermaidDiagram`, `MarkmapDiagram`). The host defines the role tokens they take:
-   --ink, --ink-subtle, --surface-elevated, --divider, --danger, --radius-md, --font-mono, --font-sans, --font-symbols. */
+   --ink, --ink-muted, --ink-subtle, --surface-elevated, --code-surface, --danger, --radius-md, --font-mono, --font-sans, --font-symbols. */
 
 @layer theme, base, components, utilities;
 
@@ -14,8 +14,8 @@
 
 .gc-code {
   overflow: hidden;
-  border: 1px solid color-mix(in oklab, var(--divider) 70%, transparent);
   border-radius: var(--radius-md);
+  background-color: var(--code-surface);
 }
 
 .gc-code-header {
@@ -30,7 +30,7 @@
 .gc-code-language {
   font-family: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.6875rem;
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
 }
 
 .gc-code pre {
@@ -56,7 +56,7 @@
   width: var(--gc-code-gutter, 2ch);
   margin-right: 1.25rem;
   text-align: right;
-  color: var(--ink-subtle);
+  color: var(--ink-muted);
   opacity: 0.6;
 }
 

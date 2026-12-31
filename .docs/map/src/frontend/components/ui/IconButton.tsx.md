@@ -49,7 +49,6 @@ Provides:
 - [`src/frontend/features/pi/BtwPanel.tsx`](../../features/pi/BtwPanel.tsx.md)
 - [`src/frontend/features/pi/PiSearchBar.tsx`](../../features/pi/PiSearchBar.tsx.md)
 - [`src/frontend/features/pi/ThreadPreviewPanel.tsx`](../../features/pi/ThreadPreviewPanel.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../../features/pi/findings/FindingsOverview.tsx.md)
 - [`src/frontend/features/pi/session-page/NewsCard.tsx`](../../features/pi/session-page/NewsCard.tsx.md)
@@ -72,11 +71,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×51 | ×102 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
+| [`IconButton`](#interface-IconButton) | function | ×50 | ×98 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×51 files · ×102 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×50 files · ×98 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)

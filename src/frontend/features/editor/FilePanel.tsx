@@ -12,6 +12,7 @@ import { BARLESS_CLASS, centerNeeds, centerYield, isSidebarBeside, MIN_PANEL_PX,
 import { IconButton } from "@/components/ui/IconButton"
 import { PanelToggleButton } from "@/components/ui/PanelToggleButton"
 import { PillTabs } from "@/components/ui/PillTabs"
+import { centerCardClass, COVERS_CENTER_CLASS, OVER_CENTER_CLASS, useLaidOver } from "@/components/ui/CenterCard"
 import { SIDE_CARD_INSET_PX, SidePanel } from "@/components/ui/SidePanel"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTabActive } from "@/contexts/TabContext"
@@ -432,11 +433,6 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   )
 }
 
-/** Hides the main surface, which looks for it. */
-const COVERS_CENTER_CLASS = "covers-center"
-/** Lets the main surface fade while the panel slides over it. */
-const SLIDES_OVER_CENTER_CLASS = "slides-over-center"
-
 /** Widest panel that leaves the main surface its room. One the app opened never covers the chat, it gets slim instead. */
 function widestBesideCenter(shared: number, centerWidth: number): number {
   return Math.max(SLIMMEST_PANEL_PX, shared - centerWidth)
@@ -474,10 +470,7 @@ export function FilePanelSlot() {
   const [wasBarless, setWasBarless] = useState(false)
   if (expanded && wasBarless !== isBarless) setWasBarless(isBarless)
   const hasBarsHidden = expanded ? isBarless : wasBarless
-  // Lies over the main surface until it slid off, so that the surface is not laid out anew on the way
-  const [isLaidOver, setLaidOver] = useState(false)
-  if (isCenteredCovering && !isLaidOver) setLaidOver(true)
-  if (expanded && !isCenteredCovering && isLaidOver) setLaidOver(false)
+  const { isLaidOver, onShut: onSlidOff } = useLaidOver(isCenteredCovering, expanded)
   const isJoined = isCovering && !isCenteredCovering && hasSidebarBeside
   // Unless joined it keeps the same distance to both sides
   const coveringWidth = isJoined ? sharedWidth : sharedWidth - SIDE_CARD_INSET_PX.side
@@ -539,12 +532,10 @@ export function FilePanelSlot() {
 
   return (
     <SidePanel ref={panel} side="right" open={expanded} width={isCovering ? coveringWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} isJoined={isJoined} isOverCenter={isLaidOver} onShut={() => {
-      setLaidOver(false)
+      onSlidOff()
       onShut()
     }} label="File panel"
-      className={cn((isCovering || isLaidOver) && "absolute inset-y-0 right-0", isCovering && COVERS_CENTER_CLASS, isCenteredCovering && SLIDES_OVER_CENTER_CLASS,
-        // Seen until it is nearly gone
-        isLaidOver && !expanded && "delay-200")}>
+      className={cn(isCovering && [OVER_CENTER_CLASS, COVERS_CENTER_CLASS], centerCardClass({ isOver: isCenteredCovering, isLaidOver, isOpen: expanded }))}>
       {ownerId === null && <div className={cn("shrink-0", hasBarsHidden && BARLESS_CLASS)}><PanelHeader owner={null} /></div>}
       {ownerId === null && pinnedTabs.length === 0 && <p className="flex flex-1 items-center justify-center text-xs text-ink-faint">Nothing open</p>}
       <div ref={setSlot} className={cn("flex min-h-0 flex-col", !isPinnedShown && ownerId !== null && "flex-1", hasBarsHidden && BARLESS_CLASS)} />

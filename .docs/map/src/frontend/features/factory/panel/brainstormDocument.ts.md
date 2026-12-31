@@ -37,7 +37,6 @@ Facts:
 - [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](FactoryGraphPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](../../pi/factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/factoryPaths.ts`](../../pi/factory/factoryPaths.ts.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../pi/factory/snapFactoryView.tsx.md)
@@ -49,7 +48,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×10 | ×16 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
+| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×9 | ×15 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
 | [`DocumentTarget`](#interface-DocumentTarget) | interface | ×8 | ×12 | `documentId` is the id of a card, or of a wave or task, which has no document. | `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` |
 | [`DocumentTab`](#interface-DocumentTab) | type | ×5 | ×10 | OVERVIEW_TAB or a specification's record id. | `src/frontend/features/factory/panel/brainstormDocument.ts:7` |
 | [`DocumentView`](#interface-DocumentView) | type | ×4 | ×6 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:15` |
@@ -66,7 +65,7 @@ Facts:
 
 <a id="interface-OVERVIEW_TAB"></a>
 
-**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:5` · constant · ×10 files · ×16 uses
+**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:5` · constant · ×9 files · ×15 uses
 
 ```ts
 export const OVERVIEW_TAB

@@ -47,26 +47,26 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CustomTheme`](#interface-CustomTheme) | type | ×2 | ×8 |  | `src/frontend/lib/theme/customTheme.ts:8` |
-| [`applyCustomTheme`](#interface-applyCustomTheme) | function | ×2 | ×5 | Shows `theme` on `&lt;html>` at once, null the app's own look; `data-palette` follows once the colors rest, for views that… | `src/frontend/lib/theme/customTheme.ts:271-277` |
+| [`applyCustomTheme`](#interface-applyCustomTheme) | function | ×2 | ×5 | Shows `theme` on `&lt;html>` at once, null the app's own look; `data-palette` follows once the colors rest, for views that… | `src/frontend/lib/theme/customTheme.ts:279-285` |
 | [`ACCENTS`](#interface-ACCENTS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:21-25` |
 | [`DEFAULT_THEME`](#interface-DEFAULT_THEME) | constant | ×1 | ×1 | The app's own look, as the values the controls start from. | `src/frontend/lib/theme/customTheme.ts:16` |
 | [`LEVEL_RANGE`](#interface-LEVEL_RANGE) | constant | ×1 | ×1 | Range of both surface levels in percent, without the middle grays: no text color reads well on them. | `src/frontend/lib/theme/customTheme.ts:13` |
 | [`PASTEL_CHROMA`](#interface-PASTEL_CHROMA) | constant | ×1 | ×4 | Accent strength a hue starts with when there was no accent. | `src/frontend/lib/theme/customTheme.ts:19` |
 | [`PRESETS`](#interface-PRESETS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:30-39` |
-| [`accentFill`](#interface-accentFill) | constant | ×1 | ×5 | The accent's fill at a strength of 0 to 100 percent. | `src/frontend/lib/theme/customTheme.ts:198` |
+| [`accentFill`](#interface-accentFill) | constant | ×1 | ×5 | The accent's fill at a strength of 0 to 100 percent. | `src/frontend/lib/theme/customTheme.ts:206` |
 | [`inGamut`](#interface-inGamut) | function | ×1 | ×1 | The color with the most chroma up to `chroma` that sRGB can show. | `src/frontend/lib/theme/customTheme.ts:123-127` |
 | [`linearToSrgb`](#interface-linearToSrgb) | constant | ×1 | ×1 | The sRGB channel, 0 to 1, of a linear one. | `src/frontend/lib/theme/customTheme.ts:107` |
 | [`luminanceOfLinear`](#interface-luminanceOfLinear) | constant | ×1 | ×1 | Relative luminance as WCAG defines it, of linear channels from 0 to 1. | `src/frontend/lib/theme/customTheme.ts:110` |
 | [`oklabToLinear`](#interface-oklabToLinear) | function | ×1 | ×1 | Linear sRGB, outside 0 to 1 when the screen cannot show the color. | `src/frontend/lib/theme/customTheme.ts:95-104` |
-| [`rememberCustomTheme`](#interface-rememberCustomTheme) | function | ×1 | ×1 | Keeps `theme` in this browser for the next start, null forgets it. | `src/frontend/lib/theme/customTheme.ts:280-283` |
-| [`themeColors`](#interface-themeColors) | function | ×1 | ×3 | The colors `theme` gives one mode. | `src/frontend/lib/theme/customTheme.ts:212-224` |
+| [`rememberCustomTheme`](#interface-rememberCustomTheme) | function | ×1 | ×1 | Keeps `theme` in this browser for the next start, null forgets it. | `src/frontend/lib/theme/customTheme.ts:288-291` |
+| [`themeColors`](#interface-themeColors) | function | ×1 | ×3 | The colors `theme` gives one mode. | `src/frontend/lib/theme/customTheme.ts:220-233` |
 | [`toCss`](#interface-toCss) | constant | ×1 | ×13 |  | `src/frontend/lib/theme/customTheme.ts:129` |
-| [`Accent`](#interface-Accent) | interface | ×0 | ×0 |  | `src/frontend/lib/theme/customTheme.ts:181-188` |
+| [`Accent`](#interface-Accent) | interface | ×0 | ×0 |  | `src/frontend/lib/theme/customTheme.ts:188-195` |
 | [`BASE`](#interface-BASE) | constant | ×0 | ×0 | The values of `packages/chat-ui/src/palette.css` a theme is derived from. | `src/frontend/lib/theme/customTheme.ts:60-79` |
 | [`Oklch`](#interface-Oklch) | type | ×0 | ×0 | Lightness in percent, chroma, hue in degrees. | `src/frontend/lib/theme/customTheme.ts:10` |
-| [`ThemeColors`](#interface-ThemeColors) | interface | ×0 | ×0 |  | `src/frontend/lib/theme/customTheme.ts:190-195` |
+| [`ThemeColors`](#interface-ThemeColors) | interface | ×0 | ×0 |  | `src/frontend/lib/theme/customTheme.ts:197-203` |
 | [`contrast`](#interface-contrast) | function | ×0 | ×0 | WCAG contrast of two colors, 1 to 21. | `src/frontend/lib/theme/customTheme.ts:117-120` |
-| [`themeVariables`](#interface-themeVariables) | function | ×0 | ×0 | The CSS variables that show `theme`, for both modes. | `src/frontend/lib/theme/customTheme.ts:227-252` |
+| [`themeVariables`](#interface-themeVariables) | function | ×0 | ×0 | The CSS variables that show `theme`, for both modes. | `src/frontend/lib/theme/customTheme.ts:236-262` |
 
 <a id="interface-CustomTheme"></a>
 
@@ -78,7 +78,7 @@ export type CustomTheme
 
 <a id="interface-applyCustomTheme"></a>
 
-**`applyCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:271-277` · function · ×2 files · ×5 uses
+**`applyCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:279-285` · function · ×2 files · ×5 uses
 
 ```ts
 export function applyCustomTheme(theme: CustomTheme | null)
@@ -134,7 +134,7 @@ export const PRESETS: { name: string; theme: CustomTheme }[]
 
 <a id="interface-accentFill"></a>
 
-**`accentFill`** · `src/frontend/lib/theme/customTheme.ts:198` · constant · ×1 files · ×5 uses
+**`accentFill`** · `src/frontend/lib/theme/customTheme.ts:206` · constant · ×1 files · ×5 uses
 
 ```ts
 export const accentFill
@@ -184,7 +184,7 @@ Linear sRGB, outside 0 to 1 when the screen cannot show the color.
 
 <a id="interface-rememberCustomTheme"></a>
 
-**`rememberCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:280-283` · function · ×1 files · ×1 uses
+**`rememberCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:288-291` · function · ×1 files · ×1 uses
 
 ```ts
 export function rememberCustomTheme(theme: CustomTheme | null)
@@ -194,7 +194,7 @@ Keeps `theme` in this browser for the next start, null forgets it.
 
 <a id="interface-themeColors"></a>
 
-**`themeColors`** · `src/frontend/lib/theme/customTheme.ts:212-224` · function · ×1 files · ×3 uses
+**`themeColors`** · `src/frontend/lib/theme/customTheme.ts:220-233` · function · ×1 files · ×3 uses
 
 ```ts
 export function themeColors(theme: CustomTheme, mode: ThemeName): ThemeColors
@@ -212,7 +212,7 @@ export const toCss
 
 <a id="interface-Accent"></a>
 
-**`Accent`** · `src/frontend/lib/theme/customTheme.ts:181-188` · interface · ×0 files · ×0 uses
+**`Accent`** · `src/frontend/lib/theme/customTheme.ts:188-195` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Accent
@@ -240,7 +240,7 @@ Lightness in percent, chroma, hue in degrees.
 
 <a id="interface-ThemeColors"></a>
 
-**`ThemeColors`** · `src/frontend/lib/theme/customTheme.ts:190-195` · interface · ×0 files · ×0 uses
+**`ThemeColors`** · `src/frontend/lib/theme/customTheme.ts:197-203` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThemeColors
@@ -258,7 +258,7 @@ WCAG contrast of two colors, 1 to 21.
 
 <a id="interface-themeVariables"></a>
 
-**`themeVariables`** · `src/frontend/lib/theme/customTheme.ts:227-252` · function · ×0 files · ×0 uses
+**`themeVariables`** · `src/frontend/lib/theme/customTheme.ts:236-262` · function · ×0 files · ×0 uses
 
 ```ts
 export function themeVariables(theme: CustomTheme): Record<string, string>

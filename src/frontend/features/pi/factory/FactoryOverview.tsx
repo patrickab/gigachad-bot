@@ -3,24 +3,19 @@
 "use client"
 
 import { useLayoutEffect } from "react"
-import { BookOpen, ChartNoAxesColumn, History, Workflow } from "lucide-react"
-import { IconButton } from "@/components/ui/IconButton"
-import { LIBRARY_CLASS, LIBRARY_ICON_CLASS, LibraryNote } from "@/components/ui/Library"
+import { LIBRARY_CLASS, LibraryNote } from "@/components/ui/Library"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { showContent, showStage, useFrontContent } from "@/components/ui/snap-view/content"
-import { showCompanion } from "@/components/ui/snap-view/sidebarTools"
+import { showContent, useFrontContent } from "@/components/ui/snap-view/content"
 import { FactorySidebar } from "@/features/factory/panel/FactorySidebar"
 import { AGENT_VIEW } from "@/features/factory/panel/agentWindow"
-import { OVERVIEW_TAB } from "@/features/factory/panel/brainstormDocument"
 import { SlimTreeContext } from "@/features/factory/panel/PlanTree"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { callFactory } from "@/lib/client"
-import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { useProjectThread } from "../projectThread"
 import { useThreadWork } from "../useThreadWork"
-import { ALL_PLANS, itemPath, parseItemPath, shownItemId } from "./factoryPaths"
-import { factoryAnalyticsView, factoryDocsView, factoryItemView, factoryView } from "./snapFactoryView"
+import { itemPath, parseItemPath, shownItemId } from "./factoryPaths"
+import { factoryItemView } from "./snapFactoryView"
 
 interface OverviewProps {
   isShown: boolean
@@ -36,17 +31,6 @@ function useOpenItemId(): string | null {
   return page.kind === AGENT_VIEW.kind ? page.path.slice(page.path.indexOf(":") + 1) : shownItemId(parseItemPath(page.path))
 }
 
-function Pages({ threadId, brainstormRef }: { threadId: string | null; brainstormRef: BrainstormRef }) {
-  const { repo } = brainstormRef
-  return <>
-    {threadId !== null && <IconButton icon={History} label="Work of this session" className={LIBRARY_ICON_CLASS} onClick={() => showCompanion(factoryView)} />}
-    <IconButton icon={Workflow} label="Graph of all plans" className={LIBRARY_ICON_CLASS}
-      onClick={() => showStage(factoryItemView, { path: itemPath({ brainstormRef, threadId }, { documentId: ALL_PLANS, tab: OVERVIEW_TAB }), title: "All plans" })} />
-    <IconButton icon={ChartNoAxesColumn} label="Analytics" className={LIBRARY_ICON_CLASS} onClick={() => showContent(factoryAnalyticsView, { path: threadId ?? "" })} />
-    <IconButton icon={BookOpen} label="Agent docs" className={LIBRARY_ICON_CLASS} onClick={() => showContent(factoryDocsView, { path: repo })} />
-  </>
-}
-
 function OfThread({ threadId, repo, isShown, ...reveal }: OverviewProps & { threadId: string; repo: string }) {
   const { origin, otherOwnIds, brainstorm, isRead, error, refresh } = useThreadWork(threadId)
   const selectedId = useOpenItemId()
@@ -57,7 +41,7 @@ function OfThread({ threadId, repo, isShown, ...reveal }: OverviewProps & { thre
   const brainstormRef = brainstorm ?? { repo, store: repo }
   return (
     <FactorySidebar brainstormRef={brainstormRef} hasBrainstorm={brainstorm !== null} origin={origin} otherOwnIds={otherOwnIds} isShown={isShown} error={error}
-      {...reveal} selectedId={selectedId} pages={<Pages threadId={threadId} brainstormRef={brainstormRef} />}
+      {...reveal} selectedId={selectedId}
       onOpenItem={(target, title) => showContent(factoryItemView, { path: itemPath({ brainstormRef, threadId }, target), title })}
       // Before every id was read, opening would point an existing brainstorm at the thread's folder
       planHere={brainstorm === null && isRead && <div className="px-2 text-xs">
@@ -71,7 +55,7 @@ function OfRepository({ repo, isShown, ...reveal }: OverviewProps & { repo: stri
   const brainstormRef = { repo, store: repo }
   const selectedId = useOpenItemId()
   return (
-    <FactorySidebar brainstormRef={brainstormRef} hasBrainstorm={false} origin={null} isShown={isShown} {...reveal} selectedId={selectedId} pages={<Pages threadId={null} brainstormRef={brainstormRef} />}
+    <FactorySidebar brainstormRef={brainstormRef} hasBrainstorm={false} origin={null} isShown={isShown} {...reveal} selectedId={selectedId}
       onOpenItem={(target, title) => showContent(factoryItemView, { path: itemPath({ brainstormRef, threadId: null }, target), title })} />
   )
 }

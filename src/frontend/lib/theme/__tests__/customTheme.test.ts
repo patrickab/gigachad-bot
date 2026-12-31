@@ -58,6 +58,14 @@ describe.each(["dark", "light"] as const)("custom theme, %s", (mode) => {
     }
   })
 
+  it("derives the code surface the palette declares, and shows it", () => {
+    const { codeSurface } = themeColors(DEFAULT_THEME, mode)
+    const { high } = DEFAULT_THEME[mode]
+    if (mode === "light") expect(declared("--gc-light-code-surface")).toBe("var(--gc-light-paper)")
+    else expect(declared("--gc-dark-code-surface")).toBe(`oklch(calc(var(--gc-dark-level-high) + ${codeSurface[0] - high}%) ${codeSurface[1]} ${codeSurface[2]})`)
+    expect(themeVariables(DEFAULT_THEME)[`--gc-${mode}-code-surface`]).toBe(toCss(codeSurface))
+  })
+
   it("gives the default levels the app's own surfaces and text", () => {
     const { surfaces, roles, accent } = themeColors(DEFAULT_THEME, mode)
     expect(roles).toEqual(BASE[mode].roles)
@@ -102,7 +110,8 @@ describe.each(["dark", "light"] as const)("custom theme, %s", (mode) => {
         const isQuiet = name === "nb-syn-comment" || name === "md-link-url"
         const limit = 100 * Number(variables[`--gc-${mode}-code-limit${isQuiet ? "-quiet" : ""}`])
         const shown = mode === "dark" ? Math.max(lightness, limit) : Math.min(lightness, limit)
-        for (const surface of themeColors(theme, mode).surfaces) expect(contrast([shown, chroma, hue], surface), `${name} at ${JSON.stringify(theme[mode])}`).toBeGreaterThanOrEqual(isQuiet ? 2.5 : 4.45)
+        const { surfaces, codeSurface } = themeColors(theme, mode)
+        for (const surface of [...surfaces, codeSurface]) expect(contrast([shown, chroma, hue], surface), `${name} at ${JSON.stringify(theme[mode])}`).toBeGreaterThanOrEqual(isQuiet ? 2.5 : 4.45)
       }
     }
   })

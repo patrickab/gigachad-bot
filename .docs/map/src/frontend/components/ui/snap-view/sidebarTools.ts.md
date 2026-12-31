@@ -50,7 +50,6 @@ Facts:
 - [`src/frontend/features/navigation/useCodeMounts.ts`](../../../features/navigation/useCodeMounts.ts.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../../features/pi/PiTab.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../../features/pi/factory/snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/findings/snapFindingsView.tsx`](../../../features/pi/findings/snapFindingsView.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](../../../features/pi/projectThread.ts.md)
@@ -77,10 +76,10 @@ Facts:
 | [`lastModeRepo`](#interface-lastModeRepo) | constant | ×1 | ×1 | The checkout a mode was last opened for, null before the first. | `src/frontend/components/ui/snap-view/sidebarTools.ts:79` |
 | [`leaveMode`](#interface-leaveMode) | function | ×1 | ×1 | Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:192-201` |
 | [`modeRepo`](#interface-modeRepo) | function | ×1 | ×1 | `useModeRepo` outside of rendering. | `src/frontend/components/ui/snap-view/sidebarTools.ts:73-76` |
-| [`showCompanion`](#interface-showCompanion) | function | ×1 | ×1 | Show the mode's companion beside the tab in front, which has one of its own. | `src/frontend/components/ui/snap-view/sidebarTools.ts:170-174` |
 | [`useIsInSidebar`](#interface-useIsInSidebar) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:96-98` |
 | [`firstToolRect`](#interface-firstToolRect) | function | ×0 | ×0 | Where the tool's window lies before the user placed it, undefined for a kind that is no tool. | `src/frontend/components/ui/snap-view/sidebarTools.ts:114-119` |
 | [`lastToolPath`](#interface-lastToolPath) | function | ×0 | ×0 | Where the tool was left, "" at first. | `src/frontend/components/ui/snap-view/sidebarTools.ts:109-111` |
+| [`showCompanion`](#interface-showCompanion) | function | ×0 | ×0 | Show the mode's companion beside the tab in front, which has one of its own. | `src/frontend/components/ui/snap-view/sidebarTools.ts:170-174` |
 
 <a id="interface-useIsToolShown"></a>
 
@@ -228,16 +227,6 @@ export function modeRepo(kind: string): string | null
 
 `useModeRepo` outside of rendering.
 
-<a id="interface-showCompanion"></a>
-
-**`showCompanion`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:170-174` · function · ×1 files · ×1 uses
-
-```ts
-export function showCompanion(tool: SnapViewKind)
-```
-
-Show the mode's companion beside the tab in front, which has one of its own.
-
 <a id="interface-useIsInSidebar"></a>
 
 **`useIsInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:96-98` · function · ×1 files · ×1 uses
@@ -265,3 +254,13 @@ export function lastToolPath({ kind }: SnapViewKind): string
 ```
 
 Where the tool was left, "" at first.
+
+<a id="interface-showCompanion"></a>
+
+**`showCompanion`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:170-174` · function · ×0 files · ×0 uses
+
+```ts
+export function showCompanion(tool: SnapViewKind)
+```
+
+Show the mode's companion beside the tab in front, which has one of its own.

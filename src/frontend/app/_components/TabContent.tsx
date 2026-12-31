@@ -13,6 +13,8 @@ import { moveComposerDraft } from "@/features/conversation/composer/useComposerD
 import { newThreadSessionKey, piDraftKey } from "@/features/pi/composerInput"
 import { FileViewer } from "@/features/editor/FileViewer"
 import { DocumentPicker } from "@/features/editor/DocumentPicker"
+import { cn } from "@/lib/utils"
+import { CENTER_SURFACE_CLASS } from "@/components/ui/CenterCard"
 import { Stage } from "@/components/ui/snap-view/Stage"
 import { DockedViews } from "@/features/editor/DockedViews"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
@@ -161,7 +163,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
     // Unclipped: a surface running under the sidebar reaches left of the tab stack, the app's chrome clips
     <div className="relative flex h-full">
       {/* No paper of its own: the ocean backdrop, or a shared frame laid under this tab, shows through */}
-      <main ref={setMainArea} className="flex-1 min-w-0 flex flex-col relative has-[+.covers-center]:invisible has-[+.slides-over-center]:opacity-0 has-[+.slides-over-center]:transition-[opacity,visibility] has-[+.slides-over-center]:duration-200 motion-reduce:transition-none!">
+      <main ref={setMainArea} className={cn("flex-1 min-w-0 flex flex-col relative", CENTER_SURFACE_CLASS)}>
         <Stage><WorkspaceSurface
           modelProps={modelProps}
           reasoningLevels={reasoningLevels}

@@ -608,7 +608,10 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   prefix are wrapped in one container per prefix segment; a group holding a single wave has no container of its own.
 - **Factory overview** (`features/pi/factory/`, `features/factory/panel/FactorySidebar.tsx`): a tool of the left sidebar with the plans of the front thread's
   repository. What is clicked opens beside the tab: a plan, idea or wave (`FactoryItemPage.tsx`), an agent (`features/factory/AgentPage.tsx`, by handle, never the
-  task view), Analytics (`WaveAnalytics.tsx`: `insights` over all waves, or one) and Agent docs (`FactoryDocs.tsx`: what an agent loads of the repository's map)
+  task view)
+  - Its head holds only the promotion of the factory, while commits wait for it, and a planning session's Local/Global switch
+  - Registered views nothing on the desktop opens at present: the graph of all plans, Analytics (`WaveAnalytics.tsx`: `insights` over all waves, or one)
+    and Agent docs (`FactoryDocs.tsx`: what an agent loads of the repository's map)
   - Looking at it changes nothing. A thread becomes a planning session (`brainstorm.open`) only through **Plan in this chat**; until then it sees every plan of the repository
   - A page keeps the thread it was opened from: its changes run as that thread's session, whichever thread is in front
   - Agents open through `agentWindow.ts`, which the phone does not provide
@@ -634,7 +637,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
     owner; the core refuses changes to another session's record, except parking and unparking
     an idea or plan, and deleting an idea, which stays with its session
-  - An icon at the top opens the graph of all plans in scope (`FactoryGraphPage.tsx`): a first press on a card lights its links, the next opens its page
+  - The graph of all plans in scope (`FactoryGraphPage.tsx`, without an entry at present): a first press on a card lights its links, the next opens its page
     - A wave's link to a wave of another plan is drawn between the two, and ends at the plan's card where that plan is closed
   - A card's page (`FactoryItemPage.tsx`) also tells its state, links and agents and answers its open decisions; a figure the factory does not know reads "unknown"
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas

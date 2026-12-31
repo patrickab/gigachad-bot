@@ -1399,6 +1399,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── AmbientCopy.tsx               Shows the app's animated background inside a floating window, lined up with the background around it.
 │   │   │       ├── ArchitectureIcon.tsx          The icon for architecture views: a gridded plane over two plain ones, drawn in lucide's style.
 │   │   │       ├── BoardColumn.tsx               A kanban board column: a framed header with title and count over a scrolling list of cards.
+│   │   │       ├── CenterCard.tsx                A full view over the center of a tab: a card of its own with the usual gap around it, which slides in from the right…
 │   │   │       ├── Collapse.tsx                  Wrapper that eases its content open and shut, the app's shared expand/collapse motion.
 │   │   │       ├── CommandPicker.tsx             The search-list-and-preview picker behind the app's finders, opened by a button or a shortcut.
 │   │   │       ├── Composer.tsx                  The message card users type prompts into, with its dictation and send/stop buttons.
@@ -1465,7 +1466,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       │   ├── SnapBar.tsx               Title bar of a floating view or one docked in the left sidebar, used to drag and close it.
 │   │   │       │   ├── SnapContent.tsx           Renders each open view's content once and moves it between window, side panel and sidebar without remounting.
 │   │   │       │   ├── SnapWindows.tsx           Draws the floating view windows and handles their dragging, resizing and snapping into docks.
-│   │   │       │   ├── Stage.tsx                 The middle of a tab: a view opened on its stage covers the chat, which stays mounted beneath and cannot be reached…
+│   │   │       │   ├── Stage.tsx                 The middle of a tab: a view opened on its stage slides over the chat, which stays mounted beneath and cannot be reached…
 │   │   │       │   ├── TabView.tsx               Shows a floating view as the content of a tab.
 │   │   │       │   ├── content.ts                Opens an entry picked in an overview beside the front tab and tells which views are on screen.
 │   │   │       │   ├── defineSnapView.ts         Registry of view kinds that float, dock or fill a tab, through which a feature defines and opens its view.
