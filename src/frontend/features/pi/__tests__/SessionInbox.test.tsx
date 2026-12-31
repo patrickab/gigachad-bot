@@ -8,6 +8,7 @@ import { openWorkspace, threadSummary } from "@/__tests__/threadFixtures"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import { markThreadRead, sessionRowsResource, threadWorkspaceResource } from "@/lib/client"
 import type { Briefing, ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
+import { frontThread } from "../frontThread"
 import { inboxOrder, SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
@@ -74,17 +75,19 @@ it("lists the sessions of the last hour and older ones waiting for the user, non
     { ...thread("asking", 300 * MINUTE), status: "waiting" }, { ...thread("shelved question", 300 * MINUTE, true), status: "waiting" }]
   const { onOpenItem } = await renderInbox(["asking", "newer", "older"])
   fireEvent.click(screen.getByRole("button", { name: /older.*59m/ }))
-  expect(onOpenItem).toHaveBeenCalledWith({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "older", repo: "/git/proj" } })
+  expect(onOpenItem).toHaveBeenCalledWith({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "older", repo: "/git/proj" } }, false)
 })
 
 it("opens the factory instead for the session already in front, and leaves it with the next press", async () => {
   api.threads = [thread("front", MINUTE)]
   const { onOpenItem } = await renderInbox(["front"])
+  frontThread.set({ threadId: "front", repo: "/git/proj", isFactorySession: true } as NonNullable<ReturnType<typeof frontThread.get>>)
   fireEvent.click(screen.getByText("front"))
   expect(onOpenItem).not.toHaveBeenCalled()
   expect(openViews.get().filter(({ dockedIn }) => dockedIn === SIDEBAR_DOCK).map(({ kind }) => kind)).toEqual(["factory"])
   fireEvent.click(screen.getByText("front"))
   expect(openViews.get()).toEqual([])
+  frontThread.set(null)
 })
 
 it("keeps a pinned session past the hour, grouped as pinned, until it needs the user", async () => {

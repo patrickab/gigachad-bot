@@ -13,6 +13,8 @@ export interface FrontThread {
   threadId: string | null
   /** The folder the thread works in. */
   repo: string
+  /** Whether it started waves or plans in its chat, null until that is known. */
+  isFactorySession: boolean | null
   /** Puts a message into the thread's composer without sending it. */
   insert: (text: string) => void
   /** Opens the file beside the thread, whose tab comes to the front for it. */
@@ -22,7 +24,7 @@ export interface FrontThread {
 export const frontThread = createStore<FrontThread | null>(null)
 
 /** Publishes its thread while the tab around it is active. Render inside the tab's file panel; `insert` must be stable. */
-export function PublishFrontThread({ threadId, repo, insert }: Omit<FrontThread, "openFile">): null {
+export function PublishFrontThread({ threadId, repo, isFactorySession, insert }: Omit<FrontThread, "openFile">): null {
   const isActive = useTabActive()
   const tabId = useTabId()
   const showTab = useContext(ShowTabContext)
@@ -32,8 +34,8 @@ export function PublishFrontThread({ threadId, repo, insert }: Omit<FrontThread,
     openBeside(path, line)
   }, [tabId, showTab, openBeside])
   useEffect(() => {
-    if (isActive) frontThread.set({ threadId, repo, insert, openFile })
-  }, [isActive, threadId, repo, insert, openFile])
+    if (isActive) frontThread.set({ threadId, repo, isFactorySession, insert, openFile })
+  }, [isActive, threadId, repo, isFactorySession, insert, openFile])
   // Its tab is gone or shows another thread: nothing may write into it any more
   useEffect(() => () => {
     if (frontThread.get()?.insert === insert) frontThread.set(null)

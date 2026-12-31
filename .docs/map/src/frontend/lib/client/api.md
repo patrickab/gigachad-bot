@@ -97,7 +97,6 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`UserSettingsData`](api/system.ts.md#interface-UserSettingsData) | type | ×3 | ×24 |  | `src/frontend/lib/client/api/system.ts:83` |
 | [`createDocument`](api/documents.ts.md#interface-createDocument) | function | ×3 | ×3 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:59-61` |
 | [`deleteThread`](api/threads.ts.md#interface-deleteThread) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/threads.ts:178-180` |
-| [`fetchSessionLog`](api/threads.ts.md#interface-fetchSessionLog) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:301-303` |
 | [`interruptThread`](api/threads.ts.md#interface-interruptThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:158-160` |
 | [`listRootFiles`](api/fileroots.ts.md#interface-listRootFiles) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
 | [`prepareWorkbench`](api/workbench.ts.md#interface-prepareWorkbench) | function | ×3 | ×3 | Get the workbench file *path* ready: a stored document moves to disk first, its new path comes back. | `src/frontend/lib/client/api/workbench.ts:13-15` |
@@ -125,6 +124,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`fetchPiRepositories`](api/pi.ts.md#interface-fetchPiRepositories) | function | ×2 | ×2 | Git checkouts directly under `~/git` a Pi session may start in. | `src/frontend/lib/client/api/pi.ts:14-16` |
 | [`fetchPrompts`](api/models.ts.md#interface-fetchPrompts) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/models.ts:32-35` |
 | [`fetchRootDiffFiles`](api/git.ts.md#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:33-35` |
+| [`fetchSessionLog`](api/threads.ts.md#interface-fetchSessionLog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:301-303` |
 | [`fetchThread`](api/threads.ts.md#interface-fetchThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:68-70` |
 | [`fetchThreadCommands`](api/threads.ts.md#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:182-185` |
 | [`fetchThreadDefaults`](api/threads.ts.md#interface-fetchThreadDefaults) | function | ×2 | ×2 | The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a… | `src/frontend/lib/client/api/threads.ts:41-43` |
@@ -578,12 +578,6 @@ Store the new document `name`, rejected with 409 when the name is taken.
 export function deleteThread(threadId: ThreadId): Promise<void>
 ```
 
-**`fetchSessionLog`** · `src/frontend/lib/client/api/threads.ts:301-303` · function · ×3 files · ×3 uses
-
-```ts
-export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog>
-```
-
 **`interruptThread`** · `src/frontend/lib/client/api/threads.ts:158-160` · function · ×3 files · ×3 uses
 
 ```ts
@@ -769,6 +763,12 @@ export async function fetchRootDiffFiles(root: string, counts = true): Promise<R
 ```
 
 Files of the git working tree at a mounted root that differ from HEAD.
+
+**`fetchSessionLog`** · `src/frontend/lib/client/api/threads.ts:301-303` · function · ×2 files · ×2 uses
+
+```ts
+export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog>
+```
 
 **`fetchThread`** · `src/frontend/lib/client/api/threads.ts:68-70` · function · ×2 files · ×3 uses
 

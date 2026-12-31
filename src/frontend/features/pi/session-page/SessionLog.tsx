@@ -1,4 +1,4 @@
-// What one session works on and did: its running orchestrators, the news, its history by topic and what landed.
+// What one session works on and did: what waits for the user, its running orchestrators, the news, its history by topic and what landed.
 // An orchestrator unfolds to its specification, a landing to its changelog entry; the graph of its plans is the other view.
 "use client"
 
@@ -21,25 +21,27 @@ import { FactoryGraphPage } from "@/features/factory/panel/FactoryGraphPage"
 import { ConventionalTitle } from "@/features/factory/panel/PlanTree"
 import { usePlanPages } from "@/features/factory/panel/usePlanPages"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
-import { newsOf } from "@/features/threads/sessionHistory"
-import { SessionHistory, SessionNews } from "@/features/threads/SessionHistory"
+import { handledBetween, newsOf, type Handled } from "@/features/threads/sessionHistory"
+import { HandledItems, SessionHistory } from "@/features/threads/SessionHistory"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { useRefreshed } from "@/hooks/useRefreshed"
-import { callFactory, fetchSessionLog, fetchThreadUsage } from "@/lib/client"
+import { fetchThreadUsage } from "@/lib/client"
 import { shortPath } from "@/lib/paths"
 import { cn } from "@/lib/utils"
 import { itemPath } from "../factory/factoryPaths"
 import { factoryItemView } from "../factory/snapFactoryView"
 import { formatSessionCost } from "../PiTopBar"
 import { useThreadWork } from "../useThreadWork"
+import { News } from "./News"
+import { OpenDecisions } from "./OpenDecisions"
 import { Orchestrators } from "./Orchestrators"
 import { landedWork, workKey, type LandedWork } from "./sessionLog"
+import { leaveOverview } from "./shownOverviews"
+import { FACTORY_REFRESH_MS, useSessionLandings } from "./useSessionLandings"
+import { useSessionLog } from "./useSessionLog"
 
-const REFRESH_MS = 10_000
 const VIEWS = [["work", "Work"], ["graph", "Graph"]] as const
 type View = (typeof VIEWS)[number][0]
-/** Each read starts a factory process on the host. */
-const FACTORY_REFRESH_MS = 60_000
 
 export function SessionLog({ threadId, isShown }: { threadId: string; isShown: boolean }) {
   const { rows } = useSessionRows()
@@ -55,10 +57,8 @@ export function SessionLog({ threadId, isShown }: { threadId: string; isShown: b
   }, [pages.cards, ownIds])
   const row = rows.find(({ key }) => key === threadId)
   const thread = row?.thread
-  const { value: log, error: logError } = useRefreshed(threadId, (signal) => fetchSessionLog(threadId, signal),
-    { intervalMs: REFRESH_MS, active: isShown, fallback: "Could not read the session's log" })
-  const { value: landings, error: landingsError } = useRefreshed(ownIds.join(" "), async () => (await callFactory<{ landings: SessionLanding[] }>("repos.landings", { origins: ownIds })).landings,
-    { intervalMs: FACTORY_REFRESH_MS, active: isShown && thread !== undefined, fallback: "Could not read what landed" })
+  const { value: log, error: logError } = useSessionLog(threadId, isShown)
+  const { value: landings, error: landingsError } = useSessionLandings(ownIds, isShown && thread !== undefined)
   const { value: usage } = useRefreshed(threadId, (signal) => fetchThreadUsage(threadId, signal),
     { intervalMs: FACTORY_REFRESH_MS, active: isShown && thread !== undefined, fallback: "Could not read the cost" })
 
@@ -66,32 +66,42 @@ export function SessionLog({ threadId, isShown }: { threadId: string; isShown: b
   const isLoaded = log !== undefined && (landings !== undefined || landingsError !== null)
   if (!row || !isLoaded) return <div className={cn(LIBRARY_CLASS, "flex-col")}>{logError ? <ErrorText className="p-4">{logError}</ErrorText> : <Spinner label="Loading the log" />}</div>
 
+  const recordsRef = brainstormRef ?? { repo: row.cwd, store: row.cwd }
   const openRecord = (target: DocumentTarget, title: string, repo = row.cwd) =>
     void showContent(factoryItemView, { path: itemPath({ brainstormRef: brainstormRef ?? { repo, store: repo }, threadId }, target), title })
+  const openSession = () => {
+    leaveOverview(threadId)
+    openItem(threadItem(row.thread, null))
+  }
   const viewSwitch = brainstormRef && <ViewSwitch label="Show the session's" value={view} onChange={setView} options={VIEWS} {...ROW_SWITCH_CLASSES} />
   if (view === "graph" && brainstormRef) return <FactoryGraphPage brainstormRef={brainstormRef} origin={origin} ownIds={ownIds} isShown={isShown} onOpenItem={openRecord} viewSwitch={viewSwitch} />
 
   const ownCost = usage?.costUsd ?? null
   const cost = ownCost === null ? null : formatSessionCost(ownCost, waveCost ?? 0)
-  const news = newsOf(log)
   const landed = landedWork(landings ?? [], ownPlans)
+  /** What led to a landing: all since the one before it. */
+  const handledUntil = (work: LandedWork): Handled | null => {
+    if (work.kind !== "landing" || !landings) return null
+    return handledBetween(log, landings[landings.indexOf(work.landing) + 1]?.at, work.at)
+  }
   const facts = [`Since ${new Date(row.thread.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`, landings?.length ? `${landings.length} landed` : null, cost]
   return (
     <div className={cn(LIBRARY_CLASS, "flex-col")}>
       <LibraryPageHead place={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
-        actions={<><IconButton icon={MessageSquare} label="Open the session" className={LIBRARY_ICON_CLASS} onClick={() => openItem(threadItem(row.thread, null))} />{viewSwitch}</>} />
+        actions={<><IconButton icon={MessageSquare} label="Open the session" className={LIBRARY_ICON_CLASS} onClick={openSession} />{viewSwitch}</>} />
       <LibraryScroll>
         <div className="mx-auto w-full max-w-2xl px-2">
           <h1 className="text-pretty text-lg font-medium leading-snug text-ink">{row.title}</h1>
           <p className="mt-1 text-xs tabular-nums text-ink-faint">{facts.filter(Boolean).join(" · ")}</p>
           <ErrorText className="pt-2">{landingsError ?? logError}</ErrorText>
+          <OpenDecisions threadId={threadId} brainstormRef={recordsRef} log={log} className="pt-5" />
           <Orchestrators waves={waves} plans={pages.cards} brainstorm={pages.brainstorm} onOpenRecord={openRecord} />
-          {log.entries.length === 0 && landed.length === 0 && <div className="-mx-2 pt-6"><LibraryNote>Nothing done yet</LibraryNote></div>}
-          {news.length > 0 && <section aria-label="News" className="pt-5"><SessionNews reports={news} /></section>}
-          <SessionHistory log={log} className="pt-6" />
+          {log.entries.length === 0 && log.decisions.length === 0 && landed.length === 0 && <div className="-mx-2 pt-6"><LibraryNote>Nothing done yet</LibraryNote></div>}
+          <News threadId={threadId} reports={newsOf(log)} className="pt-5" />
+          <SessionHistory log={log} landedAt={landings?.at(0)?.at} className="pt-6" />
           {landed.length > 0 && (
             <Disclosure summary={`${landed.length} landed`} className="pt-5" summaryClassName="text-sm font-medium" contentClassName="pl-3">
-              {landed.map((work) => <Landed key={workKey(work)} work={work} onOpenRecord={openRecord} />)}
+              {landed.map((work) => <Landed key={workKey(work)} work={work} handled={handledUntil(work)} onOpenRecord={openRecord} />)}
             </Disclosure>
           )}
         </div>
@@ -102,14 +112,15 @@ export function SessionLog({ threadId, isShown }: { threadId: string; isShown: b
 
 type OpenRecord = (target: DocumentTarget, title: string, repo?: string) => void
 
-const Landed = ({ work, onOpenRecord }: { work: LandedWork; onOpenRecord: OpenRecord }) =>
-  work.kind === "landing" ? <Landing landing={work.landing} onOpenRecord={onOpenRecord} /> : <LandedPlan plan={work.plan} onOpenRecord={onOpenRecord} />
+const Landed = ({ work, handled, onOpenRecord }: { work: LandedWork; handled: Handled | null; onOpenRecord: OpenRecord }) =>
+  work.kind === "landing" ? <Landing landing={work.landing} handled={handled} onOpenRecord={onOpenRecord} /> : <LandedPlan plan={work.plan} onOpenRecord={onOpenRecord} />
 
-function Landing({ landing: { repo, title, text, wave }, onOpenRecord }: { landing: SessionLanding; onOpenRecord: OpenRecord }) {
+function Landing({ landing: { repo, title, text, wave }, handled, onOpenRecord }: { landing: SessionLanding; handled: Handled | null; onOpenRecord: OpenRecord }) {
   return (
     <Disclosure icon={GitMerge} summary={<ConventionalTitle title={title} />} contentClassName="pb-2 pl-5 text-xs text-ink-muted"
       actions={wave && <IconButton icon={Workflow} label={`Open the wave of ${title}`} className={LIBRARY_ICON_CLASS} onClick={() => onOpenRecord({ documentId: wave.id, tab: OVERVIEW_TAB }, title, repo)} />}>
       <LaTeXMarkdown content={text} compact />
+      {handled && <HandledItems handled={handled} />}
     </Disclosure>
   )
 }

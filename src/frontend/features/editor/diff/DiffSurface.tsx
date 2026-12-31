@@ -7,7 +7,6 @@ import { ListTree } from "lucide-react"
 import { PassageActions } from "@/components/content/passages/PassageActions"
 import type { AskProps } from "@/components/content/passages/Passages"
 import { wholeWords } from "@/components/content/passages/shownText"
-import { useColumnWidth } from "@/components/ui/columnResize"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { SIDEBAR_CARD_CLASS, SidePanelScroll } from "@/components/ui/SidePanel"
 import { SidebarTakeoverContent, useSidebarTakeover } from "@/components/ui/SidebarTakeover"
@@ -99,7 +98,7 @@ function Placeholder({ children }: { children: string }) {
  * - Comments whose line or file left the diff show above their file or under the tree
  * - Left and right arrows jump between comments
  */
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start }: {
+export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start, heading, headerAction }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
@@ -112,6 +111,9 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   /** False while e.g. another panel tab hides it or its panel shuts: the sidebar is then given back. */
   isShown?: boolean
   start?: DiffStartChoice
+  /** What the diff compares, at the left of its top row. */
+  heading?: string
+  headerAction?: ReactNode
 }) {
   const scrollContainer = useRef<HTMLDivElement>(null)
   const shown = files ?? NO_FILES
@@ -121,7 +123,6 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   const isBlocked = isEditing || isOpening
   const { selected, registerSection, jumpToFile, trackScroll } = useDiffScroll(scrollContainer, shown, isBlocked)
   const { layout, choose: chooseLayout, split } = useDiffLayout(scrollContainer)
-  const { width: columnWidth, startResize } = useColumnWidth()
   const { notesByPath, draft, setDraft, actions, patches } = review
   const { selected: selectionAction, clear: clearSelectionAction } = useLiveSelection(scrollContainer, (container) => selectedComment(container, patches))
 
@@ -172,12 +173,13 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
       </SidebarTakeoverContent>
       : <nav aria-label="Changed files" className={cn("mb-3 ml-3 flex w-72 shrink-0 flex-col border border-divider/50", SIDEBAR_CARD_CLASS)}>{sidebar}</nav>}
     <div className="flex min-w-0 flex-1 flex-col">
-      <div className="flex h-7 shrink-0 items-center gap-3 px-3 text-[10px] text-ink-faint">
+      <div className="flex h-9 shrink-0 items-center gap-3 px-4 text-[10px] text-ink-faint">
         {claim && !(claim.isOpen && claim.isCovering) && <button type="button" onClick={() => claim.show({ isOpen: true, isCovering: true })}
           className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-ink-muted transition-colors hover:bg-hover hover:text-ink">
           <ListTree aria-hidden className="h-3 w-3" />Changed files
         </button>}
-        <span className="min-w-0 flex-1 truncate">{editedPath ?? ""}</span>
+        <span className="min-w-0 flex-1 truncate text-xs text-ink-muted">{editedPath ?? heading}</span>
+        {headerAction}
         {start && <ViewSwitch label="Compare with" value={start.value} onChange={start.onChange} options={DIFF_STARTS} className="flex shrink-0 gap-0.5" buttonClass="rounded px-1.5 py-0.5" activeClass="text-ink" inactiveClass="hover:text-ink" />}
         {isEditing ? <span>HEAD · working file · :w saves · :qa returns</span> : <ViewSwitch label="Diff layout" value={layout} onChange={chooseLayout} options={LAYOUTS.map((option) => [option, option] as const)} className="flex shrink-0 gap-0.5" buttonClass="rounded px-1.5 py-0.5 capitalize" activeClass="text-ink" inactiveClass="hover:text-ink" />}
       </div>
@@ -195,16 +197,16 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
           event.preventDefault()
           jumpToNote(event.currentTarget, arrow)
         }}
-        className={cn("@container min-h-0 flex-1 overflow-y-auto px-3 pb-3 focus-visible:-outline-offset-1", isEditing && "hidden")}
+        className={cn("@container min-h-0 flex-1 overflow-y-auto px-4 pb-4 focus-visible:-outline-offset-1", isEditing && "hidden")}
       >
         {placeholder !== null ? <Placeholder>{placeholder}</Placeholder>
-          : <div data-chat-column className="mx-auto flex w-full flex-col gap-4" style={{ maxWidth: columnWidth }}>
+          : <div className="flex w-full flex-col gap-4">
             {shown.map((file) => <FileSection
               key={file.path} path={file.path} added={file.added} removed={file.removed} patch={patches[file.path]} isTooLarge={file.isTooLarge}
               editable={!!editing && editing.isEditable(file)} opening={isOpening} openingThis={editing?.openingPath === file.path}
               onEdit={editing?.editFile ?? noEdit} register={registerSection}
               split={split} notes={notesByPath.get(file.path) ?? NO_NOTES} draft={draft?.anchor.path === file.path ? draft : null}
-              actions={actions} onResizeStart={startResize}
+              actions={actions}
             />)}
           </div>}
       </div>

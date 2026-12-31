@@ -60,6 +60,7 @@ Facts:
 | [`with_record`](#interface-with_record) | function | ×0 | ×0 | The summary with the record's agent and with its role unless that is `coding`. | `src/lib/threads/user_threads.py:56-61` |
 | [`with_records`](#interface-with_records) | function | ×0 | ×0 | The summaries with the role and agent of each thread's record, which the engine does not know. | `src/lib/threads/user_threads.py:246-249` |
 | [`with_running_subagents`](#interface-with_running_subagents) | function | ×0 | ×0 | The user's listed threads a subagent still works for, also after their turn ended. | `src/lib/threads/user_threads.py:237-243` |
+| [`with_supervisors`](#interface-with_supervisors) | function | ×0 | ×0 | The summaries, marked where the session started a factory wave. Reads files: call it in a thread. | `src/lib/threads/user_threads.py:291-299` |
 
 <a id="interface-delete"></a>
 
@@ -213,3 +214,13 @@ async def with_running_subagents(owners: ThreadOwners) -> list[str]
 ```
 
 The user's listed threads a subagent still works for, also after their turn ended.
+
+<a id="interface-with_supervisors"></a>
+
+**`with_supervisors`** · `src/lib/threads/user_threads.py:291-299` · function · ×0 files · ×0 uses
+
+```python
+def with_supervisors(summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]
+```
+
+The summaries, marked where the session started a factory wave. Reads files: call it in a thread.

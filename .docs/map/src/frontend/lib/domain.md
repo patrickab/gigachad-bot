@@ -140,10 +140,10 @@ The factory is released separately, so its answers to the supported actions pass
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×83 |  | `src/frontend/lib/domain/types.ts:120-127` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
+| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×10 | ×11 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×10 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
 | [`ProjectListItem`](domain/projects.ts.md#interface-ProjectListItem) | type | ×10 | ×17 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
-| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×9 | ×12 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:137` |
 | [`SessionDecision`](domain/threads.ts.md#interface-SessionDecision) | type | ×9 | ×21 | What a session's agent left to the user; open until `answeredAt` is set. | `src/frontend/lib/domain/threads.ts:213` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:71` |
@@ -193,8 +193,9 @@ The factory is released separately, so its answers to the supported actions pass
 | [`AgentChoice`](domain/threads.ts.md#interface-AgentChoice) | type | ×4 | ×9 | An agent a new thread can start with; `source` may hold values this client does not know. | `src/frontend/lib/domain/threads.ts:86` |
 | [`BrainstormGraphNode`](domain/brainstorm.ts.md#interface-BrainstormGraphNode) | type | ×4 | ×51 |  | `src/frontend/lib/domain/brainstorm.ts:52` |
 | [`BrainstormItem`](domain/brainstorm.ts.md#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`. Record fields are optional: an item written before a field existed lacks it. | `src/frontend/lib/domain/brainstorm.ts:40-43` |
-| [`BranchChanges`](domain/files.ts.md#interface-BranchChanges) | type | ×4 | ×5 | A branch's changes against its `DiffStart`. | `src/frontend/lib/domain/files.ts:52` |
+| [`BranchChanges`](domain/files.ts.md#interface-BranchChanges) | type | ×4 | ×6 | A branch's changes against its `DiffStart`. | `src/frontend/lib/domain/files.ts:52` |
 | [`BranchMeta`](domain/histories.ts.md#interface-BranchMeta) | type | ×4 | ×8 | Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed. | `src/frontend/lib/domain/histories.ts:10` |
+| [`Briefing`](domain/threads.ts.md#interface-Briefing) | type | ×4 | ×4 | A session's newest report and how many decisions call for the user. | `src/frontend/lib/domain/threads.ts:215` |
 | [`DiffStatus`](domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:49` |
 | [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 | Height / width of an image or PDF until its real aspect is measured. | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`FactoryTimelineEntry`](domain/factory.ts.md#interface-FactoryTimelineEntry) | type | ×4 | ×8 |  | `src/frontend/lib/domain/factory.ts:134` |
@@ -205,7 +206,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`PI_HARNESS`](domain/threads.ts.md#interface-PI_HARNESS) | constant | ×4 | ×8 | The id of Pi as gigachad runs it, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:315` |
 | [`RootFile`](domain/files.ts.md#interface-RootFile) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:7` |
 | [`RouteCard`](domain/edgeRouting.ts.md#interface-RouteCard) | interface | ×4 | ×14 |  | `src/frontend/lib/domain/edgeRouting.ts:14-19` |
-| [`SessionLog`](domain/threads.ts.md#interface-SessionLog) | type | ×4 | ×6 | Reports newest first, decisions oldest first. | `src/frontend/lib/domain/threads.ts:217` |
+| [`SessionLog`](domain/threads.ts.md#interface-SessionLog) | type | ×4 | ×7 | Reports newest first, decisions oldest first. | `src/frontend/lib/domain/threads.ts:217` |
 | [`TASK_STATE_LABELS`](domain/factory.ts.md#interface-TASK_STATE_LABELS) | constant | ×4 | ×5 |  | `src/frontend/lib/domain/factory.ts:76-87` |
 | [`TexProject`](domain/latex.ts.md#interface-TexProject) | type | ×4 | ×6 | The LaTeX project a file belongs to. | `src/frontend/lib/domain/latex.ts:19` |
 | [`ThreadCommand`](domain/threads.ts.md#interface-ThreadCommand) | type | ×4 | ×6 | A command of the harness or its extensions, such as Pi's `/compact`; `description` is empty when it has none. | `src/frontend/lib/domain/threads.ts:239` |
@@ -223,7 +224,6 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ArchitectureViewNode`](../../c4/wire.ts.md#interface-NodePayload) | re-export | ×3 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:7` |
 | [`BrainstormDecision`](domain/brainstorm.ts.md#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:46` |
 | [`BrainstormPoint`](domain/brainstorm.ts.md#interface-BrainstormPoint) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:49` |
-| [`Briefing`](domain/threads.ts.md#interface-Briefing) | type | ×3 | ×3 | A session's newest report and how many decisions call for the user. | `src/frontend/lib/domain/threads.ts:215` |
 | [`CanvasMutation`](domain/canvasDocument.ts.md#interface-CanvasMutation) | interface | ×3 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:108-114` |
 | [`Capability`](domain/threads.ts.md#interface-Capability) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:25` |
 | [`ContextUsage`](domain/threads.ts.md#interface-ContextUsage) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:39` |
@@ -562,6 +562,14 @@ export type ModelRef
 
 The model a thread runs; `thinking` is null for the harness's own level.
 
+**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×10 files · ×11 uses
+
+```ts
+export type BrainstormRef
+```
+
+The repository and store of a session's brainstorm.
+
 **`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×10 files · ×23 uses
 
 ```ts
@@ -588,14 +596,6 @@ export type ProjectListItem
 
 `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:
 `linked_root`, what the user linked, else the mount named like its slug.
-
-**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×9 files · ×12 uses
-
-```ts
-export type BrainstormRef
-```
-
-The repository and store of a session's brainstorm.
 
 **`ModelsResponse`** · `src/frontend/lib/domain/types.ts:137` · type · ×9 files · ×25 uses
 
@@ -959,7 +959,7 @@ export type BrainstormItem<R extends BrainstormRecordName>
 
 An item of record `R`. Record fields are optional: an item written before a field existed lacks it.
 
-**`BranchChanges`** · `src/frontend/lib/domain/files.ts:52` · type · ×4 files · ×5 uses
+**`BranchChanges`** · `src/frontend/lib/domain/files.ts:52` · type · ×4 files · ×6 uses
 
 ```ts
 export type BranchChanges
@@ -974,6 +974,14 @@ export type BranchMeta
 ```
 
 Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed.
+
+**`Briefing`** · `src/frontend/lib/domain/threads.ts:215` · type · ×4 files · ×4 uses
+
+```ts
+export type Briefing
+```
+
+A session's newest report and how many decisions call for the user.
 
 **`DiffStatus`** · `src/frontend/lib/domain/files.ts:49` · type · ×4 files · ×8 uses
 
@@ -1045,7 +1053,7 @@ export type RootFile
 export interface RouteCard extends Rect
 ```
 
-**`SessionLog`** · `src/frontend/lib/domain/threads.ts:217` · type · ×4 files · ×6 uses
+**`SessionLog`** · `src/frontend/lib/domain/threads.ts:217` · type · ×4 files · ×7 uses
 
 ```ts
 export type SessionLog
@@ -1166,14 +1174,6 @@ export type BrainstormDecision
 ```ts
 export type BrainstormPoint
 ```
-
-**`Briefing`** · `src/frontend/lib/domain/threads.ts:215` · type · ×3 files · ×3 uses
-
-```ts
-export type Briefing
-```
-
-A session's newest report and how many decisions call for the user.
 
 **`CanvasMutation`** · `src/frontend/lib/domain/canvasDocument.ts:108-114` · interface · ×3 files · ×8 uses
 

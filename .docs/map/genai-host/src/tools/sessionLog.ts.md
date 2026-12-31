@@ -20,11 +20,11 @@ The `session_log` tool: the agent reports the checkpoints of its session, for it
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sessionLogTools`](#interface-sessionLogTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/sessionLog.ts:44-123` |
+| [`sessionLogTools`](#interface-sessionLogTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/sessionLog.ts:43-121` |
 
 <a id="interface-sessionLogTools"></a>
 
-**`sessionLogTools`** · `genai-host/src/tools/sessionLog.ts:44-123` · constant · ×1 files · ×1 uses
+**`sessionLogTools`** · `genai-host/src/tools/sessionLog.ts:43-121` · constant · ×1 files · ×1 uses
 
 ```ts
 export const sessionLogTools: ToolFactory

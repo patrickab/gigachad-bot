@@ -1,4 +1,4 @@
-// A session's reports as the user reads them: the news in full, and what they have seen as short lists by topic that unfold to the originals.
+// A session's reports as the user reads them: the news one line each, and what they have seen as short lists by topic that unfold to the originals.
 "use client"
 
 import type { ReactNode } from "react"
@@ -6,34 +6,53 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure, StaticRow } from "@/components/ui/Disclosure"
 import type { SessionDecision, SessionLog, SessionLogEntry } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
-import { historyOf, type TopicHistory } from "./sessionHistory"
+import { BulletLine } from "./BulletLine"
+import { historyOf, type Handled, type TopicHistory } from "./sessionHistory"
 
 const shortDate = (at: string): string => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
 const counted = (count: number, noun: string): string | null => count === 0 ? null : `${count} ${noun}${count === 1 ? "" : "s"}`
 
-/** The newest of the `reports` in full, the others folded below it. */
-export function SessionNews({ reports: [latest, ...others], action }: { reports: SessionLogEntry[]; action?: ReactNode }) {
-  if (!latest) return null
+/** The unread `reports`, one line each. */
+export function SessionNews({ reports, action, touch = false }: { reports: SessionLogEntry[]; action?: ReactNode; touch?: boolean }) {
+  if (reports.length === 0) return null
   return (
     <>
       <div className="flex items-start justify-between gap-3">
-        <h2 className="gc-markdown text-pretty font-semibold">{latest.status}</h2>
+        <h3 className="gc-markdown font-semibold">Since your last message</h3>
         {action}
       </div>
-      {latest.done && <div className="mt-1"><LaTeXMarkdown content={latest.done} /></div>}
-      {others.length > 0 && <div className="mt-2">{others.map((report) => <Report key={report.at} report={report} />)}</div>}
+      <div className="mt-1.5 flex flex-col gap-0.5">{reports.map(({ at, status, done }) => (
+        <article key={at} aria-label={status}>
+          <BulletLine name={status} touch={touch} details={done && <LaTeXMarkdown content={done} />}>
+            <p className={cn("gc-markdown min-w-0 flex-1 text-pretty px-1", touch && "px-2")}>{status}</p>
+          </BulletLine>
+        </article>
+      ))}</div>
     </>
   )
 }
 
-export function SessionHistory({ log, className }: { log: SessionLog; className?: string }) {
-  const topics = historyOf(log)
+/** The history by topic since the session's last landing, at `landedAt`: what came before belongs to its landing. */
+export function SessionHistory({ log, landedAt, className }: { log: SessionLog; landedAt?: string; className?: string }) {
+  const topics = historyOf(log, landedAt)
   if (topics.length === 0) return null
   return <section aria-label="History" className={cn("space-y-5", className)}>{topics.map((topic) => <Topic key={topic.title} topic={topic} />)}</section>
 }
 
-function Topic({ topic: { title, lines, updatedAt, reports, decisions } }: { topic: TopicHistory }) {
-  const originals = [counted(reports.length, "report"), counted(decisions.length, "decision")].filter(Boolean).join(", ")
+/** Reports and answered decisions, folded behind their count. Nothing without any. */
+export function HandledItems({ handled: { reports, decisions } }: { handled: Handled }) {
+  const count = [counted(reports.length, "report"), counted(decisions.length, "decision")].filter(Boolean).join(", ")
+  if (!count) return null
+  return (
+    <Disclosure summary={count} summaryClassName="text-ink-faint" contentClassName="pb-1 pl-3">
+      {reports.map((report) => <Report key={report.at} report={report} />)}
+      {decisions.map((decision) => <AnsweredDecision key={decision.code} decision={decision} />)}
+    </Disclosure>
+  )
+}
+
+function Topic({ topic }: { topic: TopicHistory }) {
+  const { title, lines, updatedAt } = topic
   return (
     <article aria-label={title || "Earlier"}>
       <h3 className="flex items-baseline justify-between gap-3 text-sm font-medium text-ink-muted">
@@ -41,10 +60,7 @@ function Topic({ topic: { title, lines, updatedAt, reports, decisions } }: { top
         {title && <time dateTime={updatedAt} className="shrink-0 text-[11px] font-normal tabular-nums text-ink-faint">{shortDate(updatedAt)}</time>}
       </h3>
       {lines.length > 0 && <div className="mt-0.5 text-sm text-ink-muted"><LaTeXMarkdown content={lines.map((line) => `- ${line}`).join("\n")} compact /></div>}
-      <Disclosure summary={originals} summaryClassName="text-ink-faint" contentClassName="pb-1 pl-3">
-        {reports.map((report) => <Report key={report.at} report={report} />)}
-        {decisions.map((decision) => <AnsweredDecision key={decision.code} decision={decision} />)}
-      </Disclosure>
+      <HandledItems handled={topic} />
     </article>
   )
 }

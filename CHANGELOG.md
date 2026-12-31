@@ -2,6 +2,26 @@
 
 # 2026-12-31
 
+## feat(pi): show what waits on a calm view and in the Work panel
+
+*Interactive session*
+
+- **Calm view:** a session where something waits for you opens on just that: what changed since your last message and what is open, one line each, with details behind the bullet. `Enter` leads into the conversation
+- **Decisions beside the chat:** open items stand on top of the Work panel instead of above the composer, and `N open` in the composer's row leads there
+- **Live diff:** a session's diff follows its files by itself, fills the width and has its switches in the top row; marks in the sidebar appear faster too
+- **Factory view:** only sessions with factory work open it when pressed, on their own plans; other sessions show their Work panel
+- **Old reports and decisions:** each merge in the session log unfolds to the reports and answers that led to it
+
+<details><summary>What changed</summary>
+
+- The calm view shows only while something waits; without it the chat opens directly
+- Changes in a checkout are reported within about half a second instead of up to 1.2 s
+- The reload button of the diff is gone; a failed read is tried again every 2 s, and a diff in a hidden tab reads nothing
+- The factory button still shows all plans of a project
+- `session_log` takes no recommendation any more
+
+</details>
+
 ## feat(ui): full views glide in as cards, factory row only promotes
 
 *Interactive session*

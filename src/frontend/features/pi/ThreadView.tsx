@@ -16,6 +16,9 @@ import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
+import { enterFromOverview } from "./factory/snapFactoryView"
+import { leaveOverview } from "./session-page/shownOverviews"
+import { useOverviewOnEntry } from "./session-page/useOverviewOnEntry"
 import { piDraftKey } from "./composerInput"
 import { forkOf, ThreadAsk } from "./ThreadAsk"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
@@ -27,6 +30,7 @@ import {
 } from "@/lib/client"
 import { firstNamedModel, INHERITED_MODEL, isTurnInProgress, modelRefFor, selectableHarnesses, sessionSkillText, SKILL_CALL } from "@/lib/domain/threads"
 import { useStore } from "@/hooks/useStore"
+import { cn } from "@/lib/utils"
 import { cancelInteraction, interactionPainted, startInteraction } from "@/lib/perf"
 import { owedLeads, sendModeOf, withLead } from "@/lib/workbenchLead"
 import { typedPrompt } from "@/features/threads/skillText"
@@ -231,7 +235,7 @@ function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omi
   return <ThreadTranscript transcript={transcript} onLoadEarlier={hasEarlier ? loadEarlier : undefined} {...props} />
 }
 
-const LazyWaitingInChat = dynamic(() => import("./session-page/WaitingInChat").then((m) => ({ default: m.WaitingInChat })), { ssr: false })
+const LazySessionOverview = dynamic(() => import("./session-page/SessionOverview").then((m) => ({ default: m.SessionOverview })), { ssr: false })
 
 export interface ThreadViewProps {
   threadId: string
@@ -291,7 +295,6 @@ export function ThreadView({
   const isEmpty = useThreadSelector(threadId, selectIsEmpty)
   const actions = useThreadActions(threadId)
   const followUps = useThreadFollowUps(threadId)
-  const [sentCount, setSentCount] = useState(0)
   const isInFront = useTabActive()
   const sendWatch = useSendWatch()
   const isMessageHeld = followUps.waiting !== null
@@ -312,6 +315,7 @@ export function ThreadView({
     if (wasRunning.current && !isRunning) markActivity()
     wasRunning.current = isRunning
   }, [isRunning, markActivity])
+  const isOverview = useOverviewOnEntry(threadId, search?.header !== undefined)
   const briefingRef = useMemo(() => brainstormRef ?? { repo: cwd, store: cwd }, [brainstormRef, cwd])
   const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit)
   const { mountColumn } = dock
@@ -401,7 +405,6 @@ export function ThreadView({
     // The session's own skill is unknown to the library: Pi expands it by its full name. Its line breaks stay, since a decision's answer needs its own line
     const sentText = commandCall?.source === "skill" ? sessionSkillText(text, listed).trim() : ledText
     await followUps.send(sentText, images, sendModeOf(mode, isRunning))
-    setSentCount((count) => count + 1)
     void briefingsResource.load().catch(() => {})
     if (ledText !== text) {
       sentLead.current = lead ?? null
@@ -414,6 +417,7 @@ export function ThreadView({
     setNotice(null)
     forgetCompactionFailure()
     markActivity()
+    leaveOverview(threadId)
     // A message into a running turn is not measured as a send and must not end the wait for an earlier one
     const isSend = action.kind === "prompt" && !isRunning
     if (isSend) sendWatch.start()
@@ -515,16 +519,21 @@ export function ThreadView({
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader?.(header)}
         <ThreadRecording threadId={threadId} sendWatch={sendWatch} />
-        <LiveThreadTranscript
-          threadId={threadId}
-          fileLinks={fileLinks}
-          paddingBottom={dock.paddingBottom}
-          onColumnChange={setColumn}
-          turnActions={reportingTurnActions}
-          search={search}
-          waiting={<LazyWaitingInChat key={threadId} threadId={threadId} brainstormRef={briefingRef} sentCount={sentCount} />}
-          interactive
-        />
+        {/* Stays mounted below the overview, so the chat is there at once and where it was left */}
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className={cn("contents", isOverview && "invisible")} inert={isOverview}>
+            <LiveThreadTranscript
+              threadId={threadId}
+              fileLinks={fileLinks}
+              paddingBottom={dock.paddingBottom}
+              onColumnChange={setColumn}
+              turnActions={reportingTurnActions}
+              search={search}
+              interactive
+            />
+          </div>
+          {isOverview && <LazySessionOverview threadId={threadId} brainstormRef={briefingRef} column={column} paddingBottom={dock.paddingBottom} />}
+        </div>
         {column && (
           <Passages
             key={threadId}
@@ -533,6 +542,7 @@ export function ThreadView({
             read={readAnswerPassage}
             documentKey={REPLY.key}
             isPartial
+            isShown={!isOverview}
             renderAsk={(ask) => <ThreadAsk {...ask} open={forkOf(() => Promise.resolve(threadId))} />}
           />
         )}
@@ -555,6 +565,7 @@ export function ThreadView({
             leading={composerLeading?.(header)}
             trailing={composerTrailing?.(header)}
             onSubmit={submit}
+            onEmptyEnter={isOverview ? () => enterFromOverview(threadId) : undefined}
             onAbort={interrupt}
             onAnswerDialog={answerDialog}
           />

@@ -15,7 +15,7 @@ Closing decisions without an answer: one leaves its list at once and comes back 
 ## Imported by
 
 - [`src/frontend/features/mobile/thread/ThreadBriefing.tsx`](../mobile/thread/ThreadBriefing.tsx.md)
-- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../pi/session-page/WaitingInChat.tsx.md)
+- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../pi/session-page/OpenDecisions.tsx.md)
 
 ## Interfaces
 

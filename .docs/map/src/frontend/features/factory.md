@@ -368,10 +368,10 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSe
 **`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-138` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
+export function FactorySidebar({ brainstormRef, isFactorySession, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
   brainstormRef: BrainstormRef
-  /** Whether the session itself plans; else the repository's plans show in full. */
-  hasBrainstorm: boolean
+  /** Whether the session has plans or waves of its own; else the repository's plans show in full. */
+  isFactorySession: boolean
   /** The session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. Null without a started session. */
   origin: string | null
   /** Further ids the session's records and tasks may carry as their owner. */

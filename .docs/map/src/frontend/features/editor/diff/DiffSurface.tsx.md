@@ -38,7 +38,6 @@ Facts:
 - [`src/frontend/components/ui/SidePanel.tsx`](../../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](../../../components/ui/SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
-- [`src/frontend/components/ui/columnResize.tsx`](../../../components/ui/columnResize.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](FileSection.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](ReviewAnnotations.tsx.md)
@@ -64,18 +63,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:102-219` |
-| [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | While a file opens or is edited, no other file can be selected. | `src/frontend/features/editor/diff/DiffSurface.tsx:81-90` |
-| [`DiffReview`](#interface-DiffReview) | interface | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` |
-| [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×0 | ×0 | What a branch's current state is compared with. | `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` |
-| [`DiffSurfaceFile`](#interface-DiffSurfaceFile) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:31` |
+| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:101-221` |
+| [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | While a file opens or is edited, no other file can be selected. | `src/frontend/features/editor/diff/DiffSurface.tsx:80-89` |
+| [`DiffReview`](#interface-DiffReview) | interface | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:45-51` |
+| [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×0 | ×0 | What a branch's current state is compared with. | `src/frontend/features/editor/diff/DiffSurface.tsx:38-41` |
+| [`DiffSurfaceFile`](#interface-DiffSurfaceFile) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:30` |
 
 <a id="interface-DiffSurface"></a>
 
-**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:102-219` · function · ×2 files · ×2 uses
+**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:101-221` · function · ×2 files · ×2 uses
 
 ```tsx
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start }: {
+export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start, heading, headerAction }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
@@ -88,6 +87,9 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   /** False while e.g. another panel tab hides it or its panel shuts: the sidebar is then given back. */
   isShown?: boolean
   start?: DiffStartChoice
+  /** What the diff compares, at the left of its top row. */
+  heading?: string
+  headerAction?: ReactNode
 })
 ```
 
@@ -98,7 +100,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
 
 <a id="interface-DiffEditing"></a>
 
-**`DiffEditing`** · `src/frontend/features/editor/diff/DiffSurface.tsx:81-90` · interface · ×0 files · ×0 uses
+**`DiffEditing`** · `src/frontend/features/editor/diff/DiffSurface.tsx:80-89` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface DiffEditing
@@ -108,7 +110,7 @@ While a file opens or is edited, no other file can be selected.
 
 <a id="interface-DiffReview"></a>
 
-**`DiffReview`** · `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` · interface · ×0 files · ×0 uses
+**`DiffReview`** · `src/frontend/features/editor/diff/DiffSurface.tsx:45-51` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface DiffReview
@@ -116,7 +118,7 @@ export interface DiffReview
 
 <a id="interface-DiffStartChoice"></a>
 
-**`DiffStartChoice`** · `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` · interface · ×0 files · ×0 uses
+**`DiffStartChoice`** · `src/frontend/features/editor/diff/DiffSurface.tsx:38-41` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface DiffStartChoice
@@ -126,7 +128,7 @@ What a branch's current state is compared with.
 
 <a id="interface-DiffSurfaceFile"></a>
 
-**`DiffSurfaceFile`** · `src/frontend/features/editor/diff/DiffSurface.tsx:31` · type · ×0 files · ×0 uses
+**`DiffSurfaceFile`** · `src/frontend/features/editor/diff/DiffSurface.tsx:30` · type · ×0 files · ×0 uses
 
 ```tsx
 export type DiffSurfaceFile

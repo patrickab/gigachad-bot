@@ -115,8 +115,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`ApiError`](client/http/request.ts.md#interface-ApiError) | re-export | ×22 | ×30 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:9` |
 | [`callFactory`](client/api/factory.ts.md#interface-callFactory) | function | ×22 | ×34 | Run a factory action and answer its result unchecked as `T`. | `src/frontend/lib/client/api/factory.ts:16-26` |
 | [`callFactory`](client/api/factory.ts.md#interface-callFactory) | re-export | ×22 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:9` |
-| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×20 | ×64 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
-| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×20 | ×64 |  | `src/frontend/lib/client/state/liveThread.ts:26-41` |
+| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×20 | ×66 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
+| [`LiveThreadState`](client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×20 | ×66 |  | `src/frontend/lib/client/state/liveThread.ts:26-41` |
 | [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | re-export | ×17 | ×22 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`liveThread`](client/state/liveThread.ts.md#interface-liveThread) | function | ×17 | ×22 |  | `src/frontend/lib/client/state/liveThread.ts:87-94` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | re-export | ×13 | ×49 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:29` |
@@ -190,6 +190,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`syncCursorReady`](client/streams/changes.ts.md#interface-syncCursorReady) | function | ×4 | ×4 | Resolves once the change feed delivers every later change. Await it before reading state that change events refresh, or… | `src/frontend/lib/client/streams/changes.ts:97-103` |
 | [`uploadFile`](client/api/uploads.ts.md#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:72-78` |
 | [`uploadFile`](client/api/uploads.ts.md#interface-uploadFile) | re-export | ×4 | ×5 | from src/frontend/lib/client/api/uploads.ts | `src/frontend/lib/client/index.ts:9` |
+| [`watchCheckouts`](client/streams/fileWatch.ts.md#interface-watchCheckouts) | re-export | ×4 | ×4 | from src/frontend/lib/client/streams/fileWatch.ts | `src/frontend/lib/client/index.ts:15` |
+| [`watchCheckouts`](client/streams/fileWatch.ts.md#interface-watchCheckouts) | function | ×4 | ×4 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:160-175` |
 | [`FindingRef`](client/api/findings.ts.md#interface-FindingRef) | type | ×3 | ×21 |  | `src/frontend/lib/client/api/findings.ts:8` |
 | [`FindingRef`](client/api/findings.ts.md#interface-FindingRef) | re-export | ×3 | ×21 | from src/frontend/lib/client/api/findings.ts | `src/frontend/lib/client/index.ts:9` |
 | [`FindingsPanel`](client/api/findings.ts.md#interface-FindingsPanel) | type | ×3 | ×11 |  | `src/frontend/lib/client/api/findings.ts:6` |
@@ -207,8 +209,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`claudeApiKeysResource`](client/state/resources.ts.md#interface-claudeApiKeysResource) | constant | ×3 | ×5 | The API credits of the Claude accounts, spent once all subscriptions are used up. Host-access logins only. | `src/frontend/lib/client/state/resources.ts:112` |
 | [`createDocument`](client/api/documents.ts.md#interface-createDocument) | function | ×3 | ×3 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:59-61` |
 | [`createDocument`](client/api/documents.ts.md#interface-createDocument) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/documents.ts | `src/frontend/lib/client/index.ts:9` |
-| [`fetchSessionLog`](client/api/threads.ts.md#interface-fetchSessionLog) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:301-303` |
-| [`fetchSessionLog`](client/api/threads.ts.md#interface-fetchSessionLog) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:9` |
 | [`interruptThread`](client/api/threads.ts.md#interface-interruptThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:158-160` |
 | [`interruptThread`](client/api/threads.ts.md#interface-interruptThread) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:9` |
 | [`listRootFiles`](client/api/fileroots.ts.md#interface-listRootFiles) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/fileroots.ts:10-12` |
@@ -227,8 +227,6 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`rewriteImages`](client/urls.ts.md#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:38-41` |
 | [`saveChat`](client/api/projects.ts.md#interface-saveChat) | function | ×3 | ×3 | Save a chat to `historyFile`, as a tab of project `projectSlug` when it belongs to that one. Resolves to the chat's new… | `src/frontend/lib/client/api/projects.ts:64-72` |
 | [`saveChat`](client/api/projects.ts.md#interface-saveChat) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/projects.ts | `src/frontend/lib/client/index.ts:9` |
-| [`watchCheckouts`](client/streams/fileWatch.ts.md#interface-watchCheckouts) | re-export | ×3 | ×3 | from src/frontend/lib/client/streams/fileWatch.ts | `src/frontend/lib/client/index.ts:15` |
-| [`watchCheckouts`](client/streams/fileWatch.ts.md#interface-watchCheckouts) | function | ×3 | ×3 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:160-175` |
 | [`watchDocumentLists`](client/state/resources.ts.md#interface-watchDocumentLists) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
 | [`watchDocumentLists`](client/state/resources.ts.md#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the projects, the document lists, the file mounts and the chat histories current with changes made on any device,… | `src/frontend/lib/client/state/resources.ts:244-310` |
 | [`writeBinaryDocument`](client/api/documents.ts.md#interface-writeBinaryDocument) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/documents.ts:74-77` |
@@ -305,6 +303,8 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`fetchPiRepositories`](client/api/pi.ts.md#interface-fetchPiRepositories) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/pi.ts | `src/frontend/lib/client/index.ts:9` |
 | [`fetchRootDiffFiles`](client/api/git.ts.md#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:33-35` |
 | [`fetchRootDiffFiles`](client/api/git.ts.md#interface-fetchRootDiffFiles) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/git.ts | `src/frontend/lib/client/index.ts:9` |
+| [`fetchSessionLog`](client/api/threads.ts.md#interface-fetchSessionLog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:301-303` |
+| [`fetchSessionLog`](client/api/threads.ts.md#interface-fetchSessionLog) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:9` |
 | [`fetchThreadCommands`](client/api/threads.ts.md#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:182-185` |
 | [`fetchThreadCommands`](client/api/threads.ts.md#interface-fetchThreadCommands) | re-export | ×2 | ×2 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/index.ts:9` |
 | [`fetchThreadDefaults`](client/api/threads.ts.md#interface-fetchThreadDefaults) | function | ×2 | ×2 | The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a… | `src/frontend/lib/client/api/threads.ts:41-43` |
@@ -961,11 +961,11 @@ Run a factory action and answer its result unchecked as `T`.
 
 Defined in [`src/frontend/lib/client/api/factory.ts`](client/api/factory.ts.md#interface-callFactory)
 
-**`LiveThreadState`** · `src/frontend/lib/client/index.ts:24` · re-export · ×20 files · ×64 uses
+**`LiveThreadState`** · `src/frontend/lib/client/index.ts:24` · re-export · ×20 files · ×66 uses
 
 Defined in [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md#interface-LiveThreadState)
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-41` · interface · ×20 files · ×64 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-41` · interface · ×20 files · ×66 uses
 
 ```ts
 export interface LiveThreadState
@@ -1375,6 +1375,20 @@ export async function uploadFile(chatId: string, file: File, slug: string | null
 
 Defined in [`src/frontend/lib/client/api/uploads.ts`](client/api/uploads.ts.md#interface-uploadFile)
 
+**`watchCheckouts`** · `src/frontend/lib/client/index.ts:15` · re-export · ×4 files · ×4 uses
+
+Defined in [`src/frontend/lib/client/streams/fileWatch.ts`](client/streams/fileWatch.ts.md#interface-watchCheckouts)
+
+**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:160-175` · function · ×4 files · ×4 uses
+
+```ts
+export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void, listeners: CheckoutListeners = {}): () => void
+```
+
+Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its changed
+files, commit or branches. Also once per checkout when its watch starts and after a reconnect. A folder outside a git
+repository is never reported. Returns the unwatch.
+
 **`FindingRef`** · `src/frontend/lib/client/api/findings.ts:8` · type · ×3 files · ×21 uses
 
 ```ts
@@ -1464,16 +1478,6 @@ Store the new document `name`, rejected with 409 when the name is taken.
 **`createDocument`** · `src/frontend/lib/client/index.ts:9` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/documents.ts`](client/api/documents.ts.md#interface-createDocument)
-
-**`fetchSessionLog`** · `src/frontend/lib/client/api/threads.ts:301-303` · function · ×3 files · ×3 uses
-
-```ts
-export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog>
-```
-
-**`fetchSessionLog`** · `src/frontend/lib/client/index.ts:9` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-fetchSessionLog)
 
 **`interruptThread`** · `src/frontend/lib/client/api/threads.ts:158-160` · function · ×3 files · ×3 uses
 
@@ -1580,20 +1584,6 @@ Resolves to the chat's new revision. With an `expectedRevision` the file no long
 **`saveChat`** · `src/frontend/lib/client/index.ts:9` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/client/api/projects.ts`](client/api/projects.ts.md#interface-saveChat)
-
-**`watchCheckouts`** · `src/frontend/lib/client/index.ts:15` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/lib/client/streams/fileWatch.ts`](client/streams/fileWatch.ts.md#interface-watchCheckouts)
-
-**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:160-175` · function · ×3 files · ×3 uses
-
-```ts
-export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void, listeners: CheckoutListeners = {}): () => void
-```
-
-Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its changed
-files, commit or branches. Also once per checkout when its watch starts and after a reconnect. A folder outside a git
-repository is never reported. Returns the unwatch.
 
 **`watchDocumentLists`** · `src/frontend/lib/client/index.ts:26` · re-export · ×3 files · ×3 uses
 
@@ -2018,6 +2008,16 @@ Files of the git working tree at a mounted root that differ from HEAD.
 **`fetchRootDiffFiles`** · `src/frontend/lib/client/index.ts:9` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/client/api/git.ts`](client/api/git.ts.md#interface-fetchRootDiffFiles)
+
+**`fetchSessionLog`** · `src/frontend/lib/client/api/threads.ts:301-303` · function · ×2 files · ×2 uses
+
+```ts
+export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog>
+```
+
+**`fetchSessionLog`** · `src/frontend/lib/client/index.ts:9` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/lib/client/api/threads.ts`](client/api/threads.ts.md#interface-fetchSessionLog)
 
 **`fetchThreadCommands`** · `src/frontend/lib/client/api/threads.ts:182-185` · function · ×2 files · ×2 uses
 

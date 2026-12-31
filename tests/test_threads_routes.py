@@ -24,7 +24,7 @@ from backend.routes import deps, threads
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_roots_repository import PostgresFileRootRepository
 from lib.storage.changes import UserScope
-from lib.threads import engine, thread_sends, thread_shell, thread_tool_status
+from lib.threads import engine, thread_sends, thread_shell, thread_tool_status, user_threads
 from lib.threads.session_log import Decision, SessionLogs, SessionReport
 from lib.threads.thread_configs import AgentRef, Deviations, ThreadAgent, ThreadConfig, ThreadConfigs
 from lib.threads.thread_imports import ImportedThread
@@ -643,6 +643,11 @@ def test_a_removal_restores_files_by_default_answers_the_dropped_turns_and_annou
 
     assert response.json() == {"droppedTurns": ["t2", "t3"]}
     assert fake.calls == [("remove_turn", ("mine", "t2", True))]
+
+
+def test_an_opened_thread_that_started_a_wave_is_marked_as_supervisor(fake, alice, monkeypatch):
+    monkeypatch.setattr(user_threads, "supervisor_session_ids", lambda: {"mine"})
+    assert _client(alice).get("/api/threads/mine").json()["isSupervisor"] is True
 
 
 def test_the_list_answers_only_the_named_threads_and_leaves_out_foreign_ones(fake, pool, alice, bob):

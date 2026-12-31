@@ -168,6 +168,8 @@ interface PiComposerProps {
   trailing?: ReactNode
   /** No answer means it was sent. */
   onSubmit: (submit: PiSubmit) => void | Promise<SendOutcome>
+  /** Runs on Enter while there is nothing to send. */
+  onEmptyEnter?: () => void
   /** Resolves to the messages taken off the queue, which go back into the draft. */
   onAbort: () => Promise<string[]>
   onAnswerDialog: (id: string, answer: { value: string } | { confirmed: boolean } | { cancelled: true }) => void
@@ -182,7 +184,7 @@ interface PiComposerProps {
  * - `select` and `confirm` dialogs pick in the composer's menu, `input` and `editor` dialogs take the next send as their answer
  * - A send that has no place for its images is refused with a notice
  */
-export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, secretRequests, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, secretRequests, insertion = null, onInserted, leading, trailing, onSubmit, onEmptyEnter, onAbort, onAnswerDialog }: PiComposerProps) {
   const ownInputRef = useRef<ChatInputHandle>(null)
   const inputRef = ownerInputRef ?? ownInputRef
   const draftKey = piDraftKey(sessionKey)
@@ -309,6 +311,14 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
       event.preventDefault()
       event.stopPropagation()
       if (!event.repeat) void findNeighbour(event.altKey ? -1 : 1).then(openSession)
+      return
+    }
+    const isPlainEnter = event.key === "Enter" && !event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && !event.repeat
+    const isInEditor = (event.target as Element).closest(".cm-editor") !== null
+    if (onEmptyEnter && isPlainEnter && isInEditor && !dialog && isComposerEmpty()) {
+      event.preventDefault()
+      event.stopPropagation()
+      onEmptyEnter()
       return
     }
     // An open mode closes before the turn stops, except from a window, whose Escape no mode takes

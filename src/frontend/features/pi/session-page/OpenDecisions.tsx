@@ -1,18 +1,15 @@
-// What waits for the user at the end of a session's chat. A picked answer waits as a chip in the composer.
+// The open decisions of a session, on its overview and in its log. A picked answer waits as a chip in the session's composer.
 "use client"
 
 import type { ReactNode } from "react"
-import { ErrorText } from "@/components/ui/ErrorText"
 import { showContent } from "@/components/ui/snap-view/content"
-import { useTabActive } from "@/contexts/TabContext"
 import { stagedChips, useComposerChips } from "@/features/conversation/composer/composerChips"
 import { updateComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { OVERVIEW_TAB } from "@/features/factory/panel/brainstormDocument"
 import { useBrainstorm } from "@/features/factory/panel/useBrainstorm"
 import { DecisionCard, OpenItems } from "@/features/threads/DecisionCard"
 import { choiceIn, withoutAnswer } from "@/features/threads/decisionAnswers"
-import { newsOf, openDecisionsOf } from "@/features/threads/sessionHistory"
-import { useBriefings } from "@/features/threads/threadWorkspace"
+import { openDecisionsOf } from "@/features/threads/sessionHistory"
 import { useRejections } from "@/features/threads/useRejections"
 import type { Brainstorm, BrainstormRef } from "@/lib/domain/brainstorm"
 import type { SessionDecision, SessionLog } from "@/lib/domain/threads"
@@ -20,7 +17,6 @@ import { piDraftKey } from "../composerInput"
 import { itemPath } from "../factory/factoryPaths"
 import { factoryItemView } from "../factory/snapFactoryView"
 import { answerChip, stagedAnswer } from "./sessionLog"
-import { NewsCard, ReportCard, useEnteredAt, useSessionLog } from "./NewsCard"
 
 /** A plan has a name where the other records have a title. */
 const titleOf = (brainstorm: Brainstorm | null, id: string): string | undefined => {
@@ -29,43 +25,20 @@ const titleOf = (brainstorm: Brainstorm | null, id: string): string | undefined 
   return record?.title ?? record?.plan_name
 }
 
-/**
- * At the end of the chat, what waits for the user: the open decisions, and the news from while they were elsewhere.
- * A message settles both, so `sentCount`, the messages that went out, has them read anew.
- */
-export function WaitingInChat({ threadId, brainstormRef, sentCount }: { threadId: string; brainstormRef: BrainstormRef; sentCount: number }) {
-  const isActive = useTabActive()
-  const enteredAt = useEnteredAt()
-  const report = useBriefings(isActive)?.[threadId]
-  if (!report || (report.answeredAt && report.openDecisions === 0)) return null
-  return <WaitingCards threadId={threadId} brainstormRef={brainstormRef} newsUntil={enteredAt} sentCount={sentCount} />
-}
-
-function WaitingCards({ threadId, brainstormRef, newsUntil, sentCount }: { threadId: string; brainstormRef: BrainstormRef; newsUntil: number; sentCount: number }) {
-  const { value: log, error } = useSessionLog(threadId, sentCount)
-  const reports = log ? newsOf(log).filter(({ at }) => Date.parse(at) <= newsUntil) : []
-  return (
-    <div className="flex flex-col gap-4 px-[var(--gc-turn-side-margin)]">
-      <ErrorText className="px-10 pb-2">{error}</ErrorText>
-      <NewsCard threadId={threadId} reports={reports} />
-      {log && <DecisionsCard threadId={threadId} brainstormRef={brainstormRef} log={log} />}
-    </div>
-  )
-}
-
-function DecisionsCard({ threadId, brainstormRef, log }: { threadId: string; brainstormRef: BrainstormRef; log: SessionLog }) {
+/** What waits for the user's answer, nothing without any. */
+export function OpenDecisions({ threadId, brainstormRef, log, className }: { threadId: string; brainstormRef: BrainstormRef; log: SessionLog; className?: string }) {
   const { reject, isRejected, errorOf } = useRejections(threadId)
   const open = openDecisionsOf(log).filter((decision) => !isRejected(decision))
   const isLinked = open.some(({ about }) => about)
   const { brainstorm } = useBrainstorm(isLinked ? brainstormRef : null, null)
   if (open.length === 0) return null
   return (
-    <ReportCard label="Open for you">
+    <section aria-label="Open for you" className={className}>
       <OpenItems>{open.map((decision) => (
         <Decision key={decision.code} decision={decision} threadId={threadId} error={errorOf(decision)} onReject={(dropAnswer) => reject(decision, dropAnswer)}
           link={decision.about && <RecordLink id={decision.about} title={titleOf(brainstorm, decision.about)} brainstormRef={brainstormRef} threadId={threadId} />} />
       ))}</OpenItems>
-    </ReportCard>
+    </section>
   )
 }
 

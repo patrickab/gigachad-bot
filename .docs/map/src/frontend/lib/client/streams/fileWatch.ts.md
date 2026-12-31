@@ -44,13 +44,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`watchCheckouts`](#interface-watchCheckouts) | function | ×3 | ×3 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:160-175` |
+| [`watchCheckouts`](#interface-watchCheckouts) | function | ×4 | ×4 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:160-175` |
 | [`watchFiles`](#interface-watchFiles) | function | ×1 | ×1 | Announce disk changes of files and folders to the `onFileChange` listeners until the returned function is called. A… | `src/frontend/lib/client/streams/fileWatch.ts:139-153` |
 | [`WatchTargets`](#interface-WatchTargets) | interface | ×0 | ×0 | Absolute paths; a folder covers every file below it. | `src/frontend/lib/client/streams/fileWatch.ts:9-12` |
 
 <a id="interface-watchCheckouts"></a>
 
-**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:160-175` · function · ×3 files · ×3 uses
+**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:160-175` · function · ×4 files · ×4 uses
 
 ```ts
 export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void, listeners: CheckoutListeners = {}): () => void

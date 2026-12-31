@@ -263,7 +263,7 @@ Facts:
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../features/pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../features/pi/findings/FindingsOverview.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](../features/pi/openFile.tsx.md)
-- [`src/frontend/features/pi/session-page/NewsCard.tsx`](../features/pi/session-page/NewsCard.tsx.md)
+- [`src/frontend/features/pi/session-page/News.tsx`](../features/pi/session-page/News.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/pi/useThreadSideQuestion.tsx`](../features/pi/useThreadSideQuestion.tsx.md)
@@ -292,6 +292,7 @@ Facts:
 - [`src/frontend/features/store/libraryItems.ts`](../features/store/libraryItems.ts.md)
 - [`src/frontend/features/store/piPackages.tsx`](../features/store/piPackages.tsx.md)
 - [`src/frontend/features/store/useCatalogue.ts`](../features/store/useCatalogue.ts.md)
+- [`src/frontend/features/threads/BulletLine.tsx`](../features/threads/BulletLine.tsx.md)
 - [`src/frontend/features/threads/DecisionCard.tsx`](../features/threads/DecisionCard.tsx.md)
 - [`src/frontend/features/threads/PendingMessages.tsx`](../features/threads/PendingMessages.tsx.md)
 - [`src/frontend/features/threads/SecretRequestCard.tsx`](../features/threads/SecretRequestCard.tsx.md)
@@ -337,7 +338,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×168 | ×472 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×170 | ×474 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×75 | ×100 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`describeError`](#interface-describeError) | function | ×48 | ×66 |  | `src/frontend/lib/utils.ts:21-23` |
 | [`isModKey`](#interface-isModKey) | function | ×18 | ×18 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
@@ -356,7 +357,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×168 files · ×472 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×170 files · ×474 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

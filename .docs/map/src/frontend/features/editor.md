@@ -115,8 +115,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 |  | `src/frontend/features/editor/diff/branchPatch.ts:6-16` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:157-170` |
 | [`saveOpenDocument`](editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×3 | ×4 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
-| [`useBranchDiff`](editor/diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:20-54` |
-| [`useBranchReview`](editor/diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:57-62` |
+| [`useBranchReview`](editor/diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:113-118` |
 | [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page. | `src/frontend/features/editor/FilePanel.tsx:206-209` |
 | [`useReviewNotes`](editor/diff/review.ts.md#interface-useReviewNotes) | function | ×3 | ×3 | The pending notes of `root`, kept across reloads. | `src/frontend/features/editor/diff/review.ts:119-130` |
 | [`InsertVisual`](editor/InsertVisual.tsx.md#interface-InsertVisual) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:33-80` |
@@ -125,12 +124,13 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`canvasView`](editor/snapViews.tsx.md#interface-canvasView) | constant | ×2 | ×5 |  | `src/frontend/features/editor/snapViews.tsx:31-38` |
 | [`loadDiagram`](editor/InsertVisual.tsx.md#interface-loadDiagram) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:29-31` |
 | [`useBarePanel`](editor/FilePanel.tsx.md#interface-useBarePanel) | function | ×2 | ×3 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:170-178` |
+| [`useBranchDiff`](editor/diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×2 | ×2 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:26-67` |
 | [`useNeovimTerminal`](editor/NeovimEditor.tsx.md#interface-useNeovimTerminal) | function | ×2 | ×2 | Run one backend Neovim session for `document`, its first buffer. | `src/frontend/features/editor/NeovimEditor.tsx:55-148` |
 | [`useSavesOnMove`](editor/openDocuments.ts.md#interface-useSavesOnMove) | function | ×2 | ×2 | Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why. | `src/frontend/features/editor/openDocuments.ts:7-18` |
 | [`CHAT_PANEL_WIDTH_PX`](editor/FilePanel.tsx.md#interface-CHAT_PANEL_WIDTH_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/FilePanel.tsx:35` |
 | [`CanvasCaptureContext`](editor/canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the… | `src/frontend/features/editor/canvas/LazyCanvas.ts:8` |
 | [`ConsoleEditor`](editor/ConsoleEditor.tsx.md#interface-ConsoleEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/ConsoleEditor.tsx:72-168` |
-| [`DiffSurface`](editor/diff/DiffSurface.tsx.md#interface-DiffSurface) | function | ×1 | ×1 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:102-219` |
+| [`DiffSurface`](editor/diff/DiffSurface.tsx.md#interface-DiffSurface) | function | ×1 | ×1 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:101-221` |
 | [`DockedViews`](editor/DockedViews.tsx.md#interface-DockedViews) | function | ×1 | ×1 |  | `src/frontend/features/editor/DockedViews.tsx:29-37` |
 | [`DocumentPicker`](editor/DocumentPicker.tsx.md#interface-DocumentPicker) | function | ×1 | ×1 |  | `src/frontend/features/editor/DocumentPicker.tsx:21-70` |
 | [`Draft`](editor/diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | `noteId` is null for a new note. | `src/frontend/features/editor/diff/useReviewSession.ts:12` |
@@ -168,6 +168,7 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`storeOldScratch`](editor/canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses… | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
 | [`storePlotImage`](editor/clipboardPaste.ts.md#interface-storePlotImage) | function | ×1 | ×1 | Store the saved plot *plot* as a still image next to the document at *path*. | `src/frontend/features/editor/clipboardPaste.ts:21-23` |
 | [`useDocumentTitle`](editor/snapViews.tsx.md#interface-useDocumentTitle) | function | ×1 | ×1 | Name of a document as the sidebar shows it. | `src/frontend/features/editor/snapViews.tsx:22-25` |
+| [`useLiveBranchDiff`](editor/diff/useBranchDiff.ts.md#interface-useLiveBranchDiff) | function | ×1 | ×1 | The diff `read` answers, live while it shows in the app tab in front: read again whenever a file, a commit or a branch… | `src/frontend/features/editor/diff/useBranchDiff.ts:82-110` |
 | [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | `send` clears the notes it sent to `review`; without `review` it copies them and keeps them. | `src/frontend/features/editor/diff/useReviewSession.ts:24-75` |
 | [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:67-243` |
 
@@ -263,18 +264,7 @@ export async function saveOpenDocument(path: string): Promise<boolean>
 
 Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is.
 
-**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:20-54` · function · ×3 files · ×3 uses
-
-```ts
-export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string }
-```
-
-The files of the diff `read` answers, undefined until the first answer.
-
-- Reads only while `isEnabled`, and again when `revision` changed; the files read last stay until the new ones arrive
-- `read` must keep its identity: a new one means another diff
-
-**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:57-62` · function · ×3 files · ×3 uses
+**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:113-118` · function · ×3 files · ×3 uses
 
 ```ts
 export function useBranchReview(storedNotes: StoredReviewNotes, files: BranchDiffFile[] | undefined, target: ReviewTarget)
@@ -340,6 +330,17 @@ export function useBarePanel(isOpenFromStart: boolean): [isOpen: boolean, setOpe
 
 Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the front. One open from the start was opened by the app.
 
+**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:26-67` · function · ×2 files · ×2 uses
+
+```ts
+export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string }
+```
+
+The files of the diff `read` answers, undefined until the first answer.
+
+- Reads only while `isEnabled`, and again when `revision` changed; the files read last stay until the new ones arrive
+- `read` must keep its identity: a new one means another diff
+
 **`useNeovimTerminal`** · `src/frontend/features/editor/NeovimEditor.tsx:55-148` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -393,10 +394,10 @@ export function ConsoleEditor({
 }: ConsoleEditorProps)
 ```
 
-**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:102-219` · function · ×1 files · ×1 uses
+**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:101-221` · function · ×1 files · ×1 uses
 
 ```tsx
-export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start }: {
+export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start, heading, headerAction }: {
   files: DiffSurfaceFile[] | undefined
   root: string
   review: DiffReview
@@ -409,6 +410,9 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   /** False while e.g. another panel tab hides it or its panel shuts: the sidebar is then given back. */
   isShown?: boolean
   start?: DiffStartChoice
+  /** What the diff compares, at the left of its top row. */
+  heading?: string
+  headerAction?: ReactNode
 })
 ```
 
@@ -698,6 +702,14 @@ export function useDocumentTitle({ path, projectSlug, title }: SnapParams): stri
 ```
 
 Name of a document as the sidebar shows it.
+
+**`useLiveBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:82-110` · function · ×1 files · ×1 uses
+
+```ts
+export function useLiveBranchDiff(read: () => Promise<BranchChanges>, checkout: string | null, isShown: boolean): { files: BranchDiffFile[] | undefined; error: string }
+```
+
+The diff `read` answers, live while it shows in the app tab in front: read again whenever a file, a commit or a branch of `checkout` changes.
 
 **`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:24-75` · function · ×1 files · ×1 uses
 

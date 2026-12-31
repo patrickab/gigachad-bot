@@ -32,11 +32,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useProjectThread`](#interface-useProjectThread) | function | ×2 | ×2 | Null without a project and without a thread. Text for a project without its thread in front goes into a new session. | `src/frontend/features/pi/projectThread.ts:15-31` |
+| [`useProjectThread`](#interface-useProjectThread) | function | ×2 | ×2 | Null without a project and without a thread. Text for a project without its thread in front goes into a new session. | `src/frontend/features/pi/projectThread.ts:15-32` |
 
 <a id="interface-useProjectThread"></a>
 
-**`useProjectThread`** · `src/frontend/features/pi/projectThread.ts:15-31` · function · ×2 files · ×2 uses
+**`useProjectThread`** · `src/frontend/features/pi/projectThread.ts:15-32` · function · ×2 files · ×2 uses
 
 ```ts
 export function useProjectThread(modeKind: string): FrontThread | null

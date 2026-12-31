@@ -1,9 +1,20 @@
 // What useBranchDiff reads, keeps and drops as its revision, its read and its answers change; the read is faked.
-import { beforeEach, describe, expect, it, vi } from "vitest"
-import { renderHook, waitFor } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { createElement, type ReactNode } from "react"
+import { act, renderHook, waitFor } from "@testing-library/react"
+import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import type { BranchChanges } from "@/lib/domain/files"
 import { parseBranchDiff } from "../branchPatch"
-import { useBranchDiff } from "../useBranchDiff"
+import { useBranchDiff, useLiveBranchDiff } from "../useBranchDiff"
+
+const watch = vi.hoisted(() => ({ onChange: () => {}, onUnwatched: () => {} }))
+vi.mock("@/lib/client", async (importOriginal) => ({
+  ...await importOriginal<object>(),
+  watchCheckouts: (_paths: string[], onChange: () => void, { onUnwatched }: { onUnwatched: () => void }) => {
+    Object.assign(watch, { onChange, onUnwatched })
+    return () => {}
+  },
+}))
 
 const MODIFIED = `diff --git a/src/a.ts b/src/a.ts
 index 1111111..2222222 100644
@@ -150,6 +161,16 @@ describe("useBranchDiff", () => {
     expect(hook.result.current.files).toHaveLength(2)
   })
 
+  it("shows an answer although a newer read is already under way", async () => {
+    const answerFirst = pendingRead()
+    pendingRead()
+    const hook = renderDiff()
+
+    hook.rerender({ revision: 1, isEnabled: true })
+    answerFirst(diff(MODIFIED))
+    await waitFor(() => expect(hook.result.current.files).toHaveLength(1))
+  })
+
   it("drops the files of the former diff when another one is read, also when that fails", async () => {
     read.mockResolvedValueOnce(diff(MODIFIED))
     const otherRead = Promise.withResolvers<BranchChanges>()
@@ -171,5 +192,87 @@ describe("useBranchDiff", () => {
     hook.rerender({ revision: 1, isEnabled: true })
     await waitFor(() => expect(hook.result.current.error).toBe("the worktree of task t1 is gone (/w/t1)"))
     expect(hook.result.current.files).toHaveLength(1)
+  })
+})
+
+describe("useLiveBranchDiff", () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => { vi.useRealTimers() })
+
+  const pass = (milliseconds: number) => act(async () => { await vi.advanceTimersByTimeAsync(milliseconds) })
+  async function renderLive() {
+    const hook = renderHook((isShown: boolean) => useLiveBranchDiff(read, "/w", isShown), { initialProps: true })
+    await pass(0)
+    return hook
+  }
+  /** Second by second: React renders once per step, however many polls it holds. */
+  async function readsWithin(seconds: number) {
+    const before = read.mock.calls.length
+    for (let second = 0; second < seconds; second++) await pass(1000)
+    return read.mock.calls.length - before
+  }
+
+  it("polls a checkout nobody watches until a change is reported again", async () => {
+    read.mockResolvedValue(diff(MODIFIED))
+    await renderLive()
+    expect(await readsWithin(10)).toBe(0)
+    act(() => watch.onUnwatched())
+    expect(await readsWithin(10)).toBeGreaterThan(3)
+    act(() => watch.onChange())
+    await pass(0)
+    expect(await readsWithin(10)).toBe(0)
+  })
+
+  it("repeats a failed read until one succeeds", async () => {
+    read.mockRejectedValueOnce(new Error("busy")).mockRejectedValueOnce(new Error("busy")).mockResolvedValue(diff(MODIFIED))
+    const hook = await renderLive()
+    await readsWithin(10)
+    expect(hook.result.current).toMatchObject({ error: "", files: [{ path: "src/a.ts" }] })
+    expect(await readsWithin(10)).toBe(0)
+  })
+
+  it("reads again when it shows after being hidden", async () => {
+    read.mockResolvedValue(diff(MODIFIED))
+    const hook = await renderLive()
+    hook.rerender(false)
+    expect(await readsWithin(10)).toBe(0)
+    hook.rerender(true)
+    await pass(0)
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it("reads nothing in an app tab behind another one, and once when that comes to the front", async () => {
+    read.mockResolvedValue(diff(MODIFIED))
+    let isActive = true
+    const wrapper = ({ children }: { children: ReactNode }) =>
+      createElement(TabContext.Provider, { value: { isActive, tab: { id: "a" } } as TabContextValue }, children)
+    const hook = renderHook(() => useLiveBranchDiff(read, "/w", true), { wrapper })
+    await pass(0)
+    expect(read).toHaveBeenCalledTimes(1)
+
+    isActive = false
+    hook.rerender()
+    act(() => watch.onChange())
+    expect(await readsWithin(10)).toBe(0)
+
+    isActive = true
+    hook.rerender()
+    await pass(0)
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it("never reads twice at once: changes during a read share one more, and its own answer shows", async () => {
+    const answer = pendingRead()
+    read.mockResolvedValue(diff(MODIFIED + ADDED))
+    const hook = await renderLive()
+    for (let change = 0; change < 3; change++) {
+      act(() => watch.onChange())
+      await pass(0)
+    }
+    expect(read).toHaveBeenCalledTimes(1)
+    answer(diff(MODIFIED))
+    await pass(0)
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(hook.result.current.files).toHaveLength(2)
   })
 })

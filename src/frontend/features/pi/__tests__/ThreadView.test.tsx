@@ -13,7 +13,7 @@ import type { PiInsertion } from "../PiComposer"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { cancelInteraction, startInteraction, startPageRecording } from "@/lib/perf"
 import { owedLeads } from "@/lib/workbenchLead"
-import type { Briefing, SessionDecision } from "@/lib/domain/threads"
+import { showOverview } from "../session-page/shownOverviews"
 import { fixedHarness, threadModelControls, ThreadView } from "../ThreadView"
 
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -25,11 +25,8 @@ vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {} }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchPiFiles: vi.fn(async () => []),
-  fetchBriefings: async () => {
-    if (!fake.briefings) throw new Error("No reports in this test")
-    return fake.briefings
-  },
-  fetchSessionLog: async () => ({ entries: [], decisions: fake.decisions, topics: [] }),
+  fetchBriefings: async () => { throw new Error("No reports in this test") },
+  fetchSessionLog: async () => ({ entries: [], decisions: [], topics: [] }),
   fetchThreadCommands: vi.fn(async () => []),
   fetchThreadSecrets: vi.fn(async () => []),
   sendToThread: vi.fn((_threadId: string, ...message: Parameters<typeof fake.send>) => fake.send(...message)),
@@ -63,8 +60,6 @@ const fake = vi.hoisted(() => ({
   statusLines: {} as Record<string, string>,
   pending: [] as unknown[],
   notices: [] as unknown[],
-  briefings: null as Record<string, Briefing> | null,
-  decisions: [] as SessionDecision[],
   status: "idle" as "idle" | "running",
   interrupt: vi.fn(async () => ({ returned: [] as unknown[], error: null })),
   send: vi.fn<(text: string, images: unknown[], mode: string) => Promise<void>>(async () => {}),
@@ -101,8 +96,6 @@ describe("ThreadView", () => {
     fake.statusLines = {}
     fake.pending = []
     fake.notices = []
-    fake.briefings = null
-    fake.decisions = []
     fake.status = "idle"
   })
   afterEach(() => {
@@ -124,16 +117,16 @@ describe("ThreadView", () => {
     expect(screen.getByText(/paper\.txt/)).toBeTruthy()
   })
 
-  it("drops a waiting decision as soon as the message that settles it went out", async () => {
-    fake.decisions = [{ code: "D1", question: "Ship it?", background: "Tests pass.", options: ["Now", "Later"], recommendation: "", about: "", askedAt: "2026-01-02T10:00:00Z", answer: "", answeredAt: null, topic: "" }]
-    fake.briefings = { t1: { at: "2026-01-02T10:00:00Z", status: "Built", answeredAt: null, openDecisions: 1 } }
-    fake.send.mockImplementationOnce(async () => { fake.decisions = [] })
+  it("gives way to the overview, until a message goes out", async () => {
+    fake.items = [{ kind: "assistant", itemId: "a1", text: "The paper studies frogs." }]
+    showOverview("t1")
     render(<ThreadView threadId="t1" cwd="/work" />)
-    expect(await screen.findByRole("region", { name: "Open for you" })).toBeTruthy()
+    expect(await screen.findByRole("region", { name: "Session overview" })).toBeTruthy()
+    expect(screen.getByText("The paper studies frogs.").closest("[inert]")).not.toBeNull()
 
-    sendText("D1 Ship it? → Now")
-    // Well before the next poll
-    await waitFor(() => expect(screen.queryByRole("region", { name: "Open for you" })).toBeNull(), { timeout: 1_000 })
+    sendText("go on")
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Session overview" })).toBeNull())
+    expect(screen.getByText("The paper studies frogs.").closest("[inert]")).toBeNull()
   })
 
   it("shows why the secret requests could not be read, until a later read succeeds", async () => {

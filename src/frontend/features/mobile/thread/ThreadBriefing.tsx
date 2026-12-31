@@ -44,7 +44,7 @@ function BriefingDetails({ threadId }: { threadId: string }) {
   return (
     <div className="max-h-[45dvh] overflow-y-auto pb-2">
       <ErrorText>{error}</ErrorText>
-      {log && <SessionNews reports={newsOf(log)} />}
+      {log && <SessionNews reports={newsOf(log)} touch />}
       {open.length > 0 && <div className="pt-5"><OpenItems>{open.map((decision) => (
         <Decision key={decision.code} threadId={threadId} decision={decision} error={errorOf(decision)} onReject={(dropAnswer) => reject(decision, dropAnswer)} />
       ))}</OpenItems></div>}

@@ -3,8 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { OpenItemProvider } from "@/components/ui/snap-view/SnapContent"
 import { SessionLog } from "../session-page/SessionLog"
+import { showOverview, shownOverviews } from "../session-page/shownOverviews"
 
-const work = vi.hoisted(() => ({ otherOwnIds: [] as string[] }))
+const work = vi.hoisted(() => ({ otherOwnIds: [] as string[], entries: [] as object[], decisions: [] as object[] }))
 vi.mock("../useThreadWork", () => ({
   useThreadWork: () => ({ origin: "t1", otherOwnIds: work.otherOwnIds, waves: [], brainstorm: null, activeAgents: [], cost: null, isRead: true, error: null }),
 }))
@@ -15,14 +16,17 @@ vi.mock("@/features/threads/threadSessions", async (importOriginal) => ({
 vi.mock("@/features/threads/sessionCheckouts", () => ({ usePiRepositories: () => [], piSessionRepository: () => undefined }))
 vi.mock("@/lib/client", async (importOriginal) => ({
   ...await importOriginal<object>(),
-  fetchSessionLog: () => Promise.resolve({ entries: [], decisions: [], topics: [] }),
+  fetchSessionLog: () => Promise.resolve({ entries: work.entries, decisions: work.decisions, topics: [] }),
   fetchThreadUsage: () => Promise.resolve(null),
   callFactory: (_action: string, { origins }: { origins: string[] }) => Promise.resolve({
     landings: origins.includes("imported") ? [{ at: "2026-01-02T10:00:00Z", repo: "/repo", title: "Landed under the imported id", text: "", commit: "abc", wave: null }] : [],
   }),
 }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  Object.assign(work, { otherOwnIds: [], entries: [], decisions: [] })
+})
 
 it("an id that arrives after the first read brings its landings at once", async () => {
   const { rerender } = render(<SessionLog threadId="t1" isShown />)
@@ -34,9 +38,28 @@ it("an id that arrives after the first read brings its landings at once", async 
   expect(await screen.findByText(/Landed under the imported id/)).toBeTruthy()
 })
 
-it("opens the session from its log", async () => {
+it("a landing unfolds to the reports that led to it", async () => {
+  Object.assign(work, { otherOwnIds: ["imported"], entries: [{ at: "2026-01-02T09:00:00Z", status: "Built it", done: "", answeredAt: "2026-01-02T09:30:00Z", topic: "" }] })
+  render(<SessionLog threadId="t1" isShown />)
+  fireEvent.click(await screen.findByText("1 landed"))
+  expect(screen.queryByRole("button", { name: "1 report" })).toBeNull()
+  fireEvent.click(await screen.findByText(/Landed under the imported id/))
+  fireEvent.click(await screen.findByRole("button", { name: "1 report" }))
+  expect(await screen.findByText("Built it")).toBeTruthy()
+})
+
+it("opens the session from its log, on the chat below its overview", async () => {
   const onOpenItem = vi.fn()
+  showOverview("t1")
   render(<OpenItemProvider value={onOpenItem}><SessionLog threadId="t1" isShown /></OpenItemProvider>)
   fireEvent.click(await screen.findByRole("button", { name: "Open the session" }))
   expect(onOpenItem).toHaveBeenCalledOnce()
+  expect(shownOverviews.get().t1).toBeUndefined()
+})
+
+it("the log starts with what waits for an answer", async () => {
+  work.decisions = [{ code: "D1", question: "Ship it?", background: "", options: [], recommendation: "", about: "", askedAt: "2026-01-02T10:00:00Z", answer: "", answeredAt: null, topic: "" }]
+  render(<SessionLog threadId="t1" isShown />)
+  expect(await screen.findByRole("article", { name: "D1 Ship it?" })).toBeTruthy()
+  expect(screen.queryByText("Nothing done yet")).toBeNull()
 })

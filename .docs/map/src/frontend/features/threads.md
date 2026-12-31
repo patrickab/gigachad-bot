@@ -29,10 +29,11 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
+| [`BulletLine.tsx`](threads/BulletLine.tsx.md)               | One line of what waits for the user: its bullet unfolds the details where it has any. |
 | [`DecisionCard.tsx`](threads/DecisionCard.tsx.md)           | What a session's agent left to the user, one line each: pressing a line shows its answers, its bullet unfolds the… |
 | [`PendingMessages.tsx`](threads/PendingMessages.tsx.md)     | The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now. |
 | [`SecretRequestCard.tsx`](threads/SecretRequestCard.tsx.md) | The card in which a user answers or declines an agent's request for a secret such as a password or token. |
-| [`SessionHistory.tsx`](threads/SessionHistory.tsx.md)       | A session's reports as the user reads them: the news in full, and what they have seen as short lists by topic that… |
+| [`SessionHistory.tsx`](threads/SessionHistory.tsx.md)       | A session's reports as the user reads them: the news one line each, and what they have seen as short lists by topic… |
 | [`WorkspaceProgress.tsx`](threads/WorkspaceProgress.tsx.md) | Shows how far a workspace's merge or full run is: the share done, the time left and the list of checks. |
 | [`WorkspaceSteps.tsx`](threads/WorkspaceSteps.tsx.md)       | Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone |
 | [`decisionAnswers.ts`](threads/decisionAnswers.ts.md)       | How a picked answer travels: as a line of the user's message, which the backend reads (`ANSWER_ARROW` in… |
@@ -80,28 +81,28 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×17 | ×66 | Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes. | `src/frontend/features/threads/useThread.ts:87-92` |
+| [`useThreadSelector`](threads/useThread.ts.md#interface-useThreadSelector) | function | ×17 | ×68 | Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes. | `src/frontend/features/threads/useThread.ts:87-92` |
 | [`usePiRepositories`](threads/sessionCheckouts.ts.md#interface-usePiRepositories) | function | ×13 | ×15 | The host's checkouts, empty until read. | `src/frontend/features/threads/sessionCheckouts.ts:19-21` |
-| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×12 | ×14 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
 | [`piSessionRepository`](threads/sessionCheckouts.ts.md#interface-piSessionRepository) | function | ×11 | ×12 | The checkout a session ran in, itself or in one of its worktrees; the deepest one, so `~` never shadows `~/git/x`. | `src/frontend/features/threads/sessionCheckouts.ts:24-33` |
+| [`useSessionRows`](threads/threadSessions.ts.md#interface-useSessionRows) | function | ×11 | ×13 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
 | [`useThreadWorkspaceState`](threads/threadWorkspace.ts.md#interface-useThreadWorkspaceState) | function | ×7 | ×8 | The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed. | `src/frontend/features/threads/threadWorkspace.ts:12-16` |
 | [`useSessionStatuses`](threads/threadSessions.ts.md#interface-useSessionStatuses) | function | ×6 | ×6 | The status of every row by its key, kept current while the page is visible. | `src/frontend/features/threads/threadSessions.ts:123-128` |
 | [`piSessionFolder`](threads/sessionCheckouts.ts.md#interface-piSessionFolder) | function | ×5 | ×6 | The folder a session is shown under: the main checkout for one in a worktree, else its cwd. | `src/frontend/features/threads/sessionCheckouts.ts:50-53` |
+| [`useBriefings`](threads/threadWorkspace.ts.md#interface-useBriefings) | function | ×5 | ×5 | The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until… | `src/frontend/features/threads/threadWorkspace.ts:43-46` |
 | [`sessionStatusMark`](threads/threadSessions.ts.md#interface-sessionStatusMark) | function | ×4 | ×4 | The dot of a session at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:76-95` |
 | [`useHarnessCatalog`](threads/threadLists.ts.md#interface-useHarnessCatalog) | function | ×4 | ×5 | Every harness with the state of the read; `isSettled` once it answered or failed. | `src/frontend/features/threads/threadLists.ts:13-16` |
 | [`useThreadActions`](threads/useThread.ts.md#interface-useThreadActions) | function | ×4 | ×4 |  | `src/frontend/features/threads/useThread.ts:103-106` |
-| [`SessionNews`](threads/SessionHistory.tsx.md#interface-SessionNews) | function | ×3 | ×3 | The newest of the `reports` in full, the others folded below it. | `src/frontend/features/threads/SessionHistory.tsx:15-27` |
-| [`newsOf`](threads/sessionHistory.ts.md#interface-newsOf) | constant | ×3 | ×3 | The reports the user has not seen, newest first. | `src/frontend/features/threads/sessionHistory.ts:15` |
-| [`useBriefings`](threads/threadWorkspace.ts.md#interface-useBriefings) | function | ×3 | ×3 | The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until… | `src/frontend/features/threads/threadWorkspace.ts:43-46` |
-| [`DecisionCard`](threads/DecisionCard.tsx.md#interface-DecisionCard) | function | ×2 | ×2 |  | `src/frontend/features/threads/DecisionCard.tsx:41-82` |
+| [`newsOf`](threads/sessionHistory.ts.md#interface-newsOf) | constant | ×3 | ×3 | The reports the user has not seen, newest first. | `src/frontend/features/threads/sessionHistory.ts:18` |
+| [`DecisionCard`](threads/DecisionCard.tsx.md#interface-DecisionCard) | function | ×2 | ×2 |  | `src/frontend/features/threads/DecisionCard.tsx:37-68` |
 | [`HarnessItem`](threads/renderers.ts.md#interface-HarnessItem) | type | ×2 | ×2 |  | `src/frontend/features/threads/renderers.ts:6` |
-| [`OpenItems`](threads/DecisionCard.tsx.md#interface-OpenItems) | function | ×2 | ×4 |  | `src/frontend/features/threads/DecisionCard.tsx:34-39` |
+| [`OpenItems`](threads/DecisionCard.tsx.md#interface-OpenItems) | function | ×2 | ×4 |  | `src/frontend/features/threads/DecisionCard.tsx:30-35` |
 | [`PendingMessages`](threads/PendingMessages.tsx.md#interface-PendingMessages) | function | ×2 | ×2 |  | `src/frontend/features/threads/PendingMessages.tsx:26-90` |
-| [`SessionHistory`](threads/SessionHistory.tsx.md#interface-SessionHistory) | function | ×2 | ×2 |  | `src/frontend/features/threads/SessionHistory.tsx:29-33` |
+| [`SessionHistory`](threads/SessionHistory.tsx.md#interface-SessionHistory) | function | ×2 | ×2 | The history by topic since the session's last landing, at `landedAt`: what came before belongs to its landing. | `src/frontend/features/threads/SessionHistory.tsx:36-40` |
+| [`SessionNews`](threads/SessionHistory.tsx.md#interface-SessionNews) | function | ×2 | ×2 | The unread `reports`, one line each. | `src/frontend/features/threads/SessionHistory.tsx:16-33` |
 | [`WorkspaceSteps`](threads/WorkspaceSteps.tsx.md#interface-WorkspaceSteps) | function | ×2 | ×2 |  | `src/frontend/features/threads/WorkspaceSteps.tsx:38-86` |
 | [`choiceIn`](threads/decisionAnswers.ts.md#interface-choiceIn) | constant | ×2 | ×2 | The choice that a line of `text` answers `decision` with. | `src/frontend/features/threads/decisionAnswers.ts:26-27` |
 | [`isSessionNamed`](threads/threadSessions.ts.md#interface-isSessionNamed) | function | ×2 | ×2 | Whether every word of `query` stands in the title or folder of `row`, ignoring case. | `src/frontend/features/threads/threadSessions.ts:33-36` |
-| [`openDecisionsOf`](threads/sessionHistory.ts.md#interface-openDecisionsOf) | constant | ×2 | ×2 |  | `src/frontend/features/threads/sessionHistory.ts:17` |
+| [`openDecisionsOf`](threads/sessionHistory.ts.md#interface-openDecisionsOf) | constant | ×2 | ×2 |  | `src/frontend/features/threads/sessionHistory.ts:20` |
 | [`piSessionPlace`](threads/sessionCheckouts.ts.md#interface-piSessionPlace) | function | ×2 | ×2 | Where a session ran, as a list names it: its checkout and named worktree, else its folder. | `src/frontend/features/threads/sessionCheckouts.ts:56-61` |
 | [`registerItemRenderer`](threads/renderers.ts.md#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:26-28` |
 | [`registerUiPartRenderer`](threads/renderers.ts.md#interface-registerUiPartRenderer) | function | ×2 | ×6 | Render the app's own output of `tool` with `render`, in place of an earlier registration. | `src/frontend/features/threads/renderers.ts:37-39` |
@@ -116,6 +117,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`useThreadConfiguration`](threads/useThread.ts.md#interface-useThreadConfiguration) | function | ×2 | ×2 | The thread's configuration, not kept live: read on mount and by `readAgain`, undefined until read. | `src/frontend/features/threads/useThread.ts:14-17` |
 | [`useThreadFollowUps`](threads/useThreadFollowUps.ts.md#interface-useThreadFollowUps) | function | ×2 | ×2 | The thread's held follow-ups, shared by every view of the thread. | `src/frontend/features/threads/useThreadFollowUps.ts:237-245` |
 | [`useThreadSecrets`](threads/useThreadSecrets.ts.md#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:18-73` |
+| [`useThreadSessionStatus`](threads/threadSessions.ts.md#interface-useThreadSessionStatus) | function | ×2 | ×2 | The status of thread `threadId`, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:25-30` |
 | [`useWholeTranscript`](threads/useThread.ts.md#interface-useWholeTranscript) | function | ×2 | ×2 | Load the rest of the transcript in the background while `isShown`; answers whether some of it is still missing. | `src/frontend/features/threads/useThread.ts:97-101` |
 | [`withoutAnswer`](threads/decisionAnswers.ts.md#interface-withoutAnswer) | function | ×2 | ×2 | `draft` without its lines that answer `decision`; unchanged when it has none. | `src/frontend/features/threads/decisionAnswers.ts:30-34` |
 | [`workspaceJob`](threads/threadWorkspace.ts.md#interface-workspaceJob) | function | ×2 | ×2 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:56-60` |
@@ -124,6 +126,8 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`ACTION_LABELS`](threads/threadWorkspace.ts.md#interface-ACTION_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/threads/threadWorkspace.ts:76` |
 | [`ACTION_REQUESTS`](threads/threadWorkspace.ts.md#interface-ACTION_REQUESTS) | constant | ×1 | ×2 |  | `src/frontend/features/threads/threadWorkspace.ts:71-74` |
 | [`GateProgress`](threads/WorkspaceProgress.tsx.md#interface-GateProgress) | type | ×1 | ×1 |  | `src/frontend/features/threads/WorkspaceProgress.tsx:8` |
+| [`Handled`](threads/sessionHistory.ts.md#interface-Handled) | interface | ×1 | ×3 | What the user has seen and answered of a log, newest first. | `src/frontend/features/threads/sessionHistory.ts:5-8` |
+| [`HandledItems`](threads/SessionHistory.tsx.md#interface-HandledItems) | function | ×1 | ×1 | Reports and answered decisions, folded behind their count. Nothing without any. | `src/frontend/features/threads/SessionHistory.tsx:43-52` |
 | [`SecretRequestCard`](threads/SecretRequestCard.tsx.md#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:14-72` |
 | [`SessionStatusMark`](threads/threadSessions.ts.md#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot. | `src/frontend/features/threads/threadSessions.ts:39-45` |
 | [`SkillBlock`](threads/skillText.ts.md#interface-SkillBlock) | interface | ×1 | ×1 |  | `src/frontend/features/threads/skillText.ts:3-8` |
@@ -133,9 +137,11 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`answerLine`](threads/decisionAnswers.ts.md#interface-answerLine) | constant | ×1 | ×1 | The line that answers `decision` with `choice`. | `src/frontend/features/threads/decisionAnswers.ts:20` |
 | [`choiceLabel`](threads/decisionAnswers.ts.md#interface-choiceLabel) | constant | ×1 | ×1 | The short name of a choice: its option's code when it has one. | `src/frontend/features/threads/decisionAnswers.ts:17` |
 | [`compactAfterTurn`](threads/useThreadFollowUps.ts.md#interface-compactAfterTurn) | function | ×1 | ×1 | Compact the thread once no turn is in progress, as compacting aborts one. A later call replaces one still waiting. | `src/frontend/features/threads/useThreadFollowUps.ts:210-228` |
+| [`handledBetween`](threads/sessionHistory.ts.md#interface-handledBetween) | function | ×1 | ×1 | What was handled after `after`, a landing, and up to `until`, the next one. Without `after` from the start on, without… | `src/frontend/features/threads/sessionHistory.ts:26-33` |
 | [`heldSupervisedWork`](threads/useSupervisedWork.ts.md#interface-heldSupervisedWork) | function | ×1 | ×1 | Finds a session's factory work in the last answer read; reads nothing itself. | `src/frontend/features/threads/useSupervisedWork.ts:35-37` |
 | [`isAnswerTo`](threads/decisionAnswers.ts.md#interface-isAnswerTo) | constant | ×1 | ×1 | Whether `text` answers `decision`, whatever the choice. | `src/frontend/features/threads/decisionAnswers.ts:23` |
 | [`isSessionInside`](threads/sessionCheckouts.ts.md#interface-isSessionInside) | function | ×1 | ×1 | Whether the checkout of `row`, or its cwd without one, lies inside `directory`. | `src/frontend/features/threads/sessionCheckouts.ts:64-66` |
+| [`isWaiting`](threads/sessionHistory.ts.md#interface-isWaiting) | constant | ×1 | ×1 | Whether the session has news or an open decision for the user. | `src/frontend/features/threads/sessionHistory.ts:23` |
 | [`mergeFailure`](threads/mergeSteps.ts.md#interface-mergeFailure) | function | ×1 | ×1 | Why the workspace's merge stands still until the user acts, null while nothing failed or the agent is on it. | `src/frontend/features/threads/mergeSteps.ts:96-103` |
 | [`offeredActions`](threads/threadWorkspace.ts.md#interface-offeredActions) | function | ×1 | ×2 | The actions the factory accepts now. | `src/frontend/features/threads/threadWorkspace.ts:122-127` |
 | [`overallShare`](threads/WorkspaceProgress.tsx.md#interface-overallShare) | function | ×1 | ×1 | The share done of all gates, 0 to 1. Each weighs its usual time, or all the same while one is unknown. | `src/frontend/features/threads/WorkspaceProgress.tsx:41-47` |
@@ -151,14 +157,13 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 | [`useNowUntil`](threads/threadSessions.ts.md#interface-useNowUntil) | function | ×1 | ×2 | The current time in ms, updated when the earliest of `untils` still ahead passes. | `src/frontend/features/threads/threadSessions.ts:109-118` |
 | [`useSupervisedWork`](threads/useSupervisedWork.ts.md#interface-useSupervisedWork) | function | ×1 | ×1 | Finds a session's factory work under way, undefined without any; kept current while the page is visible. | `src/frontend/features/threads/useSupervisedWork.ts:40-47` |
 | [`useThreadCommands`](threads/useThreadCommands.ts.md#interface-useThreadCommands) | function | ×1 | ×1 |  | `src/frontend/features/threads/useThreadCommands.ts:27-51` |
-| [`useThreadSessionStatus`](threads/threadSessions.ts.md#interface-useThreadSessionStatus) | function | ×1 | ×1 | The status of thread `threadId`, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:25-30` |
 | [`useThreadShell`](threads/useThreadShell.ts.md#interface-useThreadShell) | function | ×1 | ×1 | Run `command` in the thread's folder. With `context` (`!`) the agent gets the output with the next message. | `src/frontend/features/threads/useThreadShell.ts:6-10` |
 | [`useThreadUsage`](threads/threadUsage.ts.md#interface-useThreadUsage) | function | ×1 | ×1 | The thread's sums, kept current while mounted; null until read. | `src/frontend/features/threads/threadUsage.ts:7-14` |
 | [`useUnmergedThreads`](threads/threadWorkspace.ts.md#interface-useUnmergedThreads) | function | ×1 | ×1 | The threads whose workspace holds work not merged yet, kept current while the page is visible. | `src/frontend/features/threads/threadWorkspace.ts:34-38` |
 | [`useWatchedThreadWorkspace`](threads/threadWorkspace.ts.md#interface-useWatchedThreadWorkspace) | function | ×1 | ×1 | Keeps the thread's workspace current while the caller is mounted and in view. | `src/frontend/features/threads/threadWorkspace.ts:19-28` |
 | [`withPicked`](threads/decisionAnswers.ts.md#interface-withPicked) | function | ×1 | ×1 | `draft` with `decision` answered by `choice`, in place of another answer; without one when that choice stood there. | `src/frontend/features/threads/decisionAnswers.ts:37-41` |
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:87-92` · function · ×17 files · ×66 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:87-92` · function · ×17 files · ×68 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T
@@ -176,14 +181,6 @@ export function usePiRepositories(): PiRepository[]
 
 The host's checkouts, empty until read.
 
-**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:18-22` · function · ×12 files · ×14 uses
-
-```ts
-export function useSessionRows(): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
-```
-
-The rows of every session, newest first, kept live.
-
 **`piSessionRepository`** · `src/frontend/features/threads/sessionCheckouts.ts:24-33` · function · ×11 files · ×12 uses
 
 ```ts
@@ -191,6 +188,14 @@ export function piSessionRepository(session: { cwd: string }, repositories: read
 ```
 
 The checkout a session ran in, itself or in one of its worktrees; the deepest one, so `~` never shadows `~/git/x`.
+
+**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:18-22` · function · ×11 files · ×13 uses
+
+```ts
+export function useSessionRows(): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
+```
+
+The rows of every session, newest first, kept live.
 
 **`useThreadWorkspaceState`** · `src/frontend/features/threads/threadWorkspace.ts:12-16` · function · ×7 files · ×8 uses
 
@@ -215,6 +220,14 @@ export function piSessionFolder(session: { cwd: string }, repositories: readonly
 ```
 
 The folder a session is shown under: the main checkout for one in a worktree, else its cwd.
+
+**`useBriefings`** · `src/frontend/features/threads/threadWorkspace.ts:43-46` · function · ×5 files · ×5 uses
+
+```ts
+export function useBriefings(isActive = true): Readonly<Record<string, Briefing>> | undefined
+```
+
+The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until read.
 
 **`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:76-95` · function · ×4 files · ×4 uses
 
@@ -242,15 +255,7 @@ Every harness with the state of the read; `isSettled` once it answered or failed
 export function useThreadActions(threadId: string): ThreadActions
 ```
 
-**`SessionNews`** · `src/frontend/features/threads/SessionHistory.tsx:15-27` · function · ×3 files · ×3 uses
-
-```tsx
-export function SessionNews({ reports: [latest, ...others], action }: { reports: SessionLogEntry[]; action?: ReactNode })
-```
-
-The newest of the `reports` in full, the others folded below it.
-
-**`newsOf`** · `src/frontend/features/threads/sessionHistory.ts:15` · constant · ×3 files · ×3 uses
+**`newsOf`** · `src/frontend/features/threads/sessionHistory.ts:18` · constant · ×3 files · ×3 uses
 
 ```ts
 export const newsOf
@@ -258,15 +263,7 @@ export const newsOf
 
 The reports the user has not seen, newest first.
 
-**`useBriefings`** · `src/frontend/features/threads/threadWorkspace.ts:43-46` · function · ×3 files · ×3 uses
-
-```ts
-export function useBriefings(isActive = true): Readonly<Record<string, Briefing>> | undefined
-```
-
-The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until read.
-
-**`DecisionCard`** · `src/frontend/features/threads/DecisionCard.tsx:41-82` · function · ×2 files · ×2 uses
+**`DecisionCard`** · `src/frontend/features/threads/DecisionCard.tsx:37-68` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DecisionCard({ decision, picked, onPick, onReject, error, link, touch = false }: DecisionCardProps)
@@ -278,7 +275,7 @@ export function DecisionCard({ decision, picked, onPick, onReject, error, link, 
 export type HarnessItem
 ```
 
-**`OpenItems`** · `src/frontend/features/threads/DecisionCard.tsx:34-39` · function · ×2 files · ×4 uses
+**`OpenItems`** · `src/frontend/features/threads/DecisionCard.tsx:30-35` · function · ×2 files · ×4 uses
 
 ```tsx
 export function OpenItems({ children }: { children: ReactNode })
@@ -290,11 +287,21 @@ export function OpenItems({ children }: { children: ReactNode })
 export function PendingMessages({ threadId, held = [], onEdit, touch = false }: PendingMessagesProps)
 ```
 
-**`SessionHistory`** · `src/frontend/features/threads/SessionHistory.tsx:29-33` · function · ×2 files · ×2 uses
+**`SessionHistory`** · `src/frontend/features/threads/SessionHistory.tsx:36-40` · function · ×2 files · ×2 uses
 
 ```tsx
-export function SessionHistory({ log, className }: { log: SessionLog; className?: string })
+export function SessionHistory({ log, landedAt, className }: { log: SessionLog; landedAt?: string; className?: string })
 ```
+
+The history by topic since the session's last landing, at `landedAt`: what came before belongs to its landing.
+
+**`SessionNews`** · `src/frontend/features/threads/SessionHistory.tsx:16-33` · function · ×2 files · ×2 uses
+
+```tsx
+export function SessionNews({ reports, action, touch = false }: { reports: SessionLogEntry[]; action?: ReactNode; touch?: boolean })
+```
+
+The unread `reports`, one line each.
 
 **`WorkspaceSteps`** · `src/frontend/features/threads/WorkspaceSteps.tsx:38-86` · function · ×2 files · ×2 uses
 
@@ -318,7 +325,7 @@ export function isSessionNamed(row: SessionRow, query: string): boolean
 
 Whether every word of `query` stands in the title or folder of `row`, ignoring case.
 
-**`openDecisionsOf`** · `src/frontend/features/threads/sessionHistory.ts:17` · constant · ×2 files · ×2 uses
+**`openDecisionsOf`** · `src/frontend/features/threads/sessionHistory.ts:20` · constant · ×2 files · ×2 uses
 
 ```ts
 export const openDecisionsOf
@@ -432,6 +439,14 @@ The thread's held follow-ups, shared by every view of the thread.
 export function useThreadSecrets(threadId: ThreadId): ThreadSecrets
 ```
 
+**`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:25-30` · function · ×2 files · ×2 uses
+
+```ts
+export function useThreadSessionStatus(threadId: string | null): SessionStatus
+```
+
+The status of thread `threadId`, idle and read for null or a thread not listed.
+
 **`useWholeTranscript`** · `src/frontend/features/threads/useThread.ts:97-101` · function · ×2 files · ×2 uses
 
 ```ts
@@ -489,6 +504,22 @@ export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Prom
 ```tsx
 export type GateProgress
 ```
+
+**`Handled`** · `src/frontend/features/threads/sessionHistory.ts:5-8` · interface · ×1 files · ×3 uses
+
+```ts
+export interface Handled
+```
+
+What the user has seen and answered of a log, newest first.
+
+**`HandledItems`** · `src/frontend/features/threads/SessionHistory.tsx:43-52` · function · ×1 files · ×1 uses
+
+```tsx
+export function HandledItems({ handled: { reports, decisions } }: { handled: Handled })
+```
+
+Reports and answered decisions, folded behind their count. Nothing without any.
 
 **`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:14-72` · function · ×1 files · ×1 uses
 
@@ -558,6 +589,14 @@ export function compactAfterTurn(threadId: string, instructions: string): void
 
 Compact the thread once no turn is in progress, as compacting aborts one. A later call replaces one still waiting.
 
+**`handledBetween`** · `src/frontend/features/threads/sessionHistory.ts:26-33` · function · ×1 files · ×1 uses
+
+```ts
+export function handledBetween({ entries, decisions }: Pick<SessionLog, "entries" | "decisions">, after?: string, until?: string): Handled
+```
+
+What was handled after `after`, a landing, and up to `until`, the next one. Without `after` from the start on, without `until` up to now.
+
 **`heldSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:35-37` · function · ×1 files · ×1 uses
 
 ```ts
@@ -581,6 +620,14 @@ export function isSessionInside(row: SessionRow, repository: PiRepository | unde
 ```
 
 Whether the checkout of `row`, or its cwd without one, lies inside `directory`.
+
+**`isWaiting`** · `src/frontend/features/threads/sessionHistory.ts:23` · constant · ×1 files · ×1 uses
+
+```ts
+export const isWaiting
+```
+
+Whether the session has news or an open decision for the user.
 
 **`mergeFailure`** · `src/frontend/features/threads/mergeSteps.ts:96-103` · function · ×1 files · ×1 uses
 
@@ -697,14 +744,6 @@ Finds a session's factory work under way, undefined without any; kept current wh
 ```ts
 export function useThreadCommands(threadId: ThreadId): ThreadCommands
 ```
-
-**`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:25-30` · function · ×1 files · ×1 uses
-
-```ts
-export function useThreadSessionStatus(threadId: string | null): SessionStatus
-```
-
-The status of thread `threadId`, idle and read for null or a thread not listed.
 
 **`useThreadShell`** · `src/frontend/features/threads/useThreadShell.ts:6-10` · function · ×1 files · ×1 uses
 

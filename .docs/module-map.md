@@ -1980,12 +1980,18 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── repoWiki.ts                   Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
 │   │   │   │   ├── searchFocus.ts                Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.
 │   │   │   │   ├── session-page/                 ?
-│   │   │   │   │   ├── NewsCard.tsx              The news of a session on a card of its own, looking like an answer of the chat: it waits until the user closes it or…
+│   │   │   │   │   ├── News.tsx                  The news of a session: what was reported since the user last wrote, until they close it.
+│   │   │   │   │   ├── OpenCount.tsx             The way from a chat to what waits for the user's answer, in the composer's row.
+│   │   │   │   │   ├── OpenDecisions.tsx         The open decisions of a session, on its overview and in its log. A picked answer waits as a chip in the session's…
 │   │   │   │   │   ├── Orchestrators.tsx         The running orchestrators of a session: one row per wave, unfolding to the specification it builds.
 │   │   │   │   │   ├── SessionLog.tsx            Shows what one session works on and did: running orchestrators, then reports, decisions and landings by day.
-│   │   │   │   │   ├── WaitingInChat.tsx         What waits for the user at the end of a session's chat. A picked answer waits as a chip in the composer.
+│   │   │   │   │   ├── SessionOverview.tsx       The calm view a session opens on while something waits for the user: only that, on the blank background.
 │   │   │   │   │   ├── sessionLog.ts             Sorts a session's reports, decisions and landings into days, and builds the chip that answers a decision.
-│   │   │   │   │   └── snapSessionLog.tsx        Registers a session's work and log as views that open beside the chat.
+│   │   │   │   │   ├── shownOverviews.ts         The threads whose overview stands in place of their chat.
+│   │   │   │   │   ├── snapSessionLog.tsx        Registers a session's work and log as views that open beside the chat.
+│   │   │   │   │   ├── useOverviewOnEntry.ts     When the overview of a session stands in place of its chat.
+│   │   │   │   │   ├── useSessionLandings.ts     What landed of a session's work, read from the factory.
+│   │   │   │   │   └── useSessionLog.ts          The reports and decisions of a session, kept current.
 │   │   │   │   ├── types.ts                      Defines the shapes of Pi's custom messages, commands, models and blocking dialogs as the Pi tab reads them.
 │   │   │   │   ├── usePiSidebar.tsx              Builds the sidebar's Sessions folders with status, pins and deletes, and says what deleting a session does
 │   │   │   │   ├── useSkillCommands.ts           Supplies the message composer's `/` commands and `@` file suggestions, including the user's skill library.
@@ -2045,10 +2051,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── storeTabs.ts                  Lists the tabs of the store window in the order shown.
 │   │   │   │   └── useCatalogue.ts               Loads the pages of a store tab's search and repeats them after something changed.
 │   │   │   ├── threads/                          Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
+│   │   │   │   ├── BulletLine.tsx                One line of what waits for the user: its bullet unfolds the details where it has any.
 │   │   │   │   ├── DecisionCard.tsx              What a session's agent left to the user, one line each: pressing a line shows its answers, its bullet unfolds the…
 │   │   │   │   ├── PendingMessages.tsx           The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now.
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
-│   │   │   │   ├── SessionHistory.tsx            A session's reports as the user reads them: the news in full, and what they have seen as short lists by topic that…
+│   │   │   │   ├── SessionHistory.tsx            A session's reports as the user reads them: the news one line each, and what they have seen as short lists by topic…
 │   │   │   │   ├── WorkspaceProgress.tsx         Shows how far a workspace's merge or full run is: the share done, the time left and the list of checks.
 │   │   │   │   ├── WorkspaceSteps.tsx            Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone
 │   │   │   │   ├── decisionAnswers.ts            How a picked answer travels: as a line of the user's message, which the backend reads (`ANSWER_ARROW` in…

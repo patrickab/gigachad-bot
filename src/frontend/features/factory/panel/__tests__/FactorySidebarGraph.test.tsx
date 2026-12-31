@@ -104,7 +104,7 @@ it("opens a started plan's card at work and another plan's at its details", asyn
   const opened: DocumentTarget[] = []
   const started = { ...planItem("my-plan", 7, ["mine"]), approved: "yes" as const, factory_plans: ["factory-plan"] }
   renderPlans({ ...WITH_WORK, logs: { ...WITH_WORK.logs, plan: { seq: 8, items: [started, planItem("other-plan", 8, ["mine"])] } } },
-    <FactorySidebar brainstormRef={REF} hasBrainstorm origin="mine" isShown onOpenItem={(target) => opened.push(target)} selectedId={null} revealDecisionId={null} onRevealed={() => {}} />)
+    <FactorySidebar brainstormRef={REF} isFactorySession origin="mine" isShown onOpenItem={(target) => opened.push(target)} selectedId={null} revealDecisionId={null} onRevealed={() => {}} />)
   fireEvent.click(await screen.findByRole("button", { name: "my-plan" }))
   press("other-plan")
   expect(opened.map(({ documentId, view }) => [documentId, view])).toEqual([["my-plan", "work"], ["other-plan", "details"]])
@@ -167,7 +167,7 @@ it("serves panel and graph with one read, and keeps the graph's layout through a
   })
   const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
   renderPlans(answerWith("no"), <>
-    <FactorySidebar brainstormRef={REF} hasBrainstorm origin="mine" isShown onOpenItem={() => {}} selectedId={null} revealDecisionId={null} onRevealed={() => {}} />
+    <FactorySidebar brainstormRef={REF} isFactorySession origin="mine" isShown onOpenItem={() => {}} selectedId={null} revealDecisionId={null} onRevealed={() => {}} />
     <PlanPage />
   </>)
   await findGraph()

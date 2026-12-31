@@ -456,7 +456,7 @@ function useLaterTurns(turns: readonly ThreadTurn[]): (key: string) => readonly 
 }
 
 /** The last turn is live while the thread runs or streams. */
-export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, waiting, interactive = false }: {
+export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, interactive = false }: {
   transcript: Transcript
   fileLinks: FileLinks
   paddingBottom?: number
@@ -465,8 +465,6 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
   search?: ThreadTranscriptSearch
   /** Loads the items before the transcript's first one; unset when it is whole. */
   onLoadEarlier?: () => void
-  /** What waits for the user, after the last turn. */
-  waiting?: ReactNode
   /** Unset for a read-only session file: Alt+V then switches nothing. */
   interactive?: boolean
 }) {
@@ -495,7 +493,6 @@ export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColum
         )}
         footer={<>
           {renderFoldRows(null)}
-          {waiting}
           <AttachmentPreview attachment={preview} onClose={() => setPreview(null)} browsing={preview ? { images: sessionImages(items), onSelect: setPreview } : undefined} />
         </>}
         paddingBottom={paddingBottom}

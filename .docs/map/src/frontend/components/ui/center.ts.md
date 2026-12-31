@@ -21,6 +21,7 @@ The room of the center between the two sidebars: it is wide enough to work in, o
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/terminalSlot.ts`](../../features/editor/terminalSlot.ts.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../../features/navigation/SidebarContext.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../../features/pi/session-page/SessionOverview.tsx.md)
 - [`src/frontend/features/workbench/JoinedHalves.tsx`](../../features/workbench/JoinedHalves.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](../../features/workbench/WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/arrangement.ts`](../../features/workbench/arrangement.ts.md)
@@ -30,8 +31,8 @@ The room of the center between the two sidebars: it is wide enough to work in, o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`rightPanel`](#interface-rightPanel) | constant | ×6 | ×7 | The side panel of the tab in front, null before there is one. | `src/frontend/components/ui/center.ts:26-34` |
 | [`isResizing`](#interface-isResizing) | constant | ×5 | ×11 | While the user drags the edge of a sidebar or the seam between document and editor. | `src/frontend/components/ui/center.ts:70` |
-| [`rightPanel`](#interface-rightPanel) | constant | ×5 | ×6 | The side panel of the tab in front, null before there is one. | `src/frontend/components/ui/center.ts:26-34` |
 | [`centerNeeds`](#interface-centerNeeds) | constant | ×4 | ×4 | What the chat in front needs: its top bar with the model name at its shortest. Measured by that bar, this until there… | `src/frontend/components/ui/center.ts:9` |
 | [`MIN_CONTENT_PX`](#interface-MIN_CONTENT_PX) | constant | ×3 | ×4 | Narrowest document or canvas in the left sidebar. | `src/frontend/components/ui/center.ts:11` |
 | [`SNAP_OUT_PX`](#interface-SNAP_OUT_PX) | constant | ×3 | ×4 | Pointer travel that pulls it off again: longer, so that a snap holds against a trembling hand. | `src/frontend/components/ui/center.ts:57` |
@@ -45,6 +46,16 @@ The room of the center between the two sidebars: it is wide enough to work in, o
 | [`uncoverCenter`](#interface-uncoverCenter) | function | ×2 | ×2 | Bring the center back into view, with `isCenteredKept` not from under a centered tab. Tells whether it was covered. | `src/frontend/components/ui/center.ts:43-49` |
 | [`SNAP_IN_PX`](#interface-SNAP_IN_PX) | constant | ×1 | ×1 | Pointer travel past the center's narrowest width at which a sidebar snaps over it, while still held. | `src/frontend/components/ui/center.ts:55` |
 
+<a id="interface-rightPanel"></a>
+
+**`rightPanel`** · `src/frontend/components/ui/center.ts:26-34` · constant · ×6 files · ×7 uses
+
+```ts
+export const rightPanel
+```
+
+The side panel of the tab in front, null before there is one.
+
 <a id="interface-isResizing"></a>
 
 **`isResizing`** · `src/frontend/components/ui/center.ts:70` · constant · ×5 files · ×11 uses
@@ -54,16 +65,6 @@ export const isResizing
 ```
 
 While the user drags the edge of a sidebar or the seam between document and editor.
-
-<a id="interface-rightPanel"></a>
-
-**`rightPanel`** · `src/frontend/components/ui/center.ts:26-34` · constant · ×5 files · ×6 uses
-
-```ts
-export const rightPanel
-```
-
-The side panel of the tab in front, null before there is one.
 
 <a id="interface-centerNeeds"></a>
 

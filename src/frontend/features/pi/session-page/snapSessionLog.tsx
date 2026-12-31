@@ -4,8 +4,9 @@
 import dynamic from "next/dynamic"
 import { History } from "lucide-react"
 import { LIBRARY_CLASS, LibraryNote } from "@/components/ui/Library"
-import { showContent, useIsContentShown } from "@/components/ui/snap-view/content"
+import { frontTab, showContent, useIsContentShown } from "@/components/ui/snap-view/content"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
+import { showOwnBeside } from "@/components/ui/snap-view/openViews"
 import { useStore } from "@/hooks/useStore"
 import type { SessionRow } from "@/lib/client"
 import { frontThread } from "../frontThread"
@@ -43,3 +44,10 @@ export const sessionWorkView = defineSnapView({
 })
 
 export const showSessionLog = ({ key, title }: Pick<SessionRow, "key" | "title">): string => showContent(sessionLogView, { path: key, title })
+
+/** Show the work of the session in front beside its chat; other tabs keep theirs. */
+export function showSessionWork() {
+  const tabId = frontTab.get()
+  if (tabId === null) showContent(sessionWorkView, { path: "" })
+  else showOwnBeside(sessionWorkView.kind, { path: "", projectSlug: null }, tabId)
+}

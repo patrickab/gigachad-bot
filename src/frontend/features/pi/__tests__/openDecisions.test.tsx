@@ -1,12 +1,16 @@
-// What waits at the end of a session's chat, and what picking or rejecting does to the composer's draft.
+// The open decisions of a session, and what picking or rejecting does to the composer's draft.
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { stagedChips } from "@/features/conversation/composer/composerChips"
 import { composerDraftText, forgetComposerDraft, updateComposerDraft } from "@/features/conversation/composer/useComposerDraft"
-import { resetResources } from "@/lib/client"
-import type { Briefing, SessionDecision, SessionLogEntry } from "@/lib/domain/threads"
+import { closeView, openViews } from "@/components/ui/snap-view/openViews"
+import { briefingsResource, resetResources } from "@/lib/client"
+import type { Briefing, SessionDecision } from "@/lib/domain/threads"
 import { piDraftKey } from "../composerInput"
-import { WaitingInChat } from "../session-page/WaitingInChat"
+import { OpenCount } from "../session-page/OpenCount"
+import { OpenDecisions } from "../session-page/OpenDecisions"
+import { leaveOverview, showOverview } from "../session-page/shownOverviews"
+import { useSessionLog } from "../session-page/useSessionLog"
 
 const REPORT: Briefing = { at: "2026-01-02T10:00:00Z", status: "Built", answeredAt: null, openDecisions: 2 }
 const SEEN: Briefing = { ...REPORT, answeredAt: "2026-01-02T11:00:00Z" }
@@ -28,7 +32,11 @@ vi.mock("@/lib/client", async (importOriginal) => ({
 
 const pressLine = async (name = /Ship it/) => fireEvent.click(await screen.findByRole("button", { name }))
 const pressChoice = async (name: RegExp) => { await pressLine(); fireEvent.click(screen.getByRole("button", { name })) }
-const renderWaiting = () => render(<WaitingInChat threadId="t1" brainstormRef={BRAINSTORM} sentCount={0} />)
+function Waiting() {
+  const { value: log } = useSessionLog("t1", world.isTabActive)
+  return log ? <OpenDecisions threadId="t1" brainstormRef={BRAINSTORM} log={log} /> : null
+}
+const renderWaiting = () => render(<Waiting />)
 
 beforeEach(() => vi.useFakeTimers())
 
@@ -73,17 +81,15 @@ it("one press ticks a to-do off, and an open question waits for the user's own w
   expect(screen.queryByRole("button", { name: /Which name/ })).toBeNull()
 })
 
-it("only a line with context has details, a long recommendation is among them", async () => {
+it("only a line with context has details, and an older recommendation is not shown", async () => {
   vi.useRealTimers()
-  const long = "I recommend it, because ".repeat(8)
-  Object.assign(world, { briefings: { t1: SEEN }, decisions: [{ ...DECISION, background: "", recommendation: "I recommend it" }, { ...DECISION, code: "D2" }, { ...DECISION, code: "D3", background: "", recommendation: long }] })
+  Object.assign(world, { briefings: { t1: SEEN }, decisions: [{ ...DECISION, background: "", recommendation: "I recommend it" }, { ...DECISION, code: "D2" }] })
   renderWaiting()
-  expect((await screen.findByRole("article", { name: /^D1/ })).textContent).toContain("I recommend it")
+  expect((await screen.findByRole("article", { name: /^D1/ })).textContent).not.toContain("I recommend it")
   expect(screen.queryByRole("button", { name: "Details of D1" })).toBeNull()
   expect(screen.queryByText("Tests pass.")).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "Details of D2" }))
   expect(await screen.findByText("Tests pass.")).toBeTruthy()
-  expect(screen.getByRole("button", { name: "Details of D3" })).toBeTruthy()
 })
 
 it("selecting an option's text does not pick it, a key does", async () => {
@@ -109,17 +115,6 @@ it("a picked option replaces the answer that a message taken back left in the dr
   expect(composerDraftText(piDraftKey("t1"))).toBe("And hurry\n\nD1 Ship it? → O2 Next week")
 })
 
-it("news from while the user was elsewhere waits at the end of the chat with the decisions, a later report does not", async () => {
-  vi.setSystemTime("2026-01-02T12:00:00Z")
-  const report = (at: string, status: string): SessionLogEntry => ({ at, status, done: "", answeredAt: null, topic: "" })
-  Object.assign(world, { briefings: { t1: REPORT }, entries: [report("2026-01-02T12:00:05Z", "Built while watching"), report(REPORT.at, "Built while away")] })
-  renderWaiting()
-  await act(async () => { await vi.advanceTimersByTimeAsync(0) })
-  expect(screen.getByText("Built while away")).toBeTruthy()
-  expect(screen.getByRole("article", { name: "D1 Ship it?" })).toBeTruthy()
-  expect(screen.queryByText("Built while watching")).toBeNull()
-})
-
 it("a rejected decision goes with its picked answer", async () => {
   vi.useRealTimers()
   world.briefings = { t1: SEEN }
@@ -140,13 +135,13 @@ it("a rejected decision goes with an answer that stands in the draft as text", a
   await waitFor(() => expect(composerDraftText(piDraftKey("t1"))).toBe("And hurry"))
 })
 
-it("rejecting the last open decision takes the whole card away, before the log is read again", async () => {
+it("rejecting the last open decision takes the whole list away, before the log is read again", async () => {
   vi.useRealTimers()
   world.briefings = { t1: SEEN }
   renderWaiting()
-  const card = await screen.findByRole("region", { name: "Open for you" })
+  const list = await screen.findByRole("region", { name: "Open for you" })
   fireEvent.click(screen.getByRole("button", { name: "Reject D1" }))
-  expect(card.isConnected).toBe(false)
+  expect(list.isConnected).toBe(false)
 })
 
 it("a refused rejection brings the decision back with the reason", async () => {
@@ -163,9 +158,31 @@ it("what waits is not read while its tab is in the background", async () => {
   const { rerender } = renderWaiting()
   await act(async () => { await vi.advanceTimersByTimeAsync(3_000) })
   world.isTabActive = false
-  rerender(<WaitingInChat threadId="t1" brainstormRef={BRAINSTORM} sentCount={0} />)
+  rerender(<Waiting />)
   const readsBefore = world.logReads
   await act(async () => { await vi.advanceTimersByTimeAsync(30_000) })
   expect(readsBefore).toBeGreaterThan(1)
   expect(world.logReads).toBe(readsBefore)
+})
+
+it("the answered decision is gone as soon as the briefings are read after the message", async () => {
+  world.briefings = { t1: SEEN }
+  renderWaiting()
+  await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+  expect(screen.getByRole("region", { name: "Open for you" })).toBeTruthy()
+
+  Object.assign(world, { briefings: { t1: { ...SEEN, openDecisions: 0 } }, decisions: [] })
+  await act(async () => { await briefingsResource.load(); await vi.advanceTimersByTimeAsync(0) })
+  expect(screen.queryByRole("region", { name: "Open for you" })).toBeNull()
+})
+
+it("the chat counts what is open and shows it beside itself, the overview counts nothing", async () => {
+  world.briefings = { t1: SEEN }
+  render(<OpenCount threadId="t1" />)
+  await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+  fireEvent.click(screen.getByRole("button", { name: "2 open" }))
+  expect(openViews.get().map(({ kind }) => kind)).toEqual(["session-work"])
+  act(() => showOverview("t1"))
+  expect(screen.queryByRole("button")).toBeNull()
+  act(() => { leaveOverview("t1"); openViews.get().forEach(({ id }) => closeView(id)) })
 })

@@ -41,13 +41,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWork`](#interface-useThreadWork) | function | ×5 | ×5 |  | `src/frontend/features/pi/useThreadWork.ts:68-84` |
-| [`useThreadSessionIds`](#interface-useThreadSessionIds) | function | ×2 | ×2 | The harness's own id first. | `src/frontend/features/pi/useThreadWork.ts:63-66` |
-| [`ThreadWork`](#interface-ThreadWork) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWork.ts:10-24` |
+| [`useThreadWork`](#interface-useThreadWork) | function | ×5 | ×5 |  | `src/frontend/features/pi/useThreadWork.ts:74-97` |
+| [`useThreadSessionIds`](#interface-useThreadSessionIds) | function | ×2 | ×2 | The harness's own id first. | `src/frontend/features/pi/useThreadWork.ts:69-72` |
+| [`ThreadWork`](#interface-ThreadWork) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWork.ts:10-26` |
 
 <a id="interface-useThreadWork"></a>
 
-**`useThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:68-84` · function · ×5 files · ×5 uses
+**`useThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:74-97` · function · ×5 files · ×5 uses
 
 ```ts
 export function useThreadWork(threadId: string): ThreadWork
@@ -55,7 +55,7 @@ export function useThreadWork(threadId: string): ThreadWork
 
 <a id="interface-useThreadSessionIds"></a>
 
-**`useThreadSessionIds`** · `src/frontend/features/pi/useThreadWork.ts:63-66` · function · ×2 files · ×2 uses
+**`useThreadSessionIds`** · `src/frontend/features/pi/useThreadWork.ts:69-72` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadSessionIds(threadId: string): string[]
@@ -65,7 +65,7 @@ The harness's own id first.
 
 <a id="interface-ThreadWork"></a>
 
-**`ThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:10-24` · interface · ×1 files · ×1 uses
+**`ThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:10-26` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadWork

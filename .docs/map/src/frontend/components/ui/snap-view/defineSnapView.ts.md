@@ -67,7 +67,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`defineSnapView`](#interface-defineSnapView) | function | ×10 | ×21 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:44-47` |
 | [`snapViewKind`](#interface-snapViewKind) | function | ×10 | ×15 | The definition of an open view, undefined for one stored by a version that had another kind. | `src/frontend/components/ui/snap-view/defineSnapView.ts:57-59` |
-| [`SnapViewKind`](#interface-SnapViewKind) | interface | ×7 | ×14 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:8-26` |
+| [`SnapViewKind`](#interface-SnapViewKind) | interface | ×7 | ×15 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:8-26` |
 | [`openSnapView`](#interface-openSnapView) | function | ×4 | ×4 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:67-69` |
 | [`sidebarToolKinds`](#interface-sidebarToolKinds) | function | ×3 | ×3 | The kinds with a `sidebarTool`, in the order of their buttons. | `src/frontend/components/ui/snap-view/defineSnapView.ts:62-64` |
 | [`viewTabItem`](#interface-viewTabItem) | function | ×2 | ×2 | What a tab shows for the view, null for one only its own tab renders. | `src/frontend/components/ui/snap-view/defineSnapView.ts:50-54` |
@@ -93,7 +93,7 @@ The definition of an open view, undefined for one stored by a version that had a
 
 <a id="interface-SnapViewKind"></a>
 
-**`SnapViewKind`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:8-26` · interface · ×7 files · ×14 uses
+**`SnapViewKind`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:8-26` · interface · ×7 files · ×15 uses
 
 ```ts
 export interface SnapViewKind

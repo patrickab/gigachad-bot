@@ -40,6 +40,7 @@ import { useThreadContextBreakdown } from "./useThreadContextBreakdown"
 import { useThreadWork } from "./useThreadWork"
 import { PublishFrontThread } from "./frontThread"
 import { pickedElementChip, type PickedElement } from "./previewPick"
+import { OpenCount } from "./session-page/OpenCount"
 import { findingsView } from "./findings/snapFindingsView"
 import { toggleMode } from "@/components/ui/snap-view/sidebarTools"
 import { usePlainKeys } from "@/hooks/usePlainKeys"
@@ -198,7 +199,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         renderHeader={(header) => <PiTopBar slots={slots} header={{ ...header, activeAgents: factory.activeAgents }} modelProps={modelProps} />}
         composerLeading={(header) => <span className="flex min-w-0 items-center"><ThreadAgentLabel threadId={threadId} /><PiRepoLabel repo={piSessionFolder({ cwd: repo }, repositories)} tone={header.tone} />{workspace.controls}<WorktreeNote threadId={threadId} cwd={cwd} />{preview.button}</span>}
         brainstormRef={brainstormRef}
-        composerTrailing={() => <ThreadComposerUsage threadId={threadId} subCost={factory.cost} />}
+        composerTrailing={() => <><OpenCount threadId={threadId} /><ThreadComposerUsage threadId={threadId} subCost={factory.cost} /></>}
         firstSubmit={firstSubmit}
         onFirstSubmitted={onFirstSubmitted}
         onShell={onShell}
@@ -207,7 +208,7 @@ export function ThreadTab({ threadId, repo, slots, modelProps, firstSubmit = nul
         insertion={panelInsertion ?? insertion}
         onInserted={panelInsertion ? () => setPanelInsertion(null) : onInserted}
         {...fileChat}
-        aside={<>{sideQuestion.panel}{browser}{preview.panel}{workspace.panel}<PublishFrontThread threadId={threadId} repo={repo} insert={insertFix} /></>}
+        aside={<>{sideQuestion.panel}{browser}{preview.panel}{workspace.panel}<PublishFrontThread threadId={threadId} repo={repo} isFactorySession={factory.isFactorySession} insert={insertFix} /></>}
       />
     </ThreadWidgets>
   )
@@ -336,7 +337,7 @@ function NewThreadTab({ repo, slots, modelProps, carried: offered, onCarriedTake
 
   return (
     <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <PublishFrontThread threadId={null} repo={repo} insert={insertText} />
+      <PublishFrontThread threadId={null} repo={repo} isFactorySession={false} insert={insertText} />
       <PiTopBar slots={slots} header={null} controls={controls} harnessChoice={harnessChoice} modelProps={modelProps} />
       <FactorySetupDialog {...setup.dialog} />
       <ComposerDock dock={dock} animate={false}>

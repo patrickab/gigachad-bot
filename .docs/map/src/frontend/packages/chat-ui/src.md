@@ -73,7 +73,6 @@ A host view assembles a card for one question and its answer and keeps the open 
 - [`src/frontend/features/editor/diff/`](../../features/editor/diff.md)
 - [`src/frontend/features/factory/`](../../features/factory.md)
 - [`src/frontend/features/pi/`](../../features/pi.md)
-- [`src/frontend/features/pi/session-page/`](../../features/pi/session-page.md)
 - [`src/frontend/features/sharing/`](../../features/sharing.md)
 - [`src/frontend/features/sign-in/`](../../features/sign-in.md)
 - [`src/frontend/features/store/`](../../features/store.md)
@@ -91,18 +90,16 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`COPY_ICONS`](src/useActionFeedback.ts.md#interface-COPY_ICONS) | constant | ×3 | ×3 |  | `src/frontend/packages/chat-ui/src/useActionFeedback.ts:12` |
 | [`CodeBlock`](src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×3 | ×3 | Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:24-56` |
 | [`CodeBlock`](src/CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
-| [`TurnSurface`](src/Turn.tsx.md#interface-TurnSurface) | function | ×3 | ×8 | Inset surface inside an expanded card: the answer, or a tool call. | `src/frontend/packages/chat-ui/src/Turn.tsx:72-74` |
-| [`TurnSurface`](src/Turn.tsx.md#interface-TurnSurface) | re-export | ×3 | ×8 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`handleListKey`](src/listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`handleListKey`](src/listEditing.ts.md#interface-handleListKey) | function | ×3 | ×3 | Applies Enter, Tab and Shift+Tab inside a list of a markdown textarea. Answers whether it took the key. | `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` |
 | [`CodeBlockProps`](src/CodeBlock.tsx.md#interface-CodeBlockProps) | interface | ×2 | ×2 |  | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-17` |
 | [`CodeBlockProps`](src/CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | constant | ×2 | ×2 | A few times what the preview shows, so that it can still scroll. | `src/frontend/packages/chat-ui/src/previewHead.ts:5` |
-| [`TurnCard`](src/Turn.tsx.md#interface-TurnCard) | function | ×2 | ×4 | Card around one question and its answer. Needs `turn.css`. | `src/frontend/packages/chat-ui/src/Turn.tsx:22-34` |
-| [`TurnCard`](src/Turn.tsx.md#interface-TurnCard) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`TurnPreview`](src/Turn.tsx.md#interface-TurnPreview) | function | ×2 | ×4 | Collapsed answer: one row per tool, then the answer in a scrollable surface. A click in it does not expand the card. | `src/frontend/packages/chat-ui/src/Turn.tsx:48-69` |
 | [`TurnPreview`](src/Turn.tsx.md#interface-TurnPreview) | re-export | ×2 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`TurnSurface`](src/Turn.tsx.md#interface-TurnSurface) | function | ×2 | ×6 | Inset surface inside an expanded card: the answer, or a tool call. | `src/frontend/packages/chat-ui/src/Turn.tsx:72-74` |
+| [`TurnSurface`](src/Turn.tsx.md#interface-TurnSurface) | re-export | ×2 | ×6 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`previewHead`](src/previewHead.ts.md#interface-previewHead) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`previewHead`](src/previewHead.ts.md#interface-previewHead) | function | ×2 | ×2 | The start of `markdown`, a little more than `limit` characters: it ends between two blocks, so it parses like the start… | `src/frontend/packages/chat-ui/src/previewHead.ts:13-26` |
 | [`toRgba`](src/themeColors.ts.md#interface-toRgba) | function | ×2 | ×2 | `color` resolved to RGBA, null when it is invisible or no canvas can read it. | `src/frontend/packages/chat-ui/src/themeColors.ts:10-19` |
@@ -120,6 +117,8 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`TextEdit`](src/listEditing.ts.md#interface-TextEdit) | interface | ×1 | ×1 | Replaces `from`-`to` with `insert`, the caret goes to `caret`. | `src/frontend/packages/chat-ui/src/listEditing.ts:8` |
 | [`TurnAction`](src/Turn.tsx.md#interface-TurnAction) | function | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/Turn.tsx:117-138` |
 | [`TurnAction`](src/Turn.tsx.md#interface-TurnAction) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
+| [`TurnCard`](src/Turn.tsx.md#interface-TurnCard) | function | ×1 | ×2 | Card around one question and its answer. Needs `turn.css`. | `src/frontend/packages/chat-ui/src/Turn.tsx:22-34` |
+| [`TurnCard`](src/Turn.tsx.md#interface-TurnCard) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`TurnHeader`](src/Turn.tsx.md#interface-TurnHeader) | function | ×1 | ×1 | Header of a collapsed turn, a click expands it. | `src/frontend/packages/chat-ui/src/Turn.tsx:37-45` |
 | [`TurnHeader`](src/Turn.tsx.md#interface-TurnHeader) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`TurnRegion`](src/Turn.tsx.md#interface-TurnRegion) | function | ×1 | ×4 | Content and hover actions for one side of a turn. | `src/frontend/packages/chat-ui/src/Turn.tsx:77-115` |
@@ -183,18 +182,6 @@ Highlighted code with numbered lines under a header with its language and a copy
 
 Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](src/CodeBlock.tsx.md#interface-CodeBlock)
 
-**`TurnSurface`** · `src/frontend/packages/chat-ui/src/Turn.tsx:72-74` · function · ×3 files · ×8 uses
-
-```tsx
-export function TurnSurface({ children }: { children: ReactNode })
-```
-
-Inset surface inside an expanded card: the answer, or a tool call.
-
-**`TurnSurface`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×3 files · ×8 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnSurface)
-
 **`handleListKey`** · `src/frontend/packages/chat-ui/src/index.ts:3` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/listEditing.ts`](src/listEditing.ts.md#interface-handleListKey)
@@ -229,24 +216,6 @@ export const PREVIEW_HEAD_CHARS
 
 A few times what the preview shows, so that it can still scroll.
 
-**`TurnCard`** · `src/frontend/packages/chat-ui/src/Turn.tsx:22-34` · function · ×2 files · ×4 uses
-
-```tsx
-export function TurnCard({ expanded, focused, ref, children }: {
-  expanded: boolean
-  /** Keyboard focus is on this turn. */
-  focused?: boolean
-  ref?: Ref<HTMLDivElement>
-  children: ReactNode
-})
-```
-
-Card around one question and its answer. Needs `turn.css`.
-
-**`TurnCard`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×2 files · ×4 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnCard)
-
 **`TurnPreview`** · `src/frontend/packages/chat-ui/src/Turn.tsx:48-69` · function · ×2 files · ×4 uses
 
 ```tsx
@@ -258,6 +227,18 @@ Collapsed answer: one row per tool, then the answer in a scrollable surface. A c
 **`TurnPreview`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×2 files · ×4 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnPreview)
+
+**`TurnSurface`** · `src/frontend/packages/chat-ui/src/Turn.tsx:72-74` · function · ×2 files · ×6 uses
+
+```tsx
+export function TurnSurface({ children }: { children: ReactNode })
+```
+
+Inset surface inside an expanded card: the answer, or a tool call.
+
+**`TurnSurface`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×2 files · ×6 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnSurface)
 
 **`previewHead`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×2 files · ×2 uses
 
@@ -361,6 +342,24 @@ export function TurnAction({ label, icon, onClick, tone }: {
 **`TurnAction`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnAction)
+
+**`TurnCard`** · `src/frontend/packages/chat-ui/src/Turn.tsx:22-34` · function · ×1 files · ×2 uses
+
+```tsx
+export function TurnCard({ expanded, focused, ref, children }: {
+  expanded: boolean
+  /** Keyboard focus is on this turn. */
+  focused?: boolean
+  ref?: Ref<HTMLDivElement>
+  children: ReactNode
+})
+```
+
+Card around one question and its answer. Needs `turn.css`.
+
+**`TurnCard`** · `src/frontend/packages/chat-ui/src/index.ts:10` · re-export · ×1 files · ×2 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/Turn.tsx`](src/Turn.tsx.md#interface-TurnCard)
 
 **`TurnHeader`** · `src/frontend/packages/chat-ui/src/Turn.tsx:37-45` · function · ×1 files · ×1 uses
 

@@ -35,20 +35,18 @@ Facts:
 
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../../features/conversation/ConversationColumn.tsx.md)
 - [`src/frontend/features/conversation/ConversationTurnCard.tsx`](../../features/conversation/ConversationTurnCard.tsx.md)
-- [`src/frontend/features/editor/diff/DiffSurface.tsx`](../../features/editor/diff/DiffSurface.tsx.md)
-- [`src/frontend/features/editor/diff/FileSection.tsx`](../../features/editor/diff/FileSection.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ResizeEdges`](#interface-ResizeEdges) | function | ×2 | ×2 | Drag strips on the side edges of the closest `relative` element, none without `onResizeStart`. | `src/frontend/components/ui/columnResize.tsx:46-56` |
-| [`ResizeStart`](#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:12` |
-| [`useColumnWidth`](#interface-useColumnWidth) | function | ×2 | ×2 | The width shared by every `[data-chat-column]` box, at most that of its parent. `startResize` goes on an edge's… | `src/frontend/components/ui/columnResize.tsx:18-43` |
+| [`ResizeEdges`](#interface-ResizeEdges) | function | ×1 | ×1 | Drag strips on the side edges of the closest `relative` element, none without `onResizeStart`. | `src/frontend/components/ui/columnResize.tsx:46-56` |
+| [`ResizeStart`](#interface-ResizeStart) | type | ×1 | ×1 |  | `src/frontend/components/ui/columnResize.tsx:12` |
+| [`useColumnWidth`](#interface-useColumnWidth) | function | ×1 | ×1 | The width shared by every `[data-chat-column]` box, at most that of its parent. `startResize` goes on an edge's… | `src/frontend/components/ui/columnResize.tsx:18-43` |
 
 <a id="interface-ResizeEdges"></a>
 
-**`ResizeEdges`** · `src/frontend/components/ui/columnResize.tsx:46-56` · function · ×2 files · ×2 uses
+**`ResizeEdges`** · `src/frontend/components/ui/columnResize.tsx:46-56` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ResizeEdges({ onResizeStart }: { onResizeStart?: ResizeStart })
@@ -58,7 +56,7 @@ Drag strips on the side edges of the closest `relative` element, none without `o
 
 <a id="interface-ResizeStart"></a>
 
-**`ResizeStart`** · `src/frontend/components/ui/columnResize.tsx:12` · type · ×2 files · ×2 uses
+**`ResizeStart`** · `src/frontend/components/ui/columnResize.tsx:12` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ResizeStart
@@ -66,7 +64,7 @@ export type ResizeStart
 
 <a id="interface-useColumnWidth"></a>
 
-**`useColumnWidth`** · `src/frontend/components/ui/columnResize.tsx:18-43` · function · ×2 files · ×2 uses
+**`useColumnWidth`** · `src/frontend/components/ui/columnResize.tsx:18-43` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useColumnWidth(): { width: number; startResize: ResizeStart }

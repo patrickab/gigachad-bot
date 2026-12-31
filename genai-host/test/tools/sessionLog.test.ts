@@ -16,7 +16,7 @@ afterEach(() => server.close());
 
 const TOPICS = [{ title: "Speed", history: ["Runs take 127 s"], updatedAt: "2026-01-02T10:00:00Z" }];
 const REPORT = { topic: "Release", status: "Shipped", history: ["Version 2 is out"] };
-const DECISION = { code: "D1", question: "Ship it?", background: "Tests pass.", recommendation: "It is ready.", about: "plan-3" };
+const DECISION = { code: "D1", question: "Ship it?", background: "Tests pass.", about: "plan-3" };
 
 test("a report reaches the backend with every field, those left out empty", async () => {
   const result = await server.callTool("session_log", { ...REPORT, status: " Shipped ", decisions: [DECISION], settled: [{ code: "D0", answer: "Yes" }] });
@@ -44,7 +44,7 @@ test("a question and its options become one plain line each, by which an answer 
 test("an easy question needs nothing but its line", async () => {
   await server.callTool("session_log", { ...REPORT, decisions: [{ code: "D1", question: "Ship it?" }] });
 
-  expect(reports).toMatchObject([{ decisions: [{ question: "Ship it?", background: "", options: [], recommendation: "" }] }]);
+  expect(reports).toMatchObject([{ decisions: [{ question: "Ship it?", background: "", options: [] }] }]);
 });
 
 test("news is taken as a list of bullets and as a Markdown list", async () => {

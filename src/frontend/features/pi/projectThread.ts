@@ -19,6 +19,7 @@ export function useProjectThread(modeKind: string): FrontThread | null {
   const openItem = useOpenItem()
   const unstarted = useMemo<FrontThread | null>(() => repo === null ? null : {
     threadId: null,
+    isFactorySession: false,
     repo,
     insert: (text) => {
       appendComposerDraft(piDraftKey(newThreadSessionKey(repo)), text)

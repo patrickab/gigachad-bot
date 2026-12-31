@@ -26,14 +26,14 @@ Invariants:
 
 ## Imported by
 
+- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](OpenDecisions.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](WaitingInChat.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LandedWork`](#interface-LandedWork) | type | ×1 | ×1 |  | `src/frontend/features/pi/session-page/sessionLog.ts:8` |
+| [`LandedWork`](#interface-LandedWork) | type | ×1 | ×2 |  | `src/frontend/features/pi/session-page/sessionLog.ts:8` |
 | [`answerChip`](#interface-answerChip) | constant | ×1 | ×1 | The chip that answers `decision` with `choice`. | `src/frontend/features/pi/session-page/sessionLog.ts:28-31` |
 | [`landedWork`](#interface-landedWork) | function | ×1 | ×1 | Newest first. | `src/frontend/features/pi/session-page/sessionLog.ts:22-25` |
 | [`stagedAnswer`](#interface-stagedAnswer) | constant | ×1 | ×3 | The staged answer to `decision`, whatever the choice. | `src/frontend/features/pi/session-page/sessionLog.ts:34-35` |
@@ -41,7 +41,7 @@ Invariants:
 
 <a id="interface-LandedWork"></a>
 
-**`LandedWork`** · `src/frontend/features/pi/session-page/sessionLog.ts:8` · type · ×1 files · ×1 uses
+**`LandedWork`** · `src/frontend/features/pi/session-page/sessionLog.ts:8` · type · ×1 files · ×2 uses
 
 ```ts
 export type LandedWork

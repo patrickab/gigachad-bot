@@ -73,10 +73,10 @@ Facts:
 **`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:56-128` · function · ×2 files · ×2 uses
 
 ```tsx
-export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem) => void })
+export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem, isSupervisor: boolean) => void })
 ```
 
-Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its factory.
+Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its work, for a factory session with its factory.
 
 <a id="interface-inboxOrder"></a>
 

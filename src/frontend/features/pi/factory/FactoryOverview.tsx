@@ -32,7 +32,7 @@ function useOpenItemId(): string | null {
 }
 
 function OfThread({ threadId, repo, isShown, ...reveal }: OverviewProps & { threadId: string; repo: string }) {
-  const { origin, otherOwnIds, brainstorm, isRead, error, refresh } = useThreadWork(threadId)
+  const { origin, otherOwnIds, brainstorm, isFactorySession, isRead, error, refresh } = useThreadWork(threadId)
   const selectedId = useOpenItemId()
   const plan = useAsyncAction(async () => {
     await callFactory("brainstorm.open", { repo }, { origin })
@@ -40,7 +40,7 @@ function OfThread({ threadId, repo, isShown, ...reveal }: OverviewProps & { thre
   }, "Planning could not start")
   const brainstormRef = brainstorm ?? { repo, store: repo }
   return (
-    <FactorySidebar brainstormRef={brainstormRef} hasBrainstorm={brainstorm !== null} origin={origin} otherOwnIds={otherOwnIds} isShown={isShown} error={error}
+    <FactorySidebar brainstormRef={brainstormRef} isFactorySession={isFactorySession ?? false} origin={origin} otherOwnIds={otherOwnIds} isShown={isShown} error={error}
       {...reveal} selectedId={selectedId}
       onOpenItem={(target, title) => showContent(factoryItemView, { path: itemPath({ brainstormRef, threadId }, target), title })}
       // Before every id was read, opening would point an existing brainstorm at the thread's folder
@@ -55,7 +55,7 @@ function OfRepository({ repo, isShown, ...reveal }: OverviewProps & { repo: stri
   const brainstormRef = { repo, store: repo }
   const selectedId = useOpenItemId()
   return (
-    <FactorySidebar brainstormRef={brainstormRef} hasBrainstorm={false} origin={null} isShown={isShown} {...reveal} selectedId={selectedId}
+    <FactorySidebar brainstormRef={brainstormRef} isFactorySession={false} origin={null} isShown={isShown} {...reveal} selectedId={selectedId}
       onOpenItem={(target, title) => showContent(factoryItemView, { path: itemPath({ brainstormRef, threadId: null }, target), title })} />
   )
 }

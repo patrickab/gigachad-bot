@@ -32,7 +32,6 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/ui/columnResize.tsx`](../../../components/ui/columnResize.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](ReviewAnnotations.tsx.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](diffTree.tsx.md)
 - [`src/frontend/features/editor/diff/review.ts`](review.ts.md)
@@ -49,12 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileSection`](#interface-FileSection) | constant | ×1 | ×1 | Pass primitives or stable references, else every poll renders the large line lists again | `src/frontend/features/editor/diff/FileSection.tsx:115-147` |
-| [`offScreenStyle`](#interface-offScreenStyle) | function | ×0 | ×0 | Split lines wrap, and WebKit then jumps on a wrong guess (bugs.webkit.org 335846). No `auto` size: the last drawn… | `src/frontend/features/editor/diff/FileSection.tsx:45-49` |
+| [`FileSection`](#interface-FileSection) | constant | ×1 | ×1 | Pass primitives or stable references, else every poll renders the large line lists again | `src/frontend/features/editor/diff/FileSection.tsx:114-144` |
+| [`offScreenStyle`](#interface-offScreenStyle) | function | ×0 | ×0 | Split lines wrap, and WebKit then jumps on a wrong guess (bugs.webkit.org 335846). No `auto` size: the last drawn… | `src/frontend/features/editor/diff/FileSection.tsx:44-48` |
 
 <a id="interface-FileSection"></a>
 
-**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:115-147` · constant · ×1 files · ×1 uses
+**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:114-144` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FileSection
@@ -64,7 +63,7 @@ Pass primitives or stable references, else every poll renders the large line lis
 
 <a id="interface-offScreenStyle"></a>
 
-**`offScreenStyle`** · `src/frontend/features/editor/diff/FileSection.tsx:45-49` · function · ×0 files · ×0 uses
+**`offScreenStyle`** · `src/frontend/features/editor/diff/FileSection.tsx:44-48` · function · ×0 files · ×0 uses
 
 ```tsx
 export function offScreenStyle({ lineCount, split, hasNotes }: { lineCount: number | null; split: boolean; hasNotes: boolean }): CSSProperties | undefined

@@ -48,8 +48,8 @@ Facts:
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](UnloadedPlan.tsx.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
+- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../../pi/session-page/OpenDecisions.tsx.md)
 - [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
-- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../../pi/session-page/WaitingInChat.tsx.md)
 
 ## Interfaces
 

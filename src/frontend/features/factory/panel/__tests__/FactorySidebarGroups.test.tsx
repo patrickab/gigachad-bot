@@ -52,7 +52,7 @@ beforeEach(() => {
 const NOTHING_OPEN = { selectedId: null, revealDecisionId: null, onRevealed: () => {} }
 
 const renderPanel = async (origin: string | null = null, otherOwnIds?: string[]) => {
-  render(<FactorySidebar brainstormRef={REF} hasBrainstorm={origin !== null} origin={origin} otherOwnIds={otherOwnIds} isShown onOpenItem={vi.fn()} {...NOTHING_OPEN} />)
+  render(<FactorySidebar brainstormRef={REF} isFactorySession={origin !== null} origin={origin} otherOwnIds={otherOwnIds} isShown onOpenItem={vi.fn()} {...NOTHING_OPEN} />)
   await within(plansPanel()).findByRole("button", { name: /^Building/ })
 }
 const plansPanel = () => document.body
@@ -170,7 +170,7 @@ describe("fast-lane cards in the overview", () => {
 })
 
 it("offers to stop a plan being built and to delete a landed one, each after a question", async () => {
-  render(<FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin="session-1" isShown onOpenItem={vi.fn()} {...NOTHING_OPEN} />)
+  render(<FactorySidebar brainstormRef={REF} isFactorySession={false} origin="session-1" isShown onOpenItem={vi.fn()} {...NOTHING_OPEN} />)
   const building = within(await screen.findByRole("group", { name: "building-plan" }))
   expect(building.queryByRole("button", { name: /^(Rename|Delete)$/ })).toBeNull()
   fireEvent.click(building.getByRole("button", { name: "Stop" }))
@@ -191,7 +191,7 @@ it("offers changes to a plan only to a session, and says how to get them otherwi
   expect(buttons()).toEqual([])
   expect(screen.getByText(/Send a first message/)).toBeInTheDocument()
   cleanup()
-  render(<FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin="session-1" isShown onOpenItem={vi.fn()} {...NOTHING_OPEN} />)
+  render(<FactorySidebar brainstormRef={REF} isFactorySession={false} origin="session-1" isShown onOpenItem={vi.fn()} {...NOTHING_OPEN} />)
   await waitFor(() => expect(buttons().length).toBeGreaterThan(0))
   expect(screen.queryByText(/Send a first message/)).toBeNull()
 })

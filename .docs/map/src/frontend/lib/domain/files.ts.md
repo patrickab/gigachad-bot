@@ -64,7 +64,7 @@ Facts:
 | [`FileTreeNode`](#interface-FileTreeNode) | type | ×7 | ×21 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
 | [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×7 | ×10 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
 | [`DiffStart`](#interface-DiffStart) | type | ×6 | ×7 | What a branch's diff starts from: its target branch, or the commit its task or workspace started on. | `src/frontend/lib/domain/files.ts:10` |
-| [`BranchChanges`](#interface-BranchChanges) | type | ×4 | ×5 | A branch's changes against its `DiffStart`. | `src/frontend/lib/domain/files.ts:52` |
+| [`BranchChanges`](#interface-BranchChanges) | type | ×4 | ×6 | A branch's changes against its `DiffStart`. | `src/frontend/lib/domain/files.ts:52` |
 | [`DiffStatus`](#interface-DiffStatus) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:49` |
 | [`RootFile`](#interface-RootFile) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:7` |
 | [`mountOf`](#interface-mountOf) | constant | ×3 | ×8 |  | `src/frontend/lib/domain/files.ts:15` |
@@ -106,7 +106,7 @@ What a branch's diff starts from: its target branch, or the commit its task or w
 
 <a id="interface-BranchChanges"></a>
 
-**`BranchChanges`** · `src/frontend/lib/domain/files.ts:52` · type · ×4 files · ×5 uses
+**`BranchChanges`** · `src/frontend/lib/domain/files.ts:52` · type · ×4 files · ×6 uses
 
 ```ts
 export type BranchChanges

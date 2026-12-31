@@ -48,7 +48,9 @@ Facts:
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../pi/ThreadWorkspaceControls.tsx.md)
 - [`src/frontend/features/pi/WorktreeNote.tsx`](../pi/WorktreeNote.tsx.md)
 - [`src/frontend/features/pi/inboxGroups.ts`](../pi/inboxGroups.ts.md)
-- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../pi/session-page/WaitingInChat.tsx.md)
+- [`src/frontend/features/pi/session-page/OpenCount.tsx`](../pi/session-page/OpenCount.tsx.md)
+- [`src/frontend/features/pi/session-page/useOverviewOnEntry.ts`](../pi/session-page/useOverviewOnEntry.ts.md)
+- [`src/frontend/features/pi/session-page/useSessionLog.ts`](../pi/session-page/useSessionLog.ts.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](../pi/useUnmergedConfirmation.tsx.md)
 - [`src/frontend/features/pi/useWorkspacePreview.ts`](../pi/useWorkspacePreview.ts.md)
@@ -59,7 +61,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`useThreadWorkspaceState`](#interface-useThreadWorkspaceState) | function | ×7 | ×8 | The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed. | `src/frontend/features/threads/threadWorkspace.ts:12-16` |
-| [`useBriefings`](#interface-useBriefings) | function | ×3 | ×3 | The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until… | `src/frontend/features/threads/threadWorkspace.ts:43-46` |
+| [`useBriefings`](#interface-useBriefings) | function | ×5 | ×5 | The newest report of each session by thread, kept current while `isActive` and the page is visible; undefined until… | `src/frontend/features/threads/threadWorkspace.ts:43-46` |
 | [`unmergedWarning`](#interface-unmergedWarning) | function | ×2 | ×3 | What to tell the user before the thread is archived or deleted, null without unmerged work. | `src/frontend/features/threads/threadWorkspace.ts:49-53` |
 | [`workspaceJob`](#interface-workspaceJob) | function | ×2 | ×2 | The review or merge of `workspace` under way or due; null for a fix, which is its agent's turn. | `src/frontend/features/threads/threadWorkspace.ts:56-60` |
 | [`workspaceStatus`](#interface-workspaceStatus) | function | ×2 | ×2 | The one thing the user must know first. | `src/frontend/features/threads/threadWorkspace.ts:101-111` |
@@ -84,7 +86,7 @@ The thread's workspace and preview, kept current while in view; null until read,
 
 <a id="interface-useBriefings"></a>
 
-**`useBriefings`** · `src/frontend/features/threads/threadWorkspace.ts:43-46` · function · ×3 files · ×3 uses
+**`useBriefings`** · `src/frontend/features/threads/threadWorkspace.ts:43-46` · function · ×5 files · ×5 uses
 
 ```ts
 export function useBriefings(isActive = true): Readonly<Record<string, Briefing>> | undefined

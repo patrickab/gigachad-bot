@@ -71,6 +71,7 @@ Facts:
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/session-page/sessionLog.ts`](../../features/pi/session-page/sessionLog.ts.md)
+- [`src/frontend/features/pi/session-page/useSessionLandings.ts`](../../features/pi/session-page/useSessionLandings.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](../client/state/factoryReads.ts.md)
 - [`src/frontend/lib/client/state/factoryViews.ts`](../client/state/factoryViews.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../domain/brainstorm.ts.md)
@@ -94,6 +95,7 @@ Facts:
 | [`FormChange`](#interface-FormChange) | interface | ×3 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1717-1721` |
 | [`MapAgentView`](#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1677-1685` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×3 | ×3 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `src/frontend/lib/factory-answers/answers.ts:1378-1395` |
+| [`SessionLanding`](#interface-SessionLanding) | type | ×3 | ×4 | One merge a session brought about, of `repos.landings`. | `src/frontend/lib/factory-answers/answers.ts:1692` |
 | [`ShownField`](#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1714` |
 | [`WavesListPart`](#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1446` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×2 | ×3 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `src/frontend/lib/factory-answers/answers.ts:1397` |
@@ -115,7 +117,6 @@ Facts:
 | [`RoleInsight`](#interface-RoleInsight) | interface | ×2 | ×3 | One role's rows of the scope. `tokensByKind`: its rows' tokens by kind (`reasoning` is part of `output`); `cost` a… | `src/frontend/lib/factory-answers/answers.ts:952-965` |
 | [`RoleSum`](#interface-RoleSum) | interface | ×2 | ×3 | Rows of one role summed: `figures` summed (`peakContext` the largest), null when no row has figures; `wallMs` and… | `src/frontend/lib/factory-answers/answers.ts:892-897` |
 | [`RuntimeBreakdown`](#interface-RuntimeBreakdown) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1009-1015` |
-| [`SessionLanding`](#interface-SessionLanding) | type | ×2 | ×4 | One merge a session brought about, of `repos.landings`. | `src/frontend/lib/factory-answers/answers.ts:1692` |
 | [`SpecificationOutcome`](#interface-SpecificationOutcome) | type | ×2 | ×5 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:1059-1065` |
 | [`TIERS`](#interface-TIERS) | constant | ×2 | ×2 | The model tiers a project names, the least capable first; `roles` say which role runs on which. `cheap` is no agent's:… | `src/frontend/lib/factory-answers/answers.ts:205` |
 | [`TimelineKind`](#interface-TimelineKind) | type | ×2 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:189` |
@@ -418,6 +419,18 @@ export interface OrchestratorView
 A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of
 writing. `context`: the tokens its session holds now.
 
+<a id="interface-SessionLanding"></a>
+
+**`SessionLanding`** · `src/frontend/lib/factory-answers/answers.ts:1692` · type · ×3 files · ×4 uses
+
+```ts
+export type SessionLanding
+```
+
+One merge a session brought about, of `repos.landings`.
+- `at`: ISO time of the merge; `text`: its changelog entry in Markdown
+- `wave`: null for work of the session itself
+
 <a id="interface-ShownField"></a>
 
 **`ShownField`** · `src/frontend/lib/factory-answers/answers.ts:1714` · type · ×3 files · ×7 uses
@@ -621,18 +634,6 @@ Rows of one role summed: `figures` summed (`peakContext` the largest), null when
 ```ts
 export type RuntimeBreakdown
 ```
-
-<a id="interface-SessionLanding"></a>
-
-**`SessionLanding`** · `src/frontend/lib/factory-answers/answers.ts:1692` · type · ×2 files · ×4 uses
-
-```ts
-export type SessionLanding
-```
-
-One merge a session brought about, of `repos.landings`.
-- `at`: ISO time of the merge; `text`: its changelog entry in Markdown
-- `wave`: null for work of the session itself
 
 <a id="interface-SpecificationOutcome"></a>
 

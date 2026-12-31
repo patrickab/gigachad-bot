@@ -53,10 +53,10 @@ Facts:
 | [`sendToThread`](#interface-sendToThread) | function | ×7 | ×9 | Send a message; one with a `messageKey` can be sent again with it, in mode `prompt` only, without arriving twice. | `src/frontend/lib/client/api/threads.ts:145-148` |
 | [`fetchThreadBranches`](#interface-fetchThreadBranches) | function | ×4 | ×5 | The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. | `src/frontend/lib/client/api/threads.ts:51-53` |
 | [`deleteThread`](#interface-deleteThread) | function | ×3 | ×4 |  | `src/frontend/lib/client/api/threads.ts:178-180` |
-| [`fetchSessionLog`](#interface-fetchSessionLog) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:301-303` |
 | [`interruptThread`](#interface-interruptThread) | function | ×3 | ×3 |  | `src/frontend/lib/client/api/threads.ts:158-160` |
 | [`archiveThread`](#interface-archiveThread) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:174-176` |
 | [`fetchLegacySessionItems`](#interface-fetchLegacySessionItems) | function | ×2 | ×3 | The whole transcript of a Pi or OMP session file that is not a thread. `held`, the items of an earlier read, saves… | `src/frontend/lib/client/api/threads.ts:126-135` |
+| [`fetchSessionLog`](#interface-fetchSessionLog) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:301-303` |
 | [`fetchThread`](#interface-fetchThread) | function | ×2 | ×3 |  | `src/frontend/lib/client/api/threads.ts:68-70` |
 | [`fetchThreadCommands`](#interface-fetchThreadCommands) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/threads.ts:182-185` |
 | [`fetchThreadDefaults`](#interface-fetchThreadDefaults) | function | ×2 | ×2 | The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a… | `src/frontend/lib/client/api/threads.ts:41-43` |
@@ -133,14 +133,6 @@ The branches a new thread in `cwd` can start from; null when it gets no workspac
 export function deleteThread(threadId: ThreadId): Promise<void>
 ```
 
-<a id="interface-fetchSessionLog"></a>
-
-**`fetchSessionLog`** · `src/frontend/lib/client/api/threads.ts:301-303` · function · ×3 files · ×3 uses
-
-```ts
-export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog>
-```
-
 <a id="interface-interruptThread"></a>
 
 **`interruptThread`** · `src/frontend/lib/client/api/threads.ts:158-160` · function · ×3 files · ×3 uses
@@ -167,6 +159,14 @@ export async function fetchLegacySessionItems(sessionId: string, held: ThreadIte
 
 The whole transcript of a Pi or OMP session file that is not a thread.
 `held`, the items of an earlier read, saves sending those that can no longer change.
+
+<a id="interface-fetchSessionLog"></a>
+
+**`fetchSessionLog`** · `src/frontend/lib/client/api/threads.ts:301-303` · function · ×2 files · ×2 uses
+
+```ts
+export function fetchSessionLog(threadId: ThreadId, signal?: AbortSignal): Promise<SessionLog>
+```
 
 <a id="interface-fetchThread"></a>
 

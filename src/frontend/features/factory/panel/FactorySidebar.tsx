@@ -100,10 +100,10 @@ const cardCountOf = (listed: readonly ListedSection[]): number =>
   listed.reduce((count, { section, fastLaneCards }) => count + section.cards.length + fastLaneCards.length, 0)
 
 /** The factory overview of the brainstorm's repository, read only while `isShown`. */
-export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
+export function FactorySidebar({ brainstormRef, isFactorySession, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
   brainstormRef: BrainstormRef
-  /** Whether the session itself plans; else the repository's plans show in full. */
-  hasBrainstorm: boolean
+  /** Whether the session has plans or waves of its own; else the repository's plans show in full. */
+  isFactorySession: boolean
   /** The session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. Null without a started session. */
   origin: string | null
   /** Further ids the session's records and tasks may carry as their owner. */
@@ -116,7 +116,7 @@ export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnI
 } & Pick<FactoryBrainstormProps, "onOpenItem" | "selectedId" | "revealDecisionId" | "onRevealed">) {
   const scroller = useRef<HTMLDivElement>(null)
   const [planScope, setPlanScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
-  const ownIds = useMemo(() => (origin === null || !hasBrainstorm ? null : new Set([origin, ...otherOwnIds])), [origin, hasBrainstorm, otherOwnIds])
+  const ownIds = useMemo(() => (origin === null || !isFactorySession ? null : new Set([origin, ...otherOwnIds])), [origin, isFactorySession, otherOwnIds])
   const brainstorm = useBrainstorm(brainstormRef, origin, isShown)
   return (
     <div className={cn(LIBRARY_CLASS, "flex-col")}>

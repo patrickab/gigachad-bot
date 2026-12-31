@@ -2,7 +2,6 @@
 import { Fragment, memo, useMemo, type CSSProperties } from "react"
 import { toSplitRows, type PatchLine } from "@/lib/diff"
 import { cn } from "@/lib/utils"
-import { ResizeEdges, type ResizeStart } from "@/components/ui/columnResize"
 import { LineCountLabel } from "./diffTree"
 import { locateNote, type ReviewNote, type ReviewSide } from "./review"
 import { Annotations } from "./ReviewAnnotations"
@@ -112,12 +111,11 @@ const PatchView = memo(function PatchView({ path, lines, split, placed, draft, a
 })
 
 // Pass primitives or stable references, else every poll renders the large line lists again
-export const FileSection = memo(function FileSection({ path, added, removed, patch, isTooLarge = false, editable, opening, openingThis, onEdit, register, split, notes, draft, actions, onResizeStart }: {
+export const FileSection = memo(function FileSection({ path, added, removed, patch, isTooLarge = false, editable, opening, openingThis, onEdit, register, split, notes, draft, actions }: {
   path: string; added: number | null; removed: number | null; patch: FilePatch | undefined; isTooLarge?: boolean
   editable: boolean; opening: boolean; openingThis: boolean
   onEdit: (path: string) => void; register: (path: string, element: HTMLElement | null) => void
   split: boolean; notes: ReviewNote[]; draft: Draft | null; actions: ReviewActions
-  onResizeStart?: ResizeStart
 }) {
   const lines = patch?.lines ?? null
   const placed = useMemo(() => placeNotes(notes, draft, lines ?? []), [notes, draft, lines])
@@ -139,7 +137,6 @@ export const FileSection = memo(function FileSection({ path, added, removed, pat
       notes={placed.outdated} draft={draft} showNewDraft={false} outdated actions={actions}
       className="sticky left-0 w-[min(44rem,100cqw)] pl-3"
     />}
-    <ResizeEdges onResizeStart={onResizeStart} />
     {lines ? <div className="overflow-x-auto"><PatchView path={path} lines={lines} split={split} placed={placed} draft={draft} actions={actions} /></div> : <div className="px-3 py-6 text-xs text-ink-faint">
       {!patch ? "Loading diff" : patch.failed ? "Could not load diff" : isTooLarge ? "Too large to show here" : "No text diff for this file"}
     </div>}

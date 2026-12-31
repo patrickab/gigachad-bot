@@ -16,6 +16,8 @@ export interface ThreadWork {
   activeAgents: FactoryAgentRow[]
   /** What the factory ran for the thread cost in dollars, null while no read knows it. */
   cost: number | null
+  /** It started waves or plans in its chat: the factory view is for such sessions only. Null until that is known. */
+  isFactorySession: boolean | null
   /** Every id was read and none failed: only then is a missing brainstorm known to be missing. */
   isRead: boolean
   error: string | null
@@ -31,6 +33,10 @@ function importedPiSessionId(state: LiveThreadState): string | null {
   if (imported?.source !== "pi") return null
   return PI_SESSION_FILE.exec(imported.path)?.[1] ?? null
 }
+
+const selectIsSupervisor = (state: LiveThreadState): boolean => state.summary?.isSupervisor ?? false
+
+const selectIsLoaded = (state: LiveThreadState): boolean => state.summary !== null
 
 const selectHarnessSessionId = (state: LiveThreadState): string | null => state.summary?.harnessSessionId ?? null
 
@@ -67,17 +73,24 @@ export function useThreadSessionIds(threadId: string): string[] {
 
 export function useThreadWork(threadId: string): ThreadWork {
   const { origin, otherThreadId, otherImportedId, otherOwnIds } = useOwnIds(threadId)
+  const isSupervisor = useThreadSelector(threadId, selectIsSupervisor)
+  const isLoaded = useThreadSelector(threadId, selectIsLoaded)
   const own = useSessionWaves(origin)
   const thread = useSessionWaves(otherThreadId)
   const imported = useSessionWaves(otherImportedId)
 
   const waves = useMemo(() => mergeById(own.waves, thread.waves, imported.waves), [own.waves, thread.waves, imported.waves])
   const activeAgents = useMemo(() => mergeById(own.activeAgents, thread.activeAgents, imported.activeAgents), [own.activeAgents, thread.activeAgents, imported.activeAgents])
+  const brainstorm = own.brainstorm ?? thread.brainstorm ?? imported.brainstorm
+  const isRead = isGoodRead(origin, own) && isGoodRead(otherThreadId, thread) && isGoodRead(otherImportedId, imported)
+  const hasFactoryWork = isSupervisor || brainstorm !== null || waves.length > 0
+  // Before the thread is loaded its other ids are unknown, and work may be recorded under them
+  const isKnown = hasFactoryWork || (isLoaded && isRead)
   return {
-    origin, otherOwnIds, waves, activeAgents,
-    brainstorm: own.brainstorm ?? thread.brainstorm ?? imported.brainstorm,
+    origin, otherOwnIds, waves, activeAgents, brainstorm,
+    isFactorySession: isKnown ? hasFactoryWork : null,
     cost: knownCost([own, thread, imported]),
-    isRead: isGoodRead(origin, own) && isGoodRead(otherThreadId, thread) && isGoodRead(otherImportedId, imported),
+    isRead,
     error: own.error ?? thread.error ?? imported.error,
     refresh: own.refresh,
   }

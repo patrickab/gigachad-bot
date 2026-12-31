@@ -76,8 +76,8 @@ Facts:
 - [`src/frontend/features/pi/notifications.ts`](../../features/pi/notifications.ts.md)
 - [`src/frontend/features/pi/piModels.ts`](../../features/pi/piModels.ts.md)
 - [`src/frontend/features/pi/searchFocus.ts`](../../features/pi/searchFocus.ts.md)
-- [`src/frontend/features/pi/session-page/NewsCard.tsx`](../../features/pi/session-page/NewsCard.tsx.md)
-- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../../features/pi/session-page/WaitingInChat.tsx.md)
+- [`src/frontend/features/pi/session-page/News.tsx`](../../features/pi/session-page/News.tsx.md)
+- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../../features/pi/session-page/OpenDecisions.tsx.md)
 - [`src/frontend/features/pi/session-page/sessionLog.ts`](../../features/pi/session-page/sessionLog.ts.md)
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](../../features/pi/useThreadBrowser.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../../features/pi/useThreadPreview.tsx.md)
@@ -139,14 +139,14 @@ Facts:
 | [`modelRefFor`](#interface-modelRefFor) | function | ×5 | ×7 | `model` of `harness` at the level nearest to `thinking` (medium when null) it offers, null for a model without… | `src/frontend/lib/domain/threads.ts:309-312` |
 | [`selectableHarnesses`](#interface-selectableHarnesses) | function | ×5 | ×6 | The harnesses a thread may start on or switch to: available, with models, and without a system prompt or tools of their… | `src/frontend/lib/domain/threads.ts:328-330` |
 | [`AgentChoice`](#interface-AgentChoice) | type | ×4 | ×9 | An agent a new thread can start with; `source` may hold values this client does not know. | `src/frontend/lib/domain/threads.ts:86` |
+| [`Briefing`](#interface-Briefing) | type | ×4 | ×4 | A session's newest report and how many decisions call for the user. | `src/frontend/lib/domain/threads.ts:215` |
 | [`OpenSecretRequest`](#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers or declines it. | `src/frontend/lib/domain/threads.ts:298` |
 | [`PI_HARNESS`](#interface-PI_HARNESS) | constant | ×4 | ×8 | The id of Pi as gigachad runs it, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:315` |
-| [`SessionLog`](#interface-SessionLog) | type | ×4 | ×6 | Reports newest first, decisions oldest first. | `src/frontend/lib/domain/threads.ts:217` |
+| [`SessionLog`](#interface-SessionLog) | type | ×4 | ×7 | Reports newest first, decisions oldest first. | `src/frontend/lib/domain/threads.ts:217` |
 | [`ThreadCommand`](#interface-ThreadCommand) | type | ×4 | ×6 | A command of the harness or its extensions, such as Pi's `/compact`; `description` is empty when it has none. | `src/frontend/lib/domain/threads.ts:239` |
 | [`ThreadUsage`](#interface-ThreadUsage) | type | ×4 | ×8 | The thread's token and cost sums; `costUsd` is null when the harness reports none. | `src/frontend/lib/domain/threads.ts:68` |
 | [`ToolStatusLine`](#interface-ToolStatusLine) | type | ×4 | ×7 | A status line a tool server set on a thread. | `src/frontend/lib/domain/threads.ts:56` |
 | [`TurnId`](#interface-TurnId) | type | ×4 | ×9 |  | `src/frontend/lib/domain/threads.ts:20` |
-| [`Briefing`](#interface-Briefing) | type | ×3 | ×3 | A session's newest report and how many decisions call for the user. | `src/frontend/lib/domain/threads.ts:215` |
 | [`Capability`](#interface-Capability) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:25` |
 | [`ContextUsage`](#interface-ContextUsage) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:39` |
 | [`EngineEvent`](#interface-EngineEvent) | type | ×3 | ×5 |  | `src/frontend/lib/domain/threads.ts:42` |
@@ -432,6 +432,16 @@ export type AgentChoice
 
 An agent a new thread can start with; `source` may hold values this client does not know.
 
+<a id="interface-Briefing"></a>
+
+**`Briefing`** · `src/frontend/lib/domain/threads.ts:215` · type · ×4 files · ×4 uses
+
+```ts
+export type Briefing
+```
+
+A session's newest report and how many decisions call for the user.
+
 <a id="interface-OpenSecretRequest"></a>
 
 **`OpenSecretRequest`** · `src/frontend/lib/domain/threads.ts:298` · type · ×4 files · ×5 uses
@@ -454,7 +464,7 @@ The id of Pi as gigachad runs it, loading only what the thread's role lists.
 
 <a id="interface-SessionLog"></a>
 
-**`SessionLog`** · `src/frontend/lib/domain/threads.ts:217` · type · ×4 files · ×6 uses
+**`SessionLog`** · `src/frontend/lib/domain/threads.ts:217` · type · ×4 files · ×7 uses
 
 ```ts
 export type SessionLog
@@ -499,16 +509,6 @@ A status line a tool server set on a thread.
 ```ts
 export type TurnId
 ```
-
-<a id="interface-Briefing"></a>
-
-**`Briefing`** · `src/frontend/lib/domain/threads.ts:215` · type · ×3 files · ×3 uses
-
-```ts
-export type Briefing
-```
-
-A session's newest report and how many decisions call for the user.
 
 <a id="interface-Capability"></a>
 

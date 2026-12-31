@@ -268,7 +268,7 @@ async def _summaries(
     read_only_ids = {imported.thread_id for imported in read_only_imports}
     engine_summaries = await engine.list_threads([thread_id for thread_id in thread_ids if thread_id not in read_only_ids])
     engine_summaries = await _with_open_secrets(engine_summaries, secrets)
-    engine_summaries = await asyncio.to_thread(_with_supervisors, engine_summaries)
+    engine_summaries = await asyncio.to_thread(with_supervisors, engine_summaries)
     read_only_summaries = await asyncio.to_thread(_read_only_summaries, read_only_imports)
     engine_summaries = await asyncio.to_thread(_with_imports, engine_summaries, imports_by_thread)
     summaries_by_id = {summary.thread_id: summary for summary in engine_summaries}
@@ -288,7 +288,8 @@ async def _with_open_secrets(summaries: list[engine.ThreadSummary], secrets: Thr
     ]
 
 
-def _with_supervisors(summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
+def with_supervisors(summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]:
+    """The summaries, marked where the session started a factory wave. Reads files: call it in a thread."""
     supervisor_ids = supervisor_session_ids()
     return [
         summary.model_copy(update={"is_supervisor": True})

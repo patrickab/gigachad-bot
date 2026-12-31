@@ -13,7 +13,7 @@ How a picked answer travels: as a line of the user's message, which the backend 
 ## Imported by
 
 - [`src/frontend/features/mobile/thread/ThreadBriefing.tsx`](../mobile/thread/ThreadBriefing.tsx.md)
-- [`src/frontend/features/pi/session-page/WaitingInChat.tsx`](../pi/session-page/WaitingInChat.tsx.md)
+- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../pi/session-page/OpenDecisions.tsx.md)
 - [`src/frontend/features/pi/session-page/sessionLog.ts`](../pi/session-page/sessionLog.ts.md)
 - [`src/frontend/features/threads/DecisionCard.tsx`](DecisionCard.tsx.md)
 

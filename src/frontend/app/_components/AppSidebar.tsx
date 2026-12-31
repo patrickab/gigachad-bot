@@ -11,7 +11,7 @@ import { sidebarTakeover, SidebarTakeoverSlot } from "@/components/ui/SidebarTak
 import { Sidebar } from "@/features/navigation/Sidebar"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { SettingsMenu } from "@/features/settings/SettingsMenu"
-import { showFactoryOfSession } from "@/features/pi/factory/snapFactoryView"
+import { followPickedSession } from "@/features/pi/factory/snapFactoryView"
 import { SessionInbox } from "@/features/pi/SessionInbox"
 import { scheduleView } from "@/features/schedules/snapScheduleView"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
@@ -58,10 +58,10 @@ export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRen
   const keepsInbox = view !== null && hostAccess && snapViewKind(view.kind)?.sidebarTool?.keepsInbox
   // The inbox polls while mounted
   const isInboxInSight = keepsInbox && !collapsed && !takeoverHost
-  const openInFactory = (item: WorkspaceItem) => {
+  const openInFactory = (item: WorkspaceItem, isSupervisor: boolean) => {
     // The session may come to the front in another tab, which has a mode of its own
     flushSync(() => onOpenItem(item))
-    showFactoryOfSession()
+    followPickedSession(item.pi?.threadId ?? null, isSupervisor)
   }
   // A docked view stays mounted under the view that took the sidebar over
   const cover = (view || takeoverHost) && <>

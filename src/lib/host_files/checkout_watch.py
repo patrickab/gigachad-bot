@@ -30,7 +30,7 @@ log = logging.getLogger(__name__)
 
 DEBOUNCE_MS = 200
 # After each look at git the watch rests this long, or this many times as long as the look took
-REST_SECONDS = 1.0
+REST_SECONDS = 0.3
 REST_PER_LOOK = 10
 RETRY_SECONDS = 1.0
 LONGEST_RETRY_SECONDS = 60.0

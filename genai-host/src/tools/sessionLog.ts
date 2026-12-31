@@ -22,16 +22,15 @@ interface Topic {
 
 const topicList = (topics: Topic[]): string => topics.map(({ title, history }) => [title, ...history.map((bullet) => `- ${bullet}`)].join("\n")).join("\n\n") || "none yet";
 
-type Decision = Record<(typeof DECISION_FIELDS)[number] | "background" | "recommendation" | "about", string> & { options: string[] };
+type Decision = Record<(typeof DECISION_FIELDS)[number] | "background" | "about", string> & { options: string[] };
 
 function decisionOf(input: unknown): Decision {
-  const { code, question, background, options, recommendation, about } = asRecord(input);
+  const { code, question, background, options, about } = asRecord(input);
   return {
     code: line(code),
     question: line(question),
     background: text(background),
     options: Array.isArray(options) ? options.map(line).filter(Boolean) : [],
-    recommendation: line(recommendation),
     about: text(about),
   };
 }
@@ -69,14 +68,13 @@ export const sessionLogTools: ToolFactory = (deps) => {
             type: "object",
             properties: {
               code: { type: "string", description: "Its code in the chat, never reused: D4 for a decision, Q2 for an open question, A5 for a to-do only the user can do" },
-              question: { type: "string", description: "The shortest line that says what to decide or do" },
+              question: { type: "string", description: "The shortest line that says what to decide or do, without your recommendation" },
               background: { type: "string", description: "Only if the line needs context, always when the choice is risky or final: a few sentences, a table or bullets that show what it is about. Folded below the line" },
               options: {
                 type: "array",
                 items: { type: "string" },
                 description: "Only for a real choice between alternatives, shown as O1, O2, ... Omit for yes or no",
               },
-              recommendation: { type: "string", description: "A few words that end the line, e.g. I recommend it" },
               about: { type: "string", description: "Id of its factory record, e.g. plan-3" },
             },
             required: [...DECISION_FIELDS],

@@ -10,18 +10,26 @@ import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
-const fakes = vi.hoisted(() => ({ onOpen: vi.fn(), running: false }))
+const fakes = vi.hoisted(() => ({ onOpen: vi.fn(), running: false, onChange: null as null | (() => void), onSaved: null as null | (() => void) }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
+vi.mock("@/lib/client/streams/fileWatch", async (importOriginal) => ({
+  ...await importOriginal<object>(),
+  watchCheckouts: (paths: string[], onChange: () => void, listeners: { onSaved: () => void }) => {
+    expect(paths).toEqual([OPEN.path])
+    Object.assign(fakes, { onChange, onSaved: listeners.onSaved })
+    return () => Object.assign(fakes, { onChange: null, onSaved: null })
+  },
+}))
 vi.mock("@/features/editor/FilePanel", () => ({
   usePanelView: (_id: string, show: () => void, unmount: () => void) => {
     const open = () => { fakes.onOpen(); show() }
     return { isShown: false, open, close: unmount, toggle: open }
   },
-  usePanelTabShown: () => false,
+  usePanelTabShown: () => true,
   PinnedPanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
-vi.mock("@/features/editor/diff/DiffSurface", () => ({ DiffSurface: ({ root, start }: { root: string; start?: { onChange: (start: string) => void } }) => <><p>diff of {root}</p>{start && <button type="button" onClick={() => start.onChange("session")}>Session start</button>}</> }))
+vi.mock("@/features/editor/diff/DiffSurface", () => ({ DiffSurface: ({ root, start, headerAction }: { root: string; headerAction?: ReactNode; start?: { onChange: (start: string) => void } }) => <><p>diff of {root}</p>{headerAction}{start && <button type="button" onClick={() => start.onChange("session")}>Session start</button>}</> }))
 vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => fakes.running }))
 vi.mock("../ThreadWorkspaceControls", () => ({
   ThreadWorkspaceControls: ({ onToggleDiff }: { onToggleDiff: () => void }) => <button type="button" onClick={onToggleDiff}>Diff</button>,
@@ -99,11 +107,13 @@ describe("useThreadWorkspace", () => {
     await waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenLastCalledWith(threadId, "session"))
   })
 
-  it("reads the diff again on Reload", async () => {
+  it("reads the diff again whenever the workspace's folder reports a change or a further save", async () => {
     await openDiffTab(OPEN)
     await vi.waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenCalledTimes(1))
-    fireEvent.click(screen.getByRole("button", { name: "Reload the diff" }))
+    act(() => fakes.onChange!())
     await vi.waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenCalledTimes(2))
+    act(() => fakes.onSaved!())
+    await vi.waitFor(() => expect(api.readThreadWorkspaceDiff).toHaveBeenCalledTimes(3))
   })
 
   it.each([

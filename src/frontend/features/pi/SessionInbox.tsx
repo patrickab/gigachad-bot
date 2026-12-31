@@ -52,8 +52,8 @@ export async function inboxOrder(): Promise<SessionRow[]> {
   return [...groups.values()].flat()
 }
 
-/** Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its factory. */
-export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem) => void }) {
+/** Unarchived sessions only, newest first in each group; nothing without one. A press on the session in front shows its work, for a factory session with its factory. */
+export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem, isSupervisor: boolean) => void }) {
   const { listed, statusOf, workspaces, unmerged } = useInboxSessions()
   const repositories = usePiRepositories()
   const now = useNowMs()
@@ -118,7 +118,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
         <Collapse open={isOpen}><ul>
           {members.map((row) => <InboxRow key={row.key} row={row} status={statusOf(row)} need={needOf(statusOf(row), group)} workspace={workspaces.get(row.key) ?? null} isUnmerged={unmerged.has(row.key)} now={now} isFront={piThreadOf(tab) === row.key}
             project={piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)}
-            onOpen={() => piThreadOf(tab) === row.key ? pressSessionInFront(piSessionFolder(row, repositories)) : onOpenItem?.(threadItem(row.thread, null))} isRenaming={renaming?.key === row.key}
+            onOpen={() => piThreadOf(tab) === row.key ? pressSessionInFront(row.key, piSessionFolder(row, repositories)) : onOpenItem?.(threadItem(row.thread, null), row.thread.isSupervisor ?? false)} isRenaming={renaming?.key === row.key}
             onStartRename={() => setRenaming({ key: row.key, group })} onRename={(title) => rename(row, title)}
             onEndRename={() => setRenaming((current) => current?.key === row.key ? null : current)} onArchive={() => void archive(row)} />)}
         </ul></Collapse>

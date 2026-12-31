@@ -533,6 +533,7 @@ async def get_thread(thread_id: OwnedThread, imports: Imports, configs: Configs)
     if imported is None or not imported.is_read_only:
         # Unlike in lists, an open secret request does not make it `waiting`: no event would end that in an open view
         summary = await asyncio.to_thread(thread_imports.with_imported, await engine.get_thread(thread_id), imported)
+        (summary,) = await asyncio.to_thread(user_threads.with_supervisors, [summary])
         (summary,) = await user_threads.with_records(configs, [summary])
         return summary
     summary = await asyncio.to_thread(thread_imports.read_only_summary, imported)

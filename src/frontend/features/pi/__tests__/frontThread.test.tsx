@@ -14,7 +14,7 @@ it("brings the thread's tab to the front for a file, unless it is there", () => 
   const showTab = vi.fn()
   const tab = { tab: { id: "chat" }, isActive: true } as TabContextValue
   frontTab.set("chat")
-  render(<ShowTabContext.Provider value={showTab}><TabContext.Provider value={tab}><PublishFrontThread threadId="t1" repo="/repo" insert={vi.fn()} /></TabContext.Provider></ShowTabContext.Provider>)
+  render(<ShowTabContext.Provider value={showTab}><TabContext.Provider value={tab}><PublishFrontThread threadId="t1" repo="/repo" isFactorySession={false} insert={vi.fn()} /></TabContext.Provider></ShowTabContext.Provider>)
   frontThread.get()?.openFile("/repo/a.py", 3)
   expect(showTab).not.toHaveBeenCalled()
   frontTab.set("finding")

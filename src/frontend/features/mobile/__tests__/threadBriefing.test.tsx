@@ -28,7 +28,7 @@ it("a decision can be made on the phone: its line, options and context are there
   fireEvent.click(await screen.findByRole("button", { name: /Built.*1 open/ }))
   fireEvent.click(await screen.findByRole("button", { name: "Details of D1" }))
   expect(await screen.findByText("Tests pass.")).toBeTruthy()
-  fireEvent.click(screen.getByRole("button", { name: /Ship it\? Now, it is ready/ }))
+  fireEvent.click(screen.getByRole("button", { name: /Ship it\?/ }))
   fireEvent.click(screen.getByRole("button", { name: /Next week/ }))
 
   expect(readDraft(threadDraftKey("t1")).text).toBe("And hurry\n\nD1 Ship it? → O2 Next week")
