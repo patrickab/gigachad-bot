@@ -28,12 +28,12 @@ export const rightPanel = createStore<CenterCover & {
   isOwnerShown: boolean
   /** The tab it shows covers the center by itself, until the user pulls it off. */
   isCentered: boolean
-  /** It and the left sidebar form one view that needs no bars above it, the session's diff. */
+  /** It and the left sidebar belong together and need no bars above them, as the session's diff with its files. */
   isBarless: boolean
   collapse: () => void
 } | null>(null)
 
-/** The left sidebar lies open beside the center. A right panel over the center then meets it, and both look like one card. */
+/** The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like one card. */
 export const isSidebarBeside = createStore(false)
 
 /** Hides a bar of such a view. Touch keeps it: it has no key to close the view with. */

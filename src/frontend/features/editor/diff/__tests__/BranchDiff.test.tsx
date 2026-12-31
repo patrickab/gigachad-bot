@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, waitFor, within } from "@testing-library/react"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { sidebarTakeover, useOffersSidebar } from "@/components/ui/SidebarTakeover"
 import { DiffSurface, type DiffReview } from "@/features/editor/diff/DiffSurface"
 import { useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { parsePatch } from "@/lib/diff"
@@ -42,7 +43,20 @@ function SendableDiff({ send }: { send: (text: string) => Promise<void> }) {
   </>
 }
 
+function DiffBesideSidebar({ isShown }: { isShown: boolean }) {
+  useOffersSidebar()
+  return <DiffSurface files={FILES} root="task" review={review} isShown={isShown} />
+}
+
 describe("a branch's diff", () => {
+  it("gives the sidebar back once it no longer shows, although still mounted", async () => {
+    const view = render(<DiffBesideSidebar isShown />)
+    expect(sidebarTakeover.get()).not.toBeNull()
+    view.rerender(<DiffBesideSidebar isShown={false} />)
+    await waitFor(() => expect(sidebarTakeover.get()).toBeNull())
+    expect(view.getByRole("region", { name: "Diff" })).toBeInTheDocument()
+  })
+
   it("jumps between notes with the arrow keys, not while typing a comment", () => {
     const draft = { anchor: note(2, "second"), noteId: "second", comment: "about second" }
     const view = render(<DiffSurface files={FILES} root="task" review={review} />)

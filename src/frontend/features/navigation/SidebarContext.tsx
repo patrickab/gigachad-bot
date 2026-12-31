@@ -104,7 +104,7 @@ export function SidebarProvider({ children }: { children: ReactNode }) {
   const toggleCollapsed = useCallback(() => setCollapsed(!collapsed), [setCollapsed, collapsed])
   const isCoveringCenter = isFull && !collapsed
   const isBeside = !collapsed && !isCoveringCenter
-  const isJoined = useStore(rightPanel, (panel) => panel?.isCovering === true) && isBeside
+  const isJoined = useStore(rightPanel, (panel) => panel?.isCovering === true && !panel.isCentered) && isBeside
   // Without room for both, content pulled off the center closes, and the width of that pull is none to keep
   const dragTo = useCallback((next: number) => {
     const isPulledOff = isRoomShort && maxWidth !== undefined && next <= maxWidth

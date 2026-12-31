@@ -182,7 +182,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:47-101` |
 | [`LibraryNote`](ui/Library.tsx.md#interface-LibraryNote) | function | ×7 | ×24 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×7 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-161` |
-| [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:228-307` |
+| [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:245-324` |
 | [`navigateView`](ui/snap-view/openViews.ts.md#interface-navigateView) | function | ×7 | ×9 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:209-213` |
 | [`CommandPicker`](ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×6 | ×6 | Picker behind a pill trigger: the list opens at the trigger, with a preview beside that. | `src/frontend/components/ui/CommandPicker.tsx:395-425` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 |  | `src/frontend/components/ui/ErrorBoundary.tsx:15-45` |
@@ -194,7 +194,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`LibraryScroll`](ui/Library.tsx.md#interface-LibraryScroll) | function | ×5 | ×12 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×5 | ×7 | Section of a picker list, headed by its `label`. | `src/frontend/components/ui/CommandPicker.tsx:30` |
 | [`ROW_SWITCH_CLASSES`](ui/ViewSwitch.tsx.md#interface-ROW_SWITCH_CLASSES) | constant | ×5 | ×5 | The look of a switch in a sidebar's row: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:5-9` |
-| [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:171-218` |
+| [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:189-235` |
 | [`Switch`](ui/Switch.tsx.md#interface-Switch) | function | ×5 | ×5 |  | `src/frontend/components/ui/Switch.tsx:6-22` |
 | [`TopBarSlotProvider`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of slots: what lies inside sees only the slots registered inside. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:20-28` |
 | [`closeView`](ui/snap-view/openViews.ts.md#interface-closeView) | function | ×5 | ×6 | Close the view wherever it shows; one that its tab renders is only put away. | `src/frontend/components/ui/snap-view/openViews.ts:221-225` |
@@ -209,7 +209,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×4 | ×4 | A row of rounded pill buttons choosing one of `options`; an option with `close` gets a close button after its pill.… | `src/frontend/components/ui/PillTabs.tsx:38-97` |
 | [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 | Pill trigger opening a list to pick one item from. The up and down arrows move through the items, Enter or Space picks,… | `src/frontend/components/ui/PopoverSelector.tsx:56-147` |
 | [`SEPARATOR`](ui/ToolbarButtons.tsx.md#interface-SEPARATOR) | constant | ×4 | ×9 |  | `src/frontend/components/ui/ToolbarButtons.tsx:8` |
-| [`SIDEBAR_CARD_CLASS`](ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×4 | ×4 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:63` |
+| [`SIDEBAR_CARD_CLASS`](ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×4 | ×4 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:73` |
 | [`Spinner`](ui/Spinner.tsx.md#interface-Spinner) | function | ×4 | ×6 |  | `src/frontend/components/ui/Spinner.tsx:6-12` |
 | [`isResizing`](ui/center.ts.md#interface-isResizing) | constant | ×4 | ×7 | While the user drags the edge of a sidebar or the seam between document and editor. | `src/frontend/components/ui/center.ts:70` |
 | [`openSnapView`](ui/snap-view/defineSnapView.ts.md#interface-openSnapView) | function | ×4 | ×4 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:67-69` |
@@ -295,7 +295,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`floatViewsOfTab`](ui/snap-view/openViews.ts.md#interface-floatViewsOfTab) | function | ×2 | ×2 | For a tab that goes without the user closing it: the views docked in it become windows, its own one goes with it. | `src/frontend/components/ui/snap-view/openViews.ts:239-242` |
 | [`frontTab`](ui/snap-view/content.ts.md#interface-frontTab) | constant | ×2 | ×2 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
 | [`isRemoveRowKey`](ui/CommandPicker.tsx.md#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:141-145` |
-| [`isSidebarBeside`](ui/center.ts.md#interface-isSidebarBeside) | constant | ×2 | ×3 | The left sidebar lies open beside the center. A right panel over the center then meets it, and both look like one card. | `src/frontend/components/ui/center.ts:37` |
+| [`isSidebarBeside`](ui/center.ts.md#interface-isSidebarBeside) | constant | ×2 | ×3 | The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like… | `src/frontend/components/ui/center.ts:37` |
 | [`isSidebarTool`](ui/snap-view/sidebarTools.ts.md#interface-isSidebarTool) | function | ×2 | ×2 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:92-94` |
 | [`leftCover`](ui/center.ts.md#interface-leftCover) | constant | ×2 | ×3 | The left sidebar while it holds content, else null. | `src/frontend/components/ui/center.ts:23` |
 | [`neighbourKey`](ui/CommandPicker.tsx.md#interface-neighbourKey) | function | ×2 | ×2 | The row after `key`, for the last one the row before it: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:148-151` |
@@ -614,7 +614,7 @@ export function PillPopover({
 
 Pill trigger toggling an animated panel above or below it, `children` fill the panel.
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:228-307` · function · ×7 files · ×14 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:245-324` · function · ×7 files · ×14 uses
 
 ```tsx
 export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
@@ -719,7 +719,7 @@ export const ROW_SWITCH_CLASSES
 
 The look of a switch in a sidebar's row: text alone, the chosen option brighter.
 
-**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:171-218` · function · ×5 files · ×10 uses
+**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:189-235` · function · ×5 files · ×10 uses
 
 ```tsx
 export function SidePanel({ open, onShut, label, className, children, ref, ...placement }: SidePanelProps)
@@ -850,7 +850,7 @@ Pill trigger opening a list to pick one item from. The up and down arrows move t
 export const SEPARATOR
 ```
 
-**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:63` · constant · ×4 files · ×4 uses
+**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:73` · constant · ×4 files · ×4 uses
 
 ```tsx
 export const SIDEBAR_CARD_CLASS
@@ -1589,7 +1589,7 @@ A bare Delete with the search caret at its end (before that it edits the search)
 export const isSidebarBeside
 ```
 
-The left sidebar lies open beside the center. A right panel over the center then meets it, and both look like one card.
+The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like one card.
 
 **`isSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:92-94` · function · ×2 files · ×2 uses
 

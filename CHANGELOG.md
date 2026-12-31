@@ -2,6 +2,21 @@
 
 # 2026-12-31
 
+## feat(diff): slide a session's diff in as a card of its own
+
+*Interactive session*
+
+- Pressing `d` slides a session's diff in over the chat as its own rounded card, with the usual gap to the sidebar
+- Closing the diff or pressing Escape plays the slide back, and the chat fades in and out beneath it
+- Panels you drag over the chat yourself still join the sidebar as one card
+
+<details><summary>What changed</summary>
+
+- A closed diff stays mounted until its panel is shut, unless the panel stays open or something else opens it
+- With reduced motion turned on, the diff switches at once
+
+</details>
+
 ## feat(pi): open sessions on an overview and log checkpoints
 
 *Interactive session*

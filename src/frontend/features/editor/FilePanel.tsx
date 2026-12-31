@@ -91,6 +91,12 @@ interface PanelStand {
   collapsed: boolean
 }
 
+/** A closed tab that stays in the panel until it is shut, so that the panel does not slide away emptied. */
+interface LeavingTab {
+  id: string
+  unmount: () => void
+}
+
 interface FilePanelContextValue {
   slot: HTMLElement | null
   setSlot: (slot: HTMLElement | null) => void
@@ -118,6 +124,10 @@ interface FilePanelContextValue {
   leaveTab: (id: string) => void
   /** Put back what `id` covers and keep it as a tab; alone in the panel it is collapsed. */
   hideTab: (id: string) => void
+  /** Close `id` for good: at once, or once the panel is shut when a centered tab shuts it. */
+  closeTab: (id: string, unmount: () => void) => void
+  /** The panel is shut: what was closed with it can go. */
+  onShut: () => void
   /** Id of the shown tab's content, the tabs point at it. */
   panelId: string
   openFile: (path: string, line?: number) => void
@@ -179,16 +189,16 @@ export interface PanelView {
 
 /** Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without `unmount` closing only hides the tab, for one whose content goes on. */
 export function usePanelView(id: string, show: () => void, unmount?: () => void): PanelView {
-  const { revealTab, hideTab } = useFilePanelContext()
+  const { revealTab, hideTab, closeTab } = useFilePanelContext()
   const isShown = usePanelTabShown(id)
   return useMemo(() => {
     const open = () => {
       show()
       revealTab(id, "user")
     }
-    const close = unmount ?? (() => hideTab(id))
+    const close = () => unmount ? closeTab(id, unmount) : hideTab(id)
     return { isShown, open, close, toggle: isShown ? close : open }
-  }, [id, isShown, show, unmount, revealTab, hideTab])
+  }, [id, isShown, show, unmount, revealTab, hideTab, closeTab])
 }
 
 /** Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page. */
@@ -222,6 +232,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   // A new object per open: opening the shown file at a line moves its cursor again
   const [fileLine, setFileLine] = useState<{ line: number } | null>(null)
   const [collapsed, setCollapsed] = useState(false)
+  const [leaving, setLeaving] = useState<LeavingTab | null>(null)
   const [launchers, setLaunchers] = useState<Launcher[]>([])
   // The user opened the panel by its toggle: it then stays while it holds nothing
   const [isOpenedByUser, setOpenedByUser] = useState(false)
@@ -229,9 +240,10 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
   const ownerRef = useRef<{ id: string; close: () => void } | null>(null)
   const panelId = useId()
   // What is on display, for the callbacks below. Those that run several times before a render write what they changed into it
-  const isEmpty = ownerId === null && pinnedTabs.length === 0 && !(isOpenedByUser && launchers.length > 0)
-  const standRef = useRef({ front, collapsed, pinnedTabs, ownerId, isEmpty })
-  useLayoutEffect(() => { standRef.current = { front, collapsed, pinnedTabs, ownerId, isEmpty } })
+  const staysOpenEmpty = isOpenedByUser && launchers.length > 0
+  const isEmpty = ownerId === null && pinnedTabs.length === 0 && !staysOpenEmpty
+  const standRef = useRef({ front, collapsed, pinnedTabs, ownerId, isEmpty, staysOpenEmpty, leaving })
+  useLayoutEffect(() => { standRef.current = { front, collapsed, pinnedTabs, ownerId, isEmpty, staysOpenEmpty, leaving } })
   /** Per pinned tab what it covered when it came to the front. */
   const coveredRef = useRef(new Map<string, PanelStand>())
 
@@ -300,12 +312,14 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setCollapsed(false)
   }, [])
   const leaveTab = useCallback((id: string) => {
-    const { front, collapsed, pinnedTabs, ownerId } = standRef.current
+    const { front, collapsed, pinnedTabs, ownerId, leaving } = standRef.current
     // Gone before it ever showed, as in React's strict mode, it is about to come back
     if (pinnedTabs.some((tab) => tab.id === id)) {
       const covered = uncover(id)
       const left = { ...standRef.current, pinnedTabs: pinnedTabs.filter((tab) => tab.id !== id) }
-      if (covered && !collapsed && shownTabOf(front, pinnedTabs, ownerId) === id) {
+      // A panel opened again while the tab was leaving shows what it was opened for
+      const isInFront = leaving?.id === id ? collapsed : !collapsed && shownTabOf(front, pinnedTabs, ownerId) === id
+      if (covered && isInFront) {
         left.front = covered.front
         // Left empty it is shut anyway, and what appears next still opens it
         left.collapsed = covered.collapsed && (ownerId !== null || left.pinnedTabs.length > 0)
@@ -314,6 +328,7 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
       }
       standRef.current = left
     }
+    setLeaving((current) => current?.id === id ? null : current)
     setFront((current) => current?.isHeld && current.tab === id ? null : current)
   }, [uncover])
   const hideTab = useCallback((id: string) => {
@@ -326,6 +341,18 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     const isAlone = next === OWNER_TAB && ownerId === null
     setCollapsed(isAlone || (covered?.collapsed ?? ownerId === null))
   }, [uncover])
+  const closeTab = useCallback((id: string, unmount: () => void) => {
+    const { front, collapsed, pinnedTabs, ownerId, staysOpenEmpty } = standRef.current
+    const isCenteredShown = !collapsed && shownTabOf(front, pinnedTabs, ownerId) === id && pinnedTabs.some((tab) => tab.id === id && tab.isCentered)
+    const isAlone = ownerId === null && pinnedTabs.every((tab) => tab.id === id)
+    const isPanelShutting = isAlone ? !staysOpenEmpty : coveredRef.current.get(id)?.collapsed === true
+    if (!isCenteredShown || !isPanelShutting) return unmount()
+    setLeaving({ id, unmount })
+    // Named as the front, also when it only showed by itself: any other front then means that something else opened the panel
+    setFront({ tab: id, isHeld: false })
+    setCollapsed(true)
+  }, [])
+  const onShut = useCallback(() => standRef.current.leaving?.unmount(), [])
   const pin = useCallback((tab: PinnedTab) => {
     const others = (tabs: PinnedTab[]) => tabs.filter((pinned) => pinned.id !== tab.id)
     setPinnedTabs((tabs) => [...others(tabs), tab].sort(byPlace))
@@ -368,9 +395,15 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
 
   const shownTab = shownTabOf(front, pinnedTabs, ownerId)
   const hasContent = ownerId !== null || pinnedTabs.length > 0
-  const isAvailable = hasContent || launchers.length > 0
+  const hasLastingContent = ownerId !== null || pinnedTabs.some(({ id }) => id !== leaving?.id)
+  const isAvailable = hasLastingContent || launchers.length > 0
   const shown = hasContent || (isOpenedByUser && isAvailable)
   const isExpanded = shown && !collapsed
+  // Opened again on its way out, the tab stays
+  if (leaving && isExpanded && front?.tab === leaving.id) setLeaving(null)
+  // Something else opened the panel, which will not shut now. It may still be loading, so the tab can be the only one there
+  const overtaken = leaving && isExpanded && front?.tab !== leaving.id ? leaving : null
+  useEffect(() => overtaken?.unmount(), [overtaken])
   const toggleExpanded = useCallback(() => {
     // A file still loading in the panel would otherwise record the time it is shut
     if (isExpanded && fileRef.current !== null) cancelInteraction("open_file")
@@ -388,8 +421,8 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
     setOpenedByUser(false)
   }, [])
   const value = useMemo(
-    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab }),
-    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab],
+    () => ({ slot, setSlot, pinnedSlot, setPinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab, closeTab, onShut }),
+    [slot, pinnedSlot, ownerId, ownerWidth, claim, release, pinnedTabs, pin, shownTab, showTab, revealTab, revealOwner, panelId, openFile, onOpenInWorkbench, collapsed, shown, isAvailable, isUserOpened, collapse, toggleExpanded, launchers, addLauncher, leaveTab, hideTab, closeTab, onShut],
   )
   return (
     <FilePanelContext.Provider value={value}>
@@ -401,6 +434,8 @@ export function FilePanelProvider({ onOpenInWorkbench, children }: { onOpenInWor
 
 /** Hides the main surface, which looks for it. */
 const COVERS_CENTER_CLASS = "covers-center"
+/** Lets the main surface fade while the panel slides over it. */
+const SLIDES_OVER_CENTER_CLASS = "slides-over-center"
 
 /** Widest panel that leaves the main surface its room. One the app opened never covers the chat, it gets slim instead. */
 function widestBesideCenter(shared: number, centerWidth: number): number {
@@ -409,7 +444,7 @@ function widestBesideCenter(shared: number, centerWidth: number): number {
 
 /** The panel itself. It must directly follow the tab's main surface, whose width it shares. */
 export function FilePanelSlot() {
-  const { setSlot, setPinnedSlot, ownerId, ownerWidth, pinnedTabs, shownTab, collapsed, shown, isUserOpened, collapse } = useFilePanelContext()
+  const { setSlot, setPinnedSlot, ownerId, ownerWidth, pinnedTabs, shownTab, collapsed, shown, isUserOpened, collapse, onShut } = useFilePanelContext()
   const panel = useRef<HTMLElement>(null)
   const isTabActive = useTabActive()
   const [sharedWidth, setSharedWidth] = useState(0)
@@ -435,8 +470,17 @@ export function FilePanelSlot() {
   const isCovering = expanded && (isDraggedOver || isRoomShort || isCenteredCovering)
   const hasSidebarBeside = useStore(isSidebarBeside)
   const isBarless = isCenteredCovering && hasSidebarBeside
-  // By itself it keeps the same distance to both edges of the window
-  const coveringWidth = hasSidebarBeside ? sharedWidth : sharedWidth - SIDE_CARD_INSET_PX.side
+  // Closing, the panel keeps the look it had
+  const [wasBarless, setWasBarless] = useState(false)
+  if (expanded && wasBarless !== isBarless) setWasBarless(isBarless)
+  const hasBarsHidden = expanded ? isBarless : wasBarless
+  // Lies over the main surface until it slid off, so that the surface is not laid out anew on the way
+  const [isLaidOver, setLaidOver] = useState(false)
+  if (isCenteredCovering && !isLaidOver) setLaidOver(true)
+  if (expanded && !isCenteredCovering && isLaidOver) setLaidOver(false)
+  const isJoined = isCovering && !isCenteredCovering && hasSidebarBeside
+  // Unless joined it keeps the same distance to both sides
+  const coveringWidth = isJoined ? sharedWidth : sharedWidth - SIDE_CARD_INSET_PX.side
 
   useLayoutEffect(() => {
     if (!isTabActive) return
@@ -444,7 +488,8 @@ export function FilePanelSlot() {
       isCovering,
       isOwnerShown: !isPinnedShown,
       isCentered: isCenteredCovering,
-      isBarless,
+      // The left sidebar still holds the diff's files for some frames of the slide
+      isBarless: isLaidOver && hasBarsHidden,
       collapse,
       setCovering: (isAsked) => {
         askToCover(isAsked)
@@ -452,7 +497,7 @@ export function FilePanelSlot() {
       },
     })
     return () => rightPanel.set(null)
-  }, [isTabActive, isCovering, isPinnedShown, isCenteredCovering, isBarless, isRoomShort, collapse, askToCover])
+  }, [isTabActive, isCovering, isPinnedShown, isCenteredCovering, isLaidOver, hasBarsHidden, isRoomShort, collapse, askToCover])
 
   useLayoutEffect(() => {
     const row = panel.current?.parentElement
@@ -493,11 +538,16 @@ export function FilePanelSlot() {
   }
 
   return (
-    <SidePanel ref={panel} side="right" open={expanded} width={isCovering ? coveringWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} isJoined={isCovering && hasSidebarBeside} isBarless={isBarless} label="File panel"
-      className={isCovering ? `${COVERS_CENTER_CLASS} absolute inset-y-0 right-0` : undefined}>
-      {ownerId === null && <div className={cn("shrink-0", isBarless && BARLESS_CLASS)}><PanelHeader owner={null} /></div>}
+    <SidePanel ref={panel} side="right" open={expanded} width={isCovering ? coveringWidth : Math.min(openWidth, widest)} onWidthChange={dragTo} maxWidth={widest} isJoined={isJoined} isOverCenter={isLaidOver} onShut={() => {
+      setLaidOver(false)
+      onShut()
+    }} label="File panel"
+      className={cn((isCovering || isLaidOver) && "absolute inset-y-0 right-0", isCovering && COVERS_CENTER_CLASS, isCenteredCovering && SLIDES_OVER_CENTER_CLASS,
+        // Seen until it is nearly gone
+        isLaidOver && !expanded && "delay-200")}>
+      {ownerId === null && <div className={cn("shrink-0", hasBarsHidden && BARLESS_CLASS)}><PanelHeader owner={null} /></div>}
       {ownerId === null && pinnedTabs.length === 0 && <p className="flex flex-1 items-center justify-center text-xs text-ink-faint">Nothing open</p>}
-      <div ref={setSlot} className={cn("flex min-h-0 flex-col", !isPinnedShown && ownerId !== null && "flex-1", isBarless && BARLESS_CLASS)} />
+      <div ref={setSlot} className={cn("flex min-h-0 flex-col", !isPinnedShown && ownerId !== null && "flex-1", hasBarsHidden && BARLESS_CLASS)} />
       <div ref={setPinnedSlot} className={cn("min-h-0 flex-1 flex-col", isPinnedShown ? "flex" : "hidden")} />
     </SidePanel>
   )

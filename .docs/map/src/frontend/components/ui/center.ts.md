@@ -40,7 +40,7 @@ The room of the center between the two sidebars: it is wide enough to work in, o
 | [`BARLESS_CLASS`](#interface-BARLESS_CLASS) | constant | ×2 | ×3 | Hides a bar of such a view. Touch keeps it: it has no key to close the view with. | `src/frontend/components/ui/center.ts:40` |
 | [`MIN_PANEL_PX`](#interface-MIN_PANEL_PX) | constant | ×2 | ×2 | Narrowest right panel beside the center. | `src/frontend/components/ui/center.ts:13` |
 | [`isGliding`](#interface-isGliding) | constant | ×2 | ×3 | While parts glide to new places the sidebars take their widths at once: easing too, they would move the places the… | `src/frontend/components/ui/center.ts:67` |
-| [`isSidebarBeside`](#interface-isSidebarBeside) | constant | ×2 | ×3 | The left sidebar lies open beside the center. A right panel over the center then meets it, and both look like one card. | `src/frontend/components/ui/center.ts:37` |
+| [`isSidebarBeside`](#interface-isSidebarBeside) | constant | ×2 | ×3 | The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like… | `src/frontend/components/ui/center.ts:37` |
 | [`stretched`](#interface-stretched) | function | ×2 | ×4 | How far the rubber band gives way to a pull: easily at first, then ever less. | `src/frontend/components/ui/center.ts:62-64` |
 | [`uncoverCenter`](#interface-uncoverCenter) | function | ×2 | ×2 | Bring the center back into view, with `isCenteredKept` not from under a centered tab. Tells whether it was covered. | `src/frontend/components/ui/center.ts:43-49` |
 | [`SNAP_IN_PX`](#interface-SNAP_IN_PX) | constant | ×1 | ×1 | Pointer travel past the center's narrowest width at which a sidebar snaps over it, while still held. | `src/frontend/components/ui/center.ts:55` |
@@ -153,7 +153,7 @@ While parts glide to new places the sidebars take their widths at once: easing t
 export const isSidebarBeside
 ```
 
-The left sidebar lies open beside the center. A right panel over the center then meets it, and both look like one card.
+The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like one card.
 
 <a id="interface-stretched"></a>
 

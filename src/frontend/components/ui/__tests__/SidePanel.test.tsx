@@ -1,8 +1,14 @@
 // The rubber band at a sidebar's edge: when it snaps over the center, when it lets go, and what a drag leaves behind.
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { animate } from "framer-motion"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { isResizing, SNAP_IN_PX, SNAP_OUT_PX } from "../center"
 import { SidePanel } from "../SidePanel"
+
+vi.mock("framer-motion", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("framer-motion")>()
+  return { ...actual, animate: vi.fn(actual.animate), useReducedMotion: () => false }
+})
 
 const WIDEST_PX = 500
 const COVERING_PX = 900
@@ -54,4 +60,19 @@ it("ends a drag it is taken away from", () => {
   expect([isResizing.get(), document.body.style.userSelect]).toEqual([true, "none"])
   cleanup()
   expect([isResizing.get(), document.body.style.userSelect]).toEqual([false, ""])
+})
+
+it("arrives in time when its place over the center changes on the way", () => {
+  const now = vi.spyOn(performance, "now").mockReturnValue(1000)
+  const card = (width: number) => <SidePanel side="right" open width={width} isOverCenter>content</SidePanel>
+  const lastSlide = () => vi.mocked(animate).mock.lastCall as unknown as [unknown, number, { duration: number; ease: string }]
+  // Not measured yet, as at the first opening
+  const { rerender } = render(card(-20))
+  rerender(card(COVERING_PX))
+  expect(lastSlide()[2]).toMatchObject({ duration: 0.34, ease: "easeInOut" })
+  now.mockReturnValue(1200)
+  rerender(card(COVERING_PX - 100))
+  expect(lastSlide()[1]).toBe(COVERING_PX - 100)
+  expect(lastSlide()[2]).toMatchObject({ duration: expect.closeTo(0.14), ease: "easeOut" })
+  now.mockRestore()
 })

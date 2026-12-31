@@ -1,11 +1,12 @@
 // The key `d` of a thread's workspace in the real file panel: it opens the diff, and pressed again it leaves the panel as it was.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { FileText } from "lucide-react"
+import { Eye, FileText } from "lucide-react"
 import { openWorkspace } from "@/__tests__/threadFixtures"
 import { isSidebarBeside, rightPanel, uncoverCenter } from "@/components/ui/center"
+import { SIDE_CARD_INSET_PX } from "@/components/ui/SidePanel"
 import { DEVICE_SETTINGS, readDeviceSetting } from "@/lib/settings/deviceSettings"
-import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
+import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, usePanelTabShown, useRevealPanelTab } from "@/features/editor/FilePanel"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn() }))
 
@@ -17,20 +18,27 @@ import { useThreadWorkspace } from "../useThreadWorkspace"
 
 const OPEN = openWorkspace({ has_unmerged_work: true })
 
-function Session({ threadId, tabs }: { threadId: string; tabs: string[] }) {
+/** A view that is asked to the front before it is there, as one that loads lazily. */
+function LoadingView() {
+  const reveal = useRevealPanelTab()
+  return <button type="button" onClick={() => reveal("loading", "user")}>Open loading view</button>
+}
+
+function Session({ threadId, tabs, hasLauncher }: { threadId: string; tabs: string[]; hasLauncher: boolean }) {
   const { controls, panel } = useThreadWorkspace(threadId)
   const shown = { plan: usePanelTabShown("plan"), notes: usePanelTabShown("notes"), diff: usePanelTabShown("workspace-diff") }
   return <>
-    {controls}{panel}<FilePanelToggle />
+    {controls}{panel}<FilePanelToggle /><LoadingView />
+    {hasLauncher && <PanelLauncher id="launched" label="Launched" icon={Eye} place="preview" onOpen={() => {}} />}
     {tabs.map((id, order) => <PinnedPanel key={id} id={id} label={id} icon={FileText} place={(["browser", "preview"] as const)[order]}>{id}</PinnedPanel>)}
     <output>{Object.entries(shown).filter(([, isShown]) => isShown).map(([id]) => id).join() || "none"}</output>
   </>
 }
 
-async function openSession(threadId: string, tabs: string[]) {
+async function openSession(threadId: string, tabs: string[], hasLauncher = false) {
   api.readThreadWorkspace.mockResolvedValue({ workspace: OPEN, preview: null })
   api.readThreadWorkspaceDiff.mockResolvedValue({ base: "abc", diff: "", files: [] })
-  render(<FilePanelProvider><main><Session threadId={threadId} tabs={tabs} /></main><FilePanelSlot /></FilePanelProvider>)
+  render(<FilePanelProvider><main><Session threadId={threadId} tabs={tabs} hasLauncher={hasLauncher} /></main><FilePanelSlot /></FilePanelProvider>)
   await screen.findByRole("button", { name: /^Workspace ws\/session/ })
 }
 
@@ -46,7 +54,7 @@ describe("the diff's key", () => {
     await waitFor(() => expect(shownTab()).toBe("diff"))
     pressDiffKey()
     await waitFor(() => expect(shownTab()).toBe("none"))
-    expect(screen.queryByText("the diff")).toBeNull()
+    await waitFor(() => expect(screen.queryByText("the diff")).toBeNull())
   })
 
   it("brings back the tab that was in front", async () => {
@@ -130,6 +138,79 @@ describe("the chat", () => {
   })
 })
 
+describe("the panel a closed diff shuts", () => {
+  const panel = () => screen.getByLabelText("File panel")
+  const isOverChat = () => panel().classList.contains("absolute")
+
+  async function openDiffAlone(threadId: string) {
+    await openSession(threadId, [])
+    pressDiffKey()
+    await waitFor(() => expect(shownTab()).toBe("diff"))
+    await screen.findByText("the diff")
+  }
+
+  it("slides away over the chat with the diff in it, which goes once it is shut", async () => {
+    await openDiffAlone("sliding")
+    pressDiffKey()
+    expect(shownTab()).toBe("none")
+    expect(panel()).toHaveTextContent("the diff")
+    expect(screen.queryByText("Nothing open")).toBeNull()
+    expect(isOverChat()).toBe(true)
+    await waitFor(() => expect(screen.queryByText("the diff")).toBeNull())
+    expect(isOverChat()).toBe(false)
+  })
+
+  it("keeps the bars of both sides hidden until it is shut", async () => {
+    act(() => { isSidebarBeside.set(true) })
+    await openDiffAlone("barless")
+    expect(rightPanel.get()?.isBarless).toBe(true)
+    pressDiffKey()
+    expect(rightPanel.get()?.isBarless).toBe(true)
+    await waitFor(() => expect(rightPanel.get()?.isBarless).toBe(false))
+    act(() => { isSidebarBeside.set(false) })
+  })
+
+  it("keeps a diff opened again on the way", async () => {
+    await openDiffAlone("reopened")
+    pressDiffKey()
+    pressDiffKey()
+    expect(shownTab()).toBe("diff")
+    await act(() => new Promise((resolve) => setTimeout(resolve, 500)))
+    expect(panel()).toHaveTextContent("the diff")
+  })
+
+  it("stays open when the user had opened it empty", async () => {
+    await openSession("opened-empty", [], true)
+    fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
+    expect(screen.getByText("Nothing open")).toBeVisible()
+    pressDiffKey()
+    await screen.findByText("the diff")
+    pressDiffKey()
+    expect(screen.queryByText("the diff")).toBeNull()
+    expect(screen.getByText("Nothing open")).toBeVisible()
+    expect(screen.getAllByRole("button", { name: "Close file panel" })).not.toHaveLength(0)
+  })
+
+  it.each([{ name: "alone", tabs: [] }, { name: "over a collapsed tab", tabs: ["plan"] }])("drops a diff $name when a view still loading opens the panel on the way", async ({ name, tabs }) => {
+    await openSession(`overtaken ${name}`, tabs)
+    if (tabs.length > 0) fireEvent.click(screen.getAllByRole("button", { name: /file panel/i })[0])
+    pressDiffKey()
+    await screen.findByText("the diff")
+    pressDiffKey()
+    fireEvent.click(screen.getByRole("button", { name: "Open loading view" }))
+    expect(screen.queryByText("the diff")).toBeNull()
+    // The panel stays open for what was asked: the tab beneath shows until that is there
+    expect(shownTab()).toBe(tabs[0] ?? "none")
+  })
+
+  it("no longer lies over the chat once the diff is pulled off", async () => {
+    await openDiffAlone("pulled-off")
+    expect(isOverChat()).toBe(true)
+    act(() => { uncoverCenter() })
+    expect(isOverChat()).toBe(false)
+  })
+})
+
 describe("the edge of the diff over the chat", () => {
   const WINDOW_PX = 1400
   const edge = () => screen.getByRole("separator", { name: "Resize sidebar" })
@@ -145,6 +226,14 @@ describe("the edge of the diff over the chat", () => {
   }
 
   afterEach(() => { vi.restoreAllMocks() })
+
+  it("keeps the usual gap to a left sidebar beside it", async () => {
+    act(() => { isSidebarBeside.set(true) })
+    await openCoveringDiff("gap")
+    const panel = screen.getByRole("complementary", { name: "File panel" })
+    await waitFor(() => expect(parseFloat(panel.style.width)).toBe(WINDOW_PX - 2 * SIDE_CARD_INSET_PX.side))
+    act(() => { isSidebarBeside.set(false) })
+  })
 
   it("leaves the tab beneath beside the chat when only pressed", async () => {
     await openCoveringDiff("pressed")

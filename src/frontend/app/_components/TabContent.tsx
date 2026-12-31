@@ -161,7 +161,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
     // Unclipped: a surface running under the sidebar reaches left of the tab stack, the app's chrome clips
     <div className="relative flex h-full">
       {/* No paper of its own: the ocean backdrop, or a shared frame laid under this tab, shows through */}
-      <main ref={setMainArea} className="flex-1 min-w-0 flex flex-col relative has-[+.covers-center]:invisible">
+      <main ref={setMainArea} className="flex-1 min-w-0 flex flex-col relative has-[+.covers-center]:invisible has-[+.slides-over-center]:opacity-0 has-[+.slides-over-center]:transition-[opacity,visibility] has-[+.slides-over-center]:duration-200 motion-reduce:transition-none!">
         <Stage><WorkspaceSurface
           modelProps={modelProps}
           reasoningLevels={reasoningLevels}

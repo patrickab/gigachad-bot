@@ -109,7 +109,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   renderAsk?: (props: AskProps) => ReactNode
   /** Closes the diff when the user shuts the sidebar on its files; without it only the files hide. Keep it stable. */
   onClose?: () => void
-  /** False while e.g. another panel tab hides it. */
+  /** False while e.g. another panel tab hides it or its panel shuts: the sidebar is then given back. */
   isShown?: boolean
   start?: DiffStartChoice
 }) {
@@ -127,7 +127,7 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
 
   const isTabActive = useTabActive()
   const surface = useRef<HTMLDivElement>(null)
-  const claim = useSidebarTakeover(surface, isTabActive, "companion", onClose)
+  const claim = useSidebarTakeover(surface, isTabActive && isShown, "companion", onClose)
   useDiffRecords({ files, patches, unavailable, isInFront: isTabActive && isShown })
   const [asked, setAsked] = useState<SelectedComment | null>(null)
   // The card or comment opened on it replaces the selection, grown to whole words

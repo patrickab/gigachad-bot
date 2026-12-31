@@ -2,7 +2,7 @@ import { act, cleanup, render } from "@testing-library/react"
 import { Blocks } from "lucide-react"
 import { useLayoutEffect } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { centerNeeds, leftCover, uncoverCenter } from "@/components/ui/center"
+import { centerNeeds, leftCover, rightPanel, uncoverCenter } from "@/components/ui/center"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { dockView, openView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { sidebarTakeover, type SidebarClaim } from "@/components/ui/SidebarTakeover"
@@ -96,6 +96,18 @@ it("keeps the width of a sidebar tool while a diff's changed files lie over it",
   act(() => sidebar.setWidth(410))
   layOver("companion")
   expect(sidebar.width).toBe(410)
+})
+
+it("joins a panel dragged over the center, but not a diff, which stays a card of its own", () => {
+  open(1440)
+  const coverWith = (isCentered: boolean) => act(() => rightPanel.set({
+    isCovering: true, isCentered, isBarless: isCentered, isOwnerShown: false, collapse: vi.fn(), setCovering: vi.fn(),
+  }))
+  coverWith(false)
+  expect(sidebar.isJoined).toBe(true)
+  coverWith(true)
+  expect(sidebar.isJoined).toBe(false)
+  act(() => rightPanel.set(null))
 })
 
 it("never lets a list take the center", () => {
