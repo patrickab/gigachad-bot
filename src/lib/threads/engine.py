@@ -337,7 +337,7 @@ class TurnOutcome:
 
 
 class _InjectResult(ContractModel):
-    turn: str
+    turn: str | None = None  # None when the text started no turn and went into none
 
 
 class SentOnce(ContractModel):
@@ -861,13 +861,21 @@ def _user_content(text: str, images: Iterable[ImageRef]) -> list[JsonValue]:
     return [{"type": "text", "text": text}, *image_contents]
 
 
-async def inject(thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info") -> str:
+async def inject(
+    thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info", *, key: str | None = None
+) -> str:
     """Give the agent *text* that is no user message, shown to the user as the line *summary*, and return its turn's id.
 
-    A running turn gets it between its steps, an idle thread starts one with it.
+    - A running turn gets it between its steps, an idle thread starts one with it
+    - With a *key* the call can be repeated: the thread gets one text per key. It returns once the thread holds the text, in a
+      running turn only after its current step
+    - The id is the latest turn's when the text got no turn of its own, such as on a repeat
     """
     context = _injected_context(text, summary, outcome, is_to_react=True)
-    return (await _call_as(_InjectResult, "injectContext", thread_id, context, timeout=HARNESS_TIMEOUT_SECONDS)).turn
+    if key is not None:
+        context["key"] = key
+    result = await _call_as(_InjectResult, "injectContext", thread_id, context, timeout=HARNESS_TIMEOUT_SECONDS)
+    return result.turn or await latest_turn(thread_id)
 
 
 async def add_context(thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info") -> None:

@@ -748,7 +748,9 @@ async def start_review(
     if number > MAX_REVIEWS:
         raise ReviewLimitReached
     earlier = await asyncio.to_thread(workspace_reviews.findings_to_settle, pool, binding.workspace_id)
-    follow_up = PendingReview(review_number=number, wake_notes=after_merge, wakes_in_new_worktree=new_worktree)
+    follow_up = PendingReview(
+        request_id=str(uuid4()), review_number=number, wake_notes=after_merge, wakes_in_new_worktree=new_worktree
+    )
     async with _starting_follow_up(pool, thread_id, follow_up):
         workspace = await factory_workspaces.start_review(binding.workspace_id, brief, earlier)
         if workspace.state == "reviewing":  # else the last approval still holds, and its round stays the latest
@@ -761,7 +763,7 @@ async def start_review(
 async def report_fixes(pool: ConnectionPool, thread_id: str, report: FixReport) -> None:
     """Store what became of the latest review's findings; `NoReviewToAnswer` when they are not the ones *report* names."""
     binding = await _require_binding(pool, thread_id)
-    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, report)
+    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, thread_id, report)
 
 
 async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> None:

@@ -194,6 +194,9 @@ class FakeEngine:
         self.commands: list[str] = []
         self.told: list[tuple[str, str]] = []  # (thread, the user's line)
         self.texts: list[str] = []
+        self.keys: list[str | None] = []  # of every try to inject
+        self.held_keys: set[str] = set()
+        self.lost_answer: Exception | None = None  # raised after the text was taken
         self.added: list[str] = []  # context before a user's message
         self.messages: list[str] = []
         self.failure: Exception | None = None
@@ -226,13 +229,22 @@ class FakeEngine:
         self.reading = self.reading | {thread_id} if read_only else self.reading - {thread_id}
         return await self.get_thread(thread_id)
 
-    async def inject(self, thread_id: str, text: str, summary: str, outcome: str = "info") -> str:
+    async def inject(
+        self, thread_id: str, text: str, summary: str, outcome: str = "info", *, key: str | None = None
+    ) -> str:
+        self.keys.append(key)
         if thread_id == self.stuck_thread:
             await asyncio.Event().wait()
         if self.failure is not None:
             raise self.failure
+        if key in self.held_keys:
+            return self.latest
+        if key is not None:
+            self.held_keys.add(key)
         self.told.append((thread_id, summary))
         self.texts.append(text)
+        if self.lost_answer is not None:
+            raise self.lost_answer
         return TURN
 
     async def add_context(self, thread_id: str, text: str, summary: str, outcome: str = "info") -> None:
@@ -1027,11 +1039,84 @@ def test_a_result_the_engine_cannot_take_now_is_offered_again(client, pool, fact
     assert (len(fake_engine.told), _notices(pool)) == (1, [])
 
 
-@pytest.mark.parametrize(
-    "failure",
-    [engine.CapabilityUnsupported(409, "no injection", "injectContext"), engine.EngineUnavailable("no injection seen: timeout")],
-    ids=["refused", "maybe-delivered"],
-)
+NO_ANSWER = [engine.EngineUnavailable("connection closed"), engine.EngineBadResponse("no JSON")]
+
+
+@pytest.mark.parametrize("failure", NO_ANSWER, ids=["unavailable", "unreadable"])
+@pytest.mark.parametrize("is_taken", [True, False], ids=["taken", "not-taken"])
+def test_a_result_without_an_answer_is_repeated_until_the_agent_has_it_once(
+    client, pool, factory, fake_engine, monkeypatch, is_taken, failure
+):
+    monkeypatch.setattr(workspace_follow_ups, "POLL_SECONDS", 0)  # no pause between the tries
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    factory.finish_review("approve", [])
+    if is_taken:
+        fake_engine.lost_answer = failure
+        _advance(pool)
+    fake_engine.failure = failure
+    _advance(pool, rounds=3)
+    fake_engine.failure = fake_engine.lost_answer = None
+    _advance(pool, rounds=2)
+
+    [key] = set(fake_engine.keys)
+    assert key is not None
+    assert (len(fake_engine.told), _notices(pool), factory.landing_count) == (1, [], 1)
+
+
+def test_a_merge_held_while_the_result_is_repeated_does_not_follow(client, pool, factory, fake_engine, monkeypatch):
+    monkeypatch.setattr(workspace_follow_ups, "POLL_SECONDS", 0)
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    factory.finish_review("approve", [])
+    fake_engine.lost_answer = engine.EngineUnavailable("connection closed")
+    _advance(pool)
+    asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    _advance(pool, rounds=2)
+
+    assert (len(fake_engine.told), factory.landing_count) == (1, 0)
+    assert workspace_follow_up_store.pending_follow_ups(pool) == {}
+
+
+@pytest.mark.parametrize("status", ["idle", "running"])
+def test_a_repeated_result_still_names_the_conflict(client, pool, factory, fake_engine, monkeypatch, status):
+    monkeypatch.setattr(workspace_follow_ups, "POLL_SECONDS", 0)
+    _start_review(pool)
+    factory.finish_review()
+    factory.conflict = CONFLICT
+    fake_engine.failure = engine.EngineUnavailable("connection closed")
+    _advance(pool, rounds=2)
+    fake_engine.failure = None
+    fake_engine.status = status
+    _advance(pool)
+    fake_engine.status = "idle"
+    _follow(pool)
+
+    [text] = fake_engine.texts
+    assert text.startswith("This worktree conflicts with `master` in `README.md`.")
+
+
+def test_a_message_gets_through_while_a_running_turn_has_not_read_the_result(client, pool, factory, fake_engine):
+    fake_engine.status = "running"
+    fake_engine.stuck_thread = THREAD
+    _start_review(pool)
+    factory.finish_review()
+
+    async def send_during_the_handover() -> None:
+        handover = asyncio.create_task(workspace_follow_ups.advance(pool))
+        async with asyncio.timeout(5):
+            while not fake_engine.keys:
+                await asyncio.sleep(0.01)
+            await thread_sends.send(pool, THREAD, "one more thing")
+        handover.cancel()
+        await asyncio.wait([handover])
+
+    asyncio.run(send_during_the_handover())
+
+    assert len(fake_engine.messages) == 1
+
+
+@pytest.mark.parametrize("failure", [engine.CapabilityUnsupported(409, "no injection", "injectContext")], ids=["refused"])
 def test_a_result_that_may_not_be_offered_again_is_left_to_the_user(client, pool, factory, fake_engine, failure):
     _start_review(pool)
     factory.finish_review()
@@ -1143,7 +1228,7 @@ def test_two_workers_tell_a_stuck_step_once(client, pool, factory, fake_engine, 
     assert len(_notices(pool)) == 1
 
 
-@pytest.mark.parametrize("waiting", ["worktree request", "merge"])
+@pytest.mark.parametrize("waiting", ["worktree request", "merge", "review result"])
 def test_an_engine_that_stays_down_is_told_as_stuck(client, pool, factory, fake_engine, monkeypatch, waiting):
     now_seconds = 0
 
@@ -1154,6 +1239,10 @@ def test_an_engine_that_stays_down_is_told_as_stuck(client, pool, factory, fake_
     if waiting == "merge":
         asyncio.run(thread_workspaces.merge_now(pool, THREAD))
         monkeypatch.setattr(engine, "turn_outcome", down)
+    elif waiting == "review result":
+        _start_review(pool)
+        factory.finish_review()
+        fake_engine.failure = engine.EngineUnavailable("the engine is down")
     else:
         request = workspace_follow_up_store.WorktreeRequest(task="add a form")
         workspace_follow_up_store.store_worktree_request(pool, THREAD, request)
@@ -1272,20 +1361,22 @@ def test_another_worker_takes_a_claimed_step_for_dead_only_once_its_worker_is(
     _start_review(pool)
     factory.finish_review()
 
-    async def notices_while_and_after_the_first_worker_lives(other_worker_pool: ConnectionPool) -> tuple[int, int]:
+    async def told_while_and_after_the_first_worker_lives(other_worker_pool: ConnectionPool) -> tuple[int, int]:
         first_worker = asyncio.create_task(workspace_follow_ups.advance(pool))
         async with asyncio.timeout(10):
             while workspace_follow_up_store.pending_follow_ups(pool)[THREAD].step != "telling":
                 await asyncio.sleep(0.01)
+        fake_engine.stuck_thread = None
         await workspace_follow_ups.advance(other_worker_pool)
-        notices_while_alive = len(_notices(pool))
+        told_while_alive = len(fake_engine.told)
         first_worker.cancel()
         await asyncio.wait([first_worker])
         await workspace_follow_ups.advance(other_worker_pool)
-        return notices_while_alive, len(_notices(pool))
+        return told_while_alive, len(fake_engine.told)
 
     with ConnectionPool(database_url, min_size=1, max_size=2) as other_worker_pool:
-        assert asyncio.run(notices_while_and_after_the_first_worker_lives(other_worker_pool)) == (0, 1)
+        assert asyncio.run(told_while_and_after_the_first_worker_lives(other_worker_pool)) == (0, 1)
+    assert _notices(pool) == []
 
 
 def test_a_cancelled_wait_for_the_lock_leaves_it_free(pool, database_url):
@@ -1331,12 +1422,12 @@ def test_locks_freed_by_a_broken_connection_are_taken_again(pool, database_url):
 
 
 @pytest.mark.parametrize(
-    ("step", "state", "pending_step", "notice_count"),
-    [("telling", "open", None, 1), ("starting", "open", None, 1), ("starting", "reviewing", "reviewing", 0)],
+    ("step", "state", "pending_step", "told_count", "notice_count"),
+    [("telling", "open", None, 1, 0), ("starting", "open", None, 0, 1), ("starting", "reviewing", "reviewing", 0, 0)],
     ids=["telling", "starting", "review-started"],
 )
-def test_a_review_step_its_worker_died_in_is_not_repeated(
-    client, pool, factory, fake_engine, step, state, pending_step, notice_count
+def test_only_telling_the_result_is_repeated_of_the_review_steps_a_worker_died_in(
+    client, pool, factory, fake_engine, step, state, pending_step, told_count, notice_count
 ):
     _start_review(pool)
     factory.finish_review()
@@ -1346,7 +1437,7 @@ def test_a_review_step_its_worker_died_in_is_not_repeated(
     _advance(pool, rounds=2)
 
     pending = workspace_follow_up_store.pending_follow_ups(pool).get(THREAD)
-    assert (fake_engine.told, len(factory.reviews), len(_notices(pool))) == ([], 1, notice_count)
+    assert (len(fake_engine.told), len(factory.reviews), len(_notices(pool))) == (told_count, 1, notice_count)
     assert (pending and pending.step) == pending_step
 
 

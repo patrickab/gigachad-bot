@@ -324,6 +324,24 @@ async def test_the_latest_turn_is_the_conversations_not_a_trailing_notices(monke
     assert await engine.latest_turn("thread-1") == "last-turn"
 
 
+@pytest.mark.parametrize(
+    ("key", "answer", "sent_key", "turn"),
+    [
+        ("result-1", {"into": "started", "turn": "own-turn"}, {"key": "result-1"}, "own-turn"),
+        ("result-1", {"into": "held"}, {"key": "result-1"}, "last-turn"),
+        (None, {"into": "running", "turn": "own-turn"}, {}, "own-turn"),
+    ],
+    ids=["keyed", "repeated", "without-key"],
+)
+async def test_an_injection_passes_its_key_and_always_names_a_turn(monkeypatch, key, answer, sent_key, turn):
+    stored = [{"id": "1", "type": "user", "turn": "last-turn"}]
+    fake = _fake(monkeypatch, {"injectContext": answer, "transcript": {"items": stored, "nextCursor": None}})
+
+    assert await engine.inject("thread-1", "the result", "Review ended", key=key) == turn
+    [[_, context]] = fake.args_of("injectContext")
+    assert {name: value for name, value in context.items() if name == "key"} == sent_key
+
+
 async def test_items_reads_the_whole_transcript_in_one_call(monkeypatch):
     stored = [{"id": "1", "type": "user"}, {"id": "2", "type": "assistant"}]
     calls: list[list] = []

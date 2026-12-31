@@ -1092,6 +1092,89 @@ def test_all_used_up_stays_known_while_anthropic_does_not_tell_the_quota(
     assert _relief(key_setup, postgres_pool, watch) == NO_RELIEF
 
 
+@pytest.fixture
+def unreadable_quota(key_setup: Setup, quota: Quota, postgres_pool: ConnectionPool) -> Quota:
+    """Accounts a, b and c with a key, of which Pi has used a for long, while Anthropic does not tell the quota."""
+    with postgres_pool.connection() as connection:
+        connection.execute("DELETE FROM login_changes")
+    key_setup.write(**{"anthropic": _login("a"), "anthropic@b": _login("b"), "anthropic@c": _login("c")})
+    _save(key_setup, "a")
+    quota.is_refused = True
+    return quota
+
+
+def _regular_look(pool: ConnectionPool, watch: claude_accounts.LimitWatch) -> None:
+    anyio.run(anyio.to_thread.run_sync, claude_accounts.look_and_answer, pool, watch)
+
+
+def _finding(pool: ConnectionPool) -> claude_api_keys.Finding | None:
+    """What the other hosts are told of all accounts being used up."""
+    return keys_newer_than(pool, {}).finding
+
+
+def test_a_refused_call_moves_pi_on_while_the_quota_cannot_be_read(
+    key_setup: Setup, unreadable_quota: Quota, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    finding = _finding(postgres_pool)
+    _regular_look(postgres_pool, watch)
+    assert key_setup.read()["anthropic"] == "access-a"
+
+    assert _relief(key_setup, postgres_pool, watch) == NO_RELIEF
+    assert key_setup.read()["anthropic"] == "access-b"
+    # Refused before the switch, or right after it
+    assert _relief(key_setup, postgres_pool, watch, is_first=False) == NO_RELIEF
+    assert key_setup.read()["anthropic"] == "access-b"
+
+    # The account left first still rests when the last one is refused
+    monkeypatch.setattr(claude_accounts, "_SWITCH_SETTLES", timedelta(0))
+    for _ in range(2):
+        assert _relief(key_setup, postgres_pool, watch, is_first=False) == NO_RELIEF
+        assert key_setup.read()["anthropic"] == "access-c"
+    assert _finding(postgres_pool) == finding
+
+    watch._guessed_rests_until["a"] = datetime.now(UTC)
+    assert _relief(key_setup, postgres_pool, watch, is_first=False) == NO_RELIEF
+    assert key_setup.read()["anthropic"] == "access-a"
+
+
+def test_an_account_left_by_guess_is_tried_before_all_count_as_used_up(
+    key_setup: Setup, unreadable_quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    _relief(key_setup, postgres_pool, watch)
+    assert key_setup.read()["anthropic"] == "access-b"
+
+    unreadable_quota.is_refused = False
+    unreadable_quota.ends = {name: datetime.now(UTC) + FUTURE for name in "bc"}
+    assert _relief(key_setup, postgres_pool, watch) == NO_RELIEF
+    assert key_setup.read()["anthropic"] == "access-a"
+
+
+def test_the_owners_fresh_choice_is_kept_while_the_quota_cannot_be_read(
+    key_setup: Setup, unreadable_quota: Quota, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(claude_accounts, "_SWITCH_SETTLES", timedelta(0))
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    _regular_look(postgres_pool, watch)
+    assert key_setup.post("switch", account="c") == 204
+
+    assert _relief(key_setup, postgres_pool, watch, is_first=False) == NO_RELIEF
+    assert key_setup.read()["anthropic"] == "access-c"
+
+    watch._owners_choice_until = datetime.now(UTC)
+    assert _relief(key_setup, postgres_pool, watch, is_first=False) == NO_RELIEF
+    assert key_setup.read()["anthropic"] == "access-a"
+
+
+def test_a_refused_call_moves_nothing_on_a_host_that_may_not_switch(
+    key_setup: Setup, unreadable_quota: Quota, postgres_pool: ConnectionPool
+) -> None:
+    waiting = claude_accounts.LimitWatch(postgres_pool, login_sync.RenewalTurn())
+    assert _relief(key_setup, postgres_pool, waiting) == NO_RELIEF
+    assert key_setup.read()["anthropic"] == "access-a"
+
+
 def test_a_key_is_lent_though_the_account_in_use_cannot_be_named(
     key_setup: Setup, postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch
 ) -> None:

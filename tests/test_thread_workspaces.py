@@ -20,14 +20,23 @@ from backend.identity import get_request_identity
 from backend.routes import thread_workspace, threads
 from lib.factory_client import factory_changes, factory_cli, factory_workspaces
 from lib.factory_client.factory_cli import FactoryCallError
+from lib.factory_client.factory_workspaces import WorkspaceReview
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import workspace_preview
 from lib.previews.preview_runtime import PreviewError
 from lib.previews.workspace_preview import WorkspacePreview
-from lib.threads import engine, thread_sends, thread_workspaces, workspace_follow_up_store, workspace_follow_ups
+from lib.threads import (
+    engine,
+    thread_sends,
+    thread_workspaces,
+    workspace_follow_up_store,
+    workspace_follow_ups,
+    workspace_reviews,
+)
 from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_ui_parts import ThreadUiParts
+from lib.threads.workspace_reviews import FixReport, NoReviewToAnswer
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.factory_workspaces import workspace_answer
 from tests.support.git import git
@@ -206,7 +215,7 @@ class FakeEngine:
         self.asked_keys.append(message_key)
         return "turn" if message_key in self.sent_keys else None
 
-    async def inject(self, thread_id, text, summary, outcome="info") -> str:
+    async def inject(self, thread_id, text, summary, outcome="info", *, key: str | None = None) -> str:
         if self.inject_failure is not None:
             raise self.inject_failure
         self.injected.append(text)
@@ -605,6 +614,30 @@ def test_no_sync_while_the_thread_runs(client, folders, fake_engine, factory):
     assert response.status_code == 204
     assert "workspaces.sync" not in factory.actions()
     assert fake_engine.sent == ["steer"]
+
+
+def test_answers_given_after_a_reopening_are_stored_with_the_review_they_belong_to(client, folders, factory, pool):
+    thread_id, other_thread_id = _start(client, folders), _start(client, folders)
+    finding = {"id": "f1", "severity": "medium", "file": "a.py", "line": 1, "claim": "Wrong", "failing_scenario": None, "fix": None}
+    review = WorkspaceReview.model_validate({"state": "done", "verdict": "changes", "findings": [finding], "has_brief": True})
+    answer = {"finding": "f1", "answer": "fixed", "reason": "Done"}
+    report = FixReport.model_validate({"summary": "Fixed it.", "findings": [answer]})
+    workspace_reviews.record_start(pool, "ws-of-another", other_thread_id)
+    workspace_reviews.record_end(pool, "ws-of-another", review)
+    with pytest.raises(NoReviewToAnswer):
+        asyncio.run(thread_workspaces.report_fixes(pool, thread_id, report))
+    workspace_reviews.record_start(pool, WORKSPACE_ID, thread_id)
+    workspace_reviews.record_end(pool, WORKSPACE_ID, review)
+    factory.end("released")
+    assert _send(client, thread_id, "go on").status_code == 204
+    assert factory.view["id"] != WORKSPACE_ID
+
+    asyncio.run(thread_workspaces.report_fixes(pool, thread_id, report))
+
+    [settled] = workspace_reviews.findings_to_settle(pool, WORKSPACE_ID)
+    assert (settled.answer, settled.reason) == ("fixed", "Done")
+    with pytest.raises(NoReviewToAnswer):
+        asyncio.run(thread_workspaces.report_fixes(pool, thread_id, report))
 
 
 @pytest.mark.parametrize("ended_state", ["landed", "released"])

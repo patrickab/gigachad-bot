@@ -53,7 +53,8 @@ class _FollowUp(BaseModel):
 
 class PendingReview(_FollowUp):
     kind: Literal["review"] = "review"
-    review_number: int
+    request_id: str = ""  # empty in rows stored before it existed
+    review_number: int  # counts from 1 again once the user had a say
     step: ReviewStep = "starting"
     is_merge_called_off: bool = False
 
