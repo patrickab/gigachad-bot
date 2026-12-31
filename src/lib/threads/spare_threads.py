@@ -328,7 +328,7 @@ async def _is_refreshed(pool: ConnectionPool, spare: _Spare) -> bool:
     try:
         workspace = await thread_workspaces.reconciled_workspace_of(pool, spare.thread_id)
         thread = await engine.get_thread(spare.thread_id)
-        if not _is_untouched(thread, workspace):
+        if not _is_untouched(thread, workspace) or not _fits_worktrees(workspace, await _targets_of(spare)):
             return False
         if not await asyncio.to_thread(_has_current_instructions, spare, Path(thread.cwd), workspace):
             return False

@@ -1,3 +1,5 @@
+"""Threads prepared ahead of use: who takes a spare over and when the upkeep replaces one, on a faked engine."""
+
 import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -178,6 +180,34 @@ def test_a_folder_in_no_registered_repository_uses_its_spare(start, fake, postgr
     _keep(postgres_pool)
     targets = WorkspaceTargets(current="main", branches=["main"])
     assert start().thread_id == "thread-4"
+
+
+def test_the_upkeep_replaces_a_spare_that_no_longer_fits_the_worktree_setup(
+    start, fake, postgres_pool, monkeypatch, tmp_path
+):
+    async def open_workspace(*_args):
+        return None
+
+    async def workspace_targets(_cwd):
+        return targets
+
+    async def reconciled_workspace_of(_pool, thread_id):
+        return _behind(tmp_path).model_copy(update={"behind": 0}) if thread_id == "thread-2" else None
+
+    monkeypatch.setattr(thread_workspaces, "open_workspace", open_workspace)
+    monkeypatch.setattr(thread_workspaces, "workspace_targets", workspace_targets)
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", reconciled_workspace_of)
+    fake.worktree = True
+    targets = WorkspaceTargets(current="main", branches=["main"])
+    start(str(tmp_path))
+    _keep(postgres_pool)
+    targets = WorkspaceTargets(current=None, branches=[], no_worktree="off")
+
+    _keep(postgres_pool)
+
+    assert "thread-2" not in fake.cwds
+    assert start(str(tmp_path)).thread_id == "thread-3"
+    assert fake.created == 3
 
 
 @pytest.mark.parametrize(("no_worktree", "is_used"), [("off", False), ("unconfigured", True), (None, True)])

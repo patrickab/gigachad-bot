@@ -249,6 +249,7 @@ const SLOT_FOLDER = /\/slot-\d+$/;
 /**
  * The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked
  * out: they belong to a running task or workspace. `current` is the primary checkout's branch, else the default branch.
+ * The backend remembers this answer by what is read here (`list_targets` in factory_workspaces.py): change both.
  */
 export async function workspaceTargets(repo: string): Promise<WorkspaceTargets> {
   await requireRegistered(repo);
