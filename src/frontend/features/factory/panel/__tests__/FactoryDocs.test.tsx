@@ -1,13 +1,13 @@
 // Tests of the view of what agents read of the repository map: its directory tree, token sums and shown text.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { MapViewPart } from "agent-factory/answers"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 vi.mock("@/lib/client/api", () => api)
 
 import { CAPTURED_MAP_AGENT_VIEW } from "@/lib/domain/__tests__/mapAgentViewCaptured"
-import { FactoryDocs } from "../FactoryDocs"
+import { FactoryDocPart, FactoryDocs } from "../FactoryDocs"
 import { mapDirectoryTree, type MapDirectoryNode } from "../mapAgentView"
 
 const part = (path: string, tokens: number, kind: MapViewPart["kind"] = "on-demand"): MapViewPart =>
@@ -31,10 +31,12 @@ describe("mapDirectoryTree", () => {
 
 describe("FactoryDocs", () => {
   const view = CAPTURED_MAP_AGENT_VIEW
+  const onOpenPart = vi.fn()
+  const renderDocs = () => render(<FactoryDocs repo={view.repo} shownPart={null} onOpenPart={onOpenPart} />)
 
-  it("shows the totals, the tree with subtotals and kinds, and a part's text on click", async () => {
+  it("shows the totals, the tree with subtotals and kinds, and opens a part on click", async () => {
     api.callFactory.mockResolvedValue(view)
-    render(<FactoryDocs repo={view.repo} />)
+    renderDocs()
 
     expect(await screen.findByText("298k tokens · 17.9k always loaded")).toBeInTheDocument()
     expect(api.callFactory).toHaveBeenCalledWith("map.agentView", { repo: view.repo, role: "orchestrator" })
@@ -44,12 +46,12 @@ describe("FactoryDocs", () => {
     expect(screen.getByRole("button", { name: /^genai-host\// })).toHaveTextContent("genai-host/1.46k")
 
     fireEvent.click(moduleMap)
-    expect(screen.getByText(/\.gitmodules/)).toBeInTheDocument()
+    expect(onOpenPart).toHaveBeenCalledWith("orchestrator", "module map")
   })
 
   it("opens a folder to its own view and subdirectories, each with its kind and tokens in the meta columns", async () => {
     api.callFactory.mockResolvedValue(view)
-    render(<FactoryDocs repo={view.repo} />)
+    renderDocs()
     const metaOf = (row: HTMLElement) =>
       [...row.querySelectorAll("[data-cell='meta'] [data-column]")].map((cell) => [cell.getAttribute("data-column"), cell.textContent])
 
@@ -67,13 +69,30 @@ describe("FactoryDocs", () => {
     const host = screen.getByRole("button", { name: /^host\// })
     expect(metaOf(host)).toEqual([["kind", "on demand"], ["tokens", "1.17k"]])
     fireEvent.click(host)
-    expect(host).toHaveAttribute("aria-expanded", "true")
-    expect(screen.getByText(/genai-host\/src\/host\/ — \?/)).toBeInTheDocument()
+    expect(onOpenPart).toHaveBeenLastCalledWith("orchestrator", expect.stringContaining("genai-host/src/host"))
+  })
+
+  it("shows the text of a part", async () => {
+    api.callFactory.mockResolvedValue(view)
+    render(<FactoryDocPart repo={view.repo} role="orchestrator" name="module map" />)
+    // Highlighting replaces the text's elements
+    await waitFor(() => expect(screen.getByRole("article", { name: "module map" })).toHaveTextContent(".gitmodules"))
+  })
+
+  it("reads the map once for the list and every part shown beside it", async () => {
+    api.callFactory.mockResolvedValue(view)
+    const page = (name: string) => <><FactoryDocs repo="/git/shared" shownPart={name} onOpenPart={onOpenPart} /><FactoryDocPart key={name} repo="/git/shared" role="orchestrator" name={name} /></>
+    const { rerender } = render(page("module map"))
+    await screen.findByText(/\.gitmodules/)
+    rerender(page("(repository root)"))
+
+    expect(await screen.findByRole("article", { name: "(repository root)" })).not.toHaveTextContent("Loading…")
+    expect(api.callFactory).toHaveBeenCalledTimes(1)
   })
 
   it("reads the coder's view on the role switch", async () => {
     api.callFactory.mockResolvedValue(view)
-    render(<FactoryDocs repo={view.repo} />)
+    renderDocs()
     await screen.findByText("298k tokens · 17.9k always loaded")
 
     api.callFactory.mockResolvedValue({ ...view, role: "coder", parts: [], alwaysTokens: 1000, onDemandTokens: 0, totalTokens: 1000 })
@@ -82,25 +101,9 @@ describe("FactoryDocs", () => {
     expect(api.callFactory).toHaveBeenLastCalledWith("map.agentView", { repo: view.repo, role: "coder" })
   })
 
-  it("loads the explorer on the repository only once it is chosen, and goes back to the agent's view", async () => {
-    api.callFactory.mockResolvedValue(view)
-    render(<FactoryDocs repo="/home/me/git/my repo" />)
-    await screen.findByText("298k tokens · 17.9k always loaded")
-    expect(screen.queryByTitle("Repo map explorer")).toBeNull()
-
-    fireEvent.click(screen.getByRole("button", { name: "Explorer" }))
-    const page = expect.stringMatching(/\/repo-map\/explorer\/#\/my%20repo$/)
-    expect(screen.getByTitle("Repo map explorer")).toHaveAttribute("src", page)
-    expect(screen.getByRole("link", { name: "Open in a new tab" })).toHaveAttribute("href", page)
-
-    fireEvent.click(screen.getByRole("button", { name: "Orchestrator" }))
-    expect(screen.queryByTitle("Repo map explorer")).toBeNull()
-    expect(screen.getByText("298k tokens · 17.9k always loaded")).toBeInTheDocument()
-  })
-
   it("names the problem of an answer it does not understand", async () => {
     api.callFactory.mockResolvedValue({ ...view, parts: "none" })
-    render(<FactoryDocs repo={view.repo} />)
+    renderDocs()
 
     expect(await screen.findByText(/The map could not be read/)).toHaveTextContent("map.agentView: parts is string")
   })

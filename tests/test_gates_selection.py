@@ -510,6 +510,20 @@ def test_a_change_of_the_explorers_zoom_or_styles_runs_the_frontend_tests_that_r
     assert re.search(r"^-- packages/memory-store$", steps["packages"], re.M)
 
 
+def test_a_change_of_a_frontend_module_the_explorer_imports_checks_its_package(selected_steps) -> None:
+    steps = selected_steps("src/frontend/lib/repo-map/canvas-lib.ts", "--changed")
+
+    assert set(steps) == {"lint", "types", "frontend", "packages"}
+    assert re.search(r"^-- packages/memory-store$", steps["packages"], re.M)
+
+
+@pytest.mark.parametrize("folder", ["", "notes/", "visualize/"])
+def test_a_change_of_the_repo_maps_data_shapes_checks_the_frontends_types(selected_steps, folder) -> None:
+    steps = selected_steps(f"packages/memory-store/ts/repo_map/{folder}types.ts", "--changed")
+
+    assert re.search(r"^checked: frontend\b", steps["types"], re.M)
+
+
 @pytest.mark.parametrize(
     ("path", "projects"),
     [("src/c4/wire.ts", "frontend c4"), ("src/c4/layout.ts", "frontend c4"), (DIAGRAM_SERVICE, "c4")],

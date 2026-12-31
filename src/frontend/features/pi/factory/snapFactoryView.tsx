@@ -1,8 +1,8 @@
-// Registers the factory's views: the overview in the left sidebar, and its entries, analytics and agent docs beside the tab.
+// Registers the factory's views: the overview in the left sidebar, its entries beside the tab.
 "use client"
 
 import dynamic from "next/dynamic"
-import { BookOpen, ChartNoAxesColumn, Factory, Workflow } from "lucide-react"
+import { Factory, Workflow } from "lucide-react"
 import { frontTab, isContentInSight, useIsContentShown } from "@/components/ui/snap-view/content"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { navigateView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
@@ -16,8 +16,6 @@ import { itemKey, itemPath, parseItemPath, type FactoryItem } from "./factoryPat
 
 const LazyFactoryOverview = dynamic(() => import("./FactoryOverview").then((m) => ({ default: m.FactoryOverview })), { ssr: false })
 const LazyThreadItemPage = dynamic(() => import("./ThreadItemPage").then((m) => ({ default: m.ThreadItemPage })), { ssr: false })
-const LazyThreadAnalytics = dynamic(() => import("./ThreadAnalytics").then((m) => ({ default: m.ThreadAnalytics })), { ssr: false })
-const LazyFactoryDocs = dynamic(() => import("@/features/factory/panel/FactoryDocs").then((m) => ({ default: m.FactoryDocs })), { ssr: false })
 
 /** Whether `item` was opened from the session in front, whoever owns it; one whose factory work is not known yet counts. */
 function isOfSessionInFront({ threadId }: FactoryItem): boolean {
@@ -48,36 +46,15 @@ export const factoryItemView = defineSnapView({
   showsFile: false,
 })
 
-/** `path` is the thread whose waves can be picked, "" for none. */
-export const factoryAnalyticsView = defineSnapView({
-  kind: "factory-analytics",
-  noun: "factory analytics",
-  icon: ChartNoAxesColumn,
-  useTitle: () => "Analytics",
-  render: ({ path }) => <div className="h-full overflow-y-auto bg-surface px-3 py-2 scrollbar-thin"><LazyThreadAnalytics key={path} threadId={path || null} /></div>,
-  showsFile: false,
-})
-
-/** What an agent loads of the map of the repository at `path`. */
-export const factoryDocsView = defineSnapView({
-  kind: "factory-docs",
-  noun: "agent docs",
-  icon: BookOpen,
-  useTitle: () => "Agent docs",
-  render: ({ path }) => <div className="h-full overflow-y-auto bg-surface px-3 py-2 scrollbar-thin"><LazyFactoryDocs key={path} repo={path} /></div>,
-  showsFile: false,
-})
-
 function Overview({ id, ...props }: { id: string; projectRepo: string | null; revealDecisionId: string | null; onRevealed: () => void }) {
   return <LazyFactoryOverview isShown={useIsToolShown(id)} isSlim={useIsInSidebar(id)} {...props} />
 }
 
-/** The work of the session in front. None for a chat not started yet, nor on the overview, which stands without a side panel. */
+/** The work of the session in front, for a chat not started yet the plan graph. None on the overview, which stands without a side panel. */
 function companionOfFront() {
-  const front = frontThread.get()
-  if (!front) return sessionWorkView
-  const hasNoCompanion = front.threadId === null || shownOverviews.get()[front.threadId]
-  return hasNoCompanion ? null : sessionWorkView
+  const threadId = frontThread.get()?.threadId
+  const isOverview = threadId != null && shownOverviews.get()[threadId]
+  return isOverview ? null : sessionWorkView
 }
 
 /** Whether the session of the tab in front is known to have started no waves or plans. */

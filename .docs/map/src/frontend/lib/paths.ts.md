@@ -93,10 +93,12 @@ Facts:
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../features/pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../features/pi/PiWorkspacePicker.tsx.md)
-- [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ThreadSubagents.tsx`](../features/pi/ThreadSubagents.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../features/pi/findings/FindingsOverview.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoDocs.tsx`](../features/pi/repo-map/RepoDocs.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoMapSidebar.tsx`](../features/pi/repo-map/RepoMapSidebar.tsx.md)
+- [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](../features/pi/repo-map/snapRepoMapView.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../features/pi/usePiSidebar.tsx.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
@@ -129,7 +131,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×55 | ×85 |  | `src/frontend/lib/paths.ts:3-6` |
+| [`baseName`](#interface-baseName) | function | ×57 | ×92 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`isInside`](#interface-isInside) | function | ×17 | ×27 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
 | [`dirName`](#interface-dirName) | function | ×16 | ×23 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
 | [`kindOf`](#interface-kindOf) | function | ×13 | ×17 |  | `src/frontend/lib/paths.ts:50-56` |
@@ -149,7 +151,7 @@ Facts:
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×55 files · ×85 uses
+**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×57 files · ×92 uses
 
 ```ts
 export function baseName(path: string): string

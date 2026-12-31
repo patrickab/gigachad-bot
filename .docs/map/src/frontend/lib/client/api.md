@@ -49,6 +49,7 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`plugins.ts`](api/plugins.ts.md)                 | Backend calls that list a project's plugins, load a plugin's page and run its actions. |
 | [`projects.ts`](api/projects.ts.md)               | Backend calls for projects, their kanban cards and the chats saved inside them. |
 | [`references.ts`](api/references.ts.md)           | Attaches any app or disk file to a chat as a live reference and saves text edits back to its source. |
+| [`repoMap.ts`](api/repoMap.ts.md)                 | Reads what the repo map knows of a repository, by its name there, through the backend from the machine's explorer.… |
 | [`schedules.ts`](api/schedules.ts.md)             | Backend calls to manage the user's scheduled tasks, which run an agent at set times. |
 | [`shareLinks.ts`](api/shareLinks.ts.md)           | Backend calls to create, check, revoke and open share links for documents and canvases. |
 | [`system.ts`](api/system.ts.md)                   | Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy. |
@@ -348,6 +349,9 @@ A request goes through the shared HTTP client and its answer is returned; where 
 | [`readFileRootRendered`](api/fileroots.ts.md#interface-readFileRootRendered) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/fileroots.ts:64-67` |
 | [`readFindingDetails`](api/findings.ts.md#interface-readFindingDetails) | function | ×1 | ×1 | The details of `findings` in the order asked. | `src/frontend/lib/client/api/findings.ts:28-32` |
 | [`readFindingsPanel`](api/findings.ts.md#interface-readFindingsPanel) | function | ×1 | ×1 | With `sessions` narrowed to the findings these agent sessions saw; `open` names the collapsed sections to fill. | `src/frontend/lib/client/api/findings.ts:18-25` |
+| [`readRepoMapGraph`](api/repoMap.ts.md#interface-readRepoMapGraph) | constant | ×1 | ×1 |  | `src/frontend/lib/client/api/repoMap.ts:22-23` |
+| [`readRepoMapPage`](api/repoMap.ts.md#interface-readRepoMapPage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/repoMap.ts:25-27` |
+| [`readRepoMapSearchIndex`](api/repoMap.ts.md#interface-readRepoMapSearchIndex) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/repoMap.ts:29-31` |
 | [`readShareAccess`](api/shareLinks.ts.md#interface-readShareAccess) | function | ×1 | ×1 | What the target's live link allows, null without one. | `src/frontend/lib/client/api/shareLinks.ts:21-24` |
 | [`readSharedResource`](api/shareLinks.ts.md#interface-readSharedResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:35-37` |
 | [`readSubagentReport`](api/threadWorkspace.ts.md#interface-readSubagentReport) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threadWorkspace.ts | `src/frontend/lib/client/api/index.ts:27` |
@@ -2266,6 +2270,24 @@ export async function readFindingsPanel(
 ```
 
 With `sessions` narrowed to the findings these agent sessions saw; `open` names the collapsed sections to fill.
+
+**`readRepoMapGraph`** · `src/frontend/lib/client/api/repoMap.ts:22-23` · constant · ×1 files · ×1 uses
+
+```ts
+export const readRepoMapGraph
+```
+
+**`readRepoMapPage`** · `src/frontend/lib/client/api/repoMap.ts:25-27` · function · ×1 files · ×1 uses
+
+```ts
+export async function readRepoMapPage(repository: string, nodeId: string): Promise<NodePage>
+```
+
+**`readRepoMapSearchIndex`** · `src/frontend/lib/client/api/repoMap.ts:29-31` · function · ×1 files · ×1 uses
+
+```ts
+export async function readRepoMapSearchIndex(repository: string): Promise<SearchIndex>
+```
 
 **`readShareAccess`** · `src/frontend/lib/client/api/shareLinks.ts:21-24` · function · ×1 files · ×1 uses
 

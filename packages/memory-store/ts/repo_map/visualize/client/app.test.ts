@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { FragmentTarget } from "../client-lib.ts";
-import { type ExplorerEvent, type ExplorerState, type SelectionSource, transition } from "./app.ts";
+import type { ExplorerEvent, SelectionSource } from "../types.ts";
+import { type ExplorerState, transition } from "./app.ts";
 import { baseGraph, fileNode, withNodes } from "./test-fixtures.ts";
 
 const shownState: ExplorerState = {

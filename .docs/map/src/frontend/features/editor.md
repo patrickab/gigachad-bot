@@ -107,15 +107,15 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×6 | ×12 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:621-653` |
 | [`PinnedPanel`](editor/FilePanel.tsx.md#interface-PinnedPanel) | function | ×6 | ×14 | Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the tab has a close button. | `src/frontend/features/editor/FilePanel.tsx:662-701` |
-| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:155-157` |
+| [`FilePanel`](editor/FilePanel.tsx.md#interface-FilePanel) | function | ×5 | ×10 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:621-653` |
 | [`usePanelView`](editor/FilePanel.tsx.md#interface-usePanelView) | function | ×4 | ×5 | Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without… | `src/frontend/features/editor/FilePanel.tsx:192-203` |
 | [`useRevealPanelTab`](editor/FilePanel.tsx.md#interface-useRevealPanelTab) | function | ×4 | ×4 | Show a pinned tab by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:165-167` |
 | [`BranchDiffFile`](editor/diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 |  | `src/frontend/features/editor/diff/branchPatch.ts:6-16` |
 | [`NeovimEditor`](editor/NeovimEditor.tsx.md#interface-NeovimEditor) | function | ×3 | ×3 | Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. | `src/frontend/features/editor/NeovimEditor.tsx:157-170` |
 | [`saveOpenDocument`](editor/openDocuments.ts.md#interface-saveOpenDocument) | function | ×3 | ×4 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
 | [`useBranchReview`](editor/diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:113-118` |
+| [`useOpenFile`](editor/FilePanel.tsx.md#interface-useOpenFile) | function | ×3 | ×3 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:155-157` |
 | [`usePanelTabShown`](editor/FilePanel.tsx.md#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page. | `src/frontend/features/editor/FilePanel.tsx:206-209` |
 | [`useReviewNotes`](editor/diff/review.ts.md#interface-useReviewNotes) | function | ×3 | ×3 | The pending notes of `root`, kept across reloads. | `src/frontend/features/editor/diff/review.ts:119-130` |
 | [`InsertVisual`](editor/InsertVisual.tsx.md#interface-InsertVisual) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:33-80` |
@@ -172,23 +172,6 @@ Tabs, chats and workbenches open files, the factory screens show a task's change
 | [`useReviewSession`](editor/diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | `send` clears the notes it sent to `review`; without `review` it copies them and keeps them. | `src/frontend/features/editor/diff/useReviewSession.ts:24-75` |
 | [`useWorkbenchEditor`](editor/useWorkbenchEditor.ts.md#interface-useWorkbenchEditor) | function | ×1 | ×1 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:67-243` |
 
-**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:621-653` · function · ×6 files · ×12 uses
-
-```tsx
-export function FilePanel({ label, onClose, actions, width, bare = false, children }: {
-  label: string
-  onClose: () => void
-  actions?: ReactNode
-  width?: number
-  bare?: boolean
-  children: ReactNode
-})
-```
-
-Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the user dragged last.
-
-`bare` is for owners with their own reopen control, which hold their state in `useBarePanel`: the header has no label, and its toggle closes them.
-
 **`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:662-701` · function · ×6 files · ×14 uses
 
 ```tsx
@@ -213,13 +196,22 @@ Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the t
 - `isHeld`: the app opens nothing over it once it was revealed, picked or pressed
 - `isCentered`: it takes the main surface's place while it shows, until the user pulls it off
 
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:155-157` · function · ×4 files · ×4 uses
+**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:621-653` · function · ×5 files · ×10 uses
 
 ```tsx
-export function useOpenFile(): (path: string, line?: number) => void
+export function FilePanel({ label, onClose, actions, width, bare = false, children }: {
+  label: string
+  onClose: () => void
+  actions?: ReactNode
+  width?: number
+  bare?: boolean
+  children: ReactNode
+})
 ```
 
-Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
+Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the user dragged last.
+
+`bare` is for owners with their own reopen control, which hold their state in `useBarePanel`: the header has no label, and its toggle closes them.
 
 **`usePanelView`** · `src/frontend/features/editor/FilePanel.tsx:192-203` · function · ×4 files · ×5 uses
 
@@ -271,6 +263,14 @@ export function useBranchReview(storedNotes: StoredReviewNotes, files: BranchDif
 ```
 
 The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`.
+
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:155-157` · function · ×3 files · ×3 uses
+
+```tsx
+export function useOpenFile(): (path: string, line?: number) => void
+```
+
+Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
 
 **`usePanelTabShown`** · `src/frontend/features/editor/FilePanel.tsx:206-209` · function · ×3 files · ×3 uses
 

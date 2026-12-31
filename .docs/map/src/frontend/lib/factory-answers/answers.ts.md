@@ -69,6 +69,7 @@ Facts:
 - [`src/frontend/features/factory/panel/waveAnalytics.ts`](../../features/factory/panel/waveAnalytics.ts.md)
 - [`src/frontend/features/factory/states.ts`](../../features/factory/states.ts.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
+- [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](../../features/pi/repo-map/snapRepoMapView.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/session-page/sessionLog.ts`](../../features/pi/session-page/sessionLog.ts.md)
 - [`src/frontend/features/pi/session-page/useSessionLandings.ts`](../../features/pi/session-page/useSessionLandings.ts.md)
@@ -93,7 +94,8 @@ Facts:
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×3 | ×14 |  | `src/frontend/lib/factory-answers/answers.ts:713` |
 | [`ConfigForm`](#interface-ConfigForm) | interface | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1723-1741` |
 | [`FormChange`](#interface-FormChange) | interface | ×3 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1717-1721` |
-| [`MapAgentView`](#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1677-1685` |
+| [`MapAgentView`](#interface-MapAgentView) | interface | ×3 | ×7 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1677-1685` |
+| [`MapViewRole`](#interface-MapViewRole) | type | ×3 | ×9 |  | `src/frontend/lib/factory-answers/answers.ts:1671` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×3 | ×3 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `src/frontend/lib/factory-answers/answers.ts:1378-1395` |
 | [`SessionLanding`](#interface-SessionLanding) | type | ×3 | ×4 | One merge a session brought about, of `repos.landings`. | `src/frontend/lib/factory-answers/answers.ts:1692` |
 | [`ShownField`](#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1714` |
@@ -110,7 +112,6 @@ Facts:
 | [`InsightSummary`](#interface-InsightSummary) | type | ×2 | ×4 | What stands out in the waves begun from `from` to the answer's `at`, against those from `baselineFrom` to `from`. | `src/frontend/lib/factory-answers/answers.ts:1216-1231` |
 | [`Insights`](#interface-Insights) | interface | ×2 | ×2 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `src/frontend/lib/factory-answers/answers.ts:1304-1349` |
 | [`MapViewPart`](#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1675` |
-| [`MapViewRole`](#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1671` |
 | [`PlanAnswer`](#interface-PlanAnswer) | type | ×2 | ×3 | The answer of `plans.get`. `standing`: where the whole plan stands over all its repositories, as its node in… | `src/frontend/lib/factory-answers/answers.ts:708` |
 | [`RUNTIME_PARTS`](#interface-RUNTIME_PARTS) | constant | ×2 | ×2 | A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. | `src/frontend/lib/factory-answers/answers.ts:1005` |
 | [`RoleContext`](#interface-RoleContext) | type | ×2 | ×4 | Context cost of a role: tokens from its table rows with figures, `launch` from its agents' launch facts; null: no… | `src/frontend/lib/factory-answers/answers.ts:997-1002` |
@@ -400,13 +401,21 @@ One changed value: `yaml` is a section's text, `value` any other; neither or nul
 
 <a id="interface-MapAgentView"></a>
 
-**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1677-1685` · interface · ×3 files · ×6 uses
+**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1677-1685` · interface · ×3 files · ×7 uses
 
 ```ts
 export interface MapAgentView
 ```
 
 `note` only when the map cannot be read: then `parts` is empty.
+
+<a id="interface-MapViewRole"></a>
+
+**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1671` · type · ×3 files · ×9 uses
+
+```ts
+export type MapViewRole
+```
 
 <a id="interface-OrchestratorView"></a>
 
@@ -568,14 +577,6 @@ export type MapViewPart
 ```
 
 One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always part.
-
-<a id="interface-MapViewRole"></a>
-
-**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1671` · type · ×2 files · ×4 uses
-
-```ts
-export type MapViewRole
-```
 
 <a id="interface-PlanAnswer"></a>
 

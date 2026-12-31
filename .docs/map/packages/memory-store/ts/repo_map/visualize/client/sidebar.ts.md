@@ -34,10 +34,11 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../../index.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](../client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/app.ts`](app.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client/dom.ts`](dom.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client/sidebar-lib.ts`](sidebar-lib.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/types.ts`](../types.ts.md)
+- [`src/frontend/lib/repo-map/dom.ts`](../../../../../../src/frontend/lib/repo-map/dom.ts.md)
+- [`src/frontend/lib/repo-map/nodes.ts`](../../../../../../src/frontend/lib/repo-map/nodes.ts.md)
+- [`src/frontend/lib/repo-map/sidebar-lib.ts`](../../../../../../src/frontend/lib/repo-map/sidebar-lib.ts.md)
 
 ## Imported by
 
@@ -47,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mountSidebar`](#interface-mountSidebar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:32-49` |
+| [`mountSidebar`](#interface-mountSidebar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:33-50` |
 
 <a id="interface-mountSidebar"></a>
 
-**`mountSidebar`** · `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:32-49` · function · ×1 files · ×1 uses
+**`mountSidebar`** · `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:33-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountSidebar(sidebarRegion: HTMLElement, explorerApp: ExplorerApp): void

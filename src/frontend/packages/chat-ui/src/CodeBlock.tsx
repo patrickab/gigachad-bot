@@ -14,6 +14,8 @@ export interface CodeBlockProps {
   language: string
   /** Neither highlighting nor line numbers, for diagrams drawn with text characters. */
   plain?: boolean
+  /** Long lines continue below instead of scrolling sideways, for prose. */
+  wraps?: boolean
 }
 
 export interface ThemedCodeBlockProps extends CodeBlockProps {
@@ -21,15 +23,16 @@ export interface ThemedCodeBlockProps extends CodeBlockProps {
 }
 
 /** Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`. */
-export function CodeBlock({ codeString, language, plain = false, theme }: ThemedCodeBlockProps) {
+export function CodeBlock({ codeString, language, plain = false, wraps = false, theme }: ThemedCodeBlockProps) {
   const { outcome, run } = useActionFeedback()
   const CopyIcon = COPY_ICONS[outcome]
   const highlighted = useHighlightedLines(codeString, language, !plain)
   const lines = codeString.split("\n")
+  const className = ["gc-code", plain && "gc-code-plain", wraps && "gc-code-wrapped"].filter(Boolean).join(" ")
   const gutter = { "--gc-code-gutter": `${String(lines.length).length}ch` } as CSSProperties
 
   return (
-    <div className={plain ? "gc-code gc-code-plain" : "gc-code"} data-theme={theme} data-code-language={language === "text" ? "" : language} style={gutter}>
+    <div className={className} data-theme={theme} data-code-language={language === "text" ? "" : language} style={gutter}>
       <div className="gc-code-header">
         <span className="gc-code-language">{plain ? "" : language}</span>
         <button type="button" aria-label={plain ? "Copy diagram" : "Copy code"} onClick={() => run(() => copyText(codeString))} className="gc-code-copy" data-outcome={outcome}>

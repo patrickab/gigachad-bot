@@ -3,9 +3,10 @@
 "use client"
 
 import { ArrowLeft, Check, LoaderCircle, Plus } from "lucide-react"
-import { useState, type ComponentProps, type ReactNode } from "react"
+import { type ComponentProps, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
+import { useHostAccess } from "@/contexts/SettingsContext"
 import { TopBarExtra, useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
 import { ModelDropdown, type HarnessChoice } from "@/features/settings/ModelDropdown"
 export type { HarnessChoice }
@@ -24,7 +25,8 @@ import { ContextUsagePopover } from "./ContextUsagePopover"
 import { AgentLine } from "@/features/factory/panel/AgentLine"
 import { useAgentWindow, type OpenAgentWindow } from "@/features/factory/panel/agentWindow"
 import { SubagentsPopover } from "./ThreadSubagents"
-import { RepoWikiPanel, useRepoDocsFolder } from "./RepoWiki"
+import { useRepoDocsFolder } from "./repo-map/RepoDocs"
+import { repoViews, toggleRepoMap } from "./repo-map/snapRepoMapView"
 import { useThreadUsage } from "@/features/threads/threadUsage"
 
 export interface PiUsageStats {
@@ -269,21 +271,20 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
   </>
 }
 
-/** The folder a composer works in, after `mark` or a `tone` dot; its name opens the wiki of a `.docs` folder. */
+/** The folder a composer works in, after `mark` or a `tone` dot; its name opens the repository's map and docs. */
 export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusTone; mark?: ReactNode }) {
   const docsFolder = useRepoDocsFolder(repo)
-  const [isWikiOpen, setIsWikiOpen] = useState(false)
+  const views = repoViews(useHostAccess(), docsFolder !== null)
   const name = baseName(repo)
   return (
     <span className="flex h-8 min-w-0 items-center gap-1.5 px-2 text-xs text-ink-muted">
       {mark ?? (tone && <StatusDot tone={tone} />)}
-      {docsFolder === null
+      {views.length === 0
         ? <span className="truncate">{name}</span>
-        : <button type="button" aria-label={`Open the docs of ${name}`} onClick={() => setIsWikiOpen(true)}
+        : <button type="button" aria-label={`Explore ${name}`} onClick={() => toggleRepoMap(repo, views[0][0], docsFolder?.path ?? null)}
           className="truncate rounded hover:text-ink">
           {name}
         </button>}
-      {isWikiOpen && docsFolder !== null && <RepoWikiPanel docsFolder={docsFolder} onClose={() => setIsWikiOpen(false)} />}
     </span>
   )
 }

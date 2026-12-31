@@ -88,7 +88,6 @@ Provides:
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiSessionPicker.tsx`](../../features/pi/PiSessionPicker.tsx.md)
 - [`src/frontend/features/pi/PreviewBody.tsx`](../../features/pi/PreviewBody.tsx.md)
-- [`src/frontend/features/pi/RepoWiki.tsx`](../../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../../features/pi/SessionInbox.tsx.md)
 - [`src/frontend/features/pi/ThreadPlot.tsx`](../../features/pi/ThreadPlot.tsx.md)
 - [`src/frontend/features/pi/ThreadSubagents.tsx`](../../features/pi/ThreadSubagents.tsx.md)
@@ -98,6 +97,10 @@ Provides:
 - [`src/frontend/features/pi/findings/FindingActions.tsx`](../../features/pi/findings/FindingActions.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../../features/pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../../features/pi/findings/FindingsOverview.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoDocs.tsx`](../../features/pi/repo-map/RepoDocs.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoGraph.tsx`](../../features/pi/repo-map/RepoGraph.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoMapSidebar.tsx`](../../features/pi/repo-map/RepoMapSidebar.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoNodePage.tsx`](../../features/pi/repo-map/RepoNodePage.tsx.md)
 - [`src/frontend/features/pi/session-page/News.tsx`](../../features/pi/session-page/News.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../features/pi/session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionOverview.tsx`](../../features/pi/session-page/SessionOverview.tsx.md)
@@ -131,11 +134,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](#interface-ErrorText) | function | ×111 | ×362 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](#interface-ErrorText) | function | ×114 | ×374 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 
 <a id="interface-ErrorText"></a>
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×111 files · ×362 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×114 files · ×374 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })

@@ -28,3 +28,11 @@ def test_app_origin_trusted_with_exact_list(reimport_server, app_origin: str) ->
     assert not websocket_origin.is_trusted_origin("https://evil.example")
     refused = client.get("/api/health", headers={"Origin": "https://evil.example"})
     assert "access-control-allow-origin" not in refused.headers
+
+
+def test_foreign_origin_reads_the_revision_of_an_answer(reimport_server) -> None:
+    client = TestClient(reimport_server(LISTED_ORIGIN).app, headers={"Host": "localhost"})
+    answer = client.get("/api/health", headers={"Origin": LISTED_ORIGIN})
+
+    exposed_headers = answer.headers["access-control-expose-headers"].lower().split(", ")
+    assert "etag" in exposed_headers

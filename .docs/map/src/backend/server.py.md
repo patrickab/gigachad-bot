@@ -131,7 +131,7 @@ Facts:
 | [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:117` |
 | [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:116` |
 | [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:212` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:238-239` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:239-240` |
 | [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:177-206` |
 | [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return freed memory to the system. Takes effect for threads started afterwards. | `src/backend/server.py:123-131` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:97` |
@@ -204,7 +204,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:238-239` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:239-240` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]

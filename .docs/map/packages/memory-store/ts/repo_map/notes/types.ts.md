@@ -50,14 +50,17 @@ Facts:
 - [`packages/memory-store/ts/repo_map/views/render.ts`](../views/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/types.ts`](../views/types.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](../visualize/client-lib.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/types.ts`](../visualize/types.ts.md)
+- [`src/frontend/lib/repo-map/types.ts`](../../../../../src/frontend/lib/repo-map/types.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileInterface`](#interface-FileInterface) | interface | ×10 | ×34 | A name a file offers, exported or imported by another file, with its importers. | `packages/memory-store/ts/repo_map/notes/types.ts:106-130` |
+| [`FileInterface`](#interface-FileInterface) | interface | ×13 | ×35 | A name a file offers, exported or imported by another file, with its importers. | `packages/memory-store/ts/repo_map/notes/types.ts:106-130` |
+| [`FileState`](#interface-FileState) | type | ×13 | ×22 |  | `packages/memory-store/ts/repo_map/notes/types.ts:5` |
 | [`FileView`](#interface-FileView) | interface | ×9 | ×14 |  | `packages/memory-store/ts/repo_map/notes/types.ts:66-69` |
-| [`FileState`](#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:5` |
 | [`DirectoryView`](#interface-DirectoryView) | interface | ×7 | ×10 |  | `packages/memory-store/ts/repo_map/notes/types.ts:132-137` |
 | [`RepositorySnapshot`](#interface-RepositorySnapshot) | interface | ×7 | ×23 |  | `packages/memory-store/ts/repo_map/notes/types.ts:139-147` |
 | [`FileEntry`](#interface-FileEntry) | interface | ×6 | ×14 |  | `packages/memory-store/ts/repo_map/notes/types.ts:53-64` |
@@ -77,7 +80,7 @@ Facts:
 
 <a id="interface-FileInterface"></a>
 
-**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:106-130` · interface · ×10 files · ×34 uses
+**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:106-130` · interface · ×13 files · ×35 uses
 
 ```ts
 export interface FileInterface
@@ -85,20 +88,20 @@ export interface FileInterface
 
 A name a file offers, exported or imported by another file, with its importers.
 
+<a id="interface-FileState"></a>
+
+**`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:5` · type · ×13 files · ×22 uses
+
+```ts
+export type FileState
+```
+
 <a id="interface-FileView"></a>
 
 **`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:66-69` · interface · ×9 files · ×14 uses
 
 ```ts
 export interface FileView extends FileEntry
-```
-
-<a id="interface-FileState"></a>
-
-**`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:5` · type · ×8 files · ×19 uses
-
-```ts
-export type FileState
 ```
 
 <a id="interface-DirectoryView"></a>

@@ -1,17 +1,15 @@
-// A session's work and log, beside a chat: of a picked session, or of the one in front while the factory is open.
+// Registers a picked session's log and the factory's companion, both beside a chat.
 "use client"
 
 import dynamic from "next/dynamic"
 import { History } from "lucide-react"
-import { LIBRARY_CLASS, LibraryNote } from "@/components/ui/Library"
 import { frontTab, showContent, useIsContentShown } from "@/components/ui/snap-view/content"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { showOwnBeside } from "@/components/ui/snap-view/openViews"
-import { useStore } from "@/hooks/useStore"
 import type { SessionRow } from "@/lib/client"
-import { frontThread } from "../frontThread"
 
 const LazySessionLog = dynamic(() => import("./SessionLog").then((m) => ({ default: m.SessionLog })), { ssr: false })
+const LazyFactoryCompanion = dynamic(() => import("../factory/FactoryCompanion").then((m) => ({ default: m.FactoryCompanion })), { ssr: false })
 
 function Log({ id, threadId }: { id: string; threadId: string }) {
   return <LazySessionLog key={threadId} threadId={threadId} isShown={useIsContentShown(id)} />
@@ -27,10 +25,8 @@ const sessionLogView = defineSnapView({
   showsFile: false,
 })
 
-function WorkInFront({ id }: { id: string }) {
-  const threadId = useStore(frontThread, (thread) => thread?.threadId ?? null)
-  if (threadId === null) return <div className={LIBRARY_CLASS}><LibraryNote>No session is open.</LibraryNote></div>
-  return <Log id={id} threadId={threadId} />
+function FactoryPage({ id }: { id: string }) {
+  return <LazyFactoryCompanion isShown={useIsContentShown(id)} />
 }
 
 /** The factory's companion: follows the session in front, so its `path` is "". */
@@ -39,7 +35,7 @@ export const sessionWorkView = defineSnapView({
   noun: "session work",
   icon: History,
   useTitle: () => "Work",
-  render: ({ id }) => <WorkInFront id={id} />,
+  render: ({ id }) => <FactoryPage id={id} />,
   showsFile: false,
 })
 

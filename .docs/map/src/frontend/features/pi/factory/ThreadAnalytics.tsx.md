@@ -19,7 +19,7 @@ Provides:
 
 ## Imported by
 
-- [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](FactoryCompanion.tsx.md)
 
 ## Interfaces
 

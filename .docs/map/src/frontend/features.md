@@ -69,6 +69,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 - [`src/frontend/lib/factory-answers/`](lib/factory-answers.md)
 - [`src/frontend/lib/perf/`](lib/perf.md)
 - [`src/frontend/lib/platform/`](lib/platform.md)
+- [`src/frontend/lib/repo-map/`](lib/repo-map.md)
 - [`src/frontend/lib/settings/`](lib/settings.md)
 - [`src/frontend/lib/theme/`](lib/theme.md)
 - [`src/frontend/packages/chat-ui/src/`](packages/chat-ui/src.md)
@@ -181,7 +182,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`PiInsertion`](features/pi/PiComposer.tsx.md#interface-PiInsertion) | interface | ×1 | ×1 | Text or files put into the composer from outside, e.g. a quoted selection. | `src/frontend/features/pi/PiComposer.tsx:98-108` |
 | [`PiSessionPicker`](features/pi/PiSessionPicker.tsx.md#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:170-331` |
 | [`PiTab`](features/pi/PiTab.tsx.md#interface-PiTab) | function | ×1 | ×2 | The thread of `view`, its Pi session, or else the new-thread launcher, with the controls in the tab's top bar `slots`.… | `src/frontend/features/pi/PiTab.tsx:115-153` |
-| [`PiThinkingSelector`](features/pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The model's thinking levels as a labelled pill; nothing for a model without reasoning (`["off"]`). | `src/frontend/features/pi/PiTopBar.tsx:60-63` |
+| [`PiThinkingSelector`](features/pi/PiTopBar.tsx.md#interface-PiThinkingSelector) | function | ×1 | ×1 | The model's thinking levels as a labelled pill; nothing for a model without reasoning (`["off"]`). | `src/frontend/features/pi/PiTopBar.tsx:62-65` |
 | [`PiWorkspacePicker`](features/pi/PiWorkspacePicker.tsx.md#interface-PiWorkspacePicker) | function | ×1 | ×1 | `None` is a plain chat. Offers any listed folder, also one no agent can start in; hidden without host access. | `src/frontend/features/pi/PiWorkspacePicker.tsx:57-191` |
 | [`ProjectScreen`](features/mobile/files/FileBrowser.tsx.md#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:175-200` |
 | [`ProviderUsagePoll`](features/navigation/ProviderUsage.tsx.md#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:168-173` |
@@ -217,7 +218,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`effectiveReasoningEffort`](features/settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | The effort the model runs at; the stored choice stays as it is for the next model. | `src/frontend/features/settings/ReasoningSelector.tsx:37-42` |
 | [`factoryItem`](features/factory/items.ts.md#interface-factoryItem) | function | ×1 | ×1 | The item of the board of the repo at path `repo`, with `taskId` of one of its tasks. | `src/frontend/features/factory/items.ts:8-10` |
 | [`fileBackHref`](features/mobile/routes.ts.md#interface-fileBackHref) | function | ×1 | ×1 | Where Back leads from a file view whose address carries `openedFrom`: the canvases for none and for any other page. | `src/frontend/features/mobile/routes.ts:39-44` |
-| [`followPickedSession`](features/pi/factory/snapFactoryView.tsx.md#interface-followPickedSession) | function | ×1 | ×1 | After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without… | `src/frontend/features/pi/factory/snapFactoryView.tsx:131-137` |
+| [`followPickedSession`](features/pi/factory/snapFactoryView.tsx.md#interface-followPickedSession) | function | ×1 | ×1 | After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without… | `src/frontend/features/pi/factory/snapFactoryView.tsx:108-114` |
 | [`forgetComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×1 | ×1 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
 | [`imagesAmong`](features/pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:75-77` |
 | [`isServerAddressMissing`](features/settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:45-47` |
@@ -245,7 +246,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`useEnabledTools`](features/chat/useEnabledTools.ts.md#interface-useEnabledTools) | function | ×1 | ×1 | The enabled tools of the enclosing tab's chat; in the app's chrome, of the tab in front. | `src/frontend/features/chat/useEnabledTools.ts:63-86` |
 | [`useFilePainted`](features/mobile/ui.tsx.md#interface-useFilePainted) | function | ×1 | ×1 |  | `src/frontend/features/mobile/ui.tsx:31-40` |
 | [`useFilePicker`](features/chat/useFilePicker.ts.md#interface-useFilePicker) | function | ×1 | ×1 | `tell` sets the composer's notice, an empty one clears it. | `src/frontend/features/chat/useFilePicker.ts:20-60` |
-| [`useHarnessModelPicking`](features/pi/PiTopBar.tsx.md#interface-useHarnessModelPicking) | function | ×1 | ×1 | A hook, so a bar that swaps between a chat's and a harness's model keeps one dropdown open across the switch | `src/frontend/features/pi/PiTopBar.tsx:115-137` |
+| [`useHarnessModelPicking`](features/pi/PiTopBar.tsx.md#interface-useHarnessModelPicking) | function | ×1 | ×1 | A hook, so a bar that swaps between a chat's and a harness's model keeps one dropdown open across the switch | `src/frontend/features/pi/PiTopBar.tsx:117-139` |
 | [`useKernelShutdown`](features/notebook/useKernelShutdown.ts.md#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it. Mount it once for the app, not in the editor, which… | `src/frontend/features/notebook/useKernelShutdown.ts:11-15` |
 | [`useLaunchHarness`](features/pi/PiTab.tsx.md#interface-useLaunchHarness) | function | ×1 | ×1 | The harness and model a new thread starts on, from the user's `launch_model` setting. Pi without one, or when its… | `src/frontend/features/pi/PiTab.tsx:85-104` |
 | [`usePreparedWorkbench`](features/workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | A stored document moves to disk, its new path goes to `onMoved`. Other paths of the same `sessionKey`, a rename or a… | `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` |
@@ -865,7 +866,7 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carrie
 The thread of `view`, its Pi session, or else the new-thread launcher, with the controls in the tab's top bar `slots`.
 `carried` goes into the launcher once, then `onCarriedTaken`; `onFolder` takes a folder picked there (null: back to the chat).
 
-**`PiThinkingSelector`** · `src/frontend/features/pi/PiTopBar.tsx:60-63` · function · ×1 files · ×1 uses
+**`PiThinkingSelector`** · `src/frontend/features/pi/PiTopBar.tsx:62-65` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiThinkingSelector({ controls }: { controls: PiModelControls })
@@ -1138,7 +1139,7 @@ export function fileBackHref(openedFrom: string | null): string
 
 Where Back leads from a file view whose address carries `openedFrom`: the canvases for none and for any other page.
 
-**`followPickedSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:131-137` · function · ×1 files · ×1 uses
+**`followPickedSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:108-114` · function · ×1 files · ×1 uses
 
 ```tsx
 export function followPickedSession(threadId: string | null, isSupervisor: boolean)
@@ -1391,7 +1392,7 @@ export function useFilePicker({ hasMessages, chatInputRef, track, tell, onOpenIt
 
 `tell` sets the composer's notice, an empty one clears it.
 
-**`useHarnessModelPicking`** · `src/frontend/features/pi/PiTopBar.tsx:115-137` · function · ×1 files · ×1 uses
+**`useHarnessModelPicking`** · `src/frontend/features/pi/PiTopBar.tsx:117-139` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useHarnessModelPicking(controls: PiModelControls | null | undefined, harnessChoice: HarnessChoice | undefined, catalog: ModelsResponse | null)

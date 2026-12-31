@@ -1,6 +1,6 @@
 /** Graph nodes, a small graph and a note for the tests of the page's modules. */
 import type { FileNote } from "../../index.ts";
-import { directoryId } from "../client-lib.ts";
+import { directoryId } from "frontend/repo-map/nodes";
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode } from "../types.ts";
 
 export function fileNode(path: string, overrides: Partial<FileNode> = {}): FileNode {

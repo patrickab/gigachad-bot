@@ -14,8 +14,8 @@ import {
   representatives,
   selectLabels,
   topologySignature,
-} from "./canvas-lib.ts";
-import { parentId } from "../client-lib.ts";
+} from "frontend/repo-map/canvas-lib";
+import { parentId } from "frontend/repo-map/nodes";
 import { baseGraph, directoryNode, fileNode, withEdges, withNodes } from "./test-fixtures.ts";
 
 test.each([

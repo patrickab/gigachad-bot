@@ -7,7 +7,7 @@ import { join, relative, sep } from "node:path";
 import { createMemoryStore, defaultRoot, ifMissing, isMemoryStore, isRecord, MemoryStoreError, writeAtomic, type Action, type Field, type Item, type Log } from "../plugin-kit.ts";
 import { recordFileRead } from "./file-reads.ts";
 import { GitCommandError, primaryCheckoutDir, repoStoreName } from "./git.ts";
-import { RepoMapError, type StoreOptions } from "./types.ts";
+import { type KnownRepository, RepoMapError, type StoreOptions } from "./types.ts";
 
 // The leading dot keeps the record out of memory-store's listings
 const CHECKOUT_RECORD_FILE = ".repo-map-checkout.json";
@@ -21,16 +21,6 @@ export interface ResolvedStore extends StoreOptions {
   directory: string;
   /** Why the repository's checkout could not be recorded in the store; absent when it is recorded. */
   recordFailure?: Error;
-}
-
-/** A repository whose checkout is recorded in a store. */
-export interface KnownRepository {
-  /** The store's name. */
-  name: string;
-  /** Absolute path of the primary checkout, as recorded. */
-  checkoutDir: string;
-  /** Whether `checkoutDir` still is the primary checkout of a git repository. */
-  isAvailable: boolean;
 }
 
 /** The store of the repository `repositoryDir` is in, by default named after its primary checkout; records that checkout in it. */

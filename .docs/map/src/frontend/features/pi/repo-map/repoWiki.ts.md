@@ -1,4 +1,4 @@
-# `src/frontend/features/pi/repoWiki.ts`
+# `src/frontend/features/pi/repo-map/repoWiki.ts`
 
 Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
 
@@ -22,30 +22,30 @@ Facts:
 
 ## Directory
 
-- [`src/frontend/features/pi/`](../pi.md)
+- [`src/frontend/features/pi/repo-map/`](../repo-map.md)
 
 ## Imports
 
-- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
-- [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/pi/RepoWiki.tsx`](RepoWiki.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoDocs.tsx`](RepoDocs.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WikiNode`](#interface-WikiNode) | interface | ×1 | ×1 |  | `src/frontend/features/pi/repoWiki.ts:10-17` |
-| [`docsFolderOf`](#interface-docsFolderOf) | function | ×1 | ×2 | Null when the repository at `folder` is not mounted or has no `.docs`. | `src/frontend/features/pi/repoWiki.ts:26-29` |
-| [`repositoryFolder`](#interface-repositoryFolder) | function | ×1 | ×1 | `repo` is a path or a repository name. | `src/frontend/features/pi/repoWiki.ts:20-23` |
-| [`wikiPages`](#interface-wikiPages) | function | ×1 | ×2 |  | `src/frontend/features/pi/repoWiki.ts:60-62` |
-| [`wikiTree`](#interface-wikiTree) | function | ×1 | ×1 | Pages before folders, each by label, `module-map.md` first. A page `X.md` beside a folder `X/` is that folder's own… | `src/frontend/features/pi/repoWiki.ts:40-58` |
+| [`WikiNode`](#interface-WikiNode) | interface | ×1 | ×2 |  | `src/frontend/features/pi/repo-map/repoWiki.ts:10-17` |
+| [`docsFolderOf`](#interface-docsFolderOf) | function | ×1 | ×2 | Null when the repository at `folder` is not mounted or has no `.docs`. | `src/frontend/features/pi/repo-map/repoWiki.ts:26-29` |
+| [`repositoryFolder`](#interface-repositoryFolder) | function | ×1 | ×1 | `repo` is a path or a repository name. | `src/frontend/features/pi/repo-map/repoWiki.ts:20-23` |
+| [`wikiPages`](#interface-wikiPages) | function | ×1 | ×2 |  | `src/frontend/features/pi/repo-map/repoWiki.ts:60-62` |
+| [`wikiTree`](#interface-wikiTree) | function | ×1 | ×1 | Pages before folders, each by label, `module-map.md` first. A page `X.md` beside a folder `X/` is that folder's own… | `src/frontend/features/pi/repo-map/repoWiki.ts:40-58` |
 
 <a id="interface-WikiNode"></a>
 
-**`WikiNode`** · `src/frontend/features/pi/repoWiki.ts:10-17` · interface · ×1 files · ×1 uses
+**`WikiNode`** · `src/frontend/features/pi/repo-map/repoWiki.ts:10-17` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface WikiNode
@@ -53,7 +53,7 @@ export interface WikiNode
 
 <a id="interface-docsFolderOf"></a>
 
-**`docsFolderOf`** · `src/frontend/features/pi/repoWiki.ts:26-29` · function · ×1 files · ×2 uses
+**`docsFolderOf`** · `src/frontend/features/pi/repo-map/repoWiki.ts:26-29` · function · ×1 files · ×2 uses
 
 ```ts
 export function docsFolderOf(tree: readonly FileTreeNode[], folder: string): FileTreeNode | null
@@ -63,7 +63,7 @@ Null when the repository at `folder` is not mounted or has no `.docs`.
 
 <a id="interface-repositoryFolder"></a>
 
-**`repositoryFolder`** · `src/frontend/features/pi/repoWiki.ts:20-23` · function · ×1 files · ×1 uses
+**`repositoryFolder`** · `src/frontend/features/pi/repo-map/repoWiki.ts:20-23` · function · ×1 files · ×1 uses
 
 ```ts
 export function repositoryFolder(repo: string, repositories: readonly PiRepository[]): string | null
@@ -73,7 +73,7 @@ export function repositoryFolder(repo: string, repositories: readonly PiReposito
 
 <a id="interface-wikiPages"></a>
 
-**`wikiPages`** · `src/frontend/features/pi/repoWiki.ts:60-62` · function · ×1 files · ×2 uses
+**`wikiPages`** · `src/frontend/features/pi/repo-map/repoWiki.ts:60-62` · function · ×1 files · ×2 uses
 
 ```ts
 export function wikiPages(nodes: readonly WikiNode[]): string[]
@@ -81,7 +81,7 @@ export function wikiPages(nodes: readonly WikiNode[]): string[]
 
 <a id="interface-wikiTree"></a>
 
-**`wikiTree`** · `src/frontend/features/pi/repoWiki.ts:40-58` · function · ×1 files · ×1 uses
+**`wikiTree`** · `src/frontend/features/pi/repo-map/repoWiki.ts:40-58` · function · ×1 files · ×1 uses
 
 ```ts
 export function wikiTree(folder: FileTreeNode): WikiNode[]

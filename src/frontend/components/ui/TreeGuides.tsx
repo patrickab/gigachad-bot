@@ -42,6 +42,25 @@ export function TreeContinuingGuides({ continues }: { continues: readonly boolea
   return <>{continues.map((runsOn, level) => runsOn && <span key={level} className={cn(GUIDE, "inset-y-0 w-px")} style={{ left: guideX(level) }} />)}</>
 }
 
+/** For rows laid out in the flow: a guide down a whole `relative` block, below the mark whose slot starts at `left`. */
+export function TreeGuide({ left }: { left: number }) {
+  return <span aria-hidden className={cn(GUIDE, "inset-y-0 w-px")} style={{ left: left + INDENT_PX / 2 }} />
+}
+
+/** From the parent's guide to a `relative` row that starts at its own mark; the last child also ends the guide. */
+export function TreeElbow({ isLast }: { isLast: boolean }) {
+  const style = { left: -INDENT_PX / 2 }
+  return <>
+    {isLast && <span aria-hidden className={cn(GUIDE, "top-0 h-1/2 w-px")} style={style} />}
+    <span aria-hidden className={cn(GUIDE, "top-1/2 h-px")} style={{ ...style, width: INDENT_PX / 2 }} />
+  </>
+}
+
+/** From below the mark of a `relative` row down to its children. */
+export function TreeStem() {
+  return <span aria-hidden className={cn(GUIDE, "bottom-0 w-px")} style={{ left: INDENT_PX / 2, top: `calc(50% + ${MARK_HALF_PX}px)` }} />
+}
+
 /** A chevron that turns while its row is open. */
 export function TreeChevron({ isOpen }: { isOpen: boolean }) {
   return <ChevronRight aria-hidden className={cn("h-3 w-3 text-ink-faint transition-transform", isOpen && "rotate-90")} />

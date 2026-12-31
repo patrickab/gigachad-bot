@@ -44,24 +44,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CodeBlock`](#interface-CodeBlock) | function | ×6 | ×5 | Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:24-56` |
-| [`CodeBlockProps`](#interface-CodeBlockProps) | interface | ×3 | ×2 |  | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-17` |
+| [`CodeBlock`](#interface-CodeBlock) | function | ×7 | ×6 | Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:26-59` |
+| [`CodeBlockProps`](#interface-CodeBlockProps) | interface | ×3 | ×2 |  | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-19` |
 | [`ColorScheme`](#interface-ColorScheme) | type | ×2 | ×3 |  | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:10` |
-| [`ThemedCodeBlockProps`](#interface-ThemedCodeBlockProps) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:19-21` |
+| [`ThemedCodeBlockProps`](#interface-ThemedCodeBlockProps) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:21-23` |
 
 <a id="interface-CodeBlock"></a>
 
-**`CodeBlock`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:24-56` · function · ×6 files · ×5 uses
+**`CodeBlock`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:26-59` · function · ×7 files · ×6 uses
 
 ```tsx
-export function CodeBlock({ codeString, language, plain = false, theme }: ThemedCodeBlockProps)
+export function CodeBlock({ codeString, language, plain = false, wraps = false, theme }: ThemedCodeBlockProps)
 ```
 
 Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`.
 
 <a id="interface-CodeBlockProps"></a>
 
-**`CodeBlockProps`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-17` · interface · ×3 files · ×2 uses
+**`CodeBlockProps`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-19` · interface · ×3 files · ×2 uses
 
 ```tsx
 export interface CodeBlockProps
@@ -77,7 +77,7 @@ export type ColorScheme
 
 <a id="interface-ThemedCodeBlockProps"></a>
 
-**`ThemedCodeBlockProps`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:19-21` · interface · ×0 files · ×0 uses
+**`ThemedCodeBlockProps`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:21-23` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThemedCodeBlockProps extends CodeBlockProps

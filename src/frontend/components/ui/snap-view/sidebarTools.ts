@@ -205,12 +205,22 @@ function closeStage(): boolean {
   return stage !== undefined
 }
 
+/** Close the pages the mode opened beside its stage: they came after it. Tells whether there was one. */
+function closePagesBesideStage(): boolean {
+  const tabId = frontTab.get()
+  const views = openViews.get()
+  const stage = views.find((view) => view.isStage && view.dockedIn === tabId)
+  const pages = views.filter((view) => stage?.mode !== undefined && view.mode === stage.mode && !view.isStage && view.dockedIn === tabId)
+  for (const page of pages) closeView(page.id)
+  return pages.length > 0
+}
+
 /** Close what covers the whole tab in front. Tells whether there was anything. */
 export const uncoverTab = (): boolean => uncoverCenter() || closeStage()
 
-/** Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether there was one. */
+/** Close the innermost thing over the tab's chat: pages beside a stage, what covers the chat, the pages of its mode, then the mode. Tells whether there was one. */
 export function stepOutOfMode(): boolean {
-  return uncoverTab() || closePagesOverCompanion() || leaveMode()
+  return uncoverCenter() || closePagesBesideStage() || closeStage() || closePagesOverCompanion() || leaveMode()
 }
 
 /** After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the sidebar nothing happens. */

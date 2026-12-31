@@ -72,7 +72,6 @@ Facts:
 - [`src/frontend/features/factory/TaskView.tsx`](../factory/TaskView.tsx.md)
 - [`src/frontend/features/pi/BrowserPanel.tsx`](../pi/BrowserPanel.tsx.md)
 - [`src/frontend/features/pi/BtwPanel.tsx`](../pi/BtwPanel.tsx.md)
-- [`src/frontend/features/pi/RepoWiki.tsx`](../pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/ThreadPreviewPanel.tsx`](../pi/ThreadPreviewPanel.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](../pi/ThreadWidgets.tsx.md)
@@ -91,10 +90,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePanel`](#interface-FilePanel) | function | ×8 | ×22 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:621-653` |
+| [`FilePanel`](#interface-FilePanel) | function | ×7 | ×20 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:621-653` |
 | [`PinnedPanel`](#interface-PinnedPanel) | function | ×7 | ×16 | Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the tab has a close button. | `src/frontend/features/editor/FilePanel.tsx:662-701` |
-| [`useOpenFile`](#interface-useOpenFile) | function | ×5 | ×5 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:155-157` |
 | [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×4 | ×5 |  | `src/frontend/features/editor/FilePanel.tsx:712-717` |
+| [`useOpenFile`](#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:155-157` |
 | [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×4 | ×4 | Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page. | `src/frontend/features/editor/FilePanel.tsx:206-209` |
 | [`usePanelView`](#interface-usePanelView) | function | ×4 | ×5 | Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without… | `src/frontend/features/editor/FilePanel.tsx:192-203` |
 | [`useRevealPanelTab`](#interface-useRevealPanelTab) | function | ×4 | ×4 | Show a pinned tab by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:165-167` |
@@ -110,7 +109,7 @@ Facts:
 
 <a id="interface-FilePanel"></a>
 
-**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:621-653` · function · ×8 files · ×22 uses
+**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:621-653` · function · ×7 files · ×20 uses
 
 ```tsx
 export function FilePanel({ label, onClose, actions, width, bare = false, children }: {
@@ -153,16 +152,6 @@ Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the t
 - `isHeld`: the app opens nothing over it once it was revealed, picked or pressed
 - `isCentered`: it takes the main surface's place while it shows, until the user pulls it off
 
-<a id="interface-useOpenFile"></a>
-
-**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:155-157` · function · ×5 files · ×5 uses
-
-```tsx
-export function useOpenFile(): (path: string, line?: number) => void
-```
-
-Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
-
 <a id="interface-LOAD_MESSAGES"></a>
 
 **`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:712-717` · constant · ×4 files · ×5 uses
@@ -170,6 +159,16 @@ Open an absolute file path in this tab's file panel, at 1-based `line` when give
 ```tsx
 export const LOAD_MESSAGES: Record<FileLoadFailure, string>
 ```
+
+<a id="interface-useOpenFile"></a>
+
+**`useOpenFile`** · `src/frontend/features/editor/FilePanel.tsx:155-157` · function · ×4 files · ×4 uses
+
+```tsx
+export function useOpenFile(): (path: string, line?: number) => void
+```
+
+Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
 
 <a id="interface-usePanelTabShown"></a>
 

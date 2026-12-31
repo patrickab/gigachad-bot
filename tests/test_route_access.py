@@ -205,7 +205,7 @@ async def test_no_socket_opens_for_a_login_that_is_not_approved(effects, path):
     assert effects == []
 
 
-@pytest.mark.parametrize("path", [*EMBEDDED_ROUTES, "/api/repo-map/explorer/"])
+@pytest.mark.parametrize("path", EMBEDDED_ROUTES)
 async def test_the_apps_images_and_frames_load_from_another_site(client, path):
     answer = await client.get(_address(path), headers=HOST | FOREIGN_EMBED)
 

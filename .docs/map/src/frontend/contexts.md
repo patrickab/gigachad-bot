@@ -70,6 +70,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 - [`src/frontend/features/navigation/`](features/navigation.md)
 - [`src/frontend/features/pi/`](features/pi.md)
 - [`src/frontend/features/pi/findings/`](features/pi/findings.md)
+- [`src/frontend/features/pi/repo-map/`](features/pi/repo-map.md)
 - [`src/frontend/features/pi/session-page/`](features/pi/session-page.md)
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/schedules/`](features/schedules.md)
@@ -86,7 +87,7 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×35 | ×37 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:163-165` |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×25 | ×52 |  | `src/frontend/contexts/TabContext.tsx:13-47` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×18 | ×21 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:156-160` |
-| [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×15 | ×14 | Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:61-63` |
+| [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×17 | ×16 | Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:61-63` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×14 | ×14 |  | `src/frontend/contexts/UndoDeleteContext.tsx:103-105` |
 | [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×11 | ×11 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:38-41` |
 | [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×10 | ×10 |  | `src/frontend/contexts/TabContext.tsx:71-73` |
@@ -159,7 +160,7 @@ export function useTab(): TabContextValue
 
 The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`.
 
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:61-63` · function · ×15 files · ×14 uses
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:61-63` · function · ×17 files · ×16 uses
 
 ```tsx
 export function useHostAccess(): boolean

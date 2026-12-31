@@ -36,7 +36,7 @@ Facts:
 - [`src/frontend/features/editor/architecture/ArchitectureTree.tsx`](../../../features/editor/architecture/ArchitectureTree.tsx.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../../../features/editor/diff/diffTree.tsx.md)
 - [`src/frontend/features/navigation/SidebarBody.tsx`](../../../features/navigation/SidebarBody.tsx.md)
-- [`src/frontend/features/pi/RepoWiki.tsx`](../../../features/pi/RepoWiki.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoDocs.tsx`](../../../features/pi/repo-map/RepoDocs.tsx.md)
 
 ## Interfaces
 

@@ -39,7 +39,6 @@ _EMBEDDED_PATHS = re.compile(
     r"/api/threads/(legacy/)?[^/]+/images/.+"
     r"|/api/threads/[^/]+/widgets/[^/]+/page"
     r"|/api/latex/templates/[^/]+/previews/.+\.png"
-    r"|/api/repo-map/explorer/"
 )
 
 

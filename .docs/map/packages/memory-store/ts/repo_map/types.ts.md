@@ -33,6 +33,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/map-addresses.ts`](map-addresses.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/test-support.ts`](module-map/test-support.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/guidance.ts`](notes/guidance.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](notes/kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](notes/types.ts.md)
@@ -48,12 +49,15 @@ Facts:
 - [`packages/memory-store/ts/repo_map/views/render.ts`](views/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/types.ts`](views/types.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](views/views.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](visualize/client-lib.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/types.ts`](visualize/types.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DirectoryPath`](#interface-DirectoryPath) | type | ×17 | ×107 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:4` |
+| [`KnownRepository`](#interface-KnownRepository) | interface | ×11 | ×22 | A repository whose checkout is recorded in a store. | `packages/memory-store/ts/repo_map/types.ts:119-126` |
 | [`RepoMapError`](#interface-RepoMapError) | class | ×9 | ×23 |  | `packages/memory-store/ts/repo_map/types.ts:96-116` |
 | [`StoreOptions`](#interface-StoreOptions) | interface | ×9 | ×12 |  | `packages/memory-store/ts/repo_map/types.ts:69-73` |
 | [`Overview`](#interface-Overview) | interface | ×8 | ×12 |  | `packages/memory-store/ts/repo_map/types.ts:49-61` |
@@ -77,6 +81,16 @@ export type DirectoryPath
 ```
 
 Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/".
+
+<a id="interface-KnownRepository"></a>
+
+**`KnownRepository`** · `packages/memory-store/ts/repo_map/types.ts:119-126` · interface · ×11 files · ×22 uses
+
+```ts
+export interface KnownRepository
+```
+
+A repository whose checkout is recorded in a store.
 
 <a id="interface-RepoMapError"></a>
 

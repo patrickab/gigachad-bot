@@ -61,13 +61,14 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 - [`packages/memory-store/ts/repo_map/views/`](views.md)
 - [`packages/memory-store/ts/repo_map/visualize/`](visualize.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/`](visualize/client.md)
+- [`src/frontend/lib/repo-map/`](../../../../src/frontend/lib/repo-map.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileInterface`](notes/types.ts.md#interface-FileInterface) | interface | ×8 | ×28 | A name a file offers, exported or imported by another file, with its importers. | `packages/memory-store/ts/repo_map/notes/types.ts:106-130` |
-| [`FileState`](notes/types.ts.md#interface-FileState) | type | ×8 | ×19 |  | `packages/memory-store/ts/repo_map/notes/types.ts:5` |
+| [`FileState`](notes/types.ts.md#interface-FileState) | type | ×13 | ×22 |  | `packages/memory-store/ts/repo_map/notes/types.ts:5` |
+| [`FileInterface`](notes/types.ts.md#interface-FileInterface) | interface | ×11 | ×29 | A name a file offers, exported or imported by another file, with its importers. | `packages/memory-store/ts/repo_map/notes/types.ts:106-130` |
 | [`FileView`](notes/types.ts.md#interface-FileView) | interface | ×8 | ×12 |  | `packages/memory-store/ts/repo_map/notes/types.ts:66-69` |
 | [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | function | ×8 | ×9 | The whole map of the working tree or of `options.commit`. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:20-30` |
 | [`readDirectories`](notes/snapshot.ts.md#interface-readDirectories) | function | ×7 | ×11 | The directories of `readRepository` and every file's header comment; reads no note and analyses no source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:33-42` |
@@ -109,19 +110,19 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 | [`stateMarker`](notes/render.ts.md#interface-stateMarker) | function | ×1 | ×1 | The marker of a state: `?` unexplored, `!` stale, `~` check, empty for current. | `packages/memory-store/ts/repo_map/notes/render.ts:27-29` |
 | [`writeNotes`](notes/write.ts.md#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note and answer one result per note, in the given order; a refused note blocks no… | `packages/memory-store/ts/repo_map/notes/write.ts:24-43` |
 
-**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:106-130` · interface · ×8 files · ×28 uses
+**`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:5` · type · ×13 files · ×22 uses
+
+```ts
+export type FileState
+```
+
+**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:106-130` · interface · ×11 files · ×29 uses
 
 ```ts
 export interface FileInterface
 ```
 
 A name a file offers, exported or imported by another file, with its importers.
-
-**`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:5` · type · ×8 files · ×19 uses
-
-```ts
-export type FileState
-```
 
 **`FileView`** · `packages/memory-store/ts/repo_map/notes/types.ts:66-69` · interface · ×8 files · ×12 uses
 

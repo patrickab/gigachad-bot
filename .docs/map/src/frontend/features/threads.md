@@ -76,6 +76,7 @@ A view that reads a thread's conversation, usage or secret requests here holds t
 - [`src/frontend/features/pi/`](pi.md)
 - [`src/frontend/features/pi/factory/`](pi/factory.md)
 - [`src/frontend/features/pi/findings/`](pi/findings.md)
+- [`src/frontend/features/pi/repo-map/`](pi/repo-map.md)
 - [`src/frontend/features/pi/session-page/`](pi/session-page.md)
 - [`src/frontend/features/schedules/`](schedules.md)
 

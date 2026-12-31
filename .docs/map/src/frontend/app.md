@@ -74,6 +74,7 @@ The main page `/` sets up access to the backend, then hands over to the app shel
 - [`src/frontend/features/pi/`](features/pi.md)
 - [`src/frontend/features/pi/factory/`](features/pi/factory.md)
 - [`src/frontend/features/pi/findings/`](features/pi/findings.md)
+- [`src/frontend/features/pi/repo-map/`](features/pi/repo-map.md)
 - [`src/frontend/features/pi/session-page/`](features/pi/session-page.md)
 - [`src/frontend/features/plugins/`](features/plugins.md)
 - [`src/frontend/features/projects/`](features/projects.md)

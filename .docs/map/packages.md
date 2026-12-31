@@ -30,15 +30,31 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`memory-store/`](packages/memory-store.md)           | Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings. |
 | [`merge-queue/`](packages/merge-queue.md)             | Package that merges work into a git branch: merges take turns in a queue and can share one run of the checks. |
 
+## Imports from
+
+- [`src/frontend/lib/repo-map/`](src/frontend/lib/repo-map.md)
+
 ## Imported by
 
 - [`factory/`](factory.md)
 - [`src/frontend/lib/domain/`](src/frontend/lib/domain.md)
+- [`src/frontend/lib/repo-map/`](src/frontend/lib/repo-map.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`FileState`](packages/memory-store/ts/repo_map/notes/types.ts.md#interface-FileState) | type | ×8 | ×11 |  | `packages/memory-store/ts/repo_map/notes/types.ts:5` |
+| [`MapGraph`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-MapGraph) | interface | ×8 | ×11 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:35-45` |
+| [`NodePage`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-NodePage) | type | ×5 | ×7 | A node's map view at detail "full" without folder IDs: `full` and `interfaces` are present. | `packages/memory-store/ts/repo_map/visualize/types.ts:56` |
+| [`ExplorerEvent`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-ExplorerEvent) | type | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:98-108` |
+| [`SelectionSource`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-SelectionSource) | type | ×4 | ×3 | Who changed the selection; the canvas moves its camera for every source but "canvas". | `packages/memory-store/ts/repo_map/visualize/types.ts:96` |
+| [`DirectoryPage`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-DirectoryPage) | type | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:53` |
+| [`FileInterface`](packages/memory-store/ts/repo_map/notes/types.ts.md#interface-FileInterface) | interface | ×3 | ×1 | A name a file offers, exported or imported by another file, with its importers. | `packages/memory-store/ts/repo_map/notes/types.ts:106-130` |
+| [`MapNode`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-MapNode) | type | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:26` |
+| [`SearchIndex`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-SearchIndex) | interface | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:66-70` |
+| [`FileNode`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-FileNode) | interface | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:16-20` |
+| [`SearchEntry`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-SearchEntry) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:58-64` |
 | [`AgentLaunch`](packages/agent-factory/src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:42-48` |
 | [`EntryDraft`](packages/agent-factory/src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:221` |
 | [`Evidence`](packages/memory-store/ts/exploration/report-tool.ts.md#interface-Evidence) | re-export | ×1 | ×3 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:30` |
@@ -49,6 +65,7 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`FindingOutcome`](packages/memory-store/ts/exploration/explainer.ts.md#interface-FindingOutcome) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:28` |
 | [`FindingReport`](packages/memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport) | re-export | ×1 | ×5 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:30` |
 | [`FindingReport`](packages/memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport) | type | ×1 | ×5 |  | `packages/memory-store/ts/exploration/report-tool.ts:20` |
+| [`MapEdge`](packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-MapEdge) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:28-33` |
 | [`NewWaveEvent`](packages/agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:280` |
 | [`PlanSpecification`](packages/agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:688-699` |
 | [`REPORTED_EXPLORATION`](packages/memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:33` |
@@ -80,6 +97,78 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | function | ×1 | ×1 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:64-66` |
 | [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
 | [`writeTask`](packages/agent-factory/src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:159-161` |
+
+**`FileState`** · `packages/memory-store/ts/repo_map/notes/types.ts:5` · type · ×8 files · ×11 uses
+
+```ts
+export type FileState
+```
+
+**`MapGraph`** · `packages/memory-store/ts/repo_map/visualize/types.ts:35-45` · interface · ×8 files · ×11 uses
+
+```ts
+export interface MapGraph
+```
+
+**`NodePage`** · `packages/memory-store/ts/repo_map/visualize/types.ts:56` · type · ×5 files · ×7 uses
+
+```ts
+export type NodePage
+```
+
+A node's map view at detail "full" without folder IDs: `full` and `interfaces` are present.
+
+**`ExplorerEvent`** · `packages/memory-store/ts/repo_map/visualize/types.ts:98-108` · type · ×4 files · ×5 uses
+
+```ts
+export type ExplorerEvent
+```
+
+**`SelectionSource`** · `packages/memory-store/ts/repo_map/visualize/types.ts:96` · type · ×4 files · ×3 uses
+
+```ts
+export type SelectionSource
+```
+
+Who changed the selection; the canvas moves its camera for every source but "canvas".
+
+**`DirectoryPage`** · `packages/memory-store/ts/repo_map/visualize/types.ts:53` · type · ×3 files · ×2 uses
+
+```ts
+export type DirectoryPage
+```
+
+**`FileInterface`** · `packages/memory-store/ts/repo_map/notes/types.ts:106-130` · interface · ×3 files · ×1 uses
+
+```ts
+export interface FileInterface
+```
+
+A name a file offers, exported or imported by another file, with its importers.
+
+**`MapNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:26` · type · ×3 files · ×5 uses
+
+```ts
+export type MapNode
+```
+
+**`SearchIndex`** · `packages/memory-store/ts/repo_map/visualize/types.ts:66-70` · interface · ×3 files · ×2 uses
+
+```ts
+export interface SearchIndex
+```
+
+**`FileNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:16-20` · interface · ×2 files · ×1 uses
+
+```ts
+export interface FileNode extends NodeBase
+```
+
+**`SearchEntry`** · `packages/memory-store/ts/repo_map/visualize/types.ts:58-64` · interface · ×2 files · ×3 uses
+
+```ts
+export interface SearchEntry
+```
 
 **`AgentLaunch`** · `packages/agent-factory/src/answers.ts:42-48` · interface · ×1 files · ×2 uses
 
@@ -137,6 +226,12 @@ Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](packages/memo
 
 ```ts
 export type FindingReport
+```
+
+**`MapEdge`** · `packages/memory-store/ts/repo_map/visualize/types.ts:28-33` · interface · ×1 files · ×0 uses
+
+```ts
+export interface MapEdge
 ```
 
 **`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:280` · type · ×1 files · ×3 uses

@@ -66,7 +66,7 @@ Facts:
 | [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×9 | ×18 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:245-324` |
 | [`SidePanel`](#interface-SidePanel) | function | ×6 | ×12 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:189-235` |
 | [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×5 | ×5 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:73` |
-| [`SIDE_CARD_INSET_PX`](#interface-SIDE_CARD_INSET_PX) | constant | ×5 | ×8 | Distances of an open card to the window's edges: `mt-3.5`, `mb-5` and the gutter. | `src/frontend/components/ui/SidePanel.tsx:15` |
+| [`SIDE_CARD_INSET_PX`](#interface-SIDE_CARD_INSET_PX) | constant | ×5 | ×11 | Distances of an open card to the window's edges: `mt-3.5`, `mb-5` and the gutter. | `src/frontend/components/ui/SidePanel.tsx:15` |
 | [`SIDEBAR_LINE_CLASS`](#interface-SIDEBAR_LINE_CLASS) | constant | ×0 | ×0 |  | `src/frontend/components/ui/SidePanel.tsx:242` |
 
 <a id="interface-SidePanelScroll"></a>
@@ -109,7 +109,7 @@ Look of a sidebar card, for every floating card that should read as one.
 
 <a id="interface-SIDE_CARD_INSET_PX"></a>
 
-**`SIDE_CARD_INSET_PX`** · `src/frontend/components/ui/SidePanel.tsx:15` · constant · ×5 files · ×8 uses
+**`SIDE_CARD_INSET_PX`** · `src/frontend/components/ui/SidePanel.tsx:15` · constant · ×5 files · ×11 uses
 
 ```tsx
 export const SIDE_CARD_INSET_PX

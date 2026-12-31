@@ -88,14 +88,15 @@
 #   is narrowed: the named steps run in full, or all of them, desktop included. Within a step only what the change reaches:
 #   - `types`: the TypeScript projects and packages it touches (none for Python alone), the packages that depend on those
 #     (`with_dependent_packages`) and the projects that compile against them: the frontend also for packages/harness-bridge,
-#     the map explorer's zoom, and wire.ts and layout.ts of src/c4, genai-host and pi-extensions for each other, any package
+#     the map explorer's zoom, the repo map's `types.ts` files, and wire.ts and layout.ts of src/c4, genai-host and pi-extensions for each other, any package
 #     and the TypeScript of perf/ and agents/; all of them for a path no rule knows. ty and the import rules for a Python
 #     file of src/ or perf/ (see below)
 #   - `frontend`: the tests that import a changed file (`vitest --changed`), all of them for a configuration or manifest at the
 #     top of src/frontend, src/frontend/packages/ and the map explorer's stylesheet
 #   - `lint`: eslint on the changed frontend files, all of them for the paths that run every frontend test and for a path no
 #     rule knows
-#   - `packages`: the packages it touches, all of them for a path no rule knows
+#   - `packages`: the packages it touches, memory-store also for src/frontend/lib/repo-map/, which its explorer imports, all of
+#     them for a path no rule knows
 #   - python, genai-host, openapi, c4 and desktop run whole
 #   - A suite whose bun or vitest configuration loads a changed file before the tests runs in full, whatever package the file
 #     lies in (`select_suites_set_up_with`, also with --affected)
@@ -476,6 +477,8 @@ changed_paths() {
 
 EXPLORER_ZOOM=packages/memory-store/apps/repo-map-explorer/page/zoom.ts
 EXPLORER_STYLES=packages/memory-store/ts/repo_map/visualize/styles.css
+# The browser modules of the repo map, which the explorer imports from the frontend
+EXPLORER_MODULES=src/frontend/lib/repo-map/
 
 # Sets `reached_steps` to the steps a change of path $1 reaches. A path no rule knows reaches every step but desktop.
 set_reached_steps() {
@@ -491,6 +494,7 @@ set_reached_steps() {
         src/frontend/components/content/HtmlFrame.tsx) reached_steps="lint types frontend python" ;;
         # src/lib/assistant/tests/test_chat_tools.py reads these cases too.
         src/frontend/features/chat/__tests__/attachedFilesCases.json) reached_steps="lint types frontend python" ;;
+        "$EXPLORER_MODULES"*) reached_steps="lint types frontend packages" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
         # tests/test_prompt_store.py reads the tools a chat offers.
         genai-host/src/tools/chatTools.ts) reached_steps="types genai-host openapi python" ;;
@@ -551,6 +555,7 @@ reached_package_dirs() {
         [[ ! -d $dir ]] || printf '%s/\n' "$dir"
     done < <({
         grep -oE '^packages/[^/]+' <<<"$paths" || true
+        ! grep -q "^$EXPLORER_MODULES" <<<"$paths" || echo packages/memory-store
         ! grep -q '^agents/' <<<"$paths" || echo packages/agent-factory
         ! grep -qE '^perf/.*\.(ts|json)$' <<<"$paths" || grep -l '"perf": "workspace:' packages/*/package.json | sed 's|/package.json$||'
         ! grep -qE '^agents/(.*\.ts|package\.json)$' <<<"$paths" ||
@@ -627,9 +632,9 @@ if [[ $changed_mode -eq 1 ]]; then
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
             type_projects=()
-            # The frontend compiles against harness-bridge's contract and the diagram service's wire types, its tests
-            # against the service's layout and the map explorer's zoom.
-            grep -qE "^(src/frontend|packages/harness-bridge)/|^src/c4/(wire|layout)\.ts\$|^$EXPLORER_ZOOM\$" <<<"$paths" &&
+            # The frontend compiles against harness-bridge's contract, the repo map's data shapes and the diagram service's
+            # wire types, its tests against the service's layout and the map explorer's zoom.
+            grep -qE "^(src/frontend|packages/harness-bridge)/|^packages/memory-store/ts/repo_map/([a-z]+/)?types\.ts\$|^src/c4/(wire|layout)\.ts\$|^$EXPLORER_ZOOM\$" <<<"$paths" &&
                 type_projects+=(frontend)
             # The extensions compile against genai-host's packages and types, a test of genai-host against an extension's.
             grep -qE '^(genai-host|pi-extensions|packages)/|^(perf|agents)/.*\.(ts|json)$' <<<"$paths" &&

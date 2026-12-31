@@ -2,10 +2,8 @@
  * Ranks the search index's entries for a query and marks what matched. Every word of the query must match; a match in
  * the name ranks before the rest of the path, the summary and the page text. Case and the separators of paths are ignored.
  */
-import type { FileState } from "../../index.ts";
-import { compareCodeUnits } from "../../paths.ts";
-import { escapeHtml } from "../client-lib.ts";
-import type { SearchEntry } from "../types.ts";
+import type { FileState, SearchEntry } from "./types";
+import { compareCodeUnits, escapeHtml } from "./nodes";
 
 /** Half-open, in code units. */
 export interface TextRange {
@@ -205,7 +203,7 @@ function idRanges(prepared: PreparedEntry, compactRange: TextRange): TextRange[]
 }
 
 function detailOf(candidate: Candidate, words: readonly string[]): MarkedText | null {
-  const { entry, foldedSummary, foldedText } = candidate.prepared;
+  const { entry, foldedSummary } = candidate.prepared;
   const textMatch = candidate.matches.find((match) => match.matchClass === MatchClass.text);
   if (textMatch !== undefined) return markedText(textLineAround(entry.text, textMatch.position), words);
   if (entry.summary === null || foldedSummary === null) return null;

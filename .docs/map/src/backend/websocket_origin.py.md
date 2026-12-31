@@ -65,16 +65,16 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×8 | ×13 |  | `src/backend/websocket_origin.py:31` |
-| [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×8 | ×9 | Whether the socket's `Origin` is trusted and *identity*, when given, has host access. | `src/backend/websocket_origin.py:129-131` |
-| [`KnownHostMiddleware`](#interface-KnownHostMiddleware) | class | ×2 | ×2 | Refuses every request and WebSocket under an unknown host name; a changed Tailscale name counts after a restart. | `src/backend/websocket_origin.py:77-100` |
-| [`require_trusted_request`](#interface-require_trusted_request) | function | ×2 | ×2 | Route dependency that answers 403 to a request the app's own pages did not send. | `src/backend/websocket_origin.py:157-160` |
+| [`is_allowed_websocket`](#interface-is_allowed_websocket) | function | ×8 | ×9 | Whether the socket's `Origin` is trusted and *identity*, when given, has host access. | `src/backend/websocket_origin.py:128-130` |
+| [`KnownHostMiddleware`](#interface-KnownHostMiddleware) | class | ×2 | ×2 | Refuses every request and WebSocket under an unknown host name; a changed Tailscale name counts after a restart. | `src/backend/websocket_origin.py:76-99` |
+| [`require_trusted_request`](#interface-require_trusted_request) | function | ×2 | ×2 | Route dependency that answers 403 to a request the app's own pages did not send. | `src/backend/websocket_origin.py:156-159` |
 | [`CROSS_SITE_REFUSED`](#interface-CROSS_SITE_REFUSED) | constant | ×1 | ×1 |  | `src/backend/websocket_origin.py:32` |
-| [`ForeignOriginMiddleware`](#interface-ForeignOriginMiddleware) | class | ×1 | ×1 | Answers 403 to every HTTP request that names an untrusted `Origin`: CORS only keeps a page from reading the answer. | `src/backend/websocket_origin.py:114-126` |
-| [`is_loopback_url`](#interface-is_loopback_url) | function | ×1 | ×1 | Whether *url* is an address of this machine by a loopback name, on any port. | `src/backend/websocket_origin.py:53-55` |
-| [`is_sent_by_another_site`](#interface-is_sent_by_another_site) | function | ×1 | ×1 | Whether another site's page sent the request without an `Origin`, other than to show an image, frame or link of the app. | `src/backend/websocket_origin.py:148-154` |
-| [`is_known_host`](#interface-is_known_host) | function | ×0 | ×0 | Whether a `Host` header names loopback, a listed CORS origin or *machine_host*, on any port. | `src/backend/websocket_origin.py:58-64` |
-| [`is_trusted_origin`](#interface-is_trusted_origin) | function | ×0 | ×0 | Whether the origin is the app's own: a listed one, or a loopback one while the list is the `*` default. | `src/backend/websocket_origin.py:103-111` |
-| [`is_trusted_request`](#interface-is_trusted_request) | function | ×0 | ×0 | Whether the app's own pages sent the request: a change without an `Origin` counts as foreign. | `src/backend/websocket_origin.py:134-140` |
+| [`ForeignOriginMiddleware`](#interface-ForeignOriginMiddleware) | class | ×1 | ×1 | Answers 403 to every HTTP request that names an untrusted `Origin`: CORS only keeps a page from reading the answer. | `src/backend/websocket_origin.py:113-125` |
+| [`is_loopback_url`](#interface-is_loopback_url) | function | ×1 | ×1 | Whether *url* is an address of this machine by a loopback name, on any port. | `src/backend/websocket_origin.py:52-54` |
+| [`is_sent_by_another_site`](#interface-is_sent_by_another_site) | function | ×1 | ×1 | Whether another site's page sent the request without an `Origin`, other than to show an image, frame or link of the app. | `src/backend/websocket_origin.py:147-153` |
+| [`is_known_host`](#interface-is_known_host) | function | ×0 | ×0 | Whether a `Host` header names loopback, a listed CORS origin or *machine_host*, on any port. | `src/backend/websocket_origin.py:57-63` |
+| [`is_trusted_origin`](#interface-is_trusted_origin) | function | ×0 | ×0 | Whether the origin is the app's own: a listed one, or a loopback one while the list is the `*` default. | `src/backend/websocket_origin.py:102-110` |
+| [`is_trusted_request`](#interface-is_trusted_request) | function | ×0 | ×0 | Whether the app's own pages sent the request: a change without an `Origin` counts as foreign. | `src/backend/websocket_origin.py:133-139` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/websocket_origin.py:29` |
 
 <a id="interface-POLICY_VIOLATION"></a>
@@ -87,7 +87,7 @@ POLICY_VIOLATION
 
 <a id="interface-is_allowed_websocket"></a>
 
-**`is_allowed_websocket`** · `src/backend/websocket_origin.py:129-131` · function · ×8 files · ×9 uses
+**`is_allowed_websocket`** · `src/backend/websocket_origin.py:128-130` · function · ×8 files · ×9 uses
 
 ```python
 def is_allowed_websocket(websocket: WebSocket, identity: RequestIdentity | None = None) -> bool
@@ -97,7 +97,7 @@ Whether the socket's `Origin` is trusted and *identity*, when given, has host ac
 
 <a id="interface-KnownHostMiddleware"></a>
 
-**`KnownHostMiddleware`** · `src/backend/websocket_origin.py:77-100` · class · ×2 files · ×2 uses
+**`KnownHostMiddleware`** · `src/backend/websocket_origin.py:76-99` · class · ×2 files · ×2 uses
 
 ```python
 class KnownHostMiddleware
@@ -107,7 +107,7 @@ Refuses every request and WebSocket under an unknown host name; a changed Tailsc
 
 <a id="interface-require_trusted_request"></a>
 
-**`require_trusted_request`** · `src/backend/websocket_origin.py:157-160` · function · ×2 files · ×2 uses
+**`require_trusted_request`** · `src/backend/websocket_origin.py:156-159` · function · ×2 files · ×2 uses
 
 ```python
 def require_trusted_request(request: Request) -> None
@@ -125,7 +125,7 @@ CROSS_SITE_REFUSED
 
 <a id="interface-ForeignOriginMiddleware"></a>
 
-**`ForeignOriginMiddleware`** · `src/backend/websocket_origin.py:114-126` · class · ×1 files · ×1 uses
+**`ForeignOriginMiddleware`** · `src/backend/websocket_origin.py:113-125` · class · ×1 files · ×1 uses
 
 ```python
 class ForeignOriginMiddleware
@@ -135,7 +135,7 @@ Answers 403 to every HTTP request that names an untrusted `Origin`: CORS only ke
 
 <a id="interface-is_loopback_url"></a>
 
-**`is_loopback_url`** · `src/backend/websocket_origin.py:53-55` · function · ×1 files · ×1 uses
+**`is_loopback_url`** · `src/backend/websocket_origin.py:52-54` · function · ×1 files · ×1 uses
 
 ```python
 def is_loopback_url(url: str) -> bool
@@ -145,7 +145,7 @@ Whether *url* is an address of this machine by a loopback name, on any port.
 
 <a id="interface-is_sent_by_another_site"></a>
 
-**`is_sent_by_another_site`** · `src/backend/websocket_origin.py:148-154` · function · ×1 files · ×1 uses
+**`is_sent_by_another_site`** · `src/backend/websocket_origin.py:147-153` · function · ×1 files · ×1 uses
 
 ```python
 def is_sent_by_another_site(connection: HTTPConnection) -> bool
@@ -155,7 +155,7 @@ Whether another site's page sent the request without an `Origin`, other than to 
 
 <a id="interface-is_known_host"></a>
 
-**`is_known_host`** · `src/backend/websocket_origin.py:58-64` · function · ×0 files · ×0 uses
+**`is_known_host`** · `src/backend/websocket_origin.py:57-63` · function · ×0 files · ×0 uses
 
 ```python
 def is_known_host(host: str | None, machine_host: str | None) -> bool
@@ -165,7 +165,7 @@ Whether a `Host` header names loopback, a listed CORS origin or *machine_host*, 
 
 <a id="interface-is_trusted_origin"></a>
 
-**`is_trusted_origin`** · `src/backend/websocket_origin.py:103-111` · function · ×0 files · ×0 uses
+**`is_trusted_origin`** · `src/backend/websocket_origin.py:102-110` · function · ×0 files · ×0 uses
 
 ```python
 def is_trusted_origin(origin: str | None) -> bool
@@ -175,7 +175,7 @@ Whether the origin is the app's own: a listed one, or a loopback one while the l
 
 <a id="interface-is_trusted_request"></a>
 
-**`is_trusted_request`** · `src/backend/websocket_origin.py:134-140` · function · ×0 files · ×0 uses
+**`is_trusted_request`** · `src/backend/websocket_origin.py:133-139` · function · ×0 files · ×0 uses
 
 ```python
 def is_trusted_request(request: Request) -> bool

@@ -55,6 +55,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`memory.ts`](domain/memory.ts.md)                       | Types of the user memory: topics, the facts stored in them and the edits a person can make |
 | [`pairs.ts`](domain/pairs.ts.md)                         | Groups chat messages into question and answer pairs and gives each pair a key that stays stable across edits |
 | [`projects.ts`](domain/projects.ts.md)                   | Types of projects, their files and kanban cards, and the lookup of a file's display name within a project |
+| [`repoMap.ts`](domain/repoMap.ts.md)                     | The shapes of the repo map's answers: a repository's graph, the page of a file or directory and the search index. |
 | [`schedules.ts`](domain/schedules.ts.md)                 | Converts between the scheduled task form's choices, such as weekdays at 08:00, and the backend's schedule. |
 | [`severities.ts`](domain/severities.ts.md)               | Defines the severities of review findings: their names, their order and which of them reject. |
 | [`threads.ts`](domain/threads.ts.md)                     | Types of agent threads and their live events, plus the model and transcript rules that thread views share. |
@@ -73,6 +74,7 @@ The factory is released separately, so its answers to the supported actions pass
 - [`src/c4/`](../../c4.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/factory-answers/`](factory-answers.md)
+- [`src/frontend/lib/repo-map/`](repo-map.md)
 
 ## Imported by
 
@@ -115,6 +117,7 @@ The factory is released separately, so its answers to the supported actions pass
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/pi/factory/`](../features/pi/factory.md)
+- [`src/frontend/features/pi/repo-map/`](../features/pi/repo-map.md)
 - [`src/frontend/features/pi/session-page/`](../features/pi/session-page.md)
 - [`src/frontend/features/projects/`](../features/projects.md)
 - [`src/frontend/features/schedules/`](../features/schedules.md)
@@ -142,8 +145,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×83 |  | `src/frontend/lib/domain/types.ts:120-127` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
+| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×11 | ×12 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:74` |
-| [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×10 | ×11 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
 | [`CanvasShape`](domain/canvasDocument.ts.md#interface-CanvasShape) | interface | ×10 | ×43 | A labelled shape of a diagram, part of the export. | `src/frontend/lib/domain/canvasDocument.ts:85-95` |
 | [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×10 | ×23 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`ProjectDocument`](domain/projects.ts.md#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
@@ -173,7 +176,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ChatRequest`](domain/types.ts.md#interface-ChatRequest) | type | ×6 | ×13 | The request of `POST /api/chat`. The server ignores tools it does not offer; no `tools` means a tool-free completion. | `src/frontend/lib/domain/types.ts:133-135` |
 | [`DiagramLook`](domain/diagramGeometry.ts.md#interface-DiagramLook) | type | ×6 | ×23 | How diagrams are drawn: with hand-traced outlines and handwriting, or exact. | `src/frontend/lib/domain/diagramGeometry.ts:7` |
 | [`DiffStart`](domain/files.ts.md#interface-DiffStart) | type | ×6 | ×7 | What a branch's diff starts from: its target branch, or the commit its task or workspace started on. | `src/frontend/lib/domain/files.ts:10` |
-| [`FileTreeNode`](domain/files.ts.md#interface-FileTreeNode) | type | ×6 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
+| [`FileTreeNode`](domain/files.ts.md#interface-FileTreeNode) | type | ×6 | ×19 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:7` |
 | [`fileContentOf`](domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:52-59` |
 | [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:894-899` |
@@ -242,6 +245,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`FactoryAnswers`](domain/factoryAnswers.ts.md#interface-FactoryAnswers) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/factoryAnswers.ts:18-22` |
 | [`FactoryTaskDetail`](domain/factory.ts.md#interface-FactoryTaskDetail) | type | ×3 | ×5 |  | `src/frontend/lib/domain/factory.ts:101` |
 | [`KernelSpecs`](domain/jupyter.ts.md#interface-KernelSpecs) | type | ×3 | ×6 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:10` |
+| [`MapGraph`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-MapGraph) | re-export | ×3 | ×5 | from packages/memory-store/ts/repo_map/visualize/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
+| [`NodePage`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-NodePage) | re-export | ×3 | ×7 | from packages/memory-store/ts/repo_map/visualize/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
 | [`NoticeAction`](domain/threads.ts.md#interface-NoticeAction) | type | ×3 | ×2 |  | `src/frontend/lib/domain/threads.ts:30` |
 | [`PLOT_UI_PART_TOOL`](domain/threads.ts.md#interface-PLOT_UI_PART_TOOL) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/threads.ts:380` |
 | [`PiCatalog`](domain/types.ts.md#interface-PiCatalog) | type | ×3 | ×8 |  | `src/frontend/lib/domain/types.ts:146` |
@@ -302,6 +307,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`FactoryScout`](domain/factory.ts.md#interface-FactoryScout) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:153` |
 | [`FactoryTimelineData`](domain/factory.ts.md#interface-FactoryTimelineData) | type | ×2 | ×5 |  | `src/frontend/lib/domain/factory.ts:132` |
 | [`FactoryWave`](domain/factory.ts.md#interface-FactoryWave) | type | ×2 | ×2 | Tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:149` |
+| [`FileState`](../../../packages/memory-store/ts/repo_map/notes/types.ts.md#interface-FileState) | re-export | ×2 | ×3 | from packages/memory-store/ts/repo_map/notes/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
 | [`FormChange`](factory-answers/answers.ts.md#interface-FormChange) | re-export | ×2 | ×2 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
 | [`INHERITED_MODEL`](domain/threads.ts.md#interface-INHERITED_MODEL) | constant | ×2 | ×2 | The model id a harness lists for its own pick, which names no model. | `src/frontend/lib/domain/threads.ts:319` |
 | [`ImageRef`](domain/threads.ts.md#interface-ImageRef) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:27` |
@@ -391,7 +397,9 @@ The factory is released separately, so its answers to the supported actions pass
 | [`ChatHistoriesResponse`](domain/histories.ts.md#interface-ChatHistoriesResponse) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:7` |
 | [`ChatHistory`](domain/histories.ts.md#interface-ChatHistory) | type | ×1 | ×2 | A saved chat as `GET /chat-histories/&lt;file>` returns it, with the revision it was read at. | `src/frontend/lib/domain/histories.ts:15` |
 | [`DIFF_RECORDS`](domain/brainstorm.ts.md#interface-DIFF_RECORDS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/brainstorm.ts:76` |
+| [`DirectoryPage`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-DirectoryPage) | re-export | ×1 | ×2 | from packages/memory-store/ts/repo_map/visualize/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
 | [`EDITABLE_FIELDS`](domain/brainstorm.ts.md#interface-EDITABLE_FIELDS) | constant | ×1 | ×3 | The title field and text fields a card edits, per record. | `src/frontend/lib/domain/brainstorm.ts:85-98` |
+| [`ExplorerEvent`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-ExplorerEvent) | re-export | ×1 | ×3 | from packages/memory-store/ts/repo_map/visualize/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
 | [`FACTORY_REPO`](domain/factory.ts.md#interface-FACTORY_REPO) | constant | ×1 | ×2 | The factory's own repository, whose master `release.promote` promotes. | `src/frontend/lib/domain/factory.ts:19` |
 | [`FACTORY_TIERS`](domain/factory.ts.md#interface-FACTORY_TIERS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:42` |
 | [`FactoryActionName`](factory-answers/action-names.ts.md#interface-FactoryActionName) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/action-names.ts | `src/frontend/lib/domain/factory.ts:14` |
@@ -422,6 +430,7 @@ The factory is released separately, so its answers to the supported actions pass
 | [`FactoryWaveReview`](domain/factory.ts.md#interface-FactoryWaveReview) | type | ×1 | ×3 | A review of a wave's whole diff. | `src/frontend/lib/domain/factory.ts:147` |
 | [`FactoryWaveStage`](domain/factory.ts.md#interface-FactoryWaveStage) | type | ×1 | ×1 | A rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:143` |
 | [`FactoryWaveTask`](domain/factory.ts.md#interface-FactoryWaveTask) | type | ×1 | ×1 | A declared task of a wave; `taskId` is set once it started, its state is `pending` before. | `src/frontend/lib/domain/factory.ts:145` |
+| [`FileInterface`](../../../packages/memory-store/ts/repo_map/notes/types.ts.md#interface-FileInterface) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/notes/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
 | [`Frequency`](domain/schedules.ts.md#interface-Frequency) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:11` |
 | [`ImportedFrom`](domain/threads.ts.md#interface-ImportedFrom) | type | ×1 | ×0 | The original session file (absolute `path`); `continuable` false: the thread can only be read. | `src/frontend/lib/domain/threads.ts:233` |
 | [`KanbanCard`](domain/projects.ts.md#interface-KanbanCard) | type | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:19` |
@@ -439,6 +448,8 @@ The factory is released separately, so its answers to the supported actions pass
 | [`RunningKernel`](domain/jupyter.ts.md#interface-RunningKernel) | type | ×1 | ×1 | The kernel running for one notebook path. | `src/frontend/lib/domain/jupyter.ts:13` |
 | [`SEVERITY_NAMES`](domain/severities.ts.md#interface-SEVERITY_NAMES) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/severities.ts:8` |
 | [`ScheduleDraft`](domain/schedules.ts.md#interface-ScheduleDraft) | interface | ×1 | ×4 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:14-28` |
+| [`SearchIndex`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-SearchIndex) | re-export | ×1 | ×2 | from packages/memory-store/ts/repo_map/visualize/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
+| [`SelectionSource`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-SelectionSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/repo_map/visualize/types.ts | `src/frontend/lib/domain/repoMap.ts:2` |
 | [`ShapeFill`](domain/canvasDocument.ts.md#interface-ShapeFill) | type | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:76` |
 | [`ShellRun`](domain/threads.ts.md#interface-ShellRun) | interface | ×1 | ×2 | A finished `!` or `!!` run; `context`: its output is for the agent too, `contextPending` until the next message took it… | `src/frontend/lib/domain/threads.ts:354-362` |
 | [`SynctexClickedSource`](domain/latex.ts.md#interface-SynctexClickedSource) | type | ×1 | ×1 | The source of a double-clicked spot in the PDF, with the 0-based UTF-8 byte `column` of the clicked character, 0 when… | `src/frontend/lib/domain/latex.ts:25` |
@@ -581,6 +592,14 @@ export type FactoryTask
 
 A row of `tasks.list`.
 
+**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×11 files · ×12 uses
+
+```ts
+export type BrainstormRef
+```
+
+The repository and store of a session's brainstorm.
+
 **`ModelRef`** · `src/frontend/lib/domain/threads.ts:74` · type · ×11 files · ×21 uses
 
 ```ts
@@ -588,14 +607,6 @@ export type ModelRef
 ```
 
 The model a thread runs; `thinking` is null for the harness's own level.
-
-**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:68` · type · ×10 files · ×11 uses
-
-```ts
-export type BrainstormRef
-```
-
-The repository and store of a session's brainstorm.
 
 **`CanvasShape`** · `src/frontend/lib/domain/canvasDocument.ts:85-95` · interface · ×10 files · ×43 uses
 
@@ -814,7 +825,7 @@ export type DiffStart
 
 What a branch's diff starts from: its target branch, or the commit its task or workspace started on.
 
-**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:13` · type · ×6 files · ×20 uses
+**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:13` · type · ×6 files · ×19 uses
 
 ```ts
 export type FileTreeNode
@@ -1308,6 +1319,14 @@ export type KernelSpecs
 
 `default`: the spec a notebook opens with when it names none.
 
+**`MapGraph`** · `src/frontend/lib/domain/repoMap.ts:2` · re-export · ×3 files · ×5 uses
+
+Defined in [`packages/memory-store/ts/repo_map/visualize/types.ts`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-MapGraph)
+
+**`NodePage`** · `src/frontend/lib/domain/repoMap.ts:2` · re-export · ×3 files · ×7 uses
+
+Defined in [`packages/memory-store/ts/repo_map/visualize/types.ts`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-NodePage)
+
 **`NoticeAction`** · `src/frontend/lib/domain/threads.ts:30` · type · ×3 files · ×2 uses
 
 ```ts
@@ -1741,6 +1760,10 @@ export type FactoryWave
 ```
 
 Tasks on one branch, reviewed and merged as a whole.
+
+**`FileState`** · `src/frontend/lib/domain/repoMap.ts:2` · re-export · ×2 files · ×3 uses
+
+Defined in [`packages/memory-store/ts/repo_map/notes/types.ts`](../../../packages/memory-store/ts/repo_map/notes/types.ts.md#interface-FileState)
 
 **`FormChange`** · `src/frontend/lib/domain/factory.ts:64` · re-export · ×2 files · ×2 uses
 
@@ -2364,6 +2387,10 @@ A saved chat as `GET /chat-histories/<file>` returns it, with the revision it wa
 export const DIFF_RECORDS
 ```
 
+**`DirectoryPage`** · `src/frontend/lib/domain/repoMap.ts:2` · re-export · ×1 files · ×2 uses
+
+Defined in [`packages/memory-store/ts/repo_map/visualize/types.ts`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-DirectoryPage)
+
 **`EDITABLE_FIELDS`** · `src/frontend/lib/domain/brainstorm.ts:85-98` · constant · ×1 files · ×3 uses
 
 ```ts
@@ -2371,6 +2398,10 @@ export const EDITABLE_FIELDS: EditableFields
 ```
 
 The title field and text fields a card edits, per record.
+
+**`ExplorerEvent`** · `src/frontend/lib/domain/repoMap.ts:2` · re-export · ×1 files · ×3 uses
+
+Defined in [`packages/memory-store/ts/repo_map/visualize/types.ts`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-ExplorerEvent)
 
 **`FACTORY_REPO`** · `src/frontend/lib/domain/factory.ts:19` · constant · ×1 files · ×2 uses
 
@@ -2592,6 +2623,10 @@ export type FactoryWaveTask
 
 A declared task of a wave; `taskId` is set once it started, its state is `pending` before.
 
+**`FileInterface`** · `src/frontend/lib/domain/repoMap.ts:2` · re-export · ×1 files · ×1 uses
+
+Defined in [`packages/memory-store/ts/repo_map/notes/types.ts`](../../../packages/memory-store/ts/repo_map/notes/types.ts.md#interface-FileInterface)
+
 **`Frequency`** · `src/frontend/lib/domain/schedules.ts:11` · type · ×1 files · ×2 uses
 
 ```ts
@@ -2713,6 +2748,14 @@ export interface ScheduleDraft
 ```
 
 What the form holds; only the fields of its `frequency` count.
+
+**`SearchIndex`** · `src/frontend/lib/domain/repoMap.ts:2` · re-export · ×1 files · ×2 uses
+
+Defined in [`packages/memory-store/ts/repo_map/visualize/types.ts`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-SearchIndex)
+
+**`SelectionSource`** · `src/frontend/lib/domain/repoMap.ts:2` · re-export · ×1 files · ×2 uses
+
+Defined in [`packages/memory-store/ts/repo_map/visualize/types.ts`](../../../packages/memory-store/ts/repo_map/visualize/types.ts.md#interface-SelectionSource)
 
 **`ShapeFill`** · `src/frontend/lib/domain/canvasDocument.ts:76` · type · ×1 files · ×1 uses
 

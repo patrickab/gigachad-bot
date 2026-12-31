@@ -29,7 +29,7 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/visualize/client/app.ts`](app.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client/dom.ts`](dom.ts.md)
+- [`src/frontend/lib/repo-map/dom.ts`](../../../../../../src/frontend/lib/repo-map/dom.ts.md)
 
 ## Imported by
 

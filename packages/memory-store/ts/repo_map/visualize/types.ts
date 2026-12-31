@@ -1,6 +1,7 @@
 /** The shapes shared by the viewer's server, its static copy and its page. Types only, because the browser bundle imports them. */
-import type { DirectoryFull, DirectoryMapView, DirectoryPath, FileMapView, FileState, KnownRepository } from "../index.ts";
-import type { IndexDirectory } from "../views/types.ts";
+import type { FileState } from "../notes/types.ts";
+import type { DirectoryPath, KnownRepository } from "../types.ts";
+import type { DirectoryFull, DirectoryMapView, FileMapView, IndexDirectory } from "../views/types.ts";
 
 interface NodeBase {
   /** A file: its path. A directory: its path plus "/"; the root directory is "/". Unique in the document. */
@@ -90,3 +91,18 @@ export interface ViewerAssets {
   /** By file name: the libraries and the licence texts. */
   vendor: Record<string, string>;
 }
+
+/** Who changed the selection; the canvas moves its camera for every source but "canvas". */
+export type SelectionSource = "canvas" | "tree" | "page" | "search" | "url";
+
+export type ExplorerEvent =
+  | { kind: "repositories" }
+  /** `state.graph` is null again and `state.selectedId` belongs to the new repository. */
+  | { kind: "repository" }
+  /** `isReload`: the map of a repository already shown changed. */
+  | { kind: "graph"; isReload: boolean }
+  /** Within the same repository; entering another one is only a `repository` event. */
+  | { kind: "selection"; source: SelectionSource }
+  | { kind: "theme" }
+  | { kind: "search" }
+  | { kind: "loadError" };

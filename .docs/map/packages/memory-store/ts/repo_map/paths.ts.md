@@ -49,9 +49,6 @@ Facts:
 - [`packages/memory-store/ts/repo_map/usage.ts`](usage.ts.md)
 - [`packages/memory-store/ts/repo_map/views/render.ts`](views/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](views/views.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](visualize/client-lib.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts`](visualize/client/canvas-lib.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client/palette-lib.ts`](visualize/client/palette-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts`](visualize/client/wiki-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/graph.ts`](visualize/graph.ts.md)
 
@@ -59,15 +56,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ROOT_DIRECTORY`](#interface-ROOT_DIRECTORY) | constant | ×16 | ×35 |  | `packages/memory-store/ts/repo_map/paths.ts:7` |
-| [`compareCodeUnits`](#interface-compareCodeUnits) | function | ×13 | ×30 | Orders two strings by their code units: -1, 0 or 1. | `packages/memory-store/ts/repo_map/paths.ts:27-30` |
+| [`ROOT_DIRECTORY`](#interface-ROOT_DIRECTORY) | constant | ×15 | ×34 |  | `packages/memory-store/ts/repo_map/paths.ts:7` |
+| [`compareCodeUnits`](#interface-compareCodeUnits) | function | ×11 | ×26 | Orders two strings by their code units: -1, 0 or 1. | `packages/memory-store/ts/repo_map/paths.ts:27-30` |
 | [`directoriesAbove`](#interface-directoriesAbove) | function | ×8 | ×9 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/paths.ts:21-24` |
 | [`parentDirectoryOf`](#interface-parentDirectoryOf) | function | ×8 | ×23 | `a/b.ts` -> `a`, `b.ts` -> `""`; for a path without a trailing slash. | `packages/memory-store/ts/repo_map/paths.ts:10-12` |
 | [`isBelow`](#interface-isBelow) | function | ×5 | ×13 | Whether `path` lies below `directory`: the root holds every path, no directory is below itself. | `packages/memory-store/ts/repo_map/paths.ts:15-18` |
 
 <a id="interface-ROOT_DIRECTORY"></a>
 
-**`ROOT_DIRECTORY`** · `packages/memory-store/ts/repo_map/paths.ts:7` · constant · ×16 files · ×35 uses
+**`ROOT_DIRECTORY`** · `packages/memory-store/ts/repo_map/paths.ts:7` · constant · ×15 files · ×34 uses
 
 ```ts
 export const ROOT_DIRECTORY: DirectoryPath
@@ -75,7 +72,7 @@ export const ROOT_DIRECTORY: DirectoryPath
 
 <a id="interface-compareCodeUnits"></a>
 
-**`compareCodeUnits`** · `packages/memory-store/ts/repo_map/paths.ts:27-30` · function · ×13 files · ×30 uses
+**`compareCodeUnits`** · `packages/memory-store/ts/repo_map/paths.ts:27-30` · function · ×11 files · ×26 uses
 
 ```ts
 export function compareCodeUnits(left: string, right: string): number

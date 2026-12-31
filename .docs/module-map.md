@@ -963,16 +963,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │       ├── client.ts                 Starts the map viewer in the browser: mounts its panels and runs the start page, top bar status and messages.
 │   │   │   │       ├── client/                   Browser code of the map explorer, the web page for browsing a repository's map as a picture, a file tree and pages.
 │   │   │   │       │   ├── app.ts                The map explorer page's central store: shown repository, selection, theme, URL navigation and live graph reload.
-│   │   │   │       │   ├── canvas-lib.ts         Computes the explorer canvas's circle layout, folding, import neighbourhoods and label choice, without a browser.
 │   │   │   │       │   ├── canvas.css            Styles the explorer's canvas area: drawing surface, fit/imports/focus controls, legend and hint.
-│   │   │   │       │   ├── canvas.ts             The explorer's centre canvas: draws the repository as zoomable nested circles with imports, legend and focus mode.
 │   │   │   │       │   ├── data.ts               Loads the explorer's data, from the document embedded in a static copy or from the server's API.
-│   │   │   │       │   ├── dom.ts                Small DOM helpers of the explorer page, among them the one place where HTML is inserted into it.
-│   │   │   │       │   ├── palette-lib.ts        Ranks files and directories for a search query in the explorer and builds the result rows with matches marked.
 │   │   │   │       │   ├── palette.css           Styles the explorer's search overlay: backdrop, card, search field, result rows and status line.
 │   │   │   │       │   ├── palette.ts            The explorer's search overlay (Ctrl+K): finds files and directories as you type and selects the chosen one.
 │   │   │   │       │   ├── shell.ts              The explorer page's frame: top bar buttons, collapsible sidebar and the closable, resizable page panel.
-│   │   │   │       │   ├── sidebar-lib.ts        Turns a repository graph into the explorer sidebar's file tree and the rows visible for a set of open directories.
 │   │   │   │       │   ├── sidebar.css           Styles the explorer's sidebar: repository switcher, search button and file tree.
 │   │   │   │       │   ├── sidebar.ts            The explorer's left sidebar: repository switcher, search button and the repository's file tree.
 │   │   │   │       │   ├── test-fixtures.ts      Sample graph nodes, a small graph and a file note for the tests of the explorer's browser logic.
@@ -1328,6 +1323,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── HtmlFrame.tsx                 Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs.
 │   │   │   │   ├── LaTeXMarkdown.tsx             The app's markdown component: every surface renders markdown through it, loading the real renderer on first use.
 │   │   │   │   ├── LazyPdfViewer.tsx             Loads the PDF viewer and the PDF page preview on demand, in the browser only.
+│   │   │   │   ├── MarkdownBlock.tsx             Markdown shown as its source, in the code block of the chat.
 │   │   │   │   ├── MissingFile.tsx               The shared "File missing" placeholder, with image and video elements that fall back to it.
 │   │   │   │   ├── PdfViewer.tsx                 The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF.
 │   │   │   │   ├── PlotDraft.tsx                 Small image of a plot draft as the model saw it; a click opens it in full in a new tab.
@@ -1949,7 +1945,6 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── PiWorkspacePicker.tsx         Project dropdown of an empty chat's composer: picks the folder in which the first message starts an agent thread.
 │   │   │   │   ├── PreviewAppView.tsx            Full-window view of a thread workspace's live preview, with a slim bar that leads back to gigachad.
 │   │   │   │   ├── PreviewBody.tsx               Draws a session's app preview, as a sandboxed frame or as its starting, stopped or failed state.
-│   │   │   │   ├── RepoWiki.tsx                  Wiki view of a repository's .docs folder: a page tree beside the selected page rendered as markdown.
 │   │   │   │   ├── SessionInbox.tsx              The sidebar's inbox: agent sessions that need attention or are recent, grouped, with log, rename and archive.
 │   │   │   │   ├── ShellOutput.tsx               Shows a shell command the user ran from the composer with ! or !! in the transcript, with its output.
 │   │   │   │   ├── SubagentMessages.tsx          Shows messages from subagents and other sessions in the transcript as folded one-line cards.
@@ -1968,6 +1963,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── composerInput.ts              Decides what a message typed to a Pi agent means and suggests `/` commands, `$` skills and `@` files while typing
 │   │   │   │   ├── contextUsage.ts               Computes what fills an agent thread's context window: labelled parts, their details and the shares of the usage bar
 │   │   │   │   ├── factory/                      Shows the agent factory beside an agent thread: its repository's plans, single entries, analytics and agent docs.
+│   │   │   │   │   ├── FactoryCompanion.tsx      The page beside the factory's sidebar: the work of the session in front, the graph of the repository's plans and the…
 │   │   │   │   │   ├── FactoryOverview.tsx       The sidebar's factory overview for the thread in front: its repository's plans and links to factory pages.
 │   │   │   │   │   ├── ThreadAnalytics.tsx       Gives the factory's analytics page the waves of one thread to pick from.
 │   │   │   │   │   ├── ThreadItemPage.tsx        Shows a plan's page or the graph of all plans on behalf of a thread, whose session makes the changes.
@@ -1990,7 +1986,17 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── previewPick.ts                Pointing at an element of the preview: asks the picker script the preview gate adds to a framed page…
 │   │   │   │   ├── projectThread.ts              Tells a project-wide mode, such as the factory, which agent thread it works with.
 │   │   │   │   ├── renderers.ts                  Lets a feature register its own card for a Pi extension's custom messages or for a tool call in the transcript.
-│   │   │   │   ├── repoWiki.ts                   Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
+│   │   │   │   ├── repo-map/                     ?
+│   │   │   │   │   ├── RepoCanvas.tsx            The drawing of a repository's map: files and directories as nested circles with their imports, to zoom into and to…
+│   │   │   │   │   ├── RepoDocs.tsx              The wiki of a repository's `.docs`: the list of its pages for the sidebar, and one page for the middle. A link to…
+│   │   │   │   │   ├── RepoGraph.tsx             The graph of a repository's map with its loading and failure states.
+│   │   │   │   │   ├── RepoMapSidebar.tsx        The left sidebar of the repo map: a switch over the file tree with its search, the pages of the docs and what agents…
+│   │   │   │   │   ├── RepoNodePage.tsx          What the repo map tells of one file or directory, as one block of Markdown whose lines open the nodes they name.
+│   │   │   │   │   ├── nodePageMarkdown.ts       The repo map's page of a file or directory as Markdown, with the node each line names.
+│   │   │   │   │   ├── repoCanvas.css            The app's look of the explorer's canvas (lib/repo-map/canvas.ts), which brings its own elements and classes. The canvas…
+│   │   │   │   │   ├── repoGraphs.ts             The graphs of the repositories' maps, shared by the tree, the drawing and the pages, and read again while one of them…
+│   │   │   │   │   ├── repoWiki.ts               Builds the page tree of the wiki view from the Markdown files in a repository's `.docs` folder.
+│   │   │   │   │   └── snapRepoMapView.tsx       The repo map as a mode of the left sidebar: its lists there, the graph or a text in the middle, what the map tells of a…
 │   │   │   │   ├── searchFocus.ts                Jumps a thread's transcript to a picked search hit, highlights the matches and steps to the next or previous one.
 │   │   │   │   ├── session-page/                 ?
 │   │   │   │   │   ├── News.tsx                  The news of a session: what was reported since the user last wrote, until they close it.
@@ -2193,6 +2199,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── plugins.ts                Backend calls that list a project's plugins, load a plugin's page and run its actions.
 │   │   │   │   │   ├── projects.ts               Backend calls for projects, their kanban cards and the chats saved inside them.
 │   │   │   │   │   ├── references.ts             Attaches any app or disk file to a chat as a live reference and saves text edits back to its source.
+│   │   │   │   │   ├── repoMap.ts                Reads what the repo map knows of a repository, by its name there, through the backend from the machine's explorer.…
 │   │   │   │   │   ├── schedules.ts              Backend calls to manage the user's scheduled tasks, which run an agent at set times.
 │   │   │   │   │   ├── shareLinks.ts             Backend calls to create, check, revoke and open share links for documents and canvases.
 │   │   │   │   │   ├── system.ts                 Backend calls for app config, user settings, provider usage, text recognition, dictation and redeploy.
@@ -2266,6 +2273,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── memory.ts                     Types of the user memory: topics, the facts stored in them and the edits a person can make
 │   │   │   │   ├── pairs.ts                      Groups chat messages into question and answer pairs and gives each pair a key that stays stable across edits
 │   │   │   │   ├── projects.ts                   Types of projects, their files and kanban cards, and the lookup of a file's display name within a project
+│   │   │   │   ├── repoMap.ts                    The shapes of the repo map's answers: a repository's graph, the page of a file or directory and the search index.
 │   │   │   │   ├── schedules.ts                  Converts between the scheduled task form's choices, such as weekdays at 08:00, and the backend's schedule.
 │   │   │   │   ├── severities.ts                 Defines the severities of review findings: their names, their order and which of them reject.
 │   │   │   │   ├── threads.ts                    Types of agent threads and their live events, plus the model and transcript rules that thread views share.
@@ -2309,6 +2317,14 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── index.ts                      The frontend's shared entry point for things that differ between the web browser and the Linux desktop app.
 │   │   │   ├── pointer.ts                        Helpers that follow a pointer drag until release, on a drag handle or on the whole window
 │   │   │   ├── readerScroll.ts                   Lets a view tell scrolling done on the user's behalf from the browser's own layout scrolling.
+│   │   │   ├── repo-map/                         ?
+│   │   │   │   ├── canvas-lib.ts                 The map canvas's computations, free of DOM: the layout as nested circles, which nodes stand for which at a zoom,…
+│   │   │   │   ├── canvas.ts                     The map canvas: draws the repository as nested circles that open while zooming in, with the legend, which filters by…
+│   │   │   │   ├── dom.ts                        Small DOM helpers of the explorer page, among them the one place where HTML is inserted into it.
+│   │   │   │   ├── nodes.ts                      What the app and the repo-map explorer share of a map's nodes: ids, states and their colours, escaping, an order that…
+│   │   │   │   ├── palette-lib.ts                Ranks the search index's entries for a query and marks what matched. Every word of the query must match; a match in the…
+│   │   │   │   ├── sidebar-lib.ts                The file tree of a graph and the rows it shows for a set of open directories.
+│   │   │   │   └── types.ts                      The data shapes of the repo map, which its package owns. Types only: the frontend's bundler cannot load code from…
 │   │   │   ├── retryImport.ts                    Retries loading a lazy code chunk, so a rebuild or deploy does not break a page that is open.
 │   │   │   ├── settings/                         Defines the app's settings and stores them: per user on the server, or per browser on the device.
 │   │   │   │   ├── deviceSettings.ts             Registry of the settings that belong to one browser, such as panel widths and open folders, kept in localStorage.

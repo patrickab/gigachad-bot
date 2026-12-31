@@ -58,6 +58,7 @@ A changed user setting shows at once and is then saved; if saving fails, the ser
 - [`src/frontend/features/navigation/`](../features/navigation.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/pi/findings/`](../features/pi/findings.md)
+- [`src/frontend/features/pi/repo-map/`](../features/pi/repo-map.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/features/workbench/`](../features/workbench.md)
 - [`src/frontend/lib/`](../lib.md)

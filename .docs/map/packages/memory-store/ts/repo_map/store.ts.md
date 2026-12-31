@@ -58,7 +58,6 @@ Facts:
 - [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/test-support.ts`](module-map/test-support.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/guidance.ts`](notes/guidance.ts.md)
-- [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](notes/kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/versions.ts`](notes/versions.ts.md)
@@ -72,14 +71,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ResolvedStore`](#interface-ResolvedStore) | interface | ×15 | ×48 |  | `packages/memory-store/ts/repo_map/store.ts:19-24` |
-| [`resolveStore`](#interface-resolveStore) | function | ×14 | ×22 | The store of the repository `repositoryDir` is in, by default named after its primary checkout; records that checkout… | `packages/memory-store/ts/repo_map/store.ts:37-42` |
-| [`KnownRepository`](#interface-KnownRepository) | interface | ×10 | ×20 | A repository whose checkout is recorded in a store. | `packages/memory-store/ts/repo_map/store.ts:27-34` |
-| [`listRepositories`](#interface-listRepositories) | function | ×5 | ×4 | Every known repository under the root (default memory-store's), sorted by name. | `packages/memory-store/ts/repo_map/store.ts:81-88` |
-| [`appendToStoreLog`](#interface-appendToStoreLog) | function | ×3 | ×4 | `log.appendWith` on a log of `store`; throws `store_malformed` naming file and line for a damaged log and leaves it as… | `packages/memory-store/ts/repo_map/store.ts:131-139` |
-| [`readStoreLog`](#interface-readStoreLog) | function | ×3 | ×3 | The items of a store log, none for a missing file; throws `store_malformed` naming file and line for a damaged one. | `packages/memory-store/ts/repo_map/store.ts:125-128` |
+| [`resolveStore`](#interface-resolveStore) | function | ×14 | ×22 | The store of the repository `repositoryDir` is in, by default named after its primary checkout; records that checkout… | `packages/memory-store/ts/repo_map/store.ts:27-32` |
+| [`listRepositories`](#interface-listRepositories) | function | ×5 | ×4 | Every known repository under the root (default memory-store's), sorted by name. | `packages/memory-store/ts/repo_map/store.ts:71-78` |
+| [`appendToStoreLog`](#interface-appendToStoreLog) | function | ×3 | ×4 | `log.appendWith` on a log of `store`; throws `store_malformed` naming file and line for a damaged log and leaves it as… | `packages/memory-store/ts/repo_map/store.ts:121-129` |
+| [`readStoreLog`](#interface-readStoreLog) | function | ×3 | ×3 | The items of a store log, none for a missing file; throws `store_malformed` naming file and line for a damaged one. | `packages/memory-store/ts/repo_map/store.ts:115-118` |
 | [`LOG_EXTENSION`](#interface-LOG_EXTENSION) | constant | ×2 | ×2 | The extension of every log of notes and overviews. | `packages/memory-store/ts/repo_map/store.ts:15` |
-| [`storeLogNames`](#interface-storeLogNames) | function | ×2 | ×2 | The names of the logs in and below `logsDirectory` of the store: their POSIX paths below it, without the extension. | `packages/memory-store/ts/repo_map/store.ts:112-122` |
-| [`prepareStoreForAppend`](#interface-prepareStoreForAppend) | function | ×0 | ×0 | Create the memory-store store of `store` when it is missing. | `packages/memory-store/ts/repo_map/store.ts:106-109` |
+| [`storeLogNames`](#interface-storeLogNames) | function | ×2 | ×2 | The names of the logs in and below `logsDirectory` of the store: their POSIX paths below it, without the extension. | `packages/memory-store/ts/repo_map/store.ts:102-112` |
+| [`prepareStoreForAppend`](#interface-prepareStoreForAppend) | function | ×0 | ×0 | Create the memory-store store of `store` when it is missing. | `packages/memory-store/ts/repo_map/store.ts:96-99` |
 
 <a id="interface-ResolvedStore"></a>
 
@@ -91,7 +89,7 @@ export interface ResolvedStore extends StoreOptions
 
 <a id="interface-resolveStore"></a>
 
-**`resolveStore`** · `packages/memory-store/ts/repo_map/store.ts:37-42` · function · ×14 files · ×22 uses
+**`resolveStore`** · `packages/memory-store/ts/repo_map/store.ts:27-32` · function · ×14 files · ×22 uses
 
 ```ts
 export async function resolveStore(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<ResolvedStore>
@@ -99,19 +97,9 @@ export async function resolveStore(repositoryDir: string, options: Partial<Store
 
 The store of the repository `repositoryDir` is in, by default named after its primary checkout; records that checkout in it.
 
-<a id="interface-KnownRepository"></a>
-
-**`KnownRepository`** · `packages/memory-store/ts/repo_map/store.ts:27-34` · interface · ×10 files · ×20 uses
-
-```ts
-export interface KnownRepository
-```
-
-A repository whose checkout is recorded in a store.
-
 <a id="interface-listRepositories"></a>
 
-**`listRepositories`** · `packages/memory-store/ts/repo_map/store.ts:81-88` · function · ×5 files · ×4 uses
+**`listRepositories`** · `packages/memory-store/ts/repo_map/store.ts:71-78` · function · ×5 files · ×4 uses
 
 ```ts
 export async function listRepositories(options: { root?: string } = {}): Promise<KnownRepository[]>
@@ -121,7 +109,7 @@ Every known repository under the root (default memory-store's), sorted by name.
 
 <a id="interface-appendToStoreLog"></a>
 
-**`appendToStoreLog`** · `packages/memory-store/ts/repo_map/store.ts:131-139` · function · ×3 files · ×4 uses
+**`appendToStoreLog`** · `packages/memory-store/ts/repo_map/store.ts:121-129` · function · ×3 files · ×4 uses
 
 ```ts
 export async function appendToStoreLog<F extends Record<string, Field>>(
@@ -136,7 +124,7 @@ export async function appendToStoreLog<F extends Record<string, Field>>(
 
 <a id="interface-readStoreLog"></a>
 
-**`readStoreLog`** · `packages/memory-store/ts/repo_map/store.ts:125-128` · function · ×3 files · ×3 uses
+**`readStoreLog`** · `packages/memory-store/ts/repo_map/store.ts:115-118` · function · ×3 files · ×3 uses
 
 ```ts
 export function readStoreLog<F extends Record<string, Field>>(log: Log<F>): Promise<Item<F>[]>
@@ -156,7 +144,7 @@ The extension of every log of notes and overviews.
 
 <a id="interface-storeLogNames"></a>
 
-**`storeLogNames`** · `packages/memory-store/ts/repo_map/store.ts:112-122` · function · ×2 files · ×2 uses
+**`storeLogNames`** · `packages/memory-store/ts/repo_map/store.ts:102-112` · function · ×2 files · ×2 uses
 
 ```ts
 export async function storeLogNames(store: ResolvedStore, logsDirectory: string): Promise<string[]>
@@ -166,7 +154,7 @@ The names of the logs in and below `logsDirectory` of the store: their POSIX pat
 
 <a id="interface-prepareStoreForAppend"></a>
 
-**`prepareStoreForAppend`** · `packages/memory-store/ts/repo_map/store.ts:106-109` · function · ×0 files · ×0 uses
+**`prepareStoreForAppend`** · `packages/memory-store/ts/repo_map/store.ts:96-99` · function · ×0 files · ×0 uses
 
 ```ts
 export async function prepareStoreForAppend(store: ResolvedStore): Promise<void>

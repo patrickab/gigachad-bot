@@ -52,9 +52,9 @@
 | --- | --- | --- | --- | --- | --- |
 | [`leaveOverview`](session-page/shownOverviews.ts.md#interface-leaveOverview) | function | ×2 | ×2 | From the overview to the chat below it. Tells whether the overview was shown. | `src/frontend/features/pi/session-page/shownOverviews.ts:11-15` |
 | [`OpenCount`](session-page/OpenCount.tsx.md#interface-OpenCount) | function | ×1 | ×1 | How much waits for the user's answer while its list may be out of sight; a press shows it beside the chat. | `src/frontend/features/pi/session-page/OpenCount.tsx:11-16` |
-| [`sessionWorkView`](session-page/snapSessionLog.tsx.md#interface-sessionWorkView) | constant | ×1 | ×3 | The factory's companion: follows the session in front, so its `path` is "". | `src/frontend/features/pi/session-page/snapSessionLog.tsx:37-44` |
-| [`showSessionLog`](session-page/snapSessionLog.tsx.md#interface-showSessionLog) | constant | ×1 | ×1 |  | `src/frontend/features/pi/session-page/snapSessionLog.tsx:46` |
-| [`showSessionWork`](session-page/snapSessionLog.tsx.md#interface-showSessionWork) | function | ×1 | ×3 | Show the work of the session in front beside its chat; other tabs keep theirs. | `src/frontend/features/pi/session-page/snapSessionLog.tsx:49-53` |
+| [`sessionWorkView`](session-page/snapSessionLog.tsx.md#interface-sessionWorkView) | constant | ×1 | ×2 | The factory's companion: follows the session in front, so its `path` is "". | `src/frontend/features/pi/session-page/snapSessionLog.tsx:33-40` |
+| [`showSessionLog`](session-page/snapSessionLog.tsx.md#interface-showSessionLog) | constant | ×1 | ×1 |  | `src/frontend/features/pi/session-page/snapSessionLog.tsx:42` |
+| [`showSessionWork`](session-page/snapSessionLog.tsx.md#interface-showSessionWork) | function | ×1 | ×3 | Show the work of the session in front beside its chat; other tabs keep theirs. | `src/frontend/features/pi/session-page/snapSessionLog.tsx:45-49` |
 | [`shownOverviews`](session-page/shownOverviews.ts.md#interface-shownOverviews) | constant | ×1 | ×3 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:4` |
 | [`useOverviewOnEntry`](session-page/useOverviewOnEntry.ts.md#interface-useOverviewOnEntry) | function | ×1 | ×1 | Whether the overview is shown. Entering a session where something waits for the user opens it. Enter leads to the chat… | `src/frontend/features/pi/session-page/useOverviewOnEntry.ts:20-55` |
 
@@ -74,7 +74,7 @@ export function OpenCount({ threadId }: { threadId: string })
 
 How much waits for the user's answer while its list may be out of sight; a press shows it beside the chat.
 
-**`sessionWorkView`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:37-44` · constant · ×1 files · ×3 uses
+**`sessionWorkView`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:33-40` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const sessionWorkView
@@ -82,13 +82,13 @@ export const sessionWorkView
 
 The factory's companion: follows the session in front, so its `path` is "".
 
-**`showSessionLog`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:46` · constant · ×1 files · ×1 uses
+**`showSessionLog`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:42` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const showSessionLog
 ```
 
-**`showSessionWork`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:49-53` · function · ×1 files · ×3 uses
+**`showSessionWork`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:45-49` · function · ×1 files · ×3 uses
 
 ```tsx
 export function showSessionWork()

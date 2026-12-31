@@ -47,8 +47,8 @@ Facts:
 - [`src/frontend/features/navigation/useGitStatus.ts`](../../features/navigation/useGitStatus.ts.md)
 - [`src/frontend/features/navigation/useWorktrees.tsx`](../../features/navigation/useWorktrees.tsx.md)
 - [`src/frontend/features/navigation/workspaceTree.ts`](../../features/navigation/workspaceTree.ts.md)
-- [`src/frontend/features/pi/RepoWiki.tsx`](../../features/pi/RepoWiki.tsx.md)
-- [`src/frontend/features/pi/repoWiki.ts`](../../features/pi/repoWiki.ts.md)
+- [`src/frontend/features/pi/repo-map/RepoDocs.tsx`](../../features/pi/repo-map/RepoDocs.tsx.md)
+- [`src/frontend/features/pi/repo-map/repoWiki.ts`](../../features/pi/repo-map/repoWiki.ts.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../features/pi/useThreadWorkspace.tsx.md)
 - [`src/frontend/lib/client/api/factory.ts`](../client/api/factory.ts.md)
 - [`src/frontend/lib/client/api/fileroots.ts`](../client/api/fileroots.ts.md)
@@ -61,7 +61,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeNode`](#interface-FileTreeNode) | type | ×7 | ×21 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
+| [`FileTreeNode`](#interface-FileTreeNode) | type | ×7 | ×20 | A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. | `src/frontend/lib/domain/files.ts:13` |
 | [`RootDiffFiles`](#interface-RootDiffFiles) | type | ×7 | ×10 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
 | [`DiffStart`](#interface-DiffStart) | type | ×6 | ×7 | What a branch's diff starts from: its target branch, or the commit its task or workspace started on. | `src/frontend/lib/domain/files.ts:10` |
 | [`BranchChanges`](#interface-BranchChanges) | type | ×4 | ×6 | A branch's changes against its `DiffStart`. | `src/frontend/lib/domain/files.ts:52` |
@@ -76,7 +76,7 @@ Facts:
 
 <a id="interface-FileTreeNode"></a>
 
-**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:13` · type · ×7 files · ×21 uses
+**`FileTreeNode`** · `src/frontend/lib/domain/files.ts:13` · type · ×7 files · ×20 uses
 
 ```ts
 export type FileTreeNode

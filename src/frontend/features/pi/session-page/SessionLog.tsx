@@ -3,7 +3,7 @@
 // An orchestrator unfolds to its specification, a landing to its changelog entry; the graph of its plans is the other view.
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 import type { SessionLanding } from "agent-factory/answers"
 import { GitMerge, ListChecks, MessageSquare, Workflow } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
@@ -45,7 +45,12 @@ import { useSessionLog } from "./useSessionLog"
 const VIEWS = [["work", "Work"], ["graph", "Graph"]] as const
 type View = (typeof VIEWS)[number][0]
 
-export function SessionLog({ threadId, isShown }: { threadId: string; isShown: boolean }) {
+export function SessionLog({ threadId, isShown, viewSwitch: outerSwitch }: {
+  threadId: string
+  isShown: boolean
+  /** Leads to the views of the page around the log, in place of the log's own graph. */
+  viewSwitch?: ReactNode
+}) {
   const { rows } = useSessionRows()
   const repositories = usePiRepositories()
   const openItem = useOpenItem()
@@ -66,7 +71,7 @@ export function SessionLog({ threadId, isShown }: { threadId: string; isShown: b
 
   // The landings may fail alone, as without a factory
   const isLoaded = log !== undefined && (landings !== undefined || landingsError !== null)
-  if (!row || !isLoaded) return <div className={cn(LIBRARY_CLASS, "flex-col")}>{logError ? <ErrorText className="p-4">{logError}</ErrorText> : <Spinner label="Loading the log" />}</div>
+  if (!row || !isLoaded) return <div className={cn(LIBRARY_CLASS, "flex-col")}>{outerSwitch && <LibraryPageHead actions={outerSwitch} />}{logError ? <ErrorText className="p-4">{logError}</ErrorText> : <Spinner label="Loading the log" />}</div>
 
   const recordsRef = brainstormRef ?? { repo: row.cwd, store: row.cwd }
   const openRecord = (target: DocumentTarget, title: string, repo = row.cwd) =>
@@ -75,7 +80,7 @@ export function SessionLog({ threadId, isShown }: { threadId: string; isShown: b
     leaveOverview(threadId)
     openItem(threadItem(row.thread, null))
   }
-  const viewSwitch = brainstormRef && <ViewSwitch label="Show the session's" value={view} onChange={setView} options={VIEWS} {...ROW_SWITCH_CLASSES} />
+  const viewSwitch = outerSwitch ?? (brainstormRef && <ViewSwitch label="Show the session's" value={view} onChange={setView} options={VIEWS} {...ROW_SWITCH_CLASSES} />)
   if (view === "graph" && brainstormRef) return <FactoryGraphPage brainstormRef={brainstormRef} origin={origin} ownIds={ownIds} isShown={isShown} onOpenItem={openRecord} viewSwitch={viewSwitch} />
 
   const ownCost = usage?.costUsd ?? null

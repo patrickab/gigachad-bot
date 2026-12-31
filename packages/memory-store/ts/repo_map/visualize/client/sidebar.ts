@@ -1,9 +1,10 @@
 /** The left sidebar: the repository switcher, the search trigger and the file tree, which mouse and keyboard move through. */
 import type { KnownRepository } from "../../index.ts";
-import { ROOT_ID, STATE_LABELS, ancestorIds, escapeHtml, parentId } from "../client-lib.ts";
-import type { ExplorerApp, ExplorerEvent } from "./app.ts";
-import { $, insertHtml } from "./dom.ts";
-import { type TreeEntry, type TreeRow, buildTree, visibleRows } from "./sidebar-lib.ts";
+import { ROOT_ID, STATE_LABELS, ancestorIds, escapeHtml, parentId } from "frontend/repo-map/nodes";
+import type { ExplorerEvent } from "../types.ts";
+import type { ExplorerApp } from "./app.ts";
+import { $, insertHtml } from "frontend/repo-map/dom";
+import { type TreeEntry, type TreeRow, buildTree, visibleRows } from "frontend/repo-map/sidebar-lib";
 
 const chevronSvg = (size: number): string =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;

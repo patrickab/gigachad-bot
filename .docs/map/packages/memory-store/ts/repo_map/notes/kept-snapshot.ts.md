@@ -34,7 +34,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/file-reads.ts`](../file-reads.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
-- [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
+- [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 
 ## Imported by
 

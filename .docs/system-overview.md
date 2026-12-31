@@ -85,6 +85,7 @@ How it is built and what must hold: [architecture](architecture.md). Which file 
 - Take over the agent's browser from the Browser panel when it is stuck, for example at a login.
 - Pi sessions started in a terminal appear as threads on their own.
 - Runs continue without an open tab and across restarts of the app.
+- Click the repository's name in a session's composer to explore it. The left sidebar lists its files (Map), the pages of `.docs` (Docs) or what an agent loads of the map with token counts (Agents); the middle shows the graph or the picked text, the side panel what the map tells of a file or directory. Escape goes back one step at a time.
 - Point at the preview: the button in its bar lets you click an element, which goes into the composer as a chip. The agent gets its selector, text, component names and place, you write what should change. Not on the phone.
 - A thread stopped by a used-up usage limit goes on by itself once there is quota again, by a reset or another account. It says so above the composer. A message of yours or archiving it ends the wait.
 - Ask for parallel work and the agent starts child sessions, at most four at a time: ordinary threads with their own worktree that you can open and steer. It is woken with their results and merges their branches into its own. That needs a repository that gives sessions worktrees.
@@ -112,7 +113,7 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 4. Comment on lines of the diff to start another round, or answer its question, retry, cancel or delete it.
 5. Start a preview of the task's code when the repository defines one.
 
-- The factory opens from the sidebar as an overview: plans with their trees, which show token figures and the timeline only outside the sidebar. A click opens the plan at the right as tree, graph or document.
+- The factory opens from the sidebar as an overview: plans with their trees, which show token figures and the timeline only outside the sidebar. A click opens the plan at the right as tree, graph or document. The page at the right switches between the session's work, the graph of all plans and the factory's analytics.
 - Its Decide list holds what needs you: open questions of a plan and plans to approve. "Decided for you" lists what they chose on your behalf, with the option to overrule.
 - Findings open from the sidebar as well: how many of which weight, a map by category and a card each. A click opens one at the right, explained and with the recommended solution first.
 - Deleting a merged task reverts its commit. A revert that conflicts, also with uncommitted changes, or whose target branch is not checked out refuses the delete.

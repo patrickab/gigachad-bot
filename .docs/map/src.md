@@ -36,11 +36,15 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 
 - [`deploy/`](deploy.md)
 - [`packages/harness-bridge/src/`](packages/harness-bridge/src.md)
+- [`packages/memory-store/ts/repo_map/notes/`](packages/memory-store/ts/repo_map/notes.md)
+- [`packages/memory-store/ts/repo_map/visualize/`](packages/memory-store/ts/repo_map/visualize.md)
 - [`perf/`](perf.md)
 
 ## Imported by
 
 - [`factory/`](factory.md)
+- [`packages/memory-store/ts/repo_map/visualize/`](packages/memory-store/ts/repo_map/visualize.md)
+- [`packages/memory-store/ts/repo_map/visualize/client/`](packages/memory-store/ts/repo_map/visualize/client.md)
 - [`perf/`](perf.md)
 - [`templates/latex/`](templates/latex.md)
 
@@ -48,6 +52,13 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`$`](src/frontend/lib/repo-map/dom.ts.md#interface-$) | function | ×4 | ×37 | Only for elements that are sure to exist: a missing one is not reported. | `src/frontend/lib/repo-map/dom.ts:4-6` |
+| [`escapeHtml`](src/frontend/lib/repo-map/nodes.ts.md#interface-escapeHtml) | function | ×4 | ×31 | Safe as HTML text and as a quoted attribute value. | `src/frontend/lib/repo-map/nodes.ts:53-55` |
+| [`insertHtml`](src/frontend/lib/repo-map/dom.ts.md#interface-insertHtml) | function | ×4 | ×19 | The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before. | `src/frontend/lib/repo-map/dom.ts:9-12` |
+| [`ROOT_ID`](src/frontend/lib/repo-map/nodes.ts.md#interface-ROOT_ID) | constant | ×3 | ×5 |  | `src/frontend/lib/repo-map/nodes.ts:6` |
+| [`STATE_LABELS`](src/frontend/lib/repo-map/nodes.ts.md#interface-STATE_LABELS) | constant | ×3 | ×4 |  | `src/frontend/lib/repo-map/nodes.ts:37-42` |
+| [`directoryId`](src/frontend/lib/repo-map/nodes.ts.md#interface-directoryId) | function | ×3 | ×10 |  | `src/frontend/lib/repo-map/nodes.ts:8-10` |
+| [`STATE_ORDER`](src/frontend/lib/repo-map/nodes.ts.md#interface-STATE_ORDER) | constant | ×2 | ×4 | What needs attention first. | `src/frontend/lib/repo-map/nodes.ts:28` |
 | [`factory_call`](src/lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×2 | ×3 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
 | [`git_text`](src/lib/foundation/git.py.md#interface-git_text) | function | ×2 | ×4 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`write_atomically`](src/lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×2 | ×2 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
@@ -62,11 +73,18 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`PostgresDataStore`](src/lib/storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×1 | ×1 | One user's files. Every write and delete is logged for the user's devices. | `src/lib/storage/postgres_data_store.py:28-336` |
 | [`PostgresFileRootRepository`](src/lib/host_files/file_roots_repository.py.md#interface-PostgresFileRootRepository) | class | ×1 | ×1 |  | `src/lib/host_files/file_roots_repository.py:40-90` |
 | [`PostgresProjectRenamer`](src/lib/content/project_rename.py.md#interface-PostgresProjectRenamer) | class | ×1 | ×1 | Renames projects of one user. | `src/lib/content/project_rename.py:235-314` |
+| [`PreparedEntry`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-PreparedEntry) | interface | ×1 | ×3 | An entry with what every query compares, so that it is computed once. | `src/frontend/lib/repo-map/palette-lib.ts:31-41` |
 | [`ProjectStore`](src/lib/content/project_store.py.md#interface-ProjectStore) | class | ×1 | ×1 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
+| [`STATE_COLORS`](src/frontend/lib/repo-map/nodes.ts.md#interface-STATE_COLORS) | constant | ×1 | ×1 |  | `src/frontend/lib/repo-map/nodes.ts:30-35` |
+| [`SearchResult`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-SearchResult) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/palette-lib.ts:20-28` |
 | [`StandInScope`](src/lib/previews/preview_plans.py.md#interface-StandInScope) | class | ×1 | ×1 | What a stand-in shows and lets a preview change. | `src/lib/previews/preview_plans.py:94-121` |
 | [`ThreadOwners`](src/lib/threads/thread_owners.py.md#interface-ThreadOwners) | class | ×1 | ×1 | The threads one user owns. | `src/lib/threads/thread_owners.py:115-245` |
+| [`TreeEntry`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-TreeEntry) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:5-11` |
+| [`TreeRow`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-TreeRow) | interface | ×1 | ×5 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:13-17` |
 | [`UserScope`](src/lib/storage/changes.py.md#interface-UserScope) | class | ×1 | ×4 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
 | [`WORKBENCH`](src/config.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/config.py:9` |
+| [`ancestorIds`](src/frontend/lib/repo-map/nodes.ts.md#interface-ancestorIds) | function | ×1 | ×2 | The directories above `id`, outermost first; [] for the root. | `src/frontend/lib/repo-map/nodes.ts:21-25` |
+| [`buildTree`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-buildTree) | function | ×1 | ×1 | Answers the root; throws for a graph without one or with a node whose directory is missing. | `src/frontend/lib/repo-map/sidebar-lib.ts:20-33` |
 | [`bun_program`](src/lib/previews/preview_plans.py.md#interface-bun_program) | function | ×1 | ×1 | The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give. | `src/lib/previews/preview_plans.py:226-231` |
 | [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:48-55` |
 | [`document_folder`](src/lib/content/workbench.py.md#interface-document_folder) | function | ×1 | ×1 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
@@ -75,11 +93,67 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`install_stand_in`](src/lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Put a stand-in before the factory's CLI *command* that shows and lets change only what *scope* allows. | `src/lib/previews/preview_plans.py:234-267` |
 | [`machine_settings`](src/lib/foundation/machine_settings.py.md#interface-machine_settings) | function | ×1 | ×1 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
+| [`mountCanvas`](src/frontend/lib/repo-map/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:172-1107` |
+| [`parentId`](src/frontend/lib/repo-map/nodes.ts.md#interface-parentId) | function | ×1 | ×1 | The id of the directory directly holding `id` (a node id or a path); null for the root. | `src/frontend/lib/repo-map/nodes.ts:13-18` |
+| [`prepareSearch`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-prepareSearch) | function | ×1 | ×2 |  | `src/frontend/lib/repo-map/palette-lib.ts:67-69` |
+| [`rankEntries`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-rankEntries) | function | ×1 | ×1 | Best first; none for a query without words. | `src/frontend/lib/repo-map/palette-lib.ts:72-82` |
 | [`remove_fed_data`](src/lib/previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote. | `src/lib/previews/preview_plans.py:176-184` |
 | [`resolve_user`](src/lib/storage/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`. | `src/lib/storage/identity_store.py:16-47` |
+| [`resultRowHtml`](src/frontend/lib/repo-map/palette-lib.ts.md#interface-resultRowHtml) | function | ×1 | ×1 | `state` is null for an id the graph does not hold. | `src/frontend/lib/repo-map/palette-lib.ts:243-257` |
 | [`stored_findings`](src/lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
 | [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
 | [`user_pi_agent_dir`](src/config.py.md#interface-user_pi_agent_dir) | function | ×1 | ×3 | The user's own agent folder, also for a process that an agent session started. | `src/config.py:28-30` |
+| [`visibleRows`](src/frontend/lib/repo-map/sidebar-lib.ts.md#interface-visibleRows) | function | ×1 | ×1 | The root, then depth-first the children of every open directory. | `src/frontend/lib/repo-map/sidebar-lib.ts:36-45` |
+
+**`$`** · `src/frontend/lib/repo-map/dom.ts:4-6` · function · ×4 files · ×37 uses
+
+```ts
+export function $(selector: string, root: ParentNode = document): HTMLElement
+```
+
+Only for elements that are sure to exist: a missing one is not reported.
+
+**`escapeHtml`** · `src/frontend/lib/repo-map/nodes.ts:53-55` · function · ×4 files · ×31 uses
+
+```ts
+export function escapeHtml(value: string): string
+```
+
+Safe as HTML text and as a quoted attribute value.
+
+**`insertHtml`** · `src/frontend/lib/repo-map/dom.ts:9-12` · function · ×4 files · ×19 uses
+
+```ts
+export function insertHtml(element: HTMLElement, html: string): void
+```
+
+The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before.
+
+**`ROOT_ID`** · `src/frontend/lib/repo-map/nodes.ts:6` · constant · ×3 files · ×5 uses
+
+```ts
+export const ROOT_ID
+```
+
+**`STATE_LABELS`** · `src/frontend/lib/repo-map/nodes.ts:37-42` · constant · ×3 files · ×4 uses
+
+```ts
+export const STATE_LABELS: Readonly<Record<FileState, string>>
+```
+
+**`directoryId`** · `src/frontend/lib/repo-map/nodes.ts:8-10` · function · ×3 files · ×10 uses
+
+```ts
+export function directoryId(directoryPath: string): string
+```
+
+**`STATE_ORDER`** · `src/frontend/lib/repo-map/nodes.ts:28` · constant · ×2 files · ×4 uses
+
+```ts
+export const STATE_ORDER: readonly FileState[]
+```
+
+What needs attention first.
 
 **`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×2 files · ×3 uses
 
@@ -195,6 +269,14 @@ class PostgresProjectRenamer
 
 Renames projects of one user.
 
+**`PreparedEntry`** · `src/frontend/lib/repo-map/palette-lib.ts:31-41` · interface · ×1 files · ×3 uses
+
+```ts
+export interface PreparedEntry
+```
+
+An entry with what every query compares, so that it is computed once.
+
 **`ProjectStore`** · `src/lib/content/project_store.py:91-451` · class · ×1 files · ×1 uses
 
 ```python
@@ -202,6 +284,18 @@ class ProjectStore
 ```
 
 Reads and changes one user's projects. A change made while another device writes is applied to what that device stored.
+
+**`STATE_COLORS`** · `src/frontend/lib/repo-map/nodes.ts:30-35` · constant · ×1 files · ×1 uses
+
+```ts
+export const STATE_COLORS: Readonly<Record<FileState, string>>
+```
+
+**`SearchResult`** · `src/frontend/lib/repo-map/palette-lib.ts:20-28` · interface · ×1 files · ×1 uses
+
+```ts
+export interface SearchResult
+```
 
 **`StandInScope`** · `src/lib/previews/preview_plans.py:94-121` · class · ×1 files · ×1 uses
 
@@ -236,6 +330,18 @@ class ThreadOwners
 
 The threads one user owns.
 
+**`TreeEntry`** · `src/frontend/lib/repo-map/sidebar-lib.ts:5-11` · interface · ×1 files · ×1 uses
+
+```ts
+export interface TreeEntry
+```
+
+**`TreeRow`** · `src/frontend/lib/repo-map/sidebar-lib.ts:13-17` · interface · ×1 files · ×5 uses
+
+```ts
+export interface TreeRow
+```
+
 **`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×1 files · ×4 uses
 
 ```python
@@ -249,6 +355,22 @@ The user, and the device they act from, that database access is limited to.
 ```python
 WORKBENCH
 ```
+
+**`ancestorIds`** · `src/frontend/lib/repo-map/nodes.ts:21-25` · function · ×1 files · ×2 uses
+
+```ts
+export function ancestorIds(id: string): string[]
+```
+
+The directories above `id`, outermost first; [] for the root.
+
+**`buildTree`** · `src/frontend/lib/repo-map/sidebar-lib.ts:20-33` · function · ×1 files · ×1 uses
+
+```ts
+export function buildTree(graph: MapGraph): TreeEntry
+```
+
+Answers the root; throws for a graph without one or with a node whose directory is missing.
 
 **`bun_program`** · `src/lib/previews/preview_plans.py:226-231` · function · ×1 files · ×1 uses
 
@@ -312,6 +434,36 @@ def machine_settings() -> MachineSettings
 
 Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`.
 
+**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:172-1107` · function · ×1 files · ×1 uses
+
+```ts
+export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = () => region, hasFitKey = false }: CanvasOptions = {}): () => void
+```
+
+Draws the map into `region`, which needs a position. Returns what removes it again.
+
+**`parentId`** · `src/frontend/lib/repo-map/nodes.ts:13-18` · function · ×1 files · ×1 uses
+
+```ts
+export function parentId(id: string): string | null
+```
+
+The id of the directory directly holding `id` (a node id or a path); null for the root.
+
+**`prepareSearch`** · `src/frontend/lib/repo-map/palette-lib.ts:67-69` · function · ×1 files · ×2 uses
+
+```ts
+export function prepareSearch(entries: readonly SearchEntry[]): PreparedEntry[]
+```
+
+**`rankEntries`** · `src/frontend/lib/repo-map/palette-lib.ts:72-82` · function · ×1 files · ×1 uses
+
+```ts
+export function rankEntries(prepared: readonly PreparedEntry[], query: string, limit = Number.POSITIVE_INFINITY): SearchResult[]
+```
+
+Best first; none for a query without words.
+
 **`remove_fed_data`** · `src/lib/previews/preview_plans.py:176-184` · function · ×1 files · ×1 uses
 
 ```python
@@ -327,6 +479,14 @@ def resolve_user(pool: ConnectionPool, login: str, device_id: UUID | None) -> UU
 ```
 
 The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`.
+
+**`resultRowHtml`** · `src/frontend/lib/repo-map/palette-lib.ts:243-257` · function · ×1 files · ×1 uses
+
+```ts
+export function resultRowHtml(result: SearchResult, state: FileState | null, rowIndex: number, rowId: string): string
+```
+
+`state` is null for an id the graph does not hold.
 
 **`stored_findings`** · `src/lib/threads/workspace_reviews.py:268-275` · function · ×1 files · ×1 uses
 
@@ -353,3 +513,11 @@ def user_pi_agent_dir() -> Path
 ```
 
 The user's own agent folder, also for a process that an agent session started.
+
+**`visibleRows`** · `src/frontend/lib/repo-map/sidebar-lib.ts:36-45` · function · ×1 files · ×1 uses
+
+```ts
+export function visibleRows(root: TreeEntry, openIds: ReadonlySet<string>): TreeRow[]
+```
+
+The root, then depth-first the children of every open directory.

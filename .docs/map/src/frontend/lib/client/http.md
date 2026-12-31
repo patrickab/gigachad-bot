@@ -46,8 +46,8 @@ Chat replies and text recognition come back as event streams from a POST request
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×27 | ×37 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
 | [`apiClient`](http/request.ts.md#interface-apiClient) | constant | ×27 | ×241 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
-| [`ApiError`](http/request.ts.md#interface-ApiError) | class | ×26 | ×36 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
 | [`dataOf`](http/request.ts.md#interface-dataOf) | function | ×24 | ×222 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
 | [`fetchBytes`](http/bytes.ts.md#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`, absolute (also `blob:` and `data:`) or a backend path from `/api` on. Rejects with `ApiError`… | `src/frontend/lib/client/http/bytes.ts:6-8` |
 | [`fileForm`](http/request.ts.md#interface-fileForm) | function | ×6 | ×6 | The multipart body of an upload, the file under `file`. | `src/frontend/lib/client/http/request.ts:205-211` |
@@ -63,7 +63,16 @@ Chat replies and text recognition come back as event streams from a POST request
 | [`decodeChatStreamEvent`](http/streaming.ts.md#interface-decodeChatStreamEvent) | function | ×1 | ×1 | Null for an event name this app does not know, as a newer backend may send. Throws on malformed JSON. | `src/frontend/lib/client/http/streaming.ts:18-37` |
 | [`deviceHeaders`](http/deviceId.ts.md#interface-deviceHeaders) | function | ×1 | ×1 |  | `src/frontend/lib/client/http/deviceId.ts:15-18` |
 | [`request`](http/request.ts.md#interface-request) | function | ×1 | ×1 | The JSON answer of the backend route at `path`, which starts below `/api`. | `src/frontend/lib/client/http/request.ts:182-184` |
+| [`sendUntyped`](http/request.ts.md#interface-sendUntyped) | function | ×1 | ×1 | Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path. | `src/frontend/lib/client/http/request.ts:172-177` |
 | [`settleRunningToolCalls`](http/streaming.ts.md#interface-settleRunningToolCalls) | function | ×1 | ×1 | Ends the tool calls of `msg` that still run as failed with `reason`, in place. | `src/frontend/lib/client/http/streaming.ts:62-80` |
+
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:13-18` · class · ×27 files · ×37 uses
+
+```ts
+export class ApiError extends Error
+```
+
+A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them.
 
 **`apiClient`** · `src/frontend/lib/client/http/request.ts:138` · constant · ×27 files · ×241 uses
 
@@ -72,14 +81,6 @@ export const apiClient
 ```
 
 The HTTP client typed by the backend's schema; read results through `dataOf`.
-
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:13-18` · class · ×26 files · ×36 uses
-
-```ts
-export class ApiError extends Error
-```
-
-A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them.
 
 **`dataOf`** · `src/frontend/lib/client/http/request.ts:149-151` · function · ×24 files · ×222 uses
 
@@ -192,6 +193,14 @@ export async function request<T>(path: string, options: ApiInit = {}): Promise<T
 ```
 
 The JSON answer of the backend route at `path`, which starts below `/api`.
+
+**`sendUntyped`** · `src/frontend/lib/client/http/request.ts:172-177` · function · ×1 files · ×1 uses
+
+```ts
+export function sendUntyped<T>(url: string, init: ApiInit, parseAs: ParseAs): Promise<ApiResult<T>>
+```
+
+Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path.
 
 **`settleRunningToolCalls`** · `src/frontend/lib/client/http/streaming.ts:62-80` · function · ×1 files · ×1 uses
 

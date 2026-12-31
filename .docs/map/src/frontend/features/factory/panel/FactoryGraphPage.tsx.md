@@ -33,7 +33,7 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](../../pi/factory/ThreadItemPage.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](../../pi/factory/FactoryCompanion.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../pi/session-page/SessionLog.tsx.md)
 
 ## Interfaces

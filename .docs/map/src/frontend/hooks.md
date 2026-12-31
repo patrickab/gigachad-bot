@@ -132,6 +132,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 - [`src/frontend/features/pi/`](features/pi.md)
 - [`src/frontend/features/pi/factory/`](features/pi/factory.md)
 - [`src/frontend/features/pi/findings/`](features/pi/findings.md)
+- [`src/frontend/features/pi/repo-map/`](features/pi/repo-map.md)
 - [`src/frontend/features/pi/session-page/`](features/pi/session-page.md)
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/schedules/`](features/schedules.md)
@@ -148,18 +149,18 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×43 | ×73 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useEventListener`](hooks/useEventListener.ts.md#interface-useEventListener) | function | ×40 | ×75 | Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element… | `src/frontend/hooks/useEventListener.ts:9` |
-| [`useStore`](hooks/useStore.ts.md#interface-useStore) | function | ×40 | ×67 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 | [`useEscapeLayer`](hooks/useEscapeLayer.ts.md#interface-useEscapeLayer) | function | ×39 | ×41 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×33 | ×37 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 | [`useAsyncAction`](hooks/useAsyncAction.ts.md#interface-useAsyncAction) | function | ×32 | ×39 | `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the… | `src/frontend/hooks/useAsyncAction.ts:8-32` |
-| [`useLoaded`](hooks/useLoaded.ts.md#interface-useLoaded) | function | ×32 | ×36 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
+| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×22 | ×34 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
 | [`useNowMs`](hooks/useNowMs.ts.md#interface-useNowMs) | function | ×21 | ×24 | Current time in ms, renewed every `intervalMs` while `active`. | `src/frontend/hooks/useNowMs.ts:7-15` |
-| [`useResourceOnMount`](hooks/useResource.ts.md#interface-useResourceOnMount) | function | ×21 | ×33 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
 | [`useElementSize`](hooks/useElementSize.ts.md#interface-useElementSize) | function | ×14 | ×15 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-30` |
 | [`usePolling`](hooks/usePolling.ts.md#interface-usePolling) | function | ×14 | ×16 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
 | [`useResetOnChange`](hooks/useResetOnChange.ts.md#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes. | `src/frontend/hooks/useResetOnChange.ts:7-13` |
 | [`useQuietResource`](hooks/useResource.ts.md#interface-useQuietResource) | function | ×12 | ×17 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
-| [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×10 | ×12 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
+| [`useThemeName`](hooks/useThemeName.ts.md#interface-useThemeName) | function | ×12 | ×14 |  | `src/frontend/hooks/useThemeName.ts:13-15` |
 | [`useLoadWhile`](hooks/useLoadWhile.ts.md#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:13-26` |
 | [`useResource`](hooks/useResource.ts.md#interface-useResource) | function | ×8 | ×8 | `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:47-49` |
 | [`useFactoryRead`](hooks/useFactoryRead.ts.md#interface-useFactoryRead) | function | ×6 | ×8 | The answer of a view's declared read (null reads nothing), kept current while the page, the app tab and the view itself… | `src/frontend/hooks/useFactoryRead.ts:25-43` |
@@ -188,6 +189,7 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useIsHydrated`](hooks/useIsHydrated.ts.md#interface-useIsHydrated) | function | ×3 | ×3 | False while hydrating: a portal rendered then makes React discard the prerendered page and draw it anew. | `src/frontend/hooks/useIsHydrated.ts:9-11` |
 | [`useIsMounted`](hooks/useIsMounted.ts.md#interface-useIsMounted) | function | ×3 | ×3 |  | `src/frontend/hooks/useIsMounted.ts:4-11` |
 | [`useLatestRequest`](hooks/useLatestRequest.ts.md#interface-useLatestRequest) | function | ×3 | ×5 | `run` hands a request's answer or failure to its callbacks unless a later `run` or `cancel` overtook it. | `src/frontend/hooks/useLatestRequest.ts:11-32` |
+| [`useQuietResourceState`](hooks/useResource.ts.md#interface-useQuietResourceState) | function | ×3 | ×3 | `resource`'s value, undefined until loaded, by a quiet read, and why that read failed. Loads while `enabled` and still… | `src/frontend/hooks/useResource.ts:52-56` |
 | [`useResourceState`](hooks/useResource.ts.md#interface-useResourceState) | function | ×3 | ×3 | `resource`'s value, undefined until loaded, and why its startup read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:40-44` |
 | [`useStoredString`](hooks/useStoredString.ts.md#interface-useStoredString) | function | ×3 | ×4 | The value is null when missing or `key` is null, and is kept in sync across components and tabs. Setting null removes… | `src/frontend/hooks/useStoredString.ts:27-33` |
 | [`useViewportReframe`](hooks/useViewportReframe.ts.md#interface-useViewportReframe) | function | ×3 | ×3 | Rewrites the camera on a resize of the frame in `ref` and on a change of `hostScale`. | `src/frontend/hooks/useViewportReframe.ts:22-56` |
@@ -212,7 +214,6 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useIsBackendDown`](hooks/useConnectionState.ts.md#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down: a stream has dropped and a request goes unanswered too. Nothing is polled while… | `src/frontend/hooks/useConnectionState.ts:15-40` |
 | [`useLiveSelection`](hooks/useSelectionAction.ts.md#interface-useLiveSelection) | function | ×1 | ×1 | The selection as `read` answers it while it is being made, null as soon as `read` rejects it. | `src/frontend/hooks/useSelectionAction.ts:29-35` |
 | [`useQuietResourceFamilyState`](hooks/useResource.ts.md#interface-useQuietResourceFamilyState) | function | ×1 | ×1 | Like `useResourceFamily`, loading by a quiet read. `errors` says by key why a member without a value could not be read. | `src/frontend/hooks/useResource.ts:140-147` |
-| [`useQuietResourceState`](hooks/useResource.ts.md#interface-useQuietResourceState) | function | ×1 | ×1 | `resource`'s value, undefined until loaded, by a quiet read, and why that read failed. Loads while `enabled` and still… | `src/frontend/hooks/useResource.ts:52-56` |
 | [`useRefusedOutgoing`](hooks/useOutgoing.ts.md#interface-useRefusedOutgoing) | function | ×1 | ×2 | Gives `outgoing` back when the chat it waits for `hasFailed` to open. | `src/frontend/hooks/useOutgoing.ts:24-26` |
 | [`useReleasedSelection`](hooks/useSelectionAction.ts.md#interface-useReleasedSelection) | function | ×1 | ×1 | The selection once the pointer or key that made it is released. It stays when `read` rejects a later one, and goes when… | `src/frontend/hooks/useSelectionAction.ts:38-53` |
 | [`useResourceFamily`](hooks/useResource.ts.md#interface-useResourceFamily) | function | ×1 | ×1 | Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while one… | `src/frontend/hooks/useResource.ts:133-137` |
@@ -222,6 +223,14 @@ Many hooks stand alone, and others build on them: repeating reads on `usePolling
 | [`useWheelGestures`](hooks/useWheelGestures.ts.md#interface-useWheelGestures) | function | ×1 | ×1 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:34-78` |
 | [`writeStoredString`](hooks/useStoredString.ts.md#interface-writeStoredString) | function | ×1 | ×1 | Null removes the key. Readers in this tab see the change. | `src/frontend/hooks/useStoredString.ts:20-24` |
 
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×43 files · ×73 uses
+
+```ts
+export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
+```
+
+`select` must return a primitive or a reference the value holds, never a new object.
+
 **`useEventListener`** · `src/frontend/hooks/useEventListener.ts:9` · function · ×40 files · ×75 uses
 
 ```ts
@@ -230,14 +239,6 @@ export function useEventListener<K extends keyof WindowEventMap>(target: "window
 
 Listen to `type` on the target while `active`, always calling the latest `handler`. A ref target means the element mounted when listening starts.
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×40 files · ×67 uses
-
-```ts
-export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
-```
-
-`select` must return a primitive or a reference the value holds, never a new object.
-
 **`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×39 files · ×41 uses
 
 ```ts
@@ -245,6 +246,14 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 ```
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
+
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×33 files · ×37 uses
+
+```ts
+export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): LoadedValue<T>
+```
+
+What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable.
 
 **`useAsyncAction`** · `src/frontend/hooks/useAsyncAction.ts:8-32` · function · ×32 files · ×39 uses
 
@@ -259,13 +268,13 @@ export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Prom
 
 `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments.
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×32 files · ×36 uses
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:64-83` · function · ×22 files · ×34 uses
 
 ```ts
-export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): LoadedValue<T>
+export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
 ```
 
-What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable.
+`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
 
 **`useNowMs`** · `src/frontend/hooks/useNowMs.ts:7-15` · function · ×21 files · ×24 uses
 
@@ -274,14 +283,6 @@ export function useNowMs(intervalMs = 60_000, active = true): number
 ```
 
 Current time in ms, renewed every `intervalMs` while `active`.
-
-**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:64-83` · function · ×21 files · ×33 uses
-
-```ts
-export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
-```
-
-`resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
 
 **`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-30` · function · ×14 files · ×15 uses
 
@@ -319,7 +320,7 @@ export function useQuietResource<T>(resource: Resource<T>, enabled = true): T | 
 
 The value of `useQuietResourceState`.
 
-**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:13-15` · function · ×10 files · ×12 uses
+**`useThemeName`** · `src/frontend/hooks/useThemeName.ts:13-15` · function · ×12 files · ×14 uses
 
 ```ts
 export function useThemeName(): ThemeName
@@ -571,6 +572,14 @@ export function useLatestRequest()
 
 `run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not.
 
+**`useQuietResourceState`** · `src/frontend/hooks/useResource.ts:52-56` · function · ×3 files · ×3 uses
+
+```ts
+export function useQuietResourceState<T>(resource: Resource<T>, enabled = true): { value: T | undefined; error: string | null }
+```
+
+`resource`'s value, undefined until loaded, by a quiet read, and why that read failed. Loads while `enabled` and still unloaded.
+
 **`useResourceState`** · `src/frontend/hooks/useResource.ts:40-44` · function · ×3 files · ×3 uses
 
 ```ts
@@ -773,14 +782,6 @@ export function useQuietResourceFamilyState<T>(
 ```
 
 Like `useResourceFamily`, loading by a quiet read. `errors` says by key why a member without a value could not be read.
-
-**`useQuietResourceState`** · `src/frontend/hooks/useResource.ts:52-56` · function · ×1 files · ×1 uses
-
-```ts
-export function useQuietResourceState<T>(resource: Resource<T>, enabled = true): { value: T | undefined; error: string | null }
-```
-
-`resource`'s value, undefined until loaded, by a quiet read, and why that read failed. Loads while `enabled` and still unloaded.
 
 **`useRefusedOutgoing`** · `src/frontend/hooks/useOutgoing.ts:24-26` · function · ×1 files · ×2 uses
 

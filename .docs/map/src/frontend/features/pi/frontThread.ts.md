@@ -34,24 +34,27 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](factory/FactoryCompanion.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](factory/snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](findings/FindingsOverview.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](projectThread.ts.md)
-- [`src/frontend/features/pi/session-page/snapSessionLog.tsx`](session-page/snapSessionLog.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoDocs.tsx`](repo-map/RepoDocs.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoMapSidebar.tsx`](repo-map/RepoMapSidebar.tsx.md)
+- [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](repo-map/snapRepoMapView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`frontThread`](#interface-frontThread) | constant | ×5 | ×14 |  | `src/frontend/features/pi/frontThread.ts:26` |
+| [`frontThread`](#interface-frontThread) | constant | ×8 | ×17 |  | `src/frontend/features/pi/frontThread.ts:26` |
 | [`FrontThread`](#interface-FrontThread) | interface | ×2 | ×4 |  | `src/frontend/features/pi/frontThread.ts:11-24` |
 | [`PublishFrontThread`](#interface-PublishFrontThread) | function | ×1 | ×2 | Publishes its thread while the tab around it is active. Render inside the tab's file panel; `insert` must be stable. | `src/frontend/features/pi/frontThread.ts:29-46` |
 
 <a id="interface-frontThread"></a>
 
-**`frontThread`** · `src/frontend/features/pi/frontThread.ts:26` · constant · ×5 files · ×14 uses
+**`frontThread`** · `src/frontend/features/pi/frontThread.ts:26` · constant · ×8 files · ×17 uses
 
 ```ts
 export const frontThread

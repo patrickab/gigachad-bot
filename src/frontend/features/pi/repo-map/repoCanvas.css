@@ -1,0 +1,58 @@
+/* The app's look of the explorer's canvas (lib/repo-map/canvas.ts), which brings its own elements and classes.
+   The canvas reads these variables as text: registered as colors they reach it computed, without var() or color-mix(). */
+@property --graph-bg { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --node-label { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --cluster-fill { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --imports-edge { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --selected-ring { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
+.repo-canvas {
+  position: relative;
+  --graph-bg: var(--paper);
+  --node-label: var(--ink-muted);
+  --cluster-fill: color-mix(in oklab, var(--ink) 4%, transparent);
+  --imports-edge: color-mix(in oklab, var(--ink-muted) 24%, transparent);
+  --selected-ring: var(--ink);
+  --canvas-selection-imports: oklch(74% 0.13 230);
+  --canvas-selection-importers: oklch(72% 0.17 330);
+  color: var(--ink-subtle);
+  font-size: 11px;
+}
+.light .repo-canvas {
+  --canvas-selection-imports: oklch(52% 0.15 245);
+  --canvas-selection-importers: oklch(52% 0.2 335);
+}
+.repo-canvas .canvas-surface { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.repo-canvas .canvas-surface.is-pointing { cursor: pointer; }
+.repo-canvas .canvas-surface.is-dragging { cursor: grabbing; }
+
+.repo-canvas .canvas-controls { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 10px; }
+.repo-canvas .canvas-focus { display: flex; align-items: center; gap: 4px; }
+.repo-canvas button { transition: color 150ms; }
+.repo-canvas button:hover:not(:disabled) { color: var(--ink); }
+.repo-canvas button:disabled { opacity: 0.4; }
+.repo-canvas .canvas-controls button[aria-pressed="true"] { color: var(--ink); }
+.repo-canvas .canvas-focus-step { width: 16px; }
+.repo-canvas .canvas-focus-hops { min-width: 36px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Over the drawing they need a ground of their own */
+.repo-canvas :is(.canvas-controls, .canvas-overlay) { padding: 4px 10px; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-panel); }
+
+/* The legend opens over the word at its corner */
+.repo-canvas .canvas-hint { display: none; }
+.repo-canvas .canvas-overlay { position: absolute; left: 0; bottom: 0; }
+.repo-canvas .canvas-overlay::before { content: "Legend"; }
+.repo-canvas .canvas-legend {
+  position: absolute; left: 0; bottom: 100%; display: flex; gap: 20px; width: max-content; padding: 10px 12px;
+  border-radius: 8px; background: var(--surface-elevated); box-shadow: var(--shadow-lg);
+  opacity: 0; visibility: hidden; transition: opacity 150ms, visibility 150ms;
+}
+.repo-canvas .canvas-overlay:is(:hover, :focus-within) .canvas-legend { opacity: 1; visibility: visible; }
+.repo-canvas .canvas-legend-row { display: flex; flex-direction: column; gap: 6px; }
+.repo-canvas .canvas-legend-item { display: flex; align-items: center; gap: 7px; }
+.repo-canvas .canvas-legend-item[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
+.repo-canvas .canvas-swatch, .repo-canvas .canvas-shape { width: 8px; height: 8px; border-radius: 50%; background: var(--state-color, var(--ink-subtle)); }
+.repo-canvas .canvas-shape.directory { background: none; border: 1.5px solid var(--ink-subtle); }
+.repo-canvas .canvas-edge-line { width: 16px; border-top: 2px solid var(--ink-subtle); }
+.repo-canvas .canvas-edge-line.selection-imports { border-color: var(--canvas-selection-imports); }
+.repo-canvas .canvas-edge-line.selection-importers { border-color: var(--canvas-selection-importers); }

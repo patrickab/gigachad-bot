@@ -1,62 +1,12 @@
 /**
- * Helpers several modules of the viewer share: node ids, state colours, escaping, error messages, the URL fragment,
+ * Helpers several modules of the viewer share: error messages, the URL fragment,
  * the start page's entries and the parse error notice.
  * Adapted from OpenWiki's src/visualize/client-lib.ts (MIT; licence text in vendor/LICENSE.openwiki.txt).
  */
-import type { FileState, KnownRepository } from "../index.ts";
-import { ROOT_DIRECTORY } from "../paths.ts";
+import type { FileState } from "../notes/types.ts";
+import type { KnownRepository } from "../types.ts";
 import type { MapGraph } from "./types.ts";
-
-export const ROOT_ID = "/";
-
-export function directoryId(directoryPath: string): string {
-  return directoryPath === ROOT_DIRECTORY ? ROOT_ID : `${directoryPath}/`;
-}
-
-/** The id of the directory directly holding `id` (a node id or a path); null for the root. */
-export function parentId(id: string): string | null {
-  if (id === ROOT_ID) return null;
-  const path = id.endsWith("/") ? id.slice(0, -1) : id;
-  const lastSlash = path.lastIndexOf("/");
-  return lastSlash < 0 ? ROOT_ID : path.slice(0, lastSlash + 1);
-}
-
-/** The directories above `id`, outermost first; [] for the root. */
-export function ancestorIds(id: string): string[] {
-  const ancestors: string[] = [];
-  for (let ancestor = parentId(id); ancestor !== null; ancestor = parentId(ancestor)) ancestors.unshift(ancestor);
-  return ancestors;
-}
-
-/** What needs attention first. */
-export const STATE_ORDER: readonly FileState[] = ["stale", "check", "unexplored", "current"];
-
-export const STATE_COLORS: Readonly<Record<FileState, string>> = {
-  stale: "#E5534B",
-  check: "#E0A63E",
-  unexplored: "#8A94A6",
-  current: "#4CB782",
-};
-
-export const STATE_LABELS: Readonly<Record<FileState, string>> = {
-  stale: "Stale",
-  check: "Check",
-  unexplored: "Unexplored",
-  current: "Current",
-};
-
-const HTML_ESCAPES: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-/** Safe as HTML text and as a quoted attribute value. */
-export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
-}
+import { ROOT_ID, STATE_LABELS, STATE_ORDER, escapeHtml } from "frontend/repo-map/nodes";
 
 export function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

@@ -29,6 +29,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/components/content/MarkdownBlock.tsx`](../../../components/content/MarkdownBlock.tsx.md)
 - [`src/frontend/components/content/markdown/BlockLayer.tsx`](../../../components/content/markdown/BlockLayer.tsx.md)
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../../../components/content/markdown/MarkdownRenderer.tsx.md)
 - [`src/frontend/components/content/markdown/components.tsx`](../../../components/content/markdown/components.tsx.md)
@@ -57,7 +58,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`fenceCode`](fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×7 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
-| [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
+| [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×4 | ×4 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`handleListKey`](listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`CodeBlockProps`](CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`PREVIEW_HEAD_CHARS`](previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
@@ -91,7 +92,7 @@ Defined in [`src/frontend/packages/chat-ui/src/fenceCode.ts`](fenceCode.ts.md#in
 
 <a id="interface-CodeBlock"></a>
 
-**`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:2` · re-export · ×3 files · ×3 uses
+**`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:2` · re-export · ×4 files · ×4 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](CodeBlock.tsx.md#interface-CodeBlock)
 

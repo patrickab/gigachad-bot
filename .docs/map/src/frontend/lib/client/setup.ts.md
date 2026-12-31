@@ -48,7 +48,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`getApiBase`](#interface-getApiBase) | function | ×6 | ×16 |  | `src/frontend/lib/client/setup.ts:51-53` |
+| [`getApiBase`](#interface-getApiBase) | function | ×6 | ×15 |  | `src/frontend/lib/client/setup.ts:51-53` |
 | [`configureClient`](#interface-configureClient) | function | ×5 | ×6 |  | `src/frontend/lib/client/setup.ts:41-43` |
 | [`onForeground`](#interface-onForeground) | function | ×5 | ×5 | `listener` on every return to the foreground; a no-op stop when the platform reports none. | `src/frontend/lib/client/setup.ts:80-82` |
 | [`clientPlatform`](#interface-clientPlatform) | function | ×4 | ×5 |  | `src/frontend/lib/client/setup.ts:45-49` |
@@ -63,7 +63,7 @@ Facts:
 
 <a id="interface-getApiBase"></a>
 
-**`getApiBase`** · `src/frontend/lib/client/setup.ts:51-53` · function · ×6 files · ×16 uses
+**`getApiBase`** · `src/frontend/lib/client/setup.ts:51-53` · function · ×6 files · ×15 uses
 
 ```ts
 export function getApiBase(): string

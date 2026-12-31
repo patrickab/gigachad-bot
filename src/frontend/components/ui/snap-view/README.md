@@ -31,14 +31,14 @@ openSnapView(plotView, { path, projectSlug })
 | Region | Holds | Opened with |
 |---|---|---|
 | Navigator (left sidebar) | the mode's list | `enterMode`, `toggleMode` |
-| Stage (middle, over the chat) | one large view, a `CenterCard` like a session's diff: it slides in and back, its content stays until it is gone | `showStage` |
+| Stage (middle, over the chat) | one large view, a `CenterCard` like a session's diff: it slides in and back, its content stays until it is gone. A kind with `isCanvas` is no card: it is the background of the middle, without a bar, and runs on beneath the sidebars (`canvasFrame`) | `showStage` |
 | Inspector (side panel) | details of what was picked | `showContent` |
 
-- `scope` decides where its button is: `app` in the sidebar's head (memory, zettelkasten), `project` in the project's strip (factory, findings), `settings` in the settings menu (scheduled tasks)
+- `scope` decides where its button is: `app` in the sidebar's head (memory, zettelkasten), `project` in the project's strip (factory, findings), `settings` in the settings menu (scheduled tasks), `composer` has none: the repo name in a session's composer opens it (repo map)
 - One way out: `leaveMode` closes the list and all views opened from it (`OpenView.mode`) and puts the sidebar back. A view taken out as a window stays
-- Each tab has its own mode; the sidebar follows the tab in front
+- Each tab has its own mode, with its own pages of it: two tabs may show the same one. The sidebar follows the tab in front
 - A project's mode shows that project (`repo` of its view), or the session in front while it belongs to it. The view keeps its `repo` as a window and in a tab
-- `ModeKeys` is the keyboard: Alt+`altKey` toggles, arrows walk the list, Escape closes the stage, then the mode, then what the tab shows (`stepOutOfTab`: a workbench goes back to its chat, then closes). Its Escape is heard last, after menus, windows and a running turn
+- `ModeKeys` is the keyboard: Alt+`altKey` toggles, arrows walk the list, Escape closes the pages beside a stage, the stage, then the mode, then what the tab shows (`stepOutOfTab`: a workbench goes back to its chat, then closes). Its Escape is heard last, after menus, windows and a running turn
 
 - Its button opens it in the sidebar, is lit while the tool is open anywhere, and closes it. The head itself never changes
 - One tool takes the place of another, which closes and later opens again at its `path`. Any other view in the sidebar, e.g. a canvas, is covered and returns once the tool leaves

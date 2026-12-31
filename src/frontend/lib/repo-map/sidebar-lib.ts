@@ -1,6 +1,6 @@
 /** The file tree of a graph and the rows it shows for a set of open directories. */
-import { ROOT_ID, ancestorIds, parentId } from "../client-lib.ts";
-import type { MapGraph, MapNode } from "../types.ts";
+import { ROOT_ID, parentId } from "./nodes";
+import type { MapGraph, MapNode } from "./types";
 
 export interface TreeEntry {
   node: MapNode;

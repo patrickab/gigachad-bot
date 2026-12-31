@@ -33,7 +33,6 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/factory/ChangelogView.tsx`](../features/factory/ChangelogView.tsx.md)
-- [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../features/factory/panel/FactoryDocs.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../features/factory/panel/WaveAnalytics.tsx.md)
 - [`src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`](../features/factory/panel/setup/FactorySetupForm.tsx.md)
 - [`src/frontend/features/latex/present/PresenterView.tsx`](../features/latex/present/PresenterView.tsx.md)
@@ -46,9 +45,11 @@ Facts:
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
-- [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/ThreadPlot.tsx`](../features/pi/ThreadPlot.tsx.md)
 - [`src/frontend/features/pi/WorktreeNote.tsx`](../features/pi/WorktreeNote.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoDocs.tsx`](../features/pi/repo-map/RepoDocs.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoMapSidebar.tsx`](../features/pi/repo-map/RepoMapSidebar.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoNodePage.tsx`](../features/pi/repo-map/RepoNodePage.tsx.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](../features/pi/useSkillCommands.ts.md)
 - [`src/frontend/features/sharing/useSharedResource.ts`](../features/sharing/useSharedResource.ts.md)
 - [`src/frontend/features/store/piPackages.tsx`](../features/store/piPackages.tsx.md)
@@ -61,11 +62,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoaded`](#interface-useLoaded) | function | ×32 | ×36 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
+| [`useLoaded`](#interface-useLoaded) | function | ×33 | ×37 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 
 <a id="interface-useLoaded"></a>
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×32 files · ×36 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×33 files · ×37 uses
 
 ```ts
 export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): LoadedValue<T>

@@ -46,7 +46,6 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/visualize/client.ts`](../client.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client/canvas.ts`](canvas.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/palette.ts`](palette.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/shell.ts`](shell.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/sidebar.ts`](sidebar.ts.md)
@@ -56,35 +55,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ExplorerApp`](#interface-ExplorerApp) | interface | ×6 | ×11 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:41-54` |
-| [`ExplorerEvent`](#interface-ExplorerEvent) | type | ×5 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:29-39` |
-| [`createExplorerApp`](#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:100-224` |
-| [`ExplorerState`](#interface-ExplorerState) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:15-27` |
-| [`SelectionSource`](#interface-SelectionSource) | type | ×0 | ×0 | Who changed the selection; the canvas moves its camera for every source but "canvas". | `packages/memory-store/ts/repo_map/visualize/client/app.ts:11` |
-| [`StoreChange`](#interface-StoreChange) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:56-61` |
-| [`Theme`](#interface-Theme) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:13` |
-| [`Transition`](#interface-Transition) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:63-66` |
-| [`transition`](#interface-transition) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:68-83` |
+| [`ExplorerApp`](#interface-ExplorerApp) | interface | ×5 | ×9 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:26-39` |
+| [`createExplorerApp`](#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:85-212` |
+| [`ExplorerState`](#interface-ExplorerState) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:12-24` |
+| [`StoreChange`](#interface-StoreChange) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:41-46` |
+| [`Theme`](#interface-Theme) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:10` |
+| [`Transition`](#interface-Transition) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:48-51` |
+| [`transition`](#interface-transition) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:53-68` |
 
 <a id="interface-ExplorerApp"></a>
 
-**`ExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:41-54` · interface · ×6 files · ×11 uses
+**`ExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:26-39` · interface · ×5 files · ×9 uses
 
 ```ts
 export interface ExplorerApp
 ```
 
-<a id="interface-ExplorerEvent"></a>
-
-**`ExplorerEvent`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:29-39` · type · ×5 files · ×5 uses
-
-```ts
-export type ExplorerEvent
-```
-
 <a id="interface-createExplorerApp"></a>
 
-**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:100-224` · function · ×1 files · ×1 uses
+**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:85-212` · function · ×1 files · ×1 uses
 
 ```ts
 export function createExplorerApp(): ExplorerApp
@@ -92,25 +81,15 @@ export function createExplorerApp(): ExplorerApp
 
 <a id="interface-ExplorerState"></a>
 
-**`ExplorerState`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:15-27` · interface · ×0 files · ×0 uses
+**`ExplorerState`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:12-24` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ExplorerState
 ```
 
-<a id="interface-SelectionSource"></a>
-
-**`SelectionSource`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:11` · type · ×0 files · ×0 uses
-
-```ts
-export type SelectionSource
-```
-
-Who changed the selection; the canvas moves its camera for every source but "canvas".
-
 <a id="interface-StoreChange"></a>
 
-**`StoreChange`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:56-61` · type · ×0 files · ×0 uses
+**`StoreChange`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:41-46` · type · ×0 files · ×0 uses
 
 ```ts
 export type StoreChange
@@ -118,7 +97,7 @@ export type StoreChange
 
 <a id="interface-Theme"></a>
 
-**`Theme`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:13` · type · ×0 files · ×0 uses
+**`Theme`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:10` · type · ×0 files · ×0 uses
 
 ```ts
 export type Theme
@@ -126,7 +105,7 @@ export type Theme
 
 <a id="interface-Transition"></a>
 
-**`Transition`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:63-66` · interface · ×0 files · ×0 uses
+**`Transition`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:48-51` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Transition
@@ -134,7 +113,7 @@ export interface Transition
 
 <a id="interface-transition"></a>
 
-**`transition`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:68-83` · function · ×0 files · ×0 uses
+**`transition`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:53-68` · function · ×0 files · ×0 uses
 
 ```ts
 export function transition(state: ExplorerState, change: StoreChange): Transition

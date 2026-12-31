@@ -637,7 +637,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
   - Directories before files, each by name in code units; only rows of open directories exist, so thousands of files stay fluid
   - A selection from anywhere opens its ancestors, marks its row and scrolls it into view; a reload keeps open directories and scroll position
   - Keys while the tree has focus: Up/Down/Home/End move, Right/Left open/close, Enter selects; keys with a modifier are left alone
-- Canvas: own Canvas2D renderer (`ts/visualize/client/canvas.ts`, pure logic in `canvas-lib.ts`)
+- Canvas: own Canvas2D renderer (`src/frontend/lib/repo-map/canvas.ts`, pure logic in `canvas-lib.ts`), shared with gigachad's frontend, as are the file tree and the search
   - Stable layout: nested circle packing, a file sized by its bytes, a directory enclosing its children; positions depend only on the set of nodes and their sizes, never on input order or time
   - A reload with the same nodes and edges keeps layout and camera and takes the new states; a file whose size alone changed keeps its old radius until the topology changes
   - Semantic zoom: a directory opens into its children once its circle is drawn at least 170 px in radius; a folded directory is a labelled cluster standing for everything below it
@@ -686,7 +686,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 - The palette (Ctrl+K or the sidebar's trigger, while a repository is shown) ranks the repository's nodes per keystroke over path, summary and page text (`/api/search-index`); at most 50 results; Up/Down move, Enter selects, Esc or a click outside closes
 - The search index loads at the first opening per repository and again at the first opening after a graph change; until it arrived, or when it failed, paths and summaries alone are ranked and the status line says so
 - Index entry per node: id, summary, and the page's text beyond path and summary: a file's note description, entry line, list lines and interface names and descriptions; a directory's overview text
-- Ranking (`ts/visualize/client/palette-lib.ts`):
+- Ranking (`src/frontend/lib/repo-map/palette-lib.ts`):
   - The query splits at whitespace, case-folded; every word must match somewhere
   - A word's class is its best match: node name, rest of the path, summary, page text, in this order
   - Path matching skips `/ . _ -`, so `visualizeclient` finds `visualize/client`
@@ -782,7 +782,7 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 
 ### Explorer service
 
-`deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/gigachad-bot` on `127.0.0.1:4350` and restarts it on failure and after a reboot. The server has no login and never binds a non-loopback address. On a gigachad host it gets no Tailscale Serve route: gigachad's Docs view shows it to logins with host access.
+`deploy/repo-map-explorer.service` is a systemd user unit that serves the explorer of the checkout `~/git/gigachad-bot` on `127.0.0.1:4350` and restarts it on failure and after a reboot. The server has no login and never binds a non-loopback address. On a gigachad host it gets no Tailscale Serve route: gigachad's repo map shows its data to logins with host access.
 
 - The unit runs `deploy/run-repo-map-explorer.sh --no-open --host 127.0.0.1 --port 4350`, which starts `cli.ts` with bun directly (an installed `repo-map` wrapper may add a `--host` of its own) and adds `--allow-host <tailnet host>`
 - The tailnet host, resolved at each start:

@@ -18,13 +18,11 @@ Provides:
 
 ## Imports
 
-- [`src/frontend/components/ui/Library.tsx`](../../../components/ui/Library.tsx.md)
 - [`src/frontend/components/ui/snap-view/content.ts`](../../../components/ui/snap-view/content.ts.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](../../../components/ui/snap-view/defineSnapView.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../../../components/ui/snap-view/openViews.ts.md)
-- [`src/frontend/features/pi/frontThread.ts`](../frontThread.ts.md)
+- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](../factory/FactoryCompanion.tsx.md)
 - [`src/frontend/features/pi/session-page/SessionLog.tsx`](SessionLog.tsx.md)
-- [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 
 ## Imported by
@@ -38,13 +36,13 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`showSessionWork`](#interface-showSessionWork) | function | ×2 | ×4 | Show the work of the session in front beside its chat; other tabs keep theirs. | `src/frontend/features/pi/session-page/snapSessionLog.tsx:49-53` |
-| [`sessionWorkView`](#interface-sessionWorkView) | constant | ×1 | ×3 | The factory's companion: follows the session in front, so its `path` is "". | `src/frontend/features/pi/session-page/snapSessionLog.tsx:37-44` |
-| [`showSessionLog`](#interface-showSessionLog) | constant | ×1 | ×1 |  | `src/frontend/features/pi/session-page/snapSessionLog.tsx:46` |
+| [`showSessionWork`](#interface-showSessionWork) | function | ×2 | ×4 | Show the work of the session in front beside its chat; other tabs keep theirs. | `src/frontend/features/pi/session-page/snapSessionLog.tsx:45-49` |
+| [`sessionWorkView`](#interface-sessionWorkView) | constant | ×1 | ×2 | The factory's companion: follows the session in front, so its `path` is "". | `src/frontend/features/pi/session-page/snapSessionLog.tsx:33-40` |
+| [`showSessionLog`](#interface-showSessionLog) | constant | ×1 | ×1 |  | `src/frontend/features/pi/session-page/snapSessionLog.tsx:42` |
 
 <a id="interface-showSessionWork"></a>
 
-**`showSessionWork`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:49-53` · function · ×2 files · ×4 uses
+**`showSessionWork`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:45-49` · function · ×2 files · ×4 uses
 
 ```tsx
 export function showSessionWork()
@@ -54,7 +52,7 @@ Show the work of the session in front beside its chat; other tabs keep theirs.
 
 <a id="interface-sessionWorkView"></a>
 
-**`sessionWorkView`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:37-44` · constant · ×1 files · ×3 uses
+**`sessionWorkView`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:33-40` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const sessionWorkView
@@ -64,7 +62,7 @@ The factory's companion: follows the session in front, so its `path` is "".
 
 <a id="interface-showSessionLog"></a>
 
-**`showSessionLog`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:46` · constant · ×1 files · ×1 uses
+**`showSessionLog`** · `src/frontend/features/pi/session-page/snapSessionLog.tsx:42` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const showSessionLog

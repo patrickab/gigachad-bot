@@ -311,6 +311,7 @@ svg {
   --sidebar-space: 0px;
 }
 .sidebar {
+  z-index: 1;
   width: var(--sidebar-width);
   flex: 0 0 auto;
   margin-right: var(--gap);
@@ -338,15 +339,15 @@ svg {
   flex: 1 1 0;
   min-width: 0;
   position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-card);
-  background-color: var(--graph-bg);
+  /* The drawing runs on over the whole page, beneath the top bar and the panels */
+  z-index: 0;
 }
 .wiki-frame {
   flex: 0 0 auto;
   width: max(var(--min-wiki-width), min(var(--wiki-width), 100% - var(--sidebar-space) - var(--gap) - var(--min-canvas-width)));
   margin-left: var(--gap);
   position: relative;
+  z-index: 1;
   display: flex;
   border-radius: var(--radius-card);
   background: var(--panel);

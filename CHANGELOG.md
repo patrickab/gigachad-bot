@@ -2,6 +2,25 @@
 
 # 2026-12-31
 
+## feat(ui): repo map and plan graph open inside the app's own layout
+
+*Interactive session*
+
+- Click the repository's name in a session's composer to open its **repo map** inside the app: file tree and search on the left, the graph as an endless canvas in the middle, the clicked file's or folder's page on the right
+- The same view switches to the repository's **docs** and to the texts **agents** read from the map
+- The page beside the factory's list now switches between **Work, Graph and Analytics**
+- **File trees** in the project sidebar, the diff and the docs have guide lines and denser rows, like the repo map's tree
+- **Escape** goes back one view at a time
+
+<details><summary>What changed</summary>
+
+- The map's canvas, tree and search live in `src/frontend/lib/repo-map/`; the standalone explorer imports them from there
+- The backend exposes `ETag` to other origins, so an unchanged graph is not sent again
+- Full views and side pages stay in the tab that opened them
+- The standalone repo-map page also draws its graph as an endless canvas; the app no longer links to it
+
+</details>
+
 ## feat(canvas): add diagrams in a hand-drawn and a clean look
 
 *Interactive session*

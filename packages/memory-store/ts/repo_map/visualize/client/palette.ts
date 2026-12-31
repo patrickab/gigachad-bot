@@ -1,10 +1,10 @@
 /** The search palette: an overlay on Ctrl+K that ranks the shown repository's nodes as the user types and selects the chosen one. */
 import { errorMessage } from "../client-lib.ts";
-import type { MapGraph, SearchEntry, SearchIndex } from "../types.ts";
-import type { ExplorerApp, ExplorerEvent } from "./app.ts";
+import type { ExplorerEvent, MapGraph, SearchEntry, SearchIndex } from "../types.ts";
+import type { ExplorerApp } from "./app.ts";
 import { fetchDocument, staticDocument } from "./data.ts";
-import { $, insertHtml } from "./dom.ts";
-import { type PreparedEntry, type SearchResult, prepareSearch, rankEntries, resultRowHtml } from "./palette-lib.ts";
+import { $, insertHtml } from "frontend/repo-map/dom";
+import { type PreparedEntry, type SearchResult, prepareSearch, rankEntries, resultRowHtml } from "frontend/repo-map/palette-lib";
 
 const RESULT_LIMIT = 50;
 const ROW_ID_PREFIX = "palette-row-";

@@ -37,9 +37,9 @@ Facts:
 - [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](../client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/app.ts`](app.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/data.ts`](data.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client/dom.ts`](dom.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client/palette-lib.ts`](palette-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/types.ts`](../types.ts.md)
+- [`src/frontend/lib/repo-map/dom.ts`](../../../../../../src/frontend/lib/repo-map/dom.ts.md)
+- [`src/frontend/lib/repo-map/palette-lib.ts`](../../../../../../src/frontend/lib/repo-map/palette-lib.ts.md)
 
 ## Imported by
 

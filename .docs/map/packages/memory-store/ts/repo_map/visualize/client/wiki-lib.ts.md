@@ -35,8 +35,8 @@ Facts:
 - [`packages/memory-store/ts/repo_map/index.ts`](../../index.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/render.ts`](../../notes/render.ts.md)
 - [`packages/memory-store/ts/repo_map/paths.ts`](../../paths.ts.md)
-- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](../client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/types.ts`](../types.ts.md)
+- [`src/frontend/lib/repo-map/nodes.ts`](../../../../../../src/frontend/lib/repo-map/nodes.ts.md)
 
 ## Imported by
 

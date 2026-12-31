@@ -60,6 +60,27 @@
   opacity: 0.6;
 }
 
+/* A continued line starts beside the numbers, not below them */
+.gc-code-wrapped pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.gc-code-wrapped .line {
+  display: inline-block;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 1lh;
+  padding-left: calc(var(--gc-code-gutter, 2ch) + 1.25rem);
+  vertical-align: top;
+}
+
+.gc-code-wrapped .line::before {
+  position: absolute;
+  left: 0;
+}
+
 /* The one variable serves both themes: its values are the host's syntax roles */
 .gc-code .shiki,
 .gc-code .shiki span {

@@ -87,12 +87,12 @@ A host view assembles a card for one question and its answer and keeps the open 
 | [`fenceCode`](src/fenceCode.ts.md#interface-fenceCode) | function | ×6 | ×7 |  | `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` |
 | [`fenceCode`](src/fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×7 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
 | [`useActionFeedback`](src/useActionFeedback.ts.md#interface-useActionFeedback) | function | ×5 | ×5 | Runs an action and reports its outcome for a moment once it has settled; a rejection counts as failed. | `src/frontend/packages/chat-ui/src/useActionFeedback.ts:15-28` |
+| [`CodeBlock`](src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×4 | ×4 | Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:26-59` |
+| [`CodeBlock`](src/CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×4 | ×4 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`COPY_ICONS`](src/useActionFeedback.ts.md#interface-COPY_ICONS) | constant | ×3 | ×3 |  | `src/frontend/packages/chat-ui/src/useActionFeedback.ts:12` |
-| [`CodeBlock`](src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×3 | ×3 | Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:24-56` |
-| [`CodeBlock`](src/CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`handleListKey`](src/listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`handleListKey`](src/listEditing.ts.md#interface-handleListKey) | function | ×3 | ×3 | Applies Enter, Tab and Shift+Tab inside a list of a markdown textarea. Answers whether it took the key. | `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` |
-| [`CodeBlockProps`](src/CodeBlock.tsx.md#interface-CodeBlockProps) | interface | ×2 | ×2 |  | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-17` |
+| [`CodeBlockProps`](src/CodeBlock.tsx.md#interface-CodeBlockProps) | interface | ×2 | ×2 |  | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-19` |
 | [`CodeBlockProps`](src/CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`PREVIEW_HEAD_CHARS`](src/previewHead.ts.md#interface-PREVIEW_HEAD_CHARS) | constant | ×2 | ×2 | A few times what the preview shows, so that it can still scroll. | `src/frontend/packages/chat-ui/src/previewHead.ts:5` |
@@ -164,23 +164,23 @@ export function useActionFeedback(): { outcome: ActionOutcome; run: (action: () 
 
 Runs an action and reports its outcome for a moment once it has settled; a rejection counts as failed.
 
+**`CodeBlock`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:26-59` · function · ×4 files · ×4 uses
+
+```tsx
+export function CodeBlock({ codeString, language, plain = false, wraps = false, theme }: ThemedCodeBlockProps)
+```
+
+Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`.
+
+**`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:2` · re-export · ×4 files · ×4 uses
+
+Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](src/CodeBlock.tsx.md#interface-CodeBlock)
+
 **`COPY_ICONS`** · `src/frontend/packages/chat-ui/src/useActionFeedback.ts:12` · constant · ×3 files · ×3 uses
 
 ```ts
 export const COPY_ICONS
 ```
-
-**`CodeBlock`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:24-56` · function · ×3 files · ×3 uses
-
-```tsx
-export function CodeBlock({ codeString, language, plain = false, theme }: ThemedCodeBlockProps)
-```
-
-Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`.
-
-**`CodeBlock`** · `src/frontend/packages/chat-ui/src/index.ts:2` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/packages/chat-ui/src/CodeBlock.tsx`](src/CodeBlock.tsx.md#interface-CodeBlock)
 
 **`handleListKey`** · `src/frontend/packages/chat-ui/src/index.ts:3` · re-export · ×3 files · ×3 uses
 
@@ -194,7 +194,7 @@ export function handleListKey(event: KeyboardEvent<HTMLTextAreaElement>): boolea
 
 Applies Enter, Tab and Shift+Tab inside a list of a markdown textarea. Answers whether it took the key.
 
-**`CodeBlockProps`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-17` · interface · ×2 files · ×2 uses
+**`CodeBlockProps`** · `src/frontend/packages/chat-ui/src/CodeBlock.tsx:12-19` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface CodeBlockProps

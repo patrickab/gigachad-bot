@@ -39,6 +39,7 @@ Facts:
 - [`src/frontend/lib/client/api/pi.ts`](pi.ts.md)
 - [`src/frontend/lib/client/api/plugins.ts`](plugins.ts.md)
 - [`src/frontend/lib/client/api/projects.ts`](projects.ts.md)
+- [`src/frontend/lib/client/api/repoMap.ts`](repoMap.ts.md)
 - [`src/frontend/lib/client/api/schedules.ts`](schedules.ts.md)
 - [`src/frontend/lib/client/api/shareLinks.ts`](shareLinks.ts.md)
 - [`src/frontend/lib/client/api/system.ts`](system.ts.md)

@@ -36,6 +36,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`HtmlFrame.tsx`](content/HtmlFrame.tsx.md)             | Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs. |
 | [`LaTeXMarkdown.tsx`](content/LaTeXMarkdown.tsx.md)     | The app's markdown component: every surface renders markdown through it, loading the real renderer on first use. |
 | [`LazyPdfViewer.tsx`](content/LazyPdfViewer.tsx.md)     | Loads the PDF viewer and the PDF page preview on demand, in the browser only. |
+| [`MarkdownBlock.tsx`](content/MarkdownBlock.tsx.md)     | Markdown shown as its source, in the code block of the chat. |
 | [`MissingFile.tsx`](content/MissingFile.tsx.md)         | The shared "File missing" placeholder, with image and video elements that fall back to it. |
 | [`PdfViewer.tsx`](content/PdfViewer.tsx.md)             | The scrolling PDF viewer: zoom, page tracking, jump to a spot, and flash-free replacement by a rebuilt PDF. |
 | [`PlotDraft.tsx`](content/PlotDraft.tsx.md)             | Small image of a plot draft as the model saw it; a click opens it in full in a new tab. |
@@ -86,6 +87,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/pi/findings/`](../features/pi/findings.md)
+- [`src/frontend/features/pi/repo-map/`](../features/pi/repo-map.md)
 - [`src/frontend/features/pi/session-page/`](../features/pi/session-page.md)
 - [`src/frontend/features/plugins/`](../features/plugins.md)
 - [`src/frontend/features/schedules/`](../features/schedules.md)
@@ -97,7 +99,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×46 | ×75 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
+| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×45 | ×74 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×16 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:8` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×9 | ×16 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:5-9` |
 | [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×8 | ×10 | Memoized: a canvas renders its plots anew on every frame of a pan or zoom | `src/frontend/components/content/PlotElement.tsx:106-258` |
@@ -121,6 +123,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`AskCard`](content/passages/PassageCards.tsx.md#interface-AskCard) | function | ×2 | ×2 | Asks and shows the answer in place; another question may follow, the card stays until it is closed. | `src/frontend/components/content/passages/PassageCards.tsx:59-97` |
 | [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer. `renderActions` adds controls under finished replies, not under failed ones;… | `src/frontend/components/content/AssistantChat.tsx:139-196` |
 | [`FileVideo`](content/MissingFile.tsx.md#interface-FileVideo) | function | ×2 | ×2 |  | `src/frontend/components/content/MissingFile.tsx:51-55` |
+| [`MarkdownBlock`](content/MarkdownBlock.tsx.md#interface-MarkdownBlock) | function | ×2 | ×2 | `onOpenLine` gets the 0-based number of a clicked line that `isLineOpenable` accepts. | `src/frontend/components/content/MarkdownBlock.tsx:18-39` |
 | [`PAGE_SIDE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×2 | ×2 | Px left and right of a fitted page. | `src/frontend/components/content/pdf/pdfLayout.ts:12` |
 | [`PDF_SCOPES`](content/pdf/pdfPassages.ts.md#interface-PDF_SCOPES) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfPassages.ts:21-30` |
 | [`PdfPageBox`](content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page `width`, and the space above the first page and below the last, in px. | `src/frontend/components/content/PdfViewer.tsx:24` |
@@ -172,7 +175,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`useIsVisualOutput`](content/VisualActions.tsx.md#interface-useIsVisualOutput) | constant | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:36` |
 | [`wholeWords`](content/passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:65-72` |
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×46 files · ×75 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×45 files · ×74 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -358,6 +361,18 @@ Message list and composer. `renderActions` adds controls under finished replies,
 ```tsx
 export function FileVideo({ src, name, missingClassName, ...props }: FileMediaProps & Omit<ComponentProps<"video">, "src" | "onError">)
 ```
+
+**`MarkdownBlock`** · `src/frontend/components/content/MarkdownBlock.tsx:18-39` · function · ×2 files · ×2 uses
+
+```tsx
+export function MarkdownBlock({ text, onOpenLine, isLineOpenable = () => false }: {
+  text: string
+  onOpenLine?: (line: number) => void
+  isLineOpenable?: (line: number) => boolean
+})
+```
+
+`onOpenLine` gets the 0-based number of a clicked line that `isLineOpenable` accepts.
 
 **`PAGE_SIDE_GAP`** · `src/frontend/components/content/pdf/pdfLayout.ts:12` · constant · ×2 files · ×2 uses
 

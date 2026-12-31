@@ -1,15 +1,7 @@
 import { expect, test } from "bun:test";
 import type { KnownRepository } from "../index.ts";
-import {
-  documentTitle,
-  escapeHtml,
-  fragmentOf,
-  parseErrorNotice,
-  parseFragment,
-  repositoryEntryHtml,
-  repositoryFragment,
-  summarizeGraph,
-} from "./client-lib.ts";
+import { documentTitle, fragmentOf, parseErrorNotice, parseFragment, repositoryEntryHtml, repositoryFragment, summarizeGraph } from "./client-lib.ts";
+import { escapeHtml } from "frontend/repo-map/nodes";
 import { baseGraph, directoryNode, fileNode, withNodes } from "./client/test-fixtures.ts";
 
 test("summarizeGraph counts file nodes per state and takes the overview line from the root directory node", () => {

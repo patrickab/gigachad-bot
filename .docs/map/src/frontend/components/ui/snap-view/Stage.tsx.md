@@ -9,6 +9,7 @@ The middle of a tab: a view opened on its stage slides over the chat, which stay
 ## Imports
 
 - [`src/frontend/components/ui/CenterCard.tsx`](../CenterCard.tsx.md)
+- [`src/frontend/components/ui/center.ts`](../center.ts.md)
 - [`src/frontend/components/ui/snap-view/SnapBar.tsx`](SnapBar.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](SnapContent.tsx.md)
 - [`src/frontend/components/ui/snap-view/defineSnapView.ts`](defineSnapView.ts.md)
@@ -26,11 +27,11 @@ The middle of a tab: a view opened on its stage slides over the chat, which stay
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Stage`](#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:29-45` |
+| [`Stage`](#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:33-50` |
 
 <a id="interface-Stage"></a>
 
-**`Stage`** · `src/frontend/components/ui/snap-view/Stage.tsx:29-45` · function · ×1 files · ×2 uses
+**`Stage`** · `src/frontend/components/ui/snap-view/Stage.tsx:33-50` · function · ×1 files · ×2 uses
 
 ```tsx
 export function Stage({ children }: { children: ReactNode })

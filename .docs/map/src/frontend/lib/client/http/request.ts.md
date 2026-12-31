@@ -65,6 +65,7 @@ Facts:
 - [`src/frontend/lib/client/api/pi.ts`](../api/pi.ts.md)
 - [`src/frontend/lib/client/api/plugins.ts`](../api/plugins.ts.md)
 - [`src/frontend/lib/client/api/projects.ts`](../api/projects.ts.md)
+- [`src/frontend/lib/client/api/repoMap.ts`](../api/repoMap.ts.md)
 - [`src/frontend/lib/client/api/schedules.ts`](../api/schedules.ts.md)
 - [`src/frontend/lib/client/api/shareLinks.ts`](../api/shareLinks.ts.md)
 - [`src/frontend/lib/client/api/system.ts`](../api/system.ts.md)
@@ -81,18 +82,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`ApiError`](#interface-ApiError) | class | ×27 | ×37 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
 | [`apiClient`](#interface-apiClient) | constant | ×27 | ×241 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
-| [`ApiError`](#interface-ApiError) | class | ×26 | ×36 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
 | [`dataOf`](#interface-dataOf) | function | ×25 | ×223 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
 | [`fileForm`](#interface-fileForm) | function | ×6 | ×6 | The multipart body of an upload, the file under `file`. | `src/frontend/lib/client/http/request.ts:205-211` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×4 | ×3 |  | `src/frontend/lib/client/http/request.ts:45-47` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×4 | ×3 | Send later requests over a fresh connection. Does nothing when `pool` was left already. | `src/frontend/lib/client/http/request.ts:50-52` |
 | [`relayedDataOf`](#interface-relayedDataOf) | function | ×3 | ×19 | `dataOf` for a relay to genai-host: a refusal rejects with ApiError carrying genai-host's message and code. | `src/frontend/lib/client/http/request.ts:159-165` |
 | [`post`](#interface-post) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/request.ts:200-202` |
+| [`sendUntyped`](#interface-sendUntyped) | function | ×2 | ×2 | Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path. | `src/frontend/lib/client/http/request.ts:172-177` |
 | [`sseStream`](#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the events of the answer. Reading them throws `ApiError` on a non-2xx. | `src/frontend/lib/client/http/request.ts:191-198` |
 | [`ApiInit`](#interface-ApiInit) | type | ×1 | ×1 | - `retryOffline` sends also a POST again while the backend is unreachable: only for one that is safe to repeat | `src/frontend/lib/client/http/request.ts:65` |
 | [`request`](#interface-request) | function | ×1 | ×1 | The JSON answer of the backend route at `path`, which starts below `/api`. | `src/frontend/lib/client/http/request.ts:182-184` |
-| [`sendUntyped`](#interface-sendUntyped) | function | ×1 | ×1 | Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path. | `src/frontend/lib/client/http/request.ts:172-177` |
+
+<a id="interface-ApiError"></a>
+
+**`ApiError`** · `src/frontend/lib/client/http/request.ts:13-18` · class · ×27 files · ×37 uses
+
+```ts
+export class ApiError extends Error
+```
+
+A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them.
 
 <a id="interface-apiClient"></a>
 
@@ -103,16 +114,6 @@ export const apiClient
 ```
 
 The HTTP client typed by the backend's schema; read results through `dataOf`.
-
-<a id="interface-ApiError"></a>
-
-**`ApiError`** · `src/frontend/lib/client/http/request.ts:13-18` · class · ×26 files · ×36 uses
-
-```ts
-export class ApiError extends Error
-```
-
-A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them.
 
 <a id="interface-dataOf"></a>
 
@@ -170,6 +171,16 @@ export async function relayedDataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
 export async function post<T>(path: string, body: unknown, options: Pick<ApiInit, "retryOffline" | "keepalive"> = {}): Promise<T>
 ```
 
+<a id="interface-sendUntyped"></a>
+
+**`sendUntyped`** · `src/frontend/lib/client/http/request.ts:172-177` · function · ×2 files · ×2 uses
+
+```ts
+export function sendUntyped<T>(url: string, init: ApiInit, parseAs: ParseAs): Promise<ApiResult<T>>
+```
+
+Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path.
+
 <a id="interface-sseStream"></a>
 
 **`sseStream`** · `src/frontend/lib/client/http/request.ts:191-198` · function · ×2 files · ×2 uses
@@ -200,13 +211,3 @@ export async function request<T>(path: string, options: ApiInit = {}): Promise<T
 ```
 
 The JSON answer of the backend route at `path`, which starts below `/api`.
-
-<a id="interface-sendUntyped"></a>
-
-**`sendUntyped`** · `src/frontend/lib/client/http/request.ts:172-177` · function · ×1 files · ×1 uses
-
-```ts
-export function sendUntyped<T>(url: string, init: ApiInit, parseAs: ParseAs): Promise<ApiResult<T>>
-```
-
-Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path.

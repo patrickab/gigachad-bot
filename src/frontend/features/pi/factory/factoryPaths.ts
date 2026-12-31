@@ -7,14 +7,11 @@ export interface FactoryItem {
   brainstormRef: BrainstormRef
   /** Null for a chat that was not started yet. */
   threadId: string | null
-  /** A record or node, or `ALL_PLANS`. */
+  /** A record or node. */
   itemId: string
   tab: DocumentTab
   view: DocumentView
 }
-
-/** The `itemId` of the graph of all plans. */
-export const ALL_PLANS = "all-plans"
 
 export const itemPath = ({ brainstormRef: { repo, store }, threadId }: Pick<FactoryItem, "brainstormRef" | "threadId">, { documentId, tab, view }: DocumentTarget): string =>
   JSON.stringify([repo, store, threadId, documentId, tab, ...(view === "work" ? [view] : [])])

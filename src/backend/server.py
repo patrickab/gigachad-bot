@@ -221,8 +221,9 @@ app.add_middleware(
     allow_origins=[*CORS_ORIGINS, *APP_ORIGINS],
     allow_methods=["*"],
     allow_headers=["*"],
-    # pdf.js loads a file by byte ranges only when it can read these from another origin
-    expose_headers=["Accept-Ranges", "Content-Range", request_records.TRACE_HEADER],
+    # From another origin the page reads only these: pdf.js needs the first two to load a file by byte ranges,
+    # the repo map's graph is polled by its `ETag` and would be sent whole every time without it
+    expose_headers=["Accept-Ranges", "Content-Range", "ETag", request_records.TRACE_HEADER],
     # Chrome lets a public page, such as the Vercel frontend, reach a private address only with this grant.
     # Beside the `*` default it would let any web page reach this backend, which has no login of its own
     allow_private_network="*" not in CORS_ORIGINS,

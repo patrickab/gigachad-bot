@@ -1,29 +1,23 @@
-// The agent docs page: what an agent of the chosen role loads of the repository's map, as a directory tree with token counts and
-// each part's text. Its third view is the repo map's own page in a frame.
+// What an agent of the chosen role loads of the repository's map: a directory tree with token counts, and the text of one part.
 "use client"
 
-import { useCallback, useState } from "react"
-import { ExternalLink } from "lucide-react"
+import { useState } from "react"
 import type { MapAgentView, MapViewPart, MapViewRole } from "agent-factory/answers"
-import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { MarkdownBlock } from "@/components/content/MarkdownBlock"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { PillTabs } from "@/components/ui/PillTabs"
 import {
-  ROOT_PLACEMENT, TREE_LABEL_TEXT, TREE_LINE_HEIGHT_PX, TREE_ROW, TreeChevron, TreeContinuingGuides, TreeLead, TreeMark, TreeMetaHeaders,
+  ROOT_PLACEMENT, TREE_LABEL_TEXT, TREE_LINE_HEIGHT_PX, TREE_ROW, TreeChevron, TreeLead, TreeMark, TreeMetaHeaders,
   TreeMetaValues, childPlacement, textStartPx, type Placement, type TreeMetaColumn,
 } from "@/components/ui/TreeGuides"
-import { useLoaded } from "@/hooks/useLoaded"
-import { repoMapExplorerUrl } from "@/lib/client"
+import { useQuietResourceState, useResourceOnMount } from "@/hooks/useResource"
 import { baseName } from "@/lib/paths"
-import { cn, errorMessage, formatCount, toggled } from "@/lib/utils"
-import { mapDirectoryTree, readMapAgentView, type MapDirectoryNode } from "./mapAgentView"
+import { cn, formatCount, toggled } from "@/lib/utils"
+import { mapAgentViewResource, mapDirectoryTree, type MapDirectoryNode } from "./mapAgentView"
 
-type DocsView = MapViewRole | "explorer"
-
-const VIEW_OPTIONS: readonly { value: DocsView; label: string }[] = [
+const ROLE_OPTIONS: readonly { value: MapViewRole; label: string }[] = [
   { value: "orchestrator", label: "Orchestrator" },
   { value: "coder", label: "Coder" },
-  { value: "explorer", label: "Explorer" },
 ]
 const KIND_LABELS: Record<MapViewPart["kind"], string> = { always: "always loaded", "on-demand": "on demand" }
 /** A directory's own view inside its folder row. */
@@ -34,18 +28,19 @@ const META_COLUMNS: readonly TreeMetaColumn<"kind" | "tokens">[] = [
 ]
 const ROOT_ID = "directory:"
 
-/** A folder with the tokens of all below it, or a part, which has a `kind` and `text`. */
+/** A folder with the tokens of all below it, or a part, which has a `kind`. */
 interface MapEntry {
   id: string
   label: string
   tokens: number
   kind?: MapViewPart["kind"]
-  text?: string
+  /** The name of the part. */
+  part?: string
   children: MapEntry[]
 }
 
 function partEntry(part: MapViewPart, label: string): MapEntry {
-  return { id: `part:${part.name}`, label, tokens: part.tokens, kind: part.kind, text: part.text, children: [] }
+  return { id: `part:${part.name}`, label, tokens: part.tokens, kind: part.kind, part: part.name, children: [] }
 }
 
 function directoryEntry(node: MapDirectoryNode): MapEntry {
@@ -61,30 +56,22 @@ function rootEntry(repo: string, root: MapDirectoryNode): MapEntry {
   return { id: ROOT_ID, label: `${baseName(repo)}/`, tokens: root.tokens, children }
 }
 
-function PartText({ placement, text }: { placement: Placement; text: string }) {
-  return (
-    <div className="relative">
-      <TreeContinuingGuides continues={childPlacement(placement, true).continues} />
-      <div className="py-1 pr-2 text-xs text-ink-muted" style={{ paddingLeft: textStartPx(placement.depth + 1) }}>
-        <LaTeXMarkdown content={text} compact />
-      </div>
-    </div>
-  )
-}
-
-function MapRows({ entry, placement, openIds, onToggle }: {
+function MapRows({ entry, placement, openIds, shownPart, onToggle, onOpenPart }: {
   entry: MapEntry
   placement: Placement
   openIds: ReadonlySet<string>
+  shownPart: string | null
   onToggle: (id: string) => void
+  onOpenPart: (name: string) => void
 }) {
   const isOpen = openIds.has(entry.id)
-  const isExpandable = entry.children.length > 0 || entry.text !== undefined
+  const isExpandable = entry.children.length > 0
+  const { part } = entry
   const hasChildrenShown = isOpen && entry.children.length > 0
   const metaTexts = { kind: entry.kind === undefined ? "" : KIND_LABELS[entry.kind], tokens: formatCount(entry.tokens) }
   return (
     <>
-      <button type="button" data-row="" aria-expanded={isExpandable ? isOpen : undefined} onClick={() => onToggle(entry.id)}
+      <button type="button" data-row="" aria-expanded={isExpandable ? isOpen : undefined} aria-current={part !== undefined && part === shownPart ? true : undefined} onClick={() => part === undefined ? onToggle(entry.id) : onOpenPart(part)}
         className={cn(TREE_ROW, "flex items-center")} style={{ height: TREE_LINE_HEIGHT_PX }}>
         <TreeLead placement={placement} hasChildrenShown={hasChildrenShown}
           mark={isExpandable && <TreeMark depth={placement.depth}><TreeChevron isOpen={isOpen} /></TreeMark>} />
@@ -93,74 +80,71 @@ function MapRows({ entry, placement, openIds, onToggle }: {
         </span>
         <TreeMetaValues columns={META_COLUMNS} texts={metaTexts} cell="meta" />
       </button>
-      {isOpen && entry.text !== undefined && <PartText placement={placement} text={entry.text} />}
       {hasChildrenShown && entry.children.map((child, index) => (
         <MapRows key={child.id} entry={child} placement={childPlacement(placement, index === entry.children.length - 1)}
-          openIds={openIds} onToggle={onToggle} />
+          openIds={openIds} shownPart={shownPart} onToggle={onToggle} onOpenPart={onOpenPart} />
       ))}
     </>
   )
 }
 
-function MapTree({ view }: { view: MapAgentView }) {
+interface PartSelection {
+  /** Name of the part shown beside the tree, null for none. */
+  shownPart: string | null
+  onOpenPart: (name: string) => void
+}
+
+function MapTree({ view, ...selection }: { view: MapAgentView } & PartSelection) {
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set([ROOT_ID]))
   const toggle = (id: string) => setOpenIds((ids) => toggled(ids, id))
   const root = rootEntry(view.repo, mapDirectoryTree(view.parts))
   return (
     <div role="group" aria-label="Map" className="flex min-w-0 flex-col px-1">
       <div className="flex justify-end"><TreeMetaHeaders columns={META_COLUMNS} cell="meta-header" /></div>
-      <MapRows entry={root} placement={ROOT_PLACEMENT} openIds={openIds} onToggle={toggle} />
+      <MapRows entry={root} placement={ROOT_PLACEMENT} openIds={openIds} onToggle={toggle} {...selection} />
     </div>
   )
 }
 
-function MapExplorer({ repository }: { repository: string }) {
-  return (
-    <iframe title="Repo map explorer" src={repoMapExplorerUrl(repository)} sandbox="allow-scripts allow-same-origin"
-      className="h-[calc(100dvh-9rem)] min-h-96 w-full rounded-lg border-0 bg-paper" />
-  )
-}
-
-function AgentMap({ view, error }: { view: MapAgentView | undefined; error: unknown }) {
-  if (error !== null) return <ErrorText className="px-2">The map could not be read: {errorMessage(error, "unknown error")}</ErrorText>
+function AgentMap({ view, error, ...selection }: { view: MapAgentView | undefined; error: string | null } & PartSelection) {
+  if (error !== null) return <ErrorText className="px-2">The map could not be read: {error}</ErrorText>
   if (view === undefined) return <p className="px-2 py-1 text-xs text-ink-faint">Loading the map…</p>
   return (
     <>
       {view.note !== undefined && <p className="px-2 py-1 text-xs text-ink-faint">{view.note}</p>}
-      <MapTree view={view} />
+      <MapTree view={view} {...selection} />
     </>
   )
 }
 
-export function FactoryDocs({ repo }: { repo: string }) {
-  const [shown, setShown] = useState<DocsView>("orchestrator")
+/** `onOpenPart` gets the role whose view holds the part. */
+export function FactoryDocs({ repo, shownPart, onOpenPart }: { repo: string; shownPart: string | null; onOpenPart: (role: MapViewRole, name: string) => void }) {
   const [role, setRole] = useState<MapViewRole>("orchestrator")
-  const readView = useCallback((viewRole: MapViewRole) => readMapAgentView(repo, viewRole), [repo])
-  const { value: view, error } = useLoaded(role, readView)
-  const isExplorer = shown === "explorer"
-  const repository = baseName(repo)
-  const choose = (next: DocsView) => {
-    setShown(next)
-    if (next !== "explorer") setRole(next)
-  }
+  const { value: view, error } = useResourceOnMount(mapAgentViewResource(repo, role))
   return (
     <div className="flex min-w-0 flex-col gap-2 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-1">
-        {isExplorer
-          ? (
-            <a href={repoMapExplorerUrl(repository)} target="_blank" rel="noreferrer"
-              className="flex items-center gap-1 text-xs text-ink-muted hover:text-ink">
-              Open in a new tab <ExternalLink className="h-3 w-3" />
-            </a>
-          )
-          : (
-            <p className="text-xs text-ink-muted">
-              {view ? `${formatCount(view.totalTokens)} tokens · ${formatCount(view.alwaysTokens)} always loaded` : "\u00a0"}
-            </p>
-          )}
-        <PillTabs options={VIEW_OPTIONS} value={shown} onChange={choose} />
+        <p className="text-xs text-ink-muted">
+          {view ? `${formatCount(view.totalTokens)} tokens · ${formatCount(view.alwaysTokens)} always loaded` : "\u00a0"}
+        </p>
+        <PillTabs options={ROLE_OPTIONS} value={role} onChange={setRole} />
       </div>
-      {isExplorer ? <MapExplorer repository={repository} /> : <AgentMap view={view} error={error} />}
+      <AgentMap view={view} error={error} shownPart={shownPart} onOpenPart={(name) => onOpenPart(role, name)} />
     </div>
+  )
+}
+
+/** The text of one part, as the agent reads it; `name` "" stands for the first. */
+export function FactoryDocPart({ repo, role, name }: { repo: string; role: MapViewRole; name: string }) {
+  const { value: view, error } = useQuietResourceState(mapAgentViewResource(repo, role))
+  const part = name === "" ? view?.parts[0] : view?.parts.find((candidate) => candidate.name === name)
+  return (
+    <article aria-label={name} className="min-h-0 flex-1 overflow-y-auto p-6 scrollbar-thin">
+      <div className="mx-auto max-w-3xl">
+        {error !== null && <ErrorText>The map could not be read: {error}</ErrorText>}
+        {error === null && !part && <p className="text-xs text-ink-faint">{view ? "The map no longer holds this part." : "Loading…"}</p>}
+        {part && <MarkdownBlock text={part.text} />}
+      </div>
+    </article>
   )
 }

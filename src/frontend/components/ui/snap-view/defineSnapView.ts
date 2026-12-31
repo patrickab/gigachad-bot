@@ -21,14 +21,16 @@ export interface SnapViewKind {
   tabItem?: (params: SnapParams) => WorkspaceItem
   /** False when `path` is no file, so moved and deleted files never match it. */
   showsFile?: boolean
+  /** An endless drawing: over the middle it is no card but the background itself, which runs on beneath the sidebars (`canvasFrame`). */
+  isCanvas?: boolean
   /** Makes the view a mode: it opens in the left sidebar and closes together with what was opened from it. */
   sidebarTool?: SidebarTool
 }
 
 export interface SidebarTool {
   order: number
-  /** Whose content it shows. The sidebar's head has a button for an app tool only, a project's strip for its own; settings opens the rest. */
-  scope: "app" | "project" | "settings"
+  /** Whose content it shows. The sidebar's head has a button for an app tool only, a project's strip for its own; settings and a session's composer open the rest. */
+  scope: "app" | "project" | "settings" | "composer"
   /** Opens it with Alt, from anywhere. */
   altKey?: string
   /** Size in px of the window it first gets when it is taken out of the sidebar. */

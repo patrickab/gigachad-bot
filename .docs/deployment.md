@@ -144,7 +144,7 @@ tailscale serve --bg --https=8447 --set-path=/api --accept-app-caps=gigachad.loc
 tailscale serve status
 ```
 
-- The repo map explorer has no login of its own, so it gets no route: open it in the app's Docs view, which needs host access.
+- The repo map explorer has no login of its own, so it gets no route: the app's repo map shows its data, which needs host access.
 - Permit port 8447 in the tailnet's ACLs to your own devices only: the development backend treats a request without a Tailscale login as the local user, with host access.
 - Grant your login [host access](gigachad-network.md#host-access).
 
@@ -154,7 +154,7 @@ tailscale serve status
 - UI: `"$PROD/redeploy.sh"` builds it on the first run, then `https://<tailnet-hostname>/` opens the app.
 - Network: the host shows as reachable in the other hosts' settings, "gigachad network", and in the composer's host button.
 - Development: `https://<tailnet-hostname>:8447` opens the app and its chats load.
-- Explorer: the app's Docs view shows the repo map.
+- Explorer: a click on the repository's name in a session's composer opens the repo map, and its Map view draws the graph.
 
 ## 1. Prepare the private host
 
@@ -303,7 +303,7 @@ OLLAMA_BASE_URL=http://127.0.0.1:11434
 - **Never bind FastAPI to a LAN, Tailnet or wildcard address.**
 - Starts after `gigachad-bot-genai-host.service`, reaching it via `GIGACHAD_GENAI_HOST_URL=http://127.0.0.1:8301`, set in its unit, **not** in `$ENV`: development's genai-host holds the default `127.0.0.1:8300`.
 - Starts the stateless LikeC4 service, points `C4_SERVICE_URL` at it, stops it on exit; a start first installs the bun workspace when `bun.lock` changed. If unavailable, architecture routes return 503, everything else works.
-- Serves the repo map's explorer (`repo-map-explorer.service`, `127.0.0.1:4350`, another address through `REPO_MAP_EXPLORER_URL`) in the factory's Docs view; only that view needs it.
+- Serves the repo map's explorer (`repo-map-explorer.service`, `127.0.0.1:4350`, another address through `REPO_MAP_EXPLORER_URL`) as the data of the app's repo map; only its Map view needs it.
 
 Units use `%h` and `GIGACHAD_ENV_FILE`, not `EnvironmentFile` (systemd must not parse credentials).
 

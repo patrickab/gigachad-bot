@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { SearchEntry } from "../types.ts";
-import { type SearchResult, prepareSearch, rankEntries, resultRowHtml } from "./palette-lib.ts";
+import { type SearchResult, prepareSearch, rankEntries, resultRowHtml } from "frontend/repo-map/palette-lib";
 
 function entry(id: string, summary: string | null = null, text = ""): SearchEntry {
   return { id, summary, text };

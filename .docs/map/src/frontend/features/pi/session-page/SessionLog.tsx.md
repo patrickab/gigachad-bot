@@ -65,18 +65,24 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](../factory/FactoryCompanion.tsx.md)
 - [`src/frontend/features/pi/session-page/snapSessionLog.tsx`](snapSessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionLog`](#interface-SessionLog) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/SessionLog.tsx:48-117` |
+| [`SessionLog`](#interface-SessionLog) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/SessionLog.tsx:48-122` |
 
 <a id="interface-SessionLog"></a>
 
-**`SessionLog`** · `src/frontend/features/pi/session-page/SessionLog.tsx:48-117` · function · ×0 files · ×0 uses
+**`SessionLog`** · `src/frontend/features/pi/session-page/SessionLog.tsx:48-122` · function · ×0 files · ×0 uses
 
 ```tsx
-export function SessionLog({ threadId, isShown }: { threadId: string; isShown: boolean })
+export function SessionLog({ threadId, isShown, viewSwitch: outerSwitch }: {
+  threadId: string
+  isShown: boolean
+  /** Leads to the views of the page around the log, in place of the log's own graph. */
+  viewSwitch?: ReactNode
+})
 ```

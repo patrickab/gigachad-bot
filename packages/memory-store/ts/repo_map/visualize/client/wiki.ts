@@ -1,9 +1,9 @@
 /** The page panel: shows the selected node's page, and until it has arrived what the graph tells of the node. */
 import { errorMessage } from "../client-lib.ts";
-import type { NodePage } from "../types.ts";
-import type { ExplorerApp, ExplorerEvent } from "./app.ts";
+import type { ExplorerEvent, NodePage } from "../types.ts";
+import type { ExplorerApp } from "./app.ts";
 import { fetchDocument, staticDocument } from "./data.ts";
-import { insertHtml } from "./dom.ts";
+import { insertHtml } from "frontend/repo-map/dom";
 import { EMPTY_PAGE_HTML, type PageContext, pageHtml, pendingPageHtml } from "./wiki-lib.ts";
 
 declare const marked: {

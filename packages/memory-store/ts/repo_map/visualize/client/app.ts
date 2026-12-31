@@ -4,11 +4,8 @@
  */
 import type { KnownRepository } from "../../index.ts";
 import { type FragmentTarget, documentTitle, errorMessage, fragmentOf, parseFragment } from "../client-lib.ts";
-import type { MapGraph, MapNode } from "../types.ts";
+import type { ExplorerEvent, MapGraph, MapNode, SelectionSource } from "../types.ts";
 import { loadRepositories, pollGraph, staticDocument } from "./data.ts";
-
-/** Who changed the selection; the canvas moves its camera for every source but "canvas". */
-export type SelectionSource = "canvas" | "tree" | "page" | "search" | "url";
 
 export type Theme = "dark" | "light";
 
@@ -26,25 +23,13 @@ export interface ExplorerState {
   loadError: string | null;
 }
 
-export type ExplorerEvent =
-  | { kind: "repositories" }
-  /** `state.graph` is null again and `state.selectedId` belongs to the new repository. */
-  | { kind: "repository" }
-  /** `isReload`: the map of a repository already shown changed. */
-  | { kind: "graph"; isReload: boolean }
-  /** Within the same repository; entering another one is only a `repository` event. */
-  | { kind: "selection"; source: SelectionSource }
-  | { kind: "theme" }
-  | { kind: "search" }
-  | { kind: "loadError" };
-
 export interface ExplorerApp {
   readonly state: Readonly<ExplorerState>;
   nodeById(id: string): MapNode | undefined;
   /** Null without selection, without graph or when the graph holds no such node. */
   selectedNode(): MapNode | null;
-  /** Listeners are called synchronously after the state changed, in subscription order. */
-  subscribe(listener: (event: ExplorerEvent) => void): void;
+  /** Listeners are called synchronously after the state changed, in subscription order. Returns what ends the subscription. */
+  subscribe(listener: (event: ExplorerEvent) => void): () => void;
   /** Null clears the selection. Adds a history entry unless `id` is already selected. */
   select(id: string | null, source: SelectionSource): void;
   /** Null shows the start view. Adds a history entry unless it is already shown without selection. */
@@ -204,6 +189,9 @@ export function createExplorerApp(): ExplorerApp {
     selectedNode: () => (state.selectedId === null ? null : (nodeById.get(state.selectedId) ?? null)),
     subscribe: (listener) => {
       listeners.push(listener);
+      return () => {
+        listeners.splice(listeners.indexOf(listener), 1);
+      };
     },
     select: (id, source) => {
       if (state.repository === null || id === state.selectedId) return;

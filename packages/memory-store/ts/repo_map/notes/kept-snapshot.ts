@@ -1,6 +1,6 @@
 /** Keeps the last snapshot of each repository in memory and reads it again only when something it was read from changed. */
 import { recordingFileReads, type FileReads } from "../file-reads.ts";
-import type { KnownRepository } from "../store.ts";
+import type { KnownRepository } from "../types.ts";
 import { readRepository } from "./snapshot.ts";
 import type { RepositorySnapshot } from "./types.ts";
 

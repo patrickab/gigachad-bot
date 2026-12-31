@@ -24,6 +24,7 @@ Provides:
 
 ## Imported by
 
+- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](factory/FactoryCompanion.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](findings/FindingsOverview.tsx.md)
 
@@ -31,11 +32,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useProjectThread`](#interface-useProjectThread) | function | ×2 | ×2 | `repo` is the project's checkout, null to follow the session in front. Null without a project and without a thread.… | `src/frontend/features/pi/projectThread.ts:14-31` |
+| [`useProjectThread`](#interface-useProjectThread) | function | ×3 | ×3 | `repo` is the project's checkout, null to follow the session in front. Null without a project and without a thread.… | `src/frontend/features/pi/projectThread.ts:14-31` |
 
 <a id="interface-useProjectThread"></a>
 
-**`useProjectThread`** · `src/frontend/features/pi/projectThread.ts:14-31` · function · ×2 files · ×2 uses
+**`useProjectThread`** · `src/frontend/features/pi/projectThread.ts:14-31` · function · ×3 files · ×3 uses
 
 ```ts
 export function useProjectThread(repo: string | null): FrontThread | null

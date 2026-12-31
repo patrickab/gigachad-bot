@@ -25,31 +25,44 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/content/MarkdownBlock.tsx`](../../../components/content/MarkdownBlock.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/PillTabs.tsx`](../../../components/ui/PillTabs.tsx.md)
 - [`src/frontend/components/ui/TreeGuides.tsx`](../../../components/ui/TreeGuides.tsx.md)
 - [`src/frontend/features/factory/panel/mapAgentView.ts`](mapAgentView.ts.md)
-- [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
-- [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../../hooks/useResource.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
-- [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../pi/factory/snapFactoryView.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoMapSidebar.tsx`](../../pi/repo-map/RepoMapSidebar.tsx.md)
+- [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](../../pi/repo-map/snapRepoMapView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryDocs`](#interface-FactoryDocs) | function | ×0 | ×0 |  | `src/frontend/features/factory/panel/FactoryDocs.tsx:135-166` |
+| [`FactoryDocs`](#interface-FactoryDocs) | function | ×1 | ×1 | `onOpenPart` gets the role whose view holds the part. | `src/frontend/features/factory/panel/FactoryDocs.tsx:121-135` |
+| [`FactoryDocPart`](#interface-FactoryDocPart) | function | ×0 | ×0 | The text of one part, as the agent reads it; `name` "" stands for the first. | `src/frontend/features/factory/panel/FactoryDocs.tsx:138-150` |
 
 <a id="interface-FactoryDocs"></a>
 
-**`FactoryDocs`** · `src/frontend/features/factory/panel/FactoryDocs.tsx:135-166` · function · ×0 files · ×0 uses
+**`FactoryDocs`** · `src/frontend/features/factory/panel/FactoryDocs.tsx:121-135` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FactoryDocs({ repo }: { repo: string })
+export function FactoryDocs({ repo, shownPart, onOpenPart }: { repo: string; shownPart: string | null; onOpenPart: (role: MapViewRole, name: string) => void })
 ```
+
+`onOpenPart` gets the role whose view holds the part.
+
+<a id="interface-FactoryDocPart"></a>
+
+**`FactoryDocPart`** · `src/frontend/features/factory/panel/FactoryDocs.tsx:138-150` · function · ×0 files · ×0 uses
+
+```tsx
+export function FactoryDocPart({ repo, role, name }: { repo: string; role: MapViewRole; name: string })
+```
+
+The text of one part, as the agent reads it; `name` "" stands for the first.

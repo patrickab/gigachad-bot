@@ -62,4 +62,180 @@ A page in `app/` gives an address its screen; before the first request the page 
 
 - [`deploy/`](../deploy.md)
 - [`packages/harness-bridge/src/`](../packages/harness-bridge/src.md)
+- [`packages/memory-store/ts/repo_map/notes/`](../packages/memory-store/ts/repo_map/notes.md)
+- [`packages/memory-store/ts/repo_map/visualize/`](../packages/memory-store/ts/repo_map/visualize.md)
 - [`src/c4/`](c4.md)
+
+## Imported by
+
+- [`packages/memory-store/ts/repo_map/visualize/`](../packages/memory-store/ts/repo_map/visualize.md)
+- [`packages/memory-store/ts/repo_map/visualize/client/`](../packages/memory-store/ts/repo_map/visualize/client.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`$`](frontend/lib/repo-map/dom.ts.md#interface-$) | function | ×4 | ×37 | Only for elements that are sure to exist: a missing one is not reported. | `src/frontend/lib/repo-map/dom.ts:4-6` |
+| [`escapeHtml`](frontend/lib/repo-map/nodes.ts.md#interface-escapeHtml) | function | ×4 | ×31 | Safe as HTML text and as a quoted attribute value. | `src/frontend/lib/repo-map/nodes.ts:53-55` |
+| [`insertHtml`](frontend/lib/repo-map/dom.ts.md#interface-insertHtml) | function | ×4 | ×19 | The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before. | `src/frontend/lib/repo-map/dom.ts:9-12` |
+| [`ROOT_ID`](frontend/lib/repo-map/nodes.ts.md#interface-ROOT_ID) | constant | ×3 | ×5 |  | `src/frontend/lib/repo-map/nodes.ts:6` |
+| [`STATE_LABELS`](frontend/lib/repo-map/nodes.ts.md#interface-STATE_LABELS) | constant | ×3 | ×4 |  | `src/frontend/lib/repo-map/nodes.ts:37-42` |
+| [`directoryId`](frontend/lib/repo-map/nodes.ts.md#interface-directoryId) | function | ×3 | ×10 |  | `src/frontend/lib/repo-map/nodes.ts:8-10` |
+| [`STATE_ORDER`](frontend/lib/repo-map/nodes.ts.md#interface-STATE_ORDER) | constant | ×2 | ×4 | What needs attention first. | `src/frontend/lib/repo-map/nodes.ts:28` |
+| [`PreparedEntry`](frontend/lib/repo-map/palette-lib.ts.md#interface-PreparedEntry) | interface | ×1 | ×3 | An entry with what every query compares, so that it is computed once. | `src/frontend/lib/repo-map/palette-lib.ts:31-41` |
+| [`STATE_COLORS`](frontend/lib/repo-map/nodes.ts.md#interface-STATE_COLORS) | constant | ×1 | ×1 |  | `src/frontend/lib/repo-map/nodes.ts:30-35` |
+| [`SearchResult`](frontend/lib/repo-map/palette-lib.ts.md#interface-SearchResult) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/palette-lib.ts:20-28` |
+| [`TreeEntry`](frontend/lib/repo-map/sidebar-lib.ts.md#interface-TreeEntry) | interface | ×1 | ×1 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:5-11` |
+| [`TreeRow`](frontend/lib/repo-map/sidebar-lib.ts.md#interface-TreeRow) | interface | ×1 | ×5 |  | `src/frontend/lib/repo-map/sidebar-lib.ts:13-17` |
+| [`ancestorIds`](frontend/lib/repo-map/nodes.ts.md#interface-ancestorIds) | function | ×1 | ×2 | The directories above `id`, outermost first; [] for the root. | `src/frontend/lib/repo-map/nodes.ts:21-25` |
+| [`buildTree`](frontend/lib/repo-map/sidebar-lib.ts.md#interface-buildTree) | function | ×1 | ×1 | Answers the root; throws for a graph without one or with a node whose directory is missing. | `src/frontend/lib/repo-map/sidebar-lib.ts:20-33` |
+| [`mountCanvas`](frontend/lib/repo-map/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 | Draws the map into `region`, which needs a position. Returns what removes it again. | `src/frontend/lib/repo-map/canvas.ts:172-1107` |
+| [`parentId`](frontend/lib/repo-map/nodes.ts.md#interface-parentId) | function | ×1 | ×1 | The id of the directory directly holding `id` (a node id or a path); null for the root. | `src/frontend/lib/repo-map/nodes.ts:13-18` |
+| [`prepareSearch`](frontend/lib/repo-map/palette-lib.ts.md#interface-prepareSearch) | function | ×1 | ×2 |  | `src/frontend/lib/repo-map/palette-lib.ts:67-69` |
+| [`rankEntries`](frontend/lib/repo-map/palette-lib.ts.md#interface-rankEntries) | function | ×1 | ×1 | Best first; none for a query without words. | `src/frontend/lib/repo-map/palette-lib.ts:72-82` |
+| [`resultRowHtml`](frontend/lib/repo-map/palette-lib.ts.md#interface-resultRowHtml) | function | ×1 | ×1 | `state` is null for an id the graph does not hold. | `src/frontend/lib/repo-map/palette-lib.ts:243-257` |
+| [`visibleRows`](frontend/lib/repo-map/sidebar-lib.ts.md#interface-visibleRows) | function | ×1 | ×1 | The root, then depth-first the children of every open directory. | `src/frontend/lib/repo-map/sidebar-lib.ts:36-45` |
+
+**`$`** · `src/frontend/lib/repo-map/dom.ts:4-6` · function · ×4 files · ×37 uses
+
+```ts
+export function $(selector: string, root: ParentNode = document): HTMLElement
+```
+
+Only for elements that are sure to exist: a missing one is not reported.
+
+**`escapeHtml`** · `src/frontend/lib/repo-map/nodes.ts:53-55` · function · ×4 files · ×31 uses
+
+```ts
+export function escapeHtml(value: string): string
+```
+
+Safe as HTML text and as a quoted attribute value.
+
+**`insertHtml`** · `src/frontend/lib/repo-map/dom.ts:9-12` · function · ×4 files · ×19 uses
+
+```ts
+export function insertHtml(element: HTMLElement, html: string): void
+```
+
+The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before.
+
+**`ROOT_ID`** · `src/frontend/lib/repo-map/nodes.ts:6` · constant · ×3 files · ×5 uses
+
+```ts
+export const ROOT_ID
+```
+
+**`STATE_LABELS`** · `src/frontend/lib/repo-map/nodes.ts:37-42` · constant · ×3 files · ×4 uses
+
+```ts
+export const STATE_LABELS: Readonly<Record<FileState, string>>
+```
+
+**`directoryId`** · `src/frontend/lib/repo-map/nodes.ts:8-10` · function · ×3 files · ×10 uses
+
+```ts
+export function directoryId(directoryPath: string): string
+```
+
+**`STATE_ORDER`** · `src/frontend/lib/repo-map/nodes.ts:28` · constant · ×2 files · ×4 uses
+
+```ts
+export const STATE_ORDER: readonly FileState[]
+```
+
+What needs attention first.
+
+**`PreparedEntry`** · `src/frontend/lib/repo-map/palette-lib.ts:31-41` · interface · ×1 files · ×3 uses
+
+```ts
+export interface PreparedEntry
+```
+
+An entry with what every query compares, so that it is computed once.
+
+**`STATE_COLORS`** · `src/frontend/lib/repo-map/nodes.ts:30-35` · constant · ×1 files · ×1 uses
+
+```ts
+export const STATE_COLORS: Readonly<Record<FileState, string>>
+```
+
+**`SearchResult`** · `src/frontend/lib/repo-map/palette-lib.ts:20-28` · interface · ×1 files · ×1 uses
+
+```ts
+export interface SearchResult
+```
+
+**`TreeEntry`** · `src/frontend/lib/repo-map/sidebar-lib.ts:5-11` · interface · ×1 files · ×1 uses
+
+```ts
+export interface TreeEntry
+```
+
+**`TreeRow`** · `src/frontend/lib/repo-map/sidebar-lib.ts:13-17` · interface · ×1 files · ×5 uses
+
+```ts
+export interface TreeRow
+```
+
+**`ancestorIds`** · `src/frontend/lib/repo-map/nodes.ts:21-25` · function · ×1 files · ×2 uses
+
+```ts
+export function ancestorIds(id: string): string[]
+```
+
+The directories above `id`, outermost first; [] for the root.
+
+**`buildTree`** · `src/frontend/lib/repo-map/sidebar-lib.ts:20-33` · function · ×1 files · ×1 uses
+
+```ts
+export function buildTree(graph: MapGraph): TreeEntry
+```
+
+Answers the root; throws for a graph without one or with a node whose directory is missing.
+
+**`mountCanvas`** · `src/frontend/lib/repo-map/canvas.ts:172-1107` · function · ×1 files · ×1 uses
+
+```ts
+export function mountCanvas(region: HTMLElement, app: CanvasHost, { frameOf = () => region, hasFitKey = false }: CanvasOptions = {}): () => void
+```
+
+Draws the map into `region`, which needs a position. Returns what removes it again.
+
+**`parentId`** · `src/frontend/lib/repo-map/nodes.ts:13-18` · function · ×1 files · ×1 uses
+
+```ts
+export function parentId(id: string): string | null
+```
+
+The id of the directory directly holding `id` (a node id or a path); null for the root.
+
+**`prepareSearch`** · `src/frontend/lib/repo-map/palette-lib.ts:67-69` · function · ×1 files · ×2 uses
+
+```ts
+export function prepareSearch(entries: readonly SearchEntry[]): PreparedEntry[]
+```
+
+**`rankEntries`** · `src/frontend/lib/repo-map/palette-lib.ts:72-82` · function · ×1 files · ×1 uses
+
+```ts
+export function rankEntries(prepared: readonly PreparedEntry[], query: string, limit = Number.POSITIVE_INFINITY): SearchResult[]
+```
+
+Best first; none for a query without words.
+
+**`resultRowHtml`** · `src/frontend/lib/repo-map/palette-lib.ts:243-257` · function · ×1 files · ×1 uses
+
+```ts
+export function resultRowHtml(result: SearchResult, state: FileState | null, rowIndex: number, rowId: string): string
+```
+
+`state` is null for an id the graph does not hold.
+
+**`visibleRows`** · `src/frontend/lib/repo-map/sidebar-lib.ts:36-45` · function · ×1 files · ×1 uses
+
+```ts
+export function visibleRows(root: TreeEntry, openIds: ReadonlySet<string>): TreeRow[]
+```
+
+The root, then depth-first the children of every open directory.

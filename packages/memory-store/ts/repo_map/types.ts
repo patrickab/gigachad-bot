@@ -114,3 +114,13 @@ export class RepoMapError extends Error {
     this.name = "RepoMapError";
   }
 }
+
+/** A repository whose checkout is recorded in a store. */
+export interface KnownRepository {
+  /** The store's name. */
+  name: string;
+  /** Absolute path of the primary checkout, as recorded. */
+  checkoutDir: string;
+  /** Whether `checkoutDir` still is the primary checkout of a git repository. */
+  isAvailable: boolean;
+}

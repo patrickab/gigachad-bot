@@ -11,7 +11,8 @@ import { createSnapshotKeeper } from "../notes/kept-snapshot.ts";
 import { contentHashOnDisk } from "../notes/read.ts";
 import { directoryMapViewOf, directoryStateOf, fullFileViewOf, interfacesOfFile } from "../views/views.ts";
 import { compareCodeUnits, parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
-import { directoryId, ROOT_ID, type RepositorySummary, summarizeGraph } from "./client-lib.ts";
+import { type RepositorySummary, summarizeGraph } from "./client-lib.ts";
+import { directoryId, ROOT_ID } from "frontend/repo-map/nodes";
 import type { DirectoryNode, DirectoryPage, FileNode, MapEdge, MapGraph, MapNode, NodePage, SearchIndex } from "./types.ts";
 
 /** The full view of what a node id names: an id ending with "/" is a directory, any other a file. */

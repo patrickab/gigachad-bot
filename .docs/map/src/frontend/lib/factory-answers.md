@@ -36,6 +36,7 @@ The agent factory runs coding agents in the background and lives in a package of
 - [`src/frontend/features/factory/panel/`](../features/factory/panel.md)
 - [`src/frontend/features/factory/panel/planGraph/`](../features/factory/panel/planGraph.md)
 - [`src/frontend/features/mobile/new/`](../features/mobile/new.md)
+- [`src/frontend/features/pi/repo-map/`](../features/pi/repo-map.md)
 - [`src/frontend/features/pi/session-page/`](../features/pi/session-page.md)
 - [`src/frontend/lib/client/state/`](client/state.md)
 - [`src/frontend/lib/domain/`](domain.md)
@@ -55,7 +56,8 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`BrainstormRecordName`](factory-answers/answers.ts.md#interface-BrainstormRecordName) | type | ×3 | ×14 |  | `src/frontend/lib/factory-answers/answers.ts:713` |
 | [`ConfigForm`](factory-answers/answers.ts.md#interface-ConfigForm) | interface | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1723-1741` |
 | [`FormChange`](factory-answers/answers.ts.md#interface-FormChange) | interface | ×3 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1717-1721` |
-| [`MapAgentView`](factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1677-1685` |
+| [`MapAgentView`](factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×3 | ×7 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1677-1685` |
+| [`MapViewRole`](factory-answers/answers.ts.md#interface-MapViewRole) | type | ×3 | ×9 |  | `src/frontend/lib/factory-answers/answers.ts:1671` |
 | [`SessionLanding`](factory-answers/answers.ts.md#interface-SessionLanding) | type | ×3 | ×4 | One merge a session brought about, of `repos.landings`. | `src/frontend/lib/factory-answers/answers.ts:1692` |
 | [`ShownField`](factory-answers/answers.ts.md#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1714` |
 | [`WavesListPart`](factory-answers/answers.ts.md#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1446` |
@@ -69,7 +71,6 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`HandOverCounts`](factory-answers/answers.ts.md#interface-HandOverCounts) | type | ×2 | ×4 | The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. | `src/frontend/lib/factory-answers/answers.ts:967-979` |
 | [`InsightSummary`](factory-answers/answers.ts.md#interface-InsightSummary) | type | ×2 | ×4 | What stands out in the waves begun from `from` to the answer's `at`, against those from `baselineFrom` to `from`. | `src/frontend/lib/factory-answers/answers.ts:1216-1231` |
 | [`MapViewPart`](factory-answers/answers.ts.md#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1675` |
-| [`MapViewRole`](factory-answers/answers.ts.md#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1671` |
 | [`OrchestratorView`](factory-answers/answers.ts.md#interface-OrchestratorView) | interface | ×2 | ×2 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `src/frontend/lib/factory-answers/answers.ts:1378-1395` |
 | [`RUNTIME_PARTS`](factory-answers/answers.ts.md#interface-RUNTIME_PARTS) | constant | ×2 | ×2 | A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. | `src/frontend/lib/factory-answers/answers.ts:1005` |
 | [`RoleContext`](factory-answers/answers.ts.md#interface-RoleContext) | type | ×2 | ×4 | Context cost of a role: tokens from its table rows with figures, `launch` from its agents' launch facts; null: no… | `src/frontend/lib/factory-answers/answers.ts:997-1002` |
@@ -233,13 +234,19 @@ export interface FormChange
 
 One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file.
 
-**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1677-1685` · interface · ×3 files · ×6 uses
+**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1677-1685` · interface · ×3 files · ×7 uses
 
 ```ts
 export interface MapAgentView
 ```
 
 `note` only when the map cannot be read: then `parts` is empty.
+
+**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1671` · type · ×3 files · ×9 uses
+
+```ts
+export type MapViewRole
+```
 
 **`SessionLanding`** · `src/frontend/lib/factory-answers/answers.ts:1692` · type · ×3 files · ×4 uses
 
@@ -344,12 +351,6 @@ export type MapViewPart
 ```
 
 One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always part.
-
-**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1671` · type · ×2 files · ×4 uses
-
-```ts
-export type MapViewRole
-```
 
 **`OrchestratorView`** · `src/frontend/lib/factory-answers/answers.ts:1378-1395` · interface · ×2 files · ×2 uses
 

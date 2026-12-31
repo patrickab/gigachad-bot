@@ -3,6 +3,7 @@ import { useState, type ComponentProps } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { fakeTabContext } from "@/__tests__/tabFixtures"
+import type { ComposerEditorHandle } from "@/components/ui/ComposerEditor"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { TabContext, TabPeekContext, type WorkspaceItem } from "@/contexts/TabContext"
 import type { ChatReveal } from "@/features/chat/ChatContainer"
@@ -97,7 +98,7 @@ vi.mock("@/features/settings/ModelDropdown", async (importOriginal) => {
 vi.mock("@/components/ui/ComposerEditor", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/ui/ComposerEditor")>()
   const { forwardRef } = await import("react")
-  const ComposerEditor = forwardRef<import("@/components/ui/ComposerEditor").ComposerEditorHandle, ComponentProps<typeof actual.ComposerEditor>>((props, ref) => {
+  const ComposerEditor = forwardRef<ComposerEditorHandle, ComponentProps<typeof actual.ComposerEditor>>((props, ref) => {
     count("ChatInput")
     return <actual.ComposerEditor {...props} ref={ref} />
   })

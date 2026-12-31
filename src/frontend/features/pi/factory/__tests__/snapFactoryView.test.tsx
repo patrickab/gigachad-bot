@@ -86,7 +86,8 @@ it("keeps the plans of its project once taken out as a window or a tab, whicheve
   act(() => showUnstartedChat("tab-b", "/git/b"))
   act(() => showUnstartedChat("tab-a", "/git/a"))
   expect(await screen.findByText("trees with figures")).toBeTruthy()
-  expect(viewTabItem(factoryView, openViews.get()[0])?.viewRepo).toBe("/git/a")
+  const factory = openViews.get().find((view) => view.kind === factoryView.kind)!
+  expect(viewTabItem(factoryView, factory)?.viewRepo).toBe("/git/a")
 })
 
 it("shows another project's plans in its window when that project's button is pressed, and closes with its own", () => {

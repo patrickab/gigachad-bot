@@ -37,8 +37,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MapDirectoryNode`](#interface-MapDirectoryNode) | interface | ×1 | ×2 |  | `src/frontend/features/factory/panel/mapAgentView.ts:8-15` |
-| [`mapDirectoryTree`](#interface-mapDirectoryTree) | function | ×1 | ×1 | The parts as a tree of their directories; a directory only a deeper part names gets its node too. | `src/frontend/features/factory/panel/mapAgentView.ts:34-47` |
-| [`readMapAgentView`](#interface-readMapAgentView) | function | ×1 | ×1 | What a launch of `role` loads of `repo`'s map; throws when the answer has a shape this frontend does not know. | `src/frontend/features/factory/panel/mapAgentView.ts:20-24` |
+| [`mapAgentViewResource`](#interface-mapAgentViewResource) | constant | ×1 | ×2 | What a launch of `role` loads of `repo`'s map, shared by the list and the parts: the answer holds the text of every… | `src/frontend/features/factory/panel/mapAgentView.ts:32` |
+| [`mapDirectoryTree`](#interface-mapDirectoryTree) | function | ×1 | ×1 | The parts as a tree of their directories; a directory only a deeper part names gets its node too. | `src/frontend/features/factory/panel/mapAgentView.ts:42-55` |
 
 <a id="interface-MapDirectoryNode"></a>
 
@@ -48,22 +48,22 @@ Facts:
 export interface MapDirectoryNode
 ```
 
+<a id="interface-mapAgentViewResource"></a>
+
+**`mapAgentViewResource`** · `src/frontend/features/factory/panel/mapAgentView.ts:32` · constant · ×1 files · ×2 uses
+
+```ts
+export const mapAgentViewResource
+```
+
+What a launch of `role` loads of `repo`'s map, shared by the list and the parts: the answer holds the text of every part.
+
 <a id="interface-mapDirectoryTree"></a>
 
-**`mapDirectoryTree`** · `src/frontend/features/factory/panel/mapAgentView.ts:34-47` · function · ×1 files · ×1 uses
+**`mapDirectoryTree`** · `src/frontend/features/factory/panel/mapAgentView.ts:42-55` · function · ×1 files · ×1 uses
 
 ```ts
 export function mapDirectoryTree(parts: readonly MapViewPart[]): MapDirectoryNode
 ```
 
 The parts as a tree of their directories; a directory only a deeper part names gets its node too.
-
-<a id="interface-readMapAgentView"></a>
-
-**`readMapAgentView`** · `src/frontend/features/factory/panel/mapAgentView.ts:20-24` · function · ×1 files · ×1 uses
-
-```ts
-export async function readMapAgentView(repo: string, role: MapViewRole): Promise<MapAgentView>
-```
-
-What a launch of `role` loads of `repo`'s map; throws when the answer has a shape this frontend does not know.

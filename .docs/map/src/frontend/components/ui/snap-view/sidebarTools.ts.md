@@ -52,6 +52,8 @@ Facts:
 - [`src/frontend/features/pi/PiTab.tsx`](../../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../../features/pi/factory/snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/findings/snapFindingsView.tsx`](../../../features/pi/findings/snapFindingsView.tsx.md)
+- [`src/frontend/features/pi/repo-map/RepoMapSidebar.tsx`](../../../features/pi/repo-map/RepoMapSidebar.tsx.md)
+- [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](../../../features/pi/repo-map/snapRepoMapView.tsx.md)
 - [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../../features/pi/session-page/Orchestrators.tsx.md)
 - [`src/frontend/features/pi/session-page/useOverviewOnEntry.ts`](../../../features/pi/session-page/useOverviewOnEntry.ts.md)
 - [`src/frontend/features/schedules/snapScheduleView.tsx`](../../../features/schedules/snapScheduleView.tsx.md)
@@ -61,15 +63,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useIsToolShown`](#interface-useIsToolShown) | function | ×5 | ×5 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:100-105` |
-| [`returnToDefaultView`](#interface-returnToDefaultView) | function | ×4 | ×4 | After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the… | `src/frontend/components/ui/snap-view/sidebarTools.ts:217-220` |
-| [`toggleMode`](#interface-toggleMode) | function | ×4 | ×4 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes,… | `src/frontend/components/ui/snap-view/sidebarTools.ts:223-233` |
+| [`useIsToolShown`](#interface-useIsToolShown) | function | ×6 | ×6 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:100-105` |
+| [`toggleMode`](#interface-toggleMode) | function | ×5 | ×5 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes,… | `src/frontend/components/ui/snap-view/sidebarTools.ts:233-243` |
+| [`returnToDefaultView`](#interface-returnToDefaultView) | function | ×4 | ×4 | After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the… | `src/frontend/components/ui/snap-view/sidebarTools.ts:227-230` |
 | [`isSidebarTool`](#interface-isSidebarTool) | function | ×3 | ×3 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:91-93` |
 | [`leaveMode`](#interface-leaveMode) | function | ×3 | ×6 | Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:191-200` |
-| [`openSidebarTool`](#interface-openSidebarTool) | function | ×3 | ×3 | Show the tool at `path`: in its window when it has one, else as the mode of the tab in front, for the project… | `src/frontend/components/ui/snap-view/sidebarTools.ts:241-246` |
+| [`openSidebarTool`](#interface-openSidebarTool) | function | ×3 | ×3 | Show the tool at `path`: in its window when it has one, else as the mode of the tab in front, for the project… | `src/frontend/components/ui/snap-view/sidebarTools.ts:251-256` |
 | [`enterMode`](#interface-enterMode) | function | ×2 | ×2 | Open the tool in the sidebar as the mode of the tab in front, in place of the mode before. | `src/frontend/components/ui/snap-view/sidebarTools.ts:151-166` |
-| [`stepOutOfMode`](#interface-stepOutOfMode) | function | ×2 | ×2 | Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether… | `src/frontend/components/ui/snap-view/sidebarTools.ts:212-214` |
-| [`uncoverTab`](#interface-uncoverTab) | constant | ×2 | ×3 | Close what covers the whole tab in front. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:209` |
+| [`stepOutOfMode`](#interface-stepOutOfMode) | function | ×2 | ×2 | Close the innermost thing over the tab's chat: pages beside a stage, what covers the chat, the pages of its mode, then… | `src/frontend/components/ui/snap-view/sidebarTools.ts:222-224` |
+| [`uncoverTab`](#interface-uncoverTab) | constant | ×2 | ×3 | Close what covers the whole tab in front. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:219` |
 | [`useShownModeKind`](#interface-useShownModeKind) | function | ×2 | ×2 | The mode in the sidebar, null without one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:87-89` |
 | [`closePagesOverCompanion`](#interface-closePagesOverCompanion) | function | ×1 | ×1 | Close what was opened from the mode over its companion. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:178-188` |
 | [`dockInSidebar`](#interface-dockInSidebar) | function | ×1 | ×1 | Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool and floats again for… | `src/frontend/components/ui/snap-view/sidebarTools.ts:130-135` |
@@ -83,7 +85,7 @@ Facts:
 
 <a id="interface-useIsToolShown"></a>
 
-**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:100-105` · function · ×5 files · ×5 uses
+**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:100-105` · function · ×6 files · ×6 uses
 
 ```ts
 export function useIsToolShown(id: string): boolean
@@ -91,25 +93,25 @@ export function useIsToolShown(id: string): boolean
 
 Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front.
 
-<a id="interface-returnToDefaultView"></a>
-
-**`returnToDefaultView`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:217-220` · function · ×4 files · ×4 uses
-
-```ts
-export function returnToDefaultView()
-```
-
-After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the sidebar nothing happens.
-
 <a id="interface-toggleMode"></a>
 
-**`toggleMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:223-233` · function · ×4 files · ×4 uses
+**`toggleMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:233-243` · function · ×5 files · ×5 uses
 
 ```ts
 export function toggleMode(tool: SnapViewKind, { repo = null, isOfRepo = false }: { repo?: string | null; isOfRepo?: boolean } = {})
 ```
 
 Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes, or with `isOfRepo` shows another `repo` first. Without a `repo` it opens only when it has something for the session in front.
+
+<a id="interface-returnToDefaultView"></a>
+
+**`returnToDefaultView`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:227-230` · function · ×4 files · ×4 uses
+
+```ts
+export function returnToDefaultView()
+```
+
+After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the sidebar nothing happens.
 
 <a id="interface-isSidebarTool"></a>
 
@@ -131,7 +133,7 @@ Close the mode of the tab in front with all it opened, and put the sidebar back.
 
 <a id="interface-openSidebarTool"></a>
 
-**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:241-246` · function · ×3 files · ×3 uses
+**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:251-256` · function · ×3 files · ×3 uses
 
 ```ts
 export function openSidebarTool(tool: SnapViewKind, path: string, repoIfClosed: string | null = null)
@@ -151,17 +153,17 @@ Open the tool in the sidebar as the mode of the tab in front, in place of the mo
 
 <a id="interface-stepOutOfMode"></a>
 
-**`stepOutOfMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:212-214` · function · ×2 files · ×2 uses
+**`stepOutOfMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:222-224` · function · ×2 files · ×2 uses
 
 ```ts
 export function stepOutOfMode(): boolean
 ```
 
-Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether there was one.
+Close the innermost thing over the tab's chat: pages beside a stage, what covers the chat, the pages of its mode, then the mode. Tells whether there was one.
 
 <a id="interface-uncoverTab"></a>
 
-**`uncoverTab`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:209` · constant · ×2 files · ×3 uses
+**`uncoverTab`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:219` · constant · ×2 files · ×3 uses
 
 ```ts
 export const uncoverTab

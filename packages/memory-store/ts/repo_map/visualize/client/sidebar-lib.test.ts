@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { ancestorIds } from "../client-lib.ts";
-import { buildTree, type TreeEntry, visibleRows } from "./sidebar-lib.ts";
+import { ancestorIds } from "frontend/repo-map/nodes";
+import { buildTree, type TreeEntry, visibleRows } from "frontend/repo-map/sidebar-lib";
 import { directoryNode, fileNode, withNodes } from "./test-fixtures.ts";
 
 const graph = withNodes([

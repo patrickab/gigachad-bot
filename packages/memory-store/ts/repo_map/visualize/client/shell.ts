@@ -1,6 +1,6 @@
 /** The page's frame: the top bar's buttons and the two side panels, which close, resize and keep their layout across visits. */
 import type { ExplorerApp } from "./app.ts";
-import { $ } from "./dom.ts";
+import { $ } from "frontend/repo-map/dom";
 
 const SIDEBAR_COLLAPSED_KEY = "repo-map-sidebar-collapsed";
 const WIKI_WIDTH_KEY = "repo-map-wiki-width";

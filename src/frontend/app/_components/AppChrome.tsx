@@ -58,7 +58,7 @@ export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewCh
   const repoInFront = () => tab.workspaceItem?.pi ? null : projects.find(({ slug }) => slug === tab.projectSlug)?.folder ?? lastModeRepo()
   return (
     // Clips the page: a surface running under the sidebar reaches left of the tab stack
-    <div className="relative flex h-screen overflow-hidden">
+    <div data-canvas-frame className="relative flex h-screen overflow-hidden">
       {/* The one card of sidebar and right panel where they meet */}
       {isJoined && <div aria-hidden className={cn(SIDEBAR_CARD_CLASS, "pointer-events-none absolute inset-x-5 bottom-5 top-3.5")} />}
       <ErrorBoundary resetLabel="Reload sidebar">

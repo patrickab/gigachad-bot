@@ -1,12 +1,10 @@
 /**
  * The map canvas's computations, free of DOM: the layout as nested circles, which nodes stand for which at a zoom,
  * aggregated imports, a selection's import neighbourhood and the choice of labels.
- * The sibling packing is adapted from d3-hierarchy's packSiblings (ISC; licence text in vendor/LICENSE.d3-hierarchy.txt).
+ * The sibling packing is adapted from d3-hierarchy's packSiblings (ISC; licence text in packages/memory-store/ts/repo_map/visualize/vendor/LICENSE.d3-hierarchy.txt).
  */
-import type { FileState } from "../../index.ts";
-import { compareCodeUnits } from "../../paths.ts";
-import { parentId } from "../client-lib.ts";
-import type { FileNode, MapGraph, MapNode } from "../types.ts";
+import type { FileNode, FileState, MapGraph, MapNode } from "./types";
+import { compareCodeUnits, parentId } from "./nodes";
 
 /** `hexColor` is `#RRGGBB`. */
 export function withAlpha(hexColor: string, alpha: number): string {

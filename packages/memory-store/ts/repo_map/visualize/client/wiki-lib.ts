@@ -5,7 +5,7 @@
 import type { FileInterface, FileState, FileStatus, FileView, NoteRead, Overview, StaleReason } from "../../index.ts";
 import { NOTE_LISTS } from "../../notes/render.ts";
 import { isBelow, parentDirectoryOf, ROOT_DIRECTORY } from "../../paths.ts";
-import { STATE_LABELS, directoryId, escapeHtml } from "../client-lib.ts";
+import { STATE_LABELS, directoryId, escapeHtml } from "frontend/repo-map/nodes";
 import type { DirectoryPage, DirectoryPageFull, MapNode, NodePage } from "../types.ts";
 
 /** Markdown to HTML that is safe to insert: the page passes marked followed by DOMPurify.sanitize. */

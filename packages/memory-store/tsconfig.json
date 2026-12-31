@@ -11,7 +11,8 @@
     "types": [
       "bun"
     ],
-    "allowImportingTsExtensions": true
+    "allowImportingTsExtensions": true,
+    "paths": { "frontend/repo-map/*": ["../../src/frontend/lib/repo-map/*"] }
   },
   "include": [
     "ts/**/*.ts",

@@ -29,7 +29,7 @@ export type {
 } from "./views/types.ts";
 export { renderMap, type RenderResult } from "./render/render.ts";
 export { isRenderedPath } from "./module-map/tree.ts";
-export { listRepositories, resolveStore, type KnownRepository, type ResolvedStore } from "./store.ts";
+export { listRepositories, resolveStore, type ResolvedStore } from "./store.ts";
 export type {
   DirectoryView,
   FileEntry,
@@ -44,6 +44,7 @@ export type {
 } from "./notes/types.ts";
 export { repoStoreName, headCommit } from "./git.ts";
 export type {
+  KnownRepository,
   Author,
   DirectoryPath,
   Overview,

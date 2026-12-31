@@ -115,6 +115,12 @@ export function findView(kind: string, { path, projectSlug }: SnapParams): OpenV
   return openViews.get().find((view) => !view.owner && view.kind === kind && view.path === path && view.projectSlug === projectSlug)
 }
 
+/** The open view of `kind` with `params` that tab `tabId` may show: what a mode opened beside or over another tab stays there. */
+function findViewForTab(kind: string, { path, projectSlug }: SnapParams, tabId: string): OpenView | undefined {
+  const isOfOtherTab = (view: OpenView) => (view.isStage === true || view.mode !== undefined) && ![null, tabId, SIDEBAR_DOCK, PUT_AWAY].includes(view.dockedIn)
+  return openViews.get().find((view) => !view.owner && view.kind === kind && view.path === path && view.projectSlug === projectSlug && !isOfOtherTab(view))
+}
+
 /** Where the window of the view `id` opens: its last place, or a new one for a view that is not open. */
 export function floatingRect(id: string | undefined): SnapRect {
   const views = openViews.get()
@@ -175,7 +181,7 @@ export function dockView(id: string, dock: string, { isCovering = false } = {}) 
  * An open window stays one; a newly opened view replaces the last preview of its kind there.
  */
 export function showBeside(kind: string, params: SnapParams, tabId: string | null): string {
-  const open = findView(kind, params)
+  const open = tabId === null ? findView(kind, params) : findViewForTab(kind, params, tabId)
   if (open?.dockedIn === null || (open && tabId === null)) placeView(open.id)
   else if (open && tabId !== null) dockView(open.id, tabId)
   if (open) return open.id
@@ -208,7 +214,7 @@ function sidebarKind(): string | undefined {
 export function showOnStage(kind: string, params: SnapParams, tabId: string): string {
   // One opened again while it slides away goes on where it was
   const isLeaving = (view: OpenView) => view.dockedIn === tabId && view.kind === kind && view.path === params.path && view.projectSlug === params.projectSlug
-  const id = (findView(kind, params) ?? leavingStages.get().find(isLeaving))?.id ?? crypto.randomUUID()
+  const id = (findViewForTab(kind, params, tabId) ?? leavingStages.get().find(isLeaving))?.id ?? crypto.randomUUID()
   const others = openViews.get().filter((view) => view.id !== id && !(view.isStage && view.dockedIn === tabId))
   update([...others, { ...params, id, kind, rect: floatingRect(id), dockedIn: tabId, isStage: true, mode: sidebarKind() }])
   return id

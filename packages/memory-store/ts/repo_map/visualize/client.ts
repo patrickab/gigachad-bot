@@ -1,14 +1,16 @@
 /** The entry of the viewer's browser bundle: mounts the panels and shows the start view, the top bar's status, load errors and the toast. */
 import type { KnownRepository } from "../index.ts";
-import { STATE_COLORS, STATE_ORDER, type SummaryLoad, errorMessage, escapeHtml, parseErrorNotice, repositoryEntryHtml } from "./client-lib.ts";
-import { type ExplorerApp, type ExplorerEvent, createExplorerApp } from "./client/app.ts";
-import { mountCanvas } from "./client/canvas.ts";
+import { type SummaryLoad, errorMessage, parseErrorNotice, repositoryEntryHtml } from "./client-lib.ts";
+import { STATE_COLORS, STATE_ORDER, escapeHtml } from "frontend/repo-map/nodes";
+import { type ExplorerApp, createExplorerApp } from "./client/app.ts";
+import { mountCanvas } from "frontend/repo-map/canvas";
 import { loadSummary, staticDocument } from "./client/data.ts";
-import { $, insertHtml } from "./client/dom.ts";
+import { $, insertHtml } from "frontend/repo-map/dom";
 import { mountPalette } from "./client/palette.ts";
 import { mountShell } from "./client/shell.ts";
 import { mountSidebar } from "./client/sidebar.ts";
 import { mountWiki } from "./client/wiki.ts";
+import type { ExplorerEvent } from "./types.ts";
 
 const TOAST_DURATION_MS = 1800;
 
@@ -125,7 +127,7 @@ function start(): void {
   app = createExplorerApp();
   mountShell(app);
   mountSidebar($("#sidebar"), app);
-  mountCanvas($("#canvas"), app);
+  mountCanvas($("#canvas"), app, { frameOf: () => document.body, hasFitKey: true });
   mountWiki($("#wiki"), app);
   mountPalette($("#palette"), app);
   app.subscribe(handleEvent);

@@ -28,16 +28,11 @@ The page runs in two forms: served live by repo-map, or exported as a static cop
 | Name                                             | Description |
 | ------------------------------------------------ | --- |
 | [`app.ts`](client/app.ts.md)                     | The map explorer page's central store: shown repository, selection, theme, URL navigation and live graph reload. |
-| [`canvas-lib.ts`](client/canvas-lib.ts.md)       | Computes the explorer canvas's circle layout, folding, import neighbourhoods and label choice, without a browser. |
 | [`canvas.css`](client/canvas.css.md)             | Styles the explorer's canvas area: drawing surface, fit/imports/focus controls, legend and hint. |
-| [`canvas.ts`](client/canvas.ts.md)               | The explorer's centre canvas: draws the repository as zoomable nested circles with imports, legend and focus mode. |
 | [`data.ts`](client/data.ts.md)                   | Loads the explorer's data, from the document embedded in a static copy or from the server's API. |
-| [`dom.ts`](client/dom.ts.md)                     | Small DOM helpers of the explorer page, among them the one place where HTML is inserted into it. |
-| [`palette-lib.ts`](client/palette-lib.ts.md)     | Ranks files and directories for a search query in the explorer and builds the result rows with matches marked. |
 | [`palette.css`](client/palette.css.md)           | Styles the explorer's search overlay: backdrop, card, search field, result rows and status line. |
 | [`palette.ts`](client/palette.ts.md)             | The explorer's search overlay (Ctrl+K): finds files and directories as you type and selects the chosen one. |
 | [`shell.ts`](client/shell.ts.md)                 | The explorer page's frame: top bar buttons, collapsible sidebar and the closable, resizable page panel. |
-| [`sidebar-lib.ts`](client/sidebar-lib.ts.md)     | Turns a repository graph into the explorer sidebar's file tree and the rows visible for a set of open directories. |
 | [`sidebar.css`](client/sidebar.css.md)           | Styles the explorer's sidebar: repository switcher, search button and file tree. |
 | [`sidebar.ts`](client/sidebar.ts.md)             | The explorer's left sidebar: repository switcher, search button and the repository's file tree. |
 | [`test-fixtures.ts`](client/test-fixtures.ts.md) | Sample graph nodes, a small graph and a file note for the tests of the explorer's browser logic. |
@@ -50,6 +45,7 @@ The page runs in two forms: served live by repo-map, or exported as a static cop
 - [`packages/memory-store/ts/repo_map/`](../../repo_map.md)
 - [`packages/memory-store/ts/repo_map/notes/`](../notes.md)
 - [`packages/memory-store/ts/repo_map/visualize/`](../visualize.md)
+- [`src/frontend/lib/repo-map/`](../../../../../src/frontend/lib/repo-map.md)
 
 ## Imported by
 
@@ -59,63 +55,31 @@ The page runs in two forms: served live by repo-map, or exported as a static cop
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`$`](client/dom.ts.md#interface-$) | function | ×1 | ×15 | Only for elements that are sure to exist: a missing one is not reported. | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:4-6` |
-| [`ExplorerApp`](client/app.ts.md#interface-ExplorerApp) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:41-54` |
-| [`ExplorerEvent`](client/app.ts.md#interface-ExplorerEvent) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:29-39` |
-| [`createExplorerApp`](client/app.ts.md#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:100-224` |
-| [`insertHtml`](client/dom.ts.md#interface-insertHtml) | function | ×1 | ×6 | The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before. | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-12` |
+| [`ExplorerApp`](client/app.ts.md#interface-ExplorerApp) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:26-39` |
+| [`createExplorerApp`](client/app.ts.md#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:85-212` |
 | [`loadSummary`](client/data.ts.md#interface-loadSummary) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/data.ts:52-61` |
-| [`mountCanvas`](client/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:193-224` |
 | [`mountPalette`](client/palette.ts.md#interface-mountPalette) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/palette.ts:35-42` |
 | [`mountShell`](client/shell.ts.md#interface-mountShell) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/shell.ts:10-17` |
-| [`mountSidebar`](client/sidebar.ts.md#interface-mountSidebar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:32-49` |
+| [`mountSidebar`](client/sidebar.ts.md#interface-mountSidebar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:33-50` |
 | [`mountWiki`](client/wiki.ts.md#interface-mountWiki) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:31-42` |
 | [`staticDocument`](client/data.ts.md#interface-staticDocument) | constant | ×1 | ×3 | Undefined on the served page. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:8` |
 
-**`$`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:4-6` · function · ×1 files · ×15 uses
-
-```ts
-export function $(selector: string, root: ParentNode = document): HTMLElement
-```
-
-Only for elements that are sure to exist: a missing one is not reported.
-
-**`ExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:41-54` · interface · ×1 files · ×1 uses
+**`ExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:26-39` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ExplorerApp
 ```
 
-**`ExplorerEvent`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:29-39` · type · ×1 files · ×1 uses
-
-```ts
-export type ExplorerEvent
-```
-
-**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:100-224` · function · ×1 files · ×1 uses
+**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:85-212` · function · ×1 files · ×1 uses
 
 ```ts
 export function createExplorerApp(): ExplorerApp
 ```
 
-**`insertHtml`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-12` · function · ×1 files · ×6 uses
-
-```ts
-export function insertHtml(element: HTMLElement, html: string): void
-```
-
-The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before.
-
 **`loadSummary`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:52-61` · function · ×1 files · ×1 uses
 
 ```ts
 export async function loadSummary(repository: string): Promise<RepositorySummary>
-```
-
-**`mountCanvas`** · `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:193-224` · function · ×1 files · ×1 uses
-
-```ts
-export function mountCanvas(canvasRegion: HTMLElement, explorerApp: ExplorerApp): void
 ```
 
 **`mountPalette`** · `packages/memory-store/ts/repo_map/visualize/client/palette.ts:35-42` · function · ×1 files · ×1 uses
@@ -130,7 +94,7 @@ export function mountPalette(paletteRegion: HTMLElement, explorerApp: ExplorerAp
 export function mountShell(app: ExplorerApp): void
 ```
 
-**`mountSidebar`** · `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:32-49` · function · ×1 files · ×1 uses
+**`mountSidebar`** · `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:33-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountSidebar(sidebarRegion: HTMLElement, explorerApp: ExplorerApp): void

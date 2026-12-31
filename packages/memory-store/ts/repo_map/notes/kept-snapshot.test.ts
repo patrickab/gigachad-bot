@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
 import { FILE_TIME_STEP_MS } from "../file-reads.ts";
 import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git, writeRepositoryFile, writeTestNote, writeTestOverview } from "../module-map/test-support.ts";
-import type { KnownRepository } from "../store.ts";
+import type { KnownRepository } from "../types.ts";
 import type { Author } from "../types.ts";
 import { createSnapshotKeeper, type KeptSnapshot } from "./kept-snapshot.ts";
 import * as snapshotModule from "./snapshot.ts";

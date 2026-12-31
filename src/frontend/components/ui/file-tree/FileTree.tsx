@@ -12,6 +12,7 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { StyledSelect } from "@/components/ui/StyledSelect"
+import { INDENT_PX, TreeChevron, TreeElbow, TreeGuide, TreeStem, textStartPx } from "@/components/ui/TreeGuides"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -126,7 +127,9 @@ const GIT_TONE: Record<NonNullable<FileTreeItem["git"]>, string> = {
 }
 const GIT_MARK: Record<Exclude<NonNullable<FileTreeItem["git"]>, "dirty">, string> = { modified: "M", added: "A", untracked: "U", deleted: "D", renamed: "R", conflict: "!" }
 const INDENT_BASE = 8
-const INDENT_STEP = 16
+const indentPx = (depth: number) => INDENT_BASE + depth * INDENT_PX
+/** Where the text of a row at `depth` starts, for blocks below it. */
+const textIndentPx = (depth: number) => INDENT_BASE + textStartPx(depth + 1)
 // An open menu keeps the actions shown and may overflow the row; touch screens cannot hover and always show them
 const ACTIONS_CLASS = "flex shrink-0 items-center gap-0.5 max-w-0 overflow-hidden opacity-0 transition-opacity group-hover/row:max-w-32 group-hover/row:opacity-100 group-focus-within/row:max-w-32 group-focus-within/row:opacity-100 has-[[aria-expanded=true]]:max-w-32 has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:max-w-32 [@media(hover:none)]:opacity-100"
 const ACTION_CLASS = "shrink-0 rounded p-1 text-ink-faint hover:text-ink"
@@ -146,9 +149,9 @@ export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger 
 }
 const MENU_ITEM_CLASS = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus:bg-hover focus:text-ink focus:outline-none"
 
-function rowHeight(depth: number): string {
-  return depth >= 2 ? "h-6" : "h-7"
-}
+/** Rows are as dense as in the other trees; fingers need more room. */
+const ROW_HEIGHT = "h-5 [@media(hover:none)]:h-7"
+const ROOT_ROW_HEIGHT = "h-7"
 
 type RowAction = NonNullable<FileTreeItem["actions"]>[number]
 
@@ -296,33 +299,40 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
     ? { initial: false as const, animate: undefined, exit: undefined, transition: undefined }
     : { initial: { height: 0, opacity: 0 }, animate: { height: "auto", opacity: 1, transitionEnd: { overflow: "visible" } }, exit: { height: 0, opacity: 0, overflow: "hidden" }, transition: COLLAPSE_TRANSITION }
 
-  const renderItems = (nodes: FileTreeItem<T>[], depth: number, ancestors: ReadonlySet<string> = new Set()): ReactNode => nodes.filter((item) => !ancestors.has(item.id)).map((item) => {
+  const renderItems = (nodes: FileTreeItem<T>[], depth: number, ancestors: ReadonlySet<string> = new Set()): ReactNode => nodes.filter((item) => !ancestors.has(item.id)).map((item, index, siblings) => {
+    const isLast = index === siblings.length - 1
+    const isRoot = item.type === "root"
+    const height = isRoot ? ROOT_ROW_HEIGHT : ROW_HEIGHT
     const branch = item.type !== "element"
     const expanded = branch && controller.isExpanded(item.id)
     // A lone selection is just the last click
     const selected = selectedIds.size > 1 && selectedIds.has(item.id)
-    const paddingLeft = INDENT_BASE + depth * INDENT_STEP
+    const hasChildrenShown = expanded && Boolean(item.children?.length)
     const disclosure = item.icon
       ? <item.icon className={cn("h-3 w-3 shrink-0 transition-colors", expanded ? "text-ink" : "text-ink-faint")} />
-      : <ChevronRight className={cn("h-3 w-3 shrink-0 transition-transform", expanded && "rotate-90")} />
-    return <motion.div key={item.id} initial={rowMotion.initial} exit={rowMotion.exit} animate={rowMotion.animate} transition={rowMotion.transition}>
-      {!branch && renderBeforeItem && <div style={{ paddingLeft: paddingLeft + 20 }}>
+      : <span className="shrink-0"><TreeChevron isOpen={expanded} /></span>
+    return <motion.div key={item.id} className="relative" initial={rowMotion.initial} exit={rowMotion.exit} animate={rowMotion.animate} transition={rowMotion.transition}>
+      {depth > 0 && !isLast && <TreeGuide left={indentPx(depth - 1)} />}
+      {!branch && renderBeforeItem && <div className="relative" style={{ paddingLeft: textIndentPx(depth) }}>
+        {depth > 0 && isLast && <TreeGuide left={indentPx(depth - 1)} />}
         {renderBeforeItem(item)}
       </div>}
       <div
-        className={cn("group/row flex min-w-0 items-center gap-2 rounded-md pr-1 transition-colors motion-reduce:transition-none", rowHeight(depth),
+        className={cn("group/row relative flex min-w-0 items-center gap-1 rounded-md pr-1 transition-colors hover:bg-hover motion-reduce:transition-none", height,
           dragOverId === item.id && "ring-1 ring-ink-muted bg-surface-elevated",
           item.multiSelect && "select-none")}
-        style={{ marginLeft: paddingLeft }}
+        style={{ marginLeft: indentPx(depth) }}
         {...dropTarget(item)}
       >
+        {depth > 0 && <TreeElbow isLast={isLast} />}
+        {hasChildrenShown && <TreeStem />}
         {branch && item.onSelect && <button
           aria-label={`${expanded ? "Collapse" : "Expand"} ${item.label}`}
           aria-expanded={expanded}
           onClick={() => controller.toggleBranch(item.id)}
-          className={cn("flex w-3 shrink-0 items-center text-ink-subtle hover:text-ink", rowHeight(depth))}
+          className={cn("flex w-3 shrink-0 items-center text-ink-subtle hover:text-ink", height)}
         >{disclosure}</button>}
-        {item.rename?.editing ? <div className={cn("flex min-w-0 flex-1 items-center gap-2", rowHeight(depth))}>
+        {item.rename?.editing ? <div className={cn("flex min-w-0 flex-1 items-center gap-1", height)}>
           {!(branch && item.onSelect) && (branch ? disclosure : <span className="w-3 shrink-0" />)}
           <RenameInput label={item.label} rename={item.rename}
             onError={(message) => setRenameError(message ? { id: item.id, message } : null)} />
@@ -334,8 +344,8 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
           onDragStart={(event) => handleDragStart(event, item)}
           onClick={(event) => handleSelect(item, event)}
           onDoubleClick={item.rename?.start}
-          className={cn("flex min-w-0 flex-1 items-center gap-2 rounded text-left text-xs", rowHeight(depth),
-            item.isActive ? "font-medium text-ink" : item.type === "root" || (branch && depth === 0) ? "text-ink-muted hover:text-ink" : branch ? "text-ink-subtle hover:text-ink" : "text-ink-muted hover:text-ink")}
+          className={cn("flex min-w-0 flex-1 items-center gap-1 rounded text-left", isRoot ? "text-xs" : "text-[10px]", height,
+            item.isActive ? "font-medium text-ink" : "text-ink-muted hover:text-ink")}
         >
           {item.chevronOnly ? <span className="flex items-center gap-2 text-ink-faint">
             <ChevronDown aria-hidden className={cn("h-3 w-3 shrink-0 transition-transform", expanded && "rotate-180")} />
@@ -358,10 +368,10 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
         {item.description && <span id={`${descriptionId}-${item.id}`} className="sr-only">{item.description}</span>}
         {!item.rename?.editing && <RowActions item={item} onCreate={() => { void startCreate(item.id, item.create!) }} />}
       </div>
-      {renameError?.id === item.id && item.rename?.editing && <div style={{ marginLeft: paddingLeft + 20 }}>
+      {renameError?.id === item.id && item.rename?.editing && <div style={{ marginLeft: textIndentPx(depth) }}>
         <ErrorText className="px-1 py-0.5">{renameError.message}</ErrorText>
       </div>}
-      {item.detail && <div style={{ marginLeft: paddingLeft + 20 }}>{item.detail}</div>}
+      {item.detail && <div style={{ marginLeft: textIndentPx(depth) }}>{item.detail}</div>}
       <Collapse open={expanded} role="group" aria-label={`${item.label} contents`}>
         {item.sections?.length ? renderSections(item, item.sections, depth + 1, ancestors) : null}
         {renderContents(item, depth, ancestors, !item.sections?.length)}
@@ -373,7 +383,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
   const renderContents = (item: FileTreeItem<T>, depth: number, ancestors: ReadonlySet<string>, showEmpty = true): ReactNode => <>
     <AnimatePresence initial={false}>{renderItems(visibleChildren(item, uncappedIds.has(item.id)), depth + 1, new Set(ancestors).add(item.id))}</AnimatePresence>
     {showEmpty && item.children?.length === 0 && creation?.parentId !== item.id && <div
-      style={{ marginLeft: INDENT_BASE + (depth + 1) * INDENT_STEP + 20 }} className={cn("flex items-center px-1 text-xs text-ink-faint", rowHeight(depth + 1))}>Empty</div>}
+      style={{ marginLeft: textIndentPx(depth + 1) }} className={cn("flex items-center px-1 text-[10px] text-ink-faint", ROW_HEIGHT)}>Empty</div>}
     <CapToggle item={item} depth={depth + 1} uncapped={uncappedIds.has(item.id)} onToggle={() => toggleCap(item.id)} />
     {creation?.parentId === item.id && <InlineCreateForm
       action={creation.action} depth={depth + 1}
@@ -396,9 +406,11 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return
       moveFocus(event, "[data-section]", event.key === "ArrowRight" ? 1 : -1)
     }
-    return <div className={cn((parent.children?.length ?? 0) > 0 && "mb-2")}>
+    const hasChildren = Boolean(parent.children?.length)
+    return <div className={cn("relative", hasChildren && "pb-2")}>
+      {hasChildren && <TreeGuide left={indentPx(depth - 1)} />}
       <div role="toolbar" aria-label={`${parent.label} sections`} onKeyDown={onKeyDown}
-        className={cn("group/row flex min-w-0 items-center gap-1 pr-1", rowHeight(depth))} style={{ marginLeft: INDENT_BASE + depth * INDENT_STEP - 4 }}>
+        className={cn("group/row flex min-w-0 items-center gap-1 pr-1", ROOT_ROW_HEIGHT)} style={{ marginLeft: indentPx(depth) - 4 }}>
         {sections.map((section) => {
           const Icon = section.icon ?? ChevronRight
           const isButton = section.type === "element"
@@ -421,7 +433,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
         </span>}
       </div>
       {open && <div role="group" aria-label={`${open.label} contents`} className="motion-expand-in">
-        {open.detail && <div style={{ marginLeft: INDENT_BASE + depth * INDENT_STEP + 20 }}>{open.detail}</div>}
+        {open.detail && <div style={{ marginLeft: textIndentPx(depth) }}>{open.detail}</div>}
         {renderContents(open, depth - 1, new Set(ancestors).add(parent.id))}
       </div>}
     </div>
@@ -464,8 +476,8 @@ function CapToggle<T>({ item, depth, uncapped, onToggle }: {
   if (item.childLimit == null || total <= item.childLimit) return null
   const hidden = total - visibleChildren(item, false).length
   if (!uncapped && hidden === 0) return null
-  return <button type="button" onClick={onToggle} style={{ marginLeft: INDENT_BASE + depth * INDENT_STEP + 20 }}
-    className="flex h-7 items-center rounded px-1 text-xs text-ink-faint hover:text-ink">
+  return <button type="button" onClick={onToggle} style={{ marginLeft: textIndentPx(depth) }}
+    className={cn("flex items-center rounded px-1 text-[10px] text-ink-faint hover:text-ink", ROW_HEIGHT)}>
     {uncapped ? "Show less" : `Show ${hidden} more`}
   </button>
 }
@@ -560,7 +572,7 @@ function InlineCreateForm({ action, depth, onDone, onCancel }: {
     }
     setPicking(next ? "then" : null)
   }
-  return <div style={{ marginLeft: INDENT_BASE + depth * INDENT_STEP + 20 }}>
+  return <div style={{ marginLeft: textIndentPx(depth) }}>
     <input ref={nameInput} aria-label={action.placeholder} placeholder={action.placeholder} value={name} disabled={saving}
       onChange={(event) => setName(event.target.value)}
       onKeyDown={(event) => {
