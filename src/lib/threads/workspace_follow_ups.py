@@ -3,13 +3,14 @@
 - Hands a review's result, a failed merge or a conflict to the thread's agent
 - A rejection the reviewer did not accept is put to the user before the next review
 - Starts a scheduled merge once the worktree is idle, and wakes the agent after it
+- Tells the user once when a step keeps failing, and goes on trying it
 - Keeps the open workspaces up with their target branches and parks unused ones
 """
 
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 import logging
 from pathlib import Path
@@ -43,6 +44,8 @@ log = logging.getLogger(__name__)
 
 POLL_SECONDS = 2
 MAX_RETRY_SECONDS = 60
+STUCK_AFTER_FAILURES = 8  # about four minutes: a restart of the engine or the factory is no news
+STUCK_RETRY_SECONDS = 300
 FOLLOW_SECONDS = 30
 PARK_SECONDS = 600
 PARK_AFTER = timedelta(hours=1)
@@ -141,16 +144,20 @@ def _requested_wake(request: WorktreeRequest) -> _Wake:
 @dataclass(frozen=True)
 class _FailedStep:
     pending: PendingFollowUp | WorktreeRequest
+    failure_count: int
     pause_seconds: float
     retry_at: float  # on the monotonic clock
+    is_told: bool
 
 
-_failed_steps: dict[str, _FailedStep] = {}  # by thread
+_failed_steps: dict[str, _FailedStep] = {}  # by thread, of this worker only
 
 
 async def advance(pool: ConnectionPool) -> None:
     """Take the next step of every pending follow-up and due worktree request, but for those another round is at."""
     pending = await asyncio.to_thread(_pending_by_thread, pool)
+    for thread_id in _failed_steps.keys() - pending.keys():
+        del _failed_steps[thread_id]
     own_thread_ids = [thread_id for thread_id in pending if not is_foreign_thread(thread_id)]
     await asyncio.gather(*(_advance_thread(pool, thread_id, pending[thread_id]) for thread_id in own_thread_ids))
 
@@ -171,6 +178,7 @@ async def _advance_thread(pool: ConnectionPool, thread_id: str, pending: Pending
         if isinstance(pending, PendingMerge) and pending.step == "waiting":
             turn_outcome = await _turn_outcome(thread_id, pending)
             if turn_outcome is None:
+                await _forget_failures(pool, thread_id)
                 return
         async with workspace_follow_up_store.follow_up_lock(pool, thread_id) as is_locked:
             if not is_locked:
@@ -180,12 +188,67 @@ async def _advance_thread(pool: ConnectionPool, thread_id: str, pending: Pending
             if pending_now.get(thread_id) != pending:
                 return
             await _take_step(pool, thread_id, pending, turn_outcome)
-            _failed_steps.pop(thread_id, None)
+            await _forget_failures(pool, thread_id)
     except Exception as exc:
-        pause_seconds = min(2 * (failed.pause_seconds if failed else POLL_SECONDS), MAX_RETRY_SECONDS)
-        _failed_steps[thread_id] = _FailedStep(pending, pause_seconds, time.monotonic() + pause_seconds)
+        failed_again = _next_failure(pending, failed)
+        _failed_steps[thread_id] = failed_again
         message = "The workspace follow-up of thread %s failed, next try in %s s: %r"
-        log.error(message, thread_id, pause_seconds, exc, exc_info=failed is None)
+        log.error(message, thread_id, failed_again.pause_seconds, exc, exc_info=failed is None)
+        if failed_again.failure_count >= STUCK_AFTER_FAILURES and not failed_again.is_told:
+            await _tell_stuck_step(pool, thread_id, failed_again, exc)
+
+
+async def _forget_failures(pool: ConnectionPool, thread_id: str) -> None:
+    await asyncio.to_thread(workspace_follow_up_store.clear_stuck_step_told, pool, thread_id)
+    _failed_steps.pop(thread_id, None)
+
+
+def _next_failure(pending: PendingFollowUp | WorktreeRequest, failed: _FailedStep | None) -> _FailedStep:
+    failure_count = failed.failure_count + 1 if failed else 1
+    growing_pause = min(2 * (failed.pause_seconds if failed else POLL_SECONDS), MAX_RETRY_SECONDS)
+    pause_seconds = STUCK_RETRY_SECONDS if failure_count >= STUCK_AFTER_FAILURES else growing_pause
+    return _FailedStep(
+        pending=pending,
+        failure_count=failure_count,
+        pause_seconds=pause_seconds,
+        retry_at=time.monotonic() + pause_seconds,
+        is_told=failed is not None and failed.is_told,
+    )
+
+
+async def _tell_stuck_step(pool: ConnectionPool, thread_id: str, failed: _FailedStep, exc: Exception) -> None:
+    """Tell the user unless another worker did; when that fails or another holds the lock, the next failure tells."""
+    text = (
+        f"{_stuck_work(failed.pending)} is stuck: its next step failed {failed.failure_count} times in a row. It is tried again "
+        f"by itself every {STUCK_RETRY_SECONDS // 60} minutes. The last error:\n\n{exc or repr(exc)}"
+    )
+    try:
+        async with workspace_follow_up_store.follow_up_lock(pool, thread_id) as is_locked:
+            if not is_locked:
+                return
+            # Read again: it may have been called off or moved on while the step failed.
+            pending_now = await asyncio.to_thread(_pending_by_thread, pool)
+            if pending_now.get(thread_id) != failed.pending:
+                return
+            if not await asyncio.to_thread(workspace_follow_up_store.is_stuck_step_told, pool, thread_id, failed.pending):
+                await thread_workspaces.tell(pool, thread_id, text)
+                await asyncio.to_thread(workspace_follow_up_store.store_stuck_step_told, pool, thread_id, failed.pending)
+    except psycopg.Error as tell_error:
+        log.error("Thread %s could not be told that its follow-up is stuck: %r", thread_id, tell_error)
+        return
+    _failed_steps[thread_id] = replace(failed, is_told=True)
+
+
+def _stuck_work(pending: PendingFollowUp | WorktreeRequest) -> str:
+    match pending:
+        case PendingReview():
+            return "The review"
+        case PendingMerge():
+            return "The merge"
+        case PendingWake():
+            return "Waking the agent after the merge"
+        case WorktreeRequest():
+            return "Opening the worktree the agent asked for"
 
 
 async def _take_step(
@@ -392,13 +455,13 @@ def _with_way_back(place: TurnPlace, text: str) -> str:
 
 
 async def _turn_outcome(thread_id: str, merge: PendingMerge) -> engine.TurnOutcome | None:
-    """How the turn the merge waits for ended, `completed` when it waits for none; None while that is not known."""
+    """How the turn the merge waits for ended, `completed` when it waits for none; None while it runs."""
     if merge.turn is None:
         return engine.TurnOutcome(status="completed")
     try:
         return await engine.turn_outcome(thread_id, merge.turn)
     except engine.EngineUnavailable:
-        return None
+        raise
     except _ENGINE_FAILURES as exc:
         log.warning("The turn a merge of thread %s waits for cannot be read: %s", thread_id, exc)
         return engine.TurnOutcome(status="failed")
@@ -479,9 +542,8 @@ async def _advance_wake(pool: ConnectionPool, thread_id: str, wake: _Wake, step:
         return
     try:
         thread = await engine.get_thread(thread_id)
-    except engine.EngineUnavailable as exc:  # nothing was opened yet, so waiting for the engine costs nothing
-        log.warning("Thread %s is not woken yet: %s", thread_id, exc)
-        return
+    except engine.EngineUnavailable:  # nothing was opened yet: a failed step, which uses up no try
+        raise
     except _ENGINE_FAILURES as exc:
         await _leave_wake_to_user(pool, thread_id, wake, str(exc))
         return

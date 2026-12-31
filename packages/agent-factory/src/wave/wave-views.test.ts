@@ -5,6 +5,7 @@ import { writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { callAction } from "../core.ts";
 import { lockFile } from "../base/lock.ts";
+import { NO_USAGE } from "../base/util.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { caseTests, commitSettings, fakePiEngine, git, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, hangingThread, makeRepo, runnerHolding, setMachine, stateEntry, taskId, TASK_AGENTS, TASK_ENTRY, useCoreFixture, waveId, writeSession } from "../task/core-test-kit.ts";
@@ -15,13 +16,13 @@ import { sessionAgents } from "../views/tree-input.ts";
 import { recordScoutState, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
 import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
-import type { TaskView, WaveDeclaration } from "../answers.ts";
+import type { TaskView, WaveDeclaration, WaveView } from "../answers.ts";
 import { isWaitingForCores, runBooked } from "../pool/core-budget.ts";
 import { taskCard, waveCard } from "../views/cards.ts";
 import { waveLockPath, waveReviewsDir, appendWaveEvent, createWave, listWaves, readWave } from "./wave-store.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import { addGoal, declaration, goalWave, seedAgentRecord, sessionCall, writeJsonl, writeOrchestratorSession, writeScoutSession, writeStartedTask } from "./wave-test-kit.ts";
+import { addGoal, declaration, goalWave, REVIEWER, seedAgentRecord, sessionCall, writeJsonl, writeOrchestratorSession, writeScoutSession, writeStartedTask } from "./wave-test-kit.ts";
 
 useCoreFixture();
 
@@ -104,6 +105,26 @@ describe("waves", () => {
     const cancelled = await lookWave(id);
     expect(cancelled.ended).not.toBeNull();
     expect(cancelled.agents.filter((agent) => agent.type === "orchestrator" || agent.type === "reviewer").map((agent) => agent.status)).toEqual(["done", "done"]);
+  });
+
+  test("waves.get and waves.list leave out of a review what only its later steps read", async () => {
+    const repo = makeRepo();
+    const id = waveId(7, 4);
+    await declareViewWave(id, repo, "w4");
+    const finding = { id: "bug", severity: "high" as const, file: "a.txt", line: 1, text: "a bug" };
+    const review = { kind: "review" as const, sessionId: null, agent: REVIEWER, verdict: "rejected" as const, status: "ok", findings: [finding], usage: NO_USAGE, wallMs: 0, commit: git(repo, "rev-parse", "main") };
+    await appendWaveEvent(id, { ...review, round: 1 });
+    await appendWaveEvent(id, { ...review, round: 2, answers: [{ finding: "bug", answer: "rejected", reason: "meant so" }], earlier: [{ finding: "bug", is_settled: false, reason: "still there" }] });
+    await appendWaveEvent(id, { kind: "finding_ruling", key: null, round: 2, rulings: [{ finding: "bug", must_fix: false, reason: "meant so" }] });
+    expect((await readWave(id)).fold.reviews[1]).toMatchObject({ answers: [{ finding: "bug" }], earlier: [{ finding: "bug" }], ruled: {} });
+
+    const { wave } = (await callAction("waves.get", { id })) as { wave: WaveView };
+    const { waves } = (await callAction("waves.list", {}, { cwd: repo })) as { waves: WaveView[] };
+    for (const { reviews } of [wave, ...waves]) {
+      expect(reviews.map(({ round }) => round)).toEqual([1, 2]);
+      for (const field of ["answers", "earlier", "ruled"]) expect(reviews[1]).not.toHaveProperty(field);
+    }
+    expect(waves).toHaveLength(1);
   });
 
   test("the wave's reviewer is one row over all its sessions: usage and cost summed, every session id listed", async () => {

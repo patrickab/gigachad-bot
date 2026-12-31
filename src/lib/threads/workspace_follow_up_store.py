@@ -266,7 +266,7 @@ def insert_follow_up(pool: ConnectionPool, thread_id: str, follow_up: PendingFol
     try:
         with pool.connection() as connection:
             cursor = connection.execute(
-                "UPDATE thread_workspaces SET follow_up = %s"
+                "UPDATE thread_workspaces SET follow_up = %s, told_stuck_step = NULL"
                 " WHERE thread_id = %s AND follow_up IS NULL",
                 (Jsonb(follow_up.model_dump()), thread_id),
             )
@@ -274,6 +274,31 @@ def insert_follow_up(pool: ConnectionPool, thread_id: str, follow_up: PendingFol
         raise FollowUpPending from exc
     if cursor.rowcount != 1:
         raise FollowUpPending
+
+
+def is_stuck_step_told(pool: ConnectionPool, thread_id: str, pending: PendingFollowUp | WorktreeRequest) -> bool:
+    """Whether any worker told the user that *pending* keeps failing."""
+    with pool.connection() as connection:
+        row = connection.execute(
+            "SELECT 1 FROM thread_workspaces WHERE thread_id = %s AND told_stuck_step = %s",
+            (thread_id, Jsonb(pending.model_dump())),
+        ).fetchone()
+    return row is not None
+
+
+def store_stuck_step_told(pool: ConnectionPool, thread_id: str, pending: PendingFollowUp | WorktreeRequest) -> None:
+    with pool.connection() as connection:
+        connection.execute(
+            "UPDATE thread_workspaces SET told_stuck_step = %s WHERE thread_id = %s", (Jsonb(pending.model_dump()), thread_id)
+        )
+
+
+def clear_stuck_step_told(pool: ConnectionPool, thread_id: str) -> None:
+    with pool.connection() as connection:
+        connection.execute(
+            "UPDATE thread_workspaces SET told_stuck_step = NULL WHERE thread_id = %s AND told_stuck_step IS NOT NULL",
+            (thread_id,),
+        )
 
 
 async def move_follow_up(
@@ -437,7 +462,9 @@ def worktree_request_of(pool: ConnectionPool, thread_id: str) -> WorktreeRequest
 def store_worktree_request(pool: ConnectionPool, thread_id: str, request: WorktreeRequest) -> None:
     stored = Jsonb(request.model_dump())
     with pool.connection() as connection:
-        connection.execute("UPDATE thread_workspaces SET worktree_request = %s WHERE thread_id = %s", (stored, thread_id))
+        connection.execute(
+            "UPDATE thread_workspaces SET worktree_request = %s, told_stuck_step = NULL WHERE thread_id = %s", (stored, thread_id)
+        )
 
 
 async def drop_worktree_request(pool: ConnectionPool, thread_id: str) -> bool:

@@ -49,14 +49,14 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FollowUpPending`](#interface-FollowUpPending) | class | ×3 | ×6 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:42-46` |
-| [`WorktreeRequest`](#interface-WorktreeRequest) | class | ×3 | ×9 | The change a reading agent asked a worktree for. | `src/lib/threads/workspace_follow_up_store.py:94-99` |
-| [`PendingFollowUp`](#interface-PendingFollowUp) | constant | ×2 | ×6 |  | `src/lib/threads/workspace_follow_up_store.py:90` |
-| [`PendingMerge`](#interface-PendingMerge) | class | ×2 | ×15 | A merge until it landed or was given up, the agent's fixes of failed landings included. | `src/lib/threads/workspace_follow_up_store.py:61-79` |
-| [`PendingReview`](#interface-PendingReview) | class | ×2 | ×8 |  | `src/lib/threads/workspace_follow_up_store.py:54-58` |
+| [`WorktreeRequest`](#interface-WorktreeRequest) | class | ×3 | ×12 | The change a reading agent asked a worktree for. | `src/lib/threads/workspace_follow_up_store.py:94-99` |
+| [`PendingFollowUp`](#interface-PendingFollowUp) | constant | ×2 | ×8 |  | `src/lib/threads/workspace_follow_up_store.py:90` |
+| [`PendingMerge`](#interface-PendingMerge) | class | ×2 | ×16 | A merge until it landed or was given up, the agent's fixes of failed landings included. | `src/lib/threads/workspace_follow_up_store.py:61-79` |
+| [`PendingReview`](#interface-PendingReview) | class | ×2 | ×9 |  | `src/lib/threads/workspace_follow_up_store.py:54-58` |
 | [`RestingWorkspace`](#interface-RestingWorkspace) | class | ×2 | ×6 | An open workspace without a follow-up. | `src/lib/threads/workspace_follow_up_store.py:103-110` |
 | [`follow_up_lock`](#interface-follow_up_lock) | function | ×2 | ×2 | Hold the thread's follow-up until the end of the block or this process; False at once when another holds it. | `src/lib/threads/workspace_follow_up_store.py:113-115` |
 | [`MAX_FIX_ATTEMPTS`](#interface-MAX_FIX_ATTEMPTS) | constant | ×1 | ×1 |  | `src/lib/threads/workspace_follow_up_store.py:28` |
-| [`PendingWake`](#interface-PendingWake) | class | ×1 | ×2 | The turn the agent is woken for after its merge landed. | `src/lib/threads/workspace_follow_up_store.py:82-87` |
+| [`PendingWake`](#interface-PendingWake) | class | ×1 | ×3 | The turn the agent is woken for after its merge landed. | `src/lib/threads/workspace_follow_up_store.py:82-87` |
 | [`WakeColumn`](#interface-WakeColumn) | constant | ×1 | ×1 |  | `src/lib/threads/workspace_follow_up_store.py:37` |
 | [`CONTINUATION_WAIT_SECONDS`](#interface-CONTINUATION_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:38` |
 | [`FollowUpStep`](#interface-FollowUpStep) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:33` |
@@ -66,32 +66,35 @@ Facts:
 | [`awaited_continuation_lock`](#interface-awaited_continuation_lock) | function | ×0 | ×0 | The `continuation_lock`; False only when another still holds it after `CONTINUATION_WAIT_SECONDS`. | `src/lib/threads/workspace_follow_up_store.py:123-125` |
 | [`awaited_folder_lock`](#interface-awaited_folder_lock) | function | ×0 | ×0 | The `folder_lock`; False only when another still holds it after `CONTINUATION_WAIT_SECONDS`. | `src/lib/threads/workspace_follow_up_store.py:133-135` |
 | [`awaited_follow_up_lock`](#interface-awaited_follow_up_lock) | function | ×0 | ×0 | The `follow_up_lock`; False only when another still holds it after *wait_seconds*. | `src/lib/threads/workspace_follow_up_store.py:139-149` |
-| [`call_off_merge`](#interface-call_off_merge) | function | ×0 | ×0 | Whether a merge was called off: one that did not start yet, or the one to follow a review. | `src/lib/threads/workspace_follow_up_store.py:364-377` |
-| [`claim_landing`](#interface-claim_landing) | function | ×0 | ×0 | Whether the waiting merge was moved to `starting`; not when a message had it wait for another turn than *turn*. | `src/lib/threads/workspace_follow_up_store.py:321-329` |
+| [`call_off_merge`](#interface-call_off_merge) | function | ×0 | ×0 | Whether a merge was called off: one that did not start yet, or the one to follow a review. | `src/lib/threads/workspace_follow_up_store.py:389-402` |
+| [`claim_landing`](#interface-claim_landing) | function | ×0 | ×0 | Whether the waiting merge was moved to `starting`; not when a message had it wait for another turn than *turn*. | `src/lib/threads/workspace_follow_up_store.py:346-354` |
+| [`clear_stuck_step_told`](#interface-clear_stuck_step_told) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:296-301` |
 | [`continuation_lock`](#interface-continuation_lock) | function | ×0 | ×0 | Keep the thread from being moved to another folder; False at once while it is being moved. | `src/lib/threads/workspace_follow_up_store.py:118-120` |
-| [`drop_planned_turn`](#interface-drop_planned_turn) | function | ×0 | ×0 | Whether the agent was still to be woken after the landing, which it no longer is. | `src/lib/threads/workspace_follow_up_store.py:401-403` |
-| [`drop_wake`](#interface-drop_wake) | function | ×0 | ×0 | Whether there was a wake to drop; False when a message of the user took its place. | `src/lib/threads/workspace_follow_up_store.py:457-460` |
-| [`drop_worktree_request`](#interface-drop_worktree_request) | function | ×0 | ×0 | Whether there was a request to drop. | `src/lib/threads/workspace_follow_up_store.py:443-445` |
+| [`drop_planned_turn`](#interface-drop_planned_turn) | function | ×0 | ×0 | Whether the agent was still to be woken after the landing, which it no longer is. | `src/lib/threads/workspace_follow_up_store.py:426-428` |
+| [`drop_wake`](#interface-drop_wake) | function | ×0 | ×0 | Whether there was a wake to drop; False when a message of the user took its place. | `src/lib/threads/workspace_follow_up_store.py:484-487` |
+| [`drop_worktree_request`](#interface-drop_worktree_request) | function | ×0 | ×0 | Whether there was a request to drop. | `src/lib/threads/workspace_follow_up_store.py:470-472` |
 | [`due_worktree_requests`](#interface-due_worktree_requests) | function | ×0 | ×0 | By thread; a request is due once the thread has no follow-up and no merge of its workspace starts or runs. | `src/lib/threads/workspace_follow_up_store.py:232-241` |
-| [`end_follow_up`](#interface-end_follow_up) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:392-393` |
+| [`end_follow_up`](#interface-end_follow_up) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:417-418` |
 | [`folder_lock`](#interface-folder_lock) | function | ×0 | ×0 | Keep turns from starting in the workspace and it from being merged, released or synced; False at once when held. | `src/lib/threads/workspace_follow_up_store.py:128-130` |
 | [`follow_up_of`](#interface-follow_up_of) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:256-261` |
 | [`insert_follow_up`](#interface-insert_follow_up) | function | ×0 | ×0 | Store the workspace's one follow-up; `FollowUpPending` when any of its threads already has one. | `src/lib/threads/workspace_follow_up_store.py:264-276` |
+| [`is_stuck_step_told`](#interface-is_stuck_step_told) | function | ×0 | ×0 | Whether any worker told the user that *pending* keeps failing. | `src/lib/threads/workspace_follow_up_store.py:279-286` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:26` |
-| [`move_follow_up`](#interface-move_follow_up) | function | ×0 | ×0 | Whether this caller moved the follow-up on: of several, one gets True and does the step. | `src/lib/threads/workspace_follow_up_store.py:279-297` |
-| [`move_wake`](#interface-move_wake) | function | ×0 | ×0 | `move_follow_up` for a wake of the agent. | `src/lib/threads/workspace_follow_up_store.py:300-305` |
-| [`pause_waiting_merge`](#interface-pause_waiting_merge) | function | ×0 | ×0 | Pause a waiting merge and answer the thread's follow-up. With none, *review_limit* used-up reviews count from zero. | `src/lib/threads/workspace_follow_up_store.py:343-356` |
+| [`move_follow_up`](#interface-move_follow_up) | function | ×0 | ×0 | Whether this caller moved the follow-up on: of several, one gets True and does the step. | `src/lib/threads/workspace_follow_up_store.py:304-322` |
+| [`move_wake`](#interface-move_wake) | function | ×0 | ×0 | `move_follow_up` for a wake of the agent. | `src/lib/threads/workspace_follow_up_store.py:325-330` |
+| [`pause_waiting_merge`](#interface-pause_waiting_merge) | function | ×0 | ×0 | Pause a waiting merge and answer the thread's follow-up. With none, *review_limit* used-up reviews count from zero. | `src/lib/threads/workspace_follow_up_store.py:368-381` |
 | [`pending_follow_ups`](#interface-pending_follow_ups) | function | ×0 | ×0 | By the thread that asked. | `src/lib/threads/workspace_follow_up_store.py:225-229` |
-| [`reinstate_merge`](#interface-reinstate_merge) | function | ×0 | ×0 | Whether a called-off merge follows its review again; not once the review's result is being told. | `src/lib/threads/workspace_follow_up_store.py:380-389` |
-| [`replace_told_review`](#interface-replace_told_review) | function | ×0 | ×0 | Whether *merge* took the place of the review whose result was told; not when it was called off. | `src/lib/threads/workspace_follow_up_store.py:332-340` |
-| [`reset_review_rounds`](#interface-reset_review_rounds) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:474-475` |
+| [`reinstate_merge`](#interface-reinstate_merge) | function | ×0 | ×0 | Whether a called-off merge follows its review again; not once the review's result is being told. | `src/lib/threads/workspace_follow_up_store.py:405-414` |
+| [`replace_told_review`](#interface-replace_told_review) | function | ×0 | ×0 | Whether *merge* took the place of the review whose result was told; not when it was called off. | `src/lib/threads/workspace_follow_up_store.py:357-365` |
+| [`reset_review_rounds`](#interface-reset_review_rounds) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:501-502` |
 | [`resting_workspaces`](#interface-resting_workspaces) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:244-253` |
-| [`resume_merge`](#interface-resume_merge) | function | ×0 | ×0 | Have a paused merge wait for *turn*; None: for the turn it waited for before. | `src/lib/threads/workspace_follow_up_store.py:359-361` |
-| [`review_rounds`](#interface-review_rounds) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:463-466` |
-| [`settle_with_ended_workspace`](#interface-settle_with_ended_workspace) | function | ×0 | ×0 | End the workspace's follow-up; a landed merge whose agent is to be woken becomes its `PendingWake`. | `src/lib/threads/workspace_follow_up_store.py:414-428` |
-| [`store_review_rounds`](#interface-store_review_rounds) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:469-471` |
-| [`store_worktree_request`](#interface-store_worktree_request) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:437-440` |
-| [`worktree_request_of`](#interface-worktree_request_of) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:431-434` |
+| [`resume_merge`](#interface-resume_merge) | function | ×0 | ×0 | Have a paused merge wait for *turn*; None: for the turn it waited for before. | `src/lib/threads/workspace_follow_up_store.py:384-386` |
+| [`review_rounds`](#interface-review_rounds) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:490-493` |
+| [`settle_with_ended_workspace`](#interface-settle_with_ended_workspace) | function | ×0 | ×0 | End the workspace's follow-up; a landed merge whose agent is to be woken becomes its `PendingWake`. | `src/lib/threads/workspace_follow_up_store.py:439-453` |
+| [`store_review_rounds`](#interface-store_review_rounds) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:496-498` |
+| [`store_stuck_step_told`](#interface-store_stuck_step_told) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:289-293` |
+| [`store_worktree_request`](#interface-store_worktree_request) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:462-467` |
+| [`worktree_request_of`](#interface-worktree_request_of) | function | ×0 | ×0 |  | `src/lib/threads/workspace_follow_up_store.py:456-459` |
 
 <a id="interface-FollowUpPending"></a>
 
@@ -105,7 +108,7 @@ The workspace has a pending follow-up: no review or landing starts until it is d
 
 <a id="interface-WorktreeRequest"></a>
 
-**`WorktreeRequest`** · `src/lib/threads/workspace_follow_up_store.py:94-99` · class · ×3 files · ×9 uses
+**`WorktreeRequest`** · `src/lib/threads/workspace_follow_up_store.py:94-99` · class · ×3 files · ×12 uses
 
 ```python
 class WorktreeRequest(BaseModel)
@@ -115,7 +118,7 @@ The change a reading agent asked a worktree for.
 
 <a id="interface-PendingFollowUp"></a>
 
-**`PendingFollowUp`** · `src/lib/threads/workspace_follow_up_store.py:90` · constant · ×2 files · ×6 uses
+**`PendingFollowUp`** · `src/lib/threads/workspace_follow_up_store.py:90` · constant · ×2 files · ×8 uses
 
 ```python
 PendingFollowUp
@@ -123,7 +126,7 @@ PendingFollowUp
 
 <a id="interface-PendingMerge"></a>
 
-**`PendingMerge`** · `src/lib/threads/workspace_follow_up_store.py:61-79` · class · ×2 files · ×15 uses
+**`PendingMerge`** · `src/lib/threads/workspace_follow_up_store.py:61-79` · class · ×2 files · ×16 uses
 
 ```python
 class PendingMerge(_FollowUp)
@@ -133,7 +136,7 @@ A merge until it landed or was given up, the agent's fixes of failed landings in
 
 <a id="interface-PendingReview"></a>
 
-**`PendingReview`** · `src/lib/threads/workspace_follow_up_store.py:54-58` · class · ×2 files · ×8 uses
+**`PendingReview`** · `src/lib/threads/workspace_follow_up_store.py:54-58` · class · ×2 files · ×9 uses
 
 ```python
 class PendingReview(_FollowUp)
@@ -169,7 +172,7 @@ MAX_FIX_ATTEMPTS
 
 <a id="interface-PendingWake"></a>
 
-**`PendingWake`** · `src/lib/threads/workspace_follow_up_store.py:82-87` · class · ×1 files · ×2 uses
+**`PendingWake`** · `src/lib/threads/workspace_follow_up_store.py:82-87` · class · ×1 files · ×3 uses
 
 ```python
 class PendingWake(_FollowUp)
@@ -259,7 +262,7 @@ The `follow_up_lock`; False only when another still holds it after *wait_seconds
 
 <a id="interface-call_off_merge"></a>
 
-**`call_off_merge`** · `src/lib/threads/workspace_follow_up_store.py:364-377` · function · ×0 files · ×0 uses
+**`call_off_merge`** · `src/lib/threads/workspace_follow_up_store.py:389-402` · function · ×0 files · ×0 uses
 
 ```python
 def call_off_merge(pool: ConnectionPool, thread_id: str) -> bool
@@ -269,13 +272,21 @@ Whether a merge was called off: one that did not start yet, or the one to follow
 
 <a id="interface-claim_landing"></a>
 
-**`claim_landing`** · `src/lib/threads/workspace_follow_up_store.py:321-329` · function · ×0 files · ×0 uses
+**`claim_landing`** · `src/lib/threads/workspace_follow_up_store.py:346-354` · function · ×0 files · ×0 uses
 
 ```python
 def claim_landing(pool: ConnectionPool, thread_id: str, turn: str | None) -> bool
 ```
 
 Whether the waiting merge was moved to `starting`; not when a message had it wait for another turn than *turn*.
+
+<a id="interface-clear_stuck_step_told"></a>
+
+**`clear_stuck_step_told`** · `src/lib/threads/workspace_follow_up_store.py:296-301` · function · ×0 files · ×0 uses
+
+```python
+def clear_stuck_step_told(pool: ConnectionPool, thread_id: str) -> None
+```
 
 <a id="interface-continuation_lock"></a>
 
@@ -289,7 +300,7 @@ Keep the thread from being moved to another folder; False at once while it is be
 
 <a id="interface-drop_planned_turn"></a>
 
-**`drop_planned_turn`** · `src/lib/threads/workspace_follow_up_store.py:401-403` · function · ×0 files · ×0 uses
+**`drop_planned_turn`** · `src/lib/threads/workspace_follow_up_store.py:426-428` · function · ×0 files · ×0 uses
 
 ```python
 async def drop_planned_turn(pool: ConnectionPool, thread_id: str) -> bool
@@ -299,7 +310,7 @@ Whether the agent was still to be woken after the landing, which it no longer is
 
 <a id="interface-drop_wake"></a>
 
-**`drop_wake`** · `src/lib/threads/workspace_follow_up_store.py:457-460` · function · ×0 files · ×0 uses
+**`drop_wake`** · `src/lib/threads/workspace_follow_up_store.py:484-487` · function · ×0 files · ×0 uses
 
 ```python
 async def drop_wake(pool: ConnectionPool, thread_id: str, column: WakeColumn) -> bool
@@ -309,7 +320,7 @@ Whether there was a wake to drop; False when a message of the user took its plac
 
 <a id="interface-drop_worktree_request"></a>
 
-**`drop_worktree_request`** · `src/lib/threads/workspace_follow_up_store.py:443-445` · function · ×0 files · ×0 uses
+**`drop_worktree_request`** · `src/lib/threads/workspace_follow_up_store.py:470-472` · function · ×0 files · ×0 uses
 
 ```python
 async def drop_worktree_request(pool: ConnectionPool, thread_id: str) -> bool
@@ -329,7 +340,7 @@ By thread; a request is due once the thread has no follow-up and no merge of its
 
 <a id="interface-end_follow_up"></a>
 
-**`end_follow_up`** · `src/lib/threads/workspace_follow_up_store.py:392-393` · function · ×0 files · ×0 uses
+**`end_follow_up`** · `src/lib/threads/workspace_follow_up_store.py:417-418` · function · ×0 files · ×0 uses
 
 ```python
 async def end_follow_up(pool: ConnectionPool, thread_id: str) -> None
@@ -363,6 +374,16 @@ def insert_follow_up(pool: ConnectionPool, thread_id: str, follow_up: PendingFol
 
 Store the workspace's one follow-up; `FollowUpPending` when any of its threads already has one.
 
+<a id="interface-is_stuck_step_told"></a>
+
+**`is_stuck_step_told`** · `src/lib/threads/workspace_follow_up_store.py:279-286` · function · ×0 files · ×0 uses
+
+```python
+def is_stuck_step_told(pool: ConnectionPool, thread_id: str, pending: PendingFollowUp | WorktreeRequest) -> bool
+```
+
+Whether any worker told the user that *pending* keeps failing.
+
 <a id="interface-log"></a>
 
 **`log`** · `src/lib/threads/workspace_follow_up_store.py:26` · constant · ×0 files · ×0 uses
@@ -373,7 +394,7 @@ log
 
 <a id="interface-move_follow_up"></a>
 
-**`move_follow_up`** · `src/lib/threads/workspace_follow_up_store.py:279-297` · function · ×0 files · ×0 uses
+**`move_follow_up`** · `src/lib/threads/workspace_follow_up_store.py:304-322` · function · ×0 files · ×0 uses
 
 ```python
 async def move_follow_up(
@@ -393,7 +414,7 @@ Whether this caller moved the follow-up on: of several, one gets True and does t
 
 <a id="interface-move_wake"></a>
 
-**`move_wake`** · `src/lib/threads/workspace_follow_up_store.py:300-305` · function · ×0 files · ×0 uses
+**`move_wake`** · `src/lib/threads/workspace_follow_up_store.py:325-330` · function · ×0 files · ×0 uses
 
 ```python
 async def move_wake(
@@ -405,7 +426,7 @@ async def move_wake(
 
 <a id="interface-pause_waiting_merge"></a>
 
-**`pause_waiting_merge`** · `src/lib/threads/workspace_follow_up_store.py:343-356` · function · ×0 files · ×0 uses
+**`pause_waiting_merge`** · `src/lib/threads/workspace_follow_up_store.py:368-381` · function · ×0 files · ×0 uses
 
 ```python
 def pause_waiting_merge(pool: ConnectionPool, thread_id: str, review_limit: int) -> PendingFollowUp | None
@@ -425,7 +446,7 @@ By the thread that asked.
 
 <a id="interface-reinstate_merge"></a>
 
-**`reinstate_merge`** · `src/lib/threads/workspace_follow_up_store.py:380-389` · function · ×0 files · ×0 uses
+**`reinstate_merge`** · `src/lib/threads/workspace_follow_up_store.py:405-414` · function · ×0 files · ×0 uses
 
 ```python
 def reinstate_merge(pool: ConnectionPool, thread_id: str) -> bool
@@ -435,7 +456,7 @@ Whether a called-off merge follows its review again; not once the review's resul
 
 <a id="interface-replace_told_review"></a>
 
-**`replace_told_review`** · `src/lib/threads/workspace_follow_up_store.py:332-340` · function · ×0 files · ×0 uses
+**`replace_told_review`** · `src/lib/threads/workspace_follow_up_store.py:357-365` · function · ×0 files · ×0 uses
 
 ```python
 def replace_told_review(pool: ConnectionPool, thread_id: str, merge: PendingMerge) -> bool
@@ -445,7 +466,7 @@ Whether *merge* took the place of the review whose result was told; not when it 
 
 <a id="interface-reset_review_rounds"></a>
 
-**`reset_review_rounds`** · `src/lib/threads/workspace_follow_up_store.py:474-475` · function · ×0 files · ×0 uses
+**`reset_review_rounds`** · `src/lib/threads/workspace_follow_up_store.py:501-502` · function · ×0 files · ×0 uses
 
 ```python
 def reset_review_rounds(connection: Connection, thread_id: str) -> None
@@ -461,7 +482,7 @@ def resting_workspaces(pool: ConnectionPool) -> list[RestingWorkspace]
 
 <a id="interface-resume_merge"></a>
 
-**`resume_merge`** · `src/lib/threads/workspace_follow_up_store.py:359-361` · function · ×0 files · ×0 uses
+**`resume_merge`** · `src/lib/threads/workspace_follow_up_store.py:384-386` · function · ×0 files · ×0 uses
 
 ```python
 async def resume_merge(pool: ConnectionPool, thread_id: str, turn: str | None) -> None
@@ -471,7 +492,7 @@ Have a paused merge wait for *turn*; None: for the turn it waited for before.
 
 <a id="interface-review_rounds"></a>
 
-**`review_rounds`** · `src/lib/threads/workspace_follow_up_store.py:463-466` · function · ×0 files · ×0 uses
+**`review_rounds`** · `src/lib/threads/workspace_follow_up_store.py:490-493` · function · ×0 files · ×0 uses
 
 ```python
 def review_rounds(pool: ConnectionPool, thread_id: str) -> int
@@ -479,7 +500,7 @@ def review_rounds(pool: ConnectionPool, thread_id: str) -> int
 
 <a id="interface-settle_with_ended_workspace"></a>
 
-**`settle_with_ended_workspace`** · `src/lib/threads/workspace_follow_up_store.py:414-428` · function · ×0 files · ×0 uses
+**`settle_with_ended_workspace`** · `src/lib/threads/workspace_follow_up_store.py:439-453` · function · ×0 files · ×0 uses
 
 ```python
 def settle_with_ended_workspace(connection: Connection, workspace_id: str, *, is_landed: bool) -> None
@@ -489,15 +510,23 @@ End the workspace's follow-up; a landed merge whose agent is to be woken becomes
 
 <a id="interface-store_review_rounds"></a>
 
-**`store_review_rounds`** · `src/lib/threads/workspace_follow_up_store.py:469-471` · function · ×0 files · ×0 uses
+**`store_review_rounds`** · `src/lib/threads/workspace_follow_up_store.py:496-498` · function · ×0 files · ×0 uses
 
 ```python
 def store_review_rounds(pool: ConnectionPool, thread_id: str, rounds: int) -> None
 ```
 
+<a id="interface-store_stuck_step_told"></a>
+
+**`store_stuck_step_told`** · `src/lib/threads/workspace_follow_up_store.py:289-293` · function · ×0 files · ×0 uses
+
+```python
+def store_stuck_step_told(pool: ConnectionPool, thread_id: str, pending: PendingFollowUp | WorktreeRequest) -> None
+```
+
 <a id="interface-store_worktree_request"></a>
 
-**`store_worktree_request`** · `src/lib/threads/workspace_follow_up_store.py:437-440` · function · ×0 files · ×0 uses
+**`store_worktree_request`** · `src/lib/threads/workspace_follow_up_store.py:462-467` · function · ×0 files · ×0 uses
 
 ```python
 def store_worktree_request(pool: ConnectionPool, thread_id: str, request: WorktreeRequest) -> None
@@ -505,7 +534,7 @@ def store_worktree_request(pool: ConnectionPool, thread_id: str, request: Worktr
 
 <a id="interface-worktree_request_of"></a>
 
-**`worktree_request_of`** · `src/lib/threads/workspace_follow_up_store.py:431-434` · function · ×0 files · ×0 uses
+**`worktree_request_of`** · `src/lib/threads/workspace_follow_up_store.py:456-459` · function · ×0 files · ×0 uses
 
 ```python
 def worktree_request_of(pool: ConnectionPool, thread_id: str) -> WorktreeRequest | None

@@ -52,10 +52,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OUTPUT_LIMIT_REASON`](#interface-OUTPUT_LIMIT_REASON) | constant | ×4 | ×4 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:22` |
+| [`OUTPUT_LIMIT_REASON`](#interface-OUTPUT_LIMIT_REASON) | constant | ×4 | ×5 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:22` |
 | [`SessionEntry`](#interface-SessionEntry) | type | ×2 | ×6 |  | `packages/agent-factory/src/task/output-limits.ts:36` |
 | [`boundaryDrafts`](#interface-boundaryDrafts) | function | ×2 | ×2 | The messages due at a step boundary of a running agent. `goesOn`: another model request follows anyway. A report is… | `packages/agent-factory/src/task/output-limits.ts:127-134` |
-| [`isOutputStopped`](#interface-isOutputStopped) | function | ×2 | ×7 | Whether the stop was told in the current round: the agent's tool calls are refused and its round ends blocked. | `packages/agent-factory/src/task/output-limits.ts:96-98` |
+| [`isOutputStopped`](#interface-isOutputStopped) | function | ×2 | ×8 | Whether the stop was told in the current round: the agent's tool calls are refused and its round ends blocked. | `packages/agent-factory/src/task/output-limits.ts:96-98` |
 | [`outputStopRefusal`](#interface-outputStopRefusal) | constant | ×2 | ×2 | Why a tool call after the stop is refused. | `packages/agent-factory/src/task/output-limits.ts:26-27` |
 | [`stepEntry`](#interface-stepEntry) | function | ×2 | ×3 | An assistant message of one step of a thread's run, as the spans count it. | `packages/agent-factory/src/task/output-limits.ts:75-78` |
 | [`ORCHESTRATOR_NOTICE_TYPE`](#interface-ORCHESTRATOR_NOTICE_TYPE) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/output-limits.ts:32` |
@@ -73,7 +73,7 @@ Facts:
 
 <a id="interface-OUTPUT_LIMIT_REASON"></a>
 
-**`OUTPUT_LIMIT_REASON`** · `packages/agent-factory/src/task/output-limits.ts:22` · constant · ×4 files · ×4 uses
+**`OUTPUT_LIMIT_REASON`** · `packages/agent-factory/src/task/output-limits.ts:22` · constant · ×4 files · ×5 uses
 
 ```ts
 export const OUTPUT_LIMIT_REASON
@@ -102,7 +102,7 @@ asked only of an agent that goes on; the stop always gets its one turn to hand o
 
 <a id="interface-isOutputStopped"></a>
 
-**`isOutputStopped`** · `packages/agent-factory/src/task/output-limits.ts:96-98` · function · ×2 files · ×7 uses
+**`isOutputStopped`** · `packages/agent-factory/src/task/output-limits.ts:96-98` · function · ×2 files · ×8 uses
 
 ```ts
 export function isOutputStopped(entries: Iterable<SessionEntry>): boolean

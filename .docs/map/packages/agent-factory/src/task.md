@@ -126,7 +126,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`LaunchInput`](task/launch.ts.md#interface-LaunchInput) | interface | ×3 | ×3 |  | `packages/agent-factory/src/task/launch.ts:145-190` |
 | [`MergeIntentData`](task/state.ts.md#interface-MergeIntentData) | interface | ×3 | ×5 | Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume… | `packages/agent-factory/src/task/state.ts:99-104` |
 | [`MergeResult`](task/merge.ts.md#interface-MergeResult) | type | ×3 | ×3 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:127-133` |
-| [`OUTPUT_LIMIT_REASON`](task/output-limits.ts.md#interface-OUTPUT_LIMIT_REASON) | constant | ×3 | ×3 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:22` |
+| [`OUTPUT_LIMIT_REASON`](task/output-limits.ts.md#interface-OUTPUT_LIMIT_REASON) | constant | ×3 | ×4 | The reason a task rests `blocked` with after its stop. | `packages/agent-factory/src/task/output-limits.ts:22` |
 | [`SessionSummary`](task/task-views.ts.md#interface-SessionSummary) | interface | ×3 | ×5 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:45-74` |
 | [`Spent`](task/state.ts.md#interface-Spent) | type | ×3 | ×4 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:110` |
 | [`TaskLook`](task/task-views.ts.md#interface-TaskLook) | type | ×3 | ×10 | What `taskLook` answers. | `packages/agent-factory/src/task/task-views.ts:294` |
@@ -151,7 +151,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`GateTree`](task/gates.ts.md#interface-GateTree) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/gates.ts:76-94` |
 | [`RUNNER_START_WAIT_MS`](task/launch.ts.md#interface-RUNNER_START_WAIT_MS) | constant | ×2 | ×2 | How long a start, or a retry of an interrupted task, waits for its runner to write a state or end; a wave's start for… | `packages/agent-factory/src/task/launch.ts:44` |
 | [`ReviewerRun`](task/reviewer.ts.md#interface-ReviewerRun) | interface | ×2 | ×4 |  | `packages/agent-factory/src/task/reviewer.ts:102-121` |
-| [`Snapshot`](task/state.ts.md#interface-Snapshot) | interface | ×2 | ×2 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:126-181` |
+| [`Snapshot`](task/state.ts.md#interface-Snapshot) | interface | ×2 | ×3 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:126-181` |
 | [`StructuredBody`](task/task-shape.ts.md#interface-StructuredBody) | type | ×2 | ×2 | A task as fields, as stored: every list present. | `packages/agent-factory/src/task/task-shape.ts:24-28` |
 | [`TASK_BODY_PROPERTIES`](task/task-shape.ts.md#interface-TASK_BODY_PROPERTIES) | constant | ×2 | ×2 | pi-schema properties of a task's body, shared by every action and tool that writes a task. | `packages/agent-factory/src/task/task-shape.ts:93-112` |
 | [`TASK_ENTRY`](task/core-test-kit.ts.md#interface-TASK_ENTRY) | constant | ×2 | ×3 |  | `packages/agent-factory/src/task/core-test-kit.ts:246` |
@@ -244,7 +244,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`TextBody`](task/task-shape.ts.md#interface-TextBody) | type | ×1 | ×1 | A task as one text: the supervisor's, the reviewer's fix, the factory's own (conflict, minors). | `packages/agent-factory/src/task/task-shape.ts:22` |
 | [`WhatLands`](task/merge.ts.md#interface-WhatLands) | type | ×1 | ×1 | What a merge puts on the target, as `CentralRules.landsAs` names it. `committed-worktree` commits the worktree as one… | `packages/agent-factory/src/task/merge.ts:46-54` |
 | [`answeredReview`](task/findings.ts.md#interface-answeredReview) | function | ×1 | ×1 | A review of a task or wave as published. | `packages/agent-factory/src/task/findings.ts:151-153` |
-| [`applyEntry`](task/state.ts.md#interface-applyEntry) | function | ×1 | ×3 |  | `packages/agent-factory/src/task/state.ts:318-321` |
+| [`applyEntry`](task/state.ts.md#interface-applyEntry) | function | ×1 | ×4 |  | `packages/agent-factory/src/task/state.ts:318-321` |
 | [`approvedFrom`](task/state.ts.md#interface-approvedFrom) | function | ×1 | ×1 | `approved` is never the reviewer's own claim: it follows from the severities. | `packages/agent-factory/src/task/state.ts:406-408` |
 | [`askSupervisor`](task/ops.ts.md#interface-askSupervisor) | function | ×1 | ×1 | The coder's question to its partner: the task rests in `waiting_answer` until it is answered. `message`: its id in the… | `packages/agent-factory/src/task/ops.ts:172-175` |
 | [`blockCause`](task/state.ts.md#interface-blockCause) | function | ×1 | ×1 | The cause of a blocked task's stored `reason`; `other` for one no release here writes, or none. | `packages/agent-factory/src/task/state.ts:61-63` |
@@ -277,7 +277,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`innerReruns`](task/gates.ts.md#interface-innerReruns) | function | ×1 | ×1 | What the output's last line, its `gate-reruns:` trailer, says the step reran: `flaky` (passed then), `failing` (failed… | `packages/agent-factory/src/task/gates.ts:103-117` |
 | [`integrateTarget`](task/prepare-branch.ts.md#interface-integrateTarget) | function | ×1 | ×1 | Brings the target into the branch of `root`; the conflicting files, else null. | `packages/agent-factory/src/task/prepare-branch.ts:166-185` |
 | [`isConventionalTitle`](task/commitmsg.ts.md#interface-isConventionalTitle) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:24-26` |
-| [`isOutputStopped`](task/output-limits.ts.md#interface-isOutputStopped) | function | ×1 | ×5 | Whether the stop was told in the current round: the agent's tool calls are refused and its round ends blocked. | `packages/agent-factory/src/task/output-limits.ts:96-98` |
+| [`isOutputStopped`](task/output-limits.ts.md#interface-isOutputStopped) | function | ×1 | ×6 | Whether the stop was told in the current round: the agent's tool calls are refused and its round ends blocked. | `packages/agent-factory/src/task/output-limits.ts:96-98` |
 | [`isResting`](task/state.ts.md#interface-isResting) | constant | ×1 | ×3 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`isTaskTag`](task/tasks.ts.md#interface-isTaskTag) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:71-73` |
 | [`keepsChangelog`](task/ops.ts.md#interface-keepsChangelog) | function | ×1 | ×1 | Whether the repository of the session's task keeps a changelog. | `packages/agent-factory/src/task/ops.ts:194-196` |
@@ -326,7 +326,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`startLoggedRunner`](task/launch.ts.md#interface-startLoggedRunner) | function | ×1 | ×1 | `startRunner` with this start's output under a heading of its own in the log. | `packages/agent-factory/src/task/launch.ts:277-285` |
 | [`startPlanStore`](task/core-test-kit.ts.md#interface-startPlanStore) | function | ×1 | ×1 | A plan store of `repo` (its own brainstorm) as the approval creates it, without its plan record. | `packages/agent-factory/src/task/core-test-kit.ts:282-284` |
 | [`startRun`](task/ops.ts.md#interface-startRun) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/ops.ts:160-166` |
-| [`stateDraft`](task/state.ts.md#interface-stateDraft) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:385-387` |
+| [`stateDraft`](task/state.ts.md#interface-stateDraft) | function | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:385-387` |
 | [`stateEntry`](task/core-test-kit.ts.md#interface-stateEntry) | constant | ×1 | ×2 | The state entry of a written session: `gates` is why a started task is left `blocked`. | `packages/agent-factory/src/task/core-test-kit.ts:183` |
 | [`stepEntry`](task/output-limits.ts.md#interface-stepEntry) | function | ×1 | ×1 | An assistant message of one step of a thread's run, as the spans count it. | `packages/agent-factory/src/task/output-limits.ts:75-78` |
 | [`storedHandOver`](task/hand-over-text.ts.md#interface-storedHandOver) | function | ×1 | ×1 | The hand-over a session entry holds, null for any other entry. | `packages/agent-factory/src/task/hand-over-text.ts:12-15` |
@@ -532,7 +532,7 @@ checkout's uncommitted changes names their files (`checkoutCollides`); that chec
 moved on each attempt is marked `movedEveryAttempt`. `conflict_markers`: the change's added lines hold a merge's
 conflict markers in `files`.
 
-**`OUTPUT_LIMIT_REASON`** · `packages/agent-factory/src/task/output-limits.ts:22` · constant · ×3 files · ×3 uses
+**`OUTPUT_LIMIT_REASON`** · `packages/agent-factory/src/task/output-limits.ts:22` · constant · ×3 files · ×4 uses
 
 ```ts
 export const OUTPUT_LIMIT_REASON
@@ -723,7 +723,7 @@ How long a start, or a retry of an interrupted task, waits for its runner to wri
 export interface ReviewerRun
 ```
 
-**`Snapshot`** · `packages/agent-factory/src/task/state.ts:126-181` · interface · ×2 files · ×2 uses
+**`Snapshot`** · `packages/agent-factory/src/task/state.ts:126-181` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface Snapshot
@@ -1421,7 +1421,7 @@ export function answeredReview<Review extends { findings: readonly Finding[] }>(
 
 A review of a task or wave as published.
 
-**`applyEntry`** · `packages/agent-factory/src/task/state.ts:318-321` · function · ×1 files · ×3 uses
+**`applyEntry`** · `packages/agent-factory/src/task/state.ts:318-321` · function · ×1 files · ×4 uses
 
 ```ts
 export function applyEntry<K extends EntryType>(snapshot: Snapshot | undefined, customType: K, data: EntryData[K], at = new Date().toISOString()): Snapshot | undefined
@@ -1699,7 +1699,7 @@ Brings the target into the branch of `root`; the conflicting files, else null.
 export function isConventionalTitle(title: string): boolean
 ```
 
-**`isOutputStopped`** · `packages/agent-factory/src/task/output-limits.ts:96-98` · function · ×1 files · ×5 uses
+**`isOutputStopped`** · `packages/agent-factory/src/task/output-limits.ts:96-98` · function · ×1 files · ×6 uses
 
 ```ts
 export function isOutputStopped(entries: Iterable<SessionEntry>): boolean
@@ -2101,7 +2101,7 @@ A plan store of `repo` (its own brainstorm) as the approval creates it, without 
 export function startRun(deps: OpsDeps, current: Snapshot, trigger: Trigger, { conflict }: RunOpening): void
 ```
 
-**`stateDraft`** · `packages/agent-factory/src/task/state.ts:385-387` · function · ×1 files · ×1 uses
+**`stateDraft`** · `packages/agent-factory/src/task/state.ts:385-387` · function · ×1 files · ×2 uses
 
 ```ts
 export function stateDraft(state: State, round: number, reason: string): CustomEntry<"factory-state">

@@ -1089,6 +1089,106 @@ def test_a_step_that_keeps_failing_pauses_longer_and_is_still_taken(client, pool
     assert workspace_follow_up_store.pending_follow_ups(pool) == {}
 
 
+def test_a_stuck_step_is_told_once_until_a_step_succeeds(client, pool, factory, fake_engine, monkeypatch):
+    now_seconds = 0
+    tries_at: list[int] = []
+    read_workspace = thread_workspaces.reconciled_workspace_of
+
+    async def broken(_pool: ConnectionPool, _thread_id: str) -> None:
+        tries_at.append(now_seconds)
+        raise OperationalError("the database is down")
+
+    def advance_for(seconds: int, reading: Callable[..., Any]) -> None:
+        nonlocal now_seconds
+        monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", reading)
+        end_seconds = now_seconds + seconds
+        while now_seconds < end_seconds:
+            asyncio.run(workspace_follow_ups.advance(pool))
+            now_seconds += workspace_follow_ups.POLL_SECONDS
+
+    monkeypatch.setattr(workspace_follow_ups.time, "monotonic", lambda: now_seconds)
+    _start_review(pool)
+    _let_review_run(factory)
+    advance_for(900, broken)
+    [notice] = _notices(pool)
+    assert "The review is stuck" in notice
+    assert "the database is down" in notice
+    assert tries_at[-3:] == [240, 540, 840]
+
+    # The review still runs: the step succeeds without moving the follow-up on.
+    advance_for(300, read_workspace)
+    advance_for(900, broken)
+    assert len(_notices(pool)) == 2
+
+
+def test_two_workers_tell_a_stuck_step_once(client, pool, factory, fake_engine, monkeypatch):
+    now_seconds = 0
+    workers: list[dict[str, Any]] = [{}, {}]
+
+    async def broken(_pool: ConnectionPool, _thread_id: str) -> None:
+        raise OperationalError("the database is down")
+
+    monkeypatch.setattr(workspace_follow_ups.time, "monotonic", lambda: now_seconds)
+    _start_review(pool)
+    _let_review_run(factory)
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", broken)
+    while now_seconds < 900:
+        for failed_steps in workers:
+            monkeypatch.setattr(workspace_follow_ups, "_failed_steps", failed_steps)
+            _advance(pool)
+        now_seconds += workspace_follow_ups.POLL_SECONDS
+
+    failure_counts = [failed_steps[THREAD].failure_count for failed_steps in workers]
+    assert min(failure_counts) >= workspace_follow_ups.STUCK_AFTER_FAILURES
+    assert len(_notices(pool)) == 1
+
+
+@pytest.mark.parametrize("waiting", ["worktree request", "merge"])
+def test_an_engine_that_stays_down_is_told_as_stuck(client, pool, factory, fake_engine, monkeypatch, waiting):
+    now_seconds = 0
+
+    async def down(*_args: object) -> None:
+        raise engine.EngineUnavailable("the engine is down")
+
+    monkeypatch.setattr(workspace_follow_ups.time, "monotonic", lambda: now_seconds)
+    if waiting == "merge":
+        asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+        monkeypatch.setattr(engine, "turn_outcome", down)
+    else:
+        request = workspace_follow_up_store.WorktreeRequest(task="add a form")
+        workspace_follow_up_store.store_worktree_request(pool, THREAD, request)
+        monkeypatch.setattr(engine, "get_thread", down)
+    while now_seconds < 900:
+        _advance(pool)
+        now_seconds += workspace_follow_ups.POLL_SECONDS
+
+    [notice] = _notices(pool)
+    assert "is stuck" in notice
+    assert "the engine is down" in notice
+
+
+def test_a_merge_called_off_during_its_last_failing_try_is_not_told_as_stuck(client, pool, factory, fake_engine, monkeypatch):
+    now_seconds = 0
+    try_count = 0
+
+    async def called_off_at_the_last_try(*_args: object) -> None:
+        nonlocal try_count
+        try_count += 1
+        if try_count == workspace_follow_ups.STUCK_AFTER_FAILURES:
+            assert workspace_follow_up_store.call_off_merge(pool, THREAD)
+        raise engine.EngineUnavailable("the engine is down")
+
+    monkeypatch.setattr(workspace_follow_ups.time, "monotonic", lambda: now_seconds)
+    asyncio.run(thread_workspaces.merge_now(pool, THREAD))
+    monkeypatch.setattr(engine, "turn_outcome", called_off_at_the_last_try)
+    while now_seconds < 900:
+        _advance(pool)
+        now_seconds += workspace_follow_ups.POLL_SECONDS
+
+    assert try_count == workspace_follow_ups.STUCK_AFTER_FAILURES
+    assert _notices(pool) == []
+
+
 def test_two_drivers_tell_a_result_once(client, pool, factory, fake_engine):
     _start_review(pool)
     factory.finish_review()

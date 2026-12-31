@@ -144,7 +144,9 @@ a model or the network.
 - A new agent role is its definition `agents/<role>.md` at the repository's root (general prompt and built-in tools, nothing
   of the factory), its protocol text `protocol/<role>.md` (what the factory adds; no file when that is nothing), one row in
   `ROLES` (`src/agents/agent-roles.ts`) with its factory tools, and its tools module. Every role list derives from
-  that table, a thread's tool grant and limit too. A role hands over by calling the tool of its contract, one file in
+  that table, a thread's tool grant and limit too. Rules several roles share are one text each, `protocol/<concern>.md`
+  (`src/agents/prompts.ts`), named in the row's `system`: `PROMPT_HAND_OVER` in every row, `PROMPT_NO_FULL_SUITES` in that
+  of a role with a shell. A role hands over by calling the tool of its contract, one file in
   `agents/contracts/` that its factory tools name; neither the definition nor the protocol text holds the format. The
   receiver's check, made with `checkOf` (`src/agents/hand-over.ts`), is named in `HAND_OVER_CHECKS`
   (`src/actions/hand-over-tool.ts`). Every

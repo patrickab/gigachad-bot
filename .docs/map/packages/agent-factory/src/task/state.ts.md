@@ -122,7 +122,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`isFinal`](#interface-isFinal) | constant | ×18 | ×23 |  | `packages/agent-factory/src/task/state.ts:32` |
-| [`Snapshot`](#interface-Snapshot) | interface | ×7 | ×29 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:126-181` |
+| [`Snapshot`](#interface-Snapshot) | interface | ×7 | ×30 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:126-181` |
 | [`Task`](#interface-Task) | interface | ×6 | ×11 |  | `packages/agent-factory/src/task/state.ts:78-81` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×13 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`rebuild`](#interface-rebuild) | function | ×6 | ×8 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:324-332` |
@@ -134,12 +134,12 @@ Facts:
 | [`EntryType`](#interface-EntryType) | type | ×3 | ×4 |  | `packages/agent-factory/src/task/state.ts:213` |
 | [`RecordedReview`](#interface-RecordedReview) | type | ×3 | ×4 | A review as a task's session holds it: its findings in the form of the release that wrote it. | `packages/agent-factory/src/task/state.ts:93` |
 | [`StartPayload`](#interface-StartPayload) | interface | ×3 | ×7 |  | `packages/agent-factory/src/task/state.ts:65-76` |
-| [`applyEntry`](#interface-applyEntry) | function | ×3 | ×5 |  | `packages/agent-factory/src/task/state.ts:318-321` |
+| [`applyEntry`](#interface-applyEntry) | function | ×3 | ×6 |  | `packages/agent-factory/src/task/state.ts:318-321` |
 | [`isEngineBlock`](#interface-isEngineBlock) | function | ×3 | ×3 |  | `packages/agent-factory/src/task/state.ts:38-40` |
 | [`messageText`](#interface-messageText) | function | ×3 | ×8 | The text of a message's content (`contentText`). | `packages/agent-factory/src/task/state.ts:340-342` |
 | [`minorFindings`](#interface-minorFindings) | function | ×3 | ×3 | The findings of a review's `round` that never start a fix round, as published. | `packages/agent-factory/src/task/state.ts:84-90` |
 | [`passed`](#interface-passed) | function | ×3 | ×7 |  | `packages/agent-factory/src/task/state.ts:401-403` |
-| [`stateDraft`](#interface-stateDraft) | function | ×3 | ×21 |  | `packages/agent-factory/src/task/state.ts:385-387` |
+| [`stateDraft`](#interface-stateDraft) | function | ×3 | ×22 |  | `packages/agent-factory/src/task/state.ts:385-387` |
 | [`ENGINE_REASON_PREFIX`](#interface-ENGINE_REASON_PREFIX) | constant | ×2 | ×2 | Starts the reason of a task blocked because it lost the engine. | `packages/agent-factory/src/task/state.ts:36` |
 | [`EntryData`](#interface-EntryData) | interface | ×2 | ×3 | The data of each `custom` entry the extension writes, by its `customType`. | `packages/agent-factory/src/task/state.ts:192-211` |
 | [`KILLED_EXIT`](#interface-KILLED_EXIT) | constant | ×2 | ×3 | The exit a gate fact holds for a step a signal ended. | `packages/agent-factory/src/task/state.ts:399` |
@@ -188,7 +188,7 @@ export const isFinal
 
 <a id="interface-Snapshot"></a>
 
-**`Snapshot`** · `packages/agent-factory/src/task/state.ts:126-181` · interface · ×7 files · ×29 uses
+**`Snapshot`** · `packages/agent-factory/src/task/state.ts:126-181` · interface · ×7 files · ×30 uses
 
 ```ts
 export interface Snapshot
@@ -300,7 +300,7 @@ export interface StartPayload extends Pick<TaskData, "request" | "title" | "sett
 
 <a id="interface-applyEntry"></a>
 
-**`applyEntry`** · `packages/agent-factory/src/task/state.ts:318-321` · function · ×3 files · ×5 uses
+**`applyEntry`** · `packages/agent-factory/src/task/state.ts:318-321` · function · ×3 files · ×6 uses
 
 ```ts
 export function applyEntry<K extends EntryType>(snapshot: Snapshot | undefined, customType: K, data: EntryData[K], at = new Date().toISOString()): Snapshot | undefined
@@ -344,7 +344,7 @@ export function passed(result: CommandResult): boolean
 
 <a id="interface-stateDraft"></a>
 
-**`stateDraft`** · `packages/agent-factory/src/task/state.ts:385-387` · function · ×3 files · ×21 uses
+**`stateDraft`** · `packages/agent-factory/src/task/state.ts:385-387` · function · ×3 files · ×22 uses
 
 ```ts
 export function stateDraft(state: State, round: number, reason: string): CustomEntry<"factory-state">

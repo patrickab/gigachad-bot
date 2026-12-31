@@ -2,6 +2,22 @@
 
 # 2026-12-31
 
+## fix(threads): tell the user when a review or merge step is stuck
+
+*Interactive session*
+
+- A chat now tells you once when its review or merge step is stuck, with the reason, and keeps trying every five minutes
+- A coder in a Pi terminal that keeps handing in malformed reports after reaching its output limit is stopped, and its task shows as blocked
+
+<details><summary>What changed</summary>
+
+- A stuck step is told after eight failures in a row; a success resets the count
+- Backend workers share in PostgreSQL what was told, so there is one notice, also across a restart
+- An agent engine that stays down counts as a failure of the waiting step
+- New test for what the wave views leave out, and a fuller guide for adding an agent role
+
+</details>
+
 ## feat(pi): ask for decisions in one line each at the end of the chat
 
 *Interactive session*

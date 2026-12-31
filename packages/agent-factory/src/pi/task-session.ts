@@ -11,8 +11,8 @@
  *   (`task/thread-task.ts`)
  * - The task's record is read by the id in the Pi's assignment; only a user's own Pi, which has none, finds it by session
  * - Every `factory-*` entry signals the task's change (`signalTaskChanged`) once it can be read in the session file: at
- *   once for `pi.appendEntry`, at the next `agent_start` or `agent_settled` for the entries `agent_before_settle` returns,
- *   as Pi writes those only after the handler
+ *   once for `pi.appendEntry`, at the next `agent_start` or `agent_settled` for the entries `agent_before_settle` and
+ *   `turn_end` return, as Pi writes those only after the handler
  * - The task's lock: a run starts only while this Pi holds it (`holdTask`), through running, merging and a pause; any other
  *   rest and the session's end release it. So no runner works the task beside it, and whoever has a message for the coder
  *   signals it. A Pi with an assignment is its runner's, which holds the lock. A task without a record has no lock. A
@@ -34,7 +34,8 @@
  * - The coder's scouts (`spawn-subagent-tool.ts`) are owed to it: its turn end waits for their reports
  * - Output limits (`task/output-limits.ts`, `boundaryDrafts` shared with thread coders), read from the branch: a turn
  *   end tells the agent to report or stop; after
- *   the stop every tool call but `coder_done` is refused and terminates the run, and the round ends `blocked` without its pipeline
+ *   the stop every tool call but `coder_done` is refused and terminates the run, and the round ends `blocked` without its pipeline.
+ *   A `coder_done` refused up to its limit ends the run too, `blocked` with the output limit
  * - The coder hands over with `coder_done`, which also gives the message of the task's commit (`task/coder-hand-over.ts`,
  *   shared with thread coders), registered here, as this Pi has no factory tool server: its turn is opened at a run's start, at the stop and as a run's end goes on; the accepted call
  *   is logged at the run's end, and once the task is held for one a dead process left
@@ -201,7 +202,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     pi.appendEntry(customType, data);
     signalChanged();
   };
-  /** `agent_before_settle` returned entries whose signal waits until Pi wrote them. */
+  /** `agent_before_settle` or `turn_end` returned entries whose signal waits until Pi wrote them. */
   let isSignalDue = false;
   const signalReturnedEntries = () => {
     if (isSignalDue) signalChanged();
@@ -535,8 +536,12 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     });
   };
 
-  /** Counts the step's hand-over calls that Pi refused by their schema: it validates before it would run the tool. */
-  const countSchemaRefusals = async ({ message, toolResults }: TurnEndEvent, ctx: ExtensionContext): Promise<void> => {
+  /**
+   * Counts the step's hand-over calls that Pi refused by their schema: it validates before it would run the tool.
+   * Answers whether there were any.
+   */
+  const countSchemaRefusals = async ({ message, toolResults }: TurnEndEvent, ctx: ExtensionContext): Promise<boolean> => {
+    let hasRefusals = false;
     for (const { toolCallId, toolName, isError, content } of toolResults) {
       if (toolName !== CODER_DONE.name || !isError || message.role !== "assistant") continue;
       // The tool's own refusals start with its name and are counted already.
@@ -545,7 +550,22 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       const call = message.content.find((part) => part.type === "toolCall" && part.id === toolCallId);
       if (call?.type !== "toolCall" || checkWritten<unknown>(CODER_DONE, call.arguments).ok) continue;
       await takeCoderHandOver(deps(ctx).contextSession(), call.arguments);
+      hasRefusals = true;
     }
+    return hasRefusals;
+  };
+
+  /** Ends the run of a coder stopped at its output limit that used up its refusals: Pi runs no tool that could end it. */
+  const endRefusedRun = async (event: TurnEndEvent, ctx: ExtensionContext, current: Snapshot) => {
+    const handOvers = handOverOf(ctx);
+    await handOvers.record();
+    await handOvers.finish({ mayAsk: false });
+    // Before the abort, which alone would rest the task as stopped by the user.
+    const blocked = stateDraft("blocked", current.round, OUTPUT_LIMIT_REASON);
+    isSignalDue = true;
+    session.snapshot = applyEntry(session.snapshot, blocked.customType, blocked.data);
+    ctx.abort();
+    return { entries: [...event.entries, blocked] };
   };
 
   const runVerb = async (args: string, ctx: ExtensionContext): Promise<OpResult> => {
@@ -687,7 +707,9 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     async turnEnd(event, ctx) {
       const current = session.snapshot;
       if (current?.state !== "running" || event.outcome !== "completed") return;
-      await countSchemaRefusals(event, ctx);
+      const hasSchemaRefusals = await countSchemaRefusals(event, ctx);
+      const isStopped = isOutputStopped(ctx.sessionManager.getBranch());
+      if (hasSchemaRefusals && isStopped && !(await handOverOf(ctx).mayCorrect())) return endRefusedRun(event, ctx, current);
       handOverOf(ctx).stepEnded(event.toolResults.map(({ toolName }) => toolName));
       const wasEnding = isRunEnding;
       isRunEnding = false;

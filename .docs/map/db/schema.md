@@ -36,6 +36,7 @@ When the backend writes a user's documents, assets or list of vault folders, it 
 | [`0065_thread_limit_waits.sql`](schema/0065_thread_limit_waits.sql.md)               | Threads whose last turn failed on a used-up usage limit and that go on by themselves once there is quota again. Written… |
 | [`0066_child_sessions.sql`](schema/0066_child_sessions.sql.md)                       | Sessions an agent session started to work for it. Written only by `threads/child_sessions.py`. |
 | [`0067_thread_topics.sql`](schema/0067_thread_topics.sql.md)                         | The history of a session in topics: what the user reads of it once they have seen the reports. The agent rewrites a… |
+| [`0068_stuck_follow_up_told.sql`](schema/0068_stuck_follow_up_told.sql.md)           | The follow-up or worktree request, as it was stored, whose repeated failure the user was told of; NULL once a step… |
 
 ## Entry points
 
