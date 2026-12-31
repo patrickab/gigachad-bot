@@ -5,7 +5,7 @@ import { scrollToTurn, type ConversationReveal } from "@/features/conversation/C
 import { currentRange, scrollToRange, useTextHighlights, type TextFinder, type TextHighlight } from "@/features/conversation/useTextHighlights"
 import { liveThread, type LiveThreadState, type ThreadItem } from "@/lib/client"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
-import { useTabActive } from "@/contexts/TabContext"
+import { useReadTabActive } from "@/contexts/TabContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { splitSkill } from "@/features/threads/skillText"
 import { threadTurnKey } from "@/lib/domain/threads"
@@ -190,15 +190,15 @@ export function useThreadSearch(threadId: string): ThreadTranscriptSearch | unde
     // Without a shown match the picked one is jumped to again
     focusThreadSearchHit(threadId, query, neighbouringHit(matches, hit, delta) ?? hit, shownHits)
   }, [threadId, query, hit, isLoaded, matches, shownHits])
-  const tabActive = useTabActive()
+  const readIsTabActive = useReadTabActive()
   const isOwnKeyTarget = useIsOwnKeyTarget()
   useEventListener("window", "keydown", (event) => {
-    if (!isOwnKeyTarget(event.target) || !isSearchKeyTarget(event.target, scrollRef.current)) return
+    if (!readIsTabActive() || !isOwnKeyTarget(event.target) || !isSearchKeyTarget(event.target, scrollRef.current)) return
     if (event.key === "Escape") clearThreadSearchHit()
     else if (event.key === "Enter") step(event.shiftKey ? -1 : 1)
     else return
     event.preventDefault()
-  }, { active: tabActive && search !== null })
+  }, { active: search !== null })
   const searchSeq = search?.seq
   // Waits for the thread's items: nothing is loaded yet when a pick opens it
   const reveal = useMemo<ConversationReveal | null>(() => (highlight && turnKey !== undefined && searchSeq !== undefined ? {

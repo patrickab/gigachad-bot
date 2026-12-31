@@ -2,6 +2,7 @@
 "use client"
 
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react"
+import { useAreReadsDue } from "@/contexts/FirstPaintContext"
 
 interface PollingOptions {
   /** Null stops polling. */
@@ -68,7 +69,7 @@ export function useSharedPolling(load: () => void, intervalMs: number): void {
 export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, runsOnActivation = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void {
   const visible = usePageVisible()
   const onLoad = useEffectEvent(load)
-  const polling = active && (runWhileHidden || visible)
+  const polling = useAreReadsDue() && active && (runWhileHidden || visible)
   const isStartedSinceActivation = useRef(false)
   const isRunDueAtStart = useEffectEvent(() => runsOnActivation || isStartedSinceActivation.current)
 

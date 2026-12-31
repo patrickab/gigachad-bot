@@ -3,7 +3,7 @@ import { Archive, Blocks, FileText, FolderPlus, GitCompare, History, MessageSqua
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
 import { DEFAULT_DRAG_KIND, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { useInlineRename } from "@/components/ui/file-tree/useInlineRename"
-import type { AppSurface, WorkspaceItem } from "@/contexts/TabContext"
+import type { WorkspaceItem } from "@/contexts/TabContext"
 import { isArchitecturePath } from "@/lib/domain/architecturePaths"
 import { isFolderNode, mountOf, type FileTreeNode } from "@/lib/domain/files"
 import type { BranchMeta } from "@/lib/domain/histories"
@@ -24,7 +24,6 @@ type FolderRowContext =
   & {
     /** Rename a file of project `scope`, "" for a mounted file. Rejects with the reason, e.g. a taken name. */
     renameFile: (scope: string, path: string, name: string) => Promise<void>
-    activeDocumentPath?: string | null
     onFileSelect: (path: string) => void
     moveToFolder: (path: string, folder: string) => Promise<void>
     /** Create `name` in the LaTeX project folder `folder` and open it. */
@@ -41,20 +40,12 @@ type ProjectTreeContext =
   & FolderRowContext
   & Pick<ReturnType<typeof useBranches>, "branchMeta" | "visibleRootFiles" | "onFileClick">
   & {
-    activeFile: string | null
-    activeQaIndex: number | null
     projects: ProjectListItem[]
     /** Whether the lists of chats, agents and worktrees show. */
     showsSessions: boolean
     /** Each project's plugins by its slug. */
     plugins: Record<string, PluginEntry[]>
-    /** Name of the plugin in the tab in front, of the active project. */
-    activePlugin?: string | null
     pending: (key: string) => boolean
-    appMode: AppSurface
-    activeCanvasPath?: string | null
-    activeDocumentPath?: string | null
-    activeProjectSlug: string | null
     onNewChat: (slug: string | null) => void
     deleteChat: (path: string) => void
     onItemOpen: (item: WorkspaceItem) => void
@@ -104,13 +95,33 @@ export function isMountOpen(mount: string, context: RowVisibility & Pick<FolderR
   return rowIds.some(context.isExpanded)
 }
 
-/** Project roots followed by the shared "general" root. */
+/** Id of the row of the project's plugin `name`. */
+export const pluginRowId = (projectSlug: string, name: string) => `project:${projectSlug}:plugin:${name}`
+
+/**
+ * `items` with the rows of `activeIds` active, and with the chat `branchedChat` holding its path as `data`.
+ *
+ * - Every other row, unless such a row lies below it, stays the same object, so the tree does not render it again
+ */
+export function markRows(items: FileTreeItem<string>[], activeIds: ReadonlySet<string>, branchedChat: string | null): FileTreeItem<string>[] {
+  const marked = items.map((item) => {
+    const children = item.children && markRows(item.children, activeIds, branchedChat)
+    const sections = item.sections && markRows(item.sections, activeIds, branchedChat)
+    const isActive = activeIds.has(item.id)
+    const isBranched = item.id === branchedChat
+    if (!isActive && !isBranched && children === item.children && sections === item.sections) return item
+    return { ...item, children, sections, isActive: isActive || item.isActive, data: isBranched ? item.id : undefined }
+  })
+  return marked.some((item, index) => item !== items[index]) ? marked : items
+}
+
+/** Project roots followed by the shared "general" root, none marked as active: `markRows` does that. */
 export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[] {
   const { projects, hasArchitecture, move, importFiles } = context
   const chatsBySlug = Map.groupBy(Object.entries(context.branchMeta), ([path]) => path.split("/", 1)[0])
   return [
     ...projects.filter((project) => hasProjectRow(project, context)).map((project): FileTreeItem<string> => ({
-      id: project.slug, label: project.name, type: "root", isActive: context.activeProjectSlug === project.slug,
+      id: project.slug, label: project.name, type: "root",
       onSelect: () => context.onProjectSelect(project.slug),
       rename: context.renameOf(`project:${project.slug}`, (name) => context.renameProjectTo(project, name)),
       onDelete: () => context.removeProject(project),
@@ -138,7 +149,7 @@ export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[
 
 /** The Chats, Canvases, Files and Plugins folders of `project`; only the first two of the general scope (null). */
 function categoryItems(context: ProjectTreeContext, project: ProjectListItem | null, projectMeta: [string, BranchMeta][] = []): FileTreeItem<string>[] {
-  const { branchMeta, pending, appMode, move, createAndOpen, remove } = context
+  const { branchMeta, pending, move, createAndOpen, remove } = context
   const scope = project?.slug ?? ""
   const openCanvas = (path: string) => context.onItemOpen({ kind: "canvas", path, projectSlug: scope || null })
   const owner = project?.name ?? "general"
@@ -159,9 +170,8 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
       children: chats.filter((chat) => !pending(`history:${chat.path}`)).map((chat): FileTreeItem<string> => {
         const count = branchMeta[chat.path]?.qa_count ?? 0
         return {
-          id: chat.path, label: chat.label, type: "element", data: chat.path, draggable: true,
+          id: chat.path, label: chat.label, type: "element", draggable: true,
           badge: count > 0 ? `@${count - 1}` : undefined,
-          isActive: appMode === "chat" && context.activeFile === chat.path && context.activeQaIndex == null,
           onSelect: () => context.onFileClick(chat.path),
           onDelete: () => context.deleteChat(chat.path),
         }
@@ -176,7 +186,6 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
       },
       children: docs.filter((doc) => doc.path.endsWith(".canvas")).map((doc) => ({
         id: doc.path, label: doc.name.replace(/\.canvas$/, ""), type: "element", draggable: true,
-        isActive: appMode === "canvas" && context.activeCanvasPath === doc.path,
         onSelect: () => openCanvas(doc.path),
         onDelete: () => remove(doc, scope),
       })),
@@ -201,7 +210,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
         accepts: [PROJECT_FILE_DRAG_KIND],
         children: rootFileItems(context, doc.children),
       } : {
-        id: doc.path, label: doc.name, type: "element", isActive: context.activeDocumentPath === doc.path,
+        id: doc.path, label: doc.name, type: "element",
         draggable: isStoredProjectFile(doc.path), dragKind: PROJECT_FILE_DRAG_KIND,
         onSelect: () => context.selectDocument(doc.path, scope),
         onDelete: () => remove(doc, scope, extractionsOf(doc)),
@@ -216,9 +225,8 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
     ...(project && context.plugins[scope] ? [{
       id: `${prefix}:plugins`, label: "Plugins", icon: Blocks, type: "folder" as const,
       children: context.plugins[scope].map((plugin): FileTreeItem<string> => ({
-        id: `${prefix}:plugin:${plugin.name}`, label: plugin.title, type: "element",
+        id: pluginRowId(scope, plugin.name), label: plugin.title, type: "element",
         description: plugin.error ?? plugin.description,
-        isActive: context.activeProjectSlug === scope && context.activePlugin === plugin.name,
         onSelect: () => context.onItemOpen({ kind: "plugin", path: plugin.name, projectSlug: scope, pluginTitle: plugin.title }),
       })),
     }] : []),
@@ -312,7 +320,6 @@ function rootFileItems(context: FolderRowContext, nodes: FileTreeNode[]): FileTr
     onMoveHere: node.type === "file" ? undefined : (path: string) => context.moveToFolder(path, node.path),
     accepts: [PROJECT_FILE_DRAG_KIND],
     multiSelect: true,
-    isActive: node.path === context.activeDocumentPath,
     onSelect: node.type === "file" ? () => context.onFileSelect(node.path) : undefined,
     create: isFolderNode(node) && holdsTex(node) ? createFileAction(context, node.path, node.name) : undefined,
     rename: node.type === "file"

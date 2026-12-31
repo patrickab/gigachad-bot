@@ -1,6 +1,7 @@
 // One agent thread on any harness: its header, transcript and composer.
 // - `docked` keeps the composer at the bottom, for a side panel; `tab` lifts it under a greeting while the thread is empty
 // - A streamed delta re-renders only the transcript, and nothing while the tab is hidden: `ThreadView` itself must not hold the items
+// - A switch of tabs renders nothing of it but the few small parts that depend on being in front
 "use client"
 
 import dynamic from "next/dynamic"
@@ -9,7 +10,7 @@ import type { FileLinks } from "@/components/content/LaTeXMarkdown"
 import type { OutgoingText } from "@/hooks/useOutgoing"
 import { Passages } from "@/components/content/passages/Passages"
 import type { StatusTone } from "@/components/ui/StatusDot"
-import { useMarkTabActivity, useTabActive, useTabShown } from "@/contexts/TabContext"
+import { useMarkTabActivity, useReadTabActive, useTabActive, useTabShown } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerDock"
 import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
@@ -17,7 +18,7 @@ import { useComposerDraft } from "@/features/conversation/composer/useComposerDr
 import { useConversationRecording, useSendWatch, type SendWatch } from "@/features/conversation/useConversationRecording"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { enterFromOverview } from "./factory/snapFactoryView"
-import { leaveOverview } from "./session-page/shownOverviews"
+import { leaveOverview, shownOverviews } from "./session-page/shownOverviews"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { useOverviewOnEntry } from "./session-page/useOverviewOnEntry"
 import { piDraftKey } from "./composerInput"
@@ -224,6 +225,12 @@ function ThreadRecording({ threadId, sendWatch }: { threadId: string; sendWatch:
   return null
 }
 
+/** Shows and leaves the overview. A component of its own, as it follows the tab in front: a switch of tabs must not render the view. */
+function OverviewOnEntry({ threadId, isSearching }: { threadId: string; isSearching: boolean }) {
+  useOverviewOnEntry(threadId, isSearching)
+  return null
+}
+
 /** Follows the live transcript. While the thread runs in a tab that is not shown, it stands still. */
 function LiveThreadTranscript({ threadId, ...props }: { threadId: string } & Omit<ComponentProps<typeof ThreadTranscript>, "transcript">) {
   const isLive = useThreadSelector(threadId, selectIsLive)
@@ -296,7 +303,7 @@ export function ThreadView({
   const isEmpty = useThreadSelector(threadId, selectIsEmpty)
   const actions = useThreadActions(threadId)
   const followUps = useThreadFollowUps(threadId)
-  const isInFront = useTabActive()
+  const readIsTabActive = useReadTabActive()
   const sendWatch = useSendWatch()
   const isMessageHeld = followUps.waiting !== null
   useEffect(() => {
@@ -317,7 +324,7 @@ export function ThreadView({
     wasRunning.current = isRunning
   }, [isRunning, markActivity])
   const composerRef = useRef<ChatInputHandle>(null)
-  const isOverview = useOverviewOnEntry(threadId, search?.header !== undefined)
+  const isOverview = useStore(shownOverviews, (shown) => shown[threadId] === true)
   const briefingRef = useMemo(() => brainstormRef ?? { repo: cwd, store: cwd }, [brainstormRef, cwd])
   const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit && !isOverview)
   const { mountColumn } = dock
@@ -447,7 +454,7 @@ export function ThreadView({
   }
 
   const submitFirst = useEffectEvent(async (first: PiSubmit) => {
-    if (isInFront) interactionPainted("new_session", "ready")
+    if (readIsTabActive()) interactionPainted("new_session", "ready")
     else {
       cancelInteraction("new_session")
       cancelInteraction("send")
@@ -522,6 +529,7 @@ export function ThreadView({
       <section ref={mountColumn} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {renderHeader?.(header)}
         <ThreadRecording threadId={threadId} sendWatch={sendWatch} />
+        <OverviewOnEntry threadId={threadId} isSearching={search?.header !== undefined} />
         {/* Stays mounted below the overview, so the chat is there at once and where it was left */}
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
           <div className={cn("contents", isOverview && "invisible")} inert={isOverview}>

@@ -4,6 +4,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
+import { useAreReadsDue } from "@/contexts/FirstPaintContext"
 import { useStartupRead } from "@/contexts/StartupReadContext"
 import { syncCursorReady, retryWhenStale, type Resource, type ResourceFamily } from "@/lib/client"
 import { describeError } from "@/lib/utils"
@@ -65,7 +66,9 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
   const value = useSyncExternalStore(resource.subscribe, resource.get, resource.get)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const areReadsDue = useAreReadsDue()
   useEffect(() => {
+    if (!areReadsDue) return
     const controller = new AbortController()
     // A later read of another consumer delivers a value too
     const unsubscribe = resource.subscribe(() => setError(null))
@@ -77,7 +80,7 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
       unsubscribe()
       controller.abort()
     }
-  }, [resource, attempt])
+  }, [resource, attempt, areReadsDue])
   const retry = useCallback(() => setAttempt((current) => current + 1), [])
   return { value, error, retry }
 }

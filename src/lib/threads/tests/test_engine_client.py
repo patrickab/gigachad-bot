@@ -4,6 +4,7 @@ from collections.abc import Callable
 import contextlib
 from http import HTTPStatus
 import json
+from time import perf_counter
 
 import httpx
 import pytest
@@ -354,6 +355,49 @@ async def test_items_reads_the_whole_transcript_in_one_call(monkeypatch):
 
     assert await engine.items("thread-1") == stored
     assert calls == [["thread-1"]]
+
+
+@pytest.mark.parametrize("result", [[], {"nextCursor": None}, {"items": ["text"], "nextCursor": None}])
+async def test_a_transcript_of_an_unknown_shape_is_a_bad_response(monkeypatch, result):
+    _fake(monkeypatch, {"transcript": result})
+
+    with pytest.raises(engine.EngineBadResponse):
+        await engine.items("thread-1")
+
+
+async def _longest_loop_hold_seconds(work: asyncio.Task) -> float:
+    """The longest time the event loop ran nothing else until *work* ended."""
+    longest = 0.0
+    while not work.done():
+        started = perf_counter()
+        await asyncio.sleep(0)
+        longest = max(longest, perf_counter() - started)
+    return longest
+
+
+async def test_other_work_on_the_event_loop_goes_on_while_a_very_long_transcript_becomes_a_page(monkeypatch):
+    call = {"type": "tool_call", "name": "bash", "input": {"command": "ls", "options": {"paths": ["a", "b"]}}}
+    stored = [{**call, "id": str(n), "turn": f"t{n // 10}", "callId": str(n)} for n in range(50_000)]
+    answer = json.dumps({"result": {"items": stored, "nextCursor": None}})
+    monkeypatch.setattr(
+        genai_host, "_transport", httpx.MockTransport(lambda _request: httpx.Response(200, content=answer))
+    )
+
+    async def newest_page() -> engine.TranscriptPage:
+        return await asyncio.to_thread(engine.transcript_page, await engine.items(THREAD_ID))
+
+    # The best of several rounds: a busy machine makes single ones late
+    parse_seconds: list[float] = []
+    hold_seconds: list[float] = []
+    for _ in range(5):
+        started = perf_counter()
+        json.loads(answer)
+        parse_seconds.append(perf_counter() - started)
+        reading = asyncio.create_task(newest_page())
+        hold_seconds.append(await _longest_loop_hold_seconds(reading))
+        assert (await reading).items[-1] == stored[-1]
+
+    assert min(hold_seconds) < min(parse_seconds) / 2
 
 
 @pytest.mark.parametrize(

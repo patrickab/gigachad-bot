@@ -1,7 +1,7 @@
 // A tab of the workspace, what it shows, and the contexts that hand components the tab around them, in the app's chrome the tab in front.
 "use client"
 
-import { createContext, use, useCallback, useContext } from "react"
+import { createContext, use, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import type { TabConfig } from "@/contexts/SettingsContext"
 import type { PiView } from "@/lib/domain/types"
 import type { ThreadSummary } from "@/lib/domain/threads"
@@ -146,6 +146,41 @@ export const TabContext = createContext<TabContextValue | null>(null)
 // Separate from `TabContext`: React schedules every consumer under an outer provider of the same context, so sharing one would re-render every tab on a switch
 export const ChromeTabContext = createContext<TabContextValue | null>(null)
 
+/** A tab without the one thing a switch of tabs changes: reading it renders nothing when its tab comes to the front or leaves it. */
+export interface SteadyTab extends TabActions {
+  tab: Tab
+  /** Whether the tab is frontmost at the time of the call, for event handlers. */
+  readIsActive: () => boolean
+}
+
+const SteadyTabContext = createContext<SteadyTab | null>(null)
+
+/** Puts `children` into `tab`. `actions` must be stable. */
+export function TabProvider({ tab, isActive, actions, children }: { tab: Tab; isActive: boolean; actions: TabActions; children: ReactNode }) {
+  const isActiveRef = useRef(isActive)
+  useLayoutEffect(() => { isActiveRef.current = isActive }, [isActive])
+  const [readIsActive] = useState(() => () => isActiveRef.current)
+  const value = useMemo<TabContextValue>(() => ({ tab, isActive, ...actions }), [tab, isActive, actions])
+  const steady = useMemo<SteadyTab>(() => ({ tab, readIsActive, ...actions }), [tab, readIsActive, actions])
+  return <TabContext.Provider value={value}><SteadyTabContext.Provider value={steady}>{children}</SteadyTabContext.Provider></TabContext.Provider>
+}
+
+/** Like `useTabValue`, for a reader that does not show whether the tab is in front. */
+export function useSteadyTab(): SteadyTab | null {
+  const steady = useContext(SteadyTabContext)
+  if (steady) return steady
+  // The app's chrome shows whichever tab is in front, so there a switch changes the tab itself
+  const value = use(TabContext) ?? use(ChromeTabContext)
+  return value && { ...value, readIsActive: () => value.isActive }
+}
+
+const isAlwaysActive = () => true
+
+/** Tells whether the enclosing tab is frontmost, at the time of the call; true outside a tab. For handlers: it renders nothing on a switch. */
+export function useReadTabActive(): () => boolean {
+  return useSteadyTab()?.readIsActive ?? isAlwaysActive
+}
+
 /** The enclosing tab, in the app's chrome the tab in front, null outside both. */
 export function useTabValue(): TabContextValue | null {
   // `use` runs only outside a tab, so a tab never subscribes to the chrome's context
@@ -175,12 +210,12 @@ export function useIsInFront(): boolean {
 
 /** Id of the enclosing tab, in the app's chrome of the tab in front, null outside both. */
 export function useTabId(): string | null {
-  return useTabValue()?.tab.id ?? null
+  return useSteadyTab()?.tab.id ?? null
 }
 
 /** Id of the enclosing tab, null everywhere else, the app's chrome included. */
 export function useEnclosingTabId(): string | null {
-  return useContext(TabContext)?.tab.id ?? null
+  return (useContext(SteadyTabContext) ?? use(TabContext))?.tab.id ?? null
 }
 
 /** Brings tab `id` to the front. Null outside a `TabManager`. */

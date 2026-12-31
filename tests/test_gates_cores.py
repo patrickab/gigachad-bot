@@ -10,6 +10,7 @@ import pytest
 
 from tests.shell import fake_command
 from tests.support.gates import (
+    BUN_STUB,
     PASSING_BUN,
     gates_result,
     genai_host_samples_fixture,  # noqa: F401
@@ -157,12 +158,6 @@ def test_every_test_runner_gets_exactly_the_booked_cores_as_workers(booked_run_e
     workers = re.findall(r"(?:pytest workers|--maxWorkers|--parallel|--test-concurrency)=(\S+)", "\n".join(booked_run_events))
 
     assert workers == [str(BOOKED_CORES)] * 6  # two of them the Python files'
-
-
-BUN_STUB = """
-for argument in "$@"; do [[ $argument != --parallel=* ]] || echo "${PWD##*/} ${argument#*=}" >>"$HOME/events"; done
-echo "Ran 1 test across 1 file."
-"""
 
 
 @pytest.fixture

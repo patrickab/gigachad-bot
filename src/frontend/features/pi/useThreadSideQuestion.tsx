@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
+import { useAreReadsDue } from "@/contexts/FirstPaintContext"
 import { useOpenFile, useRevealPanelTab } from "@/features/editor/FilePanel"
 import {
   liveThread, type OutgoingImage, type ThreadSummary, type Transcript, deleteThread, fetchSideQuestions, interruptThread,
@@ -54,7 +55,9 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
   const openFile = useOpenFile()
   const revealPanelTab = useRevealPanelTab()
 
+  const areReadsDue = useAreReadsDue()
   useEffect(() => {
+    if (!areReadsDue) return
     const controller = new AbortController()
     fetchSideQuestions(threadId, controller.signal).then(
       (listed) => setRead((previous) => {
@@ -67,7 +70,7 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
       },
     )
     return () => controller.abort()
-  }, [threadId])
+  }, [threadId, areReadsDue])
 
   const setFailure = useCallback((forkId: string, reason: unknown) => {
     setLocal((previous) => ({ ...previous, failures: { ...previous.failures, [forkId]: describeError(reason) } }))

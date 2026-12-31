@@ -7,14 +7,14 @@ import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import "@gigachad/chat-ui/turn.css"
 import { useColumnWidth } from "@/components/ui/columnResize"
 import { roundedPageClip, useTopBarFit } from "@/components/ui/top-bar/TopBarFit"
-import { useTabActive } from "@/contexts/TabContext"
+import { useReadTabActive } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { registerFoldingColumn, REVEAL_EVENT } from "@/lib/findInPage"
 import { listenForReaderScroll } from "@/lib/readerScroll"
 import { isModKey, isKeyOwnedByTarget, prefersReducedMotion } from "@/lib/utils"
-import { ConversationTurnCard } from "./ConversationTurnCard"
+import { ConversationTurnCard, PreviewChecksContext } from "./ConversationTurnCard"
 import { TurnRail } from "./TurnRail"
 import { WideModeToggle } from "./WideModeToggle"
 
@@ -196,6 +196,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   }
   const turnCountRef = useRef(turns.length)
   const lastKeyRef = useRef(turns.at(-1)?.key)
+  const previewChecksRef = useRef(new Set<() => void>())
   /** Distance from the content's end to the viewport top before a page is prepended, restored after. */
   const restoreRef = useRef<number | null>(null)
 
@@ -238,6 +239,8 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
         element.scrollTop = element.scrollHeight
       }
     }
+    for (const check of previewChecksRef.current) check()
+    previewChecksRef.current.clear()
   })
 
   // The reader's first touch ends settling and any glide
@@ -488,7 +491,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     if (turn && !turn.live) setToggled((current) => ({ ...current, [turn.key]: !isOpen(turn, focusIndex) }))
     setFocusedKey(null)
   }
-  const tabActive = useTabActive()
+  const readIsTabActive = useReadTabActive()
   useEffect(() => {
     scrollers.add(scrollRef)
     return () => { scrollers.delete(scrollRef) }
@@ -496,7 +499,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   const isOwnKeyTarget = useIsOwnKeyTarget()
   // Capture phase so these shortcuts win over editor and input handlers
   useEventListener("window", "keydown", (event) => {
-    if (isKeyOwnedByTarget(event) || claimedKeys.has(event) || !isOwnKeyTarget(event.target)) return
+    if (!readIsTabActive() || isKeyOwnedByTarget(event) || claimedKeys.has(event) || !isOwnKeyTarget(event.target)) return
     const own = scrollRef.current?.parentElement
     const surface = columnSurfaceOf(event.target)
     if (!own || (surface ? surface !== own : isTextField(event.target))) return
@@ -510,7 +513,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     if (confirm) return toggleFocused()
     moveFocus(event.key === "ArrowDown" ? 1 : -1)
     scrollRef.current?.focus({ preventScroll: true })
-  }, { capture: true, active: tabActive && !readOnly })
+  }, { capture: true, active: !readOnly })
   useEscapeLayer(() => setFocusedKey(null), focusIndex >= 0)
 
   const scrollToFocus = useEffectEvent(() => {
@@ -567,7 +570,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
             Show earlier turns
           </button>
         )}
-        {turns.slice(start).map((turn, offset) => {
+        <PreviewChecksContext value={previewChecksRef}>{turns.slice(start).map((turn, offset) => {
           const index = start + offset
           const open = isOpen(turn, index)
           const { expand, collapse } = handlersOf(turn.key)
@@ -593,7 +596,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
               {after}
             </Fragment>
           )
-        })}
+        })}</PreviewChecksContext>
         {footer}
       </div>
       <WideModeToggle wide={wide} onToggle={toggleWide} />

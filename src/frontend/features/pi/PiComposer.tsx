@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEven
 import { Loader2, X } from "lucide-react"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { ChatInput, type ChatInputHandle, type ComposerMessage, type SendAnswer, type SendOutcome } from "@/features/conversation/composer/ChatInput"
-import { itemOf, threadItem, useTabValue } from "@/contexts/TabContext"
+import { itemOf, threadItem, useSteadyTab } from "@/contexts/TabContext"
 import type { DraftPicker } from "@/features/conversation/composer/CompletionMenu"
 import { stageChip, stagedChips } from "@/features/conversation/composer/composerChips"
 import { composerDraftText } from "@/features/conversation/composer/useComposerDraft"
@@ -194,7 +194,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   const { complete, commandNames, completionNote } = useSkillCommands(commands, files, areCommandsLoading)
   const picker = useMemo(() => dialogPicker(dialog, onAnswerDialog), [dialog, onAnswerDialog])
   const textDialog = dialog && (dialog.method === "input" || dialog.method === "editor") ? dialog : undefined
-  const tabValue = useTabValue()
+  const enclosingTab = useSteadyTab()
   useInsertion(insertion, !disabled, draftKey, onInserted, inputRef)
   const [refusal, setRefusal] = useState<string | null>(null)
   const refuse = (refused: File[]) => setRefusal(`Pi takes images and videos only, not ${refused.map((file) => file.name || "this file").join(", ")}`)
@@ -271,7 +271,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   }
 
   /** Null for the chat docked at a document, whose tab must stay. */
-  const piItem = tabValue && itemOf(tabValue.tab, "pi")
+  const piItem = enclosingTab && itemOf(enclosingTab.tab, "pi")
   const isUploading = () => inputRef.current?.isUploading() ?? false
   const isComposerEmpty = () => !composerDraftText(draftKey).trim() && stagedChips(draftKey).length === 0 && !isUploading() && (inputRef.current?.attachments().length ?? 0) === 0
 
@@ -290,7 +290,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   }
   const openSession = (target: SessionRow | undefined) => {
     // Leaving the session would lose an upload started meanwhile
-    if (target && !isUploading()) tabValue?.setWorkspaceItem(threadItem(target.thread, null))
+    if (target && !isUploading()) enclosingTab?.setWorkspaceItem(threadItem(target.thread, null))
   }
   /** Stays when the send was refused, and when the user left or typed on meanwhile. */
   const openOnceSent = async (sending: Promise<SendOutcome>, next: Promise<SessionRow | undefined>) => {

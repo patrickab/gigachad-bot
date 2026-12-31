@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import TYPE_CHECKING
 from urllib.parse import unquote
 
@@ -13,12 +14,17 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 # Kept for good: the first line of a wave's log never changes.
-_origin_by_log: dict[Path, str | None] = {}
+_origin_by_log: dict[str, str | None] = {}
 
 
 def supervisor_session_ids() -> set[str]:
-    logs = (factory_home() / "waves").glob("*/wave.jsonl")
-    origins = (_origin_of(log) for log in logs)
+    waves = f"{factory_home()}/waves"
+    try:
+        names = os.listdir(waves)
+    except FileNotFoundError:
+        return set()
+    # A wave's id has no dot: the other entries are its runner's files, which hold no log.
+    origins = (_origin_of(f"{waves}/{name}/wave.jsonl") for name in names if "." not in name)
     return {origin for origin in origins if origin is not None}
 
 
@@ -37,12 +43,12 @@ def _is_held(lock: Path) -> bool:
     return stat is not None and str(stat.start_ticks) == started
 
 
-def _origin_of(log: Path) -> str | None:
+def _origin_of(log: str) -> str | None:
     """The session that declared the wave, None when its log names none or cannot be read yet."""
     if log in _origin_by_log:
         return _origin_by_log[log]
     try:
-        with log.open(encoding="utf-8") as lines:
+        with open(log, encoding="utf-8") as lines:
             origin = json.loads(lines.readline())["data"].get("origin")
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None

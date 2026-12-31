@@ -2,11 +2,11 @@
 // session on the desktop does.
 "use client"
 
-import { useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Bot, Pin, PinOff } from "lucide-react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { newPiItem, piThreadOf, threadItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { newPiItem, piThreadOf, threadItem, useTab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
 import { forgetComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { piDraftKey } from "./composerInput"
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
@@ -64,20 +64,35 @@ export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[]
   return <MarkDot mark={sessionGroupMark(statuses, useNowUntil(statuses.map((status) => status.cachedUntil)))} />
 }
 
-/** Deletes a session and its composer draft; the front tab falls back to the start page if it shows the session by then. */
-export function useSessionDelete(): (row: SessionRow) => Promise<void> {
+/** The tab in front at the time of the call. */
+export type ReadFront = () => Pick<TabContextValue, "tab" | "dropItem">
+
+/** A stable function: those who only get it do not render on a tab switch. */
+export function useReadFront(): ReadFront {
   const front = useTab()
-  // The user may have opened another session in the tab while the delete ran
   const currentFront = useRef(front)
   useLayoutEffect(() => { currentFront.current = front }, [front])
-  return async (row) => {
-    await deleteSessionRow(row)
-    // Else the draft stays in `localStorage` for good
-    forgetComposerDraft(piDraftKey(row.key))
-    const { tab, dropItem } = currentFront.current
-    if (piThreadOf(tab) === row.key) dropItem()
-  }
+  return useCallback(() => currentFront.current, [])
 }
+
+/** Deletes a session and its composer draft; the front tab falls back to the start page if it shows the session by then. */
+async function deleteSession(row: SessionRow, readFront: ReadFront): Promise<void> {
+  await deleteSessionRow(row)
+  // Else the draft stays in `localStorage` for good
+  forgetComposerDraft(piDraftKey(row.key))
+  // The user may have opened another session in the tab while the delete ran
+  const { tab, dropItem } = readFront()
+  if (piThreadOf(tab) === row.key) dropItem()
+}
+
+/** `deleteSession` for the enclosing tab, in the app's chrome the tab in front. */
+export function useSessionDelete(): (row: SessionRow) => Promise<void> {
+  const readFront = useReadFront()
+  return (row) => deleteSession(row, readFront)
+}
+
+/** Id of a session's sidebar row. */
+export const sessionRowId = (threadId: string) => `pi:${threadId}`
 
 function SessionMeta({ worktree, pinned, status, isSupervisor }: { worktree: string | null; pinned: boolean; status: SessionStatus; isSupervisor: boolean | undefined }) {
   return <span className="flex items-center gap-1.5 text-ink-faint">
@@ -89,22 +104,20 @@ function SessionMeta({ worktree, pinned, status, isSupervisor }: { worktree: str
 
 /**
  * Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent.
- * The caller renders `dialog`, which asks before unmerged work is deleted.
+ * The caller renders `dialog`, which asks before unmerged work is deleted, and marks the row of the session in front.
  */
-export function usePiSidebar({ onOpen, workspaceActions }: {
+export function usePiSidebar({ readFront, onOpen, workspaceActions }: {
+  readFront: ReadFront
   onOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
   /** Extra icon actions on a directory row, keyed by its directory, `reportError` fills the section's error line. */
   workspaceActions?: (directory: string, label: string, reportError: (message: string) => void) => NonNullable<FileTreeItem["actions"]>
 }) {
-  const { tab } = useTab()
   const { rows: listed } = useSessionRows()
   const repositories = usePiRepositories()
   // Hidden before the list reads again
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(() => new Set())
   const [error, setError] = useState("")
   const { confirmRemoval, dialog } = useUnmergedConfirmation()
-  const deleteSession = useSessionDelete()
-  const shownThreadId = piThreadOf(tab)
   const rows = listed.filter((row) => !row.thread.archived && !deleted.has(row.key))
   const statuses = useSessionStatuses(listed)
   const checkouts = useMemo(() => new Map(listed.map((row) => [row.key, piSessionRepository(row, repositories)])), [listed, repositories])
@@ -116,7 +129,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
     setDeleted((current) => new Set(current).add(row.key))
     try {
       if (!await confirmRemoval(row.key, row.title, "delete")) return showAgain()
-      await deleteSession(row)
+      await deleteSession(row, readFront)
     } catch (cause) {
       showAgain()
       setError(errorMessage(cause, "Could not delete this session"))
@@ -134,7 +147,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
 
   const open = (row: SessionRow, projectSlug: string | null) => {
     setError("")
-    if (row.key === shownThreadId) return pressSessionInFront(row.key, piSessionFolder(row, repositories))
+    if (row.key === piThreadOf(readFront().tab)) return pressSessionInFront(row.key, piSessionFolder(row, repositories))
     onOpen?.(threadItem(row.thread, projectSlug))
   }
 
@@ -142,10 +155,9 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
     const { row } = node
     const { pinned } = row
     return {
-      id: `pi:${row.key}`,
+      id: sessionRowId(row.key),
       label: row.title,
       type: node.forks.length > 0 ? "folder" : "element",
-      isActive: row.key === shownThreadId,
       meta: <SessionMeta worktree={piSessionWorktree(row, repositoryOf(row))} pinned={pinned} status={statuses.get(row.key)!} isSupervisor={row.thread.isSupervisor} />,
       onSelect: () => open(row, projectSlug),
       actions: [

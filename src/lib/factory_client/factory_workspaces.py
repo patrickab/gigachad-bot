@@ -384,7 +384,7 @@ def _target_sources(folder: Path) -> _TargetSources | None:
             return None
         origin_head = _origin_head(checkout)
         return _TargetSources(checkout, origin_head, _target_refs(checkout, origin_head))
-    except (OSError, subprocess.SubprocessError, GitError):
+    except (OSError, ValueError, subprocess.SubprocessError, GitError):
         return None
 
 

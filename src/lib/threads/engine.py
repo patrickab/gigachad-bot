@@ -5,7 +5,7 @@ Nothing here checks that a thread or image belongs to the user: callers do.
 
 import asyncio
 import base64
-from collections.abc import AsyncIterator, Iterable
+from collections.abc import AsyncIterator, Callable, Iterable
 import contextlib
 from dataclasses import dataclass
 from functools import cache
@@ -16,7 +16,7 @@ from typing import Annotated, Literal, cast
 from urllib.parse import quote, urlencode
 
 import httpx
-from pydantic import Field, JsonValue, TypeAdapter, ValidationError
+from pydantic import Field, JsonValue, SkipValidation, TypeAdapter, ValidationError
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import ConnectionClosed, ConnectionClosedError, InvalidStatus, WebSocketException
 
@@ -322,7 +322,8 @@ class _SessionPage(ContractModel):
 
 
 class _StoredItems(ContractModel):
-    items: list[Item]
+    # Parsed JSON needs no check of its values, which would copy a long transcript whole
+    items: list[dict[str, SkipValidation[JsonValue]]]
     next_cursor: Cursor | None
 
 
@@ -388,10 +389,19 @@ async def _request(
 
 async def _call(method: str, *args: JsonValue, timeout: float = TIMEOUT_SECONDS) -> JsonValue:
     """The result of the engine's *method*."""
+    return _result(await _call_response(method, *args, timeout=timeout), method)
+
+
+async def _call_response(method: str, *args: JsonValue, timeout: float = TIMEOUT_SECONDS) -> httpx.Response:
     body: JsonValue = {"method": method, "args": list(args)}
-    response = await _request("POST", "/engine/call", json=body, timeout=timeout)
+    return await _request("POST", "/engine/call", json=body, timeout=timeout)
+
+
+def _result(
+    response: httpx.Response, method: str, object_hook: Callable[[dict[str, JsonValue]], JsonValue] | None = None
+) -> JsonValue:
     try:
-        answer = response.json()
+        answer = response.json(object_hook=object_hook)
     except ValueError as exc:
         raise EngineBadResponse(f"{LABEL} {method} answered no JSON") from exc
     if not isinstance(answer, dict) or "result" not in answer:
@@ -969,7 +979,19 @@ async def answer_dialog(thread_id: ThreadId, dialog_id: str, answer: JsonValue) 
 async def items(thread_id: ThreadId) -> list[Item]:
     """The whole stored transcript, oldest first."""
     # In one call: the engine rebuilds the whole transcript for every page
-    return (await _call_as(_StoredItems, "transcript", thread_id)).items
+    response = await _call_response("transcript", thread_id)
+    return await asyncio.to_thread(_stored_items, response)
+
+
+def _stored_items(response: httpx.Response) -> list[Item]:
+    """The items of the engine's answer. Meant for a thread: it lets others run while it parses."""
+
+    def let_others_run(parsed: dict[str, JsonValue]) -> JsonValue:
+        # Without a call back into Python the parser holds the interpreter's lock, and so the event loop, to its end
+        return parsed
+
+    method = "transcript"
+    return _validated(_StoredItems, _result(response, method, let_others_run), method).items
 
 
 def _without_unread_output(items: list[Item]) -> list[Item]:

@@ -118,7 +118,8 @@ export function useNowUntil(untils: readonly (number | undefined)[]): number {
 }
 
 const SUBAGENTS_POLL_MS = 10_000
-const loadSubagentThreads = () => void subagentThreadsResource.load().catch(() => {})
+// Not `load`, which would join a request hanging on a dead connection for good
+const loadSubagentThreads = () => subagentThreadsResource.reread()
 
 /** The status of every row by its key, kept current while the page is visible. */
 export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus> {

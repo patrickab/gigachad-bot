@@ -1096,6 +1096,20 @@ def test_a_repeated_result_still_names_the_conflict(client, pool, factory, fake_
     assert text.startswith("This worktree conflicts with `master` in `README.md`.")
 
 
+def test_a_conflict_that_appears_between_two_tries_of_the_result_is_still_told(client, pool, factory, fake_engine, monkeypatch):
+    monkeypatch.setattr(workspace_follow_ups, "POLL_SECONDS", 0)
+    _start_review(pool)
+    factory.finish_review()
+    fake_engine.lost_answer = engine.EngineUnavailable("connection closed")
+    _advance(pool)
+    fake_engine.lost_answer = None
+    factory.conflict = CONFLICT
+    _advance(pool)
+    _follow(pool)
+
+    assert any("conflicts with `master` in `README.md`" in text for text in fake_engine.texts)
+
+
 def test_a_message_gets_through_while_a_running_turn_has_not_read_the_result(client, pool, factory, fake_engine):
     fake_engine.status = "running"
     fake_engine.stuck_thread = THREAD

@@ -2193,9 +2193,9 @@ NO_SPACE_ERROR="no space left on device( \(os error 28\)|, [a-z]+( '[^\"]*')?|: 
 
 # Why the disk is what failed step $1: the last such error in its log, or a folder that is full now, as then the log may
 # have lost its lines. Fails when it is not. Lines that name a failed or skipped test end in its title. NUL bytes go
-# first, as grep drops the lines of a log it takes for binary.
+# first and `-a` reads every byte as text, as grep drops lines of what it takes for binary.
 disk_full_error() {
-    tr -d '\0' <"$logs/$1" | grep -vE '^ FAIL |^skipped test: ' | grep -iE "$NO_SPACE_ERROR" | tail -n 1 || full_folder
+    tr -d '\0' <"$logs/$1" | grep -avE '^ FAIL |^skipped test: ' | grep -aiE "$NO_SPACE_ERROR" | tail -n 1 || full_folder
 }
 
 logs="$(mktemp -d)" || exit "$INFRA"

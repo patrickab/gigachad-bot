@@ -603,6 +603,11 @@ async def untell_conflict(pool: ConnectionPool, thread_id: str) -> None:
     await asyncio.to_thread(_clear_told, pool, thread_id)
 
 
+async def told_conflict_files(pool: ConnectionPool, thread_id: str) -> set[str]:
+    """The files of the conflict marked as told to the thread's agent."""
+    return await asyncio.to_thread(_told_files, pool, thread_id)
+
+
 async def is_continuation_untold(pool: ConnectionPool, thread_id: str, workspace: ThreadWorkspace) -> bool:
     """Whether the thread's agent still has to learn that it works in *workspace* now, its old worktree gone."""
     return await asyncio.to_thread(_is_continuation_untold, pool, thread_id, workspace.id)
@@ -1332,6 +1337,12 @@ def _clear_told(pool: ConnectionPool, thread_id: str) -> None:
             "UPDATE thread_workspaces SET told_conflict = NULL WHERE thread_id = %s AND told_conflict IS NOT NULL",
             (thread_id,),
         )
+
+
+def _told_files(pool: ConnectionPool, thread_id: str) -> set[str]:
+    with pool.connection() as connection:
+        row = connection.execute("SELECT told_conflict FROM thread_workspaces WHERE thread_id = %s", (thread_id,)).fetchone()
+    return set() if row is None or row[0] is None else set(RecordedConflict.model_validate(row[0]).files)
 
 
 def _mark_told(pool: ConnectionPool, thread_id: str, conflict: RecordedConflict) -> bool:

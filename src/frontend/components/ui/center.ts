@@ -36,6 +36,9 @@ export const rightPanel = createStore<CenterCover & {
 /** The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like one card. */
 export const isSidebarBeside = createStore(false)
 
+/** How much wider the center gets until the left sidebar reaches the place it eases to: negative while that opens, 0 at rest. */
+export const centerGrowth = createStore<() => number>(() => 0)
+
 /** Hides a bar of such a view. Touch keeps it: it has no key to close the view with. */
 export const BARLESS_CLASS = "not-pointer-coarse:hidden"
 

@@ -20,7 +20,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
 import psycopg
 from psycopg_pool import ConnectionPool
-from pydantic import Base64Bytes, Field, JsonValue, SecretStr, model_validator
+from pydantic import Base64Bytes, Field, JsonValue, SecretStr, TypeAdapter, model_validator
 from starlette import status
 from starlette.websockets import WebSocketState
 from websockets.asyncio.client import ClientConnection
@@ -222,6 +222,10 @@ class ItemsAnswer(ContractModel):
     items: list[engine.Item]
     # The `before` that reads the next older page, and the tools used in what is left out; null at the transcript's start
     earlier: EarlierItemsAnswer | None
+
+
+_ITEM = TypeAdapter(engine.Item)
+_EARLIER = TypeAdapter(EarlierItemsAnswer | None)
 
 
 class ToolOutputAnswer(ContractModel):
@@ -550,7 +554,7 @@ async def get_thread(thread_id: OwnedThread, imports: Imports, configs: Configs)
     return summary
 
 
-@http_router.get("/{thread_id}/items")
+@http_router.get("/{thread_id}/items", response_model=ItemsAnswer)
 async def get_items(
     thread_id: OwnedThread,
     imports: Imports,
@@ -558,7 +562,7 @@ async def get_items(
     before: Annotated[str | None, Query()] = None,
     since: Annotated[str | None, Query()] = None,
     whole: Annotated[bool, Query()] = False,
-) -> ItemsAnswer:
+) -> Response:
     """A page of the transcript, oldest first: the newest, or the one before item `before` (an answer's `earlier`).
 
     `since` widens it back to that item, `whole` to the first. Long tool outputs are shortened. A read-only import
@@ -566,19 +570,33 @@ async def get_items(
     """
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
-        return ItemsAnswer(items=[], earlier=None)
-    items = await engine.items(thread_id)
+        return _items_response(engine.TranscriptPage(items=[], earlier=None))
+    transcript = await engine.items(thread_id)
     forked_at = await asyncio.to_thread(owners.side_question_created_at, thread_id)
-    if forked_at is not None:
-        # Items copied at the fork keep their old times
-        items = [item for item in items if datetime.fromisoformat(str(item["at"])) > forked_at]
+
+    def page_response() -> Response:
+        items = transcript
+        if forked_at is not None:
+            # Items copied at the fork keep their old times
+            items = [item for item in transcript if datetime.fromisoformat(str(item["at"])) > forked_at]
+        return _items_response(engine.transcript_page(items, before, since=since, whole=whole))
+
     try:
-        page = engine.transcript_page(items, before, since=since, whole=whole)
+        return await asyncio.to_thread(page_response)
     except engine.ItemNotFound as error:
         raise HTTPException(status_code=404, detail="Transcript item not found") from error
+
+
+def _items_response(page: engine.TranscriptPage) -> Response:
+    """*page* as the JSON of an `ItemsAnswer`.
+
+    Written item by item: one call for a long transcript would hold the interpreter's lock, and so the event loop.
+    """
+    items = b",".join([_ITEM.dump_json(item) for item in page.items])
     earlier = page.earlier
     left_out = EarlierItemsAnswer(before=earlier.cursor, tool_names=earlier.tool_names) if earlier else None
-    return ItemsAnswer(items=page.items, earlier=left_out)
+    body = b'{"items":[%b],"earlier":%b}' % (items, _EARLIER.dump_json(left_out, by_alias=True))
+    return Response(body, media_type="application/json")
 
 
 @http_router.get("/{thread_id}/tool-outputs/{call_id:path}", dependencies=[Depends(engine_thread)])

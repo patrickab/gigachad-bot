@@ -2,6 +2,7 @@
 "use client"
 
 import { useEffect, useEffectEvent } from "react"
+import { useAreReadsDue } from "@/contexts/FirstPaintContext"
 
 /**
  * Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its failure to `onError`.
@@ -14,13 +15,14 @@ export function useLoadWhile<T>(active: boolean, load: () => Promise<T>, onValue
   const deliver = useEffectEvent(onValue)
   const fail = useEffectEvent((cause: unknown) => onError?.(cause))
 
+  const isDue = useAreReadsDue() && active
   useEffect(() => {
-    if (!active) return
+    if (!isDue) return
     let cancelled = false
     load().then(
       (value) => { if (!cancelled) deliver(value) },
       (cause: unknown) => { if (!cancelled) fail(cause) },
     )
     return () => { cancelled = true }
-  }, [active, load])
+  }, [isDue, load])
 }

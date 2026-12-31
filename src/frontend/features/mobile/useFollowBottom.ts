@@ -11,17 +11,28 @@ export function useFollowBottom() {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLOListElement>(null)
   const isFollowingRef = useRef(true)
+  const endScrollTopRef = useRef(0)
 
   /** Scroll to the end for a reader who is there; call it in a layout effect of the content. */
   const followBottom = useCallback(() => {
     const scroller = scrollerRef.current
-    if (scroller && isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight
+    if (!scroller || !isFollowingRef.current) return
+    scroller.scrollTop = scroller.scrollHeight
+    endScrollTopRef.current = scroller.scrollTop
   }, [])
 
+  /** Whether the reader moved the view up from the end: content that grows by itself leaves `scrollTop` where it was. */
+  const isScrolledUp = useCallback(({ scrollHeight, scrollTop, clientHeight }: HTMLElement) =>
+    scrollHeight - scrollTop - clientHeight > 1 && endScrollTopRef.current - scrollTop > 1, [])
+
   /** Call it on every scroll. */
-  const trackReader = useCallback(({ scrollHeight, scrollTop, clientHeight }: HTMLElement) => {
-    isFollowingRef.current = scrollHeight - scrollTop - clientHeight < BOTTOM_SLACK_PX
-  }, [])
+  const trackReader = useCallback((scroller: HTMLElement) => {
+    const distanceFromEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
+    const wasFollowing = isFollowingRef.current
+    // A scroll event may arrive after the content has grown again
+    isFollowingRef.current = distanceFromEnd < BOTTOM_SLACK_PX || (wasFollowing && !isScrolledUp(scroller))
+    if (distanceFromEnd <= 1 || !wasFollowing) endScrollTopRef.current = scroller.scrollTop
+  }, [isScrolledUp])
 
   // Content gets its real height only once drawn, and the keyboard or a growing message field shrinks the view: both would
   // leave the newest line behind
@@ -34,5 +45,5 @@ export function useFollowBottom() {
     return () => observer.disconnect()
   }, [followBottom])
 
-  return { scrollerRef, listRef, isFollowingRef, followBottom, trackReader }
+  return { scrollerRef, listRef, isFollowingRef, followBottom, isScrolledUp, trackReader }
 }

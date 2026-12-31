@@ -46,7 +46,7 @@ export interface LiveThread {
   attach: () => () => void
   /** Read the rest of the transcript now; resolves once shown (or failed into `error`). */
   loadEarlier: () => Promise<void>
-  /** Read the rest of the transcript shortly, once the app is in view; a failure stays silent. Returns the stop. */
+  /** Read the rest of the transcript once what the view shows is painted and in view; a failure stays silent. Returns the stop. */
   loadInBackground: () => () => void
   /** Read summary and items again while held; resolves once read (or failed into `error`). */
   reread: () => Promise<void>
@@ -66,8 +66,6 @@ export const NOTICE_DURATION_MS = 6_000
 /** Delay before a failed reload is tried again, doubled per failure in a row up to the maximum. */
 const RELOAD_RETRY_INITIAL_MS = 500
 const RELOAD_RETRY_MAX_MS = 15_000
-/** Lets a just opened thread draw, and one opened only in passing end, before the rest of its transcript is read. */
-const BACKGROUND_READ_DELAY_MS = 1_000
 const MAX_ERROR_CHARACTERS = 160
 
 /** How many threads no view holds stay live, so going back to one shows it at once, and for how long. */
@@ -121,6 +119,12 @@ function isTransientFailure(error: unknown): boolean {
 
 function readPending(threadId: string): Promise<PendingMessage[]> {
   return readUnlessUnsupported(() => fetchThreadPending(threadId))
+}
+
+/** Run `callback` once the next frame is painted: with the frame after it, as a frame's callbacks run before its paint. */
+function afterPaint(callback: () => void): () => void {
+  let cancel = scheduleFrame(() => { cancel = scheduleFrame(callback) })
+  return () => cancel()
 }
 
 function liveNoticeOf({ id, level, text, action }: LiveNotice): LiveNotice {
@@ -333,15 +337,15 @@ function createLiveThread(threadId: string): LiveThread {
     // Silent: what is missing can still be asked for
     const start = () => { readRest(signal).catch(() => {}) }
     let stopWaiting: (() => void) | null = null
-    const timer = setTimeout(() => {
+    const cancelStart = afterPaint(() => {
       if (!isHidden()) return start()
       stopWaiting = onForeground(() => {
         stopWaiting?.()
         start()
       })
-    }, BACKGROUND_READ_DELAY_MS)
+    })
     return () => {
-      clearTimeout(timer)
+      cancelStart()
       stopWaiting?.()
       backgroundViews -= 1
       if (backgroundViews === 0) backgroundAbort.abort()

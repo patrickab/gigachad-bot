@@ -9,6 +9,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { callFactory, refreshShownFactoryReads } from "@/lib/client"
 import type { FactoryWaveMessage } from "@/lib/domain/factory"
+import { useReadTabActive } from "@/contexts/TabContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isAltOnly, isKeyOwnedByTarget, describeError } from "@/lib/utils"
 import { FactoryCard } from "./FactoryCard"
@@ -46,13 +47,14 @@ function storeAgentTextShown(tabId: string | null, isShown: boolean) {
   }
 }
 
-/** Whether the tab shows the agent's text. While `active`, Alt+V toggles it from anywhere but a terminal. */
+/** Whether the tab shows the agent's text. While `active` and the tab in front, Alt+V toggles it from anywhere but a terminal. */
 export function useIsAgentTextShown(tabId: string | null, active: boolean): boolean {
   const [state, setState] = useState(() => ({ tabId, isShown: readAgentTextShown(tabId) }))
   const current = state.tabId === tabId ? state : { tabId, isShown: readAgentTextShown(tabId) }
   if (current !== state) setState(current)
+  const readIsTabActive = useReadTabActive()
   useEventListener("window", "keydown", (event) => {
-    if (!isAltOnly(event) || (event.code !== "KeyV" && event.key.toLowerCase() !== "v") || isKeyOwnedByTarget(event)) return
+    if (!readIsTabActive() || !isAltOnly(event) || (event.code !== "KeyV" && event.key.toLowerCase() !== "v") || isKeyOwnedByTarget(event)) return
     event.preventDefault()
     const isShown = !current.isShown
     storeAgentTextShown(tabId, isShown)

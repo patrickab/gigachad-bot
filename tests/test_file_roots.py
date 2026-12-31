@@ -431,7 +431,7 @@ def test_diff_routes_admit_linked_worktrees_anywhere_for_host_access_only(tmp_pa
         assert roots.root_of(str(linked / "src" / "new.md")) == linked
 
 
-def test_without_host_access_only_worktrees_a_mounted_clone_records_are_admitted(tmp_path):
+def test_without_host_access_only_worktrees_a_mounted_clone_records_are_admitted(tmp_path, monkeypatch):
     mounted, unmounted = tmp_path / "mounted", tmp_path / "unmounted"
     for clone in (mounted, unmounted):
         clone.mkdir()
@@ -450,9 +450,13 @@ def test_without_host_access_only_worktrees_a_mounted_clone_records_are_admitted
     (claiming / ".git").write_text((linked / ".git").read_text())
     (removed / ".git").write_text(f"gitdir: {mounted}/.git/worktrees/removed\n")
     roots = mounted_roots(mounted)
+    listed = []
+    list_paths = git_worktree.linked_worktree_paths
+    monkeypatch.setattr(git_worktree, "linked_worktree_paths", lambda root: listed.append(root) or list_paths(root))
 
     assert roots.root_of(str(linked)) == linked
     assert roots.root_of(str(linked / "src")) == linked
+    assert listed == []  # a confirmed worktree needs no other record
     for refused in (claiming, foreign, removed):
         assert not roots.contains(refused), refused
 

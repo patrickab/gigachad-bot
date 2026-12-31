@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { FileTree } from "@/components/ui/file-tree/FileTree"
-import { useCodeMounts } from "@/features/navigation/useCodeMounts"
+import { useCodeMounts, useMountActivationReads } from "@/features/navigation/useCodeMounts"
 import { useWorktrees } from "@/features/navigation/useWorktrees"
 import { ApiError, revalidateMounts } from "@/lib/client"
 import type { ProjectListItem } from "@/lib/domain/projects"
@@ -24,8 +24,6 @@ vi.mock("@/lib/client/streams/fileWatch", () => ({
     return () => {}
   },
 }))
-vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({ ...await importOriginal<typeof import("@/contexts/SettingsContext")>(), useHostAccess: () => true }))
-vi.mock("@/contexts/TabContext", async (importOriginal) => ({ ...await importOriginal<typeof import("@/contexts/TabContext")>(), useTabId: () => front.tabId }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
 vi.mock("@/features/pi/usePiSidebar", () => ({ usePiSidebar: () => ({ unmountedWorkspaces: () => [] }) }))
 vi.mock("@/features/threads/sessionCheckouts", () => ({ usePiRepositories: () => [] }))
@@ -66,9 +64,13 @@ async function renderMounts({ openRows, archived = [], showsSessions = true }: {
   localStorage.setItem("archived_code_directories", JSON.stringify(archived))
   api.fileRootTree.mockResolvedValue({ tree: ["/linked", "/own"].map((path) => ({ path, mount: path, name: path.slice(1), type: "folder", children: [] })) })
   api.fetchWorktrees.mockResolvedValue(listOn("old"))
-  const view = renderHook((rows: string[]) => useCodeMounts({
-    expandedFolders: NO_FOLDERS, isExpanded: (id) => rows.includes(id), projects: [PROJECT], onItemOpen: () => {}, showsSessions,
-  }), { initialProps: openRows })
+  const view = renderHook((rows: string[]) => {
+    useMountActivationReads(front.tabId)
+    return useCodeMounts({
+      hostAccess: true, readFront: () => { throw new Error("No session is deleted here") },
+      expandedFolders: NO_FOLDERS, isExpanded: (id) => rows.includes(id), projects: [PROJECT], onItemOpen: () => {}, showsSessions,
+    })
+  }, { initialProps: openRows })
   await act(async () => {})
   return {
     ...view,

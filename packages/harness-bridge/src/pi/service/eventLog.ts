@@ -76,19 +76,20 @@ export class EventLog {
     private readonly directory: string,
     private readonly logId: string,
     private readonly sequenceAtOpen: number,
+    private readonly sequenceBlockSize: number,
   ) {
     this.lastSequence = sequenceAtOpen;
-    this.reservedSequence = sequenceAtOpen + SEQUENCE_BLOCK_SIZE;
+    this.reservedSequence = sequenceAtOpen + sequenceBlockSize;
     writeFileByRenameSync(this.sequenceFile(), String(this.reservedSequence));
     this.removedSequence = readSequence(join(directory, "removed-up-to"));
   }
 
-  static open(directory: string): EventLog {
+  static open(directory: string, sequenceBlockSize = SEQUENCE_BLOCK_SIZE): EventLog {
     mkdirSync(join(directory, "sessions"), { recursive: true });
     const logIdFile = join(directory, "log-id");
     if (!existsSync(logIdFile)) writeFileSync(logIdFile, randomUUID(), { flag: "wx" });
     const logId = readFileSync(logIdFile, "utf8").trim();
-    return new EventLog(directory, logId, readSequence(join(directory, "sequence")));
+    return new EventLog(directory, logId, readSequence(join(directory, "sequence")), sequenceBlockSize);
   }
 
   removeIdleSessionLogs(): void {
@@ -183,13 +184,13 @@ export class EventLog {
       throw new Error(`The event log has no number left: ${this.sequenceFile()} could not be written for long`);
     }
     this.lastSequence += 1;
-    const isBlockHalfUsed = this.reservedSequence - this.lastSequence < SEQUENCE_BLOCK_SIZE / 2;
+    const isBlockHalfUsed = this.reservedSequence - this.lastSequence < this.sequenceBlockSize / 2;
     if (isBlockHalfUsed) this.reservation ??= this.reserveNextBlock();
     return this.lastSequence;
   }
 
   private async reserveNextBlock(): Promise<void> {
-    const reservedSequence = this.reservedSequence + SEQUENCE_BLOCK_SIZE;
+    const reservedSequence = this.reservedSequence + this.sequenceBlockSize;
     try {
       await writeFileByRename(this.sequenceFile(), String(reservedSequence));
       this.reservedSequence = reservedSequence;

@@ -38,6 +38,7 @@ const LONG_STATE_DIR_LENGTH = 200;
 const SOCKET_PATH_LIMIT_BYTES = 108;
 const TEARDOWN_TIMEOUT_MS = 60_000;
 const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
+const SEQUENCE_BLOCK = 10;
 const PATIENT_WAIT: RunningServiceOnly = { waitMs: 15_000 };
 
 const root = await mkdtemp(join(tmpdir(), "pi-service-core-"));
@@ -209,6 +210,42 @@ describe("event log", () => {
     });
 
     expect(resumedTurns).toEqual(cursors.map((_, index) => appended.slice(index)));
+  });
+
+  test("A log opened again after a kill numbers its events above all used ones, also past its first number block", async () => {
+    const directory = join(root, "reserved-numbers-events");
+    const log = EventLog.open(directory, SEQUENCE_BLOCK);
+    const scope = { session: sessionA };
+    // Past half a block, so the next one is reserved; then past the end of the first
+    for (let turn = 1; turn <= SEQUENCE_BLOCK; turn++) {
+      log.append(turnStarted(sessionA, `${turn}`));
+      if (turn > SEQUENCE_BLOCK / 2) await log.allWritesDone();
+    }
+    log.append(turnStarted(sessionA, "past the first block"));
+    const cursor = log.currentCursor(scope);
+    await log.allWritesDone();
+
+    const reopened = EventLog.open(directory, SEQUENCE_BLOCK);
+    reopened.append(turnStarted(sessionA, "after the kill"));
+    const replayed: EngineEvent[] = [];
+    reopened.subscribe(scope, cursor, (event) => replayed.push(event))();
+
+    expect(replayed.map(identify)).toEqual(["turn.started session-a after the kill"]);
+  });
+
+  test("A log that cannot reserve its next number block refuses events once the block is used up", async () => {
+    const directory = join(root, "unreserved-numbers-events");
+    const log = EventLog.open(directory, SEQUENCE_BLOCK);
+    // Renaming a file onto a directory fails
+    await rm(join(directory, "sequence"));
+    await mkdir(join(directory, "sequence"));
+    for (let turn = 1; turn <= SEQUENCE_BLOCK; turn++) {
+      log.append(turnStarted(sessionA, `${turn}`));
+      await log.allWritesDone();
+    }
+
+    expect(() => log.append(turnStarted(sessionA, "one too many"))).toThrow("no number left");
+    await log.allWritesDone();
   });
 
   test("All writes are done only once a session deleted during the write of its single record has no log file", async () => {

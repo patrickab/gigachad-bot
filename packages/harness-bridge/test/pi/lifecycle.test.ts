@@ -2,7 +2,8 @@
 // service is not the quiet one: it searches the real `/proc` for a terminal Pi holding the session.
 import { expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, readFile, rename, rmdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { appendFile, mkdir, open, readFile, rename, rm, rmdir } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -41,6 +42,7 @@ import { closeIdleProcess, replaceKilledService, usePi } from "../support/quietS
 
 const execFileAsync = promisify(execFile);
 const TURN_TIMEOUT_MS = 30_000;
+const PIPE_CAPACITY_BYTES = 64 * 1024;
 
 const home = usePi({ service: "plain" });
 
@@ -322,6 +324,76 @@ test(
     } finally {
       await events.close();
     }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+async function recordedTurns(): Promise<unknown> {
+  return JSON.parse(await readFile(join(home.stateDir, "running-turns.json"), "utf8"));
+}
+
+test(
+  "an orderly stop stores the end of the turn it cuts off before the service is gone",
+  async () => {
+    const session = await newSession();
+    await sendAndAwait(session, "before the disk is slow");
+    const { events: eventsDirectory, socket } = servicePaths(home.stateDir);
+    const logFile = join(eventsDirectory, "sessions", `${session}.jsonl`);
+    const storedLog = `${logFile}.stored`;
+    await rename(logFile, storedLog);
+    // Writing to a FIFO waits until somebody reads it
+    await execFileAsync("mkfifo", [logFile]);
+    const events = readEvents(home.engine.events({ session }));
+    const turn = await sendText(home.engine, session, busyUntilAborted());
+    const started = await events.until((event) => event.type === "turn.started" && event.turn === turn);
+    await events.close();
+
+    const stopped = stopService(home.stateDir);
+    await waitFor(async () => !existsSync(socket), "the service is stopping");
+    const fifo = await open(logFile, "r+");
+    try {
+      await stopped;
+      const { buffer, bytesRead } = await fifo.read(Buffer.alloc(PIPE_CAPACITY_BYTES));
+      await appendFile(storedLog, buffer.subarray(0, bytesRead));
+    } finally {
+      await fifo.close();
+    }
+    await rename(storedLog, logFile);
+    expect(await recordedTurns()).toEqual({});
+
+    const resumed = readEvents(home.engine.events({ session }, started.cursor));
+    try {
+      await home.engine.pin(session, true);
+      await resumed.until((event) => event.type === "session.updated" && event.summary.pinned);
+      const endedTurns = resumed.seen.flatMap((event) => (event.type === "turn.ended" ? [event.turn] : []));
+      expect(endedTurns).toEqual([turn]);
+    } finally {
+      await resumed.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a service start drops the recorded turn of a deleted session and leaves no log file of it",
+  async () => {
+    const session = await newSession();
+    const events = readEvents(home.engine.events({ session }));
+    const turn = await sendText(home.engine, session, busyUntilAborted());
+    // The last event of a busy turn, so nothing writes the log after its removal below
+    await events.until((event) => event.type === "item.added" && event.item.type === "user");
+    await events.close();
+    // As a kill leaves a deletion whose record of the turn was not rewritten
+    const logFile = join(servicePaths(home.stateDir).events, "sessions", `${session}.jsonl`);
+    await rm(await sessionFileOf(session));
+    await rm(logFile);
+
+    await replaceKilledService(home);
+    // An orderly stop waits for every write
+    await stopService(home.stateDir);
+
+    expect(existsSync(logFile)).toBe(false);
+    expect(await recordedTurns()).toEqual({});
   },
   TURN_TIMEOUT_MS,
 );

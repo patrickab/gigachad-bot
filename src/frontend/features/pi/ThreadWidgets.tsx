@@ -5,7 +5,7 @@
 import dynamic from "next/dynamic"
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
 import { ExternalLink, FileText, LibraryBig, PanelsTopLeft, TriangleAlert, type LucideIcon } from "lucide-react"
-import { useTabActive } from "@/contexts/TabContext"
+import { useReadTabActive } from "@/contexts/TabContext"
 import { HtmlFrame } from "@/components/content/HtmlFrame"
 import { PinnedPanel, useRevealPanelTab, type PanelOpener } from "@/features/editor/FilePanel"
 import { registerUiPartRenderer } from "@/features/threads/renderers"
@@ -81,7 +81,7 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
   const widgets = useMemo(() => newestWidgets(parts), [parts])
   const files = useMemo(() => shownFiles(parts), [parts])
   const [openTabs, setOpenTabs] = useState<readonly string[]>([])
-  const isActive = useTabActive()
+  const readIsTabActive = useReadTabActive()
   const revealTab = useRevealPanelTab()
 
   const open = useCallback((tab: string, openedBy: PanelOpener) => {
@@ -92,7 +92,7 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
   const reportError = (widget: string, message: string) => void reportWidgetError(threadId, widget, message).catch(() => {})
   const close = (closed: string) => setOpenTabs((tabs) => tabs.filter((tab) => tab !== closed))
   useArrivingTabs(threadId, (tab) => {
-    if (isActive && document.visibilityState === "visible") open(tab, "app")
+    if (readIsTabActive() && document.visibilityState === "visible") open(tab, "app")
   })
 
   const actions = useMemo(() => ({ threadId, open: (tab: string) => open(tab, "user") }), [threadId, open])

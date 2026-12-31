@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "framer-motion"
-import { isGliding, isResizing, SNAP_IN_PX, SNAP_OUT_PX, stretched } from "@/components/ui/center"
+import { centerGrowth, isGliding, isResizing, SNAP_IN_PX, SNAP_OUT_PX, stretched } from "@/components/ui/center"
 import { capturePointerDrag } from "@/lib/pointer"
 import { cn } from "@/lib/utils"
 
@@ -14,6 +14,13 @@ const GUTTER_PX = 20
 /** Distances of an open card to the window's edges: `mt-3.5`, `mb-5` and the gutter. */
 export const SIDE_CARD_INSET_PX = { top: 14, bottom: 20, side: GUTTER_PX }
 const EASE_S = 0.2
+
+const gutterOf = (cardPx: number) => Math.min(GUTTER_PX, cardPx)
+/** Negative for a card wider than `widest`: stretched it lies over the center instead of squeezing it. */
+const overlapOf = (cardPx: number, widest: number | undefined) => widest === undefined ? 0 : Math.min(0, widest - cardPx)
+/** What a card takes from the center beside it. */
+const spaceOf = (cardPx: number, widest: number | undefined) => cardPx + gutterOf(cardPx) + overlapOf(cardPx, widest)
+
 /** A card that crosses the whole center takes longer, or it would jump. */
 const SLIDE_OVER_S = 0.34
 
@@ -45,6 +52,8 @@ interface SideCard {
   isJoined?: boolean
   /** It lies over the center as a card of its own: it slides there and away slower than a card beside the center. */
   isOverCenter?: boolean
+  /** It takes its room from the center: a view over the center then gets the width that is left once this card has eased. */
+  movesCenter?: boolean
 }
 
 /** As wide as its parent. Its top 44 px pull it down: what is to be pressed there needs `relative z-20`. */
@@ -62,6 +71,8 @@ type SidePanelProps = PanelPlacement & {
   open: boolean
   /** Runs once the closing animation ended, when the content can no longer be seen. */
   onShut?: () => void
+  /** Runs once the card arrived at its open place, also after a change of its width. */
+  onArrived?: () => void
   /** Accessible name of the panel landmark. */
   label?: string
   className?: string
@@ -74,10 +85,11 @@ export const SIDEBAR_CARD_CLASS = "rounded-2xl bg-surface shadow-[var(--shadow-p
 const JOINED_CLASS = { left: "rounded-r-none shadow-none", right: "rounded-l-none shadow-none" }
 
 /** The easing extents of the card and its content, widths of a side card and heights of a sheet, with the drag handlers that change them. */
-function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() => void) | undefined) {
+function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() => void) | undefined, onArrived: (() => void) | undefined) {
   const isSheet = placement.side === "bottom"
   const extent = isSheet ? placement.height : placement.width
   const isOverCenter = !isSheet && placement.isOverCenter === true
+  const movesCenter = !isSheet && placement.movesCenter === true
   const cardExtent = useMotionValue(open ? extent : 0)
   const contentExtent = useMotionValue(extent)
   const shown = useRef({ open, extent, isSheet, isOverCenter })
@@ -87,7 +99,19 @@ function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() =>
   /** Eases the card back when a drag ended where its owner does not let it stay. */
   const [dragCount, setDragCount] = useState(0)
   const reduceMotion = useReducedMotion()
-  const settled = useEffectEvent(() => { if (!open) onShut?.() })
+  const isShutDue = useRef(false)
+  const settled = useEffectEvent(() => {
+    if (open) onArrived?.()
+    if (!isShutDue.current) return
+    isShutDue.current = false
+    onShut?.()
+  })
+  const announceCenterGrowth = useEffectEvent((target: number) => {
+    if (isSheet || !placement.movesCenter) return
+    const { maxWidth } = placement
+    // A dragged edge heads for no place
+    centerGrowth.set(() => isResizing.get() ? 0 : spaceOf(cardExtent.get(), maxWidth) - spaceOf(target, maxWidth))
+  })
 
   useEffect(() => {
     const previous = shown.current
@@ -97,6 +121,7 @@ function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() =>
       stopDrag.current = null
     }
     shown.current = { open, extent, isSheet, isOverCenter }
+    if (previous.open !== open) isShutDue.current = !open
     // A sheet follows its box, and a switch between card and sheet, at once
     const isSheetInvolved = isSheet || previous.isSheet
     // Easing after the edge another sidebar is dragged by, this one would trail behind the hand
@@ -109,11 +134,15 @@ function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() =>
     const easing = isSliding ? slideOver(isUnderway, slideEndMs.current) : { duration: EASE_S, ease: "easeOut" as const }
     // The content keeps its open extent while the card eases, so it slides instead of reflowing
     if (open) contentExtent.set(extent)
-    const controls = animate(cardExtent, open ? extent : 0, { ...easing, ...(isInstant && { duration: 0 }), onComplete: () => settled() })
+    const target = open ? extent : 0
+    announceCenterGrowth(target)
+    const controls = animate(cardExtent, target, { ...easing, ...(isInstant && { duration: 0 }), onComplete: () => settled() })
     return controls.stop
   }, [open, extent, isSheet, isOverCenter, cardExtent, contentExtent, reduceMotion, dragCount])
   // A drag cut short by unmounting (e.g. closing the tab) must not leave the app unselectable
   useEffect(() => () => stopDrag.current?.(), [])
+  // Gone or laid over the center, the card no longer takes room from it
+  useEffect(() => movesCenter ? () => centerGrowth.set(() => 0) : undefined, [movesCenter])
 
   // Pointer capture keeps the drag on the handle while the pointer crosses an iframe (previews)
   const handleEdgePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -186,16 +215,15 @@ function usePanelExtent(placement: PanelPlacement, open: boolean, onShut: (() =>
  *
  * The content stays mounted while the panel is closed, then inert, and when `side` changes.
  */
-export function SidePanel({ open, onShut, label, className, children, ref, ...placement }: SidePanelProps) {
+export function SidePanel({ open, onShut, onArrived, label, className, children, ref, ...placement }: SidePanelProps) {
   const { side } = placement
   const isSheet = side === "bottom"
   const isResizable = !isSheet && placement.onWidthChange !== undefined
   const joinedSide = placement.side !== "bottom" && placement.isJoined ? placement.side : null
-  const { cardExtent, contentExtent, handleEdgePointerDown, handleGripPointerDown } = usePanelExtent(placement, open, onShut)
-  const gutter = useTransform(cardExtent, (px) => Math.min(GUTTER_PX, px))
-  // Stretched it lies over the center instead of squeezing it
+  const { cardExtent, contentExtent, handleEdgePointerDown, handleGripPointerDown } = usePanelExtent(placement, open, onShut, onArrived)
+  const gutter = useTransform(cardExtent, gutterOf)
   const widest = side === "bottom" ? undefined : placement.maxWidth
-  const overlap = useTransform(cardExtent, (px) => widest === undefined ? 0 : Math.min(0, widest - px))
+  const overlap = useTransform(cardExtent, (px) => overlapOf(px, widest))
   const gutters = side === "left" ? { marginLeft: gutter, marginRight: overlap } : { marginLeft: side === "right" ? overlap : 0, marginRight: side === "right" ? gutter : 0 }
   return (
     <motion.aside

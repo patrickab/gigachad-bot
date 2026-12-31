@@ -13,6 +13,7 @@ from xdist.scheduler import LoadFileScheduling
 import conftest
 from factory.test_progress import finished_files, pytest_share
 from tests.shell import REPOSITORY, environment_with, fake_command
+from tests.support.gates import BUN_STUB
 from tests.support.git import git
 from tests.support.processes import still_running
 
@@ -99,10 +100,9 @@ def gates_run(repository: Path, home: Path, *arguments: str, **variables: str) -
     slot = {"FACTORY_SLOT_HELD": "1", "FACTORY_TEST_JOBS": "1", "POSTGRES_TEST_DATABASE_URL": ""}
     environment = environment_with(home, HOME=str(home), **(slot | variables))
     command = ["bash", "factory/gates.sh", *arguments]
-    run = subprocess.run(
-        command, cwd=repository, env=environment, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False
-    )
-    return run.returncode, run.stdout.splitlines()
+    run = subprocess.run(command, cwd=repository, env=environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+    # A test may print bytes that are no UTF-8.
+    return run.returncode, run.stdout.decode(errors="replace").splitlines()
 
 
 def has_trailer(output: list[str]) -> bool:
@@ -201,10 +201,6 @@ from pathlib import Path
 def test_runs() -> None:
     with (Path(os.environ["HOME"]) / "events").open("a") as events:
         events.write(f"python {os.environ['PYTEST_XDIST_WORKER_COUNT']}\\n")
-"""
-BUN_STUB = """
-for argument in "$@"; do [[ $argument != --parallel=* ]] || echo "${PWD##*/} ${argument#*=}" >>"$HOME/events"; done
-echo "Ran 1 test across 1 file."
 """
 SLOW_VITEST_STUB = """
 for argument in "$@"; do [[ $argument != --maxWorkers=* ]] || workers="${argument#*=}"; done
@@ -320,6 +316,11 @@ NO_SPACE = "No space left on device"
 TITLE_OF_NO_SPACE = "infra: no space left"
 
 
+def without_matching_lines(output: list[str]) -> str:
+    """An inner run's output as a failure message that the gate running this test does not take for its own full disk."""
+    return "\n".join(output).replace(" ", "·")
+
+
 @pytest.mark.parametrize(
     ("vitest", "expected_exit_code"),
     [
@@ -328,6 +329,7 @@ TITLE_OF_NO_SPACE = "infra: no space left"
         # NO_SPACE keeps this source line, which pytest prints on a failure, from matching the gate's own pattern.
         (f"echo \"[Error: ENOSPC: {NO_SPACE}, open '/tmp/a'] {{\"; exit 1", 75),
         (f"printf '\\0\\n'; echo 'Error: {NO_SPACE}'; exit 1", 75),
+        (f"printf '\\377 '; echo 'Error: {NO_SPACE}'; exit 1", 75),
         (f"echo ' ✓ {TITLE_OF_NO_SPACE}'; echo ' FAIL  a.test.ts > fails'; exit 1", 1),
         (f"echo ' FAIL  a.test.ts > {TITLE_OF_NO_SPACE} on device'; exit 1", 1),
         ("""echo ' 3|  throw new Error("ENOSPC: no space left on device, write");'; exit 1""", 1),
@@ -338,6 +340,7 @@ TITLE_OF_NO_SPACE = "infra: no space left"
         "node's error",
         "node's error without a stack",
         "a NUL byte in the log",
+        "a byte that is no UTF-8 in the line",
         "a title beside a failure",
         "the title that failed",
         "a line of source",
@@ -349,12 +352,22 @@ def test_only_a_failure_with_the_systems_no_space_error_is_a_broken_environment(
 ) -> None:
     fake_command(repository / "src/frontend/node_modules/.bin", "vitest", vitest)
 
-    exit_code, output = gates_run(repository, home, "frontend")
+    # grep takes other bytes for binary only in a UTF-8 locale.
+    exit_code, output = gates_run(repository, home, "frontend", LANG="C.UTF-8")
 
-    # The gate that runs this test would take the inner run's error in a failure message for its own full disk.
-    answer = "\n".join(output).replace(" ", "·")
     is_named_in_last_line = NO_SPACE.lower() in output[-1].lower()
-    assert (exit_code, is_named_in_last_line) == (expected_exit_code, expected_exit_code == 75), answer
+    assert (exit_code, is_named_in_last_line) == (expected_exit_code, expected_exit_code == 75), without_matching_lines(output)
+
+
+@pytest.mark.parametrize("arguments", [["frontend"], ["--unknown"]], ids=["a failed step", "refused arguments"])
+def test_a_run_that_does_not_pass_on_a_full_disk_is_a_broken_environment(repository, home, arguments) -> None:
+    replace_in_script(repository, '>"$probe"', ">/dev/full")
+    fake_command(repository / "src/frontend/node_modules/.bin", "vitest", "exit 1")
+
+    exit_code, output = gates_run(repository, home, *arguments)
+
+    is_named_in_last_line = NO_SPACE.lower() in output[-1].lower()
+    assert (exit_code, is_named_in_last_line) == (75, True), without_matching_lines(output)
 
 
 @pytest.fixture

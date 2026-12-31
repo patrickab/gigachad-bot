@@ -7,6 +7,7 @@ import { GitBranch } from "lucide-react"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useMarkTabActivity } from "@/contexts/TabContext"
 import { useTabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
+import { ReadsAfterFirstPaint } from "@/contexts/FirstPaintContext"
 import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer"
 import { CommandPicker } from "@/components/ui/CommandPicker"
 import { useLoaded } from "@/hooks/useLoaded"
@@ -137,15 +138,16 @@ export function PiTab({ view, onViewChange, modelProps, slots = NO_SLOTS, carrie
 
   if (threadId) {
     return (
-      <ThreadTab
-        key={threadId}
-        threadId={threadId}
-        repo={repo}
-        slots={slots}
-        modelProps={modelProps}
-        firstSubmit={started?.threadId === threadId ? started.submit : null}
-        onFirstSubmitted={clearFirstSubmit}
-      />
+      <ReadsAfterFirstPaint key={threadId}>
+        <ThreadTab
+          threadId={threadId}
+          repo={repo}
+          slots={slots}
+          modelProps={modelProps}
+          firstSubmit={started?.threadId === threadId ? started.submit : null}
+          onFirstSubmitted={clearFirstSubmit}
+        />
+      </ReadsAfterFirstPaint>
     )
   }
   if (sessionId) return <LegacySessionTab sessionId={sessionId} topBar={<PiTopBar slots={slots} header={null} modelProps={modelProps} />} onOpened={openThread} />

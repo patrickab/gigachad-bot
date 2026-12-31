@@ -33,10 +33,9 @@ export function useComposerDock(empty: boolean): ComposerDockLayout {
   const [column, mountColumn] = useState<HTMLDivElement | null>(null)
   const [inputArea, mountInputArea] = useState<HTMLDivElement | null>(null)
   // Preserve composer spacing while hidden so returning tabs do not jump.
-  const inputAreaSize = useElementSize(inputArea)
-  const [inputAreaHeight, setInputAreaHeight] = useState(0)
-  if (inputAreaSize.height > 0 && inputAreaSize.height !== inputAreaHeight) setInputAreaHeight(inputAreaSize.height)
-  const columnHeight = useElementSize(column).height
+  const inputAreaHeight = useElementSize(inputArea, undefined, { keepsWhileHidden: true }).height
+  // Followed only while it is needed: each change of it renders the conversation's view
+  const columnHeight = useElementSize(empty ? column : null).height
   const lift = empty && columnHeight > 0 ? Math.max(0, columnHeight * EMPTY_CENTER_FROM_BOTTOM - inputAreaHeight / 2) : 0
   const isLifted = lift > 0 && inputAreaHeight > 0
   useEffect(() => {

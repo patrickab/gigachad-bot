@@ -39,7 +39,7 @@ import { TopBar, TopBarPill, TopBarTransparent } from "@/components/ui/top-bar/T
 import { ITEM_KINDS } from "@/features/navigation/itemKinds"
 import { useSidebar } from "@/features/navigation/SidebarContext"
 import { InTopBar, TopBarSlot, useTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
-import { fileItem, shownItem, tabSurface, useMarkTabActivity, useTab, type WorkspaceItem } from "@/contexts/TabContext"
+import { fileItem, shownItem, tabSurface, useMarkTabActivity, useReadTabActive, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { FloatViewButton, FloatWorkbenchButton } from "./FloatViewButton"
 import { useEventListener } from "@/hooks/useEventListener"
 import { cn, isEditableTarget } from "@/lib/utils"
@@ -231,11 +231,13 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       {end}
     </>,
   })
+  // Not `isActive`: what the agent's tab is handed would change with it, and a switch of tabs render that tab
+  const readIsTabActive = useReadTabActive()
   /** Show what the tab's item itself turned into: the user opened nothing, so no performance record runs for it. */
   const followItem = (item: WorkspaceItem) => {
     setWorkspaceItem(item)
     // The records are those of the tab in front
-    if (isActive) ITEM_OPENINGS.forEach(cancelInteraction)
+    if (readIsTabActive()) ITEM_OPENINGS.forEach(cancelInteraction)
   }
   const changePiView = (item: WorkspaceItem, pi: PiView) => {
     const isOpenedByUser = Boolean(item.pi?.threadId)

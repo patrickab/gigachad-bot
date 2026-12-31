@@ -11,7 +11,7 @@ import { sessionGroupMark, useSessionRows, useSessionStatuses, useThreadSessionS
 
 const thread = (threadId: string, updatedAt: string, extra: Partial<ThreadSummary> = {}) => threadSummary(threadId, { updatedAt, ...extra })
 
-const backend = { threads: [] as ThreadSummary[], queries: [] as string[], isListHanging: false, hasHostAccess: true, isConfigFailing: false, configFailure: 502, isConfigHanging: false }
+const backend = { threads: [] as ThreadSummary[], queries: [] as string[], isListHanging: false, isSubagentsHanging: false, hasHostAccess: true, isConfigFailing: false, configFailure: 502, isConfigHanging: false }
 
 function json(value: unknown): Response {
   return new Response(JSON.stringify(value), { status: 200, headers: { "Content-Type": "application/json" } })
@@ -25,7 +25,7 @@ async function fakeFetch(input: RequestInfo | URL | Request, init?: RequestInit)
     if (backend.isConfigFailing) return new Response("", { status: backend.configFailure })
     return backend.isConfigHanging ? new Promise(() => {}) : json({ host_access: backend.hasHostAccess })
   }
-  if (url.pathname.endsWith("/threads/subagents")) return json([])
+  if (url.pathname.endsWith("/threads/subagents")) return backend.isSubagentsHanging ? new Promise(() => {}) : json([])
   if (url.pathname.endsWith("/threads")) return backend.isListHanging ? new Promise(() => {}) : json(backend.threads)
   if (request.method === "DELETE" || url.pathname.endsWith("/archive")) return json({})
   throw new Error(`Unexpected request ${url.pathname}`)
@@ -39,6 +39,7 @@ afterEach(() => {
   backend.threads = []
   backend.queries = []
   backend.isListHanging = false
+  backend.isSubagentsHanging = false
   backend.hasHostAccess = true
   backend.isConfigFailing = false
   backend.configFailure = 502
@@ -162,6 +163,19 @@ describe("useSessionStatuses", () => {
     second.unmount()
     await act(() => vi.advanceTimersByTimeAsync(60_000))
     expect(reads()).toBe(2 + 12)
+  })
+
+  it("replaces a read that hangs on a dead connection", async () => {
+    vi.useFakeTimers()
+    const reads = () => backend.queries.filter((query) => query === "/api/threads/subagents").length
+    backend.isSubagentsHanging = true
+    const { unmount } = renderHook(() => useSessionStatuses([]))
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(reads()).toBe(1)
+    backend.isSubagentsHanging = false
+    await act(() => vi.advanceTimersByTimeAsync(10_000))
+    expect(reads()).toBe(2)
+    unmount()
   })
 })
 

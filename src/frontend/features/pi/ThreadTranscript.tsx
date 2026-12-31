@@ -7,7 +7,7 @@
 
 import "@gigachad/chat-ui/turn.css"
 import { createContext, Fragment, memo, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { useTabActive, useTabId } from "@/contexts/TabContext"
+import { useTabId } from "@/contexts/TabContext"
 import { Brain, ChevronRight, Sparkles, type LucideIcon } from "lucide-react"
 import { PREVIEW_HEAD_CHARS, previewHead, TurnPreview, TurnSurface } from "@gigachad/chat-ui"
 import { LaTeXMarkdown, type FileLinks } from "@/components/content/LaTeXMarkdown"
@@ -440,8 +440,7 @@ function useFoldedTurns(items: ThreadItem[], turns: ThreadTurn[], reveal: Thread
 /** Alt+V switches the tab between cards and the agent's text, heard only while `isInteractive`. */
 function useFactoryView(openFile: (path: string, line?: number) => void, isInteractive: boolean): FactoryView {
   const tabId = useTabId()
-  const isTabActive = useTabActive()
-  const isAgentTextShown = useIsAgentTextShown(tabId, isTabActive && isInteractive)
+  const isAgentTextShown = useIsAgentTextShown(tabId, isInteractive)
   return useMemo(() => ({ isAgentTextShown, openFile }), [isAgentTextShown, openFile])
 }
 

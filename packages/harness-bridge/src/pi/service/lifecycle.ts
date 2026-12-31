@@ -75,9 +75,10 @@ class PiProcessLifecycle {
     for (const recorded of this.runningTurns.all()) {
       const id = decodeTurnId(recorded.turn).session;
       if (recorded.piPid !== null) await endLeftoverPi(recorded.piPid, recorded.file);
-      this.turnControl.announcePending(id);
       const stored = await this.storedTurnOf(recorded.turn);
-      if (stored === undefined) {
+      // `session.deleted` stays the last event of a deleted session: any later one would recreate its log
+      if (stored !== null) this.turnControl.announcePending(id);
+      if (!stored) {
         this.removeOnceEndIsStored(recorded.turn, Promise.resolve(true));
       } else {
         const at = new Date().toISOString();
@@ -102,13 +103,13 @@ class PiProcessLifecycle {
     this.turnRemovals.add(removal);
   }
 
-  /** `undefined` when the session file names no such turn or the session is gone. */
-  private async storedTurnOf(turn: TurnId): Promise<{ result?: TurnResult } | undefined> {
+  /** `undefined` when the session file names no such turn, `null` when the session is gone. */
+  private async storedTurnOf(turn: TurnId): Promise<{ result?: TurnResult } | null | undefined> {
     try {
       const conversation = await this.sessions.conversationOf(decodeTurnId(turn).session);
       return conversation.turns().find((candidate) => candidate.key === decodeTurnId(turn).key);
     } catch (error) {
-      if (error instanceof EngineError && error.code === "not_found") return undefined;
+      if (error instanceof EngineError && error.code === "not_found") return null;
       throw error;
     }
   }

@@ -82,6 +82,7 @@ change log + SSE                    |-- /v1 completion gateway
 - Both sit on `lib/store.ts`, which changes synchronously: a `send` right after an `update` sees the new list.
 - A streamed frame re-renders only the live turn and the readouts that show it. Nothing handed to a settled turn may change identity because the message list changed.
 - Keep the `memo` on the wrapper around `Sidebar`, not on `Sidebar` itself: React 19.2 kept stale `useEffectEvent` closures in a directly memoized one.
+- What builds the sidebar's rows (`WorkspaceTree` in `SidebarBody.tsx` and its hooks) never subscribes to the tab in front, or a tab switch renders every row. `MarkedTree` below it marks the front tab's rows; actions read the tab when pressed (`useReadFront`).
 - Heavy surfaces (PDF, canvas, architecture, diff, workbench, factory, settings) load through their `Lazy*` module or `next/dynamic` at their one use. A static import of the target, also from a test mock, defeats the split; lint refuses it for the panels in `ON_DEMAND_PANELS` (`src/frontend/eslint.config.mjs`), so add a new one there.
 - Conversations of chats and threads share one column and one turn card (`features/conversation/`, `packages/chat-ui`). What only one side has stays on its side.
 - The message box, its drafts and attachment previews are shared there too (`features/conversation/composer/`, `preview/`). One side adds its own actions through the box's slots (the chat its tools menu).

@@ -88,6 +88,13 @@ def test_all_folders_of_a_repository_share_one_answer(repo, factory):
     assert factory.calls == 1
 
 
+def test_the_factory_is_asked_when_the_sources_cannot_be_read(repo, factory):
+    # `for-each-ref` prints a worktree path with a newline over two lines.
+    git(repo, "worktree", "add", "-q", "-b", "split", str(repo.parent / "two\nlines"))
+
+    assert asyncio.run(factory_workspaces.list_targets(repo)).current == "main"
+
+
 def test_a_refused_call_is_not_remembered(repo, factory):
     factory.refusals.append(FactoryCallError("error", "broken"))
 

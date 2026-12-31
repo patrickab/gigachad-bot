@@ -303,8 +303,11 @@ async def _hand_over_review(
     """Give the agent the result, then schedule the merge it approved. An unanswered try raises and stays in `telling`."""
     step_before = pending.step
     disputed_ids = await asyncio.to_thread(workspace_reviews.disputed_ids, pool, place.workspace.id)
+    is_retry = step_before == "telling"
+    # Read before the retry's sync marks its own conflict: these the earlier try may have carried.
+    told_files_before = await thread_workspaces.told_conflict_files(pool, thread_id)
     # Before the step `telling`, from which on a hold is not lifted: the sync can take long.
-    conflict = await _conflict_for_result(pool, thread_id, place, is_retry=step_before == "telling")
+    conflict = await _conflict_for_result(pool, thread_id, place, is_retry=is_retry)
     if not await workspace_follow_up_store.move_follow_up(pool, thread_id, step_before, "telling"):
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)
@@ -337,6 +340,9 @@ async def _hand_over_review(
         else:
             await _leave_review_to_user(pool, thread_id, f"the agent could not be given its result: {exc}")
         return
+    # The engine drops a retry's text when it holds the earlier try's, which may not have named these files.
+    if is_retry and conflict is not None and not told_files_before.issuperset(conflict.files):
+        await thread_workspaces.untell_conflict(pool, thread_id)
     if is_approved and await thread_workspaces.merge_after_review(pool, thread_id, turn, pending):
         return
     await workspace_follow_up_store.end_follow_up(pool, thread_id)

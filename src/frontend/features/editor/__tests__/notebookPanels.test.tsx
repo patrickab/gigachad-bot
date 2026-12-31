@@ -41,7 +41,7 @@ vi.mock("@/features/notebook/serviceManager", () => ({ createNotebookServiceMana
 vi.mock("@/features/notebook/useNotebookFile", () => ({ useNotebookFile: () => ({ initial: {}, error: null, saveError: null, reload: () => {}, save: async () => true, bindModel: () => {} }) }))
 vi.mock("@/features/notebook/useNotebookKernel", () => ({ useNotebookKernel: () => ({ specs: null, kernelId: "kernel", kernelName: "python3", error: null, select: async () => null }) }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
-vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
+vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true, useReadTabActive: () => () => true }))
 vi.mock("@/contexts/tabWorkingDirectory", () => ({ useWorkingDirectory: () => undefined }))
 
 const MAIN_PATH = "/repo/main.ipynb"

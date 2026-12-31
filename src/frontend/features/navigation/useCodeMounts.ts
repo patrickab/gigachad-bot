@@ -7,12 +7,11 @@ import { SquareKanban } from "lucide-react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { sidebarToolKinds } from "@/components/ui/snap-view/defineSnapView"
 import { toggleMode, useShownModeKind, useModeRepo } from "@/components/ui/snap-view/sidebarTools"
-import { useHostAccess } from "@/contexts/SettingsContext"
-import { useTabId, type WorkspaceItem } from "@/contexts/TabContext"
+import type { WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { factoryItem } from "@/features/factory/items"
 import { useFactoryRepos } from "@/features/factory/useFactoryRepos"
-import { usePiSidebar } from "@/features/pi/usePiSidebar"
+import { usePiSidebar, type ReadFront } from "@/features/pi/usePiSidebar"
 import { usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { usePageVisible } from "@/hooks/usePolling"
 import { useResource } from "@/hooks/useResource"
@@ -38,6 +37,16 @@ export function useActivationReads(tabId: string) {
   }, [tabId])
 }
 
+/**
+ * Read the mounts again whenever another tab comes to the front: nothing announces changes in one without git, of ignored files
+ * or to a worktree that is not shown.
+ */
+export function useMountActivationReads(tabId: string) {
+  useEffect(() => {
+    revalidateMounts()
+  }, [tabId])
+}
+
 /** Run `change`, which adds or removes a mount, then read again what depends on the mounts. */
 export async function changeMounts(change: () => Promise<unknown>) {
   await change()
@@ -46,10 +55,12 @@ export async function changeMounts(change: () => Promise<unknown>) {
 }
 
 interface CodeMountsOptions {
+  hostAccess: boolean
   /** Paths of the open folders, the only ones whose entries are read. */
   expandedFolders: ReadonlySet<string>
   isExpanded: (id: string) => boolean
   projects: ProjectListItem[]
+  readFront: ReadFront
   onItemOpen: (item: WorkspaceItem, inNewTab?: boolean) => void
   /** False shows every mount as its main checkout, since no list picks a worktree. */
   showsSessions: boolean
@@ -57,9 +68,8 @@ interface CodeMountsOptions {
 
 const NO_WORKTREES: string[] = []
 
-export function useCodeMounts({ expandedFolders, isExpanded, projects, onItemOpen, showsSessions }: CodeMountsOptions) {
-  const hostAccess = useHostAccess()
-  const tabId = useTabId()
+/** Never renders on a tab switch: `useMountActivationReads` beside it does the reads of one. */
+export function useCodeMounts({ hostAccess, expandedFolders, isExpanded, projects, readFront, onItemOpen, showsSessions }: CodeMountsOptions) {
   const { schedule, pending } = useUndoDelete()
   const { archived, setArchived } = useArchivedDirectories()
   // The tree of other worktrees or open folders replaces the shown one only once it arrives, so the section never empties
@@ -68,6 +78,7 @@ export function useCodeMounts({ expandedFolders, isExpanded, projects, onItemOpe
   const mounts = rootTreeData.map(mountOf)
   const openFactoryRepo = useFactoryRepos(hostAccess)
   const sessions = usePiSidebar({
+    readFront,
     onOpen: onItemOpen,
     workspaceActions: (directory, label, reportError) => !hostAccess ? [] : [{
       label: `Open task board for ${label}`,
@@ -99,10 +110,9 @@ export function useCodeMounts({ expandedFolders, isExpanded, projects, onItemOpe
     readTree.current = rootTree
   }, [rootTree])
 
-  // Nothing announces changes in a mount without git, of ignored files or to a worktree that is not shown
   useEffect(() => {
     revalidateMounts()
-  }, [tabId, shownWorktrees])
+  }, [shownWorktrees])
 
   const shownRoots = rootTreeData.map((node) => node.path)
   const mountByRootKey = JSON.stringify(rootTreeData.map((node) => [node.path, mountOf(node)]))
@@ -137,7 +147,7 @@ export function useCodeMounts({ expandedFolders, isExpanded, projects, onItemOpe
     }))
 
   return {
-    hostAccess, modeButtons, sessions, rootTreeData, mounts, unmounted, unused, mountRepository, folder: worktrees.folder,
+    modeButtons, sessions, rootTreeData, mounts, unmounted, unused, mountRepository, folder: worktrees.folder,
     archived, setArchived, removeMount, gitOf,
   }
 }

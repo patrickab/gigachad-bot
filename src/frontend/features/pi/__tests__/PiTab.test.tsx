@@ -676,8 +676,11 @@ describe("PiTab", () => {
     const props = threadViewProps()
     expect(props.onShell).toBeTypeOf("function")
     expect(props.onSideQuestion).toBeTypeOf("function")
-    expect(props.turnActions?.onRemoveFrom).toBeTypeOf("function")
-    expect(props.turnActions?.onEdit).toBeTypeOf("function")
+    await waitFor(() => {
+      const { turnActions } = threadViewProps()
+      expect(turnActions?.onRemoveFrom).toBeTypeOf("function")
+      expect(turnActions?.onEdit).toBeTypeOf("function")
+    })
     expect(props.search?.scrollRef).toBeDefined()
     expect(props.aside).toBeDefined()
     // A Pi thread without Pi's context-usage widget has no breakdown yet
