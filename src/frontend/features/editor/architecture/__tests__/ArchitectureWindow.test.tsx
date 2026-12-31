@@ -106,7 +106,8 @@ async function open(initial: ArchitectureWorkspace = workspace) {
   api.readArchitecture.mockResolvedValueOnce(initial)
   const view = render(<UndoDeleteProvider><Harness /></UndoDeleteProvider>)
   await act(async () => {})
-  const button = (text: string) => Array.from(view.container.querySelectorAll("button")).find((b) => b.textContent === text)!
+  // The tree draws a slash behind a folding row's name.
+  const button = (text: string) => Array.from(view.container.querySelectorAll("button")).find((b) => b.textContent?.replace(/\/$/, "") === text)!
   /** Names a new system, which writes it. */
   const createSystem = async (title: string) => {
     act(() => { view.getByLabelText("New system").click() })

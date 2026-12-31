@@ -2,6 +2,12 @@
 
 # 2027-01-01
 
+## test(architecture): find tree folders despite their trailing slash
+
+*Factory task*
+
+- A test of the architecture window passes again; nothing changes in the app.
+
 ## feat(ui): file tree reads as one calm list
 
 *Interactive session*
