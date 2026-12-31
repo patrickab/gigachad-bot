@@ -60,7 +60,7 @@
     "openapi-fetch": "0.17.0",
     "pdf-lib": "^1.17.1",
     "perfect-freehand": "^1.2.3",
-    "plotly.js-dist-min": "^4.3.1",
+    "plotly.js-dist-min": "^4.4.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-pdf": "^11.1.0",
