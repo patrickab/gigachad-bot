@@ -1,4 +1,4 @@
-// The page beside the factory's sidebar: the work of the session in front, the graph of the repository's plans and the factory's analytics.
+// The page beside the factory's sidebar: the graph of the plans it lists and the factory's analytics.
 "use client"
 
 import { useState, type ReactNode } from "react"
@@ -17,11 +17,9 @@ import { useThreadWork } from "../useThreadWork"
 import { itemPath } from "./factoryPaths"
 import { factoryItemView, factoryView } from "./snapFactoryView"
 
-const LazySessionLog = dynamic(() => import("../session-page/SessionLog").then((m) => ({ default: m.SessionLog })), { ssr: false })
 const LazyThreadAnalytics = dynamic(() => import("./ThreadAnalytics").then((m) => ({ default: m.ThreadAnalytics })), { ssr: false })
 
-const REPOSITORY_VIEWS = [["graph", "Graph"], ["analytics", "Analytics"]] as const
-const VIEWS = [["work", "Work"], ...REPOSITORY_VIEWS] as const
+const VIEWS = [["graph", "Graph"], ["analytics", "Analytics"]] as const
 type View = (typeof VIEWS)[number][0]
 
 const isOpenFactory = ({ kind, dockedIn }: OpenView) => kind === factoryView.kind && dockedIn !== PUT_AWAY
@@ -51,28 +49,12 @@ function GraphOfProject(page: PageProps) {
   return <GraphOfThread key={threadId} threadId={threadId} repo={repo} {...page} />
 }
 
-/** Beside a chat outside the factory it is the session's work alone. */
-export function FactoryCompanion({ isShown }: { isShown: boolean }) {
+export function FactoryPage({ isShown }: { isShown: boolean }) {
   const threadId = useStore(frontThread, (thread) => thread?.threadId ?? null)
-  const isFactoryOpen = useStore(openViews, (views) => views.some(isOpenFactory))
-  if (isFactoryOpen) return <FactoryViews threadId={threadId} isShown={isShown} />
-  if (threadId === null) return <div className={LIBRARY_CLASS}><LibraryNote>No session is open.</LibraryNote></div>
-  return <LazySessionLog key={threadId} threadId={threadId} isShown={isShown} />
-}
-
-function FactoryViews({ threadId, isShown }: { threadId: string | null; isShown: boolean }) {
-  const [picked, setPicked] = useState<View>("work")
-  // A chat not started yet has done nothing
-  const view = threadId === null && picked === "work" ? "graph" : picked
-  const viewSwitch = <ViewSwitch<View> label="Show the factory's" value={view} onChange={setPicked} options={threadId === null ? REPOSITORY_VIEWS : VIEWS} {...ROW_SWITCH_CLASSES} />
+  const [view, setView] = useState<View>("graph")
+  const viewSwitch = <ViewSwitch<View> label="Show the factory's" value={view} onChange={setView} options={VIEWS} {...ROW_SWITCH_CLASSES} />
   return (
     <div className={cn(LIBRARY_CLASS, "flex-col")}>
-      {threadId !== null && (
-        // Stays mounted, so that it does not load anew on the way back
-        <div className={view === "work" ? "min-h-0 flex-1" : "hidden"}>
-          <LazySessionLog key={threadId} threadId={threadId} isShown={isShown && view === "work"} viewSwitch={viewSwitch} />
-        </div>
-      )}
       {view === "graph" && <div className="min-h-0 flex-1"><GraphOfProject isShown={isShown} viewSwitch={viewSwitch} /></div>}
       {view === "analytics" && <>
         <LibraryPageHead place="All sessions" actions={viewSwitch} />

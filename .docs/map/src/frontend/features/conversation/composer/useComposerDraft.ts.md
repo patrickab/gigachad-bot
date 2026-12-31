@@ -46,7 +46,6 @@ Facts:
 - [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/projectThread.ts`](../../pi/projectThread.ts.md)
-- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../../pi/session-page/OpenDecisions.tsx.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../../pi/usePiSidebar.tsx.md)
 
 ## Interfaces
@@ -60,7 +59,6 @@ Facts:
 | [`moveComposerDraft`](#interface-moveComposerDraft) | function | ×2 | ×3 | Move the text, chips, attachments and comments of `from` behind those of `to`. Attachments `fitting` leaves out are… | `src/frontend/features/conversation/composer/useComposerDraft.ts:48-55` |
 | [`useComposerDraft`](#interface-useComposerDraft) | function | ×2 | ×2 | The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. | `src/frontend/features/conversation/composer/useComposerDraft.ts:64-70` |
 | [`newChatDraftKey`](#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab. | `src/frontend/features/conversation/composer/useComposerDraft.ts:21-23` |
-| [`updateComposerDraft`](#interface-updateComposerDraft) | function | ×1 | ×1 | Change the text of `draftKey` without following it, as `useComposerDraft` does. | `src/frontend/features/conversation/composer/useComposerDraft.ts:43-45` |
 
 <a id="interface-forgetComposerDraft"></a>
 
@@ -129,13 +127,3 @@ export function newChatDraftKey(tabId: string): string
 ```
 
 The draft key of a chat that has no history file yet, by its tab.
-
-<a id="interface-updateComposerDraft"></a>
-
-**`updateComposerDraft`** · `src/frontend/features/conversation/composer/useComposerDraft.ts:43-45` · function · ×1 files · ×1 uses
-
-```ts
-export function updateComposerDraft(draftKey: string, update: (draft: string) => string): void
-```
-
-Change the text of `draftKey` without following it, as `useComposerDraft` does.

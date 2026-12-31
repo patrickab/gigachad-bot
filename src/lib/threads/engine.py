@@ -953,10 +953,9 @@ async def set_model(thread_id: ThreadId, model: ModelRef) -> None:
     await _call("setModel", thread_id, change, timeout=HARNESS_TIMEOUT_SECONDS)
 
 
-async def command(thread_id: ThreadId, name: str, args: str) -> str | None:
-    """Run harness command *name* (without its slash); the id of the turn it starts, None when it runs without one."""
-    turn = await _call("runCommand", thread_id, {"name": name, "args": args}, timeout=HARNESS_TIMEOUT_SECONDS)
-    return None if turn is None else _validated(str, turn, "runCommand")
+async def command(thread_id: ThreadId, name: str, args: str) -> None:
+    """Run harness command *name* (without its slash)."""
+    await _call("runCommand", thread_id, {"name": name, "args": args}, timeout=HARNESS_TIMEOUT_SECONDS)
 
 
 async def commands(thread_id: ThreadId) -> list[HarnessCommand]:

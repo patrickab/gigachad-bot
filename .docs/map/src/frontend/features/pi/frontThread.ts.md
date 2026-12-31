@@ -34,7 +34,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/pi/PiTab.tsx`](PiTab.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](factory/FactoryCompanion.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryPage.tsx`](factory/FactoryPage.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](factory/snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](findings/FindingPage.tsx.md)
@@ -48,13 +48,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`frontThread`](#interface-frontThread) | constant | ×8 | ×17 |  | `src/frontend/features/pi/frontThread.ts:26` |
+| [`frontThread`](#interface-frontThread) | constant | ×8 | ×13 |  | `src/frontend/features/pi/frontThread.ts:26` |
 | [`FrontThread`](#interface-FrontThread) | interface | ×2 | ×4 |  | `src/frontend/features/pi/frontThread.ts:11-24` |
 | [`PublishFrontThread`](#interface-PublishFrontThread) | function | ×1 | ×2 | Publishes its thread while the tab around it is active. Render inside the tab's file panel; `insert` must be stable. | `src/frontend/features/pi/frontThread.ts:29-46` |
 
 <a id="interface-frontThread"></a>
 
-**`frontThread`** · `src/frontend/features/pi/frontThread.ts:26` · constant · ×8 files · ×17 uses
+**`frontThread`** · `src/frontend/features/pi/frontThread.ts:26` · constant · ×8 files · ×13 uses
 
 ```ts
 export const frontThread

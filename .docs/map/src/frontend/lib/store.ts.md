@@ -35,7 +35,6 @@ Facts:
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/pi/frontThread.ts`](../features/pi/frontThread.ts.md)
 - [`src/frontend/features/pi/repo-map/repoGraphs.ts`](../features/pi/repo-map/repoGraphs.ts.md)
-- [`src/frontend/features/pi/session-page/shownOverviews.ts`](../features/pi/session-page/shownOverviews.ts.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../features/schedules/TaskForm.tsx.md)
 - [`src/frontend/features/store/libraryItems.ts`](../features/store/libraryItems.ts.md)
@@ -51,12 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×28 | ×41 |  | `src/frontend/lib/store.ts:10-24` |
+| [`createStore`](#interface-createStore) | function | ×27 | ×40 |  | `src/frontend/lib/store.ts:10-24` |
 | [`Store`](#interface-Store) | interface | ×6 | ×6 | `set` replaces the value and calls every subscriber before it returns. | `src/frontend/lib/store.ts:4-8` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×28 files · ×41 uses
+**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×27 files · ×40 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>

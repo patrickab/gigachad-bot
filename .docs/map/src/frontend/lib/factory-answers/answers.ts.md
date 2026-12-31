@@ -70,9 +70,6 @@ Facts:
 - [`src/frontend/features/factory/states.ts`](../../features/factory/states.ts.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
 - [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](../../features/pi/repo-map/snapRepoMapView.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../features/pi/session-page/SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/sessionLog.ts`](../../features/pi/session-page/sessionLog.ts.md)
-- [`src/frontend/features/pi/session-page/useSessionLandings.ts`](../../features/pi/session-page/useSessionLandings.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](../client/state/factoryReads.ts.md)
 - [`src/frontend/lib/client/state/factoryViews.ts`](../client/state/factoryViews.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../domain/brainstorm.ts.md)
@@ -92,13 +89,12 @@ Facts:
 | [`Tier`](#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:206` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×7 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:1357-1373` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×3 | ×14 |  | `src/frontend/lib/factory-answers/answers.ts:713` |
-| [`ConfigForm`](#interface-ConfigForm) | interface | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1723-1741` |
-| [`FormChange`](#interface-FormChange) | interface | ×3 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1717-1721` |
+| [`ConfigForm`](#interface-ConfigForm) | interface | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1716-1734` |
+| [`FormChange`](#interface-FormChange) | interface | ×3 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1710-1714` |
 | [`MapAgentView`](#interface-MapAgentView) | interface | ×3 | ×7 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1677-1685` |
 | [`MapViewRole`](#interface-MapViewRole) | type | ×3 | ×9 |  | `src/frontend/lib/factory-answers/answers.ts:1671` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×3 | ×3 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `src/frontend/lib/factory-answers/answers.ts:1378-1395` |
-| [`SessionLanding`](#interface-SessionLanding) | type | ×3 | ×4 | One merge a session brought about, of `repos.landings`. | `src/frontend/lib/factory-answers/answers.ts:1692` |
-| [`ShownField`](#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1714` |
+| [`ShownField`](#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1707` |
 | [`WavesListPart`](#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1446` |
 | [`BrainstormAnswer`](#interface-BrainstormAnswer) | type | ×2 | ×3 | The answer of `brainstorm.get` and the `brainstorm` of `waves.list`: the brainstorm's logs, its relation graph and the… | `src/frontend/lib/factory-answers/answers.ts:1397` |
 | [`BrainstormDetails`](#interface-BrainstormDetails) | type | ×2 | ×2 | The answer of `brainstorm.details`; an id asked for that is unknown, or no ended plan, is left out. | `src/frontend/lib/factory-answers/answers.ts:1420-1424` |
@@ -233,10 +229,10 @@ Facts:
 | [`FiguresWaveRow`](#interface-FiguresWaveRow) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1488-1501` |
 | [`FiguresWorkspaceReviewRow`](#interface-FiguresWorkspaceReviewRow) | type | ×0 | ×0 | A workspace's review; `id` and `session` are the reviewer's session. | `src/frontend/lib/factory-answers/answers.ts:1545` |
 | [`FolderWaits`](#interface-FolderWaits) | type | ×0 | ×0 | Per role with a `slot_wait` span in scope: how long its launches waited for their folder. `peakInUse` and `cap`: the… | `src/frontend/lib/factory-answers/answers.ts:1047` |
-| [`FormControl`](#interface-FormControl) | type | ×0 | ×0 | `yaml`: a section without a sensible field, edited as YAML text. `commands`: argv lists, `words`: one argv or a list of… | `src/frontend/lib/factory-answers/answers.ts:1695` |
-| [`FormField`](#interface-FormField) | interface | ×0 | ×0 | How a value of `factory.yaml` is shown in the setup form; every row of the factory's tables of keys and settings has to… | `src/frontend/lib/factory-answers/answers.ts:1699-1708` |
-| [`FormFields`](#interface-FormFields) | type | ×0 | ×0 | The fields of one key by their path below it, `""` being the key itself. | `src/frontend/lib/factory-answers/answers.ts:1711` |
-| [`FormGroup`](#interface-FormGroup) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1696` |
+| [`FormControl`](#interface-FormControl) | type | ×0 | ×0 | `yaml`: a section without a sensible field, edited as YAML text. `commands`: argv lists, `words`: one argv or a list of… | `src/frontend/lib/factory-answers/answers.ts:1688` |
+| [`FormField`](#interface-FormField) | interface | ×0 | ×0 | How a value of `factory.yaml` is shown in the setup form; every row of the factory's tables of keys and settings has to… | `src/frontend/lib/factory-answers/answers.ts:1692-1701` |
+| [`FormFields`](#interface-FormFields) | type | ×0 | ×0 | The fields of one key by their path below it, `""` being the key itself. | `src/frontend/lib/factory-answers/answers.ts:1704` |
+| [`FormGroup`](#interface-FormGroup) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:1689` |
 | [`GateData`](#interface-GateData) | type | ×0 | ×0 | A gate step of a round (`gates`), a merge (`merge_gates`) or an `after_merge` hook, as the session stores it. | `src/frontend/lib/factory-answers/answers.ts:143` |
 | [`GatePhase`](#interface-GatePhase) | type | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:116` |
 | [`GateStep`](#interface-GateStep) | interface | ×0 | ×0 |  | `src/frontend/lib/factory-answers/answers.ts:103-115` |
@@ -383,7 +379,7 @@ export type BrainstormRecordName
 
 <a id="interface-ConfigForm"></a>
 
-**`ConfigForm`** · `src/frontend/lib/factory-answers/answers.ts:1723-1741` · interface · ×3 files · ×5 uses
+**`ConfigForm`** · `src/frontend/lib/factory-answers/answers.ts:1716-1734` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface ConfigForm
@@ -391,7 +387,7 @@ export interface ConfigForm
 
 <a id="interface-FormChange"></a>
 
-**`FormChange`** · `src/frontend/lib/factory-answers/answers.ts:1717-1721` · interface · ×3 files · ×2 uses
+**`FormChange`** · `src/frontend/lib/factory-answers/answers.ts:1710-1714` · interface · ×3 files · ×2 uses
 
 ```ts
 export interface FormChange
@@ -428,21 +424,9 @@ export interface OrchestratorView
 A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of
 writing. `context`: the tokens its session holds now.
 
-<a id="interface-SessionLanding"></a>
-
-**`SessionLanding`** · `src/frontend/lib/factory-answers/answers.ts:1692` · type · ×3 files · ×4 uses
-
-```ts
-export type SessionLanding
-```
-
-One merge a session brought about, of `repos.landings`.
-- `at`: ISO time of the merge; `text`: its changelog entry in Markdown
-- `wave`: null for work of the session itself
-
 <a id="interface-ShownField"></a>
 
-**`ShownField`** · `src/frontend/lib/factory-answers/answers.ts:1714` · type · ×3 files · ×7 uses
+**`ShownField`** · `src/frontend/lib/factory-answers/answers.ts:1707` · type · ×3 files · ×7 uses
 
 ```ts
 export type ShownField
@@ -1714,7 +1698,7 @@ pi-slot (coders).
 
 <a id="interface-FormControl"></a>
 
-**`FormControl`** · `src/frontend/lib/factory-answers/answers.ts:1695` · type · ×0 files · ×0 uses
+**`FormControl`** · `src/frontend/lib/factory-answers/answers.ts:1688` · type · ×0 files · ×0 uses
 
 ```ts
 export type FormControl
@@ -1724,7 +1708,7 @@ export type FormControl
 
 <a id="interface-FormField"></a>
 
-**`FormField`** · `src/frontend/lib/factory-answers/answers.ts:1699-1708` · interface · ×0 files · ×0 uses
+**`FormField`** · `src/frontend/lib/factory-answers/answers.ts:1692-1701` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FormField
@@ -1734,7 +1718,7 @@ How a value of `factory.yaml` is shown in the setup form; every row of the facto
 
 <a id="interface-FormFields"></a>
 
-**`FormFields`** · `src/frontend/lib/factory-answers/answers.ts:1711` · type · ×0 files · ×0 uses
+**`FormFields`** · `src/frontend/lib/factory-answers/answers.ts:1704` · type · ×0 files · ×0 uses
 
 ```ts
 export type FormFields
@@ -1744,7 +1728,7 @@ The fields of one key by their path below it, `""` being the key itself.
 
 <a id="interface-FormGroup"></a>
 
-**`FormGroup`** · `src/frontend/lib/factory-answers/answers.ts:1696` · type · ×0 files · ×0 uses
+**`FormGroup`** · `src/frontend/lib/factory-answers/answers.ts:1689` · type · ×0 files · ×0 uses
 
 ```ts
 export type FormGroup

@@ -73,7 +73,6 @@ Facts:
 - [`src/frontend/features/pi/findings/snapFindingsView.tsx`](../../features/pi/findings/snapFindingsView.tsx.md)
 - [`src/frontend/features/pi/notifications.ts`](../../features/pi/notifications.ts.md)
 - [`src/frontend/features/pi/repo-map/snapRepoMapView.tsx`](../../features/pi/repo-map/snapRepoMapView.tsx.md)
-- [`src/frontend/features/pi/session-page/snapSessionLog.tsx`](../../features/pi/session-page/snapSessionLog.tsx.md)
 - [`src/frontend/features/plugins/snapPluginView.tsx`](../../features/plugins/snapPluginView.tsx.md)
 - [`src/frontend/features/projects/LazyProjectDashboard.ts`](../../features/projects/LazyProjectDashboard.ts.md)
 - [`src/frontend/features/schedules/snapScheduleView.tsx`](../../features/schedules/snapScheduleView.tsx.md)
@@ -99,11 +98,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppShell.tsx:62-313` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppShell.tsx:61-312` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:62-313` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:61-312` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()

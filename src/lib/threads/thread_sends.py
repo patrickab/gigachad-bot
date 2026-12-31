@@ -15,7 +15,6 @@ import psycopg
 
 from lib.factory_client.factory_workspaces import UnrelatedHistory
 from lib.threads import engine, spare_threads, thread_shell, thread_workspaces, workspace_follow_up_store
-from lib.threads.session_log import SessionLogs
 from lib.threads.thread_ui_parts import ThreadUiParts
 
 if TYPE_CHECKING:
@@ -37,26 +36,12 @@ MERGE_FOLLOWS = (
     "Otherwise only answer: it goes on without you.</agent-notice>"
 )
 
-_AGENT_NOTICES = re.compile(r"(?:\n\n<agent-notice>[^<]*</agent-notice>)+\Z")
-
-_REJECTIONS = re.compile(r"<agent-notice>The user rejected ([^<:]*):")
+_AGENT_NOTICE = re.compile(r"\n\n<agent-notice>[^<]*</agent-notice>\Z")
 
 # A skill call and the request after it. `$x^2$` and other formulas are none.
 _SKILL_CALL = re.compile(r"(?:/skill:(?=\S)|\$(?=(?=\S*[A-Za-z])\w(?:[\w.-]*\w)?(?:\s|\Z)))(\S+)\s*(.*)", re.DOTALL)
 
 _SKILL_END = re.compile(r"</skill>\n\n")
-
-
-def _rejection_notice(codes: list[str]) -> str:
-    return (
-        f"<agent-notice>The user rejected {', '.join(codes)}: closed without an answer. "
-        "Do not act on it and do not ask it again.</agent-notice>"
-    )
-
-
-def _told_rejections(message: str) -> list[str]:
-    told = _REJECTIONS.search(message)
-    return [] if told is None else told[1].split(", ")
 
 
 async def send(
@@ -82,13 +67,13 @@ async def send(
         return await _send_from(place, pool, thread_id, text, images, mode, skill_block=skill_block, message_key=message_key)
 
 
-async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> str | None:
-    """Run a command of the agent program where the thread's next turn belongs; the id of the turn it starts, if any.
+async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None:
+    """Run a command of the agent program where the thread's next turn belongs.
 
     `WorkspaceEnded` when the turn cannot start there now: the place is gone or stays in use.
     """
     async with spare_threads.place_for_turn(pool, thread_id, "command"):
-        return await engine.command(thread_id, name, args)
+        await engine.command(thread_id, name, args)
 
 
 async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage:
@@ -125,12 +110,6 @@ async def _take_back_in_place(pool: ConnectionPool, thread_id: str, message_id: 
             except psycopg.Error:
                 # The message is off the queue: its text must still reach the user.
                 log.exception("`!` output %s of thread %s stays told, though its message was taken back", sent_call_ids, thread_id)
-        rejections = _told_rejections(message.text)
-        if rejections:
-            try:
-                await asyncio.to_thread(SessionLogs(pool).restore_untold_rejections, thread_id, rejections)
-            except psycopg.Error:
-                log.exception("rejections %s of thread %s stay told, though their message was taken back", rejections, thread_id)
     finally:
         try:
             await workspace_follow_up_store.resume_merge(pool, thread_id, turn)
@@ -150,8 +129,8 @@ async def typed_texts(pool: ConnectionPool, thread_id: str, texts: list[str]) ->
 
 
 def _split_sent(told_parts: list[UiPart], message: str) -> tuple[list[UiPart], str]:
-    """The parts that went with a message, and its text without them and the notices to the agent."""
-    text = _AGENT_NOTICES.sub("", message)
+    """The parts that went with a message, and its text without them and the notice to the agent."""
+    text = _AGENT_NOTICE.sub("", message)
     # The parts stand first or after the skill block, whose content may hold its own end tag.
     ends = [end.end() for end in _SKILL_END.finditer(text)] if text.startswith("<skill ") else []
     for start in [0, *ends]:
@@ -186,27 +165,18 @@ async def _send_from(
         await _tell_place(pool, thread_id, place, conflict, sync_refusal)
     ui_parts = ThreadUiParts(pool)
     shell_context = await asyncio.to_thread(ui_parts.take_pending_context, thread_id)
-    session_logs = SessionLogs(pool)
-    rejections: list[str] = []
     try:
         message = thread_shell.with_context(shell_context, text)
         if skill_block is not None:
             # First of all: the transcript folds a skill only at a message's start.
             message = f"{skill_block}\n\n{message}" if message else skill_block
-        rejections = await asyncio.to_thread(session_logs.take_untold_rejections, thread_id, text)
-        if rejections:
-            message = f"{message}\n\n{_rejection_notice(rejections)}"
         if worktree is None:
             turn = await _send_to_engine(thread_id, message, images, mode, message_key)
         else:
             turn = await _send_before_merge(pool, thread_id, message, images, mode, message_key)
     except Exception:
         taken_call_ids = [part.call_id for part in shell_context]
-        try:
-            await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, taken_call_ids)
-        finally:
-            if rejections:
-                await asyncio.to_thread(session_logs.restore_untold_rejections, thread_id, rejections)
+        await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, taken_call_ids)
         raise
     return turn
 

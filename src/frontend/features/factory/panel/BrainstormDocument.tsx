@@ -178,7 +178,7 @@ function Sections({ headings, contents, idOf }: { headings: readonly DocumentHea
 }
 
 /** What a specification asks for and the work on it, its texts edited in place. */
-export function SpecificationDetails({ line, actions }: { line: SpecificationLine; actions: OverviewActions }) {
+function SpecificationDetails({ line, actions }: { line: SpecificationLine; actions: OverviewActions }) {
   const idPrefix = useId()
   return (
     <div className="flex min-w-0 flex-col gap-3 text-xs text-ink-muted">

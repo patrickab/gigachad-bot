@@ -53,12 +53,6 @@ export function useReportCovered(id: string, isCovered: boolean) {
   }, [id, isCovered])
 }
 
-/** Whether a view of `kind` can be seen beside the tab in front. */
-export function isContentInSight({ kind }: SnapViewKind): boolean {
-  const covered = coveredViews.get()
-  return openViews.get().some((view) => view.kind === kind && !view.isStage && (view.dockedIn === null || view.dockedIn === frontTab.get()) && !covered.has(view.id))
-}
-
 /** Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. */
 export function useIsContentShown(id: string): boolean {
   const tabId = useStore(frontTab)

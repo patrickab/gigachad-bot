@@ -611,8 +611,8 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   repository. What is clicked opens beside the tab: a plan, idea or wave (`FactoryItemPage.tsx`), an agent (`features/factory/AgentPage.tsx`, by handle, never the
   task view)
   - Its head holds only the promotion of the factory, while commits wait for it, and a planning session's Local/Global switch
-  - The page beside it (`FactoryCompanion.tsx`) switches between Work (the log of the session in front), Graph (all plans) and Analytics (`WaveAnalytics.tsx`:
-    `insights` over all waves, or one). A chat not started yet has no Work and starts with Graph
+  - The page beside it (`FactoryPage.tsx`) switches between Graph (all plans) and Analytics (`WaveAnalytics.tsx`:
+    `insights` over all waves, or one).
   - What an agent loads of the repository's map (`FactoryDocs.tsx`) is the Agents list of the repo map, which the repo name in a session's composer opens (`features/pi/repo-map/`)
   - Looking at it changes nothing. A thread becomes a planning session (`brainstorm.open`) only through **Plan in this chat**; until then it sees every plan of the repository
   - A page keeps the thread it was opened from: its changes run as that thread's session, whichever thread is in front

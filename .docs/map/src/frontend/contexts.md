@@ -72,7 +72,6 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 - [`src/frontend/features/pi/`](features/pi.md)
 - [`src/frontend/features/pi/findings/`](features/pi/findings.md)
 - [`src/frontend/features/pi/repo-map/`](features/pi/repo-map.md)
-- [`src/frontend/features/pi/session-page/`](features/pi/session-page.md)
 - [`src/frontend/features/projects/`](features/projects.md)
 - [`src/frontend/features/schedules/`](features/schedules.md)
 - [`src/frontend/features/settings/`](features/settings.md)
@@ -85,15 +84,15 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×29 | ×30 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:198-200` |
+| [`useTabActive`](contexts/TabContext.tsx.md#interface-useTabActive) | function | ×26 | ×27 | Whether the enclosing tab is frontmost; true outside a tab. | `src/frontend/contexts/TabContext.tsx:198-200` |
 | [`WorkspaceItem`](contexts/TabContext.tsx.md#interface-WorkspaceItem) | interface | ×25 | ×52 |  | `src/frontend/contexts/TabContext.tsx:13-47` |
 | [`useTab`](contexts/TabContext.tsx.md#interface-useTab) | function | ×18 | ×22 | The enclosing tab; in the app's chrome the tab in front. Throws outside a `TabManager`. | `src/frontend/contexts/TabContext.tsx:191-195` |
 | [`useHostAccess`](contexts/SettingsContext.tsx.md#interface-useHostAccess) | function | ×17 | ×16 | Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:61-63` |
 | [`useUndoDelete`](contexts/UndoDeleteContext.tsx.md#interface-useUndoDelete) | function | ×14 | ×14 |  | `src/frontend/contexts/UndoDeleteContext.tsx:103-105` |
 | [`useIsOwnKeyTarget`](contexts/KeyScope.tsx.md#interface-useIsOwnKeyTarget) | function | ×11 | ×11 | Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box. | `src/frontend/contexts/KeyScope.tsx:38-41` |
-| [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×10 | ×10 |  | `src/frontend/contexts/TabContext.tsx:71-73` |
-| [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×9 | ×20 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:112-114` |
+| [`threadItem`](contexts/TabContext.tsx.md#interface-threadItem) | function | ×9 | ×9 |  | `src/frontend/contexts/TabContext.tsx:71-73` |
 | [`useNeovimSetting`](contexts/SettingsContext.tsx.md#interface-useNeovimSetting) | function | ×9 | ×9 | Unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:56-58` |
+| [`piThreadOf`](contexts/TabContext.tsx.md#interface-piThreadOf) | function | ×8 | ×19 | The agent thread the tab shows, null on any other surface or before its first message. | `src/frontend/contexts/TabContext.tsx:112-114` |
 | [`useReadTabActive`](contexts/TabContext.tsx.md#interface-useReadTabActive) | function | ×8 | ×8 | Tells whether the enclosing tab is frontmost, at the time of the call; true outside a tab. For handlers: it renders… | `src/frontend/contexts/TabContext.tsx:180-182` |
 | [`useTabId`](contexts/TabContext.tsx.md#interface-useTabId) | function | ×8 | ×9 | Id of the enclosing tab, in the app's chrome of the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:212-214` |
 | [`shownItem`](contexts/TabContext.tsx.md#interface-shownItem) | function | ×7 | ×12 | The item the tab shows; null when it shows its chat (no item, or the item is hidden behind the chat). | `src/frontend/contexts/TabContext.tsx:97-99` |
@@ -123,7 +122,6 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`useSettings`](contexts/SettingsContext.tsx.md#interface-useSettings) | function | ×2 | ×2 |  | `src/frontend/contexts/SettingsContext.tsx:51-53` |
 | [`useShowsSessions`](contexts/useShowsSessions.ts.md#interface-useShowsSessions) | function | ×2 | ×2 | Until the user chose, they show unless the Neovim editor is on: its users open sessions with the pickers. | `src/frontend/contexts/useShowsSessions.ts:8-12` |
 | [`useSteadyTab`](contexts/TabContext.tsx.md#interface-useSteadyTab) | function | ×2 | ×2 | Like `useTabValue`, for a reader that does not show whether the tab is in front. | `src/frontend/contexts/TabContext.tsx:169-175` |
-| [`useTabValue`](contexts/TabContext.tsx.md#interface-useTabValue) | function | ×2 | ×2 | The enclosing tab, in the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:185-188` |
 | [`ChromeTabContext`](contexts/TabContext.tsx.md#interface-ChromeTabContext) | constant | ×1 | ×2 | Separate from `TabContext`: React schedules every consumer under an outer provider of the same context, so sharing one… | `src/frontend/contexts/TabContext.tsx:147` |
 | [`ContentShownContext`](contexts/TabContext.tsx.md#interface-ContentShownContext) | constant | ×1 | ×2 | Whether a view's content, which lies outside every tab, can be seen; true for everything else. | `src/frontend/contexts/TabContext.tsx:203` |
 | [`DISMISSAL_WORDING`](contexts/UndoDeleteContext.tsx.md#interface-DISMISSAL_WORDING) | constant | ×1 | ×1 |  | `src/frontend/contexts/UndoDeleteContext.tsx:14` |
@@ -141,9 +139,10 @@ A tab is one workspace of the desktop app: it always holds a chat and can show o
 | [`TabProvider`](contexts/TabContext.tsx.md#interface-TabProvider) | function | ×1 | ×2 | Puts `children` into `tab`. `actions` must be stable. | `src/frontend/contexts/TabContext.tsx:159-166` |
 | [`tabWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-tabWorkingDirectory) | function | ×1 | ×1 |  | `src/frontend/contexts/tabWorkingDirectory.ts:15-17` |
 | [`useStartupRead`](contexts/StartupReadContext.tsx.md#interface-useStartupRead) | function | ×1 | ×2 | Runs a startup read, once more by itself after a first failure, and answers why it failed. A new `load` starts it… | `src/frontend/contexts/StartupReadContext.tsx:51-116` |
+| [`useTabValue`](contexts/TabContext.tsx.md#interface-useTabValue) | function | ×1 | ×1 | The enclosing tab, in the app's chrome the tab in front, null outside both. | `src/frontend/contexts/TabContext.tsx:185-188` |
 | [`useWorkingDirectory`](contexts/tabWorkingDirectory.ts.md#interface-useWorkingDirectory) | function | ×1 | ×1 | `tabWorkingDirectory` that re-renders when it changes. | `src/frontend/contexts/tabWorkingDirectory.ts:20-23` |
 
-**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:198-200` · function · ×29 files · ×30 uses
+**`useTabActive`** · `src/frontend/contexts/TabContext.tsx:198-200` · function · ×26 files · ×27 uses
 
 ```tsx
 export function useTabActive(): boolean
@@ -187,19 +186,11 @@ export function useIsOwnKeyTarget(): (target: EventTarget | null) => boolean
 
 Tells whether a press on `target` belongs to the box around the calling component, or to the app outside every box.
 
-**`threadItem`** · `src/frontend/contexts/TabContext.tsx:71-73` · function · ×10 files · ×10 uses
+**`threadItem`** · `src/frontend/contexts/TabContext.tsx:71-73` · function · ×9 files · ×9 uses
 
 ```tsx
 export function threadItem(summary: Pick<ThreadSummary, "cwd" | "threadId">, projectSlug: string | null): WorkspaceItem
 ```
-
-**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:112-114` · function · ×9 files · ×20 uses
-
-```tsx
-export function piThreadOf(tab: Tab): string | null
-```
-
-The agent thread the tab shows, null on any other surface or before its first message.
 
 **`useNeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:56-58` · function · ×9 files · ×9 uses
 
@@ -208,6 +199,14 @@ export function useNeovimSetting(): NeovimSetting
 ```
 
 Unavailable outside a `SettingsProvider`.
+
+**`piThreadOf`** · `src/frontend/contexts/TabContext.tsx:112-114` · function · ×8 files · ×19 uses
+
+```tsx
+export function piThreadOf(tab: Tab): string | null
+```
+
+The agent thread the tab shows, null on any other surface or before its first message.
 
 **`useReadTabActive`** · `src/frontend/contexts/TabContext.tsx:180-182` · function · ×8 files · ×8 uses
 
@@ -419,14 +418,6 @@ export function useSteadyTab(): SteadyTab | null
 
 Like `useTabValue`, for a reader that does not show whether the tab is in front.
 
-**`useTabValue`** · `src/frontend/contexts/TabContext.tsx:185-188` · function · ×2 files · ×2 uses
-
-```tsx
-export function useTabValue(): TabContextValue | null
-```
-
-The enclosing tab, in the app's chrome the tab in front, null outside both.
-
 **`ChromeTabContext`** · `src/frontend/contexts/TabContext.tsx:147` · constant · ×1 files · ×2 uses
 
 ```tsx
@@ -549,6 +540,14 @@ export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => 
 
 Runs a startup read, once more by itself after a first failure, and answers why it failed.
 A new `load` starts it again, so keep it stable.
+
+**`useTabValue`** · `src/frontend/contexts/TabContext.tsx:185-188` · function · ×1 files · ×1 uses
+
+```tsx
+export function useTabValue(): TabContextValue | null
+```
+
+The enclosing tab, in the app's chrome the tab in front, null outside both.
 
 **`useWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:20-23` · function · ×1 files · ×1 uses
 

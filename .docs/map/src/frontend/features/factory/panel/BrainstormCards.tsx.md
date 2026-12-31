@@ -59,17 +59,15 @@ Facts:
 - [`src/frontend/features/factory/panel/DecidedForYou.tsx`](DecidedForYou.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
-- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewActions`](#interface-OverviewActions) | interface | ×3 | ×13 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` |
 | [`READ_ONLY_HINT`](#interface-READ_ONLY_HINT) | constant | ×3 | ×3 | Shown where the factory can be read but not changed (`BrainstormData.isReadOnly`). | `src/frontend/features/factory/panel/BrainstormCards.tsx:367` |
 | [`AnswerField`](#interface-AnswerField) | function | ×2 | ×2 | Enter sends the draft, Esc clears it, leaving keeps it; it clears once `onSend` answers true. Each letter of `choices`… | `src/frontend/features/factory/panel/BrainstormCards.tsx:240-296` |
 | [`OUTLINED_BUTTON_CLASS`](#interface-OUTLINED_BUTTON_CLASS) | constant | ×2 | ×2 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:60` |
-| [`RefusalNotice`](#interface-RefusalNotice) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` |
+| [`OverviewActions`](#interface-OverviewActions) | interface | ×2 | ×12 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` |
 | [`ApprovalControls`](#interface-ApprovalControls) | function | ×1 | ×1 | The architect switch and approval button of a plan not started yet; approval fixes the switch. | `src/frontend/features/factory/panel/BrainstormCards.tsx:387-403` |
 | [`CardFacts`](#interface-CardFacts) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:361-364` |
 | [`DOT_LABEL`](#interface-DOT_LABEL) | constant | ×1 | ×2 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:49-51` |
@@ -85,19 +83,12 @@ Facts:
 | [`RecordEntry`](#interface-RecordEntry) | type | ×1 | ×4 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:44` |
 | [`RecordRow`](#interface-RecordRow) | function | ×1 | ×10 | A record's row, with buttons to rename and delete it on hover; `plan` as in `useRecordEditing`. | `src/frontend/features/factory/panel/BrainstormCards.tsx:144-164` |
 | [`RecordTexts`](#interface-RecordTexts) | function | ×1 | ×4 | A record's text fields, edited in place. | `src/frontend/features/factory/panel/BrainstormCards.tsx:184-190` |
+| [`RefusalNotice`](#interface-RefusalNotice) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` |
 | [`SpecificationStage`](#interface-SpecificationStage) | function | ×1 | ×1 | The stage, which opens the plan's detail once the plan started; nothing without a stage. | `src/frontend/features/factory/panel/BrainstormCards.tsx:315-324` |
 | [`TaskLineView`](#interface-TaskLineView) | function | ×1 | ×2 | The task's agents, or the task itself while it has none. | `src/frontend/features/factory/panel/BrainstormCards.tsx:334-342` |
 | [`answerQuestion`](#interface-answerQuestion) | function | ×1 | ×1 | Records `answer` to the open question as one decision from the question and its ideas; false for a blank or refused… | `src/frontend/features/factory/panel/BrainstormCards.tsx:229-234` |
 | [`recordOf`](#interface-recordOf) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:75-76` |
 | [`AgentRows`](#interface-AgentRows) | function | ×0 | ×0 | Nothing where no agent page can open. | `src/frontend/features/factory/panel/BrainstormCards.tsx:327-331` |
-
-<a id="interface-OverviewActions"></a>
-
-**`OverviewActions`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` · interface · ×3 files · ×13 uses
-
-```tsx
-export interface OverviewActions
-```
 
 <a id="interface-READ_ONLY_HINT"></a>
 
@@ -134,12 +125,12 @@ Each letter of `choices` is a button that sends `(<letter>)`, followed by the dr
 export const OUTLINED_BUTTON_CLASS
 ```
 
-<a id="interface-RefusalNotice"></a>
+<a id="interface-OverviewActions"></a>
 
-**`RefusalNotice`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` · function · ×2 files · ×2 uses
+**`OverviewActions`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:34-42` · interface · ×2 files · ×12 uses
 
 ```tsx
-export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismiss: () => void })
+export interface OverviewActions
 ```
 
 <a id="interface-ApprovalControls"></a>
@@ -288,6 +279,14 @@ export function RecordTexts({ entry, actions }: { entry: RecordEntry; actions: O
 ```
 
 A record's text fields, edited in place.
+
+<a id="interface-RefusalNotice"></a>
+
+**`RefusalNotice`** · `src/frontend/features/factory/panel/BrainstormCards.tsx:405-412` · function · ×1 files · ×1 uses
+
+```tsx
+export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismiss: () => void })
+```
 
 <a id="interface-SpecificationStage"></a>
 

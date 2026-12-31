@@ -40,16 +40,13 @@ Facts:
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](../../pi/factory/ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/factoryPaths.ts`](../../pi/factory/factoryPaths.ts.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../../pi/factory/snapFactoryView.tsx.md)
-- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../../pi/session-page/OpenDecisions.tsx.md)
-- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../pi/session-page/SessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×9 | ×15 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
-| [`DocumentTarget`](#interface-DocumentTarget) | interface | ×8 | ×12 | `documentId` is the id of a card, or of a wave or task, which has no document. | `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` |
+| [`DocumentTarget`](#interface-DocumentTarget) | interface | ×6 | ×9 | `documentId` is the id of a card, or of a wave or task, which has no document. | `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` |
+| [`OVERVIEW_TAB`](#interface-OVERVIEW_TAB) | constant | ×6 | ×11 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
 | [`DocumentTab`](#interface-DocumentTab) | type | ×5 | ×10 | OVERVIEW_TAB or a specification's record id. | `src/frontend/features/factory/panel/brainstormDocument.ts:7` |
 | [`DocumentView`](#interface-DocumentView) | type | ×4 | ×6 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:15` |
 | [`BrainstormDocument`](#interface-BrainstormDocument) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:30` |
@@ -63,23 +60,23 @@ Facts:
 | [`resolvedTab`](#interface-resolvedTab) | function | ×1 | ×1 | `tab` when the document has it, else OVERVIEW_TAB. | `src/frontend/features/factory/panel/brainstormDocument.ts:74-78` |
 | [`specificationHeadings`](#interface-specificationHeadings) | function | ×1 | ×1 | Its work once there is some, its three text fields always. | `src/frontend/features/factory/panel/brainstormDocument.ts:97-104` |
 
-<a id="interface-OVERVIEW_TAB"></a>
-
-**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:5` · constant · ×9 files · ×15 uses
-
-```ts
-export const OVERVIEW_TAB
-```
-
 <a id="interface-DocumentTarget"></a>
 
-**`DocumentTarget`** · `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` · interface · ×8 files · ×12 uses
+**`DocumentTarget`** · `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` · interface · ×6 files · ×9 uses
 
 ```ts
 export interface DocumentTarget
 ```
 
 `documentId` is the id of a card, or of a wave or task, which has no document.
+
+<a id="interface-OVERVIEW_TAB"></a>
+
+**`OVERVIEW_TAB`** · `src/frontend/features/factory/panel/brainstormDocument.ts:5` · constant · ×6 files · ×11 uses
+
+```ts
+export const OVERVIEW_TAB
+```
 
 <a id="interface-DocumentTab"></a>
 

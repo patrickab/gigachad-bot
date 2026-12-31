@@ -1,6 +1,6 @@
-# `src/frontend/features/pi/factory/FactoryCompanion.tsx`
+# `src/frontend/features/pi/factory/FactoryPage.tsx`
 
-The page beside the factory's sidebar: the work of the session in front, the graph of the repository's plans and the…
+The page beside the factory's sidebar: the graph of the plans it lists and the factory's analytics.
 
 ## Directory
 
@@ -18,7 +18,6 @@ The page beside the factory's sidebar: the work of the session in front, the gra
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](snapFactoryView.tsx.md)
 - [`src/frontend/features/pi/frontThread.ts`](../frontThread.ts.md)
 - [`src/frontend/features/pi/projectThread.ts`](../projectThread.ts.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../session-page/SessionLog.tsx.md)
 - [`src/frontend/features/pi/useThreadWork.ts`](../useThreadWork.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../../hooks/useStore.ts.md)
 - [`src/frontend/lib/domain/brainstorm.ts`](../../../lib/domain/brainstorm.ts.md)
@@ -26,20 +25,18 @@ The page beside the factory's sidebar: the work of the session in front, the gra
 
 ## Imported by
 
-- [`src/frontend/features/pi/session-page/snapSessionLog.tsx`](../session-page/snapSessionLog.tsx.md)
+- [`src/frontend/features/pi/factory/snapFactoryPage.tsx`](snapFactoryPage.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCompanion`](#interface-FactoryCompanion) | function | ×0 | ×0 | Beside a chat outside the factory it is the session's work alone. | `src/frontend/features/pi/factory/FactoryCompanion.tsx:55-61` |
+| [`FactoryPage`](#interface-FactoryPage) | function | ×0 | ×0 |  | `src/frontend/features/pi/factory/FactoryPage.tsx:52-65` |
 
-<a id="interface-FactoryCompanion"></a>
+<a id="interface-FactoryPage"></a>
 
-**`FactoryCompanion`** · `src/frontend/features/pi/factory/FactoryCompanion.tsx:55-61` · function · ×0 files · ×0 uses
+**`FactoryPage`** · `src/frontend/features/pi/factory/FactoryPage.tsx:52-65` · function · ×0 files · ×0 uses
 
 ```tsx
-export function FactoryCompanion({ isShown }: { isShown: boolean })
+export function FactoryPage({ isShown }: { isShown: boolean })
 ```
-
-Beside a chat outside the factory it is the session's work alone.

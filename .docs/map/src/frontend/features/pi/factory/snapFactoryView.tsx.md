@@ -26,9 +26,8 @@ Facts:
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](ThreadItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/factoryPaths.ts`](factoryPaths.ts.md)
+- [`src/frontend/features/pi/factory/snapFactoryPage.tsx`](snapFactoryPage.tsx.md)
 - [`src/frontend/features/pi/frontThread.ts`](../frontThread.ts.md)
-- [`src/frontend/features/pi/session-page/shownOverviews.ts`](../session-page/shownOverviews.ts.md)
-- [`src/frontend/features/pi/session-page/snapSessionLog.tsx`](../session-page/snapSessionLog.tsx.md)
 - [`src/frontend/features/threads/sessionCheckouts.ts`](../../threads/sessionCheckouts.ts.md)
 
 ## Imported by
@@ -36,29 +35,23 @@ Facts:
 - [`src/frontend/app/_components/AppShell.tsx`](../../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/AppSidebar.tsx`](../../../app/_components/AppSidebar.tsx.md)
 - [`src/frontend/features/pi/SessionInbox.tsx`](../SessionInbox.tsx.md)
-- [`src/frontend/features/pi/ThreadView.tsx`](../ThreadView.tsx.md)
-- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](FactoryCompanion.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](FactoryOverview.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryPage.tsx`](FactoryPage.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](ThreadItemPage.tsx.md)
-- [`src/frontend/features/pi/session-page/OpenDecisions.tsx`](../session-page/OpenDecisions.tsx.md)
-- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../session-page/Orchestrators.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../session-page/SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/useOverviewOnEntry.ts`](../session-page/useOverviewOnEntry.ts.md)
 - [`src/frontend/features/pi/usePiSidebar.tsx`](../usePiSidebar.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryItemView`](#interface-factoryItemView) | constant | ×5 | ×7 | `path` is `itemPath`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:40-47` |
-| [`enterFromOverview`](#interface-enterFromOverview) | function | ×2 | ×2 | From the overview of the session `threadId` in front to its chat with its work beside it, a factory session's with its… | `src/frontend/features/pi/factory/snapFactoryView.tsx:117-128` |
-| [`factoryView`](#interface-factoryView) | constant | ×2 | ×2 | `path` is a decision to show, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:67-79` |
-| [`pressSessionInFront`](#interface-pressSessionInFront) | function | ×2 | ×2 | A press on the session `threadId` in front, which belongs to the checkout `project`: from its overview or its chat… | `src/frontend/features/pi/factory/snapFactoryView.tsx:138-158` |
-| [`followPickedSession`](#interface-followPickedSession) | function | ×1 | ×1 | After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without… | `src/frontend/features/pi/factory/snapFactoryView.tsx:108-114` |
+| [`factoryItemView`](#interface-factoryItemView) | constant | ×3 | ×5 | `path` is `itemPath`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:39-46` |
+| [`pressSessionInFront`](#interface-pressSessionInFront) | function | ×2 | ×2 | A press on the session in front, which belongs to the checkout `project`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:104-115` |
+| [`factoryView`](#interface-factoryView) | constant | ×1 | ×1 | `path` is a decision to show, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:59-71` |
+| [`followPickedSession`](#interface-followPickedSession) | function | ×1 | ×1 | After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without… | `src/frontend/features/pi/factory/snapFactoryView.tsx:90-95` |
 
 <a id="interface-factoryItemView"></a>
 
-**`factoryItemView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:40-47` · constant · ×5 files · ×7 uses
+**`factoryItemView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:39-46` · constant · ×3 files · ×5 uses
 
 ```tsx
 export const factoryItemView
@@ -66,19 +59,23 @@ export const factoryItemView
 
 `path` is `itemPath`.
 
-<a id="interface-enterFromOverview"></a>
+<a id="interface-pressSessionInFront"></a>
 
-**`enterFromOverview`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:117-128` · function · ×2 files · ×2 uses
+**`pressSessionInFront`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:104-115` · function · ×2 files · ×2 uses
 
 ```tsx
-export function enterFromOverview(threadId: string)
+export function pressSessionInFront(project: string)
 ```
 
-From the overview of the session `threadId` in front to its chat with its work beside it, a factory session's with its factory view.
+A press on the session in front, which belongs to the checkout `project`.
+
+- A factory session's factory view opens, also over that of another project, or steps out as Escape does
+- Any other session has no factory view: what covers its chat closes, and so does an open factory
+- While its factory work is not known yet, an open factory view stays until it is
 
 <a id="interface-factoryView"></a>
 
-**`factoryView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:67-79` · constant · ×2 files · ×2 uses
+**`factoryView`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:59-71` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const factoryView
@@ -86,24 +83,9 @@ export const factoryView
 
 `path` is a decision to show, "" for none.
 
-<a id="interface-pressSessionInFront"></a>
-
-**`pressSessionInFront`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:138-158` · function · ×2 files · ×2 uses
-
-```tsx
-export function pressSessionInFront(threadId: string, project: string)
-```
-
-A press on the session `threadId` in front, which belongs to the checkout `project`: from its overview or its chat alone to
-the chat with its work beside it, and from there back to the chat alone as Escape does.
-
-- A factory session's work comes with its factory view, also over that of another project
-- Any other session leaves the factory view, which would show nothing of it
-- While its factory work is not known yet, an open factory view stays until it is
-
 <a id="interface-followPickedSession"></a>
 
-**`followPickedSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:108-114` · function · ×1 files · ×1 uses
+**`followPickedSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:90-95` · function · ×1 files · ×1 uses
 
 ```tsx
 export function followPickedSession(threadId: string | null, isSupervisor: boolean)

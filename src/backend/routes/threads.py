@@ -18,7 +18,6 @@ from uuid import UUID
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
-import psycopg
 from psycopg_pool import ConnectionPool
 from pydantic import Base64Bytes, Field, JsonValue, SecretStr, TypeAdapter, model_validator
 from starlette import status
@@ -33,7 +32,6 @@ from backend.reverse_proxy import relay_until_first_ends
 from backend.routes.deps import (
     FOREIGN_THREAD,
     Configs,
-    Logs,
     Secrets,
     ThreadOpenToPreviews,
     ToolStatus,
@@ -70,7 +68,6 @@ from lib.threads import (
     user_threads,
 )
 from lib.threads.own_threads import is_foreign_thread
-from lib.threads.session_log import Briefing, SessionDecision, SessionLogEntry, SessionLogs, SessionTopic
 from lib.threads.thread_configs import AgentRef, Deviations
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
@@ -275,27 +272,6 @@ WIDGET_PAGE_HEADERS = {
 }
 
 
-class SessionLogAnswer(ContractModel):
-    entries: list[SessionLogEntry]
-    decisions: list[SessionDecision]
-    topics: list[SessionTopic]
-
-
-class BriefingsAnswer(ContractModel):
-    briefings: dict[str, Briefing]
-
-
-class SeenReportsBody(ContractModel):
-    until: datetime
-    """When the newest report the user has read was made."""
-
-
-class RejectedDecisionBody(ContractModel):
-    code: str
-    asked_at: datetime
-    """Which question the user saw under the code."""
-
-
 class UiPartsAnswer(ContractModel):
     parts: list[UiPart]
 
@@ -403,13 +379,6 @@ async def get_branches(cwd: str) -> WorkspaceTargets | None:
     """
     resolution = await engine.resolve(Path(cwd), engine.CODING_ROLE)
     return await factory_result(thread_workspaces.workspace_targets(Path(cwd))) if resolution.worktree else None
-
-
-@http_router.get("/briefings")
-async def get_briefings(owners: Owners, logs: Logs) -> BriefingsAnswer:
-    """The briefing of each of the user's threads that has a report, by thread id."""
-    thread_ids = await asyncio.to_thread(owners.listed)
-    return BriefingsAnswer(briefings=await asyncio.to_thread(logs.briefings, thread_ids))
 
 
 @http_router.get("/unmerged")
@@ -652,7 +621,7 @@ async def get_image(
 
 
 @http_router.post("/{thread_id}/send", status_code=204)
-async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool, logs: Logs) -> None:
+async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool) -> None:
     """Send a message, preceded by what the agent was not told yet: `!` output and a conflict of its workspace.
 
     A repeat of a `message_key` the thread holds answers the same and changes nothing.
@@ -663,23 +632,10 @@ async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool, logs: L
             await factory_result(thread_sends.send(pool, thread_id, body.text, images, body.mode, body.message_key))
         await asyncio.to_thread(spare_threads.note_use, pool, thread_id)
     except MessageAlreadySent:
-        # The first request may have failed after the engine took the message: its answers are noted below
         pass
     except engine.EngineOutdated as exc:
         detail = {"code": ENGINE_OUTDATED, "message": await _engine_update_message()}
         raise HTTPException(status_code=503, detail=detail) from exc
-    await _note_answers(logs, thread_id, body.text)
-
-
-async def _note_answers(logs: SessionLogs, thread_id: str, text: str) -> None:
-    """Settle the decisions a delivered message answers.
-
-    A database failure leaves them open: answering it as an error would make the user send the message twice.
-    """
-    try:
-        await asyncio.to_thread(logs.note_message, thread_id, text)
-    except psycopg.Error:
-        log.exception("a message of thread %s was sent, the decisions it answers stay open", thread_id)
 
 
 async def _engine_update_message() -> str:
@@ -777,13 +733,10 @@ async def get_commands(thread_id: EngineThread) -> list[engine.HarnessCommand]:
 
 
 @http_router.post("/{thread_id}/command", status_code=204)
-async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool, logs: Logs) -> None:
+async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool) -> None:
     """Run the harness command, which can start a turn; 409 once the thread's workspace was released."""
     with http_errors((WorkspaceEnded, 409, None)):
-        turn = await factory_result(thread_sends.run_command(pool, thread_id, body.name, body.args))
-    # A skill or template sends its arguments as the user's message, an extension's command does not
-    if turn is not None:
-        await _note_answers(logs, thread_id, body.args)
+        await factory_result(thread_sends.run_command(pool, thread_id, body.name, body.args))
 
 
 @http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204)
@@ -810,16 +763,10 @@ async def get_pending(thread_id: EngineThread, pool: Pool) -> list[engine.Pendin
 
 
 @http_router.post("/{thread_id}/pending/{message_id}/take-back")
-async def post_take_back_pending(thread_id: EngineThread, message_id: str, pool: Pool, logs: Logs) -> engine.TakenBackMessage:
+async def post_take_back_pending(thread_id: EngineThread, message_id: str, pool: Pool) -> engine.TakenBackMessage:
     """Take a waiting message off the queue; 409 once the agent is taking it, 404 once it is gone."""
     with http_errors((WorkspaceEnded, 409, None)):
-        message = await thread_sends.take_back(pool, thread_id, message_id)
-    try:
-        await asyncio.to_thread(logs.withdraw_message, thread_id, message.text)
-    except psycopg.Error:
-        # The message is off the queue: its text must still reach the user
-        log.exception("message %s of thread %s was taken back, its decisions stay settled", message_id, thread_id)
-    return message
+        return await thread_sends.take_back(pool, thread_id, message_id)
 
 
 @http_router.post("/{thread_id}/pending/{message_id}/steer", status_code=204)
@@ -830,12 +777,11 @@ async def post_steer_pending(thread_id: EngineThread, message_id: str) -> None:
 
 @http_router.post("/{thread_id}/remove-turn")
 async def post_remove_turn(
-    thread_id: EngineThread, body: RemoveTurnBody, pool: Pool, logs: Logs, announce: AnnounceChanged
+    thread_id: EngineThread, body: RemoveTurnBody, pool: Pool, announce: AnnounceChanged
 ) -> RemoveTurnAnswer:
     """Remove the turn and every later one; answers which."""
     dropped_turns = await engine.remove_turn(thread_id, body.turn, body.restore_files)
     await thread_workspaces.forget_told_notes(pool, thread_id)
-    await asyncio.to_thread(logs.forget_told_rejections, thread_id)
     announce(thread_id)
     return RemoveTurnAnswer(dropped_turns=dropped_turns)
 
@@ -890,29 +836,6 @@ def _approve_passkey(
     secrets.approve(thread_id, request_id, entry.reference, is_always_allowed=approval.is_always_allowed)
     if approval.is_always_allowed:
         vault_access.set_always_allowed(pool, "passkey", entry.name, True)
-
-
-@http_router.get("/{thread_id}/log")
-async def get_session_log(thread_id: OwnedThread, logs: Logs) -> SessionLogAnswer:
-    """What the thread's agent reported, newest first, every decision it asked for and the history by topic."""
-    entries, decisions, topics = await asyncio.gather(
-        asyncio.to_thread(logs.entries, thread_id),
-        asyncio.to_thread(logs.decisions, thread_id),
-        asyncio.to_thread(logs.topics, thread_id),
-    )
-    return SessionLogAnswer(entries=entries, decisions=decisions, topics=topics)
-
-
-@http_router.post("/{thread_id}/log/seen", status_code=status.HTTP_204_NO_CONTENT)
-async def mark_reports_seen(thread_id: OwnedThread, body: SeenReportsBody, logs: Logs) -> None:
-    """The user closed the news: its reports become history."""
-    await asyncio.to_thread(logs.mark_seen, thread_id, body.until)
-
-
-@http_router.post("/{thread_id}/log/reject", status_code=status.HTTP_204_NO_CONTENT)
-async def reject_decision(thread_id: OwnedThread, body: RejectedDecisionBody, logs: Logs) -> None:
-    """The user closed a decision without an answer; one already answered stays as it is."""
-    await asyncio.to_thread(logs.reject, thread_id, body.code, body.asked_at)
 
 
 @http_router.get("/{thread_id}/ui-parts")

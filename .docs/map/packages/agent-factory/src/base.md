@@ -102,8 +102,8 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×112 | ×387 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:42-51` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×94 | ×231 |  | `packages/agent-factory/src/base/util.ts:79-81` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×60 | ×305 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:204` |
-| [`git`](base/git.ts.md#interface-git) | function | ×50 | ×203 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails, with the exit code when it… | `packages/agent-factory/src/base/git.ts:34-42` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×59 | ×304 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:204` |
+| [`git`](base/git.ts.md#interface-git) | function | ×49 | ×202 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails, with the exit code when it… | `packages/agent-factory/src/base/git.ts:34-42` |
 | [`short`](base/util.ts.md#interface-short) | function | ×47 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:176-178` |
 | [`factoryHome`](base/home.ts.md#interface-factoryHome) | function | ×39 | ×45 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×36 | ×106 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:23` |
@@ -111,14 +111,14 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`writeAtomic`](base/util.ts.md#interface-writeAtomic) | re-export | ×32 | ×43 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`AGENT_VALUE`](base/agent-values.ts.md#interface-AGENT_VALUE) | constant | ×29 | ×111 |  | `packages/agent-factory/src/base/agent-values.ts:14-49` |
 | [`oneLine`](base/util.ts.md#interface-oneLine) | function | ×24 | ×47 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:158-160` |
-| [`card`](base/card.ts.md#interface-card) | function | ×21 | ×78 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:82-87` |
+| [`card`](base/card.ts.md#interface-card) | function | ×21 | ×77 | The card with no undefined field, no empty list and no empty text, inside its specifications too. | `packages/agent-factory/src/base/card.ts:82-87` |
 | [`Exec`](base/run.ts.md#interface-Exec) | type | ×19 | ×57 |  | `packages/agent-factory/src/base/run.ts:99` |
 | [`isRecord`](base/util.ts.md#interface-isRecord) | function | ×18 | ×45 |  | `packages/agent-factory/src/base/util.ts:100-102` |
 | [`withLock`](base/lock.ts.md#interface-withLock) | re-export | ×18 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`isAncestor`](base/git.ts.md#interface-isAncestor) | function | ×17 | ×34 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:306-310` |
 | [`FactoryCard`](base/card.ts.md#interface-FactoryCard) | interface | ×15 | ×65 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:37-72` |
 | [`RunFacts`](base/run-facts.ts.md#interface-RunFacts) | type | ×15 | ×28 |  | `packages/agent-factory/src/base/run-facts.ts:117-134` |
-| [`plural`](base/util.ts.md#interface-plural) | function | ×15 | ×62 |  | `packages/agent-factory/src/base/util.ts:162-164` |
+| [`plural`](base/util.ts.md#interface-plural) | function | ×15 | ×61 |  | `packages/agent-factory/src/base/util.ts:162-164` |
 | [`unlessRemoved`](base/util.ts.md#interface-unlessRemoved) | function | ×15 | ×18 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:54-61` |
 | [`loadTaskFiles`](base/config.ts.md#interface-loadTaskFiles) | function | ×14 | ×21 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:365-375` |
 | [`nonEmpty`](base/util.ts.md#interface-nonEmpty) | function | ×14 | ×22 |  | `packages/agent-factory/src/base/util.ts:232-234` |
@@ -398,7 +398,7 @@ One sentence with a code, one of `FACTORY_ERROR_CODES`.
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:204` · constant · ×60 files · ×305 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:204` · constant · ×59 files · ×304 uses
 
 ```ts
 export const runCommand: Exec
@@ -406,7 +406,7 @@ export const runCommand: Exec
 
 Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`.
 
-**`git`** · `packages/agent-factory/src/base/git.ts:34-42` · function · ×50 files · ×203 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:34-42` · function · ×49 files · ×202 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -457,7 +457,7 @@ export function oneLine(text: string): string
 
 One line: each newline with the whitespace around it becomes one space (git output in an error).
 
-**`card`** · `packages/agent-factory/src/base/card.ts:82-87` · function · ×21 files · ×78 uses
+**`card`** · `packages/agent-factory/src/base/card.ts:82-87` · function · ×21 files · ×77 uses
 
 ```ts
 export function card(kind: CardKind, tone: CardTone, title: string, draft: Draft = {}): FactoryCard
@@ -501,7 +501,7 @@ Version 1 (contract `cards`). A renderer ignores fields it does not know.
 export type RunFacts
 ```
 
-**`plural`** · `packages/agent-factory/src/base/util.ts:162-164` · function · ×15 files · ×62 uses
+**`plural`** · `packages/agent-factory/src/base/util.ts:162-164` · function · ×15 files · ×61 uses
 
 ```ts
 export function plural(count: number, word: string): string

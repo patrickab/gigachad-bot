@@ -180,11 +180,6 @@ export async function listWorkspaces(filter: { repo?: string; owner?: string } =
   return records.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** The landed workspaces whose work the engine thread `thread` did, in no order. */
-export async function listLandedBy(thread: string): Promise<WorkspaceRecord[]> {
-  return (await readAllRecords()).filter((record) => record.state === "landed" && record.thread === thread);
-}
-
 /** The workspaces whose folder is not freed: the listed ones and a landed one until its release. */
 export async function listFolderHolders(): Promise<WorkspaceRecord[]> {
   return (await readAllRecords()).filter((record) => record.path !== null);

@@ -50,7 +50,6 @@ Facts:
 - [`src/frontend/features/pi/ThreadSubagents.tsx`](../features/pi/ThreadSubagents.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../features/pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../features/pi/findings/FindingsOverview.tsx.md)
-- [`src/frontend/features/pi/session-page/useSessionLog.ts`](../features/pi/session-page/useSessionLog.ts.md)
 - [`src/frontend/features/settings/MachinesWindow.tsx`](../features/settings/MachinesWindow.tsx.md)
 - [`src/frontend/features/threads/threadSessions.ts`](../features/threads/threadSessions.ts.md)
 - [`src/frontend/features/threads/threadWorkspace.ts`](../features/threads/threadWorkspace.ts.md)
@@ -64,7 +63,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`usePolling`](#interface-usePolling) | function | ×15 | ×16 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:69-104` |
-| [`usePageVisible`](#interface-usePageVisible) | function | ×9 | ×10 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:29-31` |
+| [`usePageVisible`](#interface-usePageVisible) | function | ×8 | ×8 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:29-31` |
 | [`useSharedPolling`](#interface-useSharedPolling) | function | ×1 | ×1 | `usePolling` with one timer for all readers of `load`, which run it every `intervalMs` together. | `src/frontend/hooks/usePolling.ts:53-60` |
 
 <a id="interface-usePolling"></a>
@@ -83,7 +82,7 @@ Run `load` at once and then every `intervalMs`, never twice at the same time.
 
 <a id="interface-usePageVisible"></a>
 
-**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:29-31` · function · ×9 files · ×10 uses
+**`usePageVisible`** · `src/frontend/hooks/usePolling.ts:29-31` · function · ×8 files · ×8 uses
 
 ```ts
 export function usePageVisible(): boolean

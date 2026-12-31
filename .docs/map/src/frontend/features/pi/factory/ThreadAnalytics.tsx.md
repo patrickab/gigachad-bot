@@ -19,7 +19,7 @@ Provides:
 
 ## Imported by
 
-- [`src/frontend/features/pi/factory/FactoryCompanion.tsx`](FactoryCompanion.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryPage.tsx`](FactoryPage.tsx.md)
 
 ## Interfaces
 

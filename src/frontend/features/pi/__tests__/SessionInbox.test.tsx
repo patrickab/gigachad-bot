@@ -7,12 +7,12 @@ import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { openWorkspace, threadSummary } from "@/__tests__/threadFixtures"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import { markThreadRead, sessionRowsResource, threadWorkspaceResource } from "@/lib/client"
-import type { Briefing, ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
+import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { frontThread } from "../frontThread"
 import { inboxOrder, SessionInbox } from "../SessionInbox"
 
 const MINUTE = 60_000
-const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], briefings: {} as Record<string, Briefing>, subagents: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
+const api = vi.hoisted(() => ({ threads: [] as ThreadSummary[], workspaces: {} as Record<string, ThreadWorkspace>, waves: [] as object[], unmerged: [] as string[], subagents: [] as string[], unmergedFailure: null as Error | null, unmergedHangs: false, factory: vi.fn<(action: string, params: object) => void>(), archive: vi.fn<(threadId: string, archived: boolean) => Promise<void>>(), rename: vi.fn<(threadId: string, title: string) => Promise<void>>() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => api.threads,
@@ -28,7 +28,6 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     return api.unmerged
   },
   readSubagentThreads: async () => api.subagents,
-  fetchBriefings: async () => api.briefings,
   renameThread: (threadId: string, title: string) => api.rename(threadId, title),
   archiveThread: (threadId: string, archived: boolean) => api.archive(threadId, archived),
 }))
@@ -62,7 +61,6 @@ afterEach(() => {
   api.waves = []
   api.unmerged = []
   api.subagents = []
-  api.briefings = {}
   api.unmergedFailure = null
   api.unmergedHangs = false
   api.factory.mockReset()
@@ -336,14 +334,4 @@ it("gives the stepping keys the order the sidebar shows", async () => {
   api.unmerged = ["unmerged"]
   await renderInbox(["asking", "kept", "newer", "older", "unmerged"])
   expect((await inboxOrder()).map((row) => row.key)).toEqual(cards())
-})
-
-it("keeps an older session listed under Needs you while decisions of its last report wait", async () => {
-  const report = { at: new Date(FILE_START_MS).toISOString(), status: "Built", answeredAt: null, openDecisions: 1 }
-  api.threads = [thread("asks", 300 * MINUTE), thread("answered", 300 * MINUTE)]
-  api.briefings = { asks: report, answered: { ...report, openDecisions: 0 } }
-
-  await renderInbox(["asks"])
-
-  expect(within(screen.getByRole("region", { name: "Needs you" })).getByText("1 open")).toBeTruthy()
 })

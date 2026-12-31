@@ -16,7 +16,7 @@ from psycopg_pool import ConnectionPool
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 from backend.http_plumbing import http_errors
-from backend.routes.deps import Configs, Logs, Secrets, ToolStatus, UiParts, get_pool, get_sandbox_runner
+from backend.routes.deps import Configs, Secrets, ToolStatus, UiParts, get_pool, get_sandbox_runner
 from backend.routes.scheduled_tasks import REFUSALS as TASK_REFUSALS
 from config import is_production
 from lib.assistant import plot_image, plots
@@ -49,7 +49,6 @@ from lib.threads.scheduled_tasks import (
     TaskDefinition,
 )
 from lib.threads.secret_allow_list import AllowListRefused, SecretNameUnknown
-from lib.threads.session_log import SessionReport, SessionTopic, UnknownDecision
 from lib.threads.thread_configs import ThreadConfig
 from lib.threads.thread_owners import ThreadNotOwned
 from lib.threads.thread_secrets import (
@@ -185,19 +184,6 @@ async def post_ui_part(thread_id: str, part: UiPart, ui_parts: UiParts) -> None:
     """Show the user a tool call's output in the thread: harness-bridge's `UiOnlyPart`, its `session` and `role` ignored."""
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         await asyncio.to_thread(ui_parts.add, thread_id, part)
-
-
-@router.post("/threads/{thread_id}/log", status_code=204)
-async def post_session_report(thread_id: str, report: SessionReport, logs: Logs) -> None:
-    """Append the agent's report to its session's log; 409 when it settles a decision never asked."""
-    with http_errors((ThreadNotOwned, 404, "Thread not found"), (UnknownDecision, 409, None)):
-        await asyncio.to_thread(logs.add, thread_id, report)
-
-
-@router.get("/threads/{thread_id}/log/topics")
-async def get_session_topics(thread_id: str, logs: Logs) -> list[SessionTopic]:
-    """What the agent wrote of each topic, for it to go on from."""
-    return await asyncio.to_thread(logs.topics, thread_id)
 
 
 class WidgetView(ContractModel):

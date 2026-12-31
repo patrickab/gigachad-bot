@@ -112,18 +112,6 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "and this" }, mode: "steer" })))
   })
 
-  it("runs onEmptyEnter on Enter only while nothing waits to be sent", async () => {
-    const onEmptyEnter = vi.fn()
-    const onSubmit = vi.fn(async () => "sent" as const)
-    render(<PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={undefined} statusLines={{}} onSubmit={onSubmit} onEmptyEnter={onEmptyEnter} onAbort={async () => []} onAnswerDialog={vi.fn()} />)
-    const pressEnter = () => act(async () => { pressKey(composerEditor(), "Enter") })
-    await pressEnter()
-    expect([onEmptyEnter.mock.calls.length, onSubmit.mock.calls.length]).toEqual([1, 0])
-    addWaitingComment()
-    await pressEnter()
-    expect([onEmptyEnter.mock.calls.length, onSubmit.mock.calls.length]).toEqual([1, 1])
-  })
-
   it("steps through the inbox with Ctrl+Enter and Alt+Enter on an empty composer, and stops at its end", async () => {
     const row = (threadId: string) => ({ key: threadId, thread: { threadId, cwd: "/git/proj" } }) as Awaited<ReturnType<typeof inboxOrder>>[number]
     vi.mocked(inboxOrder).mockResolvedValue([row("before"), row("front"), row("after")])

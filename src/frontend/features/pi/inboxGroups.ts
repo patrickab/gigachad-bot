@@ -1,5 +1,5 @@
 // What a session needs from the user, for the sidebar's inbox.
-import { useBriefings, useHeldWorkspaces, useUnmergedThreads, workspaceJob } from "@/features/threads/threadWorkspace"
+import { useHeldWorkspaces, useUnmergedThreads, workspaceJob } from "@/features/threads/threadWorkspace"
 import { mergeFailure } from "@/features/threads/mergeSteps"
 import { useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useSupervisedWork } from "@/features/threads/useSupervisedWork"
@@ -12,10 +12,10 @@ export const INBOX_GROUPS = ["Needs you", "Running", "Pinned", "Recent"] as cons
 export type InboxGroup = typeof INBOX_GROUPS[number]
 
 // Reviews, merges, waves and subagents run without the user, so they count as running
-export function inboxGroup({ waiting, failed, running, workspaceJob, mergeFailure, openDecisions, factoryWork, hasSubagents }: SessionStatus, pinned: boolean): InboxGroup {
+export function inboxGroup({ waiting, failed, running, workspaceJob, mergeFailure, factoryWork, hasSubagents }: SessionStatus, pinned: boolean): InboxGroup {
   if (waiting) return "Needs you"
   if (running || workspaceJob) return "Running"
-  if (failed || mergeFailure || openDecisions) return "Needs you"
+  if (failed || mergeFailure) return "Needs you"
   if (factoryWork || hasSubagents) return "Running"
   return pinned ? "Pinned" : "Recent"
 }
@@ -31,9 +31,9 @@ export function workspaceStanding(workspace: ThreadWorkspace | null | undefined)
   return workspace ? { workspaceJob: workspaceJob(workspace) ?? undefined, mergeFailure: mergeFailure(workspace) ?? undefined } : {}
 }
 
-export function isInboxDue(row: SessionRow, { waiting, unread, running, workspaceJob, mergeFailure, openDecisions, factoryWork, hasSubagents }: SessionStatus, isUnmerged: boolean, now: number): boolean {
+export function isInboxDue(row: SessionRow, { waiting, unread, running, workspaceJob, mergeFailure, factoryWork, hasSubagents }: SessionStatus, isUnmerged: boolean, now: number): boolean {
   const isUnderWay = running || workspaceJob !== undefined || factoryWork !== undefined || hasSubagents === true
-  return row.pinned || waiting || unread || isUnderWay || mergeFailure !== undefined || Boolean(openDecisions) || isUnmerged || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
+  return row.pinned || waiting || unread || isUnderWay || mergeFailure !== undefined || isUnmerged || now - Date.parse(row.updatedAt) < INBOX_AGE_MS
 }
 
 /** Every session with its status, merges and factory work included. */
@@ -43,8 +43,7 @@ export function useInboxSessions() {
   // Of every session, so one whose merge began in its tab is listed too
   const workspaces = useHeldWorkspaces(listed.map((row) => row.key).sort())
   const unmerged = useUnmergedThreads()
-  const briefings = useBriefings()
   const factoryWorkOf = useSupervisedWork(listed.filter((row) => !row.thread.archived))
-  const statusOf = (row: SessionRow): SessionStatus => ({ ...(statuses.get(row.key) ?? IDLE_SESSION_STATUS), ...workspaceStanding(workspaces.get(row.key)), factoryWork: factoryWorkOf(row), openDecisions: briefings?.[row.key]?.openDecisions })
+  const statusOf = (row: SessionRow): SessionStatus => ({ ...(statuses.get(row.key) ?? IDLE_SESSION_STATUS), ...workspaceStanding(workspaces.get(row.key)), factoryWork: factoryWorkOf(row) })
   return { listed, statusOf, workspaces, unmerged }
 }

@@ -32,7 +32,6 @@ Invariants:
 - [`genai-host/src/tools/runners.ts`](runners.ts.md)
 - [`genai-host/src/tools/schedule.ts`](schedule.ts.md)
 - [`genai-host/src/tools/secrets.ts`](secrets.ts.md)
-- [`genai-host/src/tools/sessionLog.ts`](sessionLog.ts.md)
 - [`genai-host/src/tools/web.ts`](web.ts.md)
 - [`genai-host/src/tools/widget.ts`](widget.ts.md)
 - [`genai-host/src/tools/workspace.ts`](workspace.ts.md)
@@ -46,11 +45,11 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:21` |
+| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:20` |
 
 <a id="interface-TOOL_FACTORIES"></a>
 
-**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:21` · constant · ×1 files · ×1 uses
+**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_FACTORIES: readonly ToolFactory[]

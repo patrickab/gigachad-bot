@@ -36,20 +36,17 @@ Facts:
 - [`src/frontend/features/pi/factoryView.tsx`](../../features/pi/factoryView.tsx.md)
 - [`src/frontend/features/pi/findings/FindingPage.tsx`](../../features/pi/findings/FindingPage.tsx.md)
 - [`src/frontend/features/pi/findings/FindingsOverview.tsx`](../../features/pi/findings/FindingsOverview.tsx.md)
-- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../features/pi/session-page/Orchestrators.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../features/pi/session-page/SessionLog.tsx.md)
-- [`src/frontend/features/threads/SessionHistory.tsx`](../../features/threads/SessionHistory.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Disclosure`](#interface-Disclosure) | function | ×15 | ×50 | A row that opens and closes the content below it. The content is mounted only while open, so closing loses its state. | `src/frontend/components/ui/Disclosure.tsx:63-90` |
-| [`StaticRow`](#interface-StaticRow) | function | ×3 | ×4 | A row with nothing to open: a blank where a fold-out row has its chevron. | `src/frontend/components/ui/Disclosure.tsx:47-60` |
+| [`Disclosure`](#interface-Disclosure) | function | ×12 | ×36 | A row that opens and closes the content below it. The content is mounted only while open, so closing loses its state. | `src/frontend/components/ui/Disclosure.tsx:63-90` |
+| [`StaticRow`](#interface-StaticRow) | function | ×2 | ×3 | A row with nothing to open: a blank where a fold-out row has its chevron. | `src/frontend/components/ui/Disclosure.tsx:47-60` |
 
 <a id="interface-Disclosure"></a>
 
-**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:63-90` · function · ×15 files · ×50 uses
+**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:63-90` · function · ×12 files · ×36 uses
 
 ```tsx
 export function Disclosure({ summary, icon, actions, defaultOpen = false, open: openByOwner, onOpenChange, summaryClassName, between, children, className, contentClassName }: DisclosureProps)
@@ -59,7 +56,7 @@ A row that opens and closes the content below it. The content is mounted only wh
 
 <a id="interface-StaticRow"></a>
 
-**`StaticRow`** · `src/frontend/components/ui/Disclosure.tsx:47-60` · function · ×3 files · ×4 uses
+**`StaticRow`** · `src/frontend/components/ui/Disclosure.tsx:47-60` · function · ×2 files · ×3 uses
 
 ```tsx
 export function StaticRow({ summary, icon, actions, summaryClassName, between, className }: StaticRowProps)

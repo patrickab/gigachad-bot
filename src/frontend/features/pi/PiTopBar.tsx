@@ -145,7 +145,7 @@ function formatDollars(amount: MaybeKnown): string {
 }
 
 /** `0.16$ (0.40$)`: the main agent's cost, then its factory tasks' unless they round to nothing; `(?)` when unknown. */
-export function formatSessionCost(cost: number, subCost: number | null): string {
+function formatSessionCost(cost: number, subCost: number | null): string {
   const isSubCostShown = subCost === null || subCost >= 0.005
   return isSubCostShown ? `${formatDollars(cost)} (${formatDollars(subCost)})` : formatDollars(cost)
 }

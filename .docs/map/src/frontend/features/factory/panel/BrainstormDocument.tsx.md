@@ -47,7 +47,6 @@ Facts:
 
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](../../pi/factory/ThreadItemPage.tsx.md)
-- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
 
 ## Interfaces
 
@@ -55,7 +54,6 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PlanDiscussion`](#interface-PlanDiscussion) | interface | ×2 | ×3 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` |
 | [`BrainstormDocument`](#interface-BrainstormDocument) | function | ×1 | ×1 | The document of an idea or plan; `actions` and `refusal` belong to its card, `tab` is the specification that is… | `src/frontend/features/factory/panel/BrainstormDocument.tsx:245-296` |
-| [`SpecificationDetails`](#interface-SpecificationDetails) | function | ×1 | ×1 | What a specification asks for and the work on it, its texts edited in place. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:181-193` |
 
 <a id="interface-PlanDiscussion"></a>
 
@@ -88,13 +86,3 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
 ```
 
 The document of an idea or plan; `actions` and `refusal` belong to its card, `tab` is the specification that is unfolded.
-
-<a id="interface-SpecificationDetails"></a>
-
-**`SpecificationDetails`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:181-193` · function · ×1 files · ×1 uses
-
-```tsx
-export function SpecificationDetails({ line, actions }: { line: SpecificationLine; actions: OverviewActions })
-```
-
-What a specification asks for and the work on it, its texts edited in place.

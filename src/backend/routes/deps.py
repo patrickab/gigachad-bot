@@ -37,7 +37,6 @@ from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.postgres_pool import get_postgres_pool
 from lib.storage.user_settings import UserSettingsStore
 from lib.threads.own_threads import is_foreign_thread
-from lib.threads.session_log import SessionLogs
 from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
@@ -84,13 +83,6 @@ def get_thread_ui_parts() -> ThreadUiParts:
 
 
 UiParts = Annotated[ThreadUiParts, Depends(get_thread_ui_parts)]
-
-
-def get_session_logs() -> SessionLogs:
-    return SessionLogs(get_postgres_pool())
-
-
-Logs = Annotated[SessionLogs, Depends(get_session_logs)]
 
 
 def get_thread_tool_status() -> ThreadToolStatus:

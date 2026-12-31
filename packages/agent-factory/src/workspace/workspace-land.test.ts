@@ -273,11 +273,6 @@ test(
     expect(hasHookRun()).toBe(true);
     const { markdown } = await callAction("repos.changelog", { repo });
     expect(markdown).toContain(`*Interactive session · \`${git(repo, "rev-parse", "main").slice(0, 8)}\`*`);
-
-    await updateWorkspace(workspace.id, (record) => ({ ...record, thread: "thread-b" }));
-    const { landings } = await callAction("repos.landings", { origins: ["thread-b"] });
-    expect(landings).toEqual([{ at: expect.any(String), repo, title: "Add b", text: "- You can read b", commit: git(repo, "rev-parse", "main"), wave: null }]);
-    expect(await callAction("repos.landings", { origins: ["another-thread"] })).toEqual({ landings: [] });
   },
   TEST_TIMEOUT_MS,
 );

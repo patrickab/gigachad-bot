@@ -30,7 +30,6 @@ Facts:
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../features/editor/ShellTerminal.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadWorkspaceControls.tsx`](../features/pi/ThreadWorkspaceControls.tsx.md)
-- [`src/frontend/features/pi/session-page/useOverviewOnEntry.ts`](../features/pi/session-page/useOverviewOnEntry.ts.md)
 - [`src/frontend/features/pi/useThreadBrowser.tsx`](../features/pi/useThreadBrowser.tsx.md)
 - [`src/frontend/features/pi/useThreadPreview.tsx`](../features/pi/useThreadPreview.tsx.md)
 
@@ -38,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePlainKeys`](#interface-usePlainKeys) | function | ×6 | ×6 | Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to… | `src/frontend/hooks/usePlainKeys.ts:19-31` |
+| [`usePlainKeys`](#interface-usePlainKeys) | function | ×5 | ×5 | Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to… | `src/frontend/hooks/usePlainKeys.ts:16-26` |
 
 <a id="interface-usePlainKeys"></a>
 
-**`usePlainKeys`** · `src/frontend/hooks/usePlainKeys.ts:19-31` · function · ×6 files · ×6 uses
+**`usePlainKeys`** · `src/frontend/hooks/usePlainKeys.ts:16-26` · function · ×5 files · ×5 uses
 
 ```ts
 export function usePlainKeys(shortcuts: Record<string, (() => void) | undefined>): void

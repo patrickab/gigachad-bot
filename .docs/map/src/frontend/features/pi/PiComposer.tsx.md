@@ -81,7 +81,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`PiInsertion`](#interface-PiInsertion) | interface | ×6 | ×9 | Text or files put into the composer from outside, e.g. a quoted selection. | `src/frontend/features/pi/PiComposer.tsx:98-108` |
 | [`Notice`](#interface-Notice) | interface | ×2 | ×9 |  | `src/frontend/features/pi/PiComposer.tsx:25-31` |
-| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×3 | Sends prompts, `!cmd`/`!!cmd` shell commands and `/compact` to a session. | `src/frontend/features/pi/PiComposer.tsx:187-389` |
+| [`PiComposer`](#interface-PiComposer) | function | ×2 | ×3 | Sends prompts, `!cmd`/`!!cmd` shell commands and `/compact` to a session. | `src/frontend/features/pi/PiComposer.tsx:185-379` |
 | [`PiSubmit`](#interface-PiSubmit) | interface | ×2 | ×9 |  | `src/frontend/features/pi/PiComposer.tsx:53-59` |
 | [`imageRefusal`](#interface-imageRefusal) | function | ×1 | ×1 | Why a send with images was refused; `what` names the command that has no place for them. | `src/frontend/features/pi/PiComposer.tsx:80-82` |
 | [`imagesAmong`](#interface-imagesAmong) | function | ×1 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:75-77` |
@@ -111,10 +111,10 @@ export interface Notice
 
 <a id="interface-PiComposer"></a>
 
-**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:187-389` · function · ×2 files · ×3 uses
+**`PiComposer`** · `src/frontend/features/pi/PiComposer.tsx:185-379` · function · ×2 files · ×3 uses
 
 ```tsx
-export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, secretRequests, insertion = null, onInserted, leading, trailing, onSubmit, onEmptyEnter, onAbort, onAnswerDialog }: PiComposerProps)
+export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, secretRequests, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps)
 ```
 
 Sends prompts, `!cmd`/`!!cmd` shell commands and `/compact` to a session.

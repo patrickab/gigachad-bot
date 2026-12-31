@@ -41,24 +41,21 @@ Facts:
 - [`src/frontend/features/factory/panel/fastLaneCards.ts`](fastLaneCards.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](planGraph/planGraphModel.ts.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
-- [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
-- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../pi/session-page/SessionLog.tsx.md)
-- [`src/frontend/features/pi/session-page/sessionLog.ts`](../../pi/session-page/sessionLog.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanCard`](#interface-PlanCard) | interface | ×7 | ×18 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:78-102` |
-| [`OverviewCard`](#interface-OverviewCard) | type | ×6 | ×17 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:103` |
+| [`OverviewCard`](#interface-OverviewCard) | type | ×5 | ×15 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:103` |
+| [`PlanCard`](#interface-PlanCard) | interface | ×4 | ×12 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:78-102` |
 | [`QuestionLine`](#interface-QuestionLine) | interface | ×4 | ×8 | An open question has no `answers`. `ideaIds` are the ideas it belongs to, which an answer names beside the question. | `src/frontend/features/factory/panel/brainstormOverview.ts:27` |
-| [`SpecificationLine`](#interface-SpecificationLine) | interface | ×4 | ×6 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:37-47` |
 | [`AgentEntry`](#interface-AgentEntry) | interface | ×3 | ×5 | `handle` opens the agent's page; `tier` is null also for one the frontend does not know. | `src/frontend/features/factory/panel/brainstormOverview.ts:31-33` |
-| [`isOwnedBy`](#interface-isOwnedBy) | constant | ×3 | ×4 | Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. | `src/frontend/features/factory/panel/brainstormOverview.ts:106-107` |
+| [`SpecificationLine`](#interface-SpecificationLine) | interface | ×3 | ×5 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:37-47` |
 | [`IdeaCard`](#interface-IdeaCard) | interface | ×2 | ×4 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:68-77` |
 | [`OverviewDot`](#interface-OverviewDot) | type | ×2 | ×4 | `landing` is in review or merging; `needsYou` stands only on cards of that section. | `src/frontend/features/factory/panel/brainstormOverview.ts:21` |
 | [`OverviewSection`](#interface-OverviewSection) | interface | ×2 | ×3 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:18` |
 | [`brainstormOverview`](#interface-brainstormOverview) | function | ×2 | ×2 | The sections that have cards, in OVERVIEW_SECTIONS order; a section's cards by priority, landed plans and then ideas by… | `src/frontend/features/factory/panel/brainstormOverview.ts:422-532` |
+| [`isOwnedBy`](#interface-isOwnedBy) | constant | ×2 | ×3 | Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. | `src/frontend/features/factory/panel/brainstormOverview.ts:106-107` |
 | [`CardReference`](#interface-CardReference) | interface | ×1 | ×1 | An idea's or plan's card named on another card. | `src/frontend/features/factory/panel/brainstormOverview.ts:29` |
 | [`DOT_BY_STATUS`](#interface-DOT_BY_STATUS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:22-24` |
 | [`OVERVIEW_SECTIONS`](#interface-OVERVIEW_SECTIONS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:16` |
@@ -70,20 +67,20 @@ Facts:
 | [`ParkAction`](#interface-ParkAction) | type | ×0 | ×0 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:66` |
 | [`PlanChain`](#interface-PlanChain) | interface | ×0 | ×0 | What a plan comes from beside its ideas: each record once, in log order. | `src/frontend/features/factory/panel/brainstormOverview.ts:50-56` |
 
-<a id="interface-PlanCard"></a>
-
-**`PlanCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:78-102` · interface · ×7 files · ×18 uses
-
-```ts
-export interface PlanCard extends CardBase
-```
-
 <a id="interface-OverviewCard"></a>
 
-**`OverviewCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:103` · type · ×6 files · ×17 uses
+**`OverviewCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:103` · type · ×5 files · ×15 uses
 
 ```ts
 export type OverviewCard
+```
+
+<a id="interface-PlanCard"></a>
+
+**`PlanCard`** · `src/frontend/features/factory/panel/brainstormOverview.ts:78-102` · interface · ×4 files · ×12 uses
+
+```ts
+export interface PlanCard extends CardBase
 ```
 
 <a id="interface-QuestionLine"></a>
@@ -96,14 +93,6 @@ export interface QuestionLine
 
 An open question has no `answers`. `ideaIds` are the ideas it belongs to, which an answer names beside the question.
 
-<a id="interface-SpecificationLine"></a>
-
-**`SpecificationLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:37-47` · interface · ×4 files · ×6 uses
-
-```ts
-export interface SpecificationLine
-```
-
 <a id="interface-AgentEntry"></a>
 
 **`AgentEntry`** · `src/frontend/features/factory/panel/brainstormOverview.ts:31-33` · interface · ×3 files · ×5 uses
@@ -114,15 +103,13 @@ export interface AgentEntry
 
 `handle` opens the agent's page; `tier` is null also for one the frontend does not know.
 
-<a id="interface-isOwnedBy"></a>
+<a id="interface-SpecificationLine"></a>
 
-**`isOwnedBy`** · `src/frontend/features/factory/panel/brainstormOverview.ts:106-107` · constant · ×3 files · ×4 uses
+**`SpecificationLine`** · `src/frontend/features/factory/panel/brainstormOverview.ts:37-47` · interface · ×3 files · ×5 uses
 
 ```ts
-export const isOwnedBy
+export interface SpecificationLine
 ```
-
-Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none.
 
 <a id="interface-IdeaCard"></a>
 
@@ -159,6 +146,16 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[]
 ```
 
 The sections that have cards, in OVERVIEW_SECTIONS order; a section's cards by priority, landed plans and then ideas by age, newest first.
+
+<a id="interface-isOwnedBy"></a>
+
+**`isOwnedBy`** · `src/frontend/features/factory/panel/brainstormOverview.ts:106-107` · constant · ×2 files · ×3 uses
+
+```ts
+export const isOwnedBy
+```
+
+Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none.
 
 <a id="interface-CardReference"></a>
 
