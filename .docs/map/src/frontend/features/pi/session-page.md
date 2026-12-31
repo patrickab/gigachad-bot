@@ -55,7 +55,7 @@
 | [`sessionWorkView`](session-page/snapSessionLog.tsx.md#interface-sessionWorkView) | constant | ×1 | ×3 | The factory's companion: follows the session in front, so its `path` is "". | `src/frontend/features/pi/session-page/snapSessionLog.tsx:37-44` |
 | [`showSessionLog`](session-page/snapSessionLog.tsx.md#interface-showSessionLog) | constant | ×1 | ×1 |  | `src/frontend/features/pi/session-page/snapSessionLog.tsx:46` |
 | [`showSessionWork`](session-page/snapSessionLog.tsx.md#interface-showSessionWork) | function | ×1 | ×3 | Show the work of the session in front beside its chat; other tabs keep theirs. | `src/frontend/features/pi/session-page/snapSessionLog.tsx:49-53` |
-| [`shownOverviews`](session-page/shownOverviews.ts.md#interface-shownOverviews) | constant | ×1 | ×2 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:4` |
+| [`shownOverviews`](session-page/shownOverviews.ts.md#interface-shownOverviews) | constant | ×1 | ×3 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:4` |
 | [`useOverviewOnEntry`](session-page/useOverviewOnEntry.ts.md#interface-useOverviewOnEntry) | function | ×1 | ×1 | Whether the overview is shown. Entering a session where something waits for the user opens it. Enter leads to the chat… | `src/frontend/features/pi/session-page/useOverviewOnEntry.ts:20-55` |
 
 **`leaveOverview`** · `src/frontend/features/pi/session-page/shownOverviews.ts:11-15` · function · ×2 files · ×2 uses
@@ -96,7 +96,7 @@ export function showSessionWork()
 
 Show the work of the session in front beside its chat; other tabs keep theirs.
 
-**`shownOverviews`** · `src/frontend/features/pi/session-page/shownOverviews.ts:4` · constant · ×1 files · ×2 uses
+**`shownOverviews`** · `src/frontend/features/pi/session-page/shownOverviews.ts:4` · constant · ×1 files · ×3 uses
 
 ```ts
 export const shownOverviews

@@ -102,9 +102,9 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`isWaveFinal`](factory/panel/waveTone.ts.md#interface-isWaveFinal) | constant | ×5 | ×8 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
 | [`DocumentTarget`](factory/panel/brainstormDocument.ts.md#interface-DocumentTarget) | interface | ×4 | ×5 | `documentId` is the id of a card, or of a wave or task, which has no document. | `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` |
 | [`OVERVIEW_TAB`](factory/panel/brainstormDocument.ts.md#interface-OVERVIEW_TAB) | constant | ×4 | ×7 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
-| [`isWaveFinal`](factory/panel/waveTone.ts.md#interface-isWaveFinal) | constant | ×4 | ×7 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
 | [`DocumentTab`](factory/panel/brainstormDocument.ts.md#interface-DocumentTab) | type | ×3 | ×4 | OVERVIEW_TAB or a specification's record id. | `src/frontend/features/factory/panel/brainstormDocument.ts:7` |
 | [`DocumentView`](factory/panel/brainstormDocument.ts.md#interface-DocumentView) | type | ×3 | ×4 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:15` |
 | [`PlanCard`](factory/panel/brainstormOverview.ts.md#interface-PlanCard) | interface | ×3 | ×6 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:78-102` |
@@ -128,7 +128,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`BrainstormData`](factory/panel/useBrainstorm.ts.md#interface-BrainstormData) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` |
 | [`FINISHED_STATES`](factory/states.ts.md#interface-FINISHED_STATES) | constant | ×1 | ×2 |  | `src/frontend/features/factory/states.ts:35` |
 | [`FactoryItemPage`](factory/panel/FactoryItemPage.tsx.md#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:44-146` |
-| [`FactorySidebar`](factory/panel/FactorySidebar.tsx.md#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-138` |
+| [`FactorySidebar`](factory/panel/FactorySidebar.tsx.md#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` |
 | [`LazyChangelogView`](factory/LazyFactory.ts.md#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:16-19` |
 | [`LazyFactorySurface`](factory/LazyFactory.ts.md#interface-LazyFactorySurface) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:6-9` |
 | [`OpenAgentWindow`](factory/panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 | Takes the factory's handle of the agent: `coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ... | `src/frontend/features/factory/panel/agentWindow.ts:10` |
@@ -154,7 +154,7 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`useFactoryRepos`](factory/useFactoryRepos.ts.md#interface-useFactoryRepos) | function | ×1 | ×1 | Answers the registered repo at a directory; registers its checkout first when the factory does not know it yet. | `src/frontend/features/factory/useFactoryRepos.ts:13-25` |
 | [`useOlderTasks`](factory/useFactoryTasks.ts.md#interface-useOlderTasks) | function | ×1 | ×1 | The finished tasks of `repo` that `current` lacks, read only while `isWanted`: the factory then looks at every task… | `src/frontend/features/factory/useFactoryTasks.ts:49-58` |
 | [`useOpenedTask`](factory/useFactoryTasks.ts.md#interface-useOpenedTask) | function | ×1 | ×1 | The opened task `id`: `task` is its row in a list already read, at once, `detail` the whole task once read. A task no… | `src/frontend/features/factory/useFactoryTasks.ts:136-140` |
-| [`usePlanPages`](factory/panel/usePlanPages.ts.md#interface-usePlanPages) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/usePlanPages.ts:22-41` |
+| [`usePlanPages`](factory/panel/usePlanPages.ts.md#interface-usePlanPages) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/usePlanPages.ts:23-42` |
 | [`useSessionWaves`](factory/panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi… | `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` |
 | [`useSetupQuestion`](factory/panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` |
 | [`useTaskReview`](factory/taskReview.ts.md#interface-useTaskReview) | function | ×1 | ×1 | The diff of task `taskId` and the pending review comments on it, which are kept across reloads. | `src/frontend/features/factory/taskReview.ts:22-53` |
@@ -162,6 +162,12 @@ A factory tab names a repository and optionally a task, and `FactorySurface.tsx`
 | [`useTaskTimeline`](factory/useTaskTimeline.ts.md#interface-useTaskTimeline) | function | ×1 | ×1 | The timeline of task `taskId`, in append order; key the owner by the task. | `src/frontend/features/factory/useTaskTimeline.ts:79-101` |
 | [`useWaveDetail`](factory/useFactoryTasks.ts.md#interface-useWaveDetail) | function | ×1 | ×1 | The whole wave `id`; `wave` is its row, undefined until listed. | `src/frontend/features/factory/useFactoryTasks.ts:143-145` |
 | [`withImages`](factory/requestImages.tsx.md#interface-withImages) | function | ×1 | ×1 | `text` followed by the stored images' paths: the factory takes text only, the coder opens the paths. | `src/frontend/features/factory/requestImages.tsx:9-11` |
+
+**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×5 files · ×8 uses
+
+```ts
+export const isWaveFinal
+```
 
 **`DocumentTarget`** · `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` · interface · ×4 files · ×5 uses
 
@@ -175,12 +181,6 @@ export interface DocumentTarget
 
 ```ts
 export const OVERVIEW_TAB
-```
-
-**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×4 files · ×7 uses
-
-```ts
-export const isWaveFinal
 ```
 
 **`DocumentTab`** · `src/frontend/features/factory/panel/brainstormDocument.ts:7` · type · ×3 files · ×4 uses
@@ -365,13 +365,15 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSe
 })
 ```
 
-**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-138` · function · ×1 files · ×2 uses
+**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactorySidebar({ brainstormRef, isFactorySession, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
+export function FactorySidebar({ brainstormRef, isFactorySession, firstScope, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
   brainstormRef: BrainstormRef
   /** Whether the session has plans or waves of its own; else the repository's plans show in full. */
   isFactorySession: boolean
+  /** Whose plans show until the user switches; else what they last switched to. */
+  firstScope?: PlanScope
   /** The session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. Null without a started session. */
   origin: string | null
   /** Further ids the session's records and tasks may carry as their owner. */
@@ -574,7 +576,7 @@ export function useOpenedTask(id: string): { task: FactoryTask | undefined; deta
 The opened task `id`: `task` is its row in a list already read, at once, `detail` the whole task once read. A task no list
 holds is its detail. `task` stays current only while the caller keeps its list read (`useFactoryTasks`).
 
-**`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:22-41` · function · ×1 files · ×1 uses
+**`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:23-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePlanPages(brainstormRef: BrainstormRef | null, origin: string | null, isShown: boolean)

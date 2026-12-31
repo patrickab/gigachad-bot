@@ -1,4 +1,5 @@
-// What one session works on and did: what waits for the user, its running orchestrators, the news, its history by topic and what landed.
+// What one session works on and did: what waits for the user, the news and its running orchestrators.
+// Its history by topic and what landed stay folded until asked for.
 // An orchestrator unfolds to its specification, a landing to its changelog entry; the graph of its plans is the other view.
 "use client"
 
@@ -19,9 +20,10 @@ import { OVERVIEW_TAB, type DocumentTarget } from "@/features/factory/panel/brai
 import { isOwnedBy, type PlanCard } from "@/features/factory/panel/brainstormOverview"
 import { FactoryGraphPage } from "@/features/factory/panel/FactoryGraphPage"
 import { ConventionalTitle } from "@/features/factory/panel/PlanTree"
+import { isWaveFinal } from "@/features/factory/panel/waveTone"
 import { usePlanPages } from "@/features/factory/panel/usePlanPages"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
-import { handledBetween, newsOf, type Handled } from "@/features/threads/sessionHistory"
+import { handledBetween, historyOf, newsOf, openDecisionsOf, type Handled } from "@/features/threads/sessionHistory"
 import { HandledItems, SessionHistory } from "@/features/threads/SessionHistory"
 import { useSessionRows } from "@/features/threads/threadSessions"
 import { useRefreshed } from "@/hooks/useRefreshed"
@@ -79,6 +81,10 @@ export function SessionLog({ threadId, isShown }: { threadId: string; isShown: b
   const ownCost = usage?.costUsd ?? null
   const cost = ownCost === null ? null : formatSessionCost(ownCost, waveCost ?? 0)
   const landed = landedWork(landings ?? [], ownPlans)
+  const landedAt = landings?.at(0)?.at
+  const hasHistory = landed.length > 0 || historyOf(log, landedAt).length > 0
+  const news = newsOf(log)
+  const isNothingNew = news.length === 0 && openDecisionsOf(log).length === 0 && !waves.some((wave) => !isWaveFinal(wave))
   /** What led to a landing: all since the one before it. */
   const handledUntil = (work: LandedWork): Handled | null => {
     if (work.kind !== "landing" || !landings) return null
@@ -95,13 +101,13 @@ export function SessionLog({ threadId, isShown }: { threadId: string; isShown: b
           <p className="mt-1 text-xs tabular-nums text-ink-faint">{facts.filter(Boolean).join(" · ")}</p>
           <ErrorText className="pt-2">{landingsError ?? logError}</ErrorText>
           <OpenDecisions threadId={threadId} brainstormRef={recordsRef} log={log} className="pt-5" />
+          <News threadId={threadId} reports={news} className="pt-5" />
           <Orchestrators waves={waves} plans={pages.cards} brainstorm={pages.brainstorm} onOpenRecord={openRecord} />
-          {log.entries.length === 0 && log.decisions.length === 0 && landed.length === 0 && <div className="-mx-2 pt-6"><LibraryNote>Nothing done yet</LibraryNote></div>}
-          <News threadId={threadId} reports={newsOf(log)} className="pt-5" />
-          <SessionHistory log={log} landedAt={landings?.at(0)?.at} className="pt-6" />
-          {landed.length > 0 && (
-            <Disclosure summary={`${landed.length} landed`} className="pt-5" summaryClassName="text-sm font-medium" contentClassName="pl-3">
-              {landed.map((work) => <Landed key={workKey(work)} work={work} handled={handledUntil(work)} onOpenRecord={openRecord} />)}
+          {isNothingNew && <div className="-mx-2 pt-6"><LibraryNote>{hasHistory ? "Nothing new" : "Nothing done yet"}</LibraryNote></div>}
+          {hasHistory && (
+            <Disclosure summary="History" className="pt-5" summaryClassName="text-sm font-medium" contentClassName="space-y-5 pt-2 pl-3">
+              <SessionHistory log={log} landedAt={landedAt} />
+              {landed.length > 0 && <section aria-label="Landed">{landed.map((work) => <Landed key={workKey(work)} work={work} handled={handledUntil(work)} onOpenRecord={openRecord} />)}</section>}
             </Disclosure>
           )}
         </div>

@@ -198,7 +198,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`TabManager`](features/navigation/TabManager.tsx.md#interface-TabManager) | function | ×1 | ×2 |  | `src/frontend/features/navigation/TabManager.tsx:187-492` |
 | [`TabManagerHandle`](features/navigation/TabManager.tsx.md#interface-TabManagerHandle) | interface | ×1 | ×1 |  | `src/frontend/features/navigation/TabManager.tsx:44-58` |
 | [`TabPicker`](features/navigation/TabPicker.tsx.md#interface-TabPicker) | function | ×1 | ×1 | Closing the tab in front keeps the picker open. | `src/frontend/features/navigation/TabPicker.tsx:103-188` |
-| [`TabStripContext`](features/navigation/tabs.ts.md#interface-TabStripContext) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/tabs.ts:213` |
+| [`TabStripContext`](features/navigation/tabs.ts.md#interface-TabStripContext) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/tabs.ts:216` |
 | [`TaskScreen`](features/mobile/factory/TaskScreen.tsx.md#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:44-96` |
 | [`ThemeToggle`](features/settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×5 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
 | [`ThreadScreen`](features/mobile/thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:52-122` |
@@ -216,7 +216,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`effectiveReasoningEffort`](features/settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | The effort the model runs at; the stored choice stays as it is for the next model. | `src/frontend/features/settings/ReasoningSelector.tsx:37-42` |
 | [`factoryItem`](features/factory/items.ts.md#interface-factoryItem) | function | ×1 | ×1 | The item of the board of the repo at path `repo`, with `taskId` of one of its tasks. | `src/frontend/features/factory/items.ts:8-10` |
 | [`fileBackHref`](features/mobile/routes.ts.md#interface-fileBackHref) | function | ×1 | ×1 | Where Back leads from a file view whose address carries `openedFrom`: the canvases for none and for any other page. | `src/frontend/features/mobile/routes.ts:39-44` |
-| [`followPickedSession`](features/pi/factory/snapFactoryView.tsx.md#interface-followPickedSession) | function | ×1 | ×1 | After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without… | `src/frontend/features/pi/factory/snapFactoryView.tsx:120-124` |
+| [`followPickedSession`](features/pi/factory/snapFactoryView.tsx.md#interface-followPickedSession) | function | ×1 | ×1 | After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without… | `src/frontend/features/pi/factory/snapFactoryView.tsx:131-137` |
 | [`forgetComposerDraft`](features/conversation/composer/useComposerDraft.ts.md#interface-forgetComposerDraft) | function | ×1 | ×1 | Drop the text, chips, attachments and comments of `draftKey`. | `src/frontend/features/conversation/composer/useComposerDraft.ts:31-36` |
 | [`imagesAmong`](features/pi/PiComposer.tsx.md#interface-imagesAmong) | function | ×1 | ×3 |  | `src/frontend/features/pi/PiComposer.tsx:75-77` |
 | [`isServerAddressMissing`](features/settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:45-47` |
@@ -233,7 +233,7 @@ On the desktop, `navigation/` turns what the user picks into a tab, which shows 
 | [`startPiNotifications`](features/pi/notifications.ts.md#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:61-96` |
 | [`storeOldScratch`](features/editor/canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses… | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
 | [`tabDraftKey`](features/conversation/composer/useComposerDraft.ts.md#interface-tabDraftKey) | function | ×1 | ×1 | The draft key of the chat a tab shows: by its history file once it has one. | `src/frontend/features/conversation/composer/useComposerDraft.ts:26-28` |
-| [`tabShowingItem`](features/navigation/tabs.ts.md#interface-tabShowingItem) | function | ×1 | ×2 | The tab that holds the same file, plugin, view or Pi thread as `item`, the active one first. Undefined for items that… | `src/frontend/features/navigation/tabs.ts:99-107` |
+| [`tabShowingItem`](features/navigation/tabs.ts.md#interface-tabShowingItem) | function | ×1 | ×2 | The tab that holds the same file, plugin, view or Pi thread as `item`, the active one first. Undefined for items that… | `src/frontend/features/navigation/tabs.ts:99-110` |
 | [`useBarePanel`](features/editor/FilePanel.tsx.md#interface-useBarePanel) | function | ×1 | ×2 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:170-178` |
 | [`useBranchActions`](features/navigation/BranchContext.tsx.md#interface-useBranchActions) | function | ×1 | ×1 |  | `src/frontend/features/navigation/BranchContext.tsx:106-108` |
 | [`useCanvasDocument`](features/mobile/canvas/useCanvasDocument.ts.md#interface-useCanvasDocument) | function | ×1 | ×1 | The document is null until loaded; mount once per key. | `src/frontend/features/mobile/canvas/useCanvasDocument.ts:21-62` |
@@ -1006,7 +1006,7 @@ export function TabPicker()
 
 Closing the tab in front keeps the picker open.
 
-**`TabStripContext`** · `src/frontend/features/navigation/tabs.ts:213` · constant · ×1 files · ×1 uses
+**`TabStripContext`** · `src/frontend/features/navigation/tabs.ts:216` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TabStripContext
@@ -1130,7 +1130,7 @@ export function fileBackHref(openedFrom: string | null): string
 
 Where Back leads from a file view whose address carries `openedFrom`: the canvases for none and for any other page.
 
-**`followPickedSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:120-124` · function · ×1 files · ×1 uses
+**`followPickedSession`** · `src/frontend/features/pi/factory/snapFactoryView.tsx:131-137` · function · ×1 files · ×1 uses
 
 ```tsx
 export function followPickedSession(threadId: string | null, isSupervisor: boolean)
@@ -1258,7 +1258,7 @@ export function tabDraftKey(tabId: string, projectSlug: string | null, historyFi
 
 The draft key of the chat a tab shows: by its history file once it has one.
 
-**`tabShowingItem`** · `src/frontend/features/navigation/tabs.ts:99-107` · function · ×1 files · ×2 uses
+**`tabShowingItem`** · `src/frontend/features/navigation/tabs.ts:99-110` · function · ×1 files · ×2 uses
 
 ```ts
 export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: string): Tab | undefined

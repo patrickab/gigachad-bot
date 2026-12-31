@@ -44,9 +44,9 @@ A finding is a problem recorded in the repository, with evidence and often an ex
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`findingsView`](findings/snapFindingsView.tsx.md#interface-findingsView) | constant | ×1 | ×1 |  | `src/frontend/features/pi/findings/snapFindingsView.tsx:43-51` |
+| [`findingsView`](findings/snapFindingsView.tsx.md#interface-findingsView) | constant | ×1 | ×1 |  | `src/frontend/features/pi/findings/snapFindingsView.tsx:44-52` |
 
-**`findingsView`** · `src/frontend/features/pi/findings/snapFindingsView.tsx:43-51` · constant · ×1 files · ×1 uses
+**`findingsView`** · `src/frontend/features/pi/findings/snapFindingsView.tsx:44-52` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const findingsView

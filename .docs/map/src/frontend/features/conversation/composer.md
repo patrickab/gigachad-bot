@@ -58,7 +58,7 @@ Other parts of the app can stage a chip, a labeled text appended to the next mes
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatInputHandle`](composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` |
+| [`ChatInputHandle`](composer/ChatInput.tsx.md#interface-ChatInputHandle) | interface | ×8 | ×10 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` |
 | [`CompleteDraft`](composer/CompletionMenu.tsx.md#interface-CompleteDraft) | type | ×3 | ×4 |  | `src/frontend/features/conversation/composer/CompletionMenu.tsx:26` |
 | [`SendOutcome`](composer/ChatInput.tsx.md#interface-SendOutcome) | type | ×3 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:42` |
 | [`AttachMenuItem`](composer/ChatInput.tsx.md#interface-AttachMenuItem) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:101-105` |
@@ -82,7 +82,7 @@ Other parts of the app can stage a chip, a labeled text appended to the next mes
 | [`useComposerChips`](composer/composerChips.ts.md#interface-useComposerChips) | function | ×1 | ×1 | The chips of the composer of `draftKey`, null keeps them in memory only. | `src/frontend/features/conversation/composer/composerChips.ts:74-85` |
 | [`useComposerDraft`](composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×1 | ×1 | The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. | `src/frontend/features/conversation/composer/useComposerDraft.ts:64-70` |
 
-**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` · interface · ×7 files · ×9 uses
+**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` · interface · ×8 files · ×10 uses
 
 ```tsx
 export interface ChatInputHandle

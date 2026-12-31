@@ -55,7 +55,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` |
+| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×8 | ×10 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` |
 | [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:101-105` |
 | [`SendOutcome`](#interface-SendOutcome) | type | ×3 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:42` |
 | [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:121-381` |
@@ -65,7 +65,7 @@ Facts:
 
 <a id="interface-ChatInputHandle"></a>
 
-**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` · interface · ×7 files · ×9 uses
+**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:107-117` · interface · ×8 files · ×10 uses
 
 ```tsx
 export interface ChatInputHandle

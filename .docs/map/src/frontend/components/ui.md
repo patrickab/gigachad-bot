@@ -161,7 +161,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×108 | ×344 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×108 | ×346 |  | `src/frontend/components/ui/ErrorText.tsx:5-8` |
 | [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×43 | ×86 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 | [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×32 | ×41 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×30 | ×39 | The performance record of a tab counts its content as missing while it holds `data-loading-placeholder` | `src/frontend/components/ui/DocumentLoadState.tsx:22-26` |
@@ -172,8 +172,8 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`PRIMARY_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-PRIMARY_BUTTON_CLASS) | constant | ×11 | ×12 |  | `src/frontend/components/ui/controlClasses.ts:8` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×11 | ×14 | Dropdown select with keyboard control: on the closed select the up and down arrows open the list, Home and End pick at… | `src/frontend/components/ui/StyledSelect.tsx:24-74` |
 | [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×11 | ×16 |  | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
-| [`LIBRARY_CLASS`](ui/Library.tsx.md#interface-LIBRARY_CLASS) | constant | ×10 | ×11 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
-| [`defineSnapView`](ui/snap-view/defineSnapView.ts.md#interface-defineSnapView) | function | ×10 | ×21 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:44-47` |
+| [`LIBRARY_CLASS`](ui/Library.tsx.md#interface-LIBRARY_CLASS) | constant | ×10 | ×13 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
+| [`defineSnapView`](ui/snap-view/defineSnapView.ts.md#interface-defineSnapView) | function | ×10 | ×21 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:46-49` |
 | [`showContent`](ui/snap-view/content.ts.md#interface-showContent) | function | ×10 | ×12 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without… | `src/frontend/components/ui/snap-view/content.ts:17-19` |
 | [`InTopBar`](ui/top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×9 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:49-52` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×9 | ×18 | A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger. | `src/frontend/components/ui/MenuPopover.tsx:104-149` |
@@ -181,10 +181,10 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`LIBRARY_ICON_CLASS`](ui/Library.tsx.md#interface-LIBRARY_ICON_CLASS) | constant | ×8 | ×16 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
 | [`usePillPopover`](ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×8 | ×8 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:43-62` |
 | [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×7 | ×28 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:47-101` |
-| [`LibraryNote`](ui/Library.tsx.md#interface-LibraryNote) | function | ×7 | ×24 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
+| [`LibraryNote`](ui/Library.tsx.md#interface-LibraryNote) | function | ×7 | ×26 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×7 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-161` |
 | [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:245-324` |
-| [`navigateView`](ui/snap-view/openViews.ts.md#interface-navigateView) | function | ×7 | ×9 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:240-244` |
+| [`navigateView`](ui/snap-view/openViews.ts.md#interface-navigateView) | function | ×7 | ×9 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:243-247` |
 | [`CommandPicker`](ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×6 | ×6 | Picker behind a pill trigger: the list opens at the trigger, with a preview beside that. | `src/frontend/components/ui/CommandPicker.tsx:395-425` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 |  | `src/frontend/components/ui/ErrorBoundary.tsx:15-45` |
 | [`LibraryPageHead`](ui/Library.tsx.md#interface-LibraryPageHead) | function | ×6 | ×6 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
@@ -196,11 +196,12 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×5 | ×7 | Section of a picker list, headed by its `label`. | `src/frontend/components/ui/CommandPicker.tsx:30` |
 | [`ROW_SWITCH_CLASSES`](ui/ViewSwitch.tsx.md#interface-ROW_SWITCH_CLASSES) | constant | ×5 | ×5 | The look of a switch in a sidebar's row: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:5-9` |
 | [`SidePanel`](ui/SidePanel.tsx.md#interface-SidePanel) | function | ×5 | ×10 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:189-235` |
+| [`Spinner`](ui/Spinner.tsx.md#interface-Spinner) | function | ×5 | ×7 |  | `src/frontend/components/ui/Spinner.tsx:6-12` |
 | [`Switch`](ui/Switch.tsx.md#interface-Switch) | function | ×5 | ×5 |  | `src/frontend/components/ui/Switch.tsx:6-22` |
 | [`TopBarSlotProvider`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of slots: what lies inside sees only the slots registered inside. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:20-28` |
-| [`closeView`](ui/snap-view/openViews.ts.md#interface-closeView) | function | ×5 | ×6 | Close the view wherever it shows; one that its tab renders is only put away. | `src/frontend/components/ui/snap-view/openViews.ts:252-256` |
-| [`openViews`](ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×5 | ×9 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:52` |
-| [`useIsToolShown`](ui/snap-view/sidebarTools.ts.md#interface-useIsToolShown) | function | ×5 | ×5 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:101-106` |
+| [`closeView`](ui/snap-view/openViews.ts.md#interface-closeView) | function | ×5 | ×6 | Close the view wherever it shows; one that its tab renders is only put away. | `src/frontend/components/ui/snap-view/openViews.ts:255-259` |
+| [`openViews`](ui/snap-view/openViews.ts.md#interface-openViews) | constant | ×5 | ×8 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:54` |
+| [`useIsToolShown`](ui/snap-view/sidebarTools.ts.md#interface-useIsToolShown) | function | ×5 | ×5 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:100-105` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×4 | ×14 |  | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:197-455` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker without a trigger, open while mounted: the list docks under the top bar's left end, or beside its preview. | `src/frontend/components/ui/CommandPicker.tsx:479-487` |
@@ -211,11 +212,11 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 | Pill trigger opening a list to pick one item from. The up and down arrows move through the items, Enter or Space picks,… | `src/frontend/components/ui/PopoverSelector.tsx:56-147` |
 | [`SEPARATOR`](ui/ToolbarButtons.tsx.md#interface-SEPARATOR) | constant | ×4 | ×9 |  | `src/frontend/components/ui/ToolbarButtons.tsx:8` |
 | [`SIDEBAR_CARD_CLASS`](ui/SidePanel.tsx.md#interface-SIDEBAR_CARD_CLASS) | constant | ×4 | ×4 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:73` |
-| [`Spinner`](ui/Spinner.tsx.md#interface-Spinner) | function | ×4 | ×6 |  | `src/frontend/components/ui/Spinner.tsx:6-12` |
+| [`frontTab`](ui/snap-view/content.ts.md#interface-frontTab) | constant | ×4 | ×5 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
 | [`isResizing`](ui/center.ts.md#interface-isResizing) | constant | ×4 | ×7 | While the user drags the edge of a sidebar or the seam between document and editor. | `src/frontend/components/ui/center.ts:70` |
-| [`openSnapView`](ui/snap-view/defineSnapView.ts.md#interface-openSnapView) | function | ×4 | ×4 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:67-69` |
+| [`openSnapView`](ui/snap-view/defineSnapView.ts.md#interface-openSnapView) | function | ×4 | ×4 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:69-71` |
 | [`rightPanel`](ui/center.ts.md#interface-rightPanel) | constant | ×4 | ×5 | The side panel of the tab in front, null before there is one. | `src/frontend/components/ui/center.ts:26-34` |
-| [`snapViewKind`](ui/snap-view/defineSnapView.ts.md#interface-snapViewKind) | function | ×4 | ×5 | The definition of an open view, undefined for one stored by a version that had another kind. | `src/frontend/components/ui/snap-view/defineSnapView.ts:57-59` |
+| [`snapViewKind`](ui/snap-view/defineSnapView.ts.md#interface-snapViewKind) | function | ×4 | ×5 | The definition of an open view, undefined for one stored by a version that had another kind. | `src/frontend/components/ui/snap-view/defineSnapView.ts:59-61` |
 | [`useDetachDrag`](ui/snap-view/detachDrag.ts.md#interface-useDetachDrag) | function | ×4 | ×5 | The press handler of a handle that takes a view out of its place. Once it popped free, `onDetach` opens its window at… | `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` |
 | [`useMenuPopover`](ui/MenuPopover.tsx.md#interface-useMenuPopover) | function | ×4 | ×4 | Open state of a trigger and its menu, closed by a press outside `ref` and, with `escape`, by Escape. | `src/frontend/components/ui/MenuPopover.tsx:30-38` |
 | [`useReportPreview`](ui/CommandPicker.tsx.md#interface-useReportPreview) | function | ×4 | ×4 | Tell the picker around a preview that loads by itself that the preview shows its content. | `src/frontend/components/ui/CommandPicker.tsx:74-77` |
@@ -231,7 +232,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`InlineText`](ui/InlineText.tsx.md#interface-InlineText) | function | ×3 | ×6 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:30-139` |
 | [`LibraryCard`](ui/Library.tsx.md#interface-LibraryCard) | function | ×3 | ×4 | An entry that opens something as a whole: title, summary and a quiet last line. | `src/frontend/components/ui/Library.tsx:73-113` |
 | [`ListRow`](ui/ListRow.tsx.md#interface-ListRow) | function | ×3 | ×4 |  | `src/frontend/components/ui/ListRow.tsx:44-70` |
-| [`OpenView`](ui/snap-view/openViews.ts.md#interface-OpenView) | interface | ×3 | ×5 |  | `src/frontend/components/ui/snap-view/openViews.ts:17-35` |
+| [`OpenView`](ui/snap-view/openViews.ts.md#interface-OpenView) | interface | ×3 | ×5 |  | `src/frontend/components/ui/snap-view/openViews.ts:19-37` |
 | [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×3 | ×6 |  | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
 | [`SIDE_CARD_INSET_PX`](ui/SidePanel.tsx.md#interface-SIDE_CARD_INSET_PX) | constant | ×3 | ×6 | Distances of an open card to the window's edges: `mt-3.5`, `mb-5` and the gutter. | `src/frontend/components/ui/SidePanel.tsx:15` |
 | [`SessionCard`](ui/SessionCard.tsx.md#interface-SessionCard) | function | ×3 | ×3 |  | `src/frontend/components/ui/SessionCard.tsx:20-36` |
@@ -241,9 +242,8 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`StaticRow`](ui/Disclosure.tsx.md#interface-StaticRow) | function | ×3 | ×4 | A row with nothing to open: a blank where a fold-out row has its chevron. | `src/frontend/components/ui/Disclosure.tsx:47-60` |
 | [`centerNeeds`](ui/center.ts.md#interface-centerNeeds) | constant | ×3 | ×3 | What the chat in front needs: its top bar with the model name at its shortest. Measured by that bar, this until there… | `src/frontend/components/ui/center.ts:9` |
 | [`centerYield`](ui/center.ts.md#interface-centerYield) | constant | ×3 | ×4 | Runs when the user pushes the sidebar of this side over the center, in place of covering it. Null: the sidebar covers… | `src/frontend/components/ui/center.ts:52` |
-| [`frontTab`](ui/snap-view/content.ts.md#interface-frontTab) | constant | ×3 | ×3 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
-| [`openSidebarTool`](ui/snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×3 | ×3 | Show the tool at `path`: in its window when it has one, else as the mode of the tab in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:238-243` |
-| [`returnToDefaultView`](ui/snap-view/sidebarTools.ts.md#interface-returnToDefaultView) | function | ×3 | ×3 | After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the… | `src/frontend/components/ui/snap-view/sidebarTools.ts:218-221` |
+| [`openSidebarTool`](ui/snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×3 | ×3 | Show the tool at `path`: in its window when it has one, else as the mode of the tab in front, for the project… | `src/frontend/components/ui/snap-view/sidebarTools.ts:241-246` |
+| [`returnToDefaultView`](ui/snap-view/sidebarTools.ts.md#interface-returnToDefaultView) | function | ×3 | ×3 | After the last thing over the tab's chat closed: put the side panel away, its tabs stay. With a view left in the… | `src/frontend/components/ui/snap-view/sidebarTools.ts:217-220` |
 | [`sidebarTakeover`](ui/SidebarTakeover.tsx.md#interface-sidebarTakeover) | constant | ×3 | ×6 |  | `src/frontend/components/ui/SidebarTakeover.tsx:28` |
 | [`useFileTree`](ui/file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Open branches by id. With `storageKey` they are remembered on this device and shared by the trees with that key. | `src/frontend/components/ui/file-tree/useFileTree.ts:26-50` |
 | [`useOpenItem`](ui/snap-view/SnapContent.tsx.md#interface-useOpenItem) | function | ×3 | ×3 | Shows an item in the tabs, for the content of a view. | `src/frontend/components/ui/snap-view/SnapContent.tsx:153-155` |
@@ -270,7 +270,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`ROOT_PLACEMENT`](ui/TreeGuides.tsx.md#interface-ROOT_PLACEMENT) | constant | ×2 | ×3 |  | `src/frontend/components/ui/TreeGuides.tsx:26` |
 | [`RowAction`](ui/ListRow.tsx.md#interface-RowAction) | interface | ×2 | ×3 |  | `src/frontend/components/ui/ListRow.tsx:11-17` |
 | [`SESSION_TEXT_WIDTH`](ui/SessionCard.tsx.md#interface-SESSION_TEXT_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/components/ui/SessionCard.tsx:5` |
-| [`SIDEBAR_DOCK`](ui/snap-view/openViews.ts.md#interface-SIDEBAR_DOCK) | constant | ×2 | ×3 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:38` |
+| [`SIDEBAR_DOCK`](ui/snap-view/openViews.ts.md#interface-SIDEBAR_DOCK) | constant | ×2 | ×3 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:40` |
 | [`SMALL_FIELD_CLASS`](ui/controlClasses.ts.md#interface-SMALL_FIELD_CLASS) | constant | ×2 | ×3 | For a field within a menu or popover. | `src/frontend/components/ui/controlClasses.ts:6` |
 | [`SMALL_ICON_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-SMALL_ICON_BUTTON_CLASS) | constant | ×2 | ×3 | For an icon at the end of a menu row. | `src/frontend/components/ui/controlClasses.ts:15` |
 | [`SNAP_OUT_PX`](ui/center.ts.md#interface-SNAP_OUT_PX) | constant | ×2 | ×3 | Pointer travel that pulls it off again: longer, so that a snap holds against a trembling hand. | `src/frontend/components/ui/center.ts:57` |
@@ -291,26 +291,25 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`TreeMetaValues`](ui/TreeGuides.tsx.md#interface-TreeMetaValues) | function | ×2 | ×2 | A row's meta values, each in its column. | `src/frontend/components/ui/TreeGuides.tsx:122-124` |
 | [`UndoRedoButtons`](ui/ToolbarButtons.tsx.md#interface-UndoRedoButtons) | function | ×2 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:26-39` |
 | [`childPlacement`](ui/TreeGuides.tsx.md#interface-childPlacement) | function | ×2 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:28-31` |
-| [`enterMode`](ui/snap-view/sidebarTools.ts.md#interface-enterMode) | function | ×2 | ×2 | Open the tool in the sidebar as the mode of the tab in front, in place of the mode before. | `src/frontend/components/ui/snap-view/sidebarTools.ts:152-167` |
-| [`floatOwnView`](ui/snap-view/openViews.ts.md#interface-floatOwnView) | function | ×2 | ×2 | Show the view that tab `owner` renders itself as a window on top. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:140-146` |
-| [`floatViewsOfTab`](ui/snap-view/openViews.ts.md#interface-floatViewsOfTab) | function | ×2 | ×2 | For a tab that goes without the user closing it: the views docked in it become windows, its own one goes with it. | `src/frontend/components/ui/snap-view/openViews.ts:270-273` |
+| [`enterMode`](ui/snap-view/sidebarTools.ts.md#interface-enterMode) | function | ×2 | ×2 | Open the tool in the sidebar as the mode of the tab in front, in place of the mode before. | `src/frontend/components/ui/snap-view/sidebarTools.ts:151-166` |
+| [`floatOwnView`](ui/snap-view/openViews.ts.md#interface-floatOwnView) | function | ×2 | ×2 | Show the view that tab `owner` renders itself as a window on top. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:143-149` |
+| [`floatViewsOfTab`](ui/snap-view/openViews.ts.md#interface-floatViewsOfTab) | function | ×2 | ×2 | For a tab that goes without the user closing it: the views docked in it become windows, its own one goes with it. | `src/frontend/components/ui/snap-view/openViews.ts:273-276` |
 | [`isRemoveRowKey`](ui/CommandPicker.tsx.md#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:141-145` |
 | [`isSidebarBeside`](ui/center.ts.md#interface-isSidebarBeside) | constant | ×2 | ×3 | The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like… | `src/frontend/components/ui/center.ts:37` |
-| [`isSidebarTool`](ui/snap-view/sidebarTools.ts.md#interface-isSidebarTool) | function | ×2 | ×2 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:92-94` |
-| [`leaveMode`](ui/snap-view/sidebarTools.ts.md#interface-leaveMode) | function | ×2 | ×4 | Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:192-201` |
+| [`isSidebarTool`](ui/snap-view/sidebarTools.ts.md#interface-isSidebarTool) | function | ×2 | ×2 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:91-93` |
+| [`leaveMode`](ui/snap-view/sidebarTools.ts.md#interface-leaveMode) | function | ×2 | ×5 | Close the mode of the tab in front with all it opened, and put the sidebar back. Tells whether there was one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:191-200` |
 | [`leftCover`](ui/center.ts.md#interface-leftCover) | constant | ×2 | ×3 | The left sidebar while it holds content, else null. | `src/frontend/components/ui/center.ts:23` |
 | [`neighbourKey`](ui/CommandPicker.tsx.md#interface-neighbourKey) | function | ×2 | ×2 | The row after `key`, for the last one the row before it: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:148-151` |
-| [`ownedViewId`](ui/snap-view/openViews.ts.md#interface-ownedViewId) | function | ×2 | ×2 | Id of the view of `kind` that tab `owner` renders itself, open or not. | `src/frontend/components/ui/snap-view/openViews.ts:135-137` |
-| [`returnView`](ui/snap-view/openViews.ts.md#interface-returnView) | function | ×2 | ×3 | Give the view back to the tab that owns it, which shows it in full again. | `src/frontend/components/ui/snap-view/openViews.ts:259-261` |
+| [`ownedViewId`](ui/snap-view/openViews.ts.md#interface-ownedViewId) | function | ×2 | ×2 | Id of the view of `kind` that tab `owner` renders itself, open or not. | `src/frontend/components/ui/snap-view/openViews.ts:138-140` |
+| [`returnView`](ui/snap-view/openViews.ts.md#interface-returnView) | function | ×2 | ×3 | Give the view back to the tab that owns it, which shows it in full again. | `src/frontend/components/ui/snap-view/openViews.ts:262-264` |
 | [`roundedPageClip`](ui/top-bar/TopBarFit.tsx.md#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` |
 | [`surfaceClass`](ui/PillPopover.tsx.md#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:16` |
 | [`textStartPx`](ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×2 | ×8 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:34` |
-| [`toggleMode`](ui/snap-view/sidebarTools.ts.md#interface-toggleMode) | function | ×2 | ×2 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes. | `src/frontend/components/ui/snap-view/sidebarTools.ts:224-230` |
-| [`uncoverTab`](ui/snap-view/sidebarTools.ts.md#interface-uncoverTab) | constant | ×2 | ×3 | Close what covers the whole tab in front. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:210` |
+| [`toggleMode`](ui/snap-view/sidebarTools.ts.md#interface-toggleMode) | function | ×2 | ×2 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes,… | `src/frontend/components/ui/snap-view/sidebarTools.ts:223-233` |
+| [`uncoverTab`](ui/snap-view/sidebarTools.ts.md#interface-uncoverTab) | constant | ×2 | ×3 | Close what covers the whole tab in front. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:209` |
 | [`useAltKeyPicker`](ui/CommandPicker.tsx.md#interface-useAltKeyPicker) | function | ×2 | ×2 | Open state of a `FloatingPicker` that Alt+`key` toggles in the active tab, except from a terminal. Another tab coming… | `src/frontend/components/ui/CommandPicker.tsx:463-476` |
 | [`useHasTopBarSlot`](ui/top-bar/TopBarSlots.tsx.md#interface-useHasTopBarSlot) | function | ×2 | ×2 | Whether every one of `names` has a mounted slot. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:43-46` |
 | [`useInlineRename`](ui/file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×2 | ×2 | Renames one row at a time: `renameOf` gives the row with a unique `key` its `rename`, `start` begins with the row of… | `src/frontend/components/ui/file-tree/useInlineRename.ts:17-27` |
-| [`useModeRepo`](ui/snap-view/sidebarTools.ts.md#interface-useModeRepo) | function | ×2 | ×2 | The checkout the mode `kind` was opened for in the tab in front, null when it follows the session. | `src/frontend/components/ui/snap-view/sidebarTools.ts:82-85` |
 | [`usePathTree`](ui/file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Open folders by path: all start collapsed, and collapsing one collapses what lies in it. With `storageKey` they are… | `src/frontend/components/ui/file-tree/useFileTree.ts:62-82` |
 | [`useSidebarTakeover`](ui/SidebarTakeover.tsx.md#interface-useSidebarTakeover) | function | ×2 | ×2 | Claims the sidebar while `view` is on screen and `isInFront`; null where the app has none. With `onClose` (keep it… | `src/frontend/components/ui/SidebarTakeover.tsx:77-104` |
 | [`useSidebarView`](ui/snap-view/SidebarView.tsx.md#interface-useSidebarView) | function | ×2 | ×2 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:20-22` |
@@ -345,7 +344,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`PAGE_GUTTER`](ui/top-bar/TopBarFit.tsx.md#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:38` |
 | [`PICKER_PANEL_RADIUS_PX`](ui/CommandPicker.tsx.md#interface-PICKER_PANEL_RADIUS_PX) | constant | ×1 | ×1 | Corner radius of the preview window. | `src/frontend/components/ui/CommandPicker.tsx:27` |
 | [`PREVIEW_PAGE`](ui/pages.ts.md#interface-PREVIEW_PAGE) | constant | ×1 | ×1 | The rendered Markdown's page. | `src/frontend/components/ui/pages.ts:7` |
-| [`PUT_AWAY`](ui/snap-view/openViews.ts.md#interface-PUT_AWAY) | constant | ×1 | ×1 | `dockedIn` of a view that shows nowhere but keeps e.g. unsaved text: a closed one that its tab renders, or one a tool… | `src/frontend/components/ui/snap-view/openViews.ts:40` |
+| [`PUT_AWAY`](ui/snap-view/openViews.ts.md#interface-PUT_AWAY) | constant | ×1 | ×1 | `dockedIn` of a view that shows nowhere but keeps e.g. unsaved text: a closed one that its tab renders, or one a tool… | `src/frontend/components/ui/snap-view/openViews.ts:42` |
 | [`PickerRowState`](ui/CommandPicker.tsx.md#interface-PickerRowState) | type | ×1 | ×1 | Whether a picker shows every row of its query. After a failed search it may still show rows found without it. | `src/frontend/components/ui/CommandPicker.tsx:33` |
 | [`PreviewControls`](ui/CommandPicker.tsx.md#interface-PreviewControls) | function | ×1 | ×2 | The clickable part of a picker's preview: a press on it keeps the picker open and its search focused. | `src/frontend/components/ui/CommandPicker.tsx:194-197` |
 | [`ResizeEdges`](ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×1 | ×1 | Drag strips on the side edges of the closest `relative` element, none without `onResizeStart`. | `src/frontend/components/ui/columnResize.tsx:46-56` |
@@ -357,7 +356,7 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`SidebarView`](ui/snap-view/SidebarView.tsx.md#interface-SidebarView) | function | ×1 | ×1 | `view` filling the left sidebar, one that is no tool under a bar of its own with a button for `onCollapse`. | `src/frontend/components/ui/snap-view/SidebarView.tsx:50-65` |
 | [`SnapContentLayer`](ui/snap-view/SnapContent.tsx.md#interface-SnapContentLayer) | function | ×1 | ×1 | The content of every open view, and of a closed stage until it slid away. Render it once, inside the providers the… | `src/frontend/components/ui/snap-view/SnapContent.tsx:158-169` |
 | [`SnapControls`](ui/snap-view/SnapContent.tsx.md#interface-SnapControls) | function | ×1 | ×1 | Where a frame's bar shows the controls of view `id`. | `src/frontend/components/ui/snap-view/SnapContent.tsx:126-138` |
-| [`SnapParams`](ui/snap-view/openViews.ts.md#interface-SnapParams) | interface | ×1 | ×2 | What a view shows; one kind shows the same `path` of the same project only once. | `src/frontend/components/ui/snap-view/openViews.ts:10-15` |
+| [`SnapParams`](ui/snap-view/openViews.ts.md#interface-SnapParams) | interface | ×1 | ×2 | What a view shows; one kind shows the same `path` of the same project only once. | `src/frontend/components/ui/snap-view/openViews.ts:10-17` |
 | [`SnapWindows`](ui/snap-view/SnapWindows.tsx.md#interface-SnapWindows) | function | ×1 | ×1 | Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDocked` hears of a view docked… | `src/frontend/components/ui/snap-view/SnapWindows.tsx:201-242` |
 | [`Stage`](ui/snap-view/Stage.tsx.md#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:29-45` |
 | [`StatusCard`](ui/ListRow.tsx.md#interface-StatusCard) | function | ×1 | ×4 | The card around a `StatusCardHead` and what belongs below it. | `src/frontend/components/ui/ListRow.tsx:73-75` |
@@ -373,27 +372,27 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`WindowHeader`](ui/FloatingWindow.tsx.md#interface-WindowHeader) | function | ×1 | ×1 | The header of a floating window, for content that decides itself what it shows. Outside a window it has no close button. | `src/frontend/components/ui/FloatingWindow.tsx:68-70` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Icon of one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`centerCardClass`](ui/CenterCard.tsx.md#interface-centerCardClass) | function | ×1 | ×1 | Place of a card that is or was over the center, and what it does to the surface beneath. | `src/frontend/components/ui/CenterCard.tsx:16-20` |
-| [`closePagesOverCompanion`](ui/snap-view/sidebarTools.ts.md#interface-closePagesOverCompanion) | function | ×1 | ×1 | Close what was opened from the mode over its companion. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:179-189` |
-| [`closeViewsOfTab`](ui/snap-view/openViews.ts.md#interface-closeViewsOfTab) | function | ×1 | ×1 | For a tab the user closes: closes the views docked in it and its own one. | `src/frontend/components/ui/snap-view/openViews.ts:276-279` |
+| [`closePagesOverCompanion`](ui/snap-view/sidebarTools.ts.md#interface-closePagesOverCompanion) | function | ×1 | ×1 | Close what was opened from the mode over its companion. Tells whether there was anything. | `src/frontend/components/ui/snap-view/sidebarTools.ts:178-188` |
+| [`closeViewsOfTab`](ui/snap-view/openViews.ts.md#interface-closeViewsOfTab) | function | ×1 | ×1 | For a tab the user closes: closes the views docked in it and its own one. | `src/frontend/components/ui/snap-view/openViews.ts:279-282` |
 | [`continueListOrBreakLine`](ui/composerEditor/markdownEditing.ts.md#interface-continueListOrBreakLine) | function | ×1 | ×1 | Starts the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:40-42` |
-| [`dockInSidebar`](ui/snap-view/sidebarTools.ts.md#interface-dockInSidebar) | function | ×1 | ×1 | Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool and floats again for… | `src/frontend/components/ui/snap-view/sidebarTools.ts:131-136` |
-| [`dockView`](ui/snap-view/openViews.ts.md#interface-dockView) | function | ×1 | ×1 | Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before… | `src/frontend/components/ui/snap-view/openViews.ts:162-168` |
-| [`findView`](ui/snap-view/openViews.ts.md#interface-findView) | function | ×1 | ×1 | The open view of `kind` that shows `params`. | `src/frontend/components/ui/snap-view/openViews.ts:112-114` |
-| [`floatView`](ui/snap-view/openViews.ts.md#interface-floatView) | function | ×1 | ×2 | Show the open view as a window on top, at `rect` or its last place. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:156-159` |
+| [`dockInSidebar`](ui/snap-view/sidebarTools.ts.md#interface-dockInSidebar) | function | ×1 | ×1 | Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool and floats again for… | `src/frontend/components/ui/snap-view/sidebarTools.ts:130-135` |
+| [`dockView`](ui/snap-view/openViews.ts.md#interface-dockView) | function | ×1 | ×1 | Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before… | `src/frontend/components/ui/snap-view/openViews.ts:165-171` |
+| [`findView`](ui/snap-view/openViews.ts.md#interface-findView) | function | ×1 | ×1 | The open view of `kind` that shows `params`. | `src/frontend/components/ui/snap-view/openViews.ts:114-116` |
+| [`floatView`](ui/snap-view/openViews.ts.md#interface-floatView) | function | ×1 | ×2 | Show the open view as a window on top, at `rect` or its last place. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:159-162` |
 | [`isContentInSight`](ui/snap-view/content.ts.md#interface-isContentInSight) | function | ×1 | ×1 | Whether a view of `kind` can be seen beside the tab in front. | `src/frontend/components/ui/snap-view/content.ts:57-60` |
-| [`isCoveredInSidebar`](ui/snap-view/openViews.ts.md#interface-isCoveredInSidebar) | function | ×1 | ×2 | Whether a tool took the view's place in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:55-57` |
+| [`isCoveredInSidebar`](ui/snap-view/openViews.ts.md#interface-isCoveredInSidebar) | function | ×1 | ×2 | Whether a tool took the view's place in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:57-59` |
 | [`isGliding`](ui/center.ts.md#interface-isGliding) | constant | ×1 | ×2 | While parts glide to new places the sidebars take their widths at once: easing too, they would move the places the… | `src/frontend/components/ui/center.ts:67` |
 | [`isInWindow`](ui/snap-view/ModeKeys.tsx.md#interface-isInWindow) | function | ×1 | ×1 | Whether `target` lies in a floating window, whose Escape is its own. | `src/frontend/components/ui/snap-view/ModeKeys.tsx:17-21` |
-| [`isModeOpen`](ui/snap-view/sidebarTools.ts.md#interface-isModeOpen) | constant | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:176` |
+| [`isModeOpen`](ui/snap-view/sidebarTools.ts.md#interface-isModeOpen) | constant | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:175` |
 | [`lastModeRepo`](ui/snap-view/sidebarTools.ts.md#interface-lastModeRepo) | constant | ×1 | ×1 | The checkout a mode was last opened for, null before the first. | `src/frontend/components/ui/snap-view/sidebarTools.ts:79` |
 | [`mathRanges`](ui/composerEditor/liveMath.ts.md#interface-mathRanges) | function | ×1 | ×1 | The formulas outside of code, in document order. | `src/frontend/components/ui/composerEditor/liveMath.ts:54-62` |
-| [`modeRepo`](ui/snap-view/sidebarTools.ts.md#interface-modeRepo) | function | ×1 | ×1 | `useModeRepo` outside of rendering. | `src/frontend/components/ui/snap-view/sidebarTools.ts:73-76` |
-| [`openView`](ui/snap-view/openViews.ts.md#interface-openView) | function | ×1 | ×1 | Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:123-132` |
-| [`relocateViewProject`](ui/snap-view/openViews.ts.md#interface-relocateViewProject) | function | ×1 | ×1 | Point the views of project `oldSlug` at `newSlug`, also where the slug is part of the path. | `src/frontend/components/ui/snap-view/openViews.ts:282-288` |
-| [`returnClosedView`](ui/snap-view/openViews.ts.md#interface-returnClosedView) | function | ×1 | ×2 | Give tab `owner` its own view back when that was closed; one still in a window or panel stays there. | `src/frontend/components/ui/snap-view/openViews.ts:264-267` |
-| [`showOwnBeside`](ui/snap-view/openViews.ts.md#interface-showOwnBeside) | function | ×1 | ×1 | Show the view of `kind` that tab `tabId` has for itself in front in its side panel; other tabs keep theirs. An open… | `src/frontend/components/ui/snap-view/openViews.ts:190-197` |
-| [`sidebarToolKinds`](ui/snap-view/defineSnapView.ts.md#interface-sidebarToolKinds) | function | ×1 | ×1 | The kinds with a `sidebarTool`, in the order of their buttons. | `src/frontend/components/ui/snap-view/defineSnapView.ts:62-64` |
-| [`stepOutOfMode`](ui/snap-view/sidebarTools.ts.md#interface-stepOutOfMode) | function | ×1 | ×1 | Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether… | `src/frontend/components/ui/snap-view/sidebarTools.ts:213-215` |
+| [`modeRepo`](ui/snap-view/sidebarTools.ts.md#interface-modeRepo) | constant | ×1 | ×2 | `useModeRepo` outside of rendering. | `src/frontend/components/ui/snap-view/sidebarTools.ts:76` |
+| [`openView`](ui/snap-view/openViews.ts.md#interface-openView) | function | ×1 | ×1 | Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. An open one takes over the… | `src/frontend/components/ui/snap-view/openViews.ts:125-135` |
+| [`relocateViewProject`](ui/snap-view/openViews.ts.md#interface-relocateViewProject) | function | ×1 | ×1 | Point the views of project `oldSlug` at `newSlug`, also where the slug is part of the path. | `src/frontend/components/ui/snap-view/openViews.ts:285-291` |
+| [`returnClosedView`](ui/snap-view/openViews.ts.md#interface-returnClosedView) | function | ×1 | ×2 | Give tab `owner` its own view back when that was closed; one still in a window or panel stays there. | `src/frontend/components/ui/snap-view/openViews.ts:267-270` |
+| [`showOwnBeside`](ui/snap-view/openViews.ts.md#interface-showOwnBeside) | function | ×1 | ×1 | Show the view of `kind` that tab `tabId` has for itself in front in its side panel; other tabs keep theirs. An open… | `src/frontend/components/ui/snap-view/openViews.ts:193-200` |
+| [`sidebarToolKinds`](ui/snap-view/defineSnapView.ts.md#interface-sidebarToolKinds) | function | ×1 | ×1 | The kinds with a `sidebarTool`, in the order of their buttons. | `src/frontend/components/ui/snap-view/defineSnapView.ts:64-66` |
+| [`stepOutOfMode`](ui/snap-view/sidebarTools.ts.md#interface-stepOutOfMode) | function | ×1 | ×1 | Close the innermost thing over the tab's chat: what covers it, the pages of its mode, then the mode. Tells whether… | `src/frontend/components/ui/snap-view/sidebarTools.ts:212-214` |
 | [`stepOutOfTab`](ui/snap-view/content.ts.md#interface-stepOutOfTab) | constant | ×1 | ×2 | One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open. | `src/frontend/components/ui/snap-view/content.ts:14` |
 | [`stretched`](ui/center.ts.md#interface-stretched) | function | ×1 | ×2 | How far the rubber band gives way to a pull: easily at first, then ever less. | `src/frontend/components/ui/center.ts:62-64` |
 | [`toolButton`](ui/ToolbarButtons.tsx.md#interface-toolButton) | constant | ×1 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:10` |
@@ -401,15 +400,16 @@ Larger parts are layered on smaller ones. Dialogs are floating windows (`Floatin
 | [`uncoverSidebar`](ui/SidebarTakeover.tsx.md#interface-uncoverSidebar) | function | ×1 | ×1 | Opens a claimed sidebar on what lies under the claimed content. | `src/frontend/components/ui/SidebarTakeover.tsx:48-50` |
 | [`useColumnWidth`](ui/columnResize.tsx.md#interface-useColumnWidth) | function | ×1 | ×1 | The width shared by every `[data-chat-column]` box, at most that of its parent. `startResize` goes on an edge's… | `src/frontend/components/ui/columnResize.tsx:18-43` |
 | [`useFrontContent`](ui/snap-view/content.ts.md#interface-useFrontContent) | function | ×1 | ×1 | The view of one of `kinds` that came to the front last, one on screen before a covered one; null without any. | `src/frontend/components/ui/snap-view/content.ts:38-45` |
-| [`useIsInSidebar`](ui/snap-view/sidebarTools.ts.md#interface-useIsInSidebar) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:96-98` |
+| [`useIsInSidebar`](ui/snap-view/sidebarTools.ts.md#interface-useIsInSidebar) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/sidebarTools.ts:95-97` |
 | [`useLaidOver`](ui/CenterCard.tsx.md#interface-useLaidOver) | function | ×1 | ×1 | Whether a card lies over the center: until it slid off, so that the surface beneath is not laid out anew on the way.… | `src/frontend/components/ui/CenterCard.tsx:23-28` |
+| [`useModeRepo`](ui/snap-view/sidebarTools.ts.md#interface-useModeRepo) | function | ×1 | ×1 | The checkout the tool `kind` in the sidebar was opened for, null when it follows the session in front. | `src/frontend/components/ui/snap-view/sidebarTools.ts:82-84` |
 | [`useOffersSidebar`](ui/SidebarTakeover.tsx.md#interface-useOffersSidebar) | function | ×1 | ×1 | Makes the sidebar claimable while the calling component, which draws it, is mounted. | `src/frontend/components/ui/SidebarTakeover.tsx:53-58` |
 | [`useReportCovered`](ui/snap-view/content.ts.md#interface-useReportCovered) | function | ×1 | ×1 | Reports from a side panel whether something covers the view `id` docked in it. | `src/frontend/components/ui/snap-view/content.ts:48-54` |
-| [`useShownModeKind`](ui/snap-view/sidebarTools.ts.md#interface-useShownModeKind) | function | ×1 | ×1 | The mode in the sidebar, null without one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:88-90` |
-| [`viewTabItem`](ui/snap-view/defineSnapView.ts.md#interface-viewTabItem) | function | ×1 | ×1 | What a tab shows for the view, null for one only its own tab renders. | `src/frontend/components/ui/snap-view/defineSnapView.ts:50-54` |
-| [`watchOpenViews`](ui/snap-view/openViews.ts.md#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:306-324` |
+| [`useShownModeKind`](ui/snap-view/sidebarTools.ts.md#interface-useShownModeKind) | function | ×1 | ×1 | The mode in the sidebar, null without one. | `src/frontend/components/ui/snap-view/sidebarTools.ts:87-89` |
+| [`viewTabItem`](ui/snap-view/defineSnapView.ts.md#interface-viewTabItem) | function | ×1 | ×1 | What a tab shows for the view, null for one only its own tab renders. | `src/frontend/components/ui/snap-view/defineSnapView.ts:52-56` |
+| [`watchOpenViews`](ui/snap-view/openViews.ts.md#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:309-327` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×108 files · ×344 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×108 files · ×346 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -511,7 +511,7 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 })
 ```
 
-**`LIBRARY_CLASS`** · `src/frontend/components/ui/Library.tsx:12` · constant · ×10 files · ×11 uses
+**`LIBRARY_CLASS`** · `src/frontend/components/ui/Library.tsx:12` · constant · ×10 files · ×13 uses
 
 ```tsx
 export const LIBRARY_CLASS
@@ -519,7 +519,7 @@ export const LIBRARY_CLASS
 
 The box around a library. Its parts take their layout from the width of this box.
 
-**`defineSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:44-47` · function · ×10 files · ×21 uses
+**`defineSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:46-49` · function · ×10 files · ×21 uses
 
 ```ts
 export function defineSnapView(definition: SnapViewKind): SnapViewKind
@@ -589,7 +589,7 @@ Open state of a `PillPopover`: a press outside its trigger and panel or Escape c
 export interface FileTreeItem<T = unknown>
 ```
 
-**`LibraryNote`** · `src/frontend/components/ui/Library.tsx:39-41` · function · ×7 files · ×24 uses
+**`LibraryNote`** · `src/frontend/components/ui/Library.tsx:39-41` · function · ×7 files · ×26 uses
 
 ```tsx
 export function LibraryNote({ children }: { children: ReactNode })
@@ -634,7 +634,7 @@ export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: out
 
 The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className` styles the scrolling element.
 
-**`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:240-244` · function · ×7 files · ×9 uses
+**`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:243-247` · function · ×7 files · ×9 uses
 
 ```ts
 export function navigateView(id: string, params: Partial<SnapParams>)
@@ -735,6 +735,12 @@ A sidebar card at the `side` edge of the window, or a sheet at the bottom of its
 
 The content stays mounted while the panel is closed, then inert, and when `side` changes.
 
+**`Spinner`** · `src/frontend/components/ui/Spinner.tsx:6-12` · function · ×5 files · ×7 uses
+
+```tsx
+export function Spinner({ label }: { label: string })
+```
+
 **`Switch`** · `src/frontend/components/ui/Switch.tsx:6-22` · function · ×5 files · ×5 uses
 
 ```tsx
@@ -749,7 +755,7 @@ export function TopBarSlotProvider({ children }: { children: ReactNode })
 
 A scope of slots: what lies inside sees only the slots registered inside.
 
-**`closeView`** · `src/frontend/components/ui/snap-view/openViews.ts:252-256` · function · ×5 files · ×6 uses
+**`closeView`** · `src/frontend/components/ui/snap-view/openViews.ts:255-259` · function · ×5 files · ×6 uses
 
 ```ts
 export function closeView(id: string)
@@ -757,7 +763,7 @@ export function closeView(id: string)
 
 Close the view wherever it shows; one that its tab renders is only put away.
 
-**`openViews`** · `src/frontend/components/ui/snap-view/openViews.ts:52` · constant · ×5 files · ×9 uses
+**`openViews`** · `src/frontend/components/ui/snap-view/openViews.ts:54` · constant · ×5 files · ×8 uses
 
 ```ts
 export const openViews
@@ -765,7 +771,7 @@ export const openViews
 
 In stacking order, the last one on top.
 
-**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:101-106` · function · ×5 files · ×5 uses
+**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:100-105` · function · ×5 files · ×5 uses
 
 ```ts
 export function useIsToolShown(id: string): boolean
@@ -864,11 +870,13 @@ export const SIDEBAR_CARD_CLASS
 
 Look of a sidebar card, for every floating card that should read as one.
 
-**`Spinner`** · `src/frontend/components/ui/Spinner.tsx:6-12` · function · ×4 files · ×6 uses
+**`frontTab`** · `src/frontend/components/ui/snap-view/content.ts:11` · constant · ×4 files · ×5 uses
 
-```tsx
-export function Spinner({ label }: { label: string })
+```ts
+export const frontTab
 ```
+
+Id of the tab in front, null before there is one; set by the app.
 
 **`isResizing`** · `src/frontend/components/ui/center.ts:70` · constant · ×4 files · ×7 uses
 
@@ -878,7 +886,7 @@ export const isResizing
 
 While the user drags the edge of a sidebar or the seam between document and editor.
 
-**`openSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:67-69` · function · ×4 files · ×4 uses
+**`openSnapView`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:69-71` · function · ×4 files · ×4 uses
 
 ```ts
 export function openSnapView({ kind }: SnapViewKind, params: SnapParams, rect?: SnapRect): string
@@ -894,7 +902,7 @@ export const rightPanel
 
 The side panel of the tab in front, null before there is one.
 
-**`snapViewKind`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:57-59` · function · ×4 files · ×5 uses
+**`snapViewKind`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:59-61` · function · ×4 files · ×5 uses
 
 ```ts
 export function snapViewKind(kind: string): SnapViewKind | undefined
@@ -1043,7 +1051,7 @@ An entry that opens something as a whole: title, summary and a quiet last line.
 export function ListRow({ title, mark, meta, end, note, actions = [], label, isShown = false, isMuted = false, onOpen, className }: ListRowProps)
 ```
 
-**`OpenView`** · `src/frontend/components/ui/snap-view/openViews.ts:17-35` · interface · ×3 files · ×5 uses
+**`OpenView`** · `src/frontend/components/ui/snap-view/openViews.ts:19-37` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface OpenView extends SnapParams
@@ -1119,23 +1127,15 @@ export const centerYield
 
 Runs when the user pushes the sidebar of this side over the center, in place of covering it. Null: the sidebar covers it.
 
-**`frontTab`** · `src/frontend/components/ui/snap-view/content.ts:11` · constant · ×3 files · ×3 uses
+**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:241-246` · function · ×3 files · ×3 uses
 
 ```ts
-export const frontTab
+export function openSidebarTool(tool: SnapViewKind, path: string, repoIfClosed: string | null = null)
 ```
 
-Id of the tab in front, null before there is one; set by the app.
+Show the tool at `path`: in its window when it has one, else as the mode of the tab in front, for the project `repoIfClosed` when it was not open.
 
-**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:238-243` · function · ×3 files · ×3 uses
-
-```ts
-export function openSidebarTool(tool: SnapViewKind, path: string)
-```
-
-Show the tool at `path`: in its window when it has one, else as the mode of the tab in front.
-
-**`returnToDefaultView`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:218-221` · function · ×3 files · ×3 uses
+**`returnToDefaultView`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:217-220` · function · ×3 files · ×3 uses
 
 ```ts
 export function returnToDefaultView()
@@ -1360,7 +1360,7 @@ export interface RowAction
 export const SESSION_TEXT_WIDTH
 ```
 
-**`SIDEBAR_DOCK`** · `src/frontend/components/ui/snap-view/openViews.ts:38` · constant · ×2 files · ×3 uses
+**`SIDEBAR_DOCK`** · `src/frontend/components/ui/snap-view/openViews.ts:40` · constant · ×2 files · ×3 uses
 
 ```ts
 export const SIDEBAR_DOCK
@@ -1551,7 +1551,7 @@ export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }:
 export function childPlacement(parent: Placement, isLast: boolean): Placement
 ```
 
-**`enterMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:152-167` · function · ×2 files · ×2 uses
+**`enterMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:151-166` · function · ×2 files · ×2 uses
 
 ```ts
 export function enterMode(tool: SnapViewKind, { path = lastToolPath(tool), repo = null, withCompanion = false }: Entering = {})
@@ -1559,7 +1559,7 @@ export function enterMode(tool: SnapViewKind, { path = lastToolPath(tool), repo 
 
 Open the tool in the sidebar as the mode of the tab in front, in place of the mode before.
 
-**`floatOwnView`** · `src/frontend/components/ui/snap-view/openViews.ts:140-146` · function · ×2 files · ×2 uses
+**`floatOwnView`** · `src/frontend/components/ui/snap-view/openViews.ts:143-149` · function · ×2 files · ×2 uses
 
 ```ts
 export function floatOwnView(kind: string, owner: string, params: SnapParams, rect?: SnapRect): string
@@ -1567,7 +1567,7 @@ export function floatOwnView(kind: string, owner: string, params: SnapParams, re
 
 Show the view that tab `owner` renders itself as a window on top. Returns its id.
 
-**`floatViewsOfTab`** · `src/frontend/components/ui/snap-view/openViews.ts:270-273` · function · ×2 files · ×2 uses
+**`floatViewsOfTab`** · `src/frontend/components/ui/snap-view/openViews.ts:273-276` · function · ×2 files · ×2 uses
 
 ```ts
 export function floatViewsOfTab(tabId: string)
@@ -1591,13 +1591,13 @@ export const isSidebarBeside
 
 The left sidebar lies open beside the center. A right panel dragged over the center then meets it, and both look like one card.
 
-**`isSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:92-94` · function · ×2 files · ×2 uses
+**`isSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:91-93` · function · ×2 files · ×2 uses
 
 ```ts
 export function isSidebarTool(view: OpenView): boolean
 ```
 
-**`leaveMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:192-201` · function · ×2 files · ×4 uses
+**`leaveMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:191-200` · function · ×2 files · ×5 uses
 
 ```ts
 export function leaveMode(): boolean
@@ -1621,7 +1621,7 @@ export function neighbourKey(list: PickerKeyContext, key: string): string | unde
 
 The row after `key`, for the last one the row before it: where the highlight goes once `key`'s row is removed.
 
-**`ownedViewId`** · `src/frontend/components/ui/snap-view/openViews.ts:135-137` · function · ×2 files · ×2 uses
+**`ownedViewId`** · `src/frontend/components/ui/snap-view/openViews.ts:138-140` · function · ×2 files · ×2 uses
 
 ```ts
 export function ownedViewId(kind: string, owner: string): string
@@ -1629,7 +1629,7 @@ export function ownedViewId(kind: string, owner: string): string
 
 Id of the view of `kind` that tab `owner` renders itself, open or not.
 
-**`returnView`** · `src/frontend/components/ui/snap-view/openViews.ts:259-261` · function · ×2 files · ×3 uses
+**`returnView`** · `src/frontend/components/ui/snap-view/openViews.ts:262-264` · function · ×2 files · ×3 uses
 
 ```ts
 export function returnView(id: string)
@@ -1661,15 +1661,15 @@ export const textStartPx
 
 Where a row's text starts after `slots` mark-wide slots (its mark, a chevron).
 
-**`toggleMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:224-230` · function · ×2 files · ×2 uses
+**`toggleMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:223-233` · function · ×2 files · ×2 uses
 
 ```ts
 export function toggleMode(tool: SnapViewKind, { repo = null, isOfRepo = false }: { repo?: string | null; isOfRepo?: boolean } = {})
 ```
 
-Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes.
+Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes, or with `isOfRepo` shows another `repo` first. Without a `repo` it opens only when it has something for the session in front.
 
-**`uncoverTab`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:210` · constant · ×2 files · ×3 uses
+**`uncoverTab`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:209` · constant · ×2 files · ×3 uses
 
 ```ts
 export const uncoverTab
@@ -1701,14 +1701,6 @@ export function useInlineRename()
 ```
 
 Renames one row at a time: `renameOf` gives the row with a unique `key` its `rename`, `start` begins with the row of that key.
-
-**`useModeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:82-85` · function · ×2 files · ×2 uses
-
-```ts
-export function useModeRepo(kind: string): string | null
-```
-
-The checkout the mode `kind` was opened for in the tab in front, null when it follows the session.
 
 **`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:62-82` · function · ×2 files · ×2 uses
 
@@ -1966,7 +1958,7 @@ export const PREVIEW_PAGE
 
 The rendered Markdown's page.
 
-**`PUT_AWAY`** · `src/frontend/components/ui/snap-view/openViews.ts:40` · constant · ×1 files · ×1 uses
+**`PUT_AWAY`** · `src/frontend/components/ui/snap-view/openViews.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PUT_AWAY
@@ -2065,7 +2057,7 @@ export function SnapControls({ id }: { id: string })
 
 Where a frame's bar shows the controls of view `id`.
 
-**`SnapParams`** · `src/frontend/components/ui/snap-view/openViews.ts:10-15` · interface · ×1 files · ×2 uses
+**`SnapParams`** · `src/frontend/components/ui/snap-view/openViews.ts:10-17` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface SnapParams
@@ -2210,7 +2202,7 @@ export function centerCardClass({ isOver, isLaidOver, isOpen }: { isOver: boolea
 
 Place of a card that is or was over the center, and what it does to the surface beneath.
 
-**`closePagesOverCompanion`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:179-189` · function · ×1 files · ×1 uses
+**`closePagesOverCompanion`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:178-188` · function · ×1 files · ×1 uses
 
 ```ts
 export function closePagesOverCompanion(): boolean
@@ -2218,7 +2210,7 @@ export function closePagesOverCompanion(): boolean
 
 Close what was opened from the mode over its companion. Tells whether there was anything.
 
-**`closeViewsOfTab`** · `src/frontend/components/ui/snap-view/openViews.ts:276-279` · function · ×1 files · ×1 uses
+**`closeViewsOfTab`** · `src/frontend/components/ui/snap-view/openViews.ts:279-282` · function · ×1 files · ×1 uses
 
 ```ts
 export function closeViewsOfTab(tabId: string)
@@ -2234,7 +2226,7 @@ export function continueListOrBreakLine(view: EditorView): boolean
 
 Starts the next item in a list, else a new line.
 
-**`dockInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:131-136` · function · ×1 files · ×1 uses
+**`dockInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:130-135` · function · ×1 files · ×1 uses
 
 ```ts
 export function dockInSidebar(id: string)
@@ -2242,7 +2234,7 @@ export function dockInSidebar(id: string)
 
 Show the open view in the left sidebar. A tool there closes; any other view is covered by a tool and floats again for another view.
 
-**`dockView`** · `src/frontend/components/ui/snap-view/openViews.ts:162-168` · function · ×1 files · ×1 uses
+**`dockView`** · `src/frontend/components/ui/snap-view/openViews.ts:165-171` · function · ×1 files · ×1 uses
 
 ```ts
 export function dockView(id: string, dock: string, { isCovering = false } = {})
@@ -2250,7 +2242,7 @@ export function dockView(id: string, dock: string, { isCovering = false } = {})
 
 Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before it floats again or, with `isCovering`, returns once this one leaves.
 
-**`findView`** · `src/frontend/components/ui/snap-view/openViews.ts:112-114` · function · ×1 files · ×1 uses
+**`findView`** · `src/frontend/components/ui/snap-view/openViews.ts:114-116` · function · ×1 files · ×1 uses
 
 ```ts
 export function findView(kind: string, { path, projectSlug }: SnapParams): OpenView | undefined
@@ -2258,7 +2250,7 @@ export function findView(kind: string, { path, projectSlug }: SnapParams): OpenV
 
 The open view of `kind` that shows `params`.
 
-**`floatView`** · `src/frontend/components/ui/snap-view/openViews.ts:156-159` · function · ×1 files · ×2 uses
+**`floatView`** · `src/frontend/components/ui/snap-view/openViews.ts:159-162` · function · ×1 files · ×2 uses
 
 ```ts
 export function floatView(id: string, rect?: SnapRect): string
@@ -2274,7 +2266,7 @@ export function isContentInSight({ kind }: SnapViewKind): boolean
 
 Whether a view of `kind` can be seen beside the tab in front.
 
-**`isCoveredInSidebar`** · `src/frontend/components/ui/snap-view/openViews.ts:55-57` · function · ×1 files · ×2 uses
+**`isCoveredInSidebar`** · `src/frontend/components/ui/snap-view/openViews.ts:57-59` · function · ×1 files · ×2 uses
 
 ```ts
 export function isCoveredInSidebar(view: OpenView): boolean
@@ -2298,7 +2290,7 @@ export function isInWindow(target: EventTarget | null): boolean
 
 Whether `target` lies in a floating window, whose Escape is its own.
 
-**`isModeOpen`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:176` · constant · ×1 files · ×1 uses
+**`isModeOpen`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:175` · constant · ×1 files · ×1 uses
 
 ```ts
 export const isModeOpen
@@ -2320,23 +2312,23 @@ export function mathRanges(state: EditorState): MathRange[]
 
 The formulas outside of code, in document order.
 
-**`modeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:73-76` · function · ×1 files · ×1 uses
+**`modeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:76` · constant · ×1 files · ×2 uses
 
 ```ts
-export function modeRepo(kind: string): string | null
+export const modeRepo
 ```
 
 `useModeRepo` outside of rendering.
 
-**`openView`** · `src/frontend/components/ui/snap-view/openViews.ts:123-132` · function · ×1 files · ×1 uses
+**`openView`** · `src/frontend/components/ui/snap-view/openViews.ts:125-135` · function · ×1 files · ×1 uses
 
 ```ts
 export function openView(kind: string, params: SnapParams, rect?: SnapRect): string
 ```
 
-Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. Returns its id.
+Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. An open one takes over the `repo` given. Returns its id.
 
-**`relocateViewProject`** · `src/frontend/components/ui/snap-view/openViews.ts:282-288` · function · ×1 files · ×1 uses
+**`relocateViewProject`** · `src/frontend/components/ui/snap-view/openViews.ts:285-291` · function · ×1 files · ×1 uses
 
 ```ts
 export function relocateViewProject(oldSlug: string, newSlug: string)
@@ -2344,7 +2336,7 @@ export function relocateViewProject(oldSlug: string, newSlug: string)
 
 Point the views of project `oldSlug` at `newSlug`, also where the slug is part of the path.
 
-**`returnClosedView`** · `src/frontend/components/ui/snap-view/openViews.ts:264-267` · function · ×1 files · ×2 uses
+**`returnClosedView`** · `src/frontend/components/ui/snap-view/openViews.ts:267-270` · function · ×1 files · ×2 uses
 
 ```ts
 export function returnClosedView(owner: string)
@@ -2352,7 +2344,7 @@ export function returnClosedView(owner: string)
 
 Give tab `owner` its own view back when that was closed; one still in a window or panel stays there.
 
-**`showOwnBeside`** · `src/frontend/components/ui/snap-view/openViews.ts:190-197` · function · ×1 files · ×1 uses
+**`showOwnBeside`** · `src/frontend/components/ui/snap-view/openViews.ts:193-200` · function · ×1 files · ×1 uses
 
 ```ts
 export function showOwnBeside(kind: string, params: SnapParams, tabId: string)
@@ -2360,7 +2352,7 @@ export function showOwnBeside(kind: string, params: SnapParams, tabId: string)
 
 Show the view of `kind` that tab `tabId` has for itself in front in its side panel; other tabs keep theirs. An open window stays one.
 
-**`sidebarToolKinds`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:62-64` · function · ×1 files · ×1 uses
+**`sidebarToolKinds`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:64-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function sidebarToolKinds(): SnapViewKind[]
@@ -2368,7 +2360,7 @@ export function sidebarToolKinds(): SnapViewKind[]
 
 The kinds with a `sidebarTool`, in the order of their buttons.
 
-**`stepOutOfMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:213-215` · function · ×1 files · ×1 uses
+**`stepOutOfMode`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:212-214` · function · ×1 files · ×1 uses
 
 ```ts
 export function stepOutOfMode(): boolean
@@ -2431,7 +2423,7 @@ export function useFrontContent(kinds: readonly string[]): OpenView | null
 
 The view of one of `kinds` that came to the front last, one on screen before a covered one; null without any.
 
-**`useIsInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:96-98` · function · ×1 files · ×1 uses
+**`useIsInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:95-97` · function · ×1 files · ×1 uses
 
 ```ts
 export function useIsInSidebar(id: string): boolean
@@ -2444,6 +2436,14 @@ export function useLaidOver(isOver: boolean, isOpen: boolean): { isLaidOver: boo
 ```
 
 Whether a card lies over the center: until it slid off, so that the surface beneath is not laid out anew on the way. `onShut` ends it.
+
+**`useModeRepo`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:82-84` · function · ×1 files · ×1 uses
+
+```ts
+export function useModeRepo(kind: string): string | null
+```
+
+The checkout the tool `kind` in the sidebar was opened for, null when it follows the session in front.
 
 **`useOffersSidebar`** · `src/frontend/components/ui/SidebarTakeover.tsx:53-58` · function · ×1 files · ×1 uses
 
@@ -2461,7 +2461,7 @@ export function useReportCovered(id: string, isCovered: boolean)
 
 Reports from a side panel whether something covers the view `id` docked in it.
 
-**`useShownModeKind`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:88-90` · function · ×1 files · ×1 uses
+**`useShownModeKind`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:87-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function useShownModeKind(): string | null
@@ -2469,7 +2469,7 @@ export function useShownModeKind(): string | null
 
 The mode in the sidebar, null without one.
 
-**`viewTabItem`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:50-54` · function · ×1 files · ×1 uses
+**`viewTabItem`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:52-56` · function · ×1 files · ×1 uses
 
 ```ts
 export function viewTabItem(definition: SnapViewKind, params: SnapParams): WorkspaceItem | null
@@ -2477,7 +2477,7 @@ export function viewTabItem(definition: SnapViewKind, params: SnapParams): Works
 
 What a tab shows for the view, null for one only its own tab renders.
 
-**`watchOpenViews`** · `src/frontend/components/ui/snap-view/openViews.ts:306-324` · function · ×1 files · ×1 uses
+**`watchOpenViews`** · `src/frontend/components/ui/snap-view/openViews.ts:309-327` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchOpenViews({ projectOf, showsFile }: { projectOf: (path: string, current: string | null) => string | null; showsFile: (view: OpenView) => boolean }): () => void

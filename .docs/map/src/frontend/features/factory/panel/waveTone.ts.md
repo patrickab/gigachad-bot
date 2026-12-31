@@ -15,17 +15,18 @@ The tone of a wave's dot, and whether the wave has ended.
 
 - [`src/frontend/features/factory/states.ts`](../states.ts.md)
 - [`src/frontend/features/pi/session-page/Orchestrators.tsx`](../../pi/session-page/Orchestrators.tsx.md)
+- [`src/frontend/features/pi/session-page/SessionLog.tsx`](../../pi/session-page/SessionLog.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isWaveFinal`](#interface-isWaveFinal) | constant | ×5 | ×7 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
+| [`isWaveFinal`](#interface-isWaveFinal) | constant | ×6 | ×8 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
 | [`waveTone`](#interface-waveTone) | function | ×4 | ×3 |  | `src/frontend/features/factory/panel/waveTone.ts:7-12` |
 
 <a id="interface-isWaveFinal"></a>
 
-**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×5 files · ×7 uses
+**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×6 files · ×8 uses
 
 ```ts
 export const isWaveFinal

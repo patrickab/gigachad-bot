@@ -14,7 +14,7 @@ export function BrainstormWithPage({ brainstormRef, origin }: { brainstormRef: B
   return <>
     <div ref={scrollerRef} data-testid="overview">
       <FactoryBrainstorm repo={brainstormRef.repo} brainstorm={brainstorm} scrollerRef={scrollerRef} onOpenItem={setTarget} selectedId={target?.documentId ?? null}
-        revealDecisionId={decisionId} onRevealed={() => setDecisionId(null)} shownOwnerIds={null} isShown />
+        revealDecisionId={decisionId} onRevealed={() => setDecisionId(null)} shownOwnerIds={null} onShowAll={() => {}} isShown />
     </div>
     {target && <div data-testid="page">
       <FactoryItemPage key={target.documentId} brainstormRef={brainstormRef} origin={origin} itemId={target.documentId} tab={target.tab} onSelectTab={(tab) => setTarget({ ...target, tab })}

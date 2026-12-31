@@ -12,11 +12,11 @@ const NO_RECT = { x: 0, y: 0, width: 0, height: 0 }
 function ViewInTab({ kind, item }: { kind: SnapViewKind; item: WorkspaceItem }) {
   const { tab, setWorkspaceItem, dropItem } = useTab()
   const id = tabViewId(tab.id)
-  const params = { path: item.path, projectSlug: item.projectSlug, title: item.viewTitle }
+  const params = { path: item.path, projectSlug: item.projectSlug, title: item.viewTitle, repo: item.viewRepo }
   const name = kind.useTitle(params)
   const navigate = useEffectEvent((change: Partial<typeof params>) => {
     const next = { ...params, ...change }
-    setWorkspaceItem({ ...item, path: next.path, projectSlug: next.projectSlug, viewTitle: next.title })
+    setWorkspaceItem({ ...item, path: next.path, projectSlug: next.projectSlug, viewTitle: next.title, viewRepo: next.repo })
   })
   const close = useEffectEvent(() => dropItem())
   useEffect(() => holdTabView(id, { navigate: (change) => navigate(change), close: () => close() }), [id])

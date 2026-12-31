@@ -37,6 +37,8 @@ export interface SidebarTool {
   keepsInbox?: boolean
   /** What opens beside the tab together with the mode and stays when Escape closes the mode's other pages; null for nothing now. */
   companion?: () => SnapViewKind | null
+  /** False when it has nothing for the session in front: it then opens for a project only. Absent for always. */
+  isOfferedToSession?: () => boolean
 }
 
 const kinds = new Map<string, SnapViewKind>()
@@ -50,7 +52,7 @@ export function defineSnapView(definition: SnapViewKind): SnapViewKind {
 export function viewTabItem(definition: SnapViewKind, params: SnapParams): WorkspaceItem | null {
   if (definition.tabItem) return definition.tabItem(params)
   if (!definition.render) return null
-  return { kind: "view", view: definition.kind, path: params.path, projectSlug: params.projectSlug, viewTitle: params.title, isFileView: definition.showsFile !== false }
+  return { kind: "view", view: definition.kind, path: params.path, projectSlug: params.projectSlug, viewTitle: params.title, viewRepo: params.repo, isFileView: definition.showsFile !== false }
 }
 
 /** The definition of an open view, undefined for one stored by a version that had another kind. */

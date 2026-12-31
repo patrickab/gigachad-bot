@@ -41,6 +41,7 @@ Facts:
 - [`src/frontend/features/factory/panel/brainstormDocument.ts`](../../factory/panel/brainstormDocument.ts.md)
 - [`src/frontend/features/factory/panel/brainstormOverview.ts`](../../factory/panel/brainstormOverview.ts.md)
 - [`src/frontend/features/factory/panel/usePlanPages.ts`](../../factory/panel/usePlanPages.ts.md)
+- [`src/frontend/features/factory/panel/waveTone.ts`](../../factory/panel/waveTone.ts.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../PiTopBar.tsx.md)
 - [`src/frontend/features/pi/factory/factoryPaths.ts`](../factory/factoryPaths.ts.md)
 - [`src/frontend/features/pi/factory/snapFactoryView.tsx`](../factory/snapFactoryView.tsx.md)
@@ -70,11 +71,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionLog`](#interface-SessionLog) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/SessionLog.tsx:46-111` |
+| [`SessionLog`](#interface-SessionLog) | function | ×0 | ×0 |  | `src/frontend/features/pi/session-page/SessionLog.tsx:48-117` |
 
 <a id="interface-SessionLog"></a>
 
-**`SessionLog`** · `src/frontend/features/pi/session-page/SessionLog.tsx:46-111` · function · ×0 files · ×0 uses
+**`SessionLog`** · `src/frontend/features/pi/session-page/SessionLog.tsx:48-117` · function · ×0 files · ×0 uses
 
 ```tsx
 export function SessionLog({ threadId, isShown }: { threadId: string; isShown: boolean })

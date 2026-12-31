@@ -52,7 +52,7 @@ State:
 | --- | --- | --- | --- | --- | --- |
 | [`showContent`](#interface-showContent) | function | ×10 | ×12 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without… | `src/frontend/components/ui/snap-view/content.ts:17-19` |
 | [`useIsContentShown`](#interface-useIsContentShown) | function | ×8 | ×8 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. | `src/frontend/components/ui/snap-view/content.ts:63-72` |
-| [`frontTab`](#interface-frontTab) | constant | ×5 | ×8 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
+| [`frontTab`](#interface-frontTab) | constant | ×6 | ×9 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
 | [`useShownContent`](#interface-useShownContent) | function | ×4 | ×4 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:29-32` |
 | [`stepOutOfTab`](#interface-stepOutOfTab) | constant | ×3 | ×4 | One step out of what the tab in front shows, null when it shows its chat alone. Escape takes it once no mode is open. | `src/frontend/components/ui/snap-view/content.ts:14` |
 | [`isContentInSight`](#interface-isContentInSight) | function | ×1 | ×1 | Whether a view of `kind` can be seen beside the tab in front. | `src/frontend/components/ui/snap-view/content.ts:57-60` |
@@ -82,7 +82,7 @@ Whether the view `id` can be seen: false beside a tab that is not in front or be
 
 <a id="interface-frontTab"></a>
 
-**`frontTab`** · `src/frontend/components/ui/snap-view/content.ts:11` · constant · ×5 files · ×8 uses
+**`frontTab`** · `src/frontend/components/ui/snap-view/content.ts:11` · constant · ×6 files · ×9 uses
 
 ```ts
 export const frontTab

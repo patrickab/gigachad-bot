@@ -9,6 +9,8 @@ import { useOpenFile } from "@/features/editor/FilePanel"
 import { createStore } from "@/lib/store"
 
 export interface FrontThread {
+  /** The tab it shows in. */
+  tabId: string | null
   /** Null for a chat that was not started yet. */
   threadId: string | null
   /** The folder the thread works in. */
@@ -24,7 +26,7 @@ export interface FrontThread {
 export const frontThread = createStore<FrontThread | null>(null)
 
 /** Publishes its thread while the tab around it is active. Render inside the tab's file panel; `insert` must be stable. */
-export function PublishFrontThread({ threadId, repo, isFactorySession, insert }: Omit<FrontThread, "openFile">): null {
+export function PublishFrontThread({ threadId, repo, isFactorySession, insert }: Omit<FrontThread, "openFile" | "tabId">): null {
   const isActive = useTabActive()
   const tabId = useTabId()
   const showTab = useContext(ShowTabContext)
@@ -34,8 +36,8 @@ export function PublishFrontThread({ threadId, repo, isFactorySession, insert }:
     openBeside(path, line)
   }, [tabId, showTab, openBeside])
   useEffect(() => {
-    if (isActive) frontThread.set({ threadId, repo, isFactorySession, insert, openFile })
-  }, [isActive, threadId, repo, isFactorySession, insert, openFile])
+    if (isActive) frontThread.set({ tabId, threadId, repo, isFactorySession, insert, openFile })
+  }, [isActive, tabId, threadId, repo, isFactorySession, insert, openFile])
   // Its tab is gone or shows another thread: nothing may write into it any more
   useEffect(() => () => {
     if (frontThread.get()?.insert === insert) frontThread.set(null)

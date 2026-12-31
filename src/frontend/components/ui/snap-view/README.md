@@ -26,7 +26,7 @@ openSnapView(plotView, { path, projectSlug })
 
 ## A tool of the sidebar
 
-`sidebarTool: { order, scope, altKey, windowSize }` makes a kind a **mode** (`sidebarTools.ts`): its list in the left sidebar with everything opened from it. `keepsInbox` leaves the inbox of sessions above that list. `companion` names a view that opens with the mode and outlasts the first Escape, which closes the other pages; each tab has its own.
+`sidebarTool: { order, scope, altKey, windowSize }` makes a kind a **mode** (`sidebarTools.ts`): its list in the left sidebar with everything opened from it. `keepsInbox` leaves the inbox of sessions above that list. `companion` names a view that opens with the mode and outlasts the first Escape, which closes the other pages; each tab has its own. `isOfferedToSession` answers false when the tool has nothing for the session in front: `toggleMode`, and so its Alt key, then opens it only for a project, while `enterMode` and `openSidebarTool` do not ask.
 
 | Region | Holds | Opened with |
 |---|---|---|
@@ -37,7 +37,7 @@ openSnapView(plotView, { path, projectSlug })
 - `scope` decides where its button is: `app` in the sidebar's head (memory, zettelkasten), `project` in the project's strip (factory, findings), `settings` in the settings menu (scheduled tasks)
 - One way out: `leaveMode` closes the list and all views opened from it (`OpenView.mode`) and puts the sidebar back. A view taken out as a window stays
 - Each tab has its own mode; the sidebar follows the tab in front
-- A project's mode shows that project (`useModeRepo`), or the session in front while it belongs to it
+- A project's mode shows that project (`repo` of its view), or the session in front while it belongs to it. The view keeps its `repo` as a window and in a tab
 - `ModeKeys` is the keyboard: Alt+`altKey` toggles, arrows walk the list, Escape closes the stage, then the mode, then what the tab shows (`stepOutOfTab`: a workbench goes back to its chat, then closes). Its Escape is heard last, after menus, windows and a running turn
 
 - Its button opens it in the sidebar, is lit while the tool is open anywhere, and closes it. The head itself never changes

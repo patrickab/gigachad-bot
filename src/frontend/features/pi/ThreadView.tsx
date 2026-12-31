@@ -18,6 +18,7 @@ import { useConversationRecording, useSendWatch, type SendWatch } from "@/featur
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { enterFromOverview } from "./factory/snapFactoryView"
 import { leaveOverview } from "./session-page/shownOverviews"
+import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { useOverviewOnEntry } from "./session-page/useOverviewOnEntry"
 import { piDraftKey } from "./composerInput"
 import { forkOf, ThreadAsk } from "./ThreadAsk"
@@ -315,9 +316,10 @@ export function ThreadView({
     if (wasRunning.current && !isRunning) markActivity()
     wasRunning.current = isRunning
   }, [isRunning, markActivity])
+  const composerRef = useRef<ChatInputHandle>(null)
   const isOverview = useOverviewOnEntry(threadId, search?.header !== undefined)
   const briefingRef = useMemo(() => brainstormRef ?? { repo: cwd, store: cwd }, [brainstormRef, cwd])
-  const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit)
+  const dock = useComposerDock(layout === "tab" && isEmpty && !firstSubmit && !isOverview)
   const { mountColumn } = dock
 
   const showError = useCallback((reason: unknown) => setNotice({ id: String(Date.now()), text: describeError(reason), tone: "error" }), [])
@@ -532,7 +534,7 @@ export function ThreadView({
               interactive
             />
           </div>
-          {isOverview && <LazySessionOverview threadId={threadId} brainstormRef={briefingRef} column={column} paddingBottom={dock.paddingBottom} />}
+          {isOverview && <LazySessionOverview threadId={threadId} brainstormRef={briefingRef} column={column} paddingBottom={dock.paddingBottom} focusComposer={() => composerRef.current?.focus()} />}
         </div>
         {column && (
           <Passages
@@ -548,6 +550,7 @@ export function ThreadView({
         )}
         <ComposerDock dock={dock}>
           <PiComposer
+            inputRef={composerRef}
             sessionKey={threadId}
             files={files ?? { cwd }}
             running={isRunning}

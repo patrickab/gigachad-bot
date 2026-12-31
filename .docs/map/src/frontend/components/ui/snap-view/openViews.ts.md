@@ -58,43 +58,43 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`openViews`](#interface-openViews) | constant | ×12 | ×35 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:52` |
-| [`OpenView`](#interface-OpenView) | interface | ×11 | ×21 |  | `src/frontend/components/ui/snap-view/openViews.ts:17-35` |
+| [`openViews`](#interface-openViews) | constant | ×12 | ×36 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:54` |
+| [`OpenView`](#interface-OpenView) | interface | ×11 | ×22 |  | `src/frontend/components/ui/snap-view/openViews.ts:19-37` |
 | [`SnapRect`](#interface-SnapRect) | interface | ×8 | ×28 |  | `src/frontend/components/ui/snap-view/openViews.ts:7` |
-| [`closeView`](#interface-closeView) | function | ×8 | ×13 | Close the view wherever it shows; one that its tab renders is only put away. | `src/frontend/components/ui/snap-view/openViews.ts:252-256` |
-| [`navigateView`](#interface-navigateView) | function | ×8 | ×12 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:240-244` |
-| [`SIDEBAR_DOCK`](#interface-SIDEBAR_DOCK) | constant | ×5 | ×13 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:38` |
-| [`placeView`](#interface-placeView) | function | ×4 | ×6 | Put the window on top, optionally at a new place. | `src/frontend/components/ui/snap-view/openViews.ts:220-223` |
-| [`SnapParams`](#interface-SnapParams) | interface | ×3 | ×8 | What a view shows; one kind shows the same `path` of the same project only once. | `src/frontend/components/ui/snap-view/openViews.ts:10-15` |
-| [`dockView`](#interface-dockView) | function | ×3 | ×4 | Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before… | `src/frontend/components/ui/snap-view/openViews.ts:162-168` |
-| [`floatView`](#interface-floatView) | function | ×3 | ×8 | Show the open view as a window on top, at `rect` or its last place. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:156-159` |
-| [`openView`](#interface-openView) | function | ×3 | ×4 | Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:123-132` |
-| [`floatOwnView`](#interface-floatOwnView) | function | ×2 | ×2 | Show the view that tab `owner` renders itself as a window on top. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:140-146` |
-| [`floatViewsOfTab`](#interface-floatViewsOfTab) | function | ×2 | ×2 | For a tab that goes without the user closing it: the views docked in it become windows, its own one goes with it. | `src/frontend/components/ui/snap-view/openViews.ts:270-273` |
-| [`leavingStages`](#interface-leavingStages) | constant | ×2 | ×2 | Stages that were closed and still slide away, whose content stays until then. | `src/frontend/components/ui/snap-view/openViews.ts:66` |
-| [`ownedViewId`](#interface-ownedViewId) | function | ×2 | ×2 | Id of the view of `kind` that tab `owner` renders itself, open or not. | `src/frontend/components/ui/snap-view/openViews.ts:135-137` |
-| [`returnView`](#interface-returnView) | function | ×2 | ×3 | Give the view back to the tab that owns it, which shows it in full again. | `src/frontend/components/ui/snap-view/openViews.ts:259-261` |
-| [`showOwnBeside`](#interface-showOwnBeside) | function | ×2 | ×2 | Show the view of `kind` that tab `tabId` has for itself in front in its side panel; other tabs keep theirs. An open… | `src/frontend/components/ui/snap-view/openViews.ts:190-197` |
-| [`tabViewId`](#interface-tabViewId) | function | ×2 | ×2 | Id of the view that fills tab `tabId`. | `src/frontend/components/ui/snap-view/openViews.ts:229-231` |
-| [`MIN_VIEW_SIZE`](#interface-MIN_VIEW_SIZE) | constant | ×1 | ×2 |  | `src/frontend/components/ui/snap-view/openViews.ts:44` |
-| [`PUT_AWAY`](#interface-PUT_AWAY) | constant | ×1 | ×1 | `dockedIn` of a view that shows nowhere but keeps e.g. unsaved text: a closed one that its tab renders, or one a tool… | `src/frontend/components/ui/snap-view/openViews.ts:40` |
-| [`closeModeViews`](#interface-closeModeViews) | function | ×1 | ×1 | Close what was opened from the mode `kind` in tab `tabId`, in one step. | `src/frontend/components/ui/snap-view/openViews.ts:215-217` |
-| [`closeViewsOfTab`](#interface-closeViewsOfTab) | function | ×1 | ×1 | For a tab the user closes: closes the views docked in it and its own one. | `src/frontend/components/ui/snap-view/openViews.ts:276-279` |
-| [`endLeavingStage`](#interface-endLeavingStage) | function | ×1 | ×1 | Forget the closed stage of tab `tabId`, which slid away. | `src/frontend/components/ui/snap-view/openViews.ts:71-73` |
-| [`findView`](#interface-findView) | function | ×1 | ×1 | The open view of `kind` that shows `params`. | `src/frontend/components/ui/snap-view/openViews.ts:112-114` |
-| [`floatingRect`](#interface-floatingRect) | function | ×1 | ×1 | Where the window of the view `id` opens: its last place, or a new one for a view that is not open. | `src/frontend/components/ui/snap-view/openViews.ts:117-120` |
-| [`holdLeavingStages`](#interface-holdLeavingStages) | function | ×1 | ×1 | Keep closed stages of tab `tabId` until `endLeavingStage`, for as long as the returned function did not run. | `src/frontend/components/ui/snap-view/openViews.ts:76-82` |
-| [`holdTabView`](#interface-holdTabView) | function | ×1 | ×1 | Let `navigateView` and `closeView` reach the view that fills a tab until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:234-237` |
-| [`isCoveredInSidebar`](#interface-isCoveredInSidebar) | function | ×1 | ×2 | Whether a tool took the view's place in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:55-57` |
-| [`relocateViewProject`](#interface-relocateViewProject) | function | ×1 | ×1 | Point the views of project `oldSlug` at `newSlug`, also where the slug is part of the path. | `src/frontend/components/ui/snap-view/openViews.ts:282-288` |
-| [`returnClosedView`](#interface-returnClosedView) | function | ×1 | ×2 | Give tab `owner` its own view back when that was closed; one still in a window or panel stays there. | `src/frontend/components/ui/snap-view/openViews.ts:264-267` |
-| [`showBeside`](#interface-showBeside) | function | ×1 | ×2 | Show a view of `kind` in front in the side panel of tab `tabId`, or as a window for null. Returns its id. An open… | `src/frontend/components/ui/snap-view/openViews.ts:174-187` |
-| [`showOnStage`](#interface-showOnStage) | function | ×1 | ×1 | Fill the middle of tab `tabId` with a view of `kind`, in place of the one there before. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:205-212` |
-| [`watchOpenViews`](#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:306-324` |
+| [`closeView`](#interface-closeView) | function | ×8 | ×13 | Close the view wherever it shows; one that its tab renders is only put away. | `src/frontend/components/ui/snap-view/openViews.ts:255-259` |
+| [`navigateView`](#interface-navigateView) | function | ×8 | ×13 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:243-247` |
+| [`SIDEBAR_DOCK`](#interface-SIDEBAR_DOCK) | constant | ×5 | ×14 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:40` |
+| [`placeView`](#interface-placeView) | function | ×4 | ×7 | Put the window on top, optionally at a new place. | `src/frontend/components/ui/snap-view/openViews.ts:223-226` |
+| [`SnapParams`](#interface-SnapParams) | interface | ×3 | ×8 | What a view shows; one kind shows the same `path` of the same project only once. | `src/frontend/components/ui/snap-view/openViews.ts:10-17` |
+| [`dockView`](#interface-dockView) | function | ×3 | ×4 | Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before… | `src/frontend/components/ui/snap-view/openViews.ts:165-171` |
+| [`floatView`](#interface-floatView) | function | ×3 | ×8 | Show the open view as a window on top, at `rect` or its last place. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:159-162` |
+| [`openView`](#interface-openView) | function | ×3 | ×4 | Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. An open one takes over the… | `src/frontend/components/ui/snap-view/openViews.ts:125-135` |
+| [`floatOwnView`](#interface-floatOwnView) | function | ×2 | ×2 | Show the view that tab `owner` renders itself as a window on top. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:143-149` |
+| [`floatViewsOfTab`](#interface-floatViewsOfTab) | function | ×2 | ×2 | For a tab that goes without the user closing it: the views docked in it become windows, its own one goes with it. | `src/frontend/components/ui/snap-view/openViews.ts:273-276` |
+| [`leavingStages`](#interface-leavingStages) | constant | ×2 | ×2 | Stages that were closed and still slide away, whose content stays until then. | `src/frontend/components/ui/snap-view/openViews.ts:68` |
+| [`ownedViewId`](#interface-ownedViewId) | function | ×2 | ×2 | Id of the view of `kind` that tab `owner` renders itself, open or not. | `src/frontend/components/ui/snap-view/openViews.ts:138-140` |
+| [`returnView`](#interface-returnView) | function | ×2 | ×3 | Give the view back to the tab that owns it, which shows it in full again. | `src/frontend/components/ui/snap-view/openViews.ts:262-264` |
+| [`showOwnBeside`](#interface-showOwnBeside) | function | ×2 | ×2 | Show the view of `kind` that tab `tabId` has for itself in front in its side panel; other tabs keep theirs. An open… | `src/frontend/components/ui/snap-view/openViews.ts:193-200` |
+| [`tabViewId`](#interface-tabViewId) | function | ×2 | ×2 | Id of the view that fills tab `tabId`. | `src/frontend/components/ui/snap-view/openViews.ts:232-234` |
+| [`MIN_VIEW_SIZE`](#interface-MIN_VIEW_SIZE) | constant | ×1 | ×2 |  | `src/frontend/components/ui/snap-view/openViews.ts:46` |
+| [`PUT_AWAY`](#interface-PUT_AWAY) | constant | ×1 | ×1 | `dockedIn` of a view that shows nowhere but keeps e.g. unsaved text: a closed one that its tab renders, or one a tool… | `src/frontend/components/ui/snap-view/openViews.ts:42` |
+| [`closeModeViews`](#interface-closeModeViews) | function | ×1 | ×1 | Close what was opened from the mode `kind` in tab `tabId`, in one step. | `src/frontend/components/ui/snap-view/openViews.ts:218-220` |
+| [`closeViewsOfTab`](#interface-closeViewsOfTab) | function | ×1 | ×1 | For a tab the user closes: closes the views docked in it and its own one. | `src/frontend/components/ui/snap-view/openViews.ts:279-282` |
+| [`endLeavingStage`](#interface-endLeavingStage) | function | ×1 | ×1 | Forget the closed stage of tab `tabId`, which slid away. | `src/frontend/components/ui/snap-view/openViews.ts:73-75` |
+| [`findView`](#interface-findView) | function | ×1 | ×1 | The open view of `kind` that shows `params`. | `src/frontend/components/ui/snap-view/openViews.ts:114-116` |
+| [`floatingRect`](#interface-floatingRect) | function | ×1 | ×1 | Where the window of the view `id` opens: its last place, or a new one for a view that is not open. | `src/frontend/components/ui/snap-view/openViews.ts:119-122` |
+| [`holdLeavingStages`](#interface-holdLeavingStages) | function | ×1 | ×1 | Keep closed stages of tab `tabId` until `endLeavingStage`, for as long as the returned function did not run. | `src/frontend/components/ui/snap-view/openViews.ts:78-84` |
+| [`holdTabView`](#interface-holdTabView) | function | ×1 | ×1 | Let `navigateView` and `closeView` reach the view that fills a tab until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:237-240` |
+| [`isCoveredInSidebar`](#interface-isCoveredInSidebar) | function | ×1 | ×2 | Whether a tool took the view's place in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:57-59` |
+| [`relocateViewProject`](#interface-relocateViewProject) | function | ×1 | ×1 | Point the views of project `oldSlug` at `newSlug`, also where the slug is part of the path. | `src/frontend/components/ui/snap-view/openViews.ts:285-291` |
+| [`returnClosedView`](#interface-returnClosedView) | function | ×1 | ×2 | Give tab `owner` its own view back when that was closed; one still in a window or panel stays there. | `src/frontend/components/ui/snap-view/openViews.ts:267-270` |
+| [`showBeside`](#interface-showBeside) | function | ×1 | ×2 | Show a view of `kind` in front in the side panel of tab `tabId`, or as a window for null. Returns its id. An open… | `src/frontend/components/ui/snap-view/openViews.ts:177-190` |
+| [`showOnStage`](#interface-showOnStage) | function | ×1 | ×1 | Fill the middle of tab `tabId` with a view of `kind`, in place of the one there before. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:208-215` |
+| [`watchOpenViews`](#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:309-327` |
 
 <a id="interface-openViews"></a>
 
-**`openViews`** · `src/frontend/components/ui/snap-view/openViews.ts:52` · constant · ×12 files · ×35 uses
+**`openViews`** · `src/frontend/components/ui/snap-view/openViews.ts:54` · constant · ×12 files · ×36 uses
 
 ```ts
 export const openViews
@@ -104,7 +104,7 @@ In stacking order, the last one on top.
 
 <a id="interface-OpenView"></a>
 
-**`OpenView`** · `src/frontend/components/ui/snap-view/openViews.ts:17-35` · interface · ×11 files · ×21 uses
+**`OpenView`** · `src/frontend/components/ui/snap-view/openViews.ts:19-37` · interface · ×11 files · ×22 uses
 
 ```ts
 export interface OpenView extends SnapParams
@@ -120,7 +120,7 @@ export interface SnapRect
 
 <a id="interface-closeView"></a>
 
-**`closeView`** · `src/frontend/components/ui/snap-view/openViews.ts:252-256` · function · ×8 files · ×13 uses
+**`closeView`** · `src/frontend/components/ui/snap-view/openViews.ts:255-259` · function · ×8 files · ×13 uses
 
 ```ts
 export function closeView(id: string)
@@ -130,7 +130,7 @@ Close the view wherever it shows; one that its tab renders is only put away.
 
 <a id="interface-navigateView"></a>
 
-**`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:240-244` · function · ×8 files · ×12 uses
+**`navigateView`** · `src/frontend/components/ui/snap-view/openViews.ts:243-247` · function · ×8 files · ×13 uses
 
 ```ts
 export function navigateView(id: string, params: Partial<SnapParams>)
@@ -140,7 +140,7 @@ Point the view at something else of its kind; its content stays mounted.
 
 <a id="interface-SIDEBAR_DOCK"></a>
 
-**`SIDEBAR_DOCK`** · `src/frontend/components/ui/snap-view/openViews.ts:38` · constant · ×5 files · ×13 uses
+**`SIDEBAR_DOCK`** · `src/frontend/components/ui/snap-view/openViews.ts:40` · constant · ×5 files · ×14 uses
 
 ```ts
 export const SIDEBAR_DOCK
@@ -150,7 +150,7 @@ export const SIDEBAR_DOCK
 
 <a id="interface-placeView"></a>
 
-**`placeView`** · `src/frontend/components/ui/snap-view/openViews.ts:220-223` · function · ×4 files · ×6 uses
+**`placeView`** · `src/frontend/components/ui/snap-view/openViews.ts:223-226` · function · ×4 files · ×7 uses
 
 ```ts
 export function placeView(id: string, rect?: SnapRect)
@@ -160,7 +160,7 @@ Put the window on top, optionally at a new place.
 
 <a id="interface-SnapParams"></a>
 
-**`SnapParams`** · `src/frontend/components/ui/snap-view/openViews.ts:10-15` · interface · ×3 files · ×8 uses
+**`SnapParams`** · `src/frontend/components/ui/snap-view/openViews.ts:10-17` · interface · ×3 files · ×8 uses
 
 ```ts
 export interface SnapParams
@@ -170,7 +170,7 @@ What a view shows; one kind shows the same `path` of the same project only once.
 
 <a id="interface-dockView"></a>
 
-**`dockView`** · `src/frontend/components/ui/snap-view/openViews.ts:162-168` · function · ×3 files · ×4 uses
+**`dockView`** · `src/frontend/components/ui/snap-view/openViews.ts:165-171` · function · ×3 files · ×4 uses
 
 ```ts
 export function dockView(id: string, dock: string, { isCovering = false } = {})
@@ -180,7 +180,7 @@ Show the open view in front in the side panel of tab `dock`, or in the left side
 
 <a id="interface-floatView"></a>
 
-**`floatView`** · `src/frontend/components/ui/snap-view/openViews.ts:156-159` · function · ×3 files · ×8 uses
+**`floatView`** · `src/frontend/components/ui/snap-view/openViews.ts:159-162` · function · ×3 files · ×8 uses
 
 ```ts
 export function floatView(id: string, rect?: SnapRect): string
@@ -190,17 +190,17 @@ Show the open view as a window on top, at `rect` or its last place. Returns its 
 
 <a id="interface-openView"></a>
 
-**`openView`** · `src/frontend/components/ui/snap-view/openViews.ts:123-132` · function · ×3 files · ×4 uses
+**`openView`** · `src/frontend/components/ui/snap-view/openViews.ts:125-135` · function · ×3 files · ×4 uses
 
 ```ts
 export function openView(kind: string, params: SnapParams, rect?: SnapRect): string
 ```
 
-Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. Returns its id.
+Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. An open one takes over the `repo` given. Returns its id.
 
 <a id="interface-floatOwnView"></a>
 
-**`floatOwnView`** · `src/frontend/components/ui/snap-view/openViews.ts:140-146` · function · ×2 files · ×2 uses
+**`floatOwnView`** · `src/frontend/components/ui/snap-view/openViews.ts:143-149` · function · ×2 files · ×2 uses
 
 ```ts
 export function floatOwnView(kind: string, owner: string, params: SnapParams, rect?: SnapRect): string
@@ -210,7 +210,7 @@ Show the view that tab `owner` renders itself as a window on top. Returns its id
 
 <a id="interface-floatViewsOfTab"></a>
 
-**`floatViewsOfTab`** · `src/frontend/components/ui/snap-view/openViews.ts:270-273` · function · ×2 files · ×2 uses
+**`floatViewsOfTab`** · `src/frontend/components/ui/snap-view/openViews.ts:273-276` · function · ×2 files · ×2 uses
 
 ```ts
 export function floatViewsOfTab(tabId: string)
@@ -220,7 +220,7 @@ For a tab that goes without the user closing it: the views docked in it become w
 
 <a id="interface-leavingStages"></a>
 
-**`leavingStages`** · `src/frontend/components/ui/snap-view/openViews.ts:66` · constant · ×2 files · ×2 uses
+**`leavingStages`** · `src/frontend/components/ui/snap-view/openViews.ts:68` · constant · ×2 files · ×2 uses
 
 ```ts
 export const leavingStages
@@ -230,7 +230,7 @@ Stages that were closed and still slide away, whose content stays until then.
 
 <a id="interface-ownedViewId"></a>
 
-**`ownedViewId`** · `src/frontend/components/ui/snap-view/openViews.ts:135-137` · function · ×2 files · ×2 uses
+**`ownedViewId`** · `src/frontend/components/ui/snap-view/openViews.ts:138-140` · function · ×2 files · ×2 uses
 
 ```ts
 export function ownedViewId(kind: string, owner: string): string
@@ -240,7 +240,7 @@ Id of the view of `kind` that tab `owner` renders itself, open or not.
 
 <a id="interface-returnView"></a>
 
-**`returnView`** · `src/frontend/components/ui/snap-view/openViews.ts:259-261` · function · ×2 files · ×3 uses
+**`returnView`** · `src/frontend/components/ui/snap-view/openViews.ts:262-264` · function · ×2 files · ×3 uses
 
 ```ts
 export function returnView(id: string)
@@ -250,7 +250,7 @@ Give the view back to the tab that owns it, which shows it in full again.
 
 <a id="interface-showOwnBeside"></a>
 
-**`showOwnBeside`** · `src/frontend/components/ui/snap-view/openViews.ts:190-197` · function · ×2 files · ×2 uses
+**`showOwnBeside`** · `src/frontend/components/ui/snap-view/openViews.ts:193-200` · function · ×2 files · ×2 uses
 
 ```ts
 export function showOwnBeside(kind: string, params: SnapParams, tabId: string)
@@ -260,7 +260,7 @@ Show the view of `kind` that tab `tabId` has for itself in front in its side pan
 
 <a id="interface-tabViewId"></a>
 
-**`tabViewId`** · `src/frontend/components/ui/snap-view/openViews.ts:229-231` · function · ×2 files · ×2 uses
+**`tabViewId`** · `src/frontend/components/ui/snap-view/openViews.ts:232-234` · function · ×2 files · ×2 uses
 
 ```ts
 export function tabViewId(tabId: string): string
@@ -270,7 +270,7 @@ Id of the view that fills tab `tabId`.
 
 <a id="interface-MIN_VIEW_SIZE"></a>
 
-**`MIN_VIEW_SIZE`** · `src/frontend/components/ui/snap-view/openViews.ts:44` · constant · ×1 files · ×2 uses
+**`MIN_VIEW_SIZE`** · `src/frontend/components/ui/snap-view/openViews.ts:46` · constant · ×1 files · ×2 uses
 
 ```ts
 export const MIN_VIEW_SIZE
@@ -278,7 +278,7 @@ export const MIN_VIEW_SIZE
 
 <a id="interface-PUT_AWAY"></a>
 
-**`PUT_AWAY`** · `src/frontend/components/ui/snap-view/openViews.ts:40` · constant · ×1 files · ×1 uses
+**`PUT_AWAY`** · `src/frontend/components/ui/snap-view/openViews.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PUT_AWAY
@@ -288,7 +288,7 @@ export const PUT_AWAY
 
 <a id="interface-closeModeViews"></a>
 
-**`closeModeViews`** · `src/frontend/components/ui/snap-view/openViews.ts:215-217` · function · ×1 files · ×1 uses
+**`closeModeViews`** · `src/frontend/components/ui/snap-view/openViews.ts:218-220` · function · ×1 files · ×1 uses
 
 ```ts
 export function closeModeViews(kind: string, tabId: string)
@@ -298,7 +298,7 @@ Close what was opened from the mode `kind` in tab `tabId`, in one step.
 
 <a id="interface-closeViewsOfTab"></a>
 
-**`closeViewsOfTab`** · `src/frontend/components/ui/snap-view/openViews.ts:276-279` · function · ×1 files · ×1 uses
+**`closeViewsOfTab`** · `src/frontend/components/ui/snap-view/openViews.ts:279-282` · function · ×1 files · ×1 uses
 
 ```ts
 export function closeViewsOfTab(tabId: string)
@@ -308,7 +308,7 @@ For a tab the user closes: closes the views docked in it and its own one.
 
 <a id="interface-endLeavingStage"></a>
 
-**`endLeavingStage`** · `src/frontend/components/ui/snap-view/openViews.ts:71-73` · function · ×1 files · ×1 uses
+**`endLeavingStage`** · `src/frontend/components/ui/snap-view/openViews.ts:73-75` · function · ×1 files · ×1 uses
 
 ```ts
 export function endLeavingStage(tabId: string)
@@ -318,7 +318,7 @@ Forget the closed stage of tab `tabId`, which slid away.
 
 <a id="interface-findView"></a>
 
-**`findView`** · `src/frontend/components/ui/snap-view/openViews.ts:112-114` · function · ×1 files · ×1 uses
+**`findView`** · `src/frontend/components/ui/snap-view/openViews.ts:114-116` · function · ×1 files · ×1 uses
 
 ```ts
 export function findView(kind: string, { path, projectSlug }: SnapParams): OpenView | undefined
@@ -328,7 +328,7 @@ The open view of `kind` that shows `params`.
 
 <a id="interface-floatingRect"></a>
 
-**`floatingRect`** · `src/frontend/components/ui/snap-view/openViews.ts:117-120` · function · ×1 files · ×1 uses
+**`floatingRect`** · `src/frontend/components/ui/snap-view/openViews.ts:119-122` · function · ×1 files · ×1 uses
 
 ```ts
 export function floatingRect(id: string | undefined): SnapRect
@@ -338,7 +338,7 @@ Where the window of the view `id` opens: its last place, or a new one for a view
 
 <a id="interface-holdLeavingStages"></a>
 
-**`holdLeavingStages`** · `src/frontend/components/ui/snap-view/openViews.ts:76-82` · function · ×1 files · ×1 uses
+**`holdLeavingStages`** · `src/frontend/components/ui/snap-view/openViews.ts:78-84` · function · ×1 files · ×1 uses
 
 ```ts
 export function holdLeavingStages(tabId: string): () => void
@@ -348,7 +348,7 @@ Keep closed stages of tab `tabId` until `endLeavingStage`, for as long as the re
 
 <a id="interface-holdTabView"></a>
 
-**`holdTabView`** · `src/frontend/components/ui/snap-view/openViews.ts:234-237` · function · ×1 files · ×1 uses
+**`holdTabView`** · `src/frontend/components/ui/snap-view/openViews.ts:237-240` · function · ×1 files · ×1 uses
 
 ```ts
 export function holdTabView(id: string, actions: TabViewActions): () => void
@@ -358,7 +358,7 @@ Let `navigateView` and `closeView` reach the view that fills a tab until the ret
 
 <a id="interface-isCoveredInSidebar"></a>
 
-**`isCoveredInSidebar`** · `src/frontend/components/ui/snap-view/openViews.ts:55-57` · function · ×1 files · ×2 uses
+**`isCoveredInSidebar`** · `src/frontend/components/ui/snap-view/openViews.ts:57-59` · function · ×1 files · ×2 uses
 
 ```ts
 export function isCoveredInSidebar(view: OpenView): boolean
@@ -368,7 +368,7 @@ Whether a tool took the view's place in the left sidebar.
 
 <a id="interface-relocateViewProject"></a>
 
-**`relocateViewProject`** · `src/frontend/components/ui/snap-view/openViews.ts:282-288` · function · ×1 files · ×1 uses
+**`relocateViewProject`** · `src/frontend/components/ui/snap-view/openViews.ts:285-291` · function · ×1 files · ×1 uses
 
 ```ts
 export function relocateViewProject(oldSlug: string, newSlug: string)
@@ -378,7 +378,7 @@ Point the views of project `oldSlug` at `newSlug`, also where the slug is part o
 
 <a id="interface-returnClosedView"></a>
 
-**`returnClosedView`** · `src/frontend/components/ui/snap-view/openViews.ts:264-267` · function · ×1 files · ×2 uses
+**`returnClosedView`** · `src/frontend/components/ui/snap-view/openViews.ts:267-270` · function · ×1 files · ×2 uses
 
 ```ts
 export function returnClosedView(owner: string)
@@ -388,7 +388,7 @@ Give tab `owner` its own view back when that was closed; one still in a window o
 
 <a id="interface-showBeside"></a>
 
-**`showBeside`** · `src/frontend/components/ui/snap-view/openViews.ts:174-187` · function · ×1 files · ×2 uses
+**`showBeside`** · `src/frontend/components/ui/snap-view/openViews.ts:177-190` · function · ×1 files · ×2 uses
 
 ```ts
 export function showBeside(kind: string, params: SnapParams, tabId: string | null): string
@@ -399,7 +399,7 @@ An open window stays one; a newly opened view replaces the last preview of its k
 
 <a id="interface-showOnStage"></a>
 
-**`showOnStage`** · `src/frontend/components/ui/snap-view/openViews.ts:205-212` · function · ×1 files · ×1 uses
+**`showOnStage`** · `src/frontend/components/ui/snap-view/openViews.ts:208-215` · function · ×1 files · ×1 uses
 
 ```ts
 export function showOnStage(kind: string, params: SnapParams, tabId: string): string
@@ -409,7 +409,7 @@ Fill the middle of tab `tabId` with a view of `kind`, in place of the one there 
 
 <a id="interface-watchOpenViews"></a>
 
-**`watchOpenViews`** · `src/frontend/components/ui/snap-view/openViews.ts:306-324` · function · ×1 files · ×1 uses
+**`watchOpenViews`** · `src/frontend/components/ui/snap-view/openViews.ts:309-327` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchOpenViews({ projectOf, showsFile }: { projectOf: (path: string, current: string | null) => string | null; showsFile: (view: OpenView) => boolean }): () => void

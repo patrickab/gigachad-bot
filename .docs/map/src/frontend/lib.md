@@ -146,7 +146,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×170 | ×474 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×171 | ×475 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×74 | ×98 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:26-28` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×50 | ×80 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×48 | ×66 |  | `src/frontend/lib/utils.ts:21-23` |
@@ -156,12 +156,12 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`Attachment`](lib/domain/types.ts.md#interface-Attachment) | interface | ×23 | ×109 |  | `src/frontend/lib/domain/types.ts:14-33` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | re-export | ×23 | ×39 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`interactionPainted`](lib/perf/interactions.ts.md#interface-interactionPainted) | function | ×23 | ×39 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
-| [`DEVICE_SETTINGS`](lib/settings/deviceSettings.ts.md#interface-DEVICE_SETTINGS) | constant | ×22 | ×35 |  | `src/frontend/lib/settings/deviceSettings.ts:61-104` |
 | [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | interface | ×22 | ×75 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | function | ×22 | ×34 | Run a factory action and answer its result unchecked as `T`. | `src/frontend/lib/client/api/factory.ts:16-26` |
 | [`callFactory`](lib/client/api/factory.ts.md#interface-callFactory) | re-export | ×22 | ×34 | from src/frontend/lib/client/api/factory.ts | `src/frontend/lib/client/index.ts:9` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | class | ×21 | ×29 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
 | [`ApiError`](lib/client/http/request.ts.md#interface-ApiError) | re-export | ×21 | ×29 | from src/frontend/lib/client/http/request.ts | `src/frontend/lib/client/index.ts:9` |
+| [`DEVICE_SETTINGS`](lib/settings/deviceSettings.ts.md#interface-DEVICE_SETTINGS) | constant | ×21 | ×35 |  | `src/frontend/lib/settings/deviceSettings.ts:61-104` |
 | [`Point`](lib/domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×74 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | re-export | ×20 | ×66 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`LiveThreadState`](lib/client/state/liveThread.ts.md#interface-LiveThreadState) | interface | ×20 | ×66 |  | `src/frontend/lib/client/state/liveThread.ts:26-41` |
@@ -175,8 +175,8 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`dirName`](lib/paths.ts.md#interface-dirName) | function | ×15 | ×22 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
 | [`formatDuration`](lib/domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`isInside`](lib/paths.ts.md#interface-isInside) | function | ×15 | ×24 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
-| [`useDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×14 | ×19 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:121-125` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×13 | ×37 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:75-77` |
+| [`useDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-useDeviceSetting) | function | ×13 | ×18 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:121-125` |
 | [`FactoryTask`](lib/domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
 | [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×12 | ×53 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:27` |
 | [`SessionRow`](lib/client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×12 | ×53 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:23-31` |
@@ -342,6 +342,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`opensInWorkbench`](lib/domain/workbench.ts.md#interface-opensInWorkbench) | function | ×4 | ×6 | Takes a storage key or disk path and the kinds that can open. Notes (`note/&lt;name>`) stay in the document editor. | `src/frontend/lib/domain/workbench.ts:18-21` |
 | [`parseFactoryAnswer`](lib/domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×4 | ×4 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:894-899` |
 | [`rankByScore`](lib/fuzzy.ts.md#interface-rankByScore) | function | ×4 | ×4 | The `items` `score` matches, best first. | `src/frontend/lib/fuzzy.ts:39-45` |
+| [`readDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-readDeviceSetting) | function | ×4 | ×5 | The value now, for event handlers whose rendered value may be stale. | `src/frontend/lib/settings/deviceSettings.ts:112-114` |
 | [`rememberLastModel`](lib/settings/userSettings.ts.md#interface-rememberLastModel) | function | ×4 | ×4 |  | `src/frontend/lib/settings/userSettings.ts:171-173` |
 | [`rootTreeKey`](lib/client/state/resources.ts.md#interface-rootTreeKey) | re-export | ×4 | ×6 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
 | [`rootTreeKey`](lib/client/state/resources.ts.md#interface-rootTreeKey) | constant | ×4 | ×6 | The key of `rootTreeResource`; the same folders in another order are the same key. | `src/frontend/lib/client/state/resources.ts:142-143` |
@@ -434,7 +435,6 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`prepareWorkbench`](lib/client/api/workbench.ts.md#interface-prepareWorkbench) | re-export | ×3 | ×3 | from src/frontend/lib/client/api/workbench.ts | `src/frontend/lib/client/index.ts:9` |
 | [`promptsResource`](lib/client/state/resources.ts.md#interface-promptsResource) | re-export | ×3 | ×3 | from src/frontend/lib/client/state/resources.ts | `src/frontend/lib/client/index.ts:26` |
 | [`promptsResource`](lib/client/state/resources.ts.md#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:80` |
-| [`readDeviceSetting`](lib/settings/deviceSettings.ts.md#interface-readDeviceSetting) | function | ×3 | ×4 | The value now, for event handlers whose rendered value may be stale. | `src/frontend/lib/settings/deviceSettings.ts:112-114` |
 | [`readStorageOrMemory`](lib/storage.ts.md#interface-readStorageOrMemory) | function | ×3 | ×4 | The value under `key`: the one this tab could not store, else the stored one. | `src/frontend/lib/storage.ts:42-44` |
 | [`readToken`](lib/palette.ts.md#interface-readToken) | function | ×3 | ×6 | The role's color in the active theme; a neutral one where no stylesheet applies. | `src/frontend/lib/palette.ts:26-34` |
 | [`rewriteImages`](lib/client/urls.ts.md#interface-rewriteImages) | re-export | ×3 | ×3 | from src/frontend/lib/client/urls.ts | `src/frontend/lib/client/index.ts:4` |
@@ -1519,7 +1519,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`zettelkastenNotes`](lib/client/api/zettelkasten.ts.md#interface-zettelkastenNotes) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:9` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×170 files · ×474 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×171 files · ×475 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -1581,12 +1581,6 @@ export function interactionPainted(name: InteractionName, step: Step, { key, cou
 
 Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content.
 
-**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:61-104` · constant · ×22 files · ×35 uses
-
-```ts
-export const DEVICE_SETTINGS
-```
-
 **`Point`** · `src/frontend/lib/domain/edgeBend.ts:4` · interface · ×22 files · ×75 uses
 
 ```ts
@@ -1623,6 +1617,12 @@ A non-2xx answer: its status, and the `code` and `detail` where the backend's re
 **`ApiError`** · `src/frontend/lib/client/index.ts:9` · re-export · ×21 files · ×29 uses
 
 Defined in [`src/frontend/lib/client/http/request.ts`](lib/client/http/request.ts.md#interface-ApiError)
+
+**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:61-104` · constant · ×21 files · ×35 uses
+
+```ts
+export const DEVICE_SETTINGS
+```
 
 **`Point`** · `src/frontend/lib/domain/edgeRouting.ts:7` · re-export · ×21 files · ×74 uses
 
@@ -1706,14 +1706,6 @@ export function isInside(path: string, root: string): boolean
 
 Whether `path` is `root` or below it.
 
-**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:121-125` · function · ×14 files · ×19 uses
-
-```ts
-export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) => void]
-```
-
-The value and its setter, in sync across components and tabs.
-
 **`isRecord`** · `src/frontend/lib/utils.ts:75-77` · function · ×13 files · ×37 uses
 
 ```ts
@@ -1721,6 +1713,14 @@ export function isRecord<V = unknown>(value: unknown): value is Record<string, V
 ```
 
 Whether `value` is an object, not null or an array; the value type `V` is not checked.
+
+**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:121-125` · function · ×13 files · ×18 uses
+
+```ts
+export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) => void]
+```
+
+The value and its setter, in sync across components and tabs.
 
 **`FactoryTask`** · `src/frontend/lib/domain/factory.ts:100` · type · ×12 files · ×41 uses
 
@@ -2809,6 +2809,14 @@ export function rankByScore<T>(items: readonly T[], score: (item: T) => number |
 
 The `items` `score` matches, best first.
 
+**`readDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:112-114` · function · ×4 files · ×5 uses
+
+```ts
+export function readDeviceSetting<T>(setting: DeviceSetting<T>): T
+```
+
+The value now, for event handlers whose rendered value may be stale.
+
 **`rememberLastModel`** · `src/frontend/lib/settings/userSettings.ts:171-173` · function · ×4 files · ×4 uses
 
 ```ts
@@ -3401,14 +3409,6 @@ export const promptsResource
 ```
 
 Resolved system prompt per prompt slug.
-
-**`readDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:112-114` · function · ×3 files · ×4 uses
-
-```ts
-export function readDeviceSetting<T>(setting: DeviceSetting<T>): T
-```
-
-The value now, for event handlers whose rendered value may be stale.
 
 **`readStorageOrMemory`** · `src/frontend/lib/storage.ts:42-44` · function · ×3 files · ×4 uses
 

@@ -28,15 +28,16 @@ The calm view a session opens on while something waits for the user: only that, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionOverview`](#interface-SessionOverview) | function | ×0 | ×0 | In place of the chat, as wide as its `column` and without a side panel, whose tabs stay. The composer below is the… | `src/frontend/features/pi/session-page/SessionOverview.tsx:21-40` |
+| [`SessionOverview`](#interface-SessionOverview) | function | ×0 | ×0 | In place of the chat, as wide as its `column` and without a side panel, whose tabs stay. The composer below is the… | `src/frontend/features/pi/session-page/SessionOverview.tsx:22-51` |
 
 <a id="interface-SessionOverview"></a>
 
-**`SessionOverview`** · `src/frontend/features/pi/session-page/SessionOverview.tsx:21-40` · function · ×0 files · ×0 uses
+**`SessionOverview`** · `src/frontend/features/pi/session-page/SessionOverview.tsx:22-51` · function · ×0 files · ×0 uses
 
 ```tsx
-export function SessionOverview({ threadId, brainstormRef, column, paddingBottom }: { threadId: string; brainstormRef: BrainstormRef; column: HTMLElement | null; paddingBottom: number | string })
+export function SessionOverview({ threadId, brainstormRef, column, paddingBottom, focusComposer }: { threadId: string; brainstormRef: BrainstormRef; column: HTMLElement | null; paddingBottom: number | string; focusComposer: () => void })
 ```
 
 In place of the chat, as wide as its `column` and without a side panel, whose tabs stay.
-The composer below is the chat's own, so an answer goes out from here.
+The composer below is the chat's own, so an answer goes out from here: after a click on a control it gets the focus (`focusComposer`),
+or Enter would press that control again instead of sending the answer or entering the chat.

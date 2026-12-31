@@ -95,7 +95,7 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isWaveFinal`](panel/waveTone.ts.md#interface-isWaveFinal) | constant | ×5 | ×7 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
+| [`isWaveFinal`](panel/waveTone.ts.md#interface-isWaveFinal) | constant | ×6 | ×8 |  | `src/frontend/features/factory/panel/waveTone.ts:5` |
 | [`DocumentTarget`](panel/brainstormDocument.ts.md#interface-DocumentTarget) | interface | ×4 | ×5 | `documentId` is the id of a card, or of a wave or task, which has no document. | `src/frontend/features/factory/panel/brainstormDocument.ts:9-14` |
 | [`OVERVIEW_TAB`](panel/brainstormDocument.ts.md#interface-OVERVIEW_TAB) | constant | ×4 | ×7 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
 | [`waveTone`](panel/waveTone.ts.md#interface-waveTone) | function | ×4 | ×3 |  | `src/frontend/features/factory/panel/waveTone.ts:7-12` |
@@ -112,7 +112,7 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`BrainstormData`](panel/useBrainstorm.ts.md#interface-BrainstormData) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:14-32` |
 | [`FactoryItemPage`](panel/FactoryItemPage.tsx.md#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:44-146` |
 | [`FactorySetupForm`](panel/setup/FactorySetupForm.tsx.md#interface-FactorySetupForm) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:30-39` |
-| [`FactorySidebar`](panel/FactorySidebar.tsx.md#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-138` |
+| [`FactorySidebar`](panel/FactorySidebar.tsx.md#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` |
 | [`OpenAgentWindow`](panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 | Takes the factory's handle of the agent: `coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ... | `src/frontend/features/factory/panel/agentWindow.ts:10` |
 | [`OverviewActions`](panel/BrainstormCards.tsx.md#interface-OverviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/BrainstormCards.tsx:33-41` |
 | [`OverviewCard`](panel/brainstormOverview.ts.md#interface-OverviewCard) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/brainstormOverview.ts:103` |
@@ -126,11 +126,11 @@ Hooks such as useBrainstorm.ts, useSessionWaves.ts and useFastLaneTasks.ts read 
 | [`isOwnedBy`](panel/brainstormOverview.ts.md#interface-isOwnedBy) | constant | ×1 | ×1 | Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. | `src/frontend/features/factory/panel/brainstormOverview.ts:106-107` |
 | [`useBrainstorm`](panel/useBrainstorm.ts.md#interface-useBrainstorm) | function | ×1 | ×1 | The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after a failed read, the last answer stays. | `src/frontend/features/factory/panel/useBrainstorm.ts:48-107` |
 | [`useCardRuns`](panel/cardRuns.ts.md#interface-useCardRuns) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/cardRuns.ts:15-39` |
-| [`usePlanPages`](panel/usePlanPages.ts.md#interface-usePlanPages) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/usePlanPages.ts:22-41` |
+| [`usePlanPages`](panel/usePlanPages.ts.md#interface-usePlanPages) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/usePlanPages.ts:23-42` |
 | [`useSessionWaves`](panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi… | `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` |
 | [`useSetupQuestion`](panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` |
 
-**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×5 files · ×7 uses
+**`isWaveFinal`** · `src/frontend/features/factory/panel/waveTone.ts:5` · constant · ×6 files · ×8 uses
 
 ```ts
 export const isWaveFinal
@@ -266,13 +266,15 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSe
 export function FactorySetupForm({ repo, onSaved, dismiss }: FactorySetupFormProps)
 ```
 
-**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-138` · function · ×1 files · ×2 uses
+**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactorySidebar({ brainstormRef, isFactorySession, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
+export function FactorySidebar({ brainstormRef, isFactorySession, firstScope, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
   brainstormRef: BrainstormRef
   /** Whether the session has plans or waves of its own; else the repository's plans show in full. */
   isFactorySession: boolean
+  /** Whose plans show until the user switches; else what they last switched to. */
+  firstScope?: PlanScope
   /** The session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. Null without a started session. */
   origin: string | null
   /** Further ids the session's records and tasks may carry as their owner. */
@@ -380,7 +382,7 @@ The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after
 export function useCardRuns(): CardRuns
 ```
 
-**`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:22-41` · function · ×1 files · ×1 uses
+**`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:23-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePlanPages(brainstormRef: BrainstormRef | null, origin: string | null, isShown: boolean)

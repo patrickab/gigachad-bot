@@ -14,6 +14,7 @@ import { useBrainstorm } from "./useBrainstorm"
 
 /** The options of whose plans show. */
 export const PLAN_SCOPES = [["local", "Local"], ["global", "Global"]] as const
+export type PlanScope = (typeof PLAN_SCOPES)[number][0]
 
 /** Until the brainstorm is read. */
 const NO_WORK: WorkGraph = { nodes: [] }

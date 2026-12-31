@@ -34,18 +34,37 @@ it("an id that arrives after the first read brings its landings at once", async 
 
   work.otherOwnIds = ["imported"]
   rerender(<SessionLog threadId="t1" isShown />)
-  fireEvent.click(await screen.findByText("1 landed"))
+  fireEvent.click(await screen.findByText("History"))
   expect(await screen.findByText(/Landed under the imported id/)).toBeTruthy()
 })
 
 it("a landing unfolds to the reports that led to it", async () => {
   Object.assign(work, { otherOwnIds: ["imported"], entries: [{ at: "2026-01-02T09:00:00Z", status: "Built it", done: "", answeredAt: "2026-01-02T09:30:00Z", topic: "" }] })
   render(<SessionLog threadId="t1" isShown />)
-  fireEvent.click(await screen.findByText("1 landed"))
+  fireEvent.click(await screen.findByText("History"))
   expect(screen.queryByRole("button", { name: "1 report" })).toBeNull()
   fireEvent.click(await screen.findByText(/Landed under the imported id/))
   fireEvent.click(await screen.findByRole("button", { name: "1 report" }))
   expect(await screen.findByText("Built it")).toBeTruthy()
+})
+
+it("opens on the news alone, with what was read and landed behind the history", async () => {
+  const report = { done: "", topic: "" }
+  Object.assign(work, { otherOwnIds: ["imported"], entries: [
+    { ...report, at: "2026-01-03T09:00:00Z", status: "Unread report", answeredAt: null },
+    { ...report, at: "2026-01-02T09:00:00Z", status: "Read report", answeredAt: "2026-01-02T09:30:00Z" },
+  ] })
+  render(<SessionLog threadId="t1" isShown />)
+  expect(await screen.findByText("Unread report")).toBeTruthy()
+  expect(screen.getByText("History")).toBeTruthy()
+  expect(screen.queryByText(/Landed under the imported id/)).toBeNull()
+  expect(screen.queryByText("Nothing new")).toBeNull()
+})
+
+it("says that nothing is new when all of it was read", async () => {
+  work.otherOwnIds = ["imported"]
+  render(<SessionLog threadId="t1" isShown />)
+  expect(await screen.findByText("Nothing new")).toBeTruthy()
 })
 
 it("opens the session from its log, on the chat below its overview", async () => {

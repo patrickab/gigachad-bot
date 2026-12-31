@@ -63,19 +63,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-138` |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The Decide inbox, then the brainstorm's groups of cards. | `src/frontend/features/factory/panel/FactorySidebar.tsx:212-354` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` |
+| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The Decide inbox, then the brainstorm's groups of cards. | `src/frontend/features/factory/panel/FactorySidebar.tsx:221-367` |
 | [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | Brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last. | `src/frontend/features/factory/panel/FactorySidebar.tsx:90-97` |
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-138` · function · ×1 files · ×2 uses
+**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:103-145` · function · ×1 files · ×2 uses
 
 ```tsx
-export function FactorySidebar({ brainstormRef, isFactorySession, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
+export function FactorySidebar({ brainstormRef, isFactorySession, firstScope, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
   brainstormRef: BrainstormRef
   /** Whether the session has plans or waves of its own; else the repository's plans show in full. */
   isFactorySession: boolean
+  /** Whose plans show until the user switches; else what they last switched to. */
+  firstScope?: PlanScope
   /** The session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. Null without a started session. */
   origin: string | null
   /** Further ids the session's records and tasks may carry as their owner. */
@@ -92,11 +94,11 @@ The factory overview of the brainstorm's repository, read only while `isShown`.
 
 <a id="interface-FactoryBrainstorm"></a>
 
-**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:212-354` · function · ×0 files · ×0 uses
+**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:221-367` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryBrainstorm({
-  repo, brainstorm, scrollerRef, onOpenItem, selectedId, revealDecisionId, onRevealed, shownOwnerIds, isShown,
+  repo, brainstorm, scrollerRef, onOpenItem, selectedId, revealDecisionId, onRevealed, shownOwnerIds, onShowAll, isShown,
 }: FactoryBrainstormProps)
 ```
 

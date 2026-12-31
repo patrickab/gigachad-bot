@@ -15,7 +15,6 @@ Provides:
 ## Imports
 
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../../components/ui/snap-view/SnapContent.tsx.md)
-- [`src/frontend/components/ui/snap-view/sidebarTools.ts`](../../components/ui/snap-view/sidebarTools.ts.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/conversation/composer/useComposerDraft.ts`](../conversation/composer/useComposerDraft.ts.md)
 - [`src/frontend/features/pi/composerInput.ts`](composerInput.ts.md)
@@ -32,14 +31,14 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useProjectThread`](#interface-useProjectThread) | function | ×2 | ×2 | Null without a project and without a thread. Text for a project without its thread in front goes into a new session. | `src/frontend/features/pi/projectThread.ts:15-32` |
+| [`useProjectThread`](#interface-useProjectThread) | function | ×2 | ×2 | `repo` is the project's checkout, null to follow the session in front. Null without a project and without a thread.… | `src/frontend/features/pi/projectThread.ts:14-31` |
 
 <a id="interface-useProjectThread"></a>
 
-**`useProjectThread`** · `src/frontend/features/pi/projectThread.ts:15-32` · function · ×2 files · ×2 uses
+**`useProjectThread`** · `src/frontend/features/pi/projectThread.ts:14-31` · function · ×2 files · ×2 uses
 
 ```ts
-export function useProjectThread(modeKind: string): FrontThread | null
+export function useProjectThread(repo: string | null): FrontThread | null
 ```
 
-Null without a project and without a thread. Text for a project without its thread in front goes into a new session.
+`repo` is the project's checkout, null to follow the session in front. Null without a project and without a thread. Text for a project without its thread in front goes into a new session.

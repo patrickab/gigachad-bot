@@ -18,7 +18,7 @@ import { TabStripContext } from "@/features/navigation/tabs"
  * - A tab opened for it closes and its docked views float too, any other tab shows its chat again
  * - Unsaved text is stored first: nothing moves when that fails, or the tab shows something else by then
  */
-export function FloatViewButton({ kind, path, title, className }: { kind: SnapViewKind; path: string; title?: string; className?: string }) {
+export function FloatViewButton({ kind, path, title, repo, className }: { kind: SnapViewKind; path: string; title?: string; repo?: string | null; className?: string }) {
   const { tab, dropItem } = useTab()
   const strip = useContext(TabStripContext)
   // Saving takes a moment, in which tabs can change: the move acts on what is shown after it
@@ -37,7 +37,7 @@ export function FloatViewButton({ kind, path, title, className }: { kind: SnapVi
     const closesTab = Boolean(now.tab.openedFrom && now.strip)
     if (closesTab) floatViewsOfTab(tab.id)
     // Last, so it lies on top of them
-    const id = openSnapView(kind, { path, projectSlug: now.tab.projectSlug, title }, rect)
+    const id = openSnapView(kind, { path, projectSlug: now.tab.projectSlug, title, repo }, rect)
     if (closesTab) now.strip?.close(tab.id)
     else now.dropItem()
     return id

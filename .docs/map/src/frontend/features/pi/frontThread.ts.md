@@ -45,13 +45,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`frontThread`](#interface-frontThread) | constant | ×5 | ×11 |  | `src/frontend/features/pi/frontThread.ts:24` |
-| [`FrontThread`](#interface-FrontThread) | interface | ×2 | ×4 |  | `src/frontend/features/pi/frontThread.ts:11-22` |
-| [`PublishFrontThread`](#interface-PublishFrontThread) | function | ×1 | ×2 | Publishes its thread while the tab around it is active. Render inside the tab's file panel; `insert` must be stable. | `src/frontend/features/pi/frontThread.ts:27-44` |
+| [`frontThread`](#interface-frontThread) | constant | ×5 | ×14 |  | `src/frontend/features/pi/frontThread.ts:26` |
+| [`FrontThread`](#interface-FrontThread) | interface | ×2 | ×4 |  | `src/frontend/features/pi/frontThread.ts:11-24` |
+| [`PublishFrontThread`](#interface-PublishFrontThread) | function | ×1 | ×2 | Publishes its thread while the tab around it is active. Render inside the tab's file panel; `insert` must be stable. | `src/frontend/features/pi/frontThread.ts:29-46` |
 
 <a id="interface-frontThread"></a>
 
-**`frontThread`** · `src/frontend/features/pi/frontThread.ts:24` · constant · ×5 files · ×11 uses
+**`frontThread`** · `src/frontend/features/pi/frontThread.ts:26` · constant · ×5 files · ×14 uses
 
 ```ts
 export const frontThread
@@ -59,7 +59,7 @@ export const frontThread
 
 <a id="interface-FrontThread"></a>
 
-**`FrontThread`** · `src/frontend/features/pi/frontThread.ts:11-22` · interface · ×2 files · ×4 uses
+**`FrontThread`** · `src/frontend/features/pi/frontThread.ts:11-24` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface FrontThread
@@ -67,10 +67,10 @@ export interface FrontThread
 
 <a id="interface-PublishFrontThread"></a>
 
-**`PublishFrontThread`** · `src/frontend/features/pi/frontThread.ts:27-44` · function · ×1 files · ×2 uses
+**`PublishFrontThread`** · `src/frontend/features/pi/frontThread.ts:29-46` · function · ×1 files · ×2 uses
 
 ```ts
-export function PublishFrontThread({ threadId, repo, isFactorySession, insert }: Omit<FrontThread, "openFile">): null
+export function PublishFrontThread({ threadId, repo, isFactorySession, insert }: Omit<FrontThread, "openFile" | "tabId">): null
 ```
 
 Publishes its thread while the tab around it is active. Render inside the tab's file panel; `insert` must be stable.

@@ -24,6 +24,7 @@ Facts:
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/Library.tsx`](../../../components/ui/Library.tsx.md)
+- [`src/frontend/components/ui/Spinner.tsx`](../../../components/ui/Spinner.tsx.md)
 - [`src/frontend/components/ui/snap-view/content.ts`](../../../components/ui/snap-view/content.ts.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../../factory/panel/PlanTree.tsx.md)
@@ -35,6 +36,7 @@ Facts:
 - [`src/frontend/hooks/useAsyncAction.ts`](../../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -44,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryOverview`](#interface-FactoryOverview) | function | ×0 | ×0 | `isSlim`: it lies in the sidebar, where the trees show no figures. | `src/frontend/features/pi/factory/FactoryOverview.tsx:64-81` |
+| [`FactoryOverview`](#interface-FactoryOverview) | function | ×0 | ×0 | `projectRepo`: checkout of the project it was opened for, null to follow the session in front. `isSlim`: it lies in the… | `src/frontend/features/pi/factory/FactoryOverview.tsx:73-91` |
 
 <a id="interface-FactoryOverview"></a>
 
-**`FactoryOverview`** · `src/frontend/features/pi/factory/FactoryOverview.tsx:64-81` · function · ×0 files · ×0 uses
+**`FactoryOverview`** · `src/frontend/features/pi/factory/FactoryOverview.tsx:73-91` · function · ×0 files · ×0 uses
 
 ```tsx
-export function FactoryOverview({ isSlim = false, ...props }: OverviewProps & { isSlim?: boolean })
+export function FactoryOverview({ projectRepo, isSlim = false, ...props }: OverviewProps & { projectRepo: string | null; isSlim?: boolean })
 ```
 
-`isSlim`: it lies in the sidebar, where the trees show no figures.
+`projectRepo`: checkout of the project it was opened for, null to follow the session in front. `isSlim`: it lies in the sidebar, where the trees show no figures.

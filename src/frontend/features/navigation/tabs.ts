@@ -101,8 +101,11 @@ export function tabShowingItem(tabs: Tab[], item: WorkspaceItem, activeId: strin
   const isPlugin = item.kind === "plugin"
   const isView = item.kind === "view"
   if (!piTarget && !isPlugin && !isView && !holdsFile(item)) return undefined
+  const isSameContent = (shown: WorkspaceItem) => shown.path === item.path && shown.view === item.view
+    && (shown.viewRepo ?? null) === (item.viewRepo ?? null)
+    && (!isPlugin || shown.projectSlug === item.projectSlug)
   const shows = ({ workspaceItem }: Tab) => workspaceItem?.kind === item.kind
-    && (piTarget ? isSamePiTarget(workspaceItem, piTarget) : workspaceItem.path === item.path && (!isPlugin || workspaceItem.projectSlug === item.projectSlug) && workspaceItem.view === item.view)
+    && (piTarget ? isSamePiTarget(workspaceItem, piTarget) : isSameContent(workspaceItem))
   return tabs.find((tab) => tab.id === activeId && shows(tab)) ?? tabs.find(shows)
 }
 

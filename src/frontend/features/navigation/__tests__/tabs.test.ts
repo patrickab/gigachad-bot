@@ -298,3 +298,10 @@ describe("a file shown as a view", () => {
     expect(tabsAfterRemoval([tab, nextTab()], "/plots", tab.id, nextTab).tabs).toHaveLength(2)
   })
 })
+
+it("tells the tabs of one view apart by the project it was opened for", () => {
+  const factoryOf = (viewRepo: string): WorkspaceItem => ({ kind: "view", view: "factory", path: "", projectSlug: null, viewRepo })
+  const tab = tabWith(factoryOf("/git/a"))
+  expect(tabShowingItem([tab], factoryOf("/git/a"), "")).toBe(tab)
+  expect(tabShowingItem([tab], factoryOf("/git/b"), "")).toBeUndefined()
+})

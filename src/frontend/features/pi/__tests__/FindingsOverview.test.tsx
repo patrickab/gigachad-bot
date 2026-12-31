@@ -28,7 +28,7 @@ function panelOf(fields: Partial<FindingsPanel> = {}): FindingsPanel {
 
 function renderView() {
   const onOpen = vi.fn()
-  frontThread.set({ threadId: "thread-1", repo: "/git/shop", isFactorySession: false, insert: vi.fn(), openFile })
+  frontThread.set({ tabId: null, threadId: "thread-1", repo: "/git/shop", isFactorySession: false, insert: vi.fn(), openFile })
   render(<FindingsOverview isShown shownPath={null} onOpen={onOpen} />, { wrapper: UndoDeleteProvider })
   return onOpen
 }
@@ -85,7 +85,7 @@ it("filters by level, category, quick wins and search", async () => {
 it.each([["category", "data"], ["level", "1 Critical"]])("shows the other findings once the last one of the chosen %s is gone", async (_kind, name) => {
   const rest = head("2", "Lock leaks")
   client.readFindingsPanel.mockResolvedValue(panelOf({ important: shownSection(head("1", "Lost save", { impact: "critical", category: "data" }), rest) }))
-  frontThread.set({ threadId: "thread-1", repo: "/git/shop", isFactorySession: false, insert: vi.fn(), openFile })
+  frontThread.set({ tabId: null, threadId: "thread-1", repo: "/git/shop", isFactorySession: false, insert: vi.fn(), openFile })
   const overview = (isShown: boolean) => <FindingsOverview isShown={isShown} shownPath={null} onOpen={vi.fn()} />
   const { rerender } = render(overview(true), { wrapper: UndoDeleteProvider })
   fireEvent.click(await screen.findByRole("button", { name }))
@@ -179,7 +179,7 @@ it("shows a finding's page with its evidence, which opens in the thread's panel"
   client.readFindingDetails.mockResolvedValue([details(head("1", "Lock leaks", { sightings: 3 }), {
     problem: "The lock stays.", task: "task-9", plan: "plan-4", evidence: [{ file: "src/lock.ts", line: 12 }, { command: "shop unlock", input: "key 7", output: "still locked" }],
   })])
-  frontThread.set({ threadId: "thread-1", repo: "/git/shop", isFactorySession: false, insert: vi.fn(), openFile })
+  frontThread.set({ tabId: null, threadId: "thread-1", repo: "/git/shop", isFactorySession: false, insert: vi.fn(), openFile })
   render(<FindingPage onReopened={vi.fn()} isShown repo="/git/shop/src" exploration={REPORTED} id="finding-1" closedReason="" onDismissed={vi.fn()} />, { wrapper: UndoDeleteProvider })
   expect(await screen.findByText("The lock stays.")).toBeInTheDocument()
   expect(client.readFindingDetails).toHaveBeenCalledWith("/git/shop/src", [{ exploration: REPORTED, id: "finding-1" }])

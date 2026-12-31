@@ -32,8 +32,9 @@ async function enterThread() {
   await act(async () => { await vi.advanceTimersByTimeAsync(0) })
   return rerender
 }
+const focusComposer = vi.fn()
 const showSessionOverview = async () => {
-  render(<SessionOverview threadId="t1" brainstormRef={BRAINSTORM} column={null} paddingBottom={0} />)
+  render(<SessionOverview threadId="t1" brainstormRef={BRAINSTORM} column={null} paddingBottom={0} focusComposer={focusComposer} />)
   await act(async () => { await vi.advanceTimersByTimeAsync(0) })
 }
 
@@ -166,4 +167,31 @@ it("the overview names a failed turn", async () => {
   Object.assign(world, { status: { failed: true } })
   await showSessionOverview()
   expect(screen.getByText("The last turn failed")).toBeTruthy()
+})
+
+it("text of a decision stays selected for copying when the mouse is released", async () => {
+  focusComposer.mockClear()
+  await showSessionOverview()
+  const decision = screen.getByRole("button", { name: /Ship it\?/, expanded: false })
+  decision.focus()
+  window.getSelection()?.selectAllChildren(decision)
+  fireEvent.click(decision, { detail: 1 })
+  expect(focusComposer).not.toHaveBeenCalled()
+  // Enter must not press the decision
+  expect(document.activeElement).toBe(document.body)
+  window.getSelection()?.removeAllRanges()
+})
+
+it("a click on what is open leaves Enter to the composer, a key press on it does not", async () => {
+  focusComposer.mockClear()
+  await showSessionOverview()
+  const decision = screen.getByRole("button", { name: /Ship it\?/, expanded: false })
+  fireEvent.keyDown(decision, { key: "Enter" })
+  fireEvent.click(screen.getByText("Open for you"), { detail: 1 })
+  expect(focusComposer).not.toHaveBeenCalled()
+  decision.focus()
+  fireEvent.click(decision, { detail: 1 })
+  expect(focusComposer).toHaveBeenCalledOnce()
+  // The composer takes no focus before the chat is loaded, and Enter must not press the decision again
+  expect(document.activeElement).toBe(document.body)
 })

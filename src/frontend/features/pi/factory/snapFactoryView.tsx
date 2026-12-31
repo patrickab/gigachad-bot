@@ -3,28 +3,39 @@
 
 import dynamic from "next/dynamic"
 import { BookOpen, ChartNoAxesColumn, Factory, Workflow } from "lucide-react"
-import { isContentInSight, useIsContentShown } from "@/components/ui/snap-view/content"
+import { frontTab, isContentInSight, useIsContentShown } from "@/components/ui/snap-view/content"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { navigateView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { closePagesOverCompanion, enterMode, leaveMode, modeRepo, openSidebarTool, returnToDefaultView, stepOutOfMode, uncoverTab, useIsInSidebar, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
-import { DEVICE_SETTINGS, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 import type { DocumentTab, DocumentView } from "@/features/factory/panel/brainstormDocument"
+import { piSessionFolder, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { frontThread } from "../frontThread"
 import { leaveOverview, shownOverviews } from "../session-page/shownOverviews"
 import { sessionWorkView, showSessionWork } from "../session-page/snapSessionLog"
-import { itemKey, itemPath, parseItemPath } from "./factoryPaths"
+import { itemKey, itemPath, parseItemPath, type FactoryItem } from "./factoryPaths"
 
 const LazyFactoryOverview = dynamic(() => import("./FactoryOverview").then((m) => ({ default: m.FactoryOverview })), { ssr: false })
 const LazyThreadItemPage = dynamic(() => import("./ThreadItemPage").then((m) => ({ default: m.ThreadItemPage })), { ssr: false })
 const LazyThreadAnalytics = dynamic(() => import("./ThreadAnalytics").then((m) => ({ default: m.ThreadAnalytics })), { ssr: false })
 const LazyFactoryDocs = dynamic(() => import("@/features/factory/panel/FactoryDocs").then((m) => ({ default: m.FactoryDocs })), { ssr: false })
 
+/** Whether `item` was opened from the session in front, whoever owns it; one whose factory work is not known yet counts. */
+function isOfSessionInFront({ threadId }: FactoryItem): boolean {
+  const front = frontThread.get()
+  return front !== null && front.threadId === threadId && front.isFactorySession !== false
+}
+
 function ItemContent({ id, path }: { id: string; path: string }) {
   const item = parseItemPath(path)
+  const repositories = usePiRepositories()
+  const showDecision = (decisionId: string) => {
+    const project = piSessionFolder({ cwd: item.brainstormRef.repo }, repositories)
+    openSidebarTool(factoryView, decisionId, isOfSessionInFront(item) ? null : project)
+  }
   // The tab is part of the path, so the overview's tree and the page agree on it; another tab keeps the page and what is typed in it
   const show = (tab: DocumentTab, view?: DocumentView) => navigateView(id, { path: itemPath(item, { documentId: item.itemId, tab, view }) })
   return <LazyThreadItemPage key={itemKey(item)} item={item} isShown={useIsContentShown(id)} onSelectTab={(tab) => show(tab)} onSelectView={(view) => show(item.tab, view)}
-    onShowDecision={(decisionId) => openSidebarTool(factoryView, decisionId)} />
+    onShowDecision={showDecision} />
 }
 
 /** `path` is `itemPath`. */
@@ -57,8 +68,8 @@ export const factoryDocsView = defineSnapView({
   showsFile: false,
 })
 
-function Overview({ id, ...reveal }: { id: string; revealDecisionId: string | null; onRevealed: () => void }) {
-  return <LazyFactoryOverview isShown={useIsToolShown(id)} isSlim={useIsInSidebar(id)} {...reveal} />
+function Overview({ id, ...props }: { id: string; projectRepo: string | null; revealDecisionId: string | null; onRevealed: () => void }) {
+  return <LazyFactoryOverview isShown={useIsToolShown(id)} isSlim={useIsInSidebar(id)} {...props} />
 }
 
 /** The work of the session in front. None for a chat not started yet, nor on the overview, which stands without a side panel. */
@@ -69,17 +80,24 @@ function companionOfFront() {
   return hasNoCompanion ? null : sessionWorkView
 }
 
+/** Whether the session of the tab in front is known to have started no waves or plans. */
+function isSessionWithoutFactory(): boolean {
+  const front = frontThread.get()
+  return front !== null && front.tabId === frontTab.get() && front.isFactorySession === false
+}
+
 /** `path` is a decision to show, "" for none. */
 export const factoryView = defineSnapView({
   kind: "factory",
   noun: "factory",
   icon: Factory,
   useTitle: () => "Factory",
-  render: ({ id, path }) => <Overview id={id} revealDecisionId={path || null} onRevealed={() => navigateView(id, { path: "" })} />,
+  render: ({ id, path, repo = null }) => <Overview id={id} projectRepo={repo} revealDecisionId={path || null} onRevealed={() => navigateView(id, { path: "" })} />,
   showsFile: false,
   sidebarTool: {
     order: 3, scope: "project", altKey: "p", windowSize: { width: 1080, height: 760 }, keepsInbox: true,
     companion: companionOfFront,
+    isOfferedToSession: () => !isSessionWithoutFactory(),
   },
 })
 
@@ -87,49 +105,44 @@ export const factoryView = defineSnapView({
 function showFactoryOfSession() {
   enterMode(factoryView, { path: "", repo: null, withCompanion: true })
   closePagesOverCompanion()
-  writeDeviceSetting(DEVICE_SETTINGS.factoryPlanScope, "local")
 }
 
 const isFactoryDocked = () => openViews.get().some(({ kind, dockedIn }) => kind === factoryView.kind && dockedIn === SIDEBAR_DOCK)
 
-let stopWaitingForWork = () => {}
+/** The session in front that the user entered with a press or Enter: its work stays beside the chat when the factory closes. */
+let enteredThreadId: string | null = null
 
-/**
- * Leave the factory once the session `threadId` turns out to have no factory work, unless another one came to the front or the factory was left before.
- *
- * `isWorkKept` leaves the session's work beside its chat, which would close with the factory.
- */
-function leaveFactoryIfWithoutWork(threadId: string | null, { isWorkKept }: { isWorkKept: boolean }) {
-  stopWaitingForWork()
-  const decide = () => {
-    if (!isFactoryDocked()) return stopWaitingForWork()
-    const front = frontThread.get()
-    const isInFront = front?.threadId === threadId
-    if (isInFront && front.isFactorySession === null) return
-    stopWaitingForWork()
-    if (!isInFront || front.isFactorySession !== false) return
-    leaveMode()
-    if (isWorkKept) showSessionWork()
-  }
-  const subscriptions = [frontThread.subscribe(decide), openViews.subscribe(decide)]
-  stopWaitingForWork = () => subscriptions.forEach((unsubscribe) => unsubscribe())
-  decide()
+/** Only a factory session has a factory view: the one following the session in front closes once that is known to have no factory work. A project's own stays. */
+function leaveFactoryWithoutWork() {
+  if (!isSessionWithoutFactory() || !isFactoryDocked() || modeRepo(factoryView.kind) !== null) return
+  const threadId = frontThread.get()?.threadId ?? null
+  const isWorkKept = threadId !== null && threadId === enteredThreadId && !shownOverviews.get()[threadId]
+  leaveMode()
+  if (isWorkKept) showSessionWork()
 }
+frontThread.subscribe(() => {
+  const threadId = frontThread.get()?.threadId ?? null
+  if (threadId !== null && threadId !== enteredThreadId) enteredThreadId = null
+  leaveFactoryWithoutWork()
+})
+frontTab.subscribe(leaveFactoryWithoutWork)
 
 /** After the session `threadId` was picked from the factory's inbox: its own factory, or none for a session without factory work. */
 export function followPickedSession(threadId: string | null, isSupervisor: boolean) {
-  const isFactorySession = isSupervisor || (frontThread.get()?.isFactorySession ?? true)
-  if (isFactorySession) showFactoryOfSession()
-  if (!isSupervisor) leaveFactoryIfWithoutWork(threadId, { isWorkKept: false })
+  enteredThreadId = null
+  const front = frontThread.get()
+  const isWithoutFactory = !isSupervisor && front?.threadId === threadId && front.isFactorySession === false
+  if (!isWithoutFactory) showFactoryOfSession()
+  else if (isFactoryDocked()) leaveMode()
 }
 
 /** From the overview of the session `threadId` in front to its chat with its work beside it, a factory session's with its factory view. */
 export function enterFromOverview(threadId: string) {
   leaveOverview(threadId)
+  enteredThreadId = threadId
   const isFactoryOpen = isFactoryDocked()
   if (frontThread.get()?.isFactorySession ?? isFactoryOpen) {
     showFactoryOfSession()
-    leaveFactoryIfWithoutWork(threadId, { isWorkKept: true })
     return
   }
   uncoverTab()
@@ -147,6 +160,7 @@ export function enterFromOverview(threadId: string) {
  */
 export function pressSessionInFront(threadId: string, project: string) {
   if (shownOverviews.get()[threadId]) return enterFromOverview(threadId)
+  enteredThreadId = threadId
   const isFactoryOpen = isFactoryDocked()
   const repo = modeRepo(factoryView.kind)
   const isOfSession = repo === null || repo === project
@@ -157,7 +171,6 @@ export function pressSessionInFront(threadId: string, project: string) {
       return
     }
     showFactoryOfSession()
-    leaveFactoryIfWithoutWork(threadId, { isWorkKept: true })
     return
   }
   const isWorkInSight = isContentInSight(sessionWorkView)

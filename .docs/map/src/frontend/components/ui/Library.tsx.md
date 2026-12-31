@@ -49,9 +49,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LIBRARY_CLASS`](#interface-LIBRARY_CLASS) | constant | ×11 | ×12 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
+| [`LIBRARY_CLASS`](#interface-LIBRARY_CLASS) | constant | ×11 | ×14 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
 | [`LIBRARY_ICON_CLASS`](#interface-LIBRARY_ICON_CLASS) | constant | ×8 | ×16 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
-| [`LibraryNote`](#interface-LibraryNote) | function | ×7 | ×24 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
+| [`LibraryNote`](#interface-LibraryNote) | function | ×7 | ×26 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
 | [`LibraryPageHead`](#interface-LibraryPageHead) | function | ×6 | ×6 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
 | [`LibraryScroll`](#interface-LibraryScroll) | function | ×5 | ×12 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
 | [`LibrarySearch`](#interface-LibrarySearch) | function | ×4 | ×4 |  | `src/frontend/components/ui/Library.tsx:23-31` |
@@ -62,7 +62,7 @@ Facts:
 
 <a id="interface-LIBRARY_CLASS"></a>
 
-**`LIBRARY_CLASS`** · `src/frontend/components/ui/Library.tsx:12` · constant · ×11 files · ×12 uses
+**`LIBRARY_CLASS`** · `src/frontend/components/ui/Library.tsx:12` · constant · ×11 files · ×14 uses
 
 ```tsx
 export const LIBRARY_CLASS
@@ -82,7 +82,7 @@ Icon buttons on a card or a section's row.
 
 <a id="interface-LibraryNote"></a>
 
-**`LibraryNote`** · `src/frontend/components/ui/Library.tsx:39-41` · function · ×7 files · ×24 uses
+**`LibraryNote`** · `src/frontend/components/ui/Library.tsx:39-41` · function · ×7 files · ×26 uses
 
 ```tsx
 export function LibraryNote({ children }: { children: ReactNode })

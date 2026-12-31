@@ -35,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`findingsView`](#interface-findingsView) | constant | ×1 | ×1 |  | `src/frontend/features/pi/findings/snapFindingsView.tsx:43-51` |
+| [`findingsView`](#interface-findingsView) | constant | ×1 | ×1 |  | `src/frontend/features/pi/findings/snapFindingsView.tsx:44-52` |
 
 <a id="interface-findingsView"></a>
 
-**`findingsView`** · `src/frontend/features/pi/findings/snapFindingsView.tsx:43-51` · constant · ×1 files · ×1 uses
+**`findingsView`** · `src/frontend/features/pi/findings/snapFindingsView.tsx:44-52` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const findingsView

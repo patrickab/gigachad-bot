@@ -452,7 +452,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
         const kind = snapViewKind(shown.view ?? "")
         return {
           left: null,
-          right: <>{kind && <TopBarPill><FloatViewButton kind={kind} path={shown.path} title={shown.viewTitle} /></TopBarPill>}{closeFile}{filePanelToggle}</>,
+          right: <>{kind && <TopBarPill><FloatViewButton kind={kind} path={shown.path} title={shown.viewTitle} repo={shown.viewRepo} /></TopBarPill>}{closeFile}{filePanelToggle}</>,
           runsUnderTopBar: false,
           body: <TabView item={shown} />,
         }

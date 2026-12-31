@@ -41,13 +41,14 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePlanPages`](#interface-usePlanPages) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/usePlanPages.ts:22-41` |
+| [`usePlanPages`](#interface-usePlanPages) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/usePlanPages.ts:23-42` |
 | [`PLAN_SCOPES`](#interface-PLAN_SCOPES) | constant | ×2 | ×2 | The options of whose plans show. | `src/frontend/features/factory/panel/usePlanPages.ts:16` |
-| [`coderHandle`](#interface-coderHandle) | function | ×1 | ×1 | The agent page of a task that was started, null for every other node. | `src/frontend/features/factory/panel/usePlanPages.ts:44-47` |
+| [`PlanScope`](#interface-PlanScope) | type | ×1 | ×3 |  | `src/frontend/features/factory/panel/usePlanPages.ts:17` |
+| [`coderHandle`](#interface-coderHandle) | function | ×1 | ×1 | The agent page of a task that was started, null for every other node. | `src/frontend/features/factory/panel/usePlanPages.ts:45-48` |
 
 <a id="interface-usePlanPages"></a>
 
-**`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:22-41` · function · ×3 files · ×3 uses
+**`usePlanPages`** · `src/frontend/features/factory/panel/usePlanPages.ts:23-42` · function · ×3 files · ×3 uses
 
 ```ts
 export function usePlanPages(brainstormRef: BrainstormRef | null, origin: string | null, isShown: boolean)
@@ -63,9 +64,17 @@ export const PLAN_SCOPES
 
 The options of whose plans show.
 
+<a id="interface-PlanScope"></a>
+
+**`PlanScope`** · `src/frontend/features/factory/panel/usePlanPages.ts:17` · type · ×1 files · ×3 uses
+
+```ts
+export type PlanScope
+```
+
 <a id="interface-coderHandle"></a>
 
-**`coderHandle`** · `src/frontend/features/factory/panel/usePlanPages.ts:44-47` · function · ×1 files · ×1 uses
+**`coderHandle`** · `src/frontend/features/factory/panel/usePlanPages.ts:45-48` · function · ×1 files · ×1 uses
 
 ```ts
 export function coderHandle(answer: Brainstorm | null, nodeId: string): string | null

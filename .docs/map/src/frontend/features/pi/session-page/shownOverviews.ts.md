@@ -23,7 +23,7 @@ The threads whose overview stands in place of their chat.
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`leaveOverview`](#interface-leaveOverview) | function | ×4 | ×7 | From the overview to the chat below it. Tells whether the overview was shown. | `src/frontend/features/pi/session-page/shownOverviews.ts:11-15` |
-| [`shownOverviews`](#interface-shownOverviews) | constant | ×3 | ×4 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:4` |
+| [`shownOverviews`](#interface-shownOverviews) | constant | ×3 | ×5 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:4` |
 | [`showOverview`](#interface-showOverview) | function | ×1 | ×1 |  | `src/frontend/features/pi/session-page/shownOverviews.ts:6-8` |
 
 <a id="interface-leaveOverview"></a>
@@ -38,7 +38,7 @@ From the overview to the chat below it. Tells whether the overview was shown.
 
 <a id="interface-shownOverviews"></a>
 
-**`shownOverviews`** · `src/frontend/features/pi/session-page/shownOverviews.ts:4` · constant · ×3 files · ×4 uses
+**`shownOverviews`** · `src/frontend/features/pi/session-page/shownOverviews.ts:4` · constant · ×3 files · ×5 uses
 
 ```ts
 export const shownOverviews

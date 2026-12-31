@@ -143,6 +143,22 @@ it("points the graph to a specification's latest wave, and the tree to a wave's 
   expect(broughtIntoSight).toEqual(["specification"])
 })
 
+it("shows a decision of another session's plan among all plans, also when only the session's own show", async () => {
+  const shownDecisions: (string | undefined)[] = []
+  Element.prototype.scrollIntoView = function (this: HTMLElement) { shownDecisions.push(this.dataset.decisionId) }
+  function Revealing() {
+    const [decisionId, setDecisionId] = useState<string | null>("question:other-question")
+    return <FactorySidebar brainstormRef={REF} isFactorySession origin="mine" isShown onOpenItem={() => {}} selectedId={null} revealDecisionId={decisionId} onRevealed={() => setDecisionId(null)} />
+  }
+  renderPlans({
+    ...WITH_WORK,
+    logs: { ...WITH_WORK.logs, question: { seq: 1, items: [question("other-question", ["other-plan"])] } },
+    graph: { ...WITH_WORK.graph, nodes: [...WITH_WORK.graph.nodes, graphNode("question", "other-question", ["other-plan"])] },
+  }, <Revealing />)
+  await waitFor(() => expect(shownDecisions).toEqual(["question:other-question"]))
+  expect(screen.getByRole("button", { name: "Global" })).toHaveAttribute("aria-pressed", "true")
+})
+
 it("draws only the session's plans in Local and every plan in Global", async () => {
   renderPlans(WITH_WORK, <AllPlans />)
   expect(await planNames()).toEqual(["my-plan"])

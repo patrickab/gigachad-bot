@@ -83,7 +83,7 @@ async function giveReason(title: string, reason = "") {
 
 async function renderView() {
   const onFix = vi.fn<(message: string) => void>()
-  frontThread.set({ threadId: "thread-1", repo: REPO, isFactorySession: false, insert: onFix, openFile: vi.fn() })
+  frontThread.set({ tabId: null, threadId: "thread-1", repo: REPO, isFactorySession: false, insert: onFix, openFile: vi.fn() })
   render(<FindingsOverview isShown shownPath={null} onOpen={vi.fn()} />, { wrapper: UndoDeleteProvider })
   await settle()
   return onFix
@@ -284,7 +284,7 @@ it("closes the page of a dismissed finding, but not the one that took its place 
 
 it("offers Fix on a page only while a thread of its repository is in front", async () => {
   const insert = vi.fn()
-  const threadIn = (repo: string) => act(() => frontThread.set({ threadId: "thread-1", isFactorySession: false, repo, insert, openFile: vi.fn() }))
+  const threadIn = (repo: string) => act(() => frontThread.set({ tabId: null, threadId: "thread-1", isFactorySession: false, repo, insert, openFile: vi.fn() }))
   act(() => frontThread.set(null))
   render(<FindingPage onReopened={vi.fn()} isShown repo={REPO} exploration={LOCK.exploration} id={LOCK.id} closedReason="" onDismissed={vi.fn()} />, { wrapper: UndoDeleteProvider })
   await settle()

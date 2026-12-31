@@ -30,9 +30,10 @@ const findingView = defineSnapView({
   showsFile: false,
 })
 
-function Overview({ id }: { id: string }) {
+function Overview({ id, repo }: { id: string; repo: string | null }) {
   return (
     <LazyFindingsOverview
+      repo={repo}
       isShown={useIsToolShown(id)}
       shownPath={useShownContent(findingView)}
       onOpen={(repo, finding) => showContent(findingView, { path: findingPath(repo, finding), title: finding.title })}
@@ -45,7 +46,7 @@ export const findingsView = defineSnapView({
   noun: "findings",
   icon: ListChecks,
   useTitle: () => "Findings",
-  render: ({ id }) => <Overview id={id} />,
+  render: ({ id, repo = null }) => <Overview id={id} repo={repo} />,
   showsFile: false,
   sidebarTool: { order: 5, scope: "project", altKey: "i", windowSize: { width: 960, height: 720 } },
 })

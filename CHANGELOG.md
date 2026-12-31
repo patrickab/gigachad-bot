@@ -2,6 +2,16 @@
 
 # 2026-12-31
 
+## fix(pi): show a session's news first, a factory only where there is one
+
+*Interactive session*
+
+- **Enter:** leads from a session's calm view into the chat, also after a click on a decision. With a picked answer or typed text it sends that instead
+- **Factory view:** only sessions with plans or waves have one, and it opens on their own plans. All plans are behind the factory button of the project's row, where "Plan in this chat" starts planning
+- **Factory in a window:** a project's factory keeps showing that project, whichever session is in front
+- **Work panel:** opens on open decisions and news, everything older is behind one `History` line
+- **Calm view:** the session's composer always stays at the bottom
+
 ## feat(pi): show what waits on a calm view and in the Work panel
 
 *Interactive session*

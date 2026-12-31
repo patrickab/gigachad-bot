@@ -12,6 +12,8 @@ export interface SnapParams {
   projectSlug: string | null
   /** For a view whose path does not name it, e.g. a plugin's title. */
   title?: string
+  /** Checkout of the project a sidebar's tool was opened for, also as a window or in a tab; null or absent to follow the session in front. */
+  repo?: string | null
 }
 
 export interface OpenView extends SnapParams {
@@ -119,10 +121,11 @@ export function floatingRect(id: string | undefined): SnapRect {
   return views.find((view) => view.id === id)?.rect ?? nextRect(views.filter((view) => view.dockedIn === null).length)
 }
 
-/** Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. Returns its id. */
+/** Show a view of `kind` as a window on top, wherever it was open before; `rect` places it. An open one takes over the `repo` given. Returns its id. */
 export function openView(kind: string, params: SnapParams, rect?: SnapRect): string {
   const open = findView(kind, params)
   if (open) {
+    if (params.repo !== undefined) navigateView(open.id, { repo: params.repo })
     floatView(open.id, rect)
     return open.id
   }

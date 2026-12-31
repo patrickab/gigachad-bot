@@ -1,6 +1,6 @@
 // The factory overview in a slim sidebar: a repository's ideas, plans and fast-lane tasks as grouped cards, all of them (Global)
 // or the session's own (Local), between what the owner has to decide and what was decided for them. What is clicked opens as a
-// page beside the tab. The switch and the open groups are kept per device, the other toggles while mounted.
+// page beside the tab. The last switch and the open groups are kept per device, the other toggles while mounted.
 "use client"
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
@@ -14,7 +14,7 @@ import { useTabActive } from "@/contexts/TabContext"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { readStorage, writeStorage } from "@/lib/storage"
 import { cancelInteraction, interactionPainted, showSurface } from "@/lib/perf"
-import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
+import { DEVICE_SETTINGS, readDeviceSetting, writeDeviceSetting } from "@/lib/settings/deviceSettings"
 import { cn } from "@/lib/utils"
 import { FastLaneCardView, OverviewCardView, READ_ONLY_HINT, type OverviewActions } from "./BrainstormCards"
 import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
@@ -22,13 +22,13 @@ import { FactoryReleaseRow } from "./FactoryRelease"
 import { DecideInbox } from "./DecideInbox"
 import { DecidedForYouList, useDecidedForYou } from "./DecidedForYou"
 import { useCardRuns } from "./cardRuns"
-import { decisionItems } from "./decideInbox"
+import { decisionItems, type DecisionItem } from "./decideInbox"
 import { brainstormOverview, emptySection, isOwnedBy, OVERVIEW_SECTIONS, type OverviewCard, type OverviewSection, type OverviewSectionKey } from "./brainstormOverview"
 import { useAgentWindow } from "./agentWindow"
 import { fastLaneSections, shownTaskIds, type FastLaneCard, type FastLaneSections } from "./fastLaneCards"
 import { useBrainstorm, type BrainstormData } from "./useBrainstorm"
 import { useFastLaneTasks } from "./useFastLaneTasks"
-import { PLAN_SCOPES } from "./usePlanPages"
+import { PLAN_SCOPES, type PlanScope } from "./usePlanPages"
 
 const PLAN_GROUPS_STORAGE_KEY = DEVICE_SETTINGS.factoryPlanGroups.key
 const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink"
@@ -100,10 +100,12 @@ const cardCountOf = (listed: readonly ListedSection[]): number =>
   listed.reduce((count, { section, fastLaneCards }) => count + section.cards.length + fastLaneCards.length, 0)
 
 /** The factory overview of the brainstorm's repository, read only while `isShown`. */
-export function FactorySidebar({ brainstormRef, isFactorySession, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
+export function FactorySidebar({ brainstormRef, isFactorySession, firstScope, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, ...items }: {
   brainstormRef: BrainstormRef
   /** Whether the session has plans or waves of its own; else the repository's plans show in full. */
   isFactorySession: boolean
+  /** Whose plans show until the user switches; else what they last switched to. */
+  firstScope?: PlanScope
   /** The session's id: the brainstorm is changed as it, and "Decided for you" lists its factory decisions. Null without a started session. */
   origin: string | null
   /** Further ids the session's records and tasks may carry as their owner. */
@@ -115,20 +117,25 @@ export function FactorySidebar({ brainstormRef, isFactorySession, origin, otherO
   planHere?: ReactNode
 } & Pick<FactoryBrainstormProps, "onOpenItem" | "selectedId" | "revealDecisionId" | "onRevealed">) {
   const scroller = useRef<HTMLDivElement>(null)
-  const [planScope, setPlanScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
+  // Held here: a project's factory and a session's can be open at once
+  const [planScope, setPlanScope] = useState<PlanScope>(() => firstScope ?? readDeviceSetting(DEVICE_SETTINGS.factoryPlanScope))
+  const switchPlanScope = (scope: PlanScope) => {
+    setPlanScope(scope)
+    writeDeviceSetting(DEVICE_SETTINGS.factoryPlanScope, scope)
+  }
   const ownIds = useMemo(() => (origin === null || !isFactorySession ? null : new Set([origin, ...otherOwnIds])), [origin, isFactorySession, otherOwnIds])
   const brainstorm = useBrainstorm(brainstormRef, origin, isShown)
   return (
     <div className={cn(LIBRARY_CLASS, "flex-col")}>
       <FactoryReleaseRow isShown={isShown}>
-        {ownIds !== null && <ViewSwitch label="Plans of" value={planScope} onChange={setPlanScope} options={PLAN_SCOPES} {...ROW_SWITCH_CLASSES} />}
+        {ownIds !== null && <ViewSwitch label="Plans of" value={planScope} onChange={switchPlanScope} options={PLAN_SCOPES} {...ROW_SWITCH_CLASSES} />}
       </FactoryReleaseRow>
       {error && <ErrorText className="px-3 py-1">Factory not updated: {error}</ErrorText>}
       <SidePanelScroll className="px-2 py-2" scrollerRef={scroller}>
         <div className="flex min-w-0 flex-col gap-3">
           {/* Keyed by repository so nothing carries over to another brainstorm */}
           <ElevationProvider base={2}><FactoryBrainstorm key={brainstormRef.repo} {...items} repo={brainstormRef.repo} brainstorm={brainstorm} scrollerRef={scroller}
-            shownOwnerIds={planScope === "local" ? ownIds : null} isShown={isShown} /></ElevationProvider>
+            shownOwnerIds={planScope === "local" ? ownIds : null} onShowAll={() => setPlanScope("global")} isShown={isShown} /></ElevationProvider>
           {planHere}
           {origin !== null && <DecidedForYouSection origin={origin} isShown={isShown} />}
         </div>
@@ -204,13 +211,15 @@ interface FactoryBrainstormProps {
   onRevealed: () => void
   /** Narrows everything shown to what these sessions own; null: everything. */
   shownOwnerIds: ReadonlySet<string> | null
+  /** Asks for everything: the decision to reveal belongs to none of `shownOwnerIds`. */
+  onShowAll: () => void
   /** False while mounted but hidden: the fast-lane tasks are then not read. */
   isShown: boolean
 }
 
 /** The Decide inbox, then the brainstorm's groups of cards. */
 export function FactoryBrainstorm({
-  repo, brainstorm, scrollerRef, onOpenItem, selectedId, revealDecisionId, onRevealed, shownOwnerIds, isShown,
+  repo, brainstorm, scrollerRef, onOpenItem, selectedId, revealDecisionId, onRevealed, shownOwnerIds, onShowAll, isShown,
 }: FactoryBrainstormProps) {
   const openAgentWindow = useAgentWindow()
   const cardRuns = useCardRuns()
@@ -284,10 +293,14 @@ export function FactoryBrainstorm({
   }
   useEffect(() => {
     if (revealDecisionId === null || answer === null) return
+    const isRevealed = ({ id }: DecisionItem) => id === revealDecisionId
+    const isOfOtherOwner = !decisions.some(isRevealed) && decisionItems(allCards).some(isRevealed)
+    // Runs again with every decision listed
+    if (isOfOtherOwner) return onShowAll()
     pendingRevealDecisionId.current = revealDecisionId
     // Renders again without the request, and that render scrolls to the row
     onRevealed()
-  }, [revealDecisionId, answer, onRevealed])
+  }, [revealDecisionId, answer, decisions, allCards, onShowAll, onRevealed])
   const toggleDecision = (decisionId: string) => setExpandedDecisionId((expanded) => (expanded === decisionId ? null : decisionId))
   const openDocument = (target: DocumentTarget) => onOpenItem(target, allCards.find((card) => card.id === target.documentId)?.title ?? "")
   const openPlan = (planId: string) => openDocument({ documentId: planId, tab: OVERVIEW_TAB })

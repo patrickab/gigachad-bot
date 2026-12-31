@@ -48,7 +48,7 @@ Facts:
 **`FloatViewButton`** · `src/frontend/app/_components/FloatViewButton.tsx:21-55` · function · ×1 files · ×5 uses
 
 ```tsx
-export function FloatViewButton({ kind, path, title, className }: { kind: SnapViewKind; path: string; title?: string; className?: string })
+export function FloatViewButton({ kind, path, title, repo, className }: { kind: SnapViewKind; path: string; title?: string; repo?: string | null; className?: string })
 ```
 
 Move what the tab shows into a floating window, by a click or by dragging the button out.

@@ -90,6 +90,13 @@ it("the same path in another kind or project is another view", () => {
   expect(openViews.get()).toHaveLength(3)
 })
 
+it("taken out of a tab as a window, a tool shows the project of that tab, not the one it was open for", () => {
+  const tool = { path: "", projectSlug: null }
+  dockView(openView("factory", { ...tool, repo: "/git/b" }), SIDEBAR_DOCK)
+  openView("factory", { ...tool, repo: "/git/a" })
+  expect(openViews.get()).toMatchObject([{ dockedIn: null, repo: "/git/a" }])
+})
+
 it("keeps its identity while it moves on to another path", () => {
   const id = openView("architecture", { path: "graph/p/", projectSlug: "p" })
   navigateView(id, { path: "graph/p/api.c4" })

@@ -29,14 +29,16 @@ const NO_SESSIONS: readonly string[] = []
 const QUICK_WINS = "quick wins"
 
 interface OverviewProps {
+  /** Checkout of the project it was opened for, null to follow the session in front. */
+  repo?: string | null
   isShown: boolean
   /** `findingPath` of the finding on screen beside the overview. */
   shownPath: string | null
   onOpen: (repo: string, finding: FindingHead) => void
 }
 
-export function FindingsOverview(props: OverviewProps) {
-  const thread = useProjectThread("findings")
+export function FindingsOverview({ repo = null, ...props }: OverviewProps) {
+  const thread = useProjectThread(repo)
   return (
     <section aria-label="Findings" className={cn(LIBRARY_CLASS, "min-w-0 flex-col")}>
       {thread === null

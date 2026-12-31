@@ -47,8 +47,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecisionItem`](#interface-DecisionItem) | type | ×5 | ×12 |  | `src/frontend/features/factory/panel/decideInbox.ts:22-25` |
-| [`decisionItems`](#interface-decisionItems) | function | ×2 | ×2 | What needs the owner: most blocking kind first, oldest first within a kind. | `src/frontend/features/factory/panel/decideInbox.ts:60-64` |
+| [`DecisionItem`](#interface-DecisionItem) | type | ×6 | ×13 |  | `src/frontend/features/factory/panel/decideInbox.ts:22-25` |
+| [`decisionItems`](#interface-decisionItems) | function | ×2 | ×3 | What needs the owner: most blocking kind first, oldest first within a kind. | `src/frontend/features/factory/panel/decideInbox.ts:60-64` |
 | [`DecisionKind`](#interface-DecisionKind) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/decideInbox.ts:6` |
 | [`answerOptions`](#interface-answerOptions) | function | ×1 | ×1 | The letters of the options a question lists as `(a) … (b) …`, in order from `a`; [] for fewer than two. | `src/frontend/features/factory/panel/decideInbox.ts:92-100` |
 | [`decisionsByNode`](#interface-decisionsByNode) | function | ×1 | ×1 | The items by the nodes of `work` they belong to; one without such a node is left out. | `src/frontend/features/factory/panel/decideInbox.ts:67-89` |
@@ -56,7 +56,7 @@ Facts:
 
 <a id="interface-DecisionItem"></a>
 
-**`DecisionItem`** · `src/frontend/features/factory/panel/decideInbox.ts:22-25` · type · ×5 files · ×12 uses
+**`DecisionItem`** · `src/frontend/features/factory/panel/decideInbox.ts:22-25` · type · ×6 files · ×13 uses
 
 ```ts
 export type DecisionItem
@@ -64,7 +64,7 @@ export type DecisionItem
 
 <a id="interface-decisionItems"></a>
 
-**`decisionItems`** · `src/frontend/features/factory/panel/decideInbox.ts:60-64` · function · ×2 files · ×2 uses
+**`decisionItems`** · `src/frontend/features/factory/panel/decideInbox.ts:60-64` · function · ×2 files · ×3 uses
 
 ```ts
 export function decisionItems(cards: readonly OverviewCard[]): DecisionItem[]

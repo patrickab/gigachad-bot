@@ -40,6 +40,8 @@ export interface WorkspaceItem {
   isFileView?: boolean
   /** The name a `view` item was opened with. */
   viewTitle?: string
+  /** The checkout a `view` item's tool was opened for, null or absent to follow the session in front. */
+  viewRepo?: string | null
   /** The name the view gives itself once it was shown, for the lists of tabs. */
   viewName?: string
 }
