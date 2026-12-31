@@ -209,7 +209,7 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`TopBarSlotProvider`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of slots: what lies inside sees only the slots registered inside. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:20-28` |
 | [`useShownContent`](ui/snap-view/content.ts.md#interface-useShownContent) | function | ×5 | ×5 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:29-32` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×4 | ×14 |  | `src/frontend/components/ui/Field.tsx:11-19` |
-| [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×7 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:489-518` |
+| [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×7 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:490-519` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker without a trigger, open while mounted: the list docks under the top bar's left end, or beside its preview. | `src/frontend/components/ui/CommandPicker.tsx:479-487` |
 | [`ICON_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-ICON_BUTTON_CLASS) | constant | ×4 | ×5 |  | `src/frontend/components/ui/controlClasses.ts:12` |
 | [`LIBRARY_ICON_CLASS`](ui/Library.tsx.md#interface-LIBRARY_ICON_CLASS) | constant | ×4 | ×9 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
@@ -237,8 +237,8 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`LibraryCard`](ui/Library.tsx.md#interface-LibraryCard) | function | ×3 | ×4 | An entry that opens something as a whole: title, summary and a quiet last line. | `src/frontend/components/ui/Library.tsx:73-113` |
 | [`ListRow`](ui/ListRow.tsx.md#interface-ListRow) | function | ×3 | ×4 |  | `src/frontend/components/ui/ListRow.tsx:44-70` |
 | [`PanelToggleButton`](ui/PanelToggleButton.tsx.md#interface-PanelToggleButton) | function | ×3 | ×6 |  | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
-| [`Placement`](ui/TreeGuides.tsx.md#interface-Placement) | interface | ×3 | ×7 | Where a row sits in the tree; `continues` tells per level above whether its guide runs on past the row. | `src/frontend/components/ui/TreeGuides.tsx:24` |
-| [`ROOT_PLACEMENT`](ui/TreeGuides.tsx.md#interface-ROOT_PLACEMENT) | constant | ×3 | ×4 |  | `src/frontend/components/ui/TreeGuides.tsx:26` |
+| [`Placement`](ui/TreeGuides.tsx.md#interface-Placement) | interface | ×3 | ×7 | Where a row sits in the tree; `continues` tells per level above whether its guide runs on past the row. | `src/frontend/components/ui/TreeGuides.tsx:28` |
+| [`ROOT_PLACEMENT`](ui/TreeGuides.tsx.md#interface-ROOT_PLACEMENT) | constant | ×3 | ×4 |  | `src/frontend/components/ui/TreeGuides.tsx:30` |
 | [`SIDE_CARD_INSET_PX`](ui/SidePanel.tsx.md#interface-SIDE_CARD_INSET_PX) | constant | ×3 | ×6 | Distances of an open card to the window's edges: `mt-3.5`, `mb-5` and the gutter. | `src/frontend/components/ui/SidePanel.tsx:15` |
 | [`SMALL_FIELD_CLASS`](ui/controlClasses.ts.md#interface-SMALL_FIELD_CLASS) | constant | ×3 | ×5 | For a field within a menu or popover. | `src/frontend/components/ui/controlClasses.ts:6` |
 | [`SessionCard`](ui/SessionCard.tsx.md#interface-SessionCard) | function | ×3 | ×3 |  | `src/frontend/components/ui/SessionCard.tsx:20-36` |
@@ -246,18 +246,18 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`SnapRect`](ui/snap-view/openViews.ts.md#interface-SnapRect) | interface | ×3 | ×4 |  | `src/frontend/components/ui/snap-view/openViews.ts:7` |
 | [`SnapSlot`](ui/snap-view/SnapContent.tsx.md#interface-SnapSlot) | function | ×3 | ×9 | Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that… | `src/frontend/components/ui/snap-view/SnapContent.tsx:51-68` |
 | [`Spinner`](ui/Spinner.tsx.md#interface-Spinner) | function | ×3 | ×5 |  | `src/frontend/components/ui/Spinner.tsx:6-12` |
-| [`TREE_LABEL_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_LABEL_TEXT) | constant | ×3 | ×5 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:20` |
+| [`TREE_LABEL_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_LABEL_TEXT) | constant | ×3 | ×5 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:24` |
 | [`TREE_LINE_HEIGHT_PX`](ui/TreeGuides.tsx.md#interface-TREE_LINE_HEIGHT_PX) | constant | ×3 | ×6 | One line of a row. | `src/frontend/components/ui/TreeGuides.tsx:12` |
-| [`TREE_ROW`](ui/TreeGuides.tsx.md#interface-TREE_ROW) | constant | ×3 | ×3 | A row's frame. | `src/frontend/components/ui/TreeGuides.tsx:18` |
-| [`TreeChevron`](ui/TreeGuides.tsx.md#interface-TreeChevron) | function | ×3 | ×4 | A chevron that turns while its row is open. | `src/frontend/components/ui/TreeGuides.tsx:65-67` |
-| [`TreeLead`](ui/TreeGuides.tsx.md#interface-TreeLead) | function | ×3 | ×4 | All a row shows left of its text: guides, its `mark` (a `TreeMark`) and a `chevron`, whose box also covers the mark. | `src/frontend/components/ui/TreeGuides.tsx:87-115` |
-| [`TreeMark`](ui/TreeGuides.tsx.md#interface-TreeMark) | function | ×3 | ×8 | A row's mark, e.g. a status glyph, centred in the slot at `depth`; with `label` it is an image of that name. | `src/frontend/components/ui/TreeGuides.tsx:70-84` |
+| [`TREE_ROW`](ui/TreeGuides.tsx.md#interface-TREE_ROW) | constant | ×3 | ×3 | A row's frame. | `src/frontend/components/ui/TreeGuides.tsx:22` |
+| [`TreeChevron`](ui/TreeGuides.tsx.md#interface-TreeChevron) | function | ×3 | ×4 | A chevron that turns while its row is open. | `src/frontend/components/ui/TreeGuides.tsx:64-66` |
+| [`TreeLead`](ui/TreeGuides.tsx.md#interface-TreeLead) | function | ×3 | ×4 | All a row shows left of its text: guides, its `mark` (a `TreeMark`) and a `chevron`, whose box also covers the mark. | `src/frontend/components/ui/TreeGuides.tsx:86-114` |
+| [`TreeMark`](ui/TreeGuides.tsx.md#interface-TreeMark) | function | ×3 | ×8 | A row's mark, e.g. a status glyph, centred in the slot at `depth`; with `label` it is an image of that name. | `src/frontend/components/ui/TreeGuides.tsx:69-83` |
 | [`centerNeeds`](ui/center.ts.md#interface-centerNeeds) | constant | ×3 | ×3 | What the chat in front needs: its top bar with the model name at its shortest. Measured by that bar, this until there… | `src/frontend/components/ui/center.ts:9` |
 | [`centerYield`](ui/center.ts.md#interface-centerYield) | constant | ×3 | ×4 | Runs when the user pushes the sidebar of this side over the center, in place of covering it. Null: the sidebar covers… | `src/frontend/components/ui/center.ts:55` |
-| [`childPlacement`](ui/TreeGuides.tsx.md#interface-childPlacement) | function | ×3 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:28-31` |
+| [`childPlacement`](ui/TreeGuides.tsx.md#interface-childPlacement) | function | ×3 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:32-35` |
 | [`rightPanel`](ui/center.ts.md#interface-rightPanel) | constant | ×3 | ×4 | The side panel of the tab in front, null before there is one. | `src/frontend/components/ui/center.ts:26-34` |
 | [`sidebarTakeover`](ui/SidebarTakeover.tsx.md#interface-sidebarTakeover) | constant | ×3 | ×6 |  | `src/frontend/components/ui/SidebarTakeover.tsx:28` |
-| [`textStartPx`](ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×3 | ×8 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:34` |
+| [`textStartPx`](ui/TreeGuides.tsx.md#interface-textStartPx) | constant | ×3 | ×8 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:38` |
 | [`toggleMode`](ui/snap-view/sidebarTools.ts.md#interface-toggleMode) | function | ×3 | ×3 | Enter the mode, or leave it when it is on screen, with `isOfRepo` only for the same `repo`. A tool in a window closes,… | `src/frontend/components/ui/snap-view/sidebarTools.ts:233-243` |
 | [`useFileTree`](ui/file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Open branches by id. With `storageKey` they are remembered on this device and shared by the trees with that key. | `src/frontend/components/ui/file-tree/useFileTree.ts:26-50` |
 | [`useProjectFilter`](ui/CommandPicker.tsx.md#interface-useProjectFilter) | function | ×3 | ×3 | Filter of a picker that Tab / Shift+Tab cycles through "All", `projects` and `extras`, views that are no project. | `src/frontend/components/ui/CommandPicker.tsx:434-457` |
@@ -291,9 +291,9 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`StatusCardHead`](ui/ListRow.tsx.md#interface-StatusCardHead) | function | ×2 | ×2 | The line at the top of a `StatusCard`. | `src/frontend/components/ui/ListRow.tsx:78-80` |
 | [`TopBarExtra`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-32` |
 | [`TopBarPill`](ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×2 | ×39 | A solid pill around selectors and readouts, hidden when empty. It keeps its size in a narrow bar unless it `canShrink`,… | `src/frontend/components/ui/top-bar/TopBar.tsx:207-211` |
-| [`TreeMetaColumn`](ui/TreeGuides.tsx.md#interface-TreeMetaColumn) | interface | ×2 | ×2 | A right-aligned meta column, `chars` characters wide. | `src/frontend/components/ui/TreeGuides.tsx:118` |
-| [`TreeMetaHeaders`](ui/TreeGuides.tsx.md#interface-TreeMetaHeaders) | function | ×2 | ×2 | The headers of the meta columns, lined up with the values below. | `src/frontend/components/ui/TreeGuides.tsx:146-148` |
-| [`TreeMetaValues`](ui/TreeGuides.tsx.md#interface-TreeMetaValues) | function | ×2 | ×2 | A row's meta values, each in its column. | `src/frontend/components/ui/TreeGuides.tsx:141-143` |
+| [`TreeMetaColumn`](ui/TreeGuides.tsx.md#interface-TreeMetaColumn) | interface | ×2 | ×2 | A right-aligned meta column, `chars` characters wide. | `src/frontend/components/ui/TreeGuides.tsx:117` |
+| [`TreeMetaHeaders`](ui/TreeGuides.tsx.md#interface-TreeMetaHeaders) | function | ×2 | ×2 | The headers of the meta columns, lined up with the values below. | `src/frontend/components/ui/TreeGuides.tsx:145-147` |
+| [`TreeMetaValues`](ui/TreeGuides.tsx.md#interface-TreeMetaValues) | function | ×2 | ×2 | A row's meta values, each in its column. | `src/frontend/components/ui/TreeGuides.tsx:140-142` |
 | [`UndoRedoButtons`](ui/ToolbarButtons.tsx.md#interface-UndoRedoButtons) | function | ×2 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:26-39` |
 | [`enterMode`](ui/snap-view/sidebarTools.ts.md#interface-enterMode) | function | ×2 | ×2 | Open the tool in the sidebar as the mode of the tab in front, in place of the mode before. | `src/frontend/components/ui/snap-view/sidebarTools.ts:151-166` |
 | [`floatOwnView`](ui/snap-view/openViews.ts.md#interface-floatOwnView) | function | ×2 | ×2 | Show the view that tab `owner` renders itself as a window on top. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:149-155` |
@@ -364,13 +364,13 @@ The center between the two sidebars is either wide enough to work in or a sideba
 | [`Stage`](ui/snap-view/Stage.tsx.md#interface-Stage) | function | ×1 | ×2 | `children` with the enclosing tab's stage over them. The box around needs a position. | `src/frontend/components/ui/snap-view/Stage.tsx:32-48` |
 | [`StatusCard`](ui/ListRow.tsx.md#interface-StatusCard) | function | ×1 | ×4 | The card around a `StatusCardHead` and what belongs below it. | `src/frontend/components/ui/ListRow.tsx:73-75` |
 | [`SubmitKey`](ui/ComposerEditor.tsx.md#interface-SubmitKey) | type | ×1 | ×2 | The key that submitted the draft. | `src/frontend/components/ui/ComposerEditor.tsx:40` |
-| [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TreeGuides.tsx:21` |
+| [`TREE_META_TEXT`](ui/TreeGuides.tsx.md#interface-TREE_META_TEXT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TreeGuides.tsx:25` |
 | [`TabView`](ui/snap-view/TabView.tsx.md#interface-TabView) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/TabView.tsx:33-38` |
 | [`TopBar`](ui/top-bar/TopBar.tsx.md#interface-TopBar) | function | ×1 | ×1 | A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a… | `src/frontend/components/ui/top-bar/TopBar.tsx:178-204` |
 | [`TopBarFit`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarFit) | interface | ×1 | ×1 | What of a bar would cover the chat column under it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` |
 | [`TopBarFitContext`](ui/top-bar/TopBarFit.tsx.md#interface-TopBarFitContext) | constant | ×1 | ×2 | The surrounding bar's fit; null outside a bar, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
 | [`TopBarTransparent`](ui/top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for… | `src/frontend/components/ui/top-bar/TopBar.tsx:214-216` |
-| [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:141-152` |
+| [`TreeActionButton`](ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:144-155` |
 | [`WindowHeader`](ui/FloatingWindow.tsx.md#interface-WindowHeader) | function | ×1 | ×1 | The header of a floating window, for content that decides itself what it shows. Outside a window it has no close button. | `src/frontend/components/ui/FloatingWindow.tsx:68-70` |
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Icon of one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`centerCardClass`](ui/CenterCard.tsx.md#interface-centerCardClass) | function | ×1 | ×1 | Place of a card that is or was over the center, and what it does to the surface beneath. | `src/frontend/components/ui/CenterCard.tsx:17-21` |
@@ -802,7 +802,7 @@ The `path` of `kind` last opened beside the tab in front or in a window, null wi
 export function Field({ label, children, compact = false }: { label: string; children: ReactNode; compact?: boolean })
 ```
 
-**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:489-518` · function · ×4 files · ×7 uses
+**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:490-519` · function · ×4 files · ×7 uses
 
 ```tsx
 export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel }: FileTreeProps<T>)
@@ -1073,7 +1073,7 @@ export function PanelToggleButton({ open, onClick, openLabel, closeLabel, side =
 })
 ```
 
-**`Placement`** · `src/frontend/components/ui/TreeGuides.tsx:24` · interface · ×3 files · ×7 uses
+**`Placement`** · `src/frontend/components/ui/TreeGuides.tsx:28` · interface · ×3 files · ×7 uses
 
 ```tsx
 export interface Placement
@@ -1081,7 +1081,7 @@ export interface Placement
 
 Where a row sits in the tree; `continues` tells per level above whether its guide runs on past the row.
 
-**`ROOT_PLACEMENT`** · `src/frontend/components/ui/TreeGuides.tsx:26` · constant · ×3 files · ×4 uses
+**`ROOT_PLACEMENT`** · `src/frontend/components/ui/TreeGuides.tsx:30` · constant · ×3 files · ×4 uses
 
 ```tsx
 export const ROOT_PLACEMENT: Placement
@@ -1135,7 +1135,7 @@ Where the content of view `id` shows. Of several, the one `isFront` or else the 
 export function Spinner({ label }: { label: string })
 ```
 
-**`TREE_LABEL_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:20` · constant · ×3 files · ×5 uses
+**`TREE_LABEL_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:24` · constant · ×3 files · ×5 uses
 
 ```tsx
 export const TREE_LABEL_TEXT
@@ -1151,7 +1151,7 @@ export const TREE_LINE_HEIGHT_PX
 
 One line of a row.
 
-**`TREE_ROW`** · `src/frontend/components/ui/TreeGuides.tsx:18` · constant · ×3 files · ×3 uses
+**`TREE_ROW`** · `src/frontend/components/ui/TreeGuides.tsx:22` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const TREE_ROW
@@ -1159,7 +1159,7 @@ export const TREE_ROW
 
 A row's frame.
 
-**`TreeChevron`** · `src/frontend/components/ui/TreeGuides.tsx:65-67` · function · ×3 files · ×4 uses
+**`TreeChevron`** · `src/frontend/components/ui/TreeGuides.tsx:64-66` · function · ×3 files · ×4 uses
 
 ```tsx
 export function TreeChevron({ isOpen }: { isOpen: boolean })
@@ -1167,7 +1167,7 @@ export function TreeChevron({ isOpen }: { isOpen: boolean })
 
 A chevron that turns while its row is open.
 
-**`TreeLead`** · `src/frontend/components/ui/TreeGuides.tsx:87-115` · function · ×3 files · ×4 uses
+**`TreeLead`** · `src/frontend/components/ui/TreeGuides.tsx:86-114` · function · ×3 files · ×4 uses
 
 ```tsx
 export function TreeLead({ placement, mark, hasChildrenShown = false, chevron, lineHeight = TREE_LINE_HEIGHT_PX }: {
@@ -1181,7 +1181,7 @@ export function TreeLead({ placement, mark, hasChildrenShown = false, chevron, l
 
 All a row shows left of its text: guides, its `mark` (a `TreeMark`) and a `chevron`, whose box also covers the mark.
 
-**`TreeMark`** · `src/frontend/components/ui/TreeGuides.tsx:70-84` · function · ×3 files · ×8 uses
+**`TreeMark`** · `src/frontend/components/ui/TreeGuides.tsx:69-83` · function · ×3 files · ×8 uses
 
 ```tsx
 export function TreeMark({ depth, lineHeight = TREE_LINE_HEIGHT_PX, label, className, children }: {
@@ -1211,7 +1211,7 @@ export const centerYield
 
 Runs when the user pushes the sidebar of this side over the center, in place of covering it. Null: the sidebar covers it.
 
-**`childPlacement`** · `src/frontend/components/ui/TreeGuides.tsx:28-31` · function · ×3 files · ×7 uses
+**`childPlacement`** · `src/frontend/components/ui/TreeGuides.tsx:32-35` · function · ×3 files · ×7 uses
 
 ```tsx
 export function childPlacement(parent: Placement, isLast: boolean): Placement
@@ -1231,7 +1231,7 @@ The side panel of the tab in front, null before there is one.
 export const sidebarTakeover
 ```
 
-**`textStartPx`** · `src/frontend/components/ui/TreeGuides.tsx:34` · constant · ×3 files · ×8 uses
+**`textStartPx`** · `src/frontend/components/ui/TreeGuides.tsx:38` · constant · ×3 files · ×8 uses
 
 ```tsx
 export const textStartPx
@@ -1520,7 +1520,7 @@ export function TopBarPill({ children, ref, canShrink = false }: { children?: Re
 
 A solid pill around selectors and readouts, hidden when empty. It keeps its size in a narrow bar unless it `canShrink`, which one per bar may.
 
-**`TreeMetaColumn`** · `src/frontend/components/ui/TreeGuides.tsx:118` · interface · ×2 files · ×2 uses
+**`TreeMetaColumn`** · `src/frontend/components/ui/TreeGuides.tsx:117` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface TreeMetaColumn<Key extends string = string>
@@ -1528,7 +1528,7 @@ export interface TreeMetaColumn<Key extends string = string>
 
 A right-aligned meta column, `chars` characters wide.
 
-**`TreeMetaHeaders`** · `src/frontend/components/ui/TreeGuides.tsx:146-148` · function · ×2 files · ×2 uses
+**`TreeMetaHeaders`** · `src/frontend/components/ui/TreeGuides.tsx:145-147` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TreeMetaHeaders<Key extends string>(props: TreeMetaProps<Key>)
@@ -1536,7 +1536,7 @@ export function TreeMetaHeaders<Key extends string>(props: TreeMetaProps<Key>)
 
 The headers of the meta columns, lined up with the values below.
 
-**`TreeMetaValues`** · `src/frontend/components/ui/TreeGuides.tsx:141-143` · function · ×2 files · ×2 uses
+**`TreeMetaValues`** · `src/frontend/components/ui/TreeGuides.tsx:140-142` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TreeMetaValues<Key extends string>({ texts, ...props }: TreeMetaProps<Key> & { texts: Record<Key, ReactNode> })
@@ -2092,7 +2092,7 @@ export type SubmitKey
 
 The key that submitted the draft.
 
-**`TREE_META_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:21` · constant · ×1 files · ×1 uses
+**`TREE_META_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:25` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TREE_META_TEXT
@@ -2151,7 +2151,7 @@ export function TopBarTransparent({ children, ref, fitIgnore = false }: { childr
 
 Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for a control invisible until hovered: a narrow bar drops it.
 
-**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:141-152` · function · ×1 files · ×4 uses
+**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:144-155` · function · ×1 files · ×4 uses
 
 ```tsx
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {

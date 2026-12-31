@@ -13,7 +13,7 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { Skeleton } from "@/components/ui/Skeleton"
 import { StyledSelect } from "@/components/ui/StyledSelect"
-import { INDENT_PX, TreeChevron, TreeElbow, TreeGuide, TreeStem, textStartPx } from "@/components/ui/TreeGuides"
+import { TREE_STEP_PX, TreeChevron, TreeElbow, TreeGuide } from "@/components/ui/TreeGuides"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -63,7 +63,7 @@ export interface FileTreeItem<T = unknown> {
   childLimit?: number
   isActive?: boolean
   badge?: ReactNode
-  /** Replaces the chevron of a branch. */
+  /** Stands for a section in its strip. */
   icon?: ElementType
   /** Shows a folder as a chevron with its child count; `label` is then only its accessible name. */
   chevronOnly?: boolean
@@ -128,13 +128,16 @@ const GIT_TONE: Record<NonNullable<FileTreeItem["git"]>, string> = {
   modified: "text-git-modified", renamed: "text-git-modified", dirty: "text-git-modified",
   added: "text-diff-added", untracked: "text-diff-added", deleted: "text-danger", conflict: "text-danger",
 }
-const GIT_MARK: Record<Exclude<NonNullable<FileTreeItem["git"]>, "dirty">, string> = { modified: "M", added: "A", untracked: "U", deleted: "D", renamed: "R", conflict: "!" }
 const INDENT_BASE = 8
-const indentPx = (depth: number) => INDENT_BASE + depth * INDENT_PX
+/** Padding between a row's start and its text. */
+const LABEL_PADDING_PX = 4
+const indentPx = (depth: number) => INDENT_BASE + depth * TREE_STEP_PX
 /** Where the text of a row at `depth` starts, for blocks below it. */
-const textIndentPx = (depth: number) => INDENT_BASE + textStartPx(depth + 1)
+const textIndentPx = (depth: number) => indentPx(depth) + LABEL_PADDING_PX
+/** Whether `item` heads a block of the tree, e.g. a project: it has a chevron, and no lines lead to its children. */
+const isHeading = (item: FileTreeItem) => item.type === "root" || item.sections !== undefined
 // An open menu keeps the actions shown and may overflow the row; touch screens cannot hover and always show them
-const ACTIONS_CLASS = "flex shrink-0 items-center gap-0.5 max-w-0 overflow-hidden opacity-0 transition-opacity group-hover/row:max-w-32 group-hover/row:opacity-100 group-focus-within/row:max-w-32 group-focus-within/row:opacity-100 has-[[aria-expanded=true]]:max-w-32 has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:max-w-32 [@media(hover:none)]:opacity-100"
+const ACTIONS_CLASS = "flex shrink-0 items-center max-w-0 overflow-hidden opacity-0 transition-opacity group-hover/row:max-w-32 group-hover/row:opacity-100 group-focus-within/row:max-w-32 group-focus-within/row:opacity-100 has-[[aria-expanded=true]]:max-w-32 has-[[aria-expanded=true]]:overflow-visible has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:max-w-32 [@media(hover:none)]:opacity-100"
 const ACTION_CLASS = "shrink-0 rounded p-1 text-ink-faint hover:text-ink"
 
 /** A row's small icon button. */
@@ -152,9 +155,8 @@ export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger 
 }
 const MENU_ITEM_CLASS = "flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink focus:bg-hover focus:text-ink focus:outline-none"
 
-/** Rows are as dense as in the other trees; fingers need more room. */
-const ROW_HEIGHT = "h-5 [@media(hover:none)]:h-7"
-const ROOT_ROW_HEIGHT = "h-7"
+/** Every line of the tree has this height; fingers need more room. */
+const ROW_HEIGHT = "h-6 [@media(hover:none)]:h-7"
 
 type RowAction = NonNullable<FileTreeItem["actions"]>[number]
 
@@ -330,50 +332,47 @@ const NO_ANCESTORS: ReadonlySet<string> = new Set()
 const useAncestorsWith = (ancestors: ReadonlySet<string>, id: string): ReadonlySet<string> => useMemo(() => new Set(ancestors).add(id), [ancestors, id])
 
 /** The rows of `nodes`, without one that lies below itself. */
-function TreeRows({ nodes, depth, ancestors }: { nodes: FileTreeItem[]; depth: number; ancestors: ReadonlySet<string> }) {
+function TreeRows({ nodes, depth, ancestors, hasLines = false }: { nodes: FileTreeItem[]; depth: number; ancestors: ReadonlySet<string>; hasLines?: boolean }) {
   const shown = nodes.filter((item) => !ancestors.has(item.id))
   // Rows move no other row by `layout`, and a presence that affects layout would render each again with its siblings
   return <AnimatePresence initial={false} presenceAffectsLayout={false}>
-    {shown.map((item, index) => <TreeRow key={item.id} item={item} depth={depth} isLast={index === shown.length - 1} ancestors={ancestors} />)}
+    {shown.map((item, index) => <TreeRow key={item.id} item={item} depth={depth} isLast={index === shown.length - 1} ancestors={ancestors} hasLines={hasLines} />)}
   </AnimatePresence>
 }
 
-const TreeRow = memo(function TreeRow({ item, depth, isLast, ancestors }: { item: FileTreeItem; depth: number; isLast: boolean; ancestors: ReadonlySet<string> }) {
+const TreeRow = memo(function TreeRow({ item, depth, isLast, ancestors, hasLines }: { item: FileTreeItem; depth: number; isLast: boolean; ancestors: ReadonlySet<string>; hasLines: boolean }) {
   const { controller, renderBeforeItem, rowMotion, renameError, dragOverId, selectedIds, setRenameError, startCreate, handleSelect, handleDragStart, dropTarget } = useTree()
   const descriptionId = useId()
-  const isRoot = item.type === "root"
-  const height = isRoot ? ROOT_ROW_HEIGHT : ROW_HEIGHT
   const branch = item.type !== "element"
   const expanded = branch && controller.isExpanded(item.id)
   // A lone selection is just the last click
   const selected = selectedIds.size > 1 && selectedIds.has(item.id)
-  const hasChildrenShown = expanded && Boolean(item.children?.length)
-  const disclosure = item.icon
-    ? <item.icon className={cn("h-3 w-3 shrink-0 transition-colors", expanded ? "text-ink" : "text-ink-faint")} />
-    : <span className="shrink-0"><TreeChevron isOpen={expanded} /></span>
+  const isHead = isHeading(item)
+  // A row that opens something itself needs another button to fold it
+  const hasOwnToggle = branch && Boolean(item.onSelect)
+  const chevron = <span className="w-4 shrink-0"><TreeChevron isOpen={expanded} /></span>
   return <motion.div className="relative" initial={rowMotion.initial} exit={rowMotion.exit} animate={rowMotion.animate} transition={rowMotion.transition}>
-    {depth > 0 && !isLast && <TreeGuide left={indentPx(depth - 1)} />}
+    {hasLines && !isLast && <TreeGuide left={indentPx(depth - 1)} />}
     {!branch && renderBeforeItem && <div className="relative" style={{ paddingLeft: textIndentPx(depth) }}>
-      {depth > 0 && isLast && <TreeGuide left={indentPx(depth - 1)} />}
+      {hasLines && isLast && <TreeGuide left={indentPx(depth - 1)} />}
       {renderBeforeItem(item)}
     </div>}
     <div
-      className={cn("group/row relative flex min-w-0 items-center gap-1 rounded-md pr-1 transition-colors hover:bg-hover motion-reduce:transition-none", height,
+      className={cn("group/row relative flex min-w-0 items-center rounded-md pr-1 transition-colors hover:bg-hover motion-reduce:transition-none", ROW_HEIGHT,
         dragOverId === item.id && "ring-1 ring-ink-muted bg-surface-elevated",
         item.multiSelect && "select-none")}
       style={{ marginLeft: indentPx(depth) }}
       {...dropTarget(item)}
     >
-      {depth > 0 && <TreeElbow isLast={isLast} />}
-      {hasChildrenShown && <TreeStem />}
-      {branch && item.onSelect && <button
+      {hasLines && <TreeElbow isLast={isLast} />}
+      {hasOwnToggle && <button
         aria-label={`${expanded ? "Collapse" : "Expand"} ${item.label}`}
         aria-expanded={expanded}
         onClick={() => controller.toggleBranch(item.id)}
-        className={cn("flex w-3 shrink-0 items-center text-ink-subtle hover:text-ink", height)}
-      >{disclosure}</button>}
-      {item.rename?.editing ? <div className={cn("flex min-w-0 flex-1 items-center gap-1", height)}>
-        {!(branch && item.onSelect) && (branch ? disclosure : <span className="w-3 shrink-0" />)}
+        className={cn("flex w-4 shrink-0 items-center text-ink-subtle hover:text-ink", ROW_HEIGHT)}
+      >{chevron}</button>}
+      {item.rename?.editing ? <div className={cn("flex min-w-0 flex-1 items-center ", ROW_HEIGHT)}>
+        {isHead && !hasOwnToggle && chevron}
         <RenameInput label={item.label} rename={item.rename}
           onError={(message) => setRenameError(message ? { id: item.id, message } : null)} />
       </div> : <button
@@ -384,25 +383,28 @@ const TreeRow = memo(function TreeRow({ item, depth, isLast, ancestors }: { item
         onDragStart={(event) => handleDragStart(event, item)}
         onClick={(event) => handleSelect(item, event)}
         onDoubleClick={item.rename?.start}
-        className={cn("flex min-w-0 flex-1 items-center gap-1 rounded text-left", isRoot ? "text-xs" : "text-[10px]", height,
+        className={cn("flex min-w-0 flex-1 items-center rounded text-left text-xs", ROW_HEIGHT, isHead && "font-medium",
           item.isActive ? "font-medium text-ink" : "text-ink-muted hover:text-ink")}
       >
         {item.chevronOnly ? <span className="flex items-center gap-2 text-ink-faint">
           <ChevronDown aria-hidden className={cn("h-3 w-3 shrink-0 transition-transform", expanded && "rotate-180")} />
-          <span aria-hidden className="px-1 text-[10px] tabular-nums">{item.children?.length}</span>
+          <span aria-hidden className="px-1 tabular-nums">{item.children?.length}</span>
           <span className="sr-only">{item.label}</span>
         </span> : <>
-        {!(branch && item.onSelect) && (branch ? disclosure : <span className="w-3 shrink-0" />)}
+        {isHead && !hasOwnToggle && chevron}
         <span
           data-workspace-highlight={item.type === "element" && item.isActive || selected || undefined}
           className={cn("flex min-w-0 items-center gap-2 rounded px-1 transition-colors motion-reduce:transition-none", selected && "font-medium text-ink")}
         >
           {item.prefix && <span className="-mr-1 min-w-0 shrink-[2] truncate text-ink-faint">{`${item.prefix} `}</span>}
-          <span className={cn("truncate", item.git && GIT_TONE[item.git])}>{item.label}</span>
-          {item.badge != null && <span className="shrink-0 text-[10px] text-ink-faint">{item.badge}</span>}
+          <span className="flex min-w-0">
+            <span className={cn("truncate", item.git && GIT_TONE[item.git])}>{item.label}</span>
+            {branch && !isHead && <span aria-hidden className="text-ink-faint">/</span>}
+          </span>
+          {item.badge != null && <span className="shrink-0 text-ink-faint">{item.badge}</span>}
         </span>
-        {item.meta != null && <span className="ml-auto flex shrink-0 gap-1.5 text-[10px] tabular-nums">{item.meta}</span>}
-        {item.git && item.git !== "dirty" && <span aria-label={`Git: ${item.git}`} className={cn("shrink-0 text-[10px] font-medium", item.meta == null && "ml-auto", GIT_TONE[item.git])}>{GIT_MARK[item.git]}</span>}
+        {item.meta != null && <span className="ml-auto flex shrink-0 gap-1.5 tabular-nums">{item.meta}</span>}
+        {item.git && <span className="sr-only">{item.git === "dirty" ? "Holds changes" : `Git: ${item.git}`}</span>}
         </>}
       </button>}
       {item.description && <span id={descriptionId} className="sr-only">{item.description}</span>}
@@ -411,22 +413,22 @@ const TreeRow = memo(function TreeRow({ item, depth, isLast, ancestors }: { item
     {renameError?.id === item.id && item.rename?.editing && <div style={{ marginLeft: textIndentPx(depth) }}>
       <ErrorText className="px-1 py-0.5">{renameError.message}</ErrorText>
     </div>}
-    {item.detail && <div style={{ marginLeft: textIndentPx(depth) }}>{item.detail}</div>}
+    {item.detail && <div style={{ marginLeft: textIndentPx(isHead ? depth + 1 : depth) }}>{item.detail}</div>}
     <Collapse open={expanded} role="group" aria-label={`${item.label} contents`}>
       {item.sections?.length ? <TreeSections parent={item} sections={item.sections} depth={depth + 1} ancestors={ancestors} /> : null}
-      <TreeContents item={item} depth={depth} ancestors={ancestors} showEmpty={!item.sections?.length} />
+      <TreeContents item={item} depth={depth} ancestors={ancestors} showEmpty={!item.sections?.length} hasLines={!isHead} />
     </Collapse>
   </motion.div>
 })
 
 /** What lies under an open branch: its children or "Empty", "Show more" and its create form. */
-function TreeContents({ item, depth, ancestors, showEmpty = true }: { item: FileTreeItem; depth: number; ancestors: ReadonlySet<string>; showEmpty?: boolean }) {
+function TreeContents({ item, depth, ancestors, showEmpty = true, hasLines = false }: { item: FileTreeItem; depth: number; ancestors: ReadonlySet<string>; showEmpty?: boolean; hasLines?: boolean }) {
   const { creation, uncappedIds, toggleCap, endCreate } = useTree()
   const childAncestors = useAncestorsWith(ancestors, item.id)
   return <>
-    <TreeRows nodes={visibleChildren(item, uncappedIds.has(item.id))} depth={depth + 1} ancestors={childAncestors} />
+    <TreeRows nodes={visibleChildren(item, uncappedIds.has(item.id))} depth={depth + 1} ancestors={childAncestors} hasLines={hasLines} />
     {showEmpty && item.children?.length === 0 && creation?.parentId !== item.id && <div
-      style={{ marginLeft: textIndentPx(depth + 1) }} className={cn("flex items-center px-1 text-[10px] text-ink-faint", ROW_HEIGHT)}>Empty</div>}
+      style={{ marginLeft: textIndentPx(depth + 1) }} className={cn("flex items-center text-xs text-ink-faint", ROW_HEIGHT)}>Empty</div>}
     <CapToggle item={item} depth={depth + 1} uncapped={uncappedIds.has(item.id)} onToggle={() => toggleCap(item.id)} />
     {creation?.parentId === item.id && <InlineCreateForm
       action={creation.action} depth={depth + 1}
@@ -454,9 +456,8 @@ function TreeSections({ parent, sections, depth, ancestors }: { parent: FileTree
   }
   const hasChildren = Boolean(parent.children?.length)
   return <div className={cn("relative", hasChildren && "pb-2")}>
-    {hasChildren && <TreeGuide left={indentPx(depth - 1)} />}
     <div role="toolbar" aria-label={`${parent.label} sections`} onKeyDown={onKeyDown}
-      className={cn("group/row flex min-w-0 items-center gap-1 pr-1", ROOT_ROW_HEIGHT)} style={{ marginLeft: indentPx(depth) - 4 }}>
+      className={cn("group/row flex min-w-0 items-center gap-1 pr-1", ROW_HEIGHT)} style={{ marginLeft: indentPx(depth) }}>
       {sections.map((section) => {
         const Icon = section.icon ?? ChevronRight
         const isButton = section.type === "element"
@@ -474,7 +475,7 @@ function TreeSections({ parent, sections, depth, ancestors }: { parent: FileTree
       })}
       {open && <span className="ml-1 min-w-0 truncate text-xs text-ink-subtle">{open.label}</span>}
       {open && <span className="ml-auto flex shrink-0 items-center gap-1.5">
-        {open.meta != null && <span className="flex shrink-0 gap-1.5 text-[10px] tabular-nums">{open.meta}</span>}
+        {open.meta != null && <span className="flex shrink-0 gap-1.5 text-xs tabular-nums">{open.meta}</span>}
         <RowActions item={open} section onCreate={() => { void startCreate(open.id, open.create!) }} />
       </span>}
     </div>
@@ -528,7 +529,7 @@ function CapToggle<T>({ item, depth, uncapped, onToggle }: {
   const hidden = total - visibleChildren(item, false).length
   if (!uncapped && hidden === 0) return null
   return <button type="button" onClick={onToggle} style={{ marginLeft: textIndentPx(depth) }}
-    className={cn("flex items-center rounded px-1 text-[10px] text-ink-faint hover:text-ink", ROW_HEIGHT)}>
+    className={cn("flex items-center rounded text-xs text-ink-faint hover:text-ink", ROW_HEIGHT)}>
     {uncapped ? "Show less" : `Show ${hidden} more`}
   </button>
 }
@@ -539,12 +540,12 @@ function RowActions<T>({ item, section, onCreate }: { item: FileTreeItem<T>; sec
   const onDelete = section ? undefined : item.onDelete
   const Wrapper = section ? "span" : "div"
   return <>
-    {(inline.length > 0 || menu.length > 0 || onDelete) && <Wrapper className={ACTIONS_CLASS}>
+    {(inline.length > 0 || menu.length > 0 || onDelete || item.create) && <Wrapper className={ACTIONS_CLASS}>
       {inline.map((action) => <TreeActionButton key={action.label} icon={action.icon} label={action.label} onClick={action.onClick} />)}
       {menu.length > 0 && <RowMenu label={item.label} actions={menu} />}
       {onDelete && <TreeActionButton icon={Trash2} label={`Delete ${item.label}`} onClick={onDelete} danger />}
+      {item.create && <TreeActionButton icon={Plus} label={item.create.label} onClick={onCreate} />}
     </Wrapper>}
-    {item.create && <TreeActionButton icon={Plus} label={item.create.label} onClick={onCreate} />}
   </>
 }
 
