@@ -6,6 +6,8 @@ export const NOTICE_REST_MS = 2_000
 export interface PacedRuns {
   /** Run now, or once more after the run under way and its rest. Answers the run it started, undefined when it started none. */
   ask: () => Promise<void> | undefined
+  /** `ask` without the rest: for a change that nothing announced. */
+  askAtOnce: () => Promise<void> | undefined
   /** Drop the run that waits, and start none any more. */
   stop: () => void
 }
@@ -15,6 +17,7 @@ export function pacedRuns(run: () => unknown, restMs: () => number): PacedRuns {
   let isRunning = false
   let isAsked = false
   let isStopped = false
+  let isRestSkipped = false
   let endedAtMs = -Infinity
   let waiting: ReturnType<typeof setTimeout> | undefined
 
@@ -25,6 +28,7 @@ export function pacedRuns(run: () => unknown, restMs: () => number): PacedRuns {
   }
   const start = (): Promise<void> | undefined => {
     isAsked = false
+    isRestSkipped = false
     const running = run()
     if (running === undefined) return undefined
     isRunning = true
@@ -37,14 +41,18 @@ export function pacedRuns(run: () => unknown, restMs: () => number): PacedRuns {
       return undefined
     }
     clearTimeout(waiting)
-    const waitMs = endedAtMs + restMs() - Date.now()
+    const waitMs = isRestSkipped ? 0 : endedAtMs + restMs() - Date.now()
     if (waitMs <= 0) return start()
     waiting = setTimeout(() => { void start() }, waitMs)
     return undefined
+  }
+  const askAtOnce = () => {
+    isRestSkipped = true
+    return ask()
   }
   const stop = () => {
     isStopped = true
     clearTimeout(waiting)
   }
-  return { ask, stop }
+  return { ask, askAtOnce, stop }
 }

@@ -344,6 +344,56 @@ def test_a_worktree_start_runs_the_thread_in_the_workspace_folder_with_its_conte
     assert client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]["id"] == WORKSPACE_ID
 
 
+def _changes(client, versions: dict[str, str | None]) -> dict[str, Any]:
+    response = client.post("/api/threads/workspaces", json={"versions": versions})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_the_shared_read_answers_only_states_that_differ_from_the_held_ones(client, folders, factory, pool, user):
+    thread_id = _start(client, folders)
+    ThreadOwners(pool, user).register("plain")
+    first = _changes(client, {thread_id: None, "plain": None})["changed"]
+    held = {each: change["version"] for each, change in first.items()}
+    assert first[thread_id]["state"] == client.get(f"/api/threads/{thread_id}/workspace").json()
+    assert first["plain"]["state"] == {"workspace": None, "preview": None}
+
+    assert _changes(client, held) == {"changed": {}, "failed": {}, "late": []}
+
+    factory.view["branch"] = "ws/renamed"
+    second = _changes(client, held)["changed"]
+    assert second.keys() == {thread_id}
+    assert second[thread_id]["state"]["workspace"]["branch"] == "ws/renamed"
+
+
+@pytest.mark.parametrize(
+    ("failure", "entry"),
+    [
+        pytest.param(FactoryCallError("failed", "no answer"), {"failed": {"broken": "no answer"}, "late": []}, id="refusal"),
+        pytest.param(RuntimeError("a fault"), {"failed": {"broken": "a fault"}, "late": []}, id="unexpected"),
+        pytest.param(None, {"failed": {}, "late": ["broken"]}, id="hanging"),
+    ],
+)
+def test_a_thread_that_fails_or_hangs_in_the_shared_read_leaves_the_others(client, folders, pool, user, monkeypatch, failure, entry):
+    thread_id = _start(client, folders)
+    ThreadOwners(pool, user).register("broken")
+    read = thread_workspaces.reconciled_workspace_of
+
+    async def read_or_fail(pool, each: str) -> Any:
+        if each != "broken":
+            return await read(pool, each)
+        if failure is None:
+            await asyncio.Event().wait()
+        raise failure
+
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", read_or_fail)
+
+    answer = _changes(client, {"broken": None, thread_id: None})
+
+    assert answer.pop("changed").keys() == {thread_id}
+    assert answer == entry
+
+
 def test_the_state_tells_uncommitted_changes_as_they_come_and_go(client, folders):
     _, worktree = folders
     git(worktree, "init", "-q")

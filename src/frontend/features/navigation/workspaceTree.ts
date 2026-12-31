@@ -91,12 +91,25 @@ export function owningProject(path: string, documents: Record<string, ProjectDoc
   return projects.find((project) => project.folder !== null && isInside(path, project.folder))?.slug ?? null
 }
 
+type RowVisibility = Pick<CodeTreeContext, "projects" | "pending"> & { archived: ReadonlySet<string> }
+
+const hasProjectRow = (project: ProjectListItem, { pending }: Pick<RowVisibility, "pending">) => !project.archived && !pending(`project:${project.slug}`)
+const hasMountRow = (mount: string, { pending, archived }: Pick<RowVisibility, "pending" | "archived">) => !pending(`root:${mount}`) && !archived.has(mount)
+
+/** Whether an open row shows the sections of `mount`: the row of each project whose folder it is, else its own. */
+export function isMountOpen(mount: string, context: RowVisibility & Pick<FolderRowContext, "isExpanded">): boolean {
+  if (!hasMountRow(mount, context)) return false
+  const linkedProjects = context.projects.filter((project) => project.folder === mount && hasProjectRow(project, context))
+  const rowIds = linkedProjects.length > 0 ? linkedProjects.map((project) => project.slug) : [mount]
+  return rowIds.some(context.isExpanded)
+}
+
 /** Project roots followed by the shared "general" root. */
 export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[] {
-  const { projects, pending, hasArchitecture, move, importFiles } = context
+  const { projects, hasArchitecture, move, importFiles } = context
   const chatsBySlug = Map.groupBy(Object.entries(context.branchMeta), ([path]) => path.split("/", 1)[0])
   return [
-    ...projects.filter((project) => !project.archived && !pending(`project:${project.slug}`)).map((project): FileTreeItem<string> => ({
+    ...projects.filter((project) => hasProjectRow(project, context)).map((project): FileTreeItem<string> => ({
       id: project.slug, label: project.name, type: "root", isActive: context.activeProjectSlug === project.slug,
       onSelect: () => context.onProjectSelect(project.slug),
       rename: context.renameOf(`project:${project.slug}`, (name) => context.renameProjectTo(project, name)),
@@ -253,9 +266,9 @@ export function workspaceItems(projectRoots: FileTreeItem<string>[], context: Co
 }
 
 function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
-  const { sessions, projects, archived } = context
+  const { sessions, projects } = context
   return context.rootTreeData
-    .filter((node) => !context.pending(`root:${mountOf(node)}`) && !archived.has(mountOf(node)))
+    .filter((node) => hasMountRow(mountOf(node), context))
     .map((node) => {
       const mount = mountOf(node)
       const code = sessions.directoryCode(mount, node.name, projects.find((project) => project.folder === mount)?.slug ?? null)

@@ -5,7 +5,7 @@ import {
   currentReadMarks, IDLE_SESSION_STATUS, sessionRowsResource, sessionStatus, subagentThreadsResource, subscribeReadMarks, watchSessionRows,
   type SessionRow, type SessionStatus, type WorkspaceJob,
 } from "@/lib/client"
-import { usePolling } from "@/hooks/usePolling"
+import { useSharedPolling } from "@/hooks/usePolling"
 import { useQuietResource, useResourceOnMount } from "@/hooks/useResource"
 
 const NO_ROWS: SessionRow[] = []
@@ -118,11 +118,12 @@ export function useNowUntil(untils: readonly (number | undefined)[]): number {
 }
 
 const SUBAGENTS_POLL_MS = 10_000
+const loadSubagentThreads = () => void subagentThreadsResource.load().catch(() => {})
 
 /** The status of every row by its key, kept current while the page is visible. */
 export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus> {
   const marks = useReadMarks()
-  usePolling((signal) => subagentThreadsResource.load(signal).catch(() => {}), { intervalMs: SUBAGENTS_POLL_MS })
+  useSharedPolling(loadSubagentThreads, SUBAGENTS_POLL_MS)
   const withSubagents = useQuietResource(subagentThreadsResource, false)
   return new Map(rows.map((row) => [row.key, { ...sessionStatus(row, marks[row.key]), hasSubagents: withSubagents?.includes(row.key) ?? false }]))
 }

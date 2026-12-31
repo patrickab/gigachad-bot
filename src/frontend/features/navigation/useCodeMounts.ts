@@ -21,11 +21,13 @@ import {
   revalidateOnActivation, rootTreeKey, rootTreeResource, watchCheckouts,
 } from "@/lib/client"
 import { mountOf, type FileTreeNode } from "@/lib/domain/files"
+import type { ProjectListItem } from "@/lib/domain/projects"
 import { isInside, trimSlash } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { useArchivedDirectories } from "./useArchivedDirectories"
 import { useGitStatus } from "./useGitStatus"
 import { useWorktrees } from "./useWorktrees"
+import { isMountOpen } from "./workspaceTree"
 
 const NO_TREE: FileTreeNode[] = []
 
@@ -46,6 +48,8 @@ export async function changeMounts(change: () => Promise<unknown>) {
 interface CodeMountsOptions {
   /** Paths of the open folders, the only ones whose entries are read. */
   expandedFolders: ReadonlySet<string>
+  isExpanded: (id: string) => boolean
+  projects: ProjectListItem[]
   onItemOpen: (item: WorkspaceItem, inNewTab?: boolean) => void
   /** False shows every mount as its main checkout, since no list picks a worktree. */
   showsSessions: boolean
@@ -53,10 +57,10 @@ interface CodeMountsOptions {
 
 const NO_WORKTREES: string[] = []
 
-export function useCodeMounts({ expandedFolders, onItemOpen, showsSessions }: CodeMountsOptions) {
+export function useCodeMounts({ expandedFolders, isExpanded, projects, onItemOpen, showsSessions }: CodeMountsOptions) {
   const hostAccess = useHostAccess()
   const tabId = useTabId()
-  const { schedule } = useUndoDelete()
+  const { schedule, pending } = useUndoDelete()
   const { archived, setArchived } = useArchivedDirectories()
   // The tree of other worktrees or open folders replaces the shown one only once it arrives, so the section never empties
   const [shownTree, setShownTree] = useState<FileTreeNode[]>()
@@ -80,7 +84,7 @@ export function useCodeMounts({ expandedFolders, onItemOpen, showsSessions }: Co
     }],
   })
   const repositories = usePiRepositories()
-  const worktrees = useWorktrees(mounts)
+  const worktrees = useWorktrees(mounts, (mount) => showsSessions && isMountOpen(mount, { projects, archived, pending, isExpanded }))
   const activeWorktrees = showsSessions ? worktrees.activeWorktrees : NO_WORKTREES
   const shownWorktrees = activeWorktrees.join("\n")
   const rootTree = rootTreeResource(rootTreeKey({ worktrees: activeWorktrees, expanded: [...expandedFolders] }))

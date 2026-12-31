@@ -1,4 +1,4 @@
-// Polling that pauses with the page, and whether the page is visible.
+// Polling that pauses with the page, alone or on a timer its readers share, and whether the page is visible.
 "use client"
 
 import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react"
@@ -27,6 +27,35 @@ const pageVisible = () => document.visibilityState === "visible"
 /** Whether the page is visible: not in a background browser tab or a minimized window. */
 export function usePageVisible(): boolean {
   return useSyncExternalStore(subscribeVisibility, pageVisible, () => true)
+}
+
+const sharedTimers = new Map<() => void, { timer: number; readerCount: number }>()
+
+function joinSharedTimer(load: () => void, intervalMs: number): () => void {
+  const shared = sharedTimers.get(load) ?? { timer: window.setInterval(load, intervalMs), readerCount: 0 }
+  sharedTimers.set(load, shared)
+  shared.readerCount += 1
+  return () => {
+    shared.readerCount -= 1
+    if (shared.readerCount > 0) return
+    window.clearInterval(shared.timer)
+    sharedTimers.delete(load)
+  }
+}
+
+/**
+ * `usePolling` with one timer for all readers of `load`, which run it every `intervalMs` together.
+ *
+ * - Each reader also runs it when it mounts and when the page shows again
+ * - `load` is the same function for all of them and shares a run under way itself
+ */
+export function useSharedPolling(load: () => void, intervalMs: number): void {
+  const visible = usePageVisible()
+  useEffect(() => {
+    if (!visible) return
+    load()
+    return joinSharedTimer(load, intervalMs)
+  }, [visible, load, intervalMs])
 }
 
 /**

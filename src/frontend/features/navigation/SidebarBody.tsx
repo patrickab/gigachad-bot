@@ -87,7 +87,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const projectActions = useProjectActions(props.onProjectRenamed)
   const { renameOf } = useInlineRename()
   const documents = useWorkspaceDocuments({ ...props, projects, moveHistory: branches.moveHistory })
-  const code = useCodeMounts({ ...props, expandedFolders: paths.expanded, showsSessions })
+  const code = useCodeMounts({ ...props, expandedFolders: paths.expanded, isExpanded: controller.isExpanded, projects, showsSessions })
   const plugins = useQuietResource(pluginsResource, code.hostAccess) ?? NO_PLUGINS
   // No change event reports the plugin folders that agents write
   usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess })

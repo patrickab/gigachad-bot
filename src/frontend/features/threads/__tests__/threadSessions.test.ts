@@ -7,7 +7,7 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import {
   archiveSessionRow, backendConfigResource, deleteSessionRow, loadBackendConfigAtStart, markThreadRead, sessionForest, sessionRows, threadOfSession, type SessionNode,
 } from "@/lib/client"
-import { sessionGroupMark, useSessionRows, useThreadSessionStatus } from "../threadSessions"
+import { sessionGroupMark, useSessionRows, useSessionStatuses, useThreadSessionStatus } from "../threadSessions"
 
 const thread = (threadId: string, updatedAt: string, extra: Partial<ThreadSummary> = {}) => threadSummary(threadId, { updatedAt, ...extra })
 
@@ -25,6 +25,7 @@ async function fakeFetch(input: RequestInfo | URL | Request, init?: RequestInit)
     if (backend.isConfigFailing) return new Response("", { status: backend.configFailure })
     return backend.isConfigHanging ? new Promise(() => {}) : json({ host_access: backend.hasHostAccess })
   }
+  if (url.pathname.endsWith("/threads/subagents")) return json([])
   if (url.pathname.endsWith("/threads")) return backend.isListHanging ? new Promise(() => {}) : json(backend.threads)
   if (request.method === "DELETE" || url.pathname.endsWith("/archive")) return json({})
   throw new Error(`Unexpected request ${url.pathname}`)
@@ -138,6 +139,29 @@ describe("useSessionRows", () => {
     const { result } = renderHook(() => useSessionRows())
     await waitFor(() => expect(result.current.rows.map((row) => row.key)).toEqual(["newer", "older"]))
     expect(backend.queries).toEqual(["/api/threads"])
+  })
+})
+
+describe("useSessionStatuses", () => {
+  afterEach(() => { vi.useRealTimers() })
+
+  it("reads once per interval for all mounted lists, and goes on while one is left", async () => {
+    vi.useFakeTimers()
+    const reads = () => backend.queries.filter((query) => query === "/api/threads/subagents").length
+    const first = renderHook(() => useSessionStatuses([]))
+    await act(() => vi.advanceTimersByTimeAsync(5_000))
+    const second = renderHook(() => useSessionStatuses([]))
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(reads()).toBe(2)
+
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(reads()).toBe(2 + 6)
+    first.unmount()
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(reads()).toBe(2 + 12)
+    second.unmount()
+    await act(() => vi.advanceTimersByTimeAsync(60_000))
+    expect(reads()).toBe(2 + 12)
   })
 })
 

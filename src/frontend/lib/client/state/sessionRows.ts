@@ -3,10 +3,11 @@ import {
   archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, pinThread, renameThread, searchThreads,
 } from "../api"
 import { clientPlatform, onForeground, onStorageChange } from "../setup"
-import { isThreadSocketOpen, observeThreadSocket } from "../streams/threadSocket"
+import { isThreadSocketOpen } from "../streams/threadSocket"
 import { liveThread } from "./liveThread"
-import { backendConfigResource, KEEP_EQUAL } from "./resources"
+import { KEEP_EQUAL } from "./resources"
 import { createResource, onResourcesReset } from "./resource"
+import { observeThreadChanges } from "./threadChanges"
 import { loadThreadState } from "./transcript"
 import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadTypes"
 
@@ -255,31 +256,10 @@ let stopWatching: (() => void) | null = null
 
 /** Keep the list live through the thread socket and on every return to the foreground. Returns the stop. */
 function startWatching(): () => void {
-  let stopObserving: (() => void) | null = null
-  const followHostAccess = () => {
-    // Followed, never loaded here: a load without a time bound would keep a hung startup read alive
-    const config = backendConfigResource.get()
-    if (!config) return
-    // The backend refuses the socket to every other login: it would reconnect forever and show the app as reconnecting
-    if (!config.host_access) {
-      stopObserving?.()
-      stopObserving = null
-      return
-    }
-    // A change before the socket opened was announced to nobody, so an open reads the list again
-    stopObserving ??= observeThreadSocket({ onThreadsChanged: invalidateThreads, onOpen: invalidateList }, { hold: true })
-  }
-  const stopFollowing = backendConfigResource.subscribe(() => {
-    const wasObserving = stopObserving !== null
-    followHostAccess()
-    // A thread's own subscription may have opened the socket already: no open follows
-    if (!wasObserving && stopObserving && isThreadSocketOpen()) invalidateList()
-  })
-  followHostAccess()
+  const stopObserving = observeThreadChanges({ onThreadsChanged: invalidateThreads, onOpen: invalidateList })
   const stopForeground = onForeground(invalidateList)
   return () => {
-    stopFollowing()
-    stopObserving?.()
+    stopObserving()
     stopForeground()
   }
 }

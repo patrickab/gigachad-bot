@@ -62,13 +62,22 @@ function worktreeStatus(worktree: Worktree): string | undefined {
   return parts.length ? parts.join(" ") : undefined
 }
 
-/** The selected worktrees and the sidebar's "Worktrees" folder of each of the `mounts`. */
-export function useWorktrees(mounts: string[]) {
+/**
+ * The selected worktrees and the sidebar's "Worktrees" folder of each of the `mounts`.
+ *
+ * - Every list is read once. From then on only the lists of mounts whose folder `isShown` are read again
+ * - A list outdated meanwhile shows at once with its folder, until the new one arrives
+ */
+export function useWorktrees(mounts: string[], isShown: (mount: string) => boolean) {
   const [active, updateActive] = useStoredJson(ACTIVE_STORAGE_KEY, parseActive)
   const keyOf = (mount: string) => worktreesKey(mount, active[mount])
-  const { values: loaded, errors } = useQuietResourceFamilyState(worktreesResource, mounts.map(keyOf))
   // The list of another checkout replaces the shown one only once it arrives, so picking a worktree never empties the folder
   const [shownLists, setShownLists] = useState<Record<string, WorktreeList | undefined>>({})
+  // All together until each has a list: a mount leaving the set would abort the first reads of the others
+  const isEveryListRead = mounts.every((mount) => shownLists[mount])
+  // A resource nobody subscribes to is not read again after a change, only forgotten; its list stays in `shownLists`
+  const followedMounts = isEveryListRead ? mounts.filter(isShown) : mounts
+  const { values: loaded, errors } = useQuietResourceFamilyState(worktreesResource, followedMounts.map(keyOf))
   const lists = Object.fromEntries(mounts.map((mount) => [mount, loaded[keyOf(mount)] ?? shownLists[mount]]))
   if (mounts.some((mount) => lists[mount] !== shownLists[mount])) setShownLists(lists)
   const [removal, setRemoval] = useState<Removal | null>(null)
