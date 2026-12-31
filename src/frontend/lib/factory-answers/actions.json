@@ -32,7 +32,7 @@
   },
   "repos.list": {
     "summary": "The registered repositories",
-    "help": "- Answers `{repos: string[]}`: primary checkout paths",
+    "help": "- Answers `{repos: string[], with_brainstorm: string[]}`: primary checkout paths, and those of them that have a brainstorm",
     "params": {
       "type": "object",
       "properties": {},

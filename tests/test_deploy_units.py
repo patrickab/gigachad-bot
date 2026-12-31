@@ -47,7 +47,8 @@ PRODUCTION_UNITS = {
 @pytest.mark.parametrize("unit_file", UNIT_FILES, ids=lambda unit_file: unit_file.name)
 def test_every_port_and_address_equals_its_entry(unit_file: Path):
     lines = unit_file.read_text(encoding="utf-8").splitlines()
-    directives = "\n".join(line for line in lines if not line.startswith("#"))
+    # A CPU weight is a number of its own, not a port
+    directives = "\n".join(line for line in lines if not line.startswith(("#", "CPUWeight=")))
 
     for text in ADDRESS_TEXTS.get(unit_file.name, []):
         assert text in directives

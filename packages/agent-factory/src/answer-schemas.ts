@@ -173,7 +173,10 @@ export const gateProgressSchema = obj(
 
 // Of the answers below the backend reads only these fields; each action proves that its answer fits.
 
-export const registeredRepositoriesSchema = obj({ repos: arr(str(), { description: "Primary checkout paths." }) });
+export const registeredRepositoriesSchema = obj({
+  repos: arr(str(), { description: "Primary checkout paths." }),
+  with_brainstorm: opt(arr(str(), { description: "Those of `repos` that have a brainstorm; absent in answers of older releases." })),
+});
 
 const duePlanSchema = obj({
   plan: str(),

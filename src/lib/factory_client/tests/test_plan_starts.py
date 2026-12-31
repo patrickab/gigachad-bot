@@ -1,4 +1,4 @@
-"""Tests of the sweep that starts due plans and wakes explainers: which calls it makes and which failures it logs."""
+"""Tests of the sweep that starts due plans and wakes explainers: who sweeps, what it calls, what it logs."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -47,6 +47,56 @@ def test_every_repository_is_asked_also_when_an_earlier_one_fails(
     asyncio.run(plan_starts.sweep())
 
     assert asked_repositories == REPOSITORIES
+
+
+@pytest.mark.parametrize(
+    ("listed", "expected_repositories"),
+    [
+        pytest.param({"with_brainstorm": REPOSITORIES[1:2]}, REPOSITORIES[1:2], id="one has a brainstorm"),
+        pytest.param({"with_brainstorm": []}, [], id="none has a brainstorm"),
+        pytest.param({}, REPOSITORIES, id="an older release"),
+    ],
+)
+def test_only_repositories_with_a_brainstorm_are_asked_for_due_plans(
+    monkeypatch: pytest.MonkeyPatch, listed: dict[str, list[str]], expected_repositories: list[str]
+) -> None:
+    asked_repositories: list[str] = []
+
+    async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+        if action == "repos.list":
+            return {"repos": REPOSITORIES, **listed}
+        asked_repositories.append(params["repo"])
+        return {"due": []}
+
+    monkeypatch.setattr(factory_cli, "factory_call", factory_call)
+
+    asyncio.run(plan_starts.sweep())
+
+    assert asked_repositories == expected_repositories
+
+
+def test_one_sweeper_of_the_host_sweeps_and_another_takes_over_when_it_ends(monkeypatch: pytest.MonkeyPatch) -> None:
+    swept_by: asyncio.Queue[str] = asyncio.Queue()
+
+    async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+        if action == "repos.list":
+            return {"repos": []}
+        swept_by.put_nowait(asyncio.current_task().get_name())
+        return {"explainers": []}
+
+    monkeypatch.setattr(factory_cli, "factory_call", factory_call)
+
+    async def run_two_sweepers() -> None:
+        first = asyncio.create_task(plan_starts.sweep_forever(), name="first")
+        second = asyncio.create_task(plan_starts.sweep_forever(), name="second")
+        assert await asyncio.wait_for(swept_by.get(), timeout=5) == "first"
+        assert swept_by.empty()
+        first.cancel()
+        assert await asyncio.wait_for(swept_by.get(), timeout=5) == "second"
+        second.cancel()
+        await asyncio.gather(first, second, return_exceptions=True)
+
+    asyncio.run(run_two_sweepers())
 
 
 @pytest.mark.parametrize(

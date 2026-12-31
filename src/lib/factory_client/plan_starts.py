@@ -1,14 +1,18 @@
-"""Background job that has the factory start missed approved plans and wake its explainers, without any client open."""
+"""Background job that has the factory start missed approved plans and wake its explainers, without any client open.
+
+One process of the host sweeps at a time; another takes over within seconds after it ends.
+"""
 
 import logging
 
 from lib.factory_client import factory_cli
 from lib.factory_client.generated_models import DuePlans, RegisteredRepositories
-from lib.foundation import background
+from lib.foundation import background, file_lock
 
 log = logging.getLogger(__name__)
 
 SWEEP_SECONDS = 300
+TAKEOVER_POLL_SECONDS = 1
 
 
 # A deleted repository fails the same way on every sweep: say it once.
@@ -17,9 +21,11 @@ _wake_failures = background.FailureLog(log, "The factory's explainers could not 
 
 
 async def sweep() -> None:
-    """Have the factory start the due plans of every registered repository."""
+    """Have the factory start the due plans of every registered repository that can have one."""
     answer = factory_cli.validated(RegisteredRepositories, await factory_cli.factory_call("repos.list", {}))
-    for repository in answer.repos:
+    # An older factory release does not say which repositories have a brainstorm, and so may have plans.
+    repositories = answer.repos if answer.with_brainstorm is None else answer.with_brainstorm
+    for repository in repositories:
         try:
             await _start_due_plans(repository)
         except Exception as exc:
@@ -64,4 +70,6 @@ async def sweep_round() -> None:
 
 
 async def sweep_forever() -> None:
-    await background.repeat(sweep_round, SWEEP_SECONDS, "The sweep for missed factory work failed")
+    """Sweep round after round, as soon as no other process of the host does."""
+    async with file_lock.async_file_lock("factory-sweep", poll_seconds=TAKEOVER_POLL_SECONDS):
+        await background.repeat(sweep_round, SWEEP_SECONDS, "The sweep for missed factory work failed")

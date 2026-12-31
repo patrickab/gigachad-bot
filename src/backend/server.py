@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 import ctypes
+import gc
 import logging
 from pathlib import Path
 import sys
@@ -14,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.routing import iter_route_contexts
 from psycopg_pool import ConnectionPool
 
 from backend import machine_samples, request_records
@@ -173,8 +175,14 @@ def start_background_jobs() -> BackgroundJobs:
     return jobs
 
 
+def build_routes(served_app: FastAPI) -> None:
+    """Build the routes of included routers, which FastAPI otherwise does on the event loop at the first request."""
+    for _route_context in iter_route_contexts(served_app.routes):
+        pass
+
+
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(served_app: FastAPI) -> AsyncIterator[None]:
     limit_retained_memory()  # before any thread starts
     # Before any child starts: this takes the recorder's variable out of the environment they inherit
     start_recording(request_records.PROCESS_NAME)
@@ -182,6 +190,8 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         log.warning("Stopped %d processes an earlier backend left running: %s", len(reaped), reaped)
     widen_default_executor()
     asyncio.get_running_loop().run_in_executor(None, ollama_models.sync_pi_provider)
+    # In a thread, to share the time the start waits for the database
+    routes_built = asyncio.get_running_loop().run_in_executor(None, build_routes, served_app)
     upgrade(database_url())
     asyncio.get_running_loop().run_in_executor(None, repository_index.sweep_quietly)
     reset_cancel()
@@ -190,6 +200,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await extract_queue.start()
     await get_change_broker().start(get_postgres_pool())
     engine.start_directory()
+    await routes_built
+    # A full collection stops every thread: keep it off the objects that live as long as the process
+    gc.collect()  # first, or the start's garbage would be frozen for good
+    gc.freeze()
     background_jobs = start_background_jobs()
     yield
     await plugin_service.aclose()

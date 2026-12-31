@@ -18,6 +18,8 @@ ExecStart=%h/git/gigachad-bot-prod/run-backend.sh --prod
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=30s
+# On busy cores the backend's event loop goes before the agent shells beside it in app.slice, which weigh 100 each
+CPUWeight=1000
 # No NoNewPrivileges, PrivateTmp or UMask, like gigachad-bot-genai-host.service: the factory runners the backend starts
 # inherit them, `systemd-run --scope` does not undo them, and a runner needs the real /tmp, sudo and normal file modes
 

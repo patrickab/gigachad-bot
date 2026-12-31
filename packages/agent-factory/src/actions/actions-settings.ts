@@ -23,6 +23,7 @@ import { localBranches } from "../base/git.ts";
 import { loadModels, saveModels } from "../base/models.ts";
 import { runCommand } from "../base/run.ts";
 import { registeredRepos, registerRepo } from "../base/home.ts";
+import { findBrainstorm } from "../plan/brainstorm.ts";
 import { resolveSettings } from "../base/settings.ts";
 import type { ResolvedSettings } from "../answers.ts";
 import { committedText, readForm, saveForm } from "../workspace/config-form.ts";
@@ -77,10 +78,14 @@ export const SETTINGS = namespace({
     }),
     "repos.list": action({
       summary: "The registered repositories",
-      help: "- Answers `{repos: string[]}`: primary checkout paths",
+      help: "- Answers `{repos: string[], with_brainstorm: string[]}`: primary checkout paths, and those of them that have a brainstorm",
       params: {},
       mutates: false,
-      run: async () => ({ repos: await registeredRepos() }) satisfies Static<typeof registeredRepositoriesSchema>,
+      run: async () => {
+        const repos = await registeredRepos();
+        const with_brainstorm = repos.filter((repo) => findBrainstorm(repo) !== null);
+        return { repos, with_brainstorm } satisfies Static<typeof registeredRepositoriesSchema>;
+      },
       view: (result) =>
         card("action", "quiet", result.repos.length === 0 ? "no repositories registered" : result.repos.length === 1 ? "1 repository" : `${result.repos.length} repositories`, {
           rows: result.repos.map((repo) => ({ label: "repository", text: repo })),
