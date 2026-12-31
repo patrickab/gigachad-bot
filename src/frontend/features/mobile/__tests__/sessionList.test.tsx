@@ -5,6 +5,7 @@ import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import { threadSummary } from "@/__tests__/threadFixtures"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import type { ChatListing } from "@/lib/client"
+import { chatDraftKey } from "@/features/mobile/chat/newChat"
 import { forgetDraft, readDraft, threadDraftKey, updateDraft } from "@/features/mobile/drafts"
 import { chatHref, threadHref } from "@/features/mobile/routes"
 import { SessionsScreen } from "@/features/mobile/sessions/SessionsScreen"
@@ -63,6 +64,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   }
   if (request.method === "DELETE") {
     if (backend.failsDelete) return new Response(JSON.stringify({ detail: "Engine unavailable" }), { status: 503 })
+    if (url.pathname.includes("/chat-histories/cascade/")) return json({ deleted: ["notes/c1.json", "notes/branch.json"] })
     backend.threads = backend.threads.filter(({ threadId }) => threadId !== url.pathname.split("/").at(-1))
     return new Response(null, { status: 204 })
   }
@@ -210,6 +212,28 @@ describe("mobile sessions list", () => {
       await waitFor(() => expect(readDraft(draftKey)).toMatchObject({ text: "", model: null, files: [] }))
     } finally {
       forgetDraft(draftKey)
+    }
+  })
+
+  it("forgets the drafts of a chat and its branch once it is deleted, not when the delete fails", async () => {
+    const draftKeys = ["notes/c1.json", "notes/branch.json"].map(chatDraftKey)
+    const drafts = () => draftKeys.map((key) => readDraft(key).text)
+    draftKeys.forEach((key) => updateDraft(key, { text: "unsent" }))
+    backend.failsDelete = true
+    try {
+      render(<SessionsScreen />)
+      await rowTitles(4)
+      fireEvent.click(screen.getByRole("button", { name: "Actions of Chat notes/c1.json" }))
+      fireEvent.click(await screen.findByRole("button", { name: "Delete" }))
+      fireEvent.click(await screen.findByRole("button", { name: "Yes, delete this chat" }))
+      await screen.findByText(/Engine unavailable/)
+      expect(drafts()).toEqual(["unsent", "unsent"])
+
+      backend.failsDelete = false
+      fireEvent.click(screen.getByRole("button", { name: "Yes, delete this chat" }))
+      await waitFor(() => expect(drafts()).toEqual(["", ""]))
+    } finally {
+      draftKeys.forEach(forgetDraft)
     }
   })
 
