@@ -56,6 +56,7 @@ Facts:
 
 - [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
 - [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
+- [`packages/agent-factory/src/release.ts`](../release.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/after-merge.ts`](after-merge.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
@@ -76,9 +77,9 @@ Facts:
 | [`runGates`](#interface-runGates) | function | ×6 | ×6 | Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact. | `packages/agent-factory/src/task/gates.ts:197-207` |
 | [`GateRecord`](#interface-GateRecord) | type | ×4 | ×6 | Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of the… | `packages/agent-factory/src/task/gates.ts:74` |
 | [`GateTree`](#interface-GateTree) | interface | ×4 | ×4 |  | `packages/agent-factory/src/task/gates.ts:76-94` |
+| [`failingTests`](#interface-failingTests) | function | ×3 | ×3 | The failing test names in a run's output, at most `limit`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:129-140` |
 | [`selectionText`](#interface-selectionText) | function | ×3 | ×3 | A selection for reading: `12/103` or `all: &lt;reason>`. | `packages/agent-factory/src/task/gates.ts:59-61` |
 | [`workspaceLandingGates`](#interface-workspaceLandingGates) | function | ×3 | ×3 | The gates of a workspace's landing: `task_gates` alone with `gates_at_task_merge: false` where the repository has any,… | `packages/agent-factory/src/task/gates.ts:210-213` |
-| [`failingTests`](#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:129-140` |
 | [`gateStepPassed`](#interface-gateStepPassed) | function | ×2 | ×4 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/task/gates.ts:249-251` |
 | [`GateRun`](#interface-GateRun) | interface | ×1 | ×5 |  | `packages/agent-factory/src/task/gates.ts:63-68` |
 | [`gateStep`](#interface-gateStep) | function | ×1 | ×2 | A command's result as a gate step (`flaky` null: it did not pass on a rerun). | `packages/agent-factory/src/task/gates.ts:254-258` |
@@ -116,6 +117,16 @@ the merge running it, which decides the cores it books; the fact says `merge_bat
 export interface GateTree
 ```
 
+<a id="interface-failingTests"></a>
+
+**`failingTests`** · `packages/agent-factory/src/task/gates.ts:129-140` · function · ×3 files · ×3 uses
+
+```ts
+export function failingTests(output: string, limit = MAX_NAMES): string[]
+```
+
+The failing test names in a run's output, at most `limit`, in order and without repeats.
+
 <a id="interface-selectionText"></a>
 
 **`selectionText`** · `packages/agent-factory/src/task/gates.ts:59-61` · function · ×3 files · ×3 uses
@@ -135,16 +146,6 @@ export function workspaceLandingGates(config: FactoryConfig): string[][]
 ```
 
 The gates of a workspace's landing: `task_gates` alone with `gates_at_task_merge: false` where the repository has any, else `gates` too.
-
-<a id="interface-failingTests"></a>
-
-**`failingTests`** · `packages/agent-factory/src/task/gates.ts:129-140` · function · ×2 files · ×2 uses
-
-```ts
-export function failingTests(output: string): string[]
-```
-
-The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats.
 
 <a id="interface-gateStepPassed"></a>
 

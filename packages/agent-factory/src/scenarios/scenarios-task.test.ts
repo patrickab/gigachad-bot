@@ -102,26 +102,23 @@ scenario(
   },
 );
 
-/** Holds every coder's first reply until `count` coders asked: their tasks finish together. */
-function together(count: number, script: Script): Script {
-  const allAsked = Promise.withResolvers<void>();
-  let asked = 0;
-  return async (call) => {
-    if (++asked === count) allAsked.resolve();
-    await allAsked.promise;
-    return script(call);
-  };
-}
+/** Holds the gates until it exists: a task whose coder still works when the other lands would sync with the moved target and prove it. */
+const BOTH_MERGE = "both-merge";
 
-/** A gate that notes the text files of the tree it runs on, one line per run. */
-const GATE_NOTES_TREE = `gates:\n  - [sh, -c, 'echo *.txt >> "$HOME/gated"']\n`;
+/** A gate that notes the text files of the tree it runs on, one line per run, once `BOTH_MERGE` exists. */
+const GATE_NOTES_TREE = `gates:\n  - [sh, -c, 'until [ -e "$HOME/${BOTH_MERGE}" ]; do sleep 0.1; done; echo *.txt >> "$HOME/gated"']\n`;
 
 scenario(
   "S16 two fast-lane tasks finishing together merge one after the other, the second gated on the first's tree",
-  together(2, writesNamed),
+  writesNamed,
   async (c) => {
     const before = c.git("rev-parse", "main");
     const tasks = await Promise.all(["b.txt", "c.txt"].map((path) => c.act("tasks.start", { title: `feat: add ${path}`, request: `WRITE ${path}` })));
+    await c.until(async () => {
+      const views = await Promise.all(tasks.map(({ id }) => c.act("tasks.get", { id })));
+      return views.every(({ state }) => state === "merging");
+    });
+    writeFileSync(join(c.dir, BOTH_MERGE), "");
     const waited = await c.wait({ ids: tasks.map((task) => task.id) });
     expect([waited.timedOut, waited.attention]).toEqual([false, []]);
     expect(c.git("rev-parse", "main~2")).toBe(before);

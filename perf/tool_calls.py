@@ -1,9 +1,10 @@
 """Records every tool call of every Pi session for good, so the sessions may lose their tool output later.
 
-- Consumes the session files below `user_pi_agent_dir()`: those of threads and terminals, and those of the factory's agents
+- Consumes the session files below `user_pi_agent_dir()`: those of threads and terminals, and those of the factory's agents,
+  and `perf.session_links` for what an agent's session belonged to
 - Provides the tables `TOOL_CALLS` (figures) and `TOOL_CALL_TEXTS` (arguments and failure texts), `record_tool_calls`
   to store what changed since the last run, and what `perf.session_cleanup` shares: `session_files`, `read_entries`,
-  `read_session`, `store_calls`, `REMOVED_TEXT` and `CLEANED_AT`
+  `read_session`, `load_factory_links`, `store_calls`, `REMOVED_TEXT` and `CLEANED_AT`
 - A call whose output was removed gives no row, and the calls made before a clean-up replace none: a cleaned session
   tells less of them than the stored rows do
 - Estimates: tokens are characters / 4 as in the factory's figures, an image counts `IMAGE_TOKENS`. Costs come from the
@@ -25,6 +26,7 @@ from typing import Any
 import polars as pl
 
 from perf.factory_records import Table, root_dir, scan, upsert
+from perf.session_links import FactoryLinks, SessionLinks
 
 # The app's packages lie in `src/`, which `python -m` from the root does not search.
 sys.path.append(str(Path(__file__).resolve().parents[1] / "src"))
@@ -53,6 +55,13 @@ TOOL_CALLS = Table(
             "parentCall": pl.String,  # of a call made by a script, the call that ran the script
             "role": pl.String,  # of the factory's agent, `USER_ROLE` for every other session
             "task": pl.String,  # what the factory's agent worked for, as its session is named
+            "supervisorType": pl.String,  # who started the agent: `wave`, `plan`, `workspace`, `task` or `session`
+            "supervisorId": pl.String,
+            "originSession": pl.String,  # the user's session that started the work
+            "wave": pl.String,
+            "plan": pl.String,
+            "workspace": pl.String,
+            "launchRelease": pl.String,  # the factory's commit that ran the agent; `release` is always null here
             "isCopied": pl.Boolean,  # older than its session: a fork or import holds the original too
             "tool": pl.String,
             "commandKind": pl.String,  # bash only
@@ -183,6 +192,7 @@ class _Session:
     started_at: datetime
     role: str
     task: str | None = None
+    links: SessionLinks = field(default_factory=SessionLinks)
     calls: dict[str, _Call] = field(default_factory=dict)
     prices: list[_Prices] = field(default_factory=list)
     call_of_ref: dict[str, str] = field(default_factory=dict)
@@ -245,13 +255,18 @@ def factory_role(path: Path, entries: Iterable[Entry]) -> tuple[str, str | None]
     return ("coder", None) if is_factory_task else None
 
 
-def read_session(path: Path, entries: list[Entry]) -> ReadSession:
+def load_factory_links() -> FactoryLinks:
+    return FactoryLinks.load(user_pi_agent_dir() / "factory")
+
+
+def read_session(path: Path, entries: list[Entry], factory_links: FactoryLinks) -> ReadSession:
     """Return a row for every call whose output was not removed.
 
     A session with branches is read in the order of its file: a result then counts for requests of other branches too.
     """
     role, task = factory_role(path, entries) or (USER_ROLE, None)
-    session = _Session(str(entries[0]["id"]), _time(entries[0]["timestamp"]), role, task)
+    links = SessionLinks() if role == USER_ROLE else factory_links.of(path, entries[0], role, task)
+    session = _Session(str(entries[0]["id"]), _time(entries[0]["timestamp"]), role, task, links)
     for entry in entries:
         _read_entry(session, entry)
     calls = list(session.calls.values())
@@ -265,6 +280,13 @@ def read_session(path: Path, entries: list[Entry]) -> ReadSession:
     )
 
 
+def _sessions_with_late_origin(factory_links: FactoryLinks) -> set[str]:
+    """Return the recorded sessions whose workspace got its thread, known only from its landing on, after the recording."""
+    workspaces = [workspace_id for workspace_id, workspace in factory_links.workspaces.items() if workspace.get("thread")]
+    is_origin_late = pl.col("originSession").is_null() & pl.col("workspace").is_in(workspaces)
+    return set(scan(TOOL_CALLS).filter(is_origin_late).select("session").unique().collect()["session"])
+
+
 def record_tool_calls(is_full: bool) -> int:
     """Store the calls of the sessions that changed since the last recording, or of all; return the number of sessions.
 
@@ -273,17 +295,20 @@ def record_tool_calls(is_full: bool) -> int:
     """
     started_at = datetime.now(UTC)
     recorded_until = None if is_full else _read_last_recording()
+    factory_links = load_factory_links()
+    late_origins = set() if recorded_until is None else _sessions_with_late_origin(factory_links)
     session_count = 0
     failures: list[Exception] = []
     before_cleanup, others = SessionCalls(), SessionCalls()
     for path in session_files():
         try:
-            if recorded_until is not None and datetime.fromtimestamp(path.stat().st_mtime, UTC) < recorded_until:
+            is_recorded = recorded_until is not None and datetime.fromtimestamp(path.stat().st_mtime, UTC) < recorded_until
+            if is_recorded and path.stem.rsplit("_", 1)[-1] not in late_origins:
                 continue
             entries = read_entries(path)
             if entries is None:
                 continue
-            session = read_session(path, entries)
+            session = read_session(path, entries, factory_links)
         except FileNotFoundError:
             continue  # Deleted since it was listed.
         except UnreadableSession as error:
@@ -448,6 +473,13 @@ def _rows(session: _Session, calls: list[_Call]) -> SessionCalls:
                 "parentCall": call.parent_id,
                 "role": session.role,
                 "task": session.task,
+                "supervisorType": session.links.supervisor_type,
+                "supervisorId": session.links.supervisor_id,
+                "originSession": session.links.origin_session,
+                "wave": session.links.wave,
+                "plan": session.links.plan,
+                "workspace": session.links.workspace,
+                "launchRelease": session.links.release_at(call.called_at),
                 "isCopied": call.called_at < session.started_at,
                 "tool": call.tool,
                 "commandKind": _command_kind(call.arguments) if call.tool == "bash" else None,
@@ -573,12 +605,16 @@ def _time(value: str) -> datetime:
 
 
 def _read_last_recording() -> datetime | None:
+    """Return when the last recording began; None also when the table gained columns since, which old sessions then fill."""
     try:
-        return datetime.fromisoformat(json.loads((root_dir() / LAST_RECORDING_FILE).read_text())["startedAt"])
+        recording = json.loads((root_dir() / LAST_RECORDING_FILE).read_text())
     except FileNotFoundError:
         return None
+    has_all_columns = recording.get("columns") == TOOL_CALLS.schema.names()
+    return datetime.fromisoformat(recording["startedAt"]) if has_all_columns else None
 
 
 def _write_last_recording(started_at: datetime) -> None:
+    recording = {"startedAt": started_at.isoformat(), "columns": TOOL_CALLS.schema.names()}
     root_dir().mkdir(parents=True, exist_ok=True)
-    write_atomically(root_dir() / LAST_RECORDING_FILE, json.dumps({"startedAt": started_at.isoformat()}).encode())
+    write_atomically(root_dir() / LAST_RECORDING_FILE, json.dumps(recording).encode())

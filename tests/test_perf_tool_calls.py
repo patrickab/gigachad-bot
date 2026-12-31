@@ -6,12 +6,13 @@ import json
 import os
 from pathlib import Path
 
+import polars as pl
 import pytest
 
 from perf import session_cleanup
 from perf.factory_records import scan
 from perf.session_cleanup import CleanedSession, read_tool_analysis
-from perf.tool_calls import CLEANED_AT, REMOVED_TEXT, TOOL_CALL_TEXTS, TOOL_CALLS, record_tool_calls
+from perf.tool_calls import CLEANED_AT, LAST_RECORDING_FILE, REMOVED_TEXT, TOOL_CALL_TEXTS, TOOL_CALLS, record_tool_calls
 
 NOW = datetime(2026, 5, 20, 12, tzinfo=UTC)
 LONG_AGO = NOW - timedelta(days=40)
@@ -29,15 +30,18 @@ USAGE = {
 class SessionFile:
     """A Pi session file that is written entry by entry."""
 
-    def __init__(self, path: Path, changed_at: datetime) -> None:
+    def __init__(self, path: Path, changed_at: datetime, folder: str = "/") -> None:
         self.path = path
         self._changed_at = changed_at
         self._written_at = "2026-04-01T00:00:01Z"
         path.parent.mkdir(exist_ok=True)
-        self._write({"type": "session", "id": path.stem, "timestamp": "2026-04-01T00:00:00Z", "cwd": "/"})
+        self._write({"type": "session", "id": path.stem, "timestamp": "2026-04-01T00:00:00Z", "cwd": folder})
 
     def named(self, name: str) -> "SessionFile":
         return self._write({"type": "session_info", "name": name})
+
+    def works_on_a_factory_task(self) -> "SessionFile":
+        return self._write({"type": "custom", "customType": "factory-task", "data": {}})
 
     def resumed(self) -> "SessionFile":
         """Write all that follows after the clean-ups at `NOW`."""
@@ -449,3 +453,127 @@ def test_cleaning_records_a_call_first_and_recording_again_keeps_it(sessions: Pa
     texts = scan(TOOL_CALL_TEXTS).collect().to_dicts()
     assert [(text["arguments"], text["failure"]) for text in texts] == [('{"command": "ls"}', "x" * 400)]
     assert REMOVED_TEXT not in str(texts)
+
+
+WAVE, TASK, TASK_SESSION, WORKSPACE = (f"{digit * 8}-0000-4000-8000-000000000000" for digit in "abcd")
+
+
+@pytest.fixture(name="factory_records")
+def factory_records_fixture(tmp_path: Path) -> None:
+    """A wave of a plan with one task, and a workspace. The wave's orchestrator has the wave's id as its session."""
+
+    def write(path: str, *records: dict) -> None:
+        file = tmp_path / "pi/factory" / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("".join(json.dumps(record, separators=(",", ":")) + "\n" for record in records))
+
+    def agent(role: str, session: str, kind: str, caller: str) -> dict:
+        return {"handle": f"{role}:{caller}", "role": role, "caller": {"kind": kind, "id": caller}, "session": {"id": session}}
+
+    def launch(role: str, worked_for: str, session: str, at: str, release: str) -> dict:
+        names = {"agent": f"{role}:{worked_for}", "role": role, "session": session}
+        return {"fact": "launch", "at": at, **names, "wave": WAVE, "plan": "repo/plan", "release": release}
+
+    write("agents/wave.jsonl", agent("orchestrator", WAVE, "wave", WAVE))
+    write("agents/task.jsonl", agent("coder", TASK_SESSION, "task", TASK))
+    task = {"id": TASK, "sessionId": TASK_SESSION, "branch": "feat-x", "wave": WAVE, "plan": "repo/plan", "origin": "user-session"}
+    write(f"tasks/{TASK}.json", task)
+    write(f"waves/{WAVE}/wave.jsonl", {"seq": 1, "data": {"id": WAVE, "plan": "repo/plan", "origin": "user-session"}})
+    write(f"workspaces/{WORKSPACE}.json", {"id": WORKSPACE, "thread": "thread-session"})
+    write(
+        f"run-facts/waves/{WAVE}.jsonl",
+        launch("orchestrator", WAVE, WAVE, "2026-03-01T00:00:00Z", "of-orchestrator"),
+        launch("coder", TASK, TASK_SESSION, "2026-03-02T00:00:00Z", "first"),
+        launch("coder", TASK, TASK_SESSION, (NOW + timedelta(minutes=1)).isoformat(), "second"),
+    )
+
+
+def links_of(call: str) -> tuple[object, ...]:
+    columns = ("supervisorType", "supervisorId", "originSession", "wave", "plan", "workspace", "launchRelease")
+    row = scan(TOOL_CALLS).collect().row(by_predicate=pl.col("call") == call, named=True)
+    return tuple(row[column] for column in columns)
+
+
+OF_TASK = ("task", TASK, "user-session", WAVE, "repo/plan", None)
+
+
+@pytest.mark.usefixtures("factory_records")
+@pytest.mark.parametrize(
+    ("folder", "name", "expected"),
+    [
+        (f"/waves/{WAVE}/sessions/{TASK_SESSION}.cwd", None, (*OF_TASK, "first")),
+        ("/", f"coder:{TASK}", (*OF_TASK, "first")),
+        ("/worktrees/feat-x", None, (*OF_TASK, None)),
+        ("/", f"orchestrator:{WAVE}", ("wave", WAVE, "user-session", WAVE, "repo/plan", None, "of-orchestrator")),
+        ("/", f"reviewer:{WAVE}", ("wave", WAVE, "user-session", WAVE, "repo/plan", None, None)),
+        ("/", f"reviewer:{WORKSPACE}", ("workspace", WORKSPACE, "thread-session", None, None, WORKSPACE, None)),
+        ("/", "reviewer:unknown", (None,) * 7),
+    ],
+)
+def test_a_call_is_linked_to_what_its_agent_worked_for(
+    sessions: Path, folder: str, name: str | None, expected: tuple[object, ...]
+) -> None:
+    session = SessionFile(sessions / "pi-id.jsonl", LAST_WEEK, folder)
+    if name is None:
+        session.works_on_a_factory_task()
+    else:
+        session.named(name)
+    session.calls("a").gets("a", "ok")
+    record_tool_calls(is_full=True)
+    assert links_of("a") == expected
+
+
+@pytest.mark.usefixtures("factory_records")
+def test_a_call_of_the_user_is_linked_to_nothing(sessions: Path) -> None:
+    SessionFile(sessions / f"{TASK_SESSION}.jsonl", LAST_WEEK).calls("a").gets("a", "ok")
+    record_tool_calls(is_full=True)
+    assert links_of("a") == (None,) * 7
+
+
+@pytest.mark.usefixtures("factory_records")
+def test_a_resumed_agent_has_the_release_of_each_call(sessions: Path) -> None:
+    session = SessionFile(sessions / "pi-id.jsonl", LAST_WEEK).named(f"coder:{TASK}").calls("a").gets("a", "ok")
+    session.resumed().calls("b").gets("b", "ok")
+    record_tool_calls(is_full=True)
+    assert (links_of("a")[-1], links_of("b")[-1]) == ("first", "second")
+
+
+@pytest.mark.usefixtures("factory_records", "analysis")
+def test_a_cleaned_session_keeps_its_links(sessions: Path) -> None:
+    SessionFile(sessions / "pi-id.jsonl", LAST_WEEK).named(f"coder:{TASK}").calls("a").gets("a", "x" * 900)
+    assert len(clean_sessions(is_deleting=True, now=NOW)) == 1
+    record_tool_calls(is_full=True)
+    assert links_of("a") == (*OF_TASK, "first")
+
+
+@pytest.mark.usefixtures("factory_records")
+def test_damaged_factory_records_cost_only_their_own_links(sessions: Path, tmp_path: Path) -> None:
+    factory_folder = tmp_path / "pi/factory"
+    with (factory_folder / "agents/task.jsonl").open("a") as file:
+        file.write('{"handle":"coder{"handle":"coder:x"}\n[]\n')
+    (factory_folder / "tasks/torn.json").write_text('{"id":')
+    (factory_folder / "tasks/removed.json").symlink_to(tmp_path / "gone.json")
+    SessionFile(sessions / "pi-id.jsonl", LAST_WEEK).named(f"coder:{TASK}").calls("a").gets("a", "ok")
+    record_tool_calls(is_full=False)
+    assert links_of("a") == (*OF_TASK, "first")
+
+
+@pytest.mark.usefixtures("factory_records")
+def test_a_review_gets_the_thread_its_workspace_names_only_later(sessions: Path, tmp_path: Path) -> None:
+    workspace = tmp_path / f"pi/factory/workspaces/{WORKSPACE}.json"
+    workspace.write_text(json.dumps({"id": WORKSPACE}))
+    SessionFile(sessions / "pi-id.jsonl", LAST_WEEK).named(f"reviewer:{WORKSPACE}").calls("a").gets("a", "ok")
+    record_tool_calls(is_full=False)
+    assert links_of("a")[2] is None
+
+    workspace.write_text(json.dumps({"id": WORKSPACE, "thread": "thread-session"}))
+    assert (record_tool_calls(is_full=False), record_tool_calls(is_full=False)) == (1, 0)
+    assert links_of("a")[2] == "thread-session"
+
+
+def test_new_columns_have_every_session_read_again(sessions: Path, tmp_path: Path) -> None:
+    SessionFile(sessions / "old.jsonl", LONG_AGO).calls("a").gets("a", "ok")
+    assert (record_tool_calls(is_full=False), record_tool_calls(is_full=False)) == (1, 0)
+    last_recording = tmp_path / "records" / LAST_RECORDING_FILE
+    last_recording.write_text(json.dumps({"startedAt": json.loads(last_recording.read_text())["startedAt"]}))
+    assert record_tool_calls(is_full=False) == 1

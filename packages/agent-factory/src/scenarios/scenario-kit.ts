@@ -22,12 +22,14 @@
  *   `addRecord` write a brainstorm's records, `waveTitled` and `waveTask` find what became of them
  * - An orchestrator closes by the call `CLOSING`. The answer to that call reaches `afterTool` too: it must end the turn
  *   then (`isClosingAnswer`), or the orchestrator closes again and again
+ * - A failed scenario is kept in `~/.cache/factory-scenario-failures/<time>-<pid>/` before its cleanup: `failure.json`
+ *   (error, notices, model calls), `processes.txt` and `case/`, a copy of its dir. The newest `KEPT_FAILURES` stay
  */
 import { CODER_DONE, ORCHESTRATION_DONE, SUBMIT_VERDICT, type Severity } from "agent-definitions/contracts";
 import { missingHandOverPrompt } from "../agents/hand-over.ts";
 import { registerRepo } from "../base/home.ts";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { test } from "bun:test";
 import { callAction } from "../core.ts";
@@ -79,15 +81,20 @@ export interface Case {
 /** Only ends a scenario that hangs: one that takes 45 s passes 105 s on a machine loaded five times over its cores. */
 const SCENARIO_TIMEOUT_MS = 300_000;
 /**
- * Time a scenario keeps after its last wait for its cleanup: `stopAll` gives each live runner and the tool server up to
- * 10 s to end after SIGTERM (`stopProcesses`) and stops the engine service with its Pi processes, then `removeHome`
- * deletes the case's dir.
+ * Time a scenario keeps after its last wait for its cleanup: the notifier's last look ends, `stopAll` gives each live
+ * runner and the tool server up to 10 s to end after SIGTERM (`stopProcesses`) and stops the engine service with its Pi
+ * processes, then `removeHome` deletes the case's dir.
  */
 const CLEANUP_MARGIN_MS = 45_000;
+/** How long the cleanup waits for the notifier's last look, a process that would outlive the scenario. */
+const LAST_LOOK_WAIT_MS = 15_000;
 /** How often a waiting scenario makes the notifier look, for what changed before it watched. */
 const LOOK_INTERVAL_MS = 1000;
 /** The least `timeoutMs` `tasks.wait` takes (`WAIT_TIMEOUT_MS`). */
 const MIN_WAIT_MS = 1000;
+
+const FAILURES_DIR = "factory-scenario-failures";
+const KEPT_FAILURES = 10;
 
 const ROOT = join(import.meta.dirname, "..", "..");
 /** Every tier on the fake model, committed with each repo: the defaults name models Pi cannot reach offline. */
@@ -105,6 +112,28 @@ function findUsersPiDir(): string {
   const dir = (process.env.PATH ?? "").split(":").find(isUsersPiDir);
   if (dir === undefined) throw new Error("no `pi` on PATH to run the scenarios with");
   return dir;
+}
+
+interface Failure extends Pick<Case, "dir" | "notices" | "calls"> {
+  name: string;
+  error: unknown;
+}
+
+/** Keeps what shows where a scenario stood still, while its processes run. Only logs its own errors: the scenario's counts. */
+function keepFailure({ name, dir, error, notices, calls }: Failure, failuresDir: string): void {
+  try {
+    const kept = join(failuresDir, `${Date.now()}-${process.pid}`);
+    mkdirSync(kept, { recursive: true, mode: 0o700 }); // command lines of other processes can hold secrets
+    const failure = { name, dir, error: Bun.inspect(error), notices, calls: calls.map(({ role, prompt }) => ({ role, prompt })) };
+    writeFileSync(join(kept, "failure.json"), JSON.stringify(failure, null, 2));
+    writeFileSync(join(kept, "processes.txt"), Bun.spawnSync(["ps", "-eo", "pid,ppid,etimes,time,stat,args", "--width", "400"]).stdout);
+    const oldFailures = readdirSync(failuresDir).sort().slice(0, -KEPT_FAILURES);
+    for (const oldFailure of oldFailures) rmSync(join(failuresDir, oldFailure), { recursive: true, force: true });
+    const isCopied = Bun.spawnSync(["cp", "-a", dir, join(kept, "case")]).success;
+    console.error(`scenario "${name}" kept in ${kept}${isCopied ? "" : ", its dir only in part"}`);
+  } catch (keepingError) {
+    console.error(`scenario "${name}" could not be kept:`, keepingError);
+  }
 }
 
 export const write = (path: string, content: string): ToolCall => ({ name: "write", args: { path, content } });
@@ -201,6 +230,7 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
     `data: ${JSON.stringify({ id: "c", object: "chat.completion.chunk", created: 1, model: "m", choices: [{ index: 0, delta, finish_reason: finish }], ...(finish ? { usage: { prompt_tokens: 1000, completion_tokens: 100 } } : {}) })}\n\n`;
   return Bun.serve({
     port: 0,
+    idleTimeout: 0, // a script may hold its answer back for longer than Bun's default of 10 s
     async fetch(request) {
       const text = await request.text();
       const body = JSON.parse(text) as { messages: Message[]; tools?: { function: { name: string } }[] };
@@ -341,7 +371,7 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
       const repo = await addRepo("repo");
       const origin = crypto.randomUUID();
       const onError = (error: unknown) => console.error("scenario notifier:", error);
-      const notifier = startNotifier({ origin, send: (_text, notice) => void notices.push(notice), onError, lastTurnAt: null });
+      const notifier = startNotifier({ origin, send: (_text, notice) => void notices.push(notice), onError, lastTurnAt: null, stopWaitMs: LAST_LOOK_WAIT_MS });
       let lastLookAt = 0;
       /** A look is a process of its own, and the notifier looks by itself once a file it watches changes. */
       const lookNowAndThen = async (): Promise<void> => {
@@ -363,8 +393,11 @@ export function scenario(name: string, script: Script, body: (c: Case) => Promis
           until: (check, ms = timeLeftMs()) => until(() => lookNowAndThen().then(check), ms),
           wait: (params) => act("tasks.wait", { ...params, timeoutMs: timeLeftMs() }),
         });
+      } catch (error) {
+        keepFailure({ name, dir, error, notices, calls }, join(saved.HOME ?? homedir(), ".cache", FAILURES_DIR));
+        throw error;
       } finally {
-        notifier.stop();
+        await notifier.stop();
         try {
           await stopAll(engineStateDir);
         } finally {

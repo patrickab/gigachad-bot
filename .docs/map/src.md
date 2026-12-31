@@ -79,7 +79,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`resolve_user`](src/lib/storage/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`. | `src/lib/storage/identity_store.py:16-47` |
 | [`stored_findings`](src/lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
 | [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
-| [`user_pi_agent_dir`](src/config.py.md#interface-user_pi_agent_dir) | function | ×1 | ×2 | The user's own agent folder, also for a process that an agent session started. | `src/config.py:28-30` |
+| [`user_pi_agent_dir`](src/config.py.md#interface-user_pi_agent_dir) | function | ×1 | ×3 | The user's own agent folder, also for a process that an agent session started. | `src/config.py:28-30` |
 
 **`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×2 files · ×3 uses
 
@@ -346,7 +346,7 @@ Apply all pending steps or none, return their names.
 
 RuntimeError when an applied one was edited, or the database misses steps the base replaced.
 
-**`user_pi_agent_dir`** · `src/config.py:28-30` · function · ×1 files · ×2 uses
+**`user_pi_agent_dir`** · `src/config.py:28-30` · function · ×1 files · ×3 uses
 
 ```python
 def user_pi_agent_dir() -> Path

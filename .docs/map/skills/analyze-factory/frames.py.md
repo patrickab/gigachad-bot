@@ -35,23 +35,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BEFORE_FROM`](#interface-BEFORE_FROM) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:20` |
-| [`RECENT_FROM`](#interface-RECENT_FROM) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:19` |
-| [`agents`](#interface-agents) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:60` |
-| [`allReviews`](#interface-allReviews) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:70-82` |
-| [`field`](#interface-field) | function | ×0 | ×0 | Read a nested value by its dotted path, for example `figures.input.cacheRead`. | `skills/analyze-factory/frames.py:35-41` |
-| [`findings`](#interface-findings) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:96-101` |
-| [`gates`](#interface-gates) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:67` |
-| [`messages`](#interface-messages) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:62` |
-| [`reviews`](#interface-reviews) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:61` |
-| [`tasks`](#interface-tasks) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:59` |
-| [`toolCallTexts`](#interface-toolCallTexts) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:115` |
-| [`toolCalls`](#interface-toolCalls) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:104-114` |
-| [`waves`](#interface-waves) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:48-56` |
+| [`BEFORE_FROM`](#interface-BEFORE_FROM) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:24` |
+| [`RECENT_FROM`](#interface-RECENT_FROM) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:23` |
+| [`agents`](#interface-agents) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:64` |
+| [`allReviews`](#interface-allReviews) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:74-86` |
+| [`field`](#interface-field) | function | ×0 | ×0 | Read a nested value by its dotted path, for example `figures.input.cacheRead`. | `skills/analyze-factory/frames.py:39-45` |
+| [`findings`](#interface-findings) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:100-105` |
+| [`gates`](#interface-gates) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:71` |
+| [`messages`](#interface-messages) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:66` |
+| [`reviews`](#interface-reviews) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:65` |
+| [`show_call`](#interface-show_call) | function | ×0 | ×0 | Print a call's arguments, its result and the agent's next message: did it use what it got? | `skills/analyze-factory/frames.py:140-157` |
+| [`spread`](#interface-spread) | function | ×0 | ×0 | Pick `count` calls per tool at even steps of their cost, the cheapest and the dearest included. | `skills/analyze-factory/frames.py:122-131` |
+| [`tasks`](#interface-tasks) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:63` |
+| [`toolCallTexts`](#interface-toolCallTexts) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:119` |
+| [`toolCalls`](#interface-toolCalls) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:108-118` |
+| [`waves`](#interface-waves) | constant | ×0 | ×0 |  | `skills/analyze-factory/frames.py:52-60` |
 
 <a id="interface-BEFORE_FROM"></a>
 
-**`BEFORE_FROM`** · `skills/analyze-factory/frames.py:20` · constant · ×0 files · ×0 uses
+**`BEFORE_FROM`** · `skills/analyze-factory/frames.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 BEFORE_FROM
@@ -59,7 +61,7 @@ BEFORE_FROM
 
 <a id="interface-RECENT_FROM"></a>
 
-**`RECENT_FROM`** · `skills/analyze-factory/frames.py:19` · constant · ×0 files · ×0 uses
+**`RECENT_FROM`** · `skills/analyze-factory/frames.py:23` · constant · ×0 files · ×0 uses
 
 ```python
 RECENT_FROM
@@ -67,7 +69,7 @@ RECENT_FROM
 
 <a id="interface-agents"></a>
 
-**`agents`** · `skills/analyze-factory/frames.py:60` · constant · ×0 files · ×0 uses
+**`agents`** · `skills/analyze-factory/frames.py:64` · constant · ×0 files · ×0 uses
 
 ```python
 agents
@@ -75,7 +77,7 @@ agents
 
 <a id="interface-allReviews"></a>
 
-**`allReviews`** · `skills/analyze-factory/frames.py:70-82` · constant · ×0 files · ×0 uses
+**`allReviews`** · `skills/analyze-factory/frames.py:74-86` · constant · ×0 files · ×0 uses
 
 ```python
 allReviews
@@ -83,7 +85,7 @@ allReviews
 
 <a id="interface-field"></a>
 
-**`field`** · `skills/analyze-factory/frames.py:35-41` · function · ×0 files · ×0 uses
+**`field`** · `skills/analyze-factory/frames.py:39-45` · function · ×0 files · ×0 uses
 
 ```python
 def field(path: str) -> pl.Expr
@@ -93,7 +95,7 @@ Read a nested value by its dotted path, for example `figures.input.cacheRead`.
 
 <a id="interface-findings"></a>
 
-**`findings`** · `skills/analyze-factory/frames.py:96-101` · constant · ×0 files · ×0 uses
+**`findings`** · `skills/analyze-factory/frames.py:100-105` · constant · ×0 files · ×0 uses
 
 ```python
 findings
@@ -101,7 +103,7 @@ findings
 
 <a id="interface-gates"></a>
 
-**`gates`** · `skills/analyze-factory/frames.py:67` · constant · ×0 files · ×0 uses
+**`gates`** · `skills/analyze-factory/frames.py:71` · constant · ×0 files · ×0 uses
 
 ```python
 gates
@@ -109,7 +111,7 @@ gates
 
 <a id="interface-messages"></a>
 
-**`messages`** · `skills/analyze-factory/frames.py:62` · constant · ×0 files · ×0 uses
+**`messages`** · `skills/analyze-factory/frames.py:66` · constant · ×0 files · ×0 uses
 
 ```python
 messages
@@ -117,15 +119,35 @@ messages
 
 <a id="interface-reviews"></a>
 
-**`reviews`** · `skills/analyze-factory/frames.py:61` · constant · ×0 files · ×0 uses
+**`reviews`** · `skills/analyze-factory/frames.py:65` · constant · ×0 files · ×0 uses
 
 ```python
 reviews
 ```
 
+<a id="interface-show_call"></a>
+
+**`show_call`** · `skills/analyze-factory/frames.py:140-157` · function · ×0 files · ×0 uses
+
+```python
+def show_call(session: str, call: str, max_characters: int = 3_000) -> None
+```
+
+Print a call's arguments, its result and the agent's next message: did it use what it got?
+
+<a id="interface-spread"></a>
+
+**`spread`** · `skills/analyze-factory/frames.py:122-131` · function · ×0 files · ×0 uses
+
+```python
+def spread(calls: pl.LazyFrame, count: int) -> pl.DataFrame
+```
+
+Pick `count` calls per tool at even steps of their cost, the cheapest and the dearest included.
+
 <a id="interface-tasks"></a>
 
-**`tasks`** · `skills/analyze-factory/frames.py:59` · constant · ×0 files · ×0 uses
+**`tasks`** · `skills/analyze-factory/frames.py:63` · constant · ×0 files · ×0 uses
 
 ```python
 tasks
@@ -133,7 +155,7 @@ tasks
 
 <a id="interface-toolCallTexts"></a>
 
-**`toolCallTexts`** · `skills/analyze-factory/frames.py:115` · constant · ×0 files · ×0 uses
+**`toolCallTexts`** · `skills/analyze-factory/frames.py:119` · constant · ×0 files · ×0 uses
 
 ```python
 toolCallTexts
@@ -141,7 +163,7 @@ toolCallTexts
 
 <a id="interface-toolCalls"></a>
 
-**`toolCalls`** · `skills/analyze-factory/frames.py:104-114` · constant · ×0 files · ×0 uses
+**`toolCalls`** · `skills/analyze-factory/frames.py:108-118` · constant · ×0 files · ×0 uses
 
 ```python
 toolCalls
@@ -149,7 +171,7 @@ toolCalls
 
 <a id="interface-waves"></a>
 
-**`waves`** · `skills/analyze-factory/frames.py:48-56` · constant · ×0 files · ×0 uses
+**`waves`** · `skills/analyze-factory/frames.py:52-60` · constant · ×0 files · ×0 uses
 
 ```python
 waves

@@ -47,6 +47,7 @@ Apart from these records, what the factory did and what its reviews read and sai
 | [`report_parts.py`](perf/report_parts.py.md)       | Shared rules of the performance reports: which records count, what they are compared with and how they print. |
 | [`review_records.py`](perf/review_records.py.md)   | Declares the lasting tables of code reviews and their translations, and tells what became of each finding. |
 | [`session_cleanup.py`](perf/session_cleanup.py.md) | `python -m perf.session_cleanup [--delete]` removes old tool output from Pi's session files; without the flag it only… |
+| [`session_links.py`](perf/session_links.py.md)     | Tells what a session of the factory's agents belonged to: supervisor, wave, plan, workspace and the factory's commit. |
 | [`store.py`](perf/store.py.md)                     | Reads the stored performance records and daily summaries as polars frames, raw and compacted alike. |
 | [`tool_calls.py`](perf/tool_calls.py.md)           | Records every tool call of every Pi session for good, so the sessions may lose their tool output later. |
 | [`tsconfig.json`](perf/tsconfig.json.md)           | TypeScript type-check settings for the TypeScript files directly in `perf/`. |
@@ -93,15 +94,17 @@ Apart from these records, what the factory did and what its reviews read and sai
 | [`PerfRecord`](perf/recorder.py.md#interface-PerfRecord) | class | ×1 | ×0 | One line of a raw file. `ms` and `bytes` are sums when `count` is given; `ms` leaves out awaited model time. | `perf/recorder.py:43-56` |
 | [`REVIEWS`](perf/factory_records.py.md#interface-REVIEWS) | constant | ×1 | ×2 |  | `perf/factory_records.py:255-285` |
 | [`TASKS`](perf/factory_records.py.md#interface-TASKS) | constant | ×1 | ×2 |  | `perf/factory_records.py:206-229` |
-| [`TOOL_CALLS`](perf/tool_calls.py.md#interface-TOOL_CALLS) | constant | ×1 | ×1 |  | `perf/tool_calls.py:47-78` |
-| [`TOOL_CALL_TEXTS`](perf/tool_calls.py.md#interface-TOOL_CALL_TEXTS) | constant | ×1 | ×1 |  | `perf/tool_calls.py:79-85` |
+| [`TOOL_CALLS`](perf/tool_calls.py.md#interface-TOOL_CALLS) | constant | ×1 | ×1 |  | `perf/tool_calls.py:49-87` |
+| [`TOOL_CALL_TEXTS`](perf/tool_calls.py.md#interface-TOOL_CALL_TEXTS) | constant | ×1 | ×1 |  | `perf/tool_calls.py:88-94` |
 | [`WAVES`](perf/factory_records.py.md#interface-WAVES) | constant | ×1 | ×1 |  | `perf/factory_records.py:173-205` |
 | [`WORKSPACE_REVIEWS`](perf/review_records.py.md#interface-WORKSPACE_REVIEWS) | constant | ×1 | ×1 |  | `perf/review_records.py:14-24` |
 | [`current_trace`](perf/recorder.py.md#interface-current_trace) | function | ×1 | ×0 | The trace of the enclosing action, also in a thread `asyncio.to_thread` started. | `perf/recorder.py:355-358` |
 | [`finding_outcomes`](perf/review_records.py.md#interface-finding_outcomes) | function | ×1 | ×1 | Tell for each row of `REVIEW_FINDINGS` what was last said of it; what nobody said is null. | `perf/review_records.py:109-146` |
 | [`measure`](perf/recorder.py.md#interface-measure) | function | ×1 | ×0 | Record how long the block takes; what it puts into the yielded dict joins *detail*. | `perf/recorder.py:317-331` |
 | [`model_wait`](perf/recorder.py.md#interface-model_wait) | function | ×1 | ×0 | `measure` a wait for a model and count it as model time of the enclosing action; *area* starts with `model.`. | `perf/recorder.py:335-339` |
+| [`read_entries`](perf/tool_calls.py.md#interface-read_entries) | function | ×1 | ×1 | Return the entries of a session file, None for another file. | `perf/tool_calls.py:217-229` |
 | [`scan`](perf/factory_records.py.md#interface-scan) | function | ×1 | ×11 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:335-347` |
+| [`session_files`](perf/tool_calls.py.md#interface-session_files) | function | ×1 | ×1 | Return the files that may be sessions of Pi, the one unchanged for longest first. | `perf/tool_calls.py:201-214` |
 
 **`record`** · `perf/recorder.py:275-306` · function · ×4 files · ×5 uses
 
@@ -246,13 +249,13 @@ REVIEWS
 TASKS
 ```
 
-**`TOOL_CALLS`** · `perf/tool_calls.py:47-78` · constant · ×1 files · ×1 uses
+**`TOOL_CALLS`** · `perf/tool_calls.py:49-87` · constant · ×1 files · ×1 uses
 
 ```python
 TOOL_CALLS
 ```
 
-**`TOOL_CALL_TEXTS`** · `perf/tool_calls.py:79-85` · constant · ×1 files · ×1 uses
+**`TOOL_CALL_TEXTS`** · `perf/tool_calls.py:88-94` · constant · ×1 files · ×1 uses
 
 ```python
 TOOL_CALL_TEXTS
@@ -308,6 +311,16 @@ def model_wait(area: str, name: str) -> Iterator[None]
 
 `measure` a wait for a model and count it as model time of the enclosing action; *area* starts with `model.`.
 
+**`read_entries`** · `perf/tool_calls.py:217-229` · function · ×1 files · ×1 uses
+
+```python
+def read_entries(path: Path) -> list[Entry] | None
+```
+
+Return the entries of a session file, None for another file.
+
+Raises UnreadableSession for a session with a line that is no JSON.
+
 **`scan`** · `perf/factory_records.py:335-347` · function · ×1 files · ×11 uses
 
 ```python
@@ -317,3 +330,13 @@ def scan(table: Table) -> pl.LazyFrame
 Read all rows ever stored, one per key; a column or struct field never stored is null.
 
 The rows are those stored now; of a table split by day, those stored when the query runs.
+
+**`session_files`** · `perf/tool_calls.py:201-214` · function · ×1 files · ×1 uses
+
+```python
+def session_files() -> list[Path]
+```
+
+Return the files that may be sessions of Pi, the one unchanged for longest first.
+
+Raises NoSessionsFolder rather than passing for a user without sessions.

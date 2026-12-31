@@ -29,6 +29,18 @@ async function exitedPid(): Promise<number> {
   return child.pid;
 }
 
+/** A process that was killed and whose parent, which `stop` ends, never collects it. */
+async function uncollectedProcess(): Promise<{ line: string; stop: () => void }> {
+  const script = "sleep 1000 & echo $!; exec sleep 1000";
+  const parent = Bun.spawn(["bash", "-c", script], { stdout: "pipe" });
+  const { value } = await parent.stdout.getReader().read();
+  const pid = Number(new TextDecoder().decode(value));
+  const line = `${pid} ${await procStart(pid)}\n`;
+  process.kill(pid, "SIGKILL");
+  while (!(await readFile(`/proc/${pid}/stat`, "utf8")).includes(") Z ")) await Bun.sleep(5);
+  return { line, stop: () => parent.kill() };
+}
+
 async function expectBusy(promise: Promise<unknown>, message?: string): Promise<void> {
   const error = await promise.then(() => null, (caught: unknown) => caught);
   expect(error).toBeInstanceOf(MemoryStoreError);
@@ -63,6 +75,19 @@ async function interleave(act: () => Promise<void>, afterOperation: (operation: 
     for (const spy of spies) spy.mockRestore();
   }
 }
+
+test("a holder that ended holds nothing, also while its parent has not collected it", async () => {
+  const path = join(directory, "lock");
+  const { line, stop } = await uncollectedProcess();
+  try {
+    await writeFile(path, line);
+    expect(await lockHeld(path)).toBe(false);
+    await lockFile(path, "held");
+    expect(await lockHolderPid(path)).toBe(process.pid);
+  } finally {
+    stop();
+  }
+});
 
 describe("lockFile, lockHeld, unlockFile", () => {
   test("lock, busy, unlock, relock in a new directory", async () => {

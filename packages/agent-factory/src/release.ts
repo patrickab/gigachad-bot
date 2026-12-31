@@ -31,6 +31,7 @@ import { removeReleaseMarks, sweepReleaseUsers } from "./base/release-users.ts";
 import { runCommand } from "./base/run.ts";
 import { commitsBehindRelease, linkedCommit, linkTarget, RELEASE_NAME } from "./base/release-roots.ts";
 import { releasesDir } from "./base/home.ts";
+import { failingTests } from "./task/gates.ts";
 import { errorText, ifMissing, outputTail } from "./base/util.ts";
 
 const ONE_TIME_SCRIPT = /^scripts\/(migrate|remove|drop|backfill)-[^/]*\.ts$/;
@@ -140,11 +141,16 @@ export interface ReleaseChecks {
 
 /**
  * The end-to-end scenarios (`src/scenarios/`): the real `pi` with the release's plugin, a faked model, a home of their own.
- * Their files run beside each other, one worker each up to the CPU count, as a deploy waits for them under its lock; only
- * failures are printed, so the end of the output that a failed promotion quotes names them.
+ * Their files run beside each other, one worker each up to the CPU count, as a deploy waits for them under its lock. The
+ * error names every failed scenario before the end of the output, which holds the last failure only.
  */
 async function passesScenarios(release: string): Promise<void> {
-  await run(["bun", "test", "--parallel", "--only-failures", SCENARIOS_DIR], release);
+  const argv = ["bun", "test", "--parallel", "--only-failures", SCENARIOS_DIR];
+  let output = ""; // Whole: the result keeps only the end, which misses early failures.
+  const result = await runCommand(argv, { cwd: release, onOutput: (chunk) => { output += chunk; } });
+  if (result.exitCode === 0 && !result.killed) return;
+  const failed = failingTests(output, Infinity).map((name) => `failed scenario: ${name}`);
+  throw new Error([`${argv.join(" ")}:`, ...failed, outputTail(result.output)].join("\n"));
 }
 
 /** The release's own CLI reads this machine's factory state. */

@@ -14,12 +14,17 @@ async function lockOwner(pid: number): Promise<string> {
   return `${pid} ${(await procStart(pid)) ?? "0"}\n`;
 }
 
+/** States of `/proc/<pid>/stat` in which a process has ended and only waits for its parent to collect it. */
+const ENDED_STATES = ["Z", "X"];
+
 /** Start time of the running process `pid`, null when it does not run. */
 export async function procStart(pid: number): Promise<string | null> {
   try {
     const stat = await readFile(`/proc/${pid}/stat`, "utf8");
-    // The fields after the name in parentheses (which may hold spaces), start time is the 20th of them.
-    return stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19] ?? null;
+    // The fields after the name in parentheses (which may hold spaces): the state first, start time is the 20th.
+    const fields = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+    const hasEnded = ENDED_STATES.includes(fields[0]!);
+    return hasEnded ? null : (fields[19] ?? null);
   } catch {
     return null;
   }

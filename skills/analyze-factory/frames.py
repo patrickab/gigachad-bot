@@ -5,16 +5,20 @@
 - Loads `allReviews`, the reviews a reviewer ran for a task, wave or workspace, and `findings`, each with its `outcome`
 - Loads `messages`, those between agents, with the `tag` and `period` of their wave where they have one
 - Gives `toolCalls`, one row per tool call of every Pi session with its own `period`, and `toolCallTexts`; lazy, as they are large
+- `spread` picks calls from the cheapest to the dearest, `show_call` prints one in full with what the agent did next
 - `field` names a value inside nested columns
 """
 
 from datetime import UTC, datetime, timedelta
+from functools import cache
+import json
+from pathlib import Path
 
 import polars as pl
 
 from perf.factory_records import AGENTS, GATES, MESSAGES, REVIEWS, TASKS, WAVES, scan
 from perf.review_records import WORKSPACE_REVIEWS, finding_outcomes
-from perf.tool_calls import TOOL_CALL_TEXTS, TOOL_CALLS
+from perf.tool_calls import TOOL_CALL_TEXTS, TOOL_CALLS, read_entries, session_files
 
 RECENT_FROM = datetime.now(UTC) - timedelta(days=7)
 BEFORE_FROM = RECENT_FROM - timedelta(days=28)
@@ -113,3 +117,41 @@ toolCalls = (
     )
 )
 toolCallTexts = scan(TOOL_CALL_TEXTS)
+
+
+def spread(calls: pl.LazyFrame, count: int) -> pl.DataFrame:
+    """Pick `count` calls per tool at even steps of their cost, the cheapest and the dearest included."""
+    rank = pl.col("cost").rank("ordinal").over("tool").cast(pl.Int64) - 1
+    last_rank = (pl.len().over("tool").cast(pl.Int64) - 1).clip(1)
+
+    def steps_until(place: pl.Expr) -> pl.Expr:
+        return place * (count - 1) // last_rank
+
+    is_picked = steps_until(rank) > steps_until(rank - 1)
+    return calls.filter(is_picked).sort("tool", "cost").collect()
+
+
+@cache
+def _session_files() -> list[Path]:
+    """List the session files once: that takes many seconds."""
+    return list(session_files())
+
+
+def show_call(session: str, call: str, max_characters: int = 3_000) -> None:
+    """Print a call's arguments, its result and the agent's next message: did it use what it got?"""
+    paths = [path for path in _session_files() if session in path.name]
+    entries = [entry for path in paths for entry in read_entries(path) or [] if entry["type"] == "message"]
+    messages = [entry["message"] for entry in entries]
+    result_at = next((index for index, message in enumerate(messages) if message.get("toolCallId") == call), None)
+    if result_at is None:
+        print(f"No result of {call} in {[str(path) for path in paths]}")
+        return
+    earlier_parts = [part for message in messages[:result_at] for part in message["content"] if isinstance(part, dict)]
+    asked = next(part for part in earlier_parts if part.get("id") == call)
+    answered = next((message for message in messages[result_at:] if message["role"] == "assistant"), None)
+    for title, content in (
+        ("CALL", asked["name"] + " " + json.dumps(asked["arguments"], ensure_ascii=False)),
+        ("RESULT", "\n".join(part.get("text", f"[{part['type']}]") for part in messages[result_at]["content"])),
+        ("NEXT", json.dumps(answered["content"], ensure_ascii=False) if answered else "the session ended"),
+    ):
+        print(f"== {title} ({len(content)} characters)\n{content[:max_characters]}")

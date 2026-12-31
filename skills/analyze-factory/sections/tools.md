@@ -31,7 +31,38 @@ print(odd.join(toolCallTexts.select("session", "call", "arguments", "failure"), 
     .select("session", "call", "resultTokens", "requestsInContext", "cost", "arguments", "failure").collect())
 ```
 
-- Open the original behind anything odd: `find ~/.pi/agent -name '*<session>.jsonl'`, then the line with the call's id
+- Open the original behind anything odd with `show_call`, below
+
+**Look for waste** (part of every round, also when every figure above looks normal)
+```python
+recent = toolCalls.filter(pl.col("role") != "user", pl.col("period") == "recent", pl.col("parentCall").is_null())
+shown = ["tool", "role", "session", "call", "resultTokens", "requestsInContext", "cost"]
+# The dearest calls, at most three per tool
+print(recent.sort("cost", descending=True).group_by("tool", maintain_order=True).head(3).select(shown)
+    .sort("cost", descending=True).head(20).collect())
+# Ten calls of each tool that matters, from the cheapest to the dearest
+by_cost = recent.group_by("tool").agg(calls=pl.len(), cost=pl.col("cost").sum()).sort("cost", descending=True).collect()
+main_tools = by_cost.filter(pl.col("cost").cum_sum().shift(1, fill_value=0) < 0.95 * pl.col("cost").sum())
+print(main_tools)
+sample = spread(recent.filter(pl.col("tool").is_in(main_tools["tool"].implode())), 10).select(shown)
+print(sample)
+# Arguments, result and the agent's next message of each: one tool at a time, all in one block, as every new process lists the session files again
+for session, call in sample.filter(pl.col("tool") == "bash").select("session", "call").iter_rows():
+    show_call(session, call)
+```
+```python
+# Did a release of the factory change a tool? One row per release, oldest first: change role and tool
+print(toolCalls.filter(pl.col("role") == "scout", pl.col("tool") == "map_read").drop_nulls("launchRelease").group_by("launchRelease")
+    .agg(since=pl.col("at").min(), calls=pl.len(), tokens=pl.col("resultTokens").mean(), cost=pl.col("cost").mean(),
+        failed_pct=100 * (~pl.col("outcome").is_in(["ok", "no_result", "probe", "command_exit"])).mean())
+    .filter(pl.col("calls") >= 30).sort("since").tail(12).collect())
+```
+- Open every sampled call with `show_call`. An average hides a tool that always returns twice what is needed: only the original shows it
+- Judge each one: what was the agent's goal, did all of the result serve it, and would a filter, a smaller range, a batch or another tool have reached it for less?
+- **An improvement goes to the user first**, as a decision with its evidence: the call, what was wasted, the change you propose and the estimated saving. Implement none before the user agreed
+- Nothing to improve: do not raise it with the user. A line in the round's analysis is enough
+
+**Write it down**
 - Write what you found under the heading `## Tool calls` of the round's analysis, also when nothing was odd. **This heading releases output for deletion**: the [clean-up](../../../perf/README.md#removing-old-tool-output) then empties every factory session that last changed before the report's time and belongs to no open work
 - Name there the full id of each session behind an oddity you could not explain, and no other: those stay whole for 30 days
 
@@ -39,6 +70,9 @@ print(odd.join(toolCallTexts.select("session", "call", "arguments", "failure"), 
 - `outcome`: `ok`, `no_result`, `probe`, `command_exit`, or the kind of failure: `refused`, `timeout`, `aborted`, `invalid_arguments`, `stale_edit`, `not_found`, `error`
 - `requestsInContext`: how many model requests read the result. `cost` is that of writing the call and of all these reads, an estimate that takes every read after the first for a cache hit: true costs are higher where the cache expired
 - `callsToRecovery`: calls until the same tool succeeded, null when it never did. `lookups`: how often a pruned result was asked for again
+- `supervisorType` and `supervisorId`: who started the agent, a `wave`, `plan`, `workspace`, `task` or `session`. A coder's is its own task, the orchestrator above it is that of `wave`. `originSession`: the user's session behind the work
+- `launchRelease`: the factory's commit that ran the agent at the time of the call, known since 2026-12-15. `release` is always null here
+- Every link rests on an exact match and is null without one. Most scouts have no `wave`: a session or a plan started them
 - `parentCall`: made by a `codemode` script. Its result never reached the model, so it has no size and no cost
 - `role` is `user` for the sessions of the user and all that are not recognized as the factory's, `task` what the agent worked for as its session is named
 - Sessions are read in the order of their file: in one with several branches `requestsInContext` is too high
@@ -80,4 +114,4 @@ factory plans.report '{"plan":"gigachad-bot/factory-lean"}' --json |
 - Coder: 19 bash calls, 57 % of its tool results, `map_read` 25 % (4 % before)
 - Shell guard: of 391 checked refusals 374 were wrong (*one-off*). The user had it removed, do not bring it back
 
-**Code** (`packages/agent-factory/src/`): `actions/agent-tools.ts` (the tools), `actions/map-tools.ts`, `actions/factory-tool.ts`, `task/review-browser.ts`, `agents/tool-failures.ts` (what counts as a failure), `agents/session-figures.ts` (the counts). The rows per call: `perf/tool_calls.py`
+**Code** (`packages/agent-factory/src/`): `actions/agent-tools.ts` (the tools), `actions/map-tools.ts`, `actions/factory-tool.ts`, `task/review-browser.ts`, `agents/tool-failures.ts` (what counts as a failure), `agents/session-figures.ts` (the counts). The rows per call: `perf/tool_calls.py`, their links: `perf/session_links.py`

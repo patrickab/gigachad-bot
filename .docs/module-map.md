@@ -1040,6 +1040,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       └── 2026-12-28-0805-optimization.md   Dated outcome of an agent factory round: the fixes built, the figure each should move and what stays open.
 │   ├── review_records.py                         Declares the lasting tables of code reviews and their translations, and tells what became of each finding.
 │   ├── session_cleanup.py                        `python -m perf.session_cleanup [--delete]` removes old tool output from Pi's session files; without the flag it only…
+│   ├── session_links.py                          Tells what a session of the factory's agents belonged to: supervisor, wave, plan, workspace and the factory's commit.
 │   ├── store.py                                  Reads the stored performance records and daily summaries as polars frames, raw and compacted alike.
 │   ├── tool_calls.py                             Records every tool call of every Pi session for good, so the sessions may lose their tool output later.
 │   └── tsconfig.json                             TypeScript type-check settings for the TypeScript files directly in `perf/`.

@@ -83,7 +83,7 @@ Facts:
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 |  | `src/config.py:33-34` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×5 |  | `src/config.py:8` |
 | [`is_development`](#interface-is_development) | function | ×2 | ×2 |  | `src/config.py:41-42` |
-| [`user_pi_agent_dir`](#interface-user_pi_agent_dir) | function | ×2 | ×3 | The user's own agent folder, also for a process that an agent session started. | `src/config.py:28-30` |
+| [`user_pi_agent_dir`](#interface-user_pi_agent_dir) | function | ×2 | ×4 | The user's own agent folder, also for a process that an agent session started. | `src/config.py:28-30` |
 | [`FACTORY_SANDBOX_VARIABLE`](#interface-FACTORY_SANDBOX_VARIABLE) | constant | ×1 | ×1 |  | `src/config.py:57` |
 | [`MINERU_SERVER_URL`](#interface-MINERU_SERVER_URL) | constant | ×1 | ×2 |  | `src/config.py:89` |
 | [`MODEL_DEFAULT_KEYS`](#interface-MODEL_DEFAULT_KEYS) | constant | ×1 | ×1 |  | `src/config.py:81` |
@@ -171,7 +171,7 @@ def is_development() -> bool
 
 <a id="interface-user_pi_agent_dir"></a>
 
-**`user_pi_agent_dir`** · `src/config.py:28-30` · function · ×2 files · ×3 uses
+**`user_pi_agent_dir`** · `src/config.py:28-30` · function · ×2 files · ×4 uses
 
 ```python
 def user_pi_agent_dir() -> Path

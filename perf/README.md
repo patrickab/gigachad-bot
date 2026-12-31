@@ -175,12 +175,14 @@ One row per tool call of every Pi session on this machine, those of the factory'
 
 | Table | Holds |
 |---|---|
-| `TOOL_CALLS` | who called what with which model, outcome, duration, sizes, how long the result stayed in context, estimated cost |
+| `TOOL_CALLS` | who called what with which model, what the agent belonged to (supervisor, wave, plan, workspace, the user's session, the factory's commit), outcome, duration, sizes, how long the result stayed in context, estimated cost |
 | `TOOL_CALL_TEXTS` | the arguments and, of a failed call, its text, each up to 2,000 characters. It **contains commands and code** |
 
 - The hourly export reads the sessions that changed since the last run; `--all` reads every session (36 s for 8,690 sessions on 2026-12-30)
 - 338,288 calls took 13 MB of figures and 48 MB of texts then
 - Sizes and costs are estimates, see the module's head
+- `perf.session_links` finds what an agent belonged to in the factory's own records. Only exact matches count, so null means unknown. The factory's commits are known since 2026-12-15
+- When the table gained a column, the next export reads every session again by itself. The calls of an emptied session keep the row they have, without the new column
 
 ### Removing old tool output
 

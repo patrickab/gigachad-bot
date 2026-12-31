@@ -272,7 +272,7 @@ Facts:
 | [`plural`](#interface-plural) | function | ×15 | ×62 |  | `packages/agent-factory/src/base/util.ts:162-164` |
 | [`isBusy`](#interface-isBusy) | re-export | ×14 | ×17 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×22 |  | `packages/agent-factory/src/base/util.ts:232-234` |
-| [`outputTail`](#interface-outputTail) | function | ×13 | ×25 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:122-124` |
+| [`outputTail`](#interface-outputTail) | function | ×13 | ×26 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:122-124` |
 | [`readJsonl`](#interface-readJsonl) | function | ×10 | ×19 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:191-193` |
 | [`dollars`](#interface-dollars) | function | ×9 | ×47 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:186-188` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×8 | ×11 |  | `packages/agent-factory/src/base/util.ts:195` |
@@ -388,7 +388,7 @@ export function nonEmpty(value: unknown): string | undefined
 
 <a id="interface-outputTail"></a>
 
-**`outputTail`** · `packages/agent-factory/src/base/util.ts:122-124` · function · ×13 files · ×25 uses
+**`outputTail`** · `packages/agent-factory/src/base/util.ts:122-124` · function · ×13 files · ×26 uses
 
 ```ts
 export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): string

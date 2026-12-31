@@ -102,7 +102,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×112 | ×387 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:42-51` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×94 | ×231 |  | `packages/agent-factory/src/base/util.ts:79-81` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×60 | ×304 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:204` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×60 | ×305 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:204` |
 | [`git`](base/git.ts.md#interface-git) | function | ×50 | ×203 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails, with the exit code when it… | `packages/agent-factory/src/base/git.ts:34-42` |
 | [`short`](base/util.ts.md#interface-short) | function | ×47 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:176-178` |
 | [`factoryHome`](base/home.ts.md#interface-factoryHome) | function | ×39 | ×45 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
@@ -128,7 +128,7 @@ A landing with a clean history leaves a branch's own commits out of the target's
 | [`unlockFile`](base/lock.ts.md#interface-unlockFile) | re-export | ×13 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHeld`](base/lock.ts.md#interface-lockHeld) | re-export | ×12 | ×15 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`FactoryConfig`](base/config.ts.md#interface-FactoryConfig) | interface | ×11 | ×26 |  | `packages/agent-factory/src/base/config.ts:35-83` |
-| [`outputTail`](base/util.ts.md#interface-outputTail) | function | ×11 | ×16 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:122-124` |
+| [`outputTail`](base/util.ts.md#interface-outputTail) | function | ×11 | ×17 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:122-124` |
 | [`resolveSettings`](base/settings.ts.md#interface-resolveSettings) | function | ×11 | ×13 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:237-248` |
 | [`memoryStoreRoot`](base/store.ts.md#interface-memoryStoreRoot) | function | ×10 | ×14 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
 | [`nulList`](base/git.ts.md#interface-nulList) | function | ×10 | ×13 |  | `packages/agent-factory/src/base/git.ts:61-63` |
@@ -398,7 +398,7 @@ One sentence with a code, one of `FACTORY_ERROR_CODES`.
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:204` · constant · ×60 files · ×304 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:204` · constant · ×60 files · ×305 uses
 
 ```ts
 export const runCommand: Exec
@@ -557,7 +557,7 @@ Primary checkout of the repository `cwd` belongs to, and its git directory (wher
 export interface FactoryConfig
 ```
 
-**`outputTail`** · `packages/agent-factory/src/base/util.ts:122-124` · function · ×11 files · ×16 uses
+**`outputTail`** · `packages/agent-factory/src/base/util.ts:122-124` · function · ×11 files · ×17 uses
 
 ```ts
 export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): string

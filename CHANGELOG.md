@@ -2,6 +2,25 @@
 
 # 2026-12-31
 
+## feat(perf): link every tool call to its supervisor, wave and release
+
+*Interactive session*
+
+- Every recorded tool call now shows who it worked for: supervisor, wave, plan or workspace, the chat that started it, and the factory version it ran on. Past calls are filled in by the first hourly export
+- The factory analysis inspects the most wasteful tool calls, compares factory versions and samples ten calls per main tool even when the figures look normal. It brings improvements to you before anything is built
+- A failed factory update names every failed scenario and keeps its state for investigation
+- Three causes of falsely failing factory updates are fixed. A rare hang is still unexplained
+
+<details><summary>What changed</summary>
+
+- New columns in the tool call records: `supervisorType`, `supervisorId`, `originSession`, `wave`, `plan`, `workspace`, `launchRelease`; unknown links stay empty
+- Damaged or removed factory records are skipped by name instead of stopping the recording and the clean-up
+- A process that ended but was not yet collected by its parent no longer counts as holding its lock
+- Failed scenarios are kept in `~/.cache/factory-scenario-failures`, the newest ten
+- Scenarios no longer leave a notification check behind, and S16 no longer depends on timing
+
+</details>
+
 ## fix(threads): tell the user when a review or merge step is stuck
 
 *Interactive session*

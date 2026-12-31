@@ -68,7 +68,8 @@ test("a subagent's turn keeps the target's syncs and its parent's step from chan
   expect(existsSync(join(path, "b.txt"))).toBe(false);
 
   await hooks.get("agent_settled")!({}, subagentContext);
-  await syncMovedTarget(repo, "main");
+  // The catch-up is a runner of its own: a sync beside it would return at once while it still waits.
+  await runners.ended();
   expect(existsSync(join(path, "b.txt"))).toBe(true);
 });
 

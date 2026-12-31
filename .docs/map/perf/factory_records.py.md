@@ -44,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`scan`](#interface-scan) | function | ×4 | ×20 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:335-347` |
+| [`scan`](#interface-scan) | function | ×4 | ×21 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:335-347` |
 | [`REVIEWS`](#interface-REVIEWS) | constant | ×3 | ×6 |  | `perf/factory_records.py:255-285` |
 | [`Table`](#interface-Table) | class | ×3 | ×10 | A kind of record. | `perf/factory_records.py:51-89` |
 | [`AGENTS`](#interface-AGENTS) | constant | ×2 | ×7 |  | `perf/factory_records.py:230-254` |
@@ -78,7 +78,7 @@ Facts:
 
 <a id="interface-scan"></a>
 
-**`scan`** · `perf/factory_records.py:335-347` · function · ×4 files · ×20 uses
+**`scan`** · `perf/factory_records.py:335-347` · function · ×4 files · ×21 uses
 
 ```python
 def scan(table: Table) -> pl.LazyFrame

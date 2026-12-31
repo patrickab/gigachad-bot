@@ -132,6 +132,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`TaskLook`](task/task-views.ts.md#interface-TaskLook) | type | ×3 | ×10 | What `taskLook` answers. | `packages/agent-factory/src/task/task-views.ts:294` |
 | [`answeredFinding`](task/findings.ts.md#interface-answeredFinding) | function | ×3 | ×3 |  | `packages/agent-factory/src/task/findings.ts:146-148` |
 | [`deleteTask`](task/launch.ts.md#interface-deleteTask) | function | ×3 | ×3 | Removes the task's own branch (through git), its record, its runner log, its lock and its inbox. The session file stays. | `packages/agent-factory/src/task/launch.ts:472-481` |
+| [`failingTests`](task/gates.ts.md#interface-failingTests) | function | ×3 | ×3 | The failing test names in a run's output, at most `limit`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:129-140` |
 | [`findingText`](task/findings.ts.md#interface-findingText) | function | ×3 | ×3 | The whole finding as a Markdown list item with its id, for the agent that fixes it, rules on it or reviews again. | `packages/agent-factory/src/task/findings.ts:63-66` |
 | [`isEngineBlock`](task/state.ts.md#interface-isEngineBlock) | function | ×3 | ×3 |  | `packages/agent-factory/src/task/state.ts:38-40` |
 | [`minorFindings`](task/state.ts.md#interface-minorFindings) | function | ×3 | ×3 | The findings of a review's `round` that never start a fix round, as published. | `packages/agent-factory/src/task/state.ts:84-90` |
@@ -163,7 +164,6 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`commitText`](task/commitmsg.ts.md#interface-commitText) | function | ×2 | ×2 | The message as `git commit -m` takes it. | `packages/agent-factory/src/task/commitmsg.ts:130-132` |
 | [`droppedWork`](task/task-steps.ts.md#interface-droppedWork) | function | ×2 | ×3 | What removing the task would drop; refused (detail `force`) without `force` when that is anything. `landed`: its… | `packages/agent-factory/src/task/task-steps.ts:66-75` |
 | [`earlierFindingsSection`](task/findings.ts.md#interface-earlierFindingsSection) | function | ×2 | ×2 | The prompt lines on the earlier findings a review is told of: those it has to settle, then those closed by a ruling. | `packages/agent-factory/src/task/findings.ts:97-117` |
-| [`failingTests`](task/gates.ts.md#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:129-140` |
 | [`findingIdFaults`](task/findings.ts.md#interface-findingIdFaults) | function | ×2 | ×2 | What is wrong with the ids `named` in `field` of a hand-over, where each of `due` has to be named exactly once. | `packages/agent-factory/src/task/findings.ts:69-79` |
 | [`gateStepPassed`](task/gates.ts.md#interface-gateStepPassed) | function | ×2 | ×4 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/task/gates.ts:249-251` |
 | [`indexedTasks`](task/tasks.ts.md#interface-indexedTasks) | function | ×2 | ×3 | Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is… | `packages/agent-factory/src/task/tasks.ts:224-234` |
@@ -580,6 +580,14 @@ export async function deleteTask(record: TaskRecord): Promise<void>
 Removes the task's own branch (through git), its record,
 its runner log, its lock and its inbox. The session file stays.
 
+**`failingTests`** · `packages/agent-factory/src/task/gates.ts:129-140` · function · ×3 files · ×3 uses
+
+```ts
+export function failingTests(output: string, limit = MAX_NAMES): string[]
+```
+
+The failing test names in a run's output, at most `limit`, in order and without repeats.
+
 **`findingText`** · `packages/agent-factory/src/task/findings.ts:63-66` · function · ×3 files · ×3 uses
 
 ```ts
@@ -819,14 +827,6 @@ export function earlierFindingsSection(earlier: readonly FindingToSettle[]): str
 ```
 
 The prompt lines on the earlier findings a review is told of: those it has to settle, then those closed by a ruling.
-
-**`failingTests`** · `packages/agent-factory/src/task/gates.ts:129-140` · function · ×2 files · ×2 uses
-
-```ts
-export function failingTests(output: string): string[]
-```
-
-The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats.
 
 **`findingIdFaults`** · `packages/agent-factory/src/task/findings.ts:69-79` · function · ×2 files · ×2 uses
 

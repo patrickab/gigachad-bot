@@ -125,8 +125,8 @@ const MAX_NAMES = 20;
 /** Lines that name a failing test: bun, jest, vitest, mocha-like marks, go, pytest. */
 const FAILING_TEST = [/^\(fail\)\s+(.+?)(?:\s+\[[\d.]+\s*m?s\])?$/, /^[✗✕×]\s+(.+?)(?:\s+\(\d+(?:\.\d+)?\s*m?s\))?$/, /^--- FAIL:\s+(\S+)/, /^FAILED\s+(\S+)/];
 
-/** The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. */
-export function failingTests(output: string): string[] {
+/** The failing test names in a run's output, at most `limit`, in order and without repeats. */
+export function failingTests(output: string, limit = MAX_NAMES): string[] {
   const names: string[] = [];
   for (const line of output.split("\n")) {
     const text = line.trim();
@@ -134,9 +134,9 @@ export function failingTests(output: string): string[] {
       const name = pattern.exec(text)?.[1]?.trim();
       if (name && !names.includes(name)) names.push(name);
     }
-    if (names.length >= MAX_NAMES) break;
+    if (names.length >= limit) break;
   }
-  return names.slice(0, MAX_NAMES);
+  return names.slice(0, limit);
 }
 
 /** Bun's summary: ` 1 fail` before `Ran 13 tests across 2 files.` */

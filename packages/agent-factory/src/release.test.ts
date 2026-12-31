@@ -113,6 +113,17 @@ test("a release whose scenarios fail runs no one-time script and is never curren
   expect(currentCommit()).toBe(first);
 });
 
+test("a promotion that fails its scenarios names every failed one", async () => {
+  initialCommit();
+  // More failures and more output than a gate step's names and a command's kept output hold.
+  const names = Array.from({ length: 25 }, (_, index) => `S${index + 1} fails`);
+  const failing = (name: string) => `import { test } from "bun:test";\ntest("${name}", () => { throw new Error("x".repeat(5000)); });\n`;
+  const broken = commit(Object.fromEntries(names.map((name, index) => [`src/scenarios/case-${index + 1}.test.ts`, failing(name)])));
+  const failure = await promote(repo, broken).then(() => "", String);
+  const named = [...failure.matchAll(/^failed scenario: (.+)$/gm)].map((match) => match[1]);
+  expect(named.sort()).toEqual(names.sort());
+});
+
 test("a release that fails its check is built, never current, and the error names the one-time scripts that ran", async () => {
   const first = initialCommit();
   await publish(repo, first);

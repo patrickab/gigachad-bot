@@ -27,12 +27,14 @@ import re
 import sys
 import tempfile
 
+from perf.session_links import FactoryLinks
 from perf.tool_calls import (
     CLEANED_AT,
     REMOVED_TEXT,
     Entry,
     UnreadableSession,
     factory_role,
+    load_factory_links,
     read_entries,
     read_session,
     session_files,
@@ -89,10 +91,11 @@ def clean_sessions(
 
     A session that cannot be processed stays as it is and adds to `failures`; the others still have their turn.
     """
+    factory_links = load_factory_links()
     cleaned: list[CleanedSession] = []
     for path in session_files():
         try:
-            session = _clean_session(path, analysis, open_work, now, is_deleting)
+            session = _clean_session(path, analysis, open_work, factory_links, now, is_deleting)
         except FileNotFoundError:
             continue  # Deleted since it was listed.
         except UnreadableSession as error:
@@ -138,7 +141,12 @@ def without_tool_output(entries: list[Entry], keeps_failures: bool) -> list[Entr
 
 
 def _clean_session(
-    path: Path, analysis: ToolAnalysis, open_work: frozenset[str], now: datetime, is_deleting: bool
+    path: Path,
+    analysis: ToolAnalysis,
+    open_work: frozenset[str],
+    factory_links: FactoryLinks,
+    now: datetime,
+    is_deleting: bool,
 ) -> CleanedSession | None:
     stat_before = path.stat()
     changed_at = datetime.fromtimestamp(stat_before.st_mtime, UTC)
@@ -161,7 +169,7 @@ def _clean_session(
     header = cleaned_entries[0] | {CLEANED_AT: now.isoformat()}
     content = b"".join(_line(entry) for entry in [header, *cleaned_entries[1:]])
     if is_deleting:
-        session = read_session(path, entries)
+        session = read_session(path, entries, factory_links)
         store_calls(session.before_cleanup, is_only_missing=True)
         store_calls(session.others)
         if not _replace_unchanged(path, content, stat_before):
